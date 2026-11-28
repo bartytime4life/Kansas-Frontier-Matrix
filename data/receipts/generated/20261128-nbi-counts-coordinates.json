@@ -1,0 +1,141 @@
+{
+  "receipt_id": "kfm-nbi-counts-coordinates-20261128",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "app/collection-field-dictionary.ts",
+    "app/collection-lab.ts",
+    "app/collection-metadata.ts",
+    "app/data-lab/lab-bundle.ts",
+    "app/data-lab/measurement-explorer.tsx",
+    "app/data-lab/page.tsx",
+    "app/data-lab/previous-nbi-view.ts",
+    "app/nbi-field-dictionary.ts",
+    "docs/collection-data-lab.md",
+    "tests/collection-integration.test.mjs",
+    "tests/nbi-classification-upgrade.test.mjs",
+    "tests/nbi-classification.test.mjs",
+    "tests/nbi-counts-coordinates.test.mjs",
+    "tests/nbi-counts-upgrade.test.mjs",
+    "tests/nbi-field-metadata.test.mjs",
+    "tests/nbi-view-upgrade.test.mjs"
+  ],
+  "artifact_hashes": {
+    "app/collection-field-dictionary.ts": "sha256:89235778120fd64dddf24c03b2b1d3f6a17abf945aa7b5a8f4b41d6a247fb531",
+    "app/collection-lab.ts": "sha256:cec20bae0b53e3d548a42d5af3f87969dc72192030fd5f4651ef8e6ae7a8f5c9",
+    "app/collection-metadata.ts": "sha256:3b0e6bdb768757f8238211d6af4137329bbfb8ba278697d54e4ecd5b5985a2c6",
+    "app/data-lab/lab-bundle.ts": "sha256:73f38fe5b278cae8438de182ac6f1b17aa0da8a7416f306e41232c955b3b2cab",
+    "app/data-lab/measurement-explorer.tsx": "sha256:0fe49407789871ee2a9987a34da8500ea13f1ddecee14dbcb49c9e65e505485b",
+    "app/data-lab/page.tsx": "sha256:a0ae59d06a27cfe56ea7402d9b9ab9714cb3292508c50aef8c587df853c96e79",
+    "app/data-lab/previous-nbi-view.ts": "sha256:e62975b487d1c64d15458c0d741dd42a816c3f3245c97bb3949ecf2bb8fd5471",
+    "app/nbi-field-dictionary.ts": "sha256:cb48c145d8811c0e8b40977c15a1004c6479dbd7f0d18886a59d8b7bd3c59f4b",
+    "docs/collection-data-lab.md": "sha256:5b5e5c6de29877f18dcd17fcde9ece34a0629b9ccb79155af4d095e7690d1374",
+    "tests/collection-integration.test.mjs": "sha256:1f7edf54f0a4d8c12df18bc7eafe670e3b3a6e60bcd77ed360615f51af507fa0",
+    "tests/nbi-classification-upgrade.test.mjs": "sha256:b403cecd2f8064f7eeadd71906b2bc086f658715c9f7b96cc5ec604f440e867b",
+    "tests/nbi-classification.test.mjs": "sha256:b56bca5f1c7aa3b5b5ccc59df591be6b0e5fc04f64b1fef8e1bf89bf294786b2",
+    "tests/nbi-counts-coordinates.test.mjs": "sha256:7f7551cfca60bc1940b33f17f3a018c669f48499f758894a1648917a4014b266",
+    "tests/nbi-counts-upgrade.test.mjs": "sha256:c399344f6b11d1024bcc6ec80148857cef29161c40f9d87be0d2bda0a321ed92",
+    "tests/nbi-field-metadata.test.mjs": "sha256:8e4b0f1c9bfc4e4ab2c9a44ba58096b8d632f9467587268010af4a37147fdb45",
+    "tests/nbi-view-upgrade.test.mjs": "sha256:2bf48e8d40e53464b0f9e7960c58bb4403fb86987492dedb43923b06e029108b"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "Codex (GPT-6 family)",
+    "version": "Exact runtime build not exposed"
+  },
+  "prompt_or_contract": "sha256:5298bac3f61a279f8b12648d42d67ea9d47642fe6c30a74bcc25010b44e2457c",
+  "parameters": {
+    "temperature": null,
+    "tools_enabled": [
+      "exec_command",
+      "web",
+      "collaboration",
+      "view_image"
+    ]
+  },
+  "inputs": {
+    "evidence_hashes": [
+      "sha256:5298bac3f61a279f8b12648d42d67ea9d47642fe6c30a74bcc25010b44e2457c",
+      "sha256:26637676852c24d85ed315ef76439c17ae78afcc339f824e846ed254078ec0cb",
+      "sha256:c6eb5023c2f867943c6c9adccb1cb0614e3bd76bd64d5028984040a838f7833e",
+      "sha256:c23034009fb6971ce7264a1f7a38c67a48c88440334a95164a76f89bf89d239a",
+      "sha256:f2f8ec7dea2c014fad4ae33d94787af38260b73fc1415d08f771348cde408cfe",
+      "sha256:badc02509c7e2fee0580dbd770b44a4629554510ca7faae68b117b1c1f5a4b76",
+      "sha256:9ca0816a24335671c46cf77616cf1bb6d2858d8cb627018a5bdb22fb7abcffac",
+      "sha256:4bd971f1a065e3a225032b176ea94c53e46ad5b9b39366c129ef45b0cd75a810",
+      "sha256:9c3ec3e89e11f23709f95d46ed861880c0ef11e491c9a4991c73bf7a39708361"
+    ],
+    "evidence_refs": [
+      "https://www.fhwa.dot.gov/bridge/mtguide.pdf",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/490d61906ebb2760565858f41bc1bad436e65c32/tools/local_data/sql_feed_bulk.py"
+    ]
+  },
+  "truth_labels": {
+    "app/collection-field-dictionary.ts": "CONFIRMED",
+    "app/collection-lab.ts": "CONFIRMED",
+    "app/collection-metadata.ts": "CONFIRMED",
+    "app/data-lab/lab-bundle.ts": "CONFIRMED",
+    "app/data-lab/measurement-explorer.tsx": "CONFIRMED",
+    "app/data-lab/page.tsx": "CONFIRMED",
+    "app/data-lab/previous-nbi-view.ts": "CONFIRMED",
+    "app/nbi-field-dictionary.ts": "CONFIRMED",
+    "docs/collection-data-lab.md": "CONFIRMED",
+    "tests/collection-integration.test.mjs": "CONFIRMED",
+    "tests/nbi-classification-upgrade.test.mjs": "CONFIRMED",
+    "tests/nbi-classification.test.mjs": "CONFIRMED",
+    "tests/nbi-counts-coordinates.test.mjs": "CONFIRMED",
+    "tests/nbi-counts-upgrade.test.mjs": "CONFIRMED",
+    "tests/nbi-field-metadata.test.mjs": "CONFIRMED",
+    "tests/nbi-view-upgrade.test.mjs": "CONFIRMED"
+  },
+  "validation_gates": [
+    {
+      "gate": "Final rebuilt full Node suite: 4022 passed, 25 existing skips, zero failures/cancellations",
+      "outcome": "PASS"
+    },
+    {
+      "gate": "14 new count/coordinate/compatibility regressions; 41 existing focused checks; 23 USGS/count follow-up checks",
+      "outcome": "PASS"
+    },
+    {
+      "gate": "Final production build, TypeScript, scoped ESLint (zero errors/warnings) and whitespace checks",
+      "outcome": "PASS"
+    },
+    {
+      "gate": "Independent final-byte production review; old migration allowlists unchanged; null-context and brief-definition regressions corrected",
+      "outcome": "PASS"
+    },
+    {
+      "gate": "Owned desktop/phone browser verifies final source digest, 50 reused public records, six synthetic count rows, raw/receipt preservation, layer omissions, bundle reopen, forged-range refusal, null labels/search and visible definitions without page overflow",
+      "outcome": "PASS"
+    },
+    {
+      "gate": "Generated receipt schema/path/hash integrity",
+      "outcome": "PASS"
+    },
+    {
+      "gate": "Exact new-head hosted CI, human review and deployment",
+      "outcome": "SKIPPED",
+      "reason": "Receipt generated before draft PR creation. New-head CI is read separately; human review pending. No deployment in this contribution."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "guide",
+      "validated": true,
+      "evidence_ref": "https://www.fhwa.dot.gov/bridge/mtguide.pdf"
+    },
+    {
+      "id": "mapping",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/490d61906ebb2760565858f41bc1bad436e65c32/tools/local_data/sql_feed_bulk.py"
+    }
+  ],
+  "human_review": {
+    "state": "pending"
+  },
+  "override_record": null,
+  "created_at": "2026-11-28T22:21:49.390730+00:00",
+  "emitter": "OpenAI Codex",
+  "notes": "Adds seven legacy NBI definitions (96/147 covered;51 remain unknown). Only main-unit and approach span fields receive compiled count-encoding rules and field-scoped comparison contexts. Valid nonnegative integer counts include source zero padding; malformed counts are withheld from measurement consumers, explicitly counted and retained literally. Main and approach counts remain distinct and grouped by supplied archive year,route relationship and respective material/type. Missing companions are explicit null; stray unit fields cannot override spans. Packed coordinates are metadata; derived coordinates retain capture lineage without a new conversion,datum or accuracy claim. Shared count eligibility is used by profiles,contexts,distributions and layers. Layer omission precedence is other context,invalid encoding,numeric availability,geometry. Present documented definitions are added to briefs/table while pre-existing time/quality definitions remain available even when absent. The initial full suite found a USGS brief omission caused by a present-only filter; that regression was corrected and the final rebuilt checks pass. New historic fallback is limited to exact prior long_017/appr_spans_046 contexts and bins from null/v1/v2; old19null-only/49null-or-v1 matrices remain frozen,current valid views take precedence and unsupported revisions cannot authorize obsolete resets. Raw rows,questions,capture receipts and credit boundaries remain unchanged. Browser public QA reuses the same50 previously saved nearby records,not fresh or representative data; six synthetic rows test edge cases separately. No physical-value/sentinel conversion,new provider read,native-store change,Qwen inference,source admission or deployment. This receipt establishes AI code authorship/integrity,not source-data review or human approval."
+}

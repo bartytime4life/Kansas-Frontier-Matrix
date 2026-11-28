@@ -19,14 +19,14 @@ const isUnit = (name: string) => /(^|_)units?(_|$)/.test(name);
 
 function contextLabel(context: string,collectionId:string) {
   if (!context.startsWith('{')) return context;
-  const entries=Object.entries(JSON.parse(context) as Record<string,string>);
+  const entries=Object.entries(JSON.parse(context) as Record<string,string|null>);
   const multipleUnits=entries.filter(([name])=>isUnit(name)).length>1;
   return entries
     .sort(([a], [b]) => Number(isUnit(b)) - Number(isUnit(a)))
     .map(([name, value]) => {
-      const meaning=documentedCode(collectionId,name,value);
-      const unit=!meaning&&value.trim()&&Number.isFinite(Number(value))?documentedField(collectionId,name)?.unit:null;
-      return `${isUnit(name)&&!multipleUnits ? 'Unit' : fieldLabel(name)}: ${value}${unit?` ${unit}`:''}${meaning?` (${meaning})`:''}`;
+      const meaning=value===null?null:documentedCode(collectionId,name,value);
+      const unit=value!==null&&!meaning&&value.trim()&&Number.isFinite(Number(value))?documentedField(collectionId,name)?.unit:null;
+      return `${isUnit(name)&&!multipleUnits ? 'Unit' : fieldLabel(name)}: ${value??'Not supplied'}${unit?` ${unit}`:''}${meaning?` (${meaning})`:''}`;
     })
     .join(' · ');
 }
@@ -62,7 +62,7 @@ export default function MeasurementExplorer({ collection, snapshot, fields, busy
   const selectedMatches = matches.some(candidate => candidate.context === group.context);
   const options = selectedMatches ? matches : [group, ...matches];
   const contextUnits=group.context.startsWith('{')
-    ?Object.fromEntries(Object.entries(JSON.parse(group.context) as Record<string,string>).filter(([name])=>isUnit(name)))
+    ?Object.fromEntries(Object.entries(JSON.parse(group.context) as Record<string,string|null>).filter(([name])=>isUnit(name)))
     :{};
   const distribution = useMemo(
     () => measurementDistribution(collection, snapshot, field.name, group.context),
@@ -172,7 +172,7 @@ export default function MeasurementExplorer({ collection, snapshot, fields, busy
     {layer && <div className={styles.measurementExport}>
       <h4>Create a measurement layer</h4>
       <p>Export the whole selected measurement context using validated longitude/latitude geometry.</p>
-      <p>{layer.features.length} features · {layer.kfm.omitted.noUsableGeometry} without usable geometry · {layer.kfm.omitted.notNumeric} without a numeric value · {layer.kfm.omitted.otherContext} in other contexts</p>
+      <p>{layer.features.length} features · {layer.kfm.omitted.noUsableGeometry} without usable geometry · {layer.kfm.omitted.notNumeric} without a numeric value · {layer.kfm.omitted.invalidEncoding} outside the documented count encoding · {layer.kfm.omitted.otherContext} in other contexts</p>
       <button
         type="button"
         disabled={busy || !layer.features.length}

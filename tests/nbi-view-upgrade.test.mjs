@@ -30,7 +30,7 @@ test('known legacy numeric-code views reset only after exact old bin validation'
   assert.equal(previousNbiView(collection,source,selection,null),true);
   const data=bundle(source,selection),saved=open(data);
   assert.equal(saved.view,null);
-  assert.equal(saved.notice,'Legacy NBI field definitions have changed. Your records and question were preserved; condition and classification codes are not measurements.');
+  assert.equal(saved.notice,'Legacy NBI field definitions have changed. Your records and question were preserved; choose a measurement and context using the current field definitions.');
   assert.deepEqual(saved.snapshot.rows,source.rows);
   assert.deepEqual(saved.snapshot.answers,source.answers);
   assert.equal(saved.snapshot.hasMore,true);

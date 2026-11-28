@@ -50,7 +50,7 @@ identities and interpretation limits. It and the lab bundle are free downloads.
 
 ## Legacy bridge codes and inspection clocks
 
-The legacy National Bridge Inventory collection documents 89 of its 147 retained
+The legacy National Bridge Inventory collection documents 96 of its 147 retained
 fields using the [FHWA Coding Guide](https://www.fhwa.dot.gov/bridge/mtguide.pdf),
 applicable revisions and the [ASCII record format](https://www.fhwa.dot.gov/bridge/nbi/format.cfm).
 These are legacy format definitions, separate from the newer SNBI specification
@@ -100,6 +100,36 @@ the original 19 code fields. Compatible measurement views stay intact;
 forged contexts and altered bins are rejected, and unknown dictionary revisions
 cannot authorize a selection reset.
 The complete context selector and existing record/export bounds remain intact.
+
+### Span counts and encoded locations
+
+Guide items 45 and 46 are main-unit and approach span counts. The lab accepts
+nonnegative integers within their three/four-digit encodings, including padded
+digit strings. Zero remains a value. Fractions, negative values and other invalid
+encodings stay in the original records and are counted separately in the profile,
+brief and layer omissions. Layer accounting checks other contexts first, then
+encoding, numeric availability and geometry; every row has one outcome.
+
+Each count retains its archive year, route relationship and respective
+material/type fields as comparison context. Missing context is explicit `null`.
+Repeated captures are retained; a mean describes loaded records, not unique
+bridges or a total for the state. Unrelated fields retain their existing parser
+and contexts. Physical dimensions, ratings and their sentinel rules are outside
+this count-specific interpretation.
+
+Raw items 16/17 encode angular components rather than decimal coordinates.
+They stay out of measurement statistics and layers. Separate derived decimal
+coordinates and stored geometry carry their normalization lineage without a new
+conversion, inferred datum or accuracy claim. Field definitions are available in
+the completeness table and all present documented fields accompany story briefs.
+
+The v3 dictionary verifies obsolete longitude and approach-count selections from
+null/v1/v2 bundles against their exact former generic numeric context and bins
+before resetting the view. Records, questions and receipts are preserved. The
+older 19-field and 49-field compatibility boundaries stay unchanged; main-unit
+counts and already excluded coordinate fields gain no historical measurement
+fallback. Current compatible views remain intact; unknown/current revisions do
+not authorize obsolete selections.
 
 ## Documented FAA fields
 

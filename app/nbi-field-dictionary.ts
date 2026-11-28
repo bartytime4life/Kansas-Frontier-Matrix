@@ -5,8 +5,8 @@ const condition='fhwa-nbi-condition-2018',format='fhwa-nbi-legacy-record-format'
 const scour='fhwa-nbi-scour-2001';
 const documents:readonly FieldDocument[]=[
  {id:guide,title:'FHWA Recording and Coding Guide',url:'https://www.fhwa.dot.gov/bridge/mtguide.pdf',
-  edition:'December 1995; posted PDF includes 2000 revision markings',sha256:'9c3ec3e89e11f23709f95d46ed861880c0ef11e491c9a4991c73bf7a39708361',checkedAt:'2026-11-27',
-  scope:'Selected legacy identity, category, quality and clock fields in items 1–115. Printed pages 1–25, 33–42, 45–59, 62–77; physical measurement units are outside this dictionary. Format documentation does not establish an archived record edition.'},
+  edition:'December 1995; posted PDF includes 2000 revision markings',sha256:'9c3ec3e89e11f23709f95d46ed861880c0ef11e491c9a4991c73bf7a39708361',checkedAt:'2026-11-28',
+  scope:'Selected legacy identity, category, quality, clock, angular-coordinate and span-count fields in items 1–115. Printed pages 1–26, 33–42, 45–59, 62–77; physical dimension/rating units remain outside this dictionary. Format documentation does not establish an archived record edition.'},
  {id:load,title:'FHWA revisions to design load and rating methods',url:'https://www.fhwa.dot.gov/bridge/110202.pdf',
   edition:'2011-02-02',sha256:'84cee25b87a3b80cfccd0f127fc0bb49764380f852b973c30db84a741db32549',checkedAt:'2026-11-27',
   scope:'Pages 1–4 revise item 31 and items 63/65. Code meanings changed; archive year alone does not prove which coding revision a retained record follows.'},
@@ -170,7 +170,16 @@ const additionalFields:Readonly<Record<string,DocumentedField>>={
  fed_agency:{role:'category',label:'Federal agency indicator',definition:'Download-only federal-agency indicator named in the legacy record format, rather than an NBI submittal field. The bounded documentation does not establish a code legend; retain values without inferring an owning agency.',sources:[format,mapping]},
  submitted_by:{role:'identity',label:'Submitting jurisdiction code',definition:'Download-only submitting State or owner code named in the legacy record format, rather than an NBI submittal field; a submitter is not necessarily the owner and is not an AI review credit.',sources:[format,mapping]},
 };
-const allFields:Readonly<Record<string,DocumentedField>>={...fields,...additionalFields};
+const countAndLocationFields:Readonly<Record<string,DocumentedField>>={
+ lat_016:{role:'location',label:'Encoded source latitude',encoding:'Legacy DDMMSSss: degrees, minutes, seconds and hundredths',definition:'Packed angular components from source item 16, not decimal degrees or a measurement magnitude. All-zero coding can mean unavailable position; the source datum and accuracy are not established here.',sources:[guide,mapping]},
+ long_017:{role:'location',label:'Encoded source longitude',encoding:'Legacy DDDMMSSss; preserve leading zeros',definition:'Packed angular components from source item 17, not decimal longitude or a measurement magnitude. All-zero coding can mean unavailable position. No coordinate conversion is performed by the lab.',sources:[guide,mapping]},
+ main_unit_spans_045:{role:'value',label:'Main-unit span count',unit:'spans',encoding:'Nonnegative integer, at most three decimal digits',countEncoding:{digits:3},contextFields:['nbi_year','record_type_005a','structure_kind_043a','structure_type_043b'],definition:'Recorded number of spans in the main or major unit (guide item 45); this can exclude approach spans of a large structure. Annual and on/under-route rows can repeat a structure; these are per-record span counts, not unique bridge totals.',sources:[guide]},
+ appr_spans_046:{role:'value',label:'Approach span count',unit:'spans',encoding:'Nonnegative integer, at most four decimal digits',countEncoding:{digits:4},contextFields:['nbi_year','record_type_005a','appr_kind_044a','appr_type_044b'],definition:'Recorded approach spans, or spans whose material differs from the major unit (guide item 46). Keep approach material/type and archive/route context; do not combine this with the main-unit count as a new bridge total.',sources:[guide]},
+ latitude:{role:'location',label:'Derived decimal latitude',unit:'degree',sourceField:'lat_016',definition:'KFM decimal latitude derived during capture from the source angular components. Derivation does not establish the source datum, positional accuracy or current bridge location.',sources:[mapping]},
+ longitude:{role:'location',label:'Derived decimal longitude',unit:'degree',sourceField:'long_017',definition:'KFM signed decimal longitude derived during capture from the source angular components. Retain the source encoding separately; datum and positional accuracy remain unverified.',sources:[mapping]},
+ geometry_geojson:{role:'location',label:'Stored bridge location',definition:'KFM stored point from the derived longitude and latitude. It provides a map option, not independent location verification; original coordinates and geometry remain unchanged.',sources:[mapping]},
+};
+const allFields:Readonly<Record<string,DocumentedField>>={...fields,...additionalFields,...countAndLocationFields};
 const notes=[
  'These definitions cover selected legacy NBI fields, not the replacement SNBI schema. Documentation editions and archive years do not prove each retained record follows that edition.',
  'Condition and appraisal values are ordinal provider codes, not physical measurements. Channel and culvert descriptions have separate tables; no code average or current safety conclusion is established.',
@@ -184,8 +193,10 @@ const notes=[
  'Source-era operational, network, ownership, historical-significance and standards-conformance labels do not establish current status, safety, ownership, eligibility or permission. Unrecognized and padded codes remain literal.',
  'Scour item 113 has its own N/U/T and numeric categories, revised in 2001. Code 7 must not be converted into a current conclusion that the bridge is no longer scour critical.',
  'Historical CAT/admin summary aliases and numeric physical values remain outside these added definitions. No unsupported CAT alias is reinterpreted as a newer bridge-condition field.',
+ 'Span summaries use documented integer encodings, including source zero padding; invalid count encodings are reported separately. Main and approach counts retain archive year, route relationship and their respective material/type context. Rows are not unique bridges and are not summed into a bridge total.',
+ 'Packed source coordinates are metadata, not numeric measurements. Derived decimal coordinates and stored geometry retain their capture lineage; this dictionary performs no conversion and establishes no datum or positional accuracy.',
 ];
 
 export function nbiDictionary(collectionId:string|undefined){
- return collectionId==='bulk-nbi-bridges'?{fields:allFields,documents,revision:'nbi-legacy-2026-11-27-v2',notes}:undefined;
+ return collectionId==='bulk-nbi-bridges'?{fields:allFields,documents,revision:'nbi-legacy-2026-11-28-v3',notes}:undefined;
 }
