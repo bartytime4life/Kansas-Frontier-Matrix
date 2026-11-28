@@ -23,17 +23,17 @@ new Function('exports','require','document',code)(exports,name=>{
 const {attachKansasSky,pickKansasSkyAircraft,attachKansasSkyFocus}=exports;
 function fixture(loaded=true,{failStroke=false}={}){
   const layers=new Map(),events=[],listeners=new Map();
-  let styleLoaded=loaded,vertices=new Float32Array(),bufferSerial=0,boundBuffer;const uploads=[],draws=[],blends=[],shaderSources=new Map();
+  let styleReady=loaded,vertices=new Float32Array(),bufferSerial=0,boundBuffer;const uploads=[],draws=[],blends=[],shaderSources=new Map();
   const gl=new Proxy({createBuffer:()=>({id:++bufferSerial}),bindBuffer:(_target,buffer)=>{boundBuffer=buffer;},LINES:1,TRIANGLES:4,POINTS:0,SRC_ALPHA:770,ONE_MINUS_SRC_ALPHA:771,ONE:1,createShader:()=>({}),shaderSource:(shader,source)=>shaderSources.set(shader,source),drawArrays:(...args)=>draws.push(args),blendFuncSeparate:(...args)=>blends.push(args),bufferSubData:(_target,_offset,value)=>{vertices=new Float32Array(value);uploads.push({buffer:boundBuffer?.id,offset:_offset,data:vertices});},getShaderParameter:shader=>!(failStroke&&shaderSources.get(shader)?.includes("in float a_edge")),getProgramParameter:()=>true,getAttribLocation:()=>0,getUniformLocation:()=>null},
     {get:(target,key)=>key in target?target[key]:()=>({})});
-  const map={isStyleLoaded:()=>styleLoaded,getLayer:id=>layers.get(id),getZoom:()=>0,getProjection:()=>({type:'mercator'}),getCanvas:()=>({clientWidth:100,clientHeight:100}),
+  const map={getStyle:()=>styleReady?{version:8,sources:{},layers:[]}:undefined,getLayer:id=>layers.get(id),getZoom:()=>0,getProjection:()=>({type:'mercator'}),getCanvas:()=>({clientWidth:100,clientHeight:100}),
     on(name,fn){events.push(['on',name]);if(!listeners.has(name))listeners.set(name,new Set());listeners.get(name).add(fn);},
     off(name,fn){events.push(['off',name]);listeners.get(name)?.delete(fn);},triggerRepaint(){},queryTerrainElevation:()=>0,
     addLayer(layer){layers.set(layer.id,layer);layer.onAdd(map,gl);},removeLayer(id){layers.get(id)?.onRemove();layers.delete(id);}};
   const matrix=[1/512,0,0,0,0,1/512,0,0,0,0,0,0,-.25,-.5,0,1];
   // The public world-tile contract uses 0..8192 XY, separately from world pixels.
   const tileMatrix=[1/8192,0,0,0,0,1/8192,0,0,0,0,0,0,-.25,-.5,0,1];
-  return {map,events,uploads,draws,blends,vertices:()=>vertices,setStyleLoaded:value=>{styleLoaded=value;},emit:(name,event)=>{for(const fn of [...(listeners.get(name)??[])])fn(event);},listenerCount:name=>listeners.get(name)?.size??0,draw:()=>layers.get('kfm-kansas-sky').render(gl,{modelViewProjectionMatrix:matrix,shaderData:{variantName:'mercator',vertexShaderPrelude:'uniform mat4 u_projection_matrix;',define:'#define PROJECTION_MERCATOR'},getProjectionData:()=>({mainMatrix:tileMatrix,fallbackMatrix:tileMatrix,tileMercatorCoords:[0,0,1/8192,1/8192],clippingPlane:[0,0,0,1],projectionTransition:0})})};
+  return {map,events,uploads,draws,blends,vertices:()=>vertices,setStyleReady:value=>{styleReady=value;},emit:(name,event)=>{for(const fn of [...(listeners.get(name)??[])])fn(event);},listenerCount:name=>listeners.get(name)?.size??0,draw:()=>layers.get('kfm-kansas-sky').render(gl,{modelViewProjectionMatrix:matrix,shaderData:{variantName:'mercator',vertexShaderPrelude:'uniform mat4 u_projection_matrix;',define:'#define PROJECTION_MERCATOR'},getProjectionData:()=>({mainMatrix:tileMatrix,fallbackMatrix:tileMatrix,tileMercatorCoords:[0,0,1/8192,1/8192],clippingPlane:[0,0,0,1],projectionTransition:0})})};
 }
 const aircraft={hex:'abc123',lon:-90,lat:0,onGround:false,altGeomFt:5000,altBaroFt:4800,trackDeg:90,rollDeg:null,emergency:null};
 for(const readyEvent of ['render','error'])for(const phase of ['initial attachment','replacement style'])test(`aircraft renderer recovers after pending ${phase} on ${readyEvent} and cancels disposed work`,()=>{
@@ -43,20 +43,20 @@ for(const readyEvent of ['render','error'])for(const phase of ['initial attachme
   if(phase==='replacement style'){
     f.draw();
     f.map.removeLayer('kfm-kansas-sky');
-    f.setStyleLoaded(false);
+    f.setStyleReady(false);
     f.emit('style.load');
   }
-  assert.equal(f.map.getLayer('kfm-kansas-sky'),undefined,'pending source work cannot install the layer');
-  f.setStyleLoaded(true);
+  assert.equal(f.map.getLayer('kfm-kansas-sky'),undefined,'an unavailable style definition cannot accept the layer');
+  f.setStyleReady(true);
   f.emit(readyEvent);
-  assert.ok(f.map.getLayer('kfm-kansas-sky'),'a ready frame installs the retained renderer without another style.load');
+  assert.ok(f.map.getLayer('kfm-kansas-sky'),'a frame with an initialized style installs the retained renderer without another style.load');
   f.draw();
   assert.equal(pickKansasSkyAircraft(f.map,{x:50,y:50}),true,'observations received while waiting become pickable');
   assert.deepEqual(selected,['abc123']);
   assert.equal(f.listenerCount('render'),0,'the completed install releases its frame listener');
   assert.equal(f.listenerCount('error'),0,'the completed install releases its settlement listener');
-  f.map.removeLayer('kfm-kansas-sky');f.setStyleLoaded(false);f.emit('style.load');
-  renderer.dispose();f.setStyleLoaded(true);f.emit('render');f.emit('error');f.emit('style.load');
+  f.map.removeLayer('kfm-kansas-sky');f.setStyleReady(false);f.emit('style.load');
+  renderer.dispose();f.setStyleReady(true);f.emit('render');f.emit('error');f.emit('style.load');
   assert.equal(f.map.getLayer('kfm-kansas-sky'),undefined,'disposal cannot resurrect a pending renderer');
   assert.equal(f.listenerCount('render'),0,'disposal removes pending frame work');
   assert.equal(f.listenerCount('error'),0,'disposal removes pending settlement work');

@@ -657,3 +657,35 @@ automatic retry or skip. This handles a timeout before page creation; it is not
 a correction or acceptance claim for the unresolved layer-absence issue #5737.
 Run the complete browser file against a built loopback candidate with synthetic
 fixtures, retaining the tested commit, browser version and individual results.
+
+## Keep aircraft visible while a replacement basemap loads
+
+On November 28, 2026, a disposable browser observer inspected the published
+Explorer whose application inputs matched
+`ce4c7257e85a6297452b9c1b3053b3613e138458`. It read the actual
+`kfm-kansas-sky` layer and counted aircraft triangle vertices. The aircraft
+control still displayed zero during the first observed nonzero draw. Its
+sampled counter updated on a later frame.
+
+The observer also found two intervals where the layer was absent after
+`style.load`. It returned after about 2.24 seconds on Aviation chart and
+0.54 seconds on Midnight navy. The app issued no explicit aircraft layer
+removal during either transition. At both points, the style definition had
+loaded and the renderer was still waiting for MapLibre's aggregate
+`isStyleLoaded()` result. This result includes pending work for unrelated
+sources.
+
+An attached Kansas Sky renderer now reinstalls the custom layer when
+MapLibre exposes the replacement style definition through
+[`getStyle()`](https://maplibre.org/maplibre-gl-js/docs/API/classes/Map/#getstyle).
+It can draw before pending basemap tiles settle. The isolated browser
+regression holds real MapLibre raster requests in the test harness and
+requires a fresh aircraft draw while they remain pending. The same check
+failed on the published source. Basemap failure notices remain available
+through the existing map diagnostics.
+
+The published observation covers the later reproduction for
+[#5737](https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/5737).
+It leaves the exact cause of the original screenshot failure and earlier
+zero-counter samples unresolved. The repaired behavior is verified on the
+isolated build.
