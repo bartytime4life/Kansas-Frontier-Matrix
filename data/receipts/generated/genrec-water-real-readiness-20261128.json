@@ -1,0 +1,142 @@
+{
+  "receipt_id": "genrec-water-real-readiness-20261128",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "docs/runbooks/water-pilot.md"
+  ],
+  "artifact_hashes": {
+    "docs/runbooks/water-pilot.md": "sha256:eb956022533d879b606766605d0db84db1cc20c3c9ad4ee776481015ca56512f"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "Codex",
+    "version": "Exact serving build not exposed in this session"
+  },
+  "prompt_or_contract": "sha256:ef4f90ec106741a60418ae7cabc0b0464919ba37da60448fc4cdde8fd34418c9",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null,
+    "max_tokens": null,
+    "tools_enabled": [
+      "USGS public API, using the existing bounded water connector",
+      "Local Python and Git",
+      "GitHub readback and draft delivery",
+      "Primary USGS API documentation"
+    ]
+  },
+  "inputs": {
+    "evidence_hashes": [
+      "sha256:3af8e54f774d5d11cd7b8006a31e3514ddb697b849ee75e51d4e888e29e09c59",
+      "sha256:a3a67a2e974048f5416794ff2e38f2f81ef58fa615d40227d056030443a4f6cd",
+      "sha256:cf3e52be1dcb1b7026d66833081f10c348ebb62668285ba384dd9e5a7b94bd87",
+      "sha256:299885f32f396adfe3c1b40c26f20468b86d64c2a50d6aabddbe5e747d72643a",
+      "sha256:406d62c24cf24ce9046c12c33e5a738f0d8d15e41076516a8c26f92d8855f4c8",
+      "sha256:53ea15682d06388031b20e82abe5c83bc0995e05e26d093b6958bdfcfcaa08f0",
+      "sha256:27182194455ab753648fa96720b2c0aea2e5ec8d02001eb95f21776404f557db",
+      "sha256:dad3ef87ec925aa9f08efc2d60606391db9cbcafcb9c2a7678448407b32e3b8b",
+      "sha256:512670ccef08aadcaed8bb77564fa8acc4fa7c74c720d560467cbd5c714ede7e",
+      "sha256:512670ccef08aadcaed8bb77564fa8acc4fa7c74c720d560467cbd5c714ede7e",
+      "sha256:6bc5484606105f9cdeae41d248402a4898056d0ae7543e1c6468c968876febad",
+      "sha256:ca2d63206d4109ad97410f6fd4a5bf7682635cbcb0b3c8cc012587ac7c416fa7",
+      "sha256:64981e27ef9bdbf9a7b9e15d7325ec008704507f32bfc44aa898896ccd03621e",
+      "sha256:82144e3f1877e2355c8cc5b3094d3fcba76fe586e64d63a596a558a3971fa1e6",
+      "sha256:158425f0e09a3e1c14eb5af023d2c9ffa405661ccb5b1bd88b031945ce240f37",
+      "sha256:2f66740efd16b7217b7c9669dd8178f83936b47c5d8d6e4f5ec2eee4ac978b40",
+      "sha256:9ec821398484c53b14b64390691efadc8df87daae146657e464ea75fa4ab6185",
+      "sha256:72a1a5d2b384055d06ace475b9f8b78f621dabf15dfe882da6b4fda1a33749bc",
+      "sha256:5164e282ef5dbd4e593449295dedacd267495d653982045f1558994b2f429ca2",
+      "sha256:d2098a5bf67c96f8f5cbd429e3f907b4251cb701a93ba6e476a29c5c1c9800d3"
+    ],
+    "evidence_refs": [
+      "repo:main@935b5a4de34dda21cb87b79571d8199baa321a34",
+      "repo:docs/adr/ADR-0044-owner-self-release-for-admitted-public-water-data.md@935b5a4de34dda21cb87b79571d8199baa321a34",
+      "repo:data/registry/sources/hydrology/usgs_nwis.yaml@935b5a4de34dda21cb87b79571d8199baa321a34",
+      "repo:configs/domains/hydrology/usgs-water-pilot.json@935b5a4de34dda21cb87b79571d8199baa321a34",
+      "repo:tools/local_data/water_pilot.py@935b5a4de34dda21cb87b79571d8199baa321a34",
+      "repo:tools/release/water_snapshot.py@935b5a4de34dda21cb87b79571d8199baa321a34",
+      "repo:tools/release/water_release.py@935b5a4de34dda21cb87b79571d8199baa321a34",
+      "repo:apps/governed-api/src/governed_api/water.py@935b5a4de34dda21cb87b79571d8199baa321a34",
+      "repo:.github/workflows/water-pilot.yml@935b5a4de34dda21cb87b79571d8199baa321a34",
+      "local:water-readiness-20261128/capture.json",
+      "local:water-readiness-20261128/replay.json",
+      "local:water-readiness-20261128/prepare.json",
+      "local:water-readiness-20261128/assess.json",
+      "local:water-readiness-20261128/stage.json",
+      "local:water-readiness-20261128/http-readback.json",
+      "local:water-readiness-20261128/bounded-evidence.json",
+      "local:water-readiness-20261128/water-conformance.log",
+      "local:water-readiness-20261128/fixture-regeneration.log",
+      "local:water-readiness-20261128/site-mirror.log",
+      "local:water-readiness-20261128/docs-links.json",
+      "local:water-readiness-20261128/docs-structure.json"
+    ]
+  },
+  "truth_labels": {
+    "docs/runbooks/water-pilot.md": "CONFIRMED"
+  },
+  "validation_gates": [
+    {
+      "gate": "bounded_real_source_capture",
+      "outcome": "PASS",
+      "reason": "Four HTTP 200 responses from the existing admitted station and discharge scope. 193 provisional observations normalized and passed domain validation. Replay receipt and store bytes match."
+    },
+    {
+      "gate": "unreviewed_package_assessment",
+      "outcome": "PASS",
+      "reason": "Prepared and reproduced the capture-bound package with the declared admitted license and public sensitivity. Assess returned expected HOLD (exit 3), with REVIEW_REQUIRED across all three views. Thirteen candidate store file hashes stayed identical during assessment."
+    },
+    {
+      "gate": "local_staging_and_http_readback",
+      "outcome": "PASS",
+      "reason": "One byte-identical staged package, zero active rows and activation events. Eight loopback requests passed, including no approved snapshot, bad query, unsupported method, missing work path and process-health readback. Serving store file hashes stayed identical during HTTP readback."
+    },
+    {
+      "gate": "native_water_workflow_selection",
+      "outcome": "PASS",
+      "reason": "456 tests in the existing water-pilot workflow passed in a fresh hash-locked Python 3.12 environment. Eight synthetic fixtures regenerated. Site mirror content parity passed with review and hosted equivalence pending."
+    },
+    {
+      "gate": "runbook_quality",
+      "outcome": "PASS",
+      "reason": "44 local targets resolve and zero critical structure findings. The no-network link check classified 16 external targets."
+    },
+    {
+      "gate": "hosted_and_independent_production_review",
+      "outcome": "SKIPPED",
+      "reason": "Operational hosted state, predecessor and transition readback, browser and accessibility acceptance, and independent human review are pending. GitHub PR workflow results are separate from serving acceptance."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "existing-discharge-admission-scope",
+      "validated": true,
+      "evidence_ref": "repo:data/registry/sources/hydrology/usgs_nwis.yaml@935b5a4de34dda21cb87b79571d8199baa321a34"
+    },
+    {
+      "id": "existing-owner-release-adr",
+      "validated": true,
+      "evidence_ref": "repo:docs/adr/ADR-0044-owner-self-release-for-admitted-public-water-data.md@935b5a4de34dda21cb87b79571d8199baa321a34"
+    },
+    {
+      "id": "usgs-modern-api-reference",
+      "validated": true,
+      "evidence_ref": "https://api.waterdata.usgs.gov/docs/ogcapi/migration/"
+    }
+  ],
+  "human_review": {
+    "reviewer_ids": [],
+    "state": "pending",
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-11-28T22:51:52.425335+00:00",
+  "emitter": "OpenAI Codex",
+  "links": {
+    "pr_number": null,
+    "adr_link": null,
+    "drift_register_entry": null
+  },
+  "notes": "The runbook records a local package and HOLD using existing authority and tooling. The raw response pages and the immutable candidate and serving stores remain in the owner-local recovery packet. The package has no release decision or active predecessor. Existing ADR-0044 is the governing scope reference. policy_decisions is empty because this run did not evaluate a new PolicyDecision record."
+}

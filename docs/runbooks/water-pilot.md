@@ -4,9 +4,71 @@
 
 Status: implemented delivery candidate. On 2026-10-10 the owner admitted the USGS
 discharge source and accepted ADR-0044; see [Releasing the discharge layer](#releasing-the-discharge-layer).
-No real package has been released, activated or published yet.
-The first milestone remains open until the real reviewed package completes the
-local browser journey and private Site acceptance/rollback gates.
+The November 28 checkpoint below records a real prepared package and its
+local withholding behavior. The first milestone still requires accountable
+release review, the browser journey, and private Site acceptance and rollback.
+
+## Real USGS candidate and local API readback — 2026-11-28
+
+The existing [admitted USGS discharge scope](../../data/registry/sources/hydrology/usgs_nwis.yaml)
+produced a real package for [#4415](https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/4415).
+The capture used parameter `00060` for USGS-06892518 and USGS-07156900 and
+covered November 27 at 22:00 UTC through November 28 at 22:00 UTC. Four requests
+to the [modern USGS API](https://api.waterdata.usgs.gov/docs/ogcapi/migration/)
+returned HTTP 200 on their first attempt. The candidate preserved 96 and 97
+observations respectively, all marked provisional by USGS. Both stations were
+recent at capture under the pilot's two-hour threshold. Those observations
+describe that capture window.
+
+| Evidence | Identity or result |
+|---|---|
+| Implementation | `main@935b5a4de34dda21cb87b79571d8199baa321a34` |
+| Capture at 22:48:16 UTC | `sha256:20c18d398e796b7ca27c32bde7eb9248048b30ef0eba503f918f1ecc69c6fcce` |
+| Normalized candidate | `sha256:7931ba20b5bc2ad0e59fb987f77a9987ae4edaac50a80e965b73b0fe71744c75` |
+| Prepared package | `sha256:743b3ac93166e840b66f35b5e673252c1fcb76fe6a962aa88ed08beb72a2d136` |
+| Snapshot bytes | `sha256:feb380858ccb9e2a63eacfae5370933cab402eab582282f1d101a5dfee0d2169` |
+| Domain validation | `PASS`. Two evidence entries. Replay reproduced the candidate and receipt byte for byte. |
+| Readiness at 22:48:40 UTC | `HOLD` (exit 3). Bootstrap, layers and evidence each returned `ABSTAIN / REVIEW_REQUIRED`. The assessment preserved all candidate store file hashes. |
+
+The capture and serving stores were private, separated from one another and
+outside the repository. The serving store contained one staged object with an
+identical snapshot hash, zero active rows and zero activation events. The
+loopback API returned the following responses and preserved the serving store
+file hashes:
+
+| Request | HTTP | Result |
+|---|---:|---|
+| `GET /healthz` | 200 | Process live, store configured, evidence readiness `NOT_ESTABLISHED` |
+| `GET /v1/bootstrap`, `/v1/layers`, `/v1/evidence` | 200 | `ABSTAIN / NO_APPROVED_SNAPSHOT`. Evidence with an admitted station filter also abstained. |
+| `GET /v1/evidence` with an unrecognized station | 400 | `ABSTAIN / INVALID_QUERY` |
+| `POST /v1/layers` | 405 | `ABSTAIN / METHOD_NOT_ALLOWED` |
+| `GET /data/work/hydrology/usgs-nwis` | 404 | Legacy flat `ERROR / SAFE_RUNTIME_ERROR` with the route-not-found identifier |
+
+The versioned negative responses carried a correlation ID, empty evidence
+references and no data. All responses used `Cache-Control: no-store`. This
+readback advances the finite error and governed API checks in
+[#4416](https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/4416)
+and [#3400](https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/3400).
+
+For reproduction with the retained private store, run the documented
+[`replay` and package preparation commands](#releasing-the-discharge-layer)
+with the identities above, followed by [`assess`](#read-only-readiness-assessment--2026-11-17).
+Supply `--admitted-source` when preparing the package. A repeat provider
+request creates a new capture identity, so use the retained response pages to
+verify these exact hashes. The native `water-pilot` workflow selection passed
+456 tests using the hash-locked water dependencies, and eight isolated
+synthetic fixtures regenerated successfully.
+
+The candidate store holds zero release decisions and the isolated serving store
+has no previous active package. The package therefore records a null rollback
+target. Before a hosted transition, the accountable operator must review a
+fresh candidate, read the actual hosted active package, bind the resulting
+reviewed package to that predecessor if one exists, and record post-transition
+readback and a rollback or withdrawal rehearsal. Browser and accessibility
+acceptance and independent production review remain open under
+[#3371](https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/3371),
+[#3378](https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/3378)
+and [#3396](https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/3396).
 
 ## Read-only readiness assessment — 2026-11-17
 
@@ -37,9 +99,10 @@ ERROR; the current bounded scope cannot establish an overall READY.
 The nine focused regressions exercise missing/expired/withdrawn/mismatched
 decisions, unadmitted self-release, corrupt carrier recovery, deterministic
 repeat assessment, no-write behavior and finite CLI errors. They use synthetic
-captures. No real candidate was found in the inspected private pipeline store's
-hydrology candidate/decision lanes on November 17; a real assessment and later
-operator acceptance remain open. This is also a bounded prerequisite for
+captures. The inspected private pipeline store's hydrology candidate and decision
+lanes were empty on November 17. The November 28 assessment above uses a separate
+local store and supplies the first real-candidate evidence in this runbook.
+Operator acceptance remains a prerequisite for
 [#3371](https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/3371),
 [#3378](https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/3378) and
 [#3396](https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/3396).
