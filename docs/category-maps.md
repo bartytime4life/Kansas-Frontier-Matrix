@@ -706,8 +706,9 @@ before they appear in the selector.
 - **Key.** Kansas's main classes in CropScape's colours: corn, sorghum,
   soybeans, sunflower, winter wheat, double-crop wheat/soybeans, alfalfa,
   fallow/idle cropland, and grassland/pasture. The **Crop key** stays on the
-  Field view when the instruments are closed. Its swatches show source colors.
-  The map composites the raster over the basemap and other layers can cover it.
+  Field view when the instruments are closed. The open Field instruments carry
+  their own key and crop readings. The swatches show source colors. The map
+  composites the raster over the basemap and other layers can cover it.
 - **At a point.** Click or tap the map, or choose **Inspect map center** with
   the keyboard. The inspector shows the selected harvest year's class from
   CropScape's GetCDLValue, with CropScape's own

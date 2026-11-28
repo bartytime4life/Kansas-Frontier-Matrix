@@ -3924,6 +3924,7 @@ for (const [width,height] of [[1440,900],[393,852]]) {
     await p.wait("!document.querySelector('.living-welcome') && document.querySelector('.map-topic-edit')?.textContent.includes('Agriculture')",'actual agriculture entry');
     assert.equal(await farmResources(), 0, 'opening the category keeps hidden instruments deferred');
     await openCategoryTool(p,'Farm planning & markets');
+    assert.equal(await p.evaluate(`!!document.querySelector('[data-crop-map-inspector]')`),false,'the open instrument owns its crop controls without an overlapping inspector');
     await p.wait(`document.activeElement?.matches('summary[data-category-tool="farm-planning"]')`, 'the ready farm control owns keyboard focus');
     assert.equal(await farmResources(), 1, 'opening the instrument requests the implementation once');
     await droughtEnter(p,'[data-category-tool="farm-planning"]');

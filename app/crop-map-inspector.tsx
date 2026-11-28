@@ -47,7 +47,7 @@ export function CropMapInspector({ year, zoom, point, history, onYear, onInspect
               <span>{crop.name} <small>({crop.value})</small></span>
             </li>)}
           </ul>
-          <p className={styles.note}>CropScape assigns a class to each mapped cell using satellite imagery. Small fields and less common crops can be harder to classify.</p>
+          <p className={styles.note}>USDA NASS uses satellite imagery to classify each mapped cell. Small fields and less common crops can be harder to classify.</p>
           <a href={CDL_PAGE} target="_blank" rel="noreferrer">CropScape source <span aria-hidden="true">↗</span></a>
         </div>
       </details>
