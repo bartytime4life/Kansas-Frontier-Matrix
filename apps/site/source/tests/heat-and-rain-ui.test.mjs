@@ -77,7 +77,7 @@ test("corn heat renders dated, source-linked subtotals when a NOAA day is withhe
   assert.match(html, /name="cornTo"[^>]*value="2025-05-04"/);
   assert.match(html, /°F·days · observed subtotal/);
   assert.ok(html.includes(`${analysis.paired} of 6 days had both temperatures`));
-  assert.match(html, /https:\/\/mesonet\.k-state\.edu\/agriculture\/degreedays\//);
+  assert.match(html, /href="https:\/\/mesonet\.k-state\.edu\/agriculture\/degreedays\/"/);
   assert.match(html, /<th scope="row">April<\/th>.*?subtotal/);
   assert.match(html, /Download corn GDD CSV/);
   const noData = analyseCornHeat(snapshot, { year: 2025, from: "2025-04-29", to: "2025-04-29" });
