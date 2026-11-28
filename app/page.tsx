@@ -2037,6 +2037,7 @@ export default function Home() {
   const changeSoilMapState = useCallback((next: Partial<SoilMapState>) => setSoilMapState(current => ({ ...current, ...next })), []);
   const [soilMoistureContext, setSoilMoistureContext] = useState<SoilMoistureEngineContext | null>(null);
   const [toast, setToast] = useState("");
+  const toastTimeoutRef = useRef<{ id: number } | null>(null);
   const [isCompact, setIsCompact] = useState(false);
   const [sourceStates, setSourceStates] = useState<Record<string, "loading" | "ready" | "error">>(
     Object.fromEntries(LAYER_REGISTRY.map((layer) => [layer.id, "loading"])),
@@ -3137,8 +3138,22 @@ export default function Home() {
   }, [pendingCivicInspection, calendarSweep, welcomeTopics, archiveSelection, archiveViews, officialWorkspace, layerCatalogView, soilMapState, populationPrisms, quakeRecordOn, outlookDay, outlookHazard, reportsDay, droughtOn, droughtWeek, droughtComparison, comparisonDates, activeLayers, analysisArea, atmospherePreset, basemap, compareTimeA, compareTimeB, currentWorkspace, daylightDay, daylightEnabled, daylightInstant, daylightThroughDay, drawerView, dynamicEffects, fieldOfView, focusIntent, focusStage, gestureMode, layerOrder, lightAzimuth, liveInstrument, locationCameraRedacted, mapEvidenceFilter, mapUtilityOpen, mapUtilityView, leftOpen, sourceStatusOpen, measureUnit, movingWindowFrames, noaaRadarFollowLatest, noaaRadarFrameTime, noaaRadarLoopSpan, noaaRadarPlaybackSpeed, officialArchiveDays, officialOpacity, officialVisibility, opacity, playbackDirection, playbackLoopMode, projection, rightOpen, scenePreset, selected, streamflowArchiveDay, streamflowFrameTime, streamflowPlaybackSpeed, streamflowRange, streamflowSelectedStationId, sweepRangeEnd, sweepRangeStart, temporalMode, temporalStepRule, verticalExaggeration, view, visibleOfficialSources, year]);
 
   const announce = useCallback((message: string) => {
+    if (toastTimeoutRef.current) window.clearTimeout(toastTimeoutRef.current.id);
     setToast(message);
-    window.setTimeout(() => setToast(""), 3600);
+    const timer = { id: 0 };
+    toastTimeoutRef.current = timer;
+    timer.id = window.setTimeout(() => {
+      // Only this announcement can end its display, including queued callbacks.
+      if (toastTimeoutRef.current !== timer) return;
+      toastTimeoutRef.current = null;
+      setToast("");
+    }, 3600);
+  }, []);
+
+  useEffect(() => () => {
+    const timer = toastTimeoutRef.current;
+    toastTimeoutRef.current = null;
+    if (timer) window.clearTimeout(timer.id);
   }, []);
 
   // Pointer and keyboard placement share the exact measurement geometry path.
