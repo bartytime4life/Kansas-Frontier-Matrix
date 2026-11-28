@@ -25,8 +25,10 @@ function contextLabel(context: string,collectionId:string) {
     .sort(([a], [b]) => Number(isUnit(b)) - Number(isUnit(a)))
     .map(([name, value]) => {
       const meaning=value===null?null:documentedCode(collectionId,name,value);
-      const unit=value!==null&&!meaning&&value.trim()&&Number.isFinite(Number(value))?documentedField(collectionId,name)?.unit:null;
-      return `${isUnit(name)&&!multipleUnits ? 'Unit' : fieldLabel(name)}: ${value??'Not supplied'}${unit?` ${unit}`:''}${meaning?` (${meaning})`:''}`;
+      const definition=documentedField(collectionId,name);
+      const unit=value!==null&&!meaning&&value.trim()&&Number.isFinite(Number(value))?definition?.unit:null;
+      const label=isUnit(name)&&!multipleUnits?'Unit':definition?.label??fieldLabel(name);
+      return `${label}: ${value??'Not supplied'}${unit?` ${unit}`:''}${meaning?` (${meaning})`:''}`;
     })
     .join(' · ');
 }

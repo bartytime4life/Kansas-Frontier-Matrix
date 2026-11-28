@@ -68,7 +68,7 @@ test('original null-revision measurement fields retain their fallback while prev
   assert.equal(previousNbiView(collection,source,view(field),null),true,field);
  }
  for(const field of ['not_a_column','date_of_inspect_090','fracture_last_date_093a','appr_rail_end_036d',
-  'deck_geometry_eval_068','state_code_001','main_unit_spans_045','adt_029','inspect_freq_months_091']){
+  'deck_geometry_eval_068','state_code_001','main_unit_spans_045','structure_len_mt_049','inspect_freq_months_091']){
   const source=snapshot([row(1,{[field]:'2'})]);
   assert.equal(previousNbiView(collection,source,view(field),null),false,field);
  }

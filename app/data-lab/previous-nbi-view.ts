@@ -35,9 +35,15 @@ const countAndCoordinateMeasurements=new Set(['long_017','appr_spans_046']);
 
 // These fields used the generic numeric parser and context through v3.
 const codedMeasurements=new Set(['degrees_skew_034','other_state_pcnt_098b']);
-const v1='nbi-legacy-2026-11-27-v1',v2='nbi-legacy-2026-11-27-v2',v3='nbi-legacy-2026-11-28-v3';
+
+// Traffic fields kept generic contexts and numeric parsing through v4.
+const trafficMeasurements=new Set([
+ 'traffic_lanes_on_028a','traffic_lanes_und_028b','adt_029','percent_adt_truck_109','future_adt_114',
+]);
+const v1='nbi-legacy-2026-11-27-v1',v2='nbi-legacy-2026-11-27-v2',v3='nbi-legacy-2026-11-28-v3',v4='nbi-legacy-2026-11-28-v4';
 
 function wasGenericMeasurement(field:string,revision:unknown){
+ if(trafficMeasurements.has(field))return revision==null||revision===v1||revision===v2||revision===v3||revision===v4;
  if(codedMeasurements.has(field))return revision==null||revision===v1||revision===v2||revision===v3;
  if(countAndCoordinateMeasurements.has(field))return revision==null||revision===v1||revision===v2;
  if(classificationMeasurements.has(field))return revision==null||revision===v1;

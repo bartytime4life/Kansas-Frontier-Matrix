@@ -6,7 +6,7 @@ const scour='fhwa-nbi-scour-2001';
 const documents:readonly FieldDocument[]=[
  {id:guide,title:'FHWA Recording and Coding Guide',url:'https://www.fhwa.dot.gov/bridge/mtguide.pdf',
   edition:'December 1995; posted PDF includes 2000 revision markings',sha256:'9c3ec3e89e11f23709f95d46ed861880c0ef11e491c9a4991c73bf7a39708361',checkedAt:'2026-11-28',
-  scope:'Selected legacy fields in items 1–115, including coordinates, span counts, skew (printed page 19) and border responsibility (page 66). Physical dimension and rating units require separate evidence. Format documentation does not establish an archived record edition.'},
+  scope:'Selected legacy fields in items 1–115. Traffic definitions use printed pages 14–16, 72 and 77. Skew and border responsibility use pages 19 and 66. Format documentation does not establish an archived record edition.'},
  {id:load,title:'FHWA revisions to design load and rating methods',url:'https://www.fhwa.dot.gov/bridge/110202.pdf',
   edition:'2011-02-02',sha256:'84cee25b87a3b80cfccd0f127fc0bb49764380f852b973c30db84a741db32549',checkedAt:'2026-11-27',
   scope:'Pages 1–4 revise item 31 and items 63/65. Code meanings changed; archive year alone does not prove which coding revision a retained record follows.'},
@@ -193,7 +193,37 @@ const codedMeasurements:Readonly<Record<string,DocumentedField>>={
   codedInteger:{digits:2,nonMeasurementCodes:{'99':'May indicate full neighboring jurisdiction responsibility in the source guide'}},sources:[guide],
  },
 };
-const allFields:Readonly<Record<string,DocumentedField>>={...fields,...additionalFields,...countAndLocationFields,...codedMeasurements};
+const trafficFields:Readonly<Record<string,DocumentedField>>={
+ traffic_lanes_on_028a:{
+  role:'value',label:'Highway lanes on the structure',unit:'lanes',encoding:'Two-digit whole count in legacy item 28A',
+  definition:'Highway lanes carried by the structure. Zero can describe a structure carrying no highway lanes. The guide permits single- or separate-record treatment of decks, so retain the record and service scope before comparing lane counts.',
+  contextFields:['nbi_year','record_type_005a','service_on_042a'],countEncoding:{digits:2},sources:[guide],
+ },
+ traffic_lanes_und_028b:{
+  role:'value',label:'Highway lanes under the structure',unit:'lanes',encoding:'Two-digit whole count in legacy item 28B',
+  definition:'For an on-route record the guide counts all inventoried lanes under the structure. For an under-route record it counts only the route described by that record. Zero is a valid lane count.',
+  contextFields:['nbi_year','record_type_005a','service_und_042b'],countEncoding:{digits:2},sources:[guide],
+ },
+ adt_029:{
+  role:'value',label:'Recorded average daily traffic',unit:'vehicles/day',encoding:'Six-digit whole count in legacy item 29',
+  definition:'Recorded daily traffic for the inventory route, including trucks. The source may report an estimate. For a closed bridge the guide calls for the pre-closure traffic count. Item 30 identifies the traffic year.',
+  contextFields:['nbi_year','record_type_005a','year_adt_030','open_closed_posted_041'],countEncoding:{digits:6},sources:[guide],
+ },
+ percent_adt_truck_109:{
+  role:'value',label:'Truck share of recorded daily traffic',unit:'%',encoding:'Two-digit whole percentage in legacy item 109',
+  definition:'Share of item 29 traffic represented by trucks, excluding light delivery vehicles, vans and pickups. The source may estimate this share by road class or leave it blank for daily traffic of 100 vehicles or fewer.',
+  contextFields:['nbi_year','record_type_005a','year_adt_030','functional_class_026','open_closed_posted_041'],
+  codedInteger:{digits:2},sources:[guide],
+ },
+ future_adt_114:{
+  role:'value',label:'Forecast average daily traffic',unit:'vehicles/day',encoding:'Six-digit whole forecast in legacy item 114',
+  definition:'Source forecast for the inventory route. Item 115 supplies the forecast year. The guide specifies a planning horizon measured from inspection and allows an estimate based on site familiarity when planning data are absent.',
+  contextFields:['nbi_year','record_type_005a','year_of_future_adt_115'],countEncoding:{digits:6},sources:[guide],
+ },
+};
+const allFields:Readonly<Record<string,DocumentedField>>={
+ ...fields,...additionalFields,...countAndLocationFields,...codedMeasurements,...trafficFields,
+};
 const notes=[
  'These definitions cover selected legacy NBI fields, not the replacement SNBI schema. Documentation editions and archive years do not prove each retained record follows that edition.',
  'Condition and appraisal values are ordinal provider codes, not physical measurements. Channel and culvert descriptions have separate tables; no code average or current safety conclusion is established.',
@@ -210,8 +240,9 @@ const notes=[
  'Span summaries use documented integer encodings, including source zero padding; invalid count encodings are reported separately. Main and approach counts retain archive year, route relationship and their respective material/type context. Rows are not unique bridges and are not summed into a bridge total.',
  'Packed source coordinates are metadata, not numeric measurements. Derived decimal coordinates and stored geometry retain their capture lineage; this dictionary performs no conversion and establishes no datum or positional accuracy.',
  'Skew and border responsibility exclude field-specific code 99 from numeric comparisons. Source records retain the original code and padded digits. Browse archive and route contexts separately, and keep neighboring jurisdictions separate for funding shares.',
+ 'Compare lane counts within their archive, route and service context. Under-route records and on-route totals can overlap. Recorded daily traffic and truck share retain their traffic year and archived status, while forecasts use the forecast year. Missing context remains visible as not supplied.',
 ];
 
 export function nbiDictionary(collectionId:string|undefined){
- return collectionId==='bulk-nbi-bridges'?{fields:allFields,documents,revision:'nbi-legacy-2026-11-28-v4',notes}:undefined;
+ return collectionId==='bulk-nbi-bridges'?{fields:allFields,documents,revision:'nbi-legacy-2026-11-28-v5',notes}:undefined;
 }

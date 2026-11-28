@@ -25,8 +25,8 @@ const field=(source,name)=>lab.profileCollection(collection,source).fields.find(
 
 test('NBI count and coordinate definitions expose source roles, bounded policies and separate count contexts',()=>{
  const info=metadata.collectionMetadata(collection);
- assert.equal(info.fieldDictionaryRevision,'nbi-legacy-2026-11-28-v4');
- assert.equal(info.fields.filter(field=>field.definition).length,98);
+ assert.equal(info.fieldDictionaryRevision,'nbi-legacy-2026-11-28-v5');
+ assert.equal(info.fields.filter(field=>field.definition).length,103);
  for(const [name,digits,contextFields] of [[main,3,mainContext],[approach,4,approachContext]]){
   const definition=info.fields.find(field=>field.name===name);
   assert.equal(definition.role,'value');assert.equal(definition.roleBasis,'documented');
@@ -142,7 +142,7 @@ test('brief and bundle preserve literal counts, all present coordinate definitio
  const reopened=bundle.openLabBundle(text);
  assert.deepEqual(reopened.snapshot.rows,source.rows);assert.deepEqual(reopened.snapshot.answers,source.answers);
  assert.deepEqual(reopened.view,selection);assert.equal(reopened.notice,null);
- assert.equal(saved.fieldDictionaryRevision,'nbi-legacy-2026-11-28-v4');
+ assert.equal(saved.fieldDictionaryRevision,'nbi-legacy-2026-11-28-v5');
  assert.equal(saved.profile.credit.aiReview,null);assert.equal(saved.profile.credit.approval,null);
  for(const name of [main,approach,...locations])assert.match(saved.brief,new RegExp(`^- ${name}: `,'m'));
  assert.match(saved.brief,/1 present values excluded.*documented integer encoding/);
@@ -161,7 +161,7 @@ test('the actual measurement picker labels and searches missing declared count c
  let tree=harness.render(harness.exports.default,props);
  const select=()=>findNode(tree,node=>node.type==='select'&&node.props['aria-describedby']==='measurement-context-matches');
  const label=JSON.stringify(select().props.children);
- assert.match(label,/Unit: spans/);assert.match(label,/Nbi Year: Not supplied/);assert.match(label,/Structure Kind 043a: Not supplied/);
+ assert.match(label,/Unit: spans/);assert.match(label,/Archive year: Not supplied/);assert.match(label,/Main structure material\/design: Not supplied/);
  findNode(tree,node=>node.type==='input'&&node.props.type==='search').props.onChange({target:{value:'not supplied'}});
  tree=harness.render(harness.exports.default,props);
  assert.equal(select().props.children.length,1);assert.match(JSON.stringify(tree),/1 of 1 contexts match/);
