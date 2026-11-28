@@ -712,7 +712,7 @@ export function CategoryMapDock({ onReviewedDate, fieldTools, civic, onCivicPick
     {look.tools?.includes("crops") && crops && onCrops && <>
       <p className="category-map-dock-reading">Farming tools: show crops, then choose a point for crop history, SSURGO soil, growing degree days, frost dates and seasonal rain. Each source keeps its own scale and dates.</p>
       <button type="button" data-category-tool="crops" className="category-map-dock-tool" aria-pressed={crops.on} onClick={() => onCrops(!crops.on)}
-        title="USDA NASS Cropland Data Layer: what was planted in each 30 m cell, year by year since 2008">{crops.on ? "Hide crops" : "Show crops (USDA CDL)"}</button>
+        title="USDA NASS Cropland Data Layer: classified crops and land cover by year since 2008">{crops.on ? "Hide crops" : "Show crops (USDA CDL)"}</button>
       {crops.on && <div className="category-map-dock-quakes">
         {onCropCentre && <button type="button" className="category-map-dock-tool" onClick={onCropCentre}>Inspect crops &amp; season at map center</button>}
         <label className="category-map-dock-range category-map-dock-quake-year"><span>Year</span>

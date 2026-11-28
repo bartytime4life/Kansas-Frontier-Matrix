@@ -24,6 +24,9 @@ export type TerrainSourceRecord = Readonly<{
 
 const activeTerrainContext = externalContextSource("aws-mapzen-terrarium");
 
+// Bound the DEM fetch and the automatic startup wait to the same budget.
+export const USGS_DEM_TILE_TIMEOUT_MS = 40_000;
+
 /**
  * The upstream Terrarium pyramid contains isolated, implausible high-zoom
  * samples around the prior Smoky Hills investigation camera (including a sharp

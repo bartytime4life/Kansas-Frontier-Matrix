@@ -2,14 +2,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
+import { modelUrl } from '../scripts/lib/typescript-model.mjs';
+
+const { USGS_DEM_TILE_TIMEOUT_MS } = await import(await modelUrl('app/terrain-sources.ts'));
 
 const source = ts.createSourceFile('page.tsx', readFileSync(process.env.KFM_STARTUP_PAGE ?? 'app/page.tsx', 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-let startup, latch, dependencies;
+let startup, latch, dependencies, terrainDeadline;
 function visit(node) {
   if (ts.isCallExpression(node) && node.expression.getText(source) === 'useEffect') {
     const body = node.arguments[0]?.getText(source) ?? '';
     if (body.includes('new mapLibre.Map(')) { startup = body; dependencies = node.arguments[1].getText(source); }
     if (body.includes('setMapRequested(true)')) latch = body;
+    if (body.includes('USGS_DEM_TILE_TIMEOUT_MS')) terrainDeadline = body;
   }
   ts.forEachChild(node, visit);
 }
@@ -45,4 +49,54 @@ test('initial restore and guide reopening retain a one-way startup request', () 
   const before = run(`() => ${dependencies}`, { ...stable, guideOpen: false })();
   const after = run(`() => ${dependencies}`, { ...stable, guideOpen: true })();
   assert.deepEqual(after, before, 'returning to welcome must not dispose and recreate Explorer');
+});
+
+function terrainFixture({ loading = true, automatic = true, byHand = false } = {}) {
+  let scheduled, delay, fallbacks = 0;
+  const detail = { current: { auto: automatic, failed: false, byHand } };
+  const scene = { current: 'elevation-3d' }, provider = { current: 'usgs-3dep' };
+  const dem = { loaded: false };
+  const cleanup = run(terrainDeadline, {
+    terrainStartupLoading: loading,
+    terrainDetailRef: detail, scenePresetRef: scene, terrainProviderRef: provider,
+    attachedTerrainProviderRef: { current: 'usgs-3dep' },
+    mapRef: { current: { getSource: () => ({}), isSourceLoaded: () => dem.loaded } },
+    TERRAIN_SOURCE_ID: 'kfm-terrain-dem',
+    USGS_DEM_TILE_TIMEOUT_MS,
+    terrainDetailFallbackRef: { current: () => { fallbacks++; } },
+    window: {
+      setTimeout(callback, ms) { scheduled = callback; delay = ms; return 1; },
+      clearTimeout(id) { assert.equal(id, 1); scheduled = null; },
+    },
+  })();
+  return { cleanup, delay, detail, dem, scene, provider, count: () => fallbacks, expire: () => scheduled?.() };
+}
+
+test('a stalled automatic 3DEP startup uses the tile service deadline and existing fallback once', () => {
+  const attempt = terrainFixture();
+  assert.equal(attempt.delay, USGS_DEM_TILE_TIMEOUT_MS);
+  assert.equal(attempt.count(), 0);
+  attempt.expire();
+  attempt.expire();
+  assert.equal(attempt.count(), 1);
+  assert.deepEqual(attempt.detail.current, { auto: false, failed: true, byHand: false });
+});
+
+test('a settled source, explicit provider or retired map selection keeps its own state', () => {
+  for (const options of [{ loading: false }, { automatic: false }, { byHand: true }]) {
+    assert.equal(terrainFixture(options).cleanup, undefined);
+  }
+  for (const transition of [
+    attempt => { attempt.dem.loaded = true; },
+    attempt => { attempt.detail.current.byHand = true; },
+    attempt => { attempt.provider.current = 'mapzen'; },
+    attempt => { attempt.scene.current = 'overview-2d'; },
+    attempt => attempt.cleanup(),
+  ]) {
+    const attempt = terrainFixture();
+    transition(attempt);
+    attempt.expire();
+    assert.equal(attempt.count(), 0);
+    assert.equal(attempt.detail.current.failed, false);
+  }
 });

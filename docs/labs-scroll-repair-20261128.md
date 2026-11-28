@@ -12,7 +12,7 @@ The instrument reading area is also a named, focusable region. Native clicks and
 
 The all-card check also exposed a renderer failure: full-size time-series axis ticks referenced `yMetric`, a variable belonging to the separate relationship chart. River Memory loaded a verified bundle but fell back to an unavailable notice when its chart rendered. The time-series renderer now formats ticks with its own selected `metric`; the relationship chart keeps its independent X/Y metrics. Real bundled-source composition checks cover this failure path.
 
-Wider CI also encountered a missing terrain completion announcement. The unchanged native desktop journey passed locally; its CI failure is not assigned a cause by that replay. Investigation did independently reproduce an existing notification race: each announcement left a timer that could clear a newer message. A prior timer erased Finish after only 100 milliseconds in the callback regression and after 415 milliseconds in the passively traced native terrain journey. Announcements now cancel their predecessor's timeout and release the timer on unmount. Regression checks execute the actual source callback and cleanup for overlapping messages, repeated identical messages and separate component lifecycles.
+Wider CI also encountered a missing terrain completion announcement. The unchanged native desktop journey passed locally; its CI failure is not assigned a cause by that replay. Investigation did independently reproduce an existing notification race: each announcement left a timer that could clear a newer message. A prior timer erased Finish after only 100 milliseconds in the callback regression and after 415 milliseconds in the passively traced native terrain journey. Announcements now cancel their predecessor's timeout and release the timer on unmount. The shared Explorer implementation also checks each announcement's identity so a queued, cancelled callback cannot clear a newer notice, even if a numeric timer handle is reused. Both lifecycle suites execute that same source callback and cleanup; coverage includes overlapping messages, repeated identical messages, cancelled callbacks, zero-valued handles and separate component lifecycles.
 
 ## Coverage
 
@@ -30,7 +30,6 @@ KFM_WORKSPACE_SCREENSHOTS=/path/to/evidence \
 node --test --test-name-pattern='^labs scroll' tests/explorer-startup.browser.mjs
 ```
 
-The repair starts from the standalone hosted branch at `1daa98323b6094be80d2fdcc1e89f899d456fc60`. The monorepo mirror and original dirty checkout are separate and were not modified. No datasets, provider settings, storage bindings or publishing settings change.
+The repair starts from the standalone hosted branch at `1daa98323b6094be80d2fdcc1e89f899d456fc60` and is reconciled with its later `4f9f587a6a` updates. It retains the hosted branch's shared announcement lifecycle, terrain recovery and crop inspector. The monorepo mirror and original dirty checkout are separate and were not modified. No datasets, provider settings, storage bindings or publishing settings change.
 
 Actual test outcomes and public publication status belong to the associated pull request and delivery evidence. Source validation alone does not establish public deployment.
-

@@ -29,10 +29,10 @@ function isHookCall(node, name) {
 }
 
 function notificationCode() {
-  const timer = variable('toastTimerRef'), announce = variable('announce');
+  const timer = variable('toastTimeoutRef'), announce = variable('announce');
   assert.ok(isHookCall(timer.initializer, 'useRef'), 'expiry handle belongs to the actual component ref');
   assert.ok(isHookCall(announce.initializer, 'useCallback'), 'execute the actual announcement callback');
-  const effects = nodesMatching(node => isHookCall(node, 'useEffect') && nodesMatching(child => ts.isIdentifier(child) && child.text === 'toastTimerRef', node.arguments[0]).length > 0);
+  const effects = nodesMatching(node => isHookCall(node, 'useEffect') && nodesMatching(child => ts.isIdentifier(child) && child.text === 'toastTimeoutRef', node.arguments[0]).length > 0);
   assert.equal(effects.length, 1, 'actual Explorer has one toast-ref lifecycle cleanup effect');
   assert.ok(ts.isArrayLiteralExpression(effects[0].arguments[1]) && effects[0].arguments[1].elements.length === 0, 'toast cleanup follows the mounted component lifetime');
   // Execute only these complete, unchanged source nodes. Hooks, state dispatch
@@ -41,7 +41,7 @@ function notificationCode() {
     `const ${timer.getText(ast)};`,
     `${effects[0].getText(ast)};`,
     `const ${announce.getText(ast)};`,
-    'globalThis.notification = { announce, toastTimerRef };',
+    'globalThis.notification = { announce, toastTimeoutRef };',
   ].join('\n'), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } }).outputText;
 }
 
