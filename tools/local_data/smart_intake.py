@@ -353,7 +353,7 @@ def selection_counts(db, bindings):
         batch = identities[offset:offset + 400]
         rows.update((r[0], r[1:3]) for r in db.execute(
             'SELECT id,sha256,status,present FROM items WHERE id IN ('
-            + ','.join('?' for _ in batch) + ')', batch) if r[3])
+            + ','.join('?' for _ in batch) + ')', batch) if r[3] == 1)
     accepted = sum(rows.get(identity) == (entry['sha256'], 'reviewed') for identity, entry in bindings.items())
     return {'selection': len(bindings), 'accepted': accepted, 'remaining': len(bindings) - accepted}
 

@@ -155,10 +155,11 @@ class SelectionProgressTests(unittest.TestCase):
     def test_counts_preserve_digest_status_presence_and_missing_items(self):
         self.insert('accepted');self.insert('held',status='review')
         self.insert('absent',present=0);self.insert('changed',sha='changed')
+        self.insert('invalid-present',present=2)
         ensure_status_indexes(self.db)
         before=self.db.total_changes
-        counts=selection_counts(self.db,{key:{'sha256':'expected'} for key in ['accepted','held','absent','changed','missing']})
-        self.assertEqual(counts,{'selection':5,'accepted':1,'remaining':4})
+        counts=selection_counts(self.db,{key:{'sha256':'expected'} for key in ['accepted','held','absent','changed','missing','invalid-present']})
+        self.assertEqual(counts,{'selection':6,'accepted':1,'remaining':5})
         self.assertEqual(self.db.total_changes,before)
         self.assertEqual(selection_counts(self.db,{}),{'selection':0,'accepted':0,'remaining':0})
 

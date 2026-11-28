@@ -7,8 +7,8 @@
     "docs/runbooks/local-qwen-intake-automation.md"
   ],
   "artifact_hashes": {
-    "tools/local_data/smart_intake.py": "sha256:b5939641fee071d1937bf1f7a8b675179700bccff3aed518bb38095b2987732a",
-    "tests/local_data/test_smart_intake.py": "sha256:365805c16a0945ec2b8ac95d66401378ead25d53fd7d850fbe665ed96af71b4e",
+    "tools/local_data/smart_intake.py": "sha256:dd6166dea210e5eaafec293192f632a34b66bf08a80eeb38a7bc8f8b44f2aaf4",
+    "tests/local_data/test_smart_intake.py": "sha256:4026cbf9fa8b1902acbe2e85cb9568712f7c12c0fdb8a4bc96005692f439cce5",
     "docs/runbooks/local-qwen-intake-automation.md": "sha256:3ccbe70ddadbec3df9ef3c38f2f009fca0f79985b82fba326526369b6458fddc"
   },
   "model_identity": {
@@ -45,7 +45,7 @@
     {
       "gate": "Progress semantics and bounded work",
       "outcome": "PASS",
-      "reason": "Synthetic 9001-row catalog returns identical accepted/remaining counts for 100 selected identities. Original query uses summary index and 903 ticks per 100 SQLite VM steps; new query uses covering identity index and 8 ticks. Tests retain digest, present/reviewed and missing-ID checks, no count-query row writes, and an 805-ID selection."
+      "reason": "Synthetic 9001-row catalog returns identical accepted/remaining counts for 100 selected identities. Original query uses summary index and 903 ticks per 100 SQLite VM steps; new query uses covering identity index and 8 ticks. Tests retain digest, present/reviewed and missing-ID checks, no count-query row writes, and an 805-ID selection. Non-1 present flags remain excluded, matching the original SQL predicate."
     },
     {
       "gate": "Documentation, receipt and whitespace",
@@ -71,7 +71,7 @@
     "reviewer_ids": [],
     "timestamp": null
   },
-  "created_at": "2026-11-28T16:35:28.405912+00:00",
+  "created_at": "2026-11-28T16:49:37.813437+00:00",
   "emitter": "Codex",
   "notes": "A derived-index and progress-query change only. Source and decision rows, model/prompt, private-retention authorization and historical credits keep their existing behavior. This receipt contains synthetic/generic evidence; no private source, policy, payload, credentials or reasoning transcript."
 }
