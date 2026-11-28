@@ -231,6 +231,6 @@ function readLabBundle(value:unknown){
   }
   return { collection, snapshot, question: value.question,
     view,
-    notice:nbiUpgrade?'Legacy NBI field definitions have changed. Your records and question were preserved; condition and classification codes are not measurements.':sampleUpgrade?'USGS sample definitions and comparison contexts have changed. Your records and question were preserved; choose a measurement context again.':qualityUpgrade?'Water-quality definitions and comparison contexts have changed. Your records and question were preserved; choose a measurement context again.':seriesNotice?'USGS series definitions have changed. Your records and question were preserved; metadata flags and thresholds are not observations.':
+    notice:nbiUpgrade?'Legacy NBI field definitions have changed. Your records and question were preserved; choose a measurement and context using the current field definitions.':sampleUpgrade?'USGS sample definitions and comparison contexts have changed. Your records and question were preserved; choose a measurement context again.':qualityUpgrade?'Water-quality definitions and comparison contexts have changed. Your records and question were preserved; choose a measurement context again.':seriesNotice?'USGS series definitions have changed. Your records and question were preserved; metadata flags and thresholds are not observations.':
      upgrade||waterUpgrade||contextUpgrade?`${upgrade?'FAA':'USGS'} field definitions have changed. Your records and question were preserved; choose a measurement context again.`:null };
 }

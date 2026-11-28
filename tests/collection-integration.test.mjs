@@ -110,7 +110,7 @@ test('USGS daily values separate parameter, statistic, unit and approval in prof
  const mappable={...daily,geometry:'geometry_geojson',columns:[...daily.columns,'geometry_geojson']};
  const layer=lab.measurementLayer(mappable,sample,'value',groups[0].context);
  assert.deepEqual(layer.features.map(feature=>feature.id),['1']);
- assert.deepEqual(layer.kfm.omitted,{otherContext:6,notNumeric:0,noUsableGeometry:0});
+ assert.deepEqual(layer.kfm.omitted,{otherContext:6,notNumeric:0,invalidEncoding:0,noUsableGeometry:0});
 });
 test('USGS field and peak values and AQS concentrations use their archived context columns',()=>{
  const cases=[
@@ -196,7 +196,7 @@ test('GeoJSON layers retain exact geometry, one measurement context and omission
  const rows=[row('1',0),row('2',2,'ft'),row('3',null),row('4',5,'m',{geometry_geojson:'broken'}),row('5',9,'m',{geometry_geojson:'{"type":"Point","coordinates":[0,0]}'})];
  const p=lab.profileCollection(collection,snapshot(rows));const g=lab.measurementLayer(collection,snapshot(rows),'value',p.fields.find(f=>f.name==='value').groups[0].context);
  assert.equal(g.features.length,1);assert.equal(g.features[0].properties.value,0);assert.deepEqual(g.features[0].geometry.coordinates,[-97,38]);
- assert.deepEqual(g.kfm.omitted,{otherContext:1,notNumeric:1,noUsableGeometry:2});assert.equal(g.kfm.reviewCredit,null);
+ assert.deepEqual(g.kfm.omitted,{otherContext:1,notNumeric:1,invalidEncoding:0,noUsableGeometry:2});assert.equal(g.kfm.reviewCredit,null);
  assert.throws(()=>lab.measurementLayer(collection,snapshot(rows),'file_id','x'));
 });
 test('lab reads at most five seek pages / 250 rows and preserves remaining-record indication',async()=>{

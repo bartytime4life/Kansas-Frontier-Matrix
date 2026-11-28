@@ -14,6 +14,17 @@ function numeric(v:unknown):number|null{
  }
  return typeof v==='number'&&Number.isFinite(v)&&(!Number.isInteger(v)||Number.isSafeInteger(v))?v:null;
 }
+// Rules come from the compiled field dictionary, never imported profile metadata.
+// Count interpretation changes eligibility only; the source value stays literal.
+function measurementReading(collection:Collection,field:string,raw:unknown){
+ const rule=documentedField(collection.id,field)?.countEncoding;
+ if(!rule)return {value:numeric(raw),invalidEncoding:false};
+ if(missing(raw)||object(raw)&&raw.longField===true)return {value:null,invalidEncoding:false};
+ const text=typeof raw==='string'?raw.trim():null;
+ const value=typeof raw==='number'?raw:text&&new RegExp(`^[0-9]{1,${rule.digits}}$`).test(text)?Number(text):null;
+ const valid=typeof value==='number'&&Number.isSafeInteger(value)&&value>=0&&value<10**rule.digits;
+ return {value:valid?value:null,invalidEncoding:!valid};
+}
 const defaultDimensions = [
  'unit', 'units', 'unit_name', 'measurement_unit', 'result_measure_unit_code',
  'variable', 'parameter_cd', 'parameter', 'element', 'characteristic_name', 'measureid',
@@ -60,10 +71,10 @@ const collectionDimensions: Partial<Record<string, Readonly<Record<string, reado
 function groupKey(collection: Collection, field: string, values: Record<string, unknown>) {
  const definition=documentedField(collection.id,field);
  const dimensionsByField = collectionDimensions[collection.id];
- const dimensionFields = dimensionsByField ? dimensionsByField[field] ?? [] : defaultDimensions;
+ const dimensionFields = definition?.contextFields ?? (dimensionsByField ? dimensionsByField[field] ?? [] : defaultDimensions);
  const dimensions = dimensionFields
-  .filter(key => !missing(values[key]) && ['string', 'number'].includes(typeof values[key]))
-  .map(key => [key, String(values[key])]);
+  .filter(key => definition?.contextFields || !missing(values[key]) && ['string', 'number'].includes(typeof values[key]))
+  .map(key => [key, !missing(values[key]) && ['string', 'number'].includes(typeof values[key]) ? String(values[key]) : null]);
  const context={...(definition?.unit?{unit:definition.unit}:{}),
   ...(definition?.reference||definition?.referenceField?{reference:recordedReference(collection.id,field,values)??'Not supplied'}:{}),...Object.fromEntries(dimensions)};
  return Object.keys(context).length ? JSON.stringify(context) : 'Unit and measurement context not supplied';
@@ -98,7 +109,7 @@ export function measurementContexts(
  if (!isMeasurementField(collection, field)) return [];
  const counts = new Map<string, number>();
  for (const row of snapshot.rows) {
-  if (!object(row.values) || numeric(row.values[field]) === null) continue;
+  if (!object(row.values) || measurementReading(collection,field,row.values[field]).value === null) continue;
   const context = groupKey(collection, field, row.values);
   counts.set(context, (counts.get(context) ?? 0) + 1);
  }
@@ -129,7 +140,7 @@ export function measurementDistribution(
  let maximum = -Infinity;
  for (const row of snapshot.rows) {
   if (!object(row.values) || typeof row.id !== 'string') continue;
-  const value = numeric(row.values[field]);
+  const value = measurementReading(collection,field,row.values[field]).value;
   if (value === null || groupKey(collection, field, row.values) !== context) continue;
   const provenance = object(row.provenance) ? row.provenance : {};
   records.push({
@@ -177,14 +188,16 @@ export async function loadLabSample(c:Collection,signal:AbortSignal,reader=fetch
 }
 export function profileCollection(c:Collection,snapshot:LabSnapshot){
  const rows=snapshot.rows,fields=c.columns.map(name=>{
-  const role=fieldRole(name,c.keys,c.id),definition=documentedField(c.id,name),groups=new Map<string,number[]>();let present=0,numericCount=0,longFields=0;
+  const role=fieldRole(name,c.keys,c.id),definition=documentedField(c.id,name),groups=new Map<string,number[]>();let present=0,numericCount=0,longFields=0,invalidEncoding=0;
   const exampleValues:string[]=[];
   for(const row of rows){
    const values=object(row.values)?row.values:{},value=values[name];
    if(missing(value))continue;present++;
    if(object(value)&&value.longField===true){longFields++;continue;}
    if(role==='time'&&exampleValues.length<6&&!exampleValues.includes(String(value)))exampleValues.push(String(value));
-   const n=role==='value'?numeric(value):null;
+   const reading=role==='value'?measurementReading(c,name,value):{value:null,invalidEncoding:false};
+   if(reading.invalidEncoding)invalidEncoding++;
+   const n=reading.value;
    if(n!==null){numericCount++;const key=groupKey(c,name,values);const list=groups.get(key)??[];list.push(n);groups.set(key,list);}
   }
   const summary=[...groups].slice(0,12).map(([context,values])=>{
@@ -192,8 +205,8 @@ export function profileCollection(c:Collection,snapshot:LabSnapshot){
    const mean=values.reduce((total,v)=>total+v/values.length,0);
    return {context,count:values.length,min:values[0],max:values.at(-1)!,mean:Number.isFinite(mean)?mean:null,median:values.length%2?values[mid]:values[mid-1]/2+values[mid]/2};
   });
-  return {name,role,definition:definition?.definition??null,unit:definition?.unit??null,unitField:definition?.unitField??null,reference:definition?.reference??null,
-   present,missing:rows.length-present,numericCount,longFields,exampleValues,groups:summary,additionalGroups:Math.max(0,groups.size-summary.length)};
+  return {name,role,definition:definition?.definition??null,encoding:definition?.encoding??null,unit:definition?.unit??null,unitField:definition?.unitField??null,reference:definition?.reference??null,
+   present,missing:rows.length-present,numericCount,longFields,invalidEncoding,exampleValues,groups:summary,additionalGroups:Math.max(0,groups.size-summary.length)};
  });
  const provenance=new Map<string,{sourceId:string|null;url:string|null;sha256:string|null}>();
  for(const row of rows){if(!object(row.provenance))continue;const p=row.provenance;
@@ -233,7 +246,7 @@ export function profileCollection(c:Collection,snapshot:LabSnapshot){
   stale:snapshot.answers.some(a=>a.cache?.state==='stale'),recordIds:rows.map(r=>r.id)},
   fields,providerIdentity,spatial:{mappable,unavailableGeometry,withoutUsableGeometry:c.geometry?rows.length-mappable:null,sampleBoundingBox:mappable?bounds:null},provenance:lineage,
   interpretation:[...(snapshot.origin?[SAVED_BUNDLE_NOTE]:[]),
-   'Numeric summaries describe the loaded values only. Original sentinel values and quality flags are not reinterpreted.',
+   'Numeric summaries describe eligible loaded values only. Documented count encodings are checked; other sentinel values and quality flags are not reinterpreted. Original source values remain unchanged.',
    'Units and measurement identifiers are profiled in separate groups. Unitless groups need source documentation.',
    'Identifiers, dates, locations, categories and quality flags are excluded from measurement statistics.',
    ...collectionFieldNotes(c.id)],
@@ -251,9 +264,10 @@ export function storyBrief(c:Collection,snapshot:LabSnapshot,question:string,pre
   '', '## Recorded values',...(measurements.slice(0,20).length?measurements.slice(0,20):['No eligible numeric measurements were returned. Inspect source records and field definitions.']),
   ...(measurements.length>20?['Additional measurement groups remain in the profile export.']:[]),
   ...(profile.fields.some(f=>f.additionalGroups>0)?['Some fields exceed the 12-group summary. Omitted-group counts are in the profile; all original values remain in the record export.']:[]),
+  ...profile.fields.filter(f=>f.invalidEncoding).map(f=>`- ${f.name}: ${f.invalidEncoding} present values excluded from measurements because they do not match the documented count encoding; original values are retained.`),
   '', '## Source time fields',...profile.fields.filter(f=>f.role==='time'&&f.exampleValues.length).map(f=>`- ${f.name}: ${f.exampleValues.join('; ')} (recorded examples, not a complete range or a verified temporal meaning).`),
   ...(profile.collection.documentation.length?['','## Field definitions and units',
-   ...profile.collection.fields.filter(f=>f.definition&&profile.fields.some(p=>p.name===f.name&&(p.groups.length||p.role==='time'||p.role==='quality')))
+   ...profile.collection.fields.filter(f=>f.definition&&profile.fields.some(p=>p.name===f.name&&(p.present>0||p.role==='time'||p.role==='quality')))
     .map(f=>`- ${f.name}: ${f.definition}${f.unit?` Unit: ${f.unit}.`:''}${f.unitField?` Unit source: each record's ${f.unitField} field.`:''}${f.reference?` Reference: ${f.reference}.`:''}${f.referenceField?` Reference source: each record's ${f.referenceField} field.`:''}${f.encoding?` Encoding: ${f.encoding}.`:''}`),
    '', '## Field documentation',...profile.collection.documentation.map(d=>
     `- [${d.title}](${d.url})${d.edition?`; documentation edition ${d.edition}`:''}; checked ${d.checkedAt}${d.sha256?`; SHA256 ${d.sha256}`:''}. ${d.scope}`)]:[]),
@@ -273,11 +287,13 @@ export function storyBrief(c:Collection,snapshot:LabSnapshot,question:string,pre
 export function measurementLayer(c:Collection,snapshot:LabSnapshot,field:string,context:string){
  if(!c.geometry||!isMeasurementField(c,field))throw new Error('Choose a measurement field in a geometry collection.');
  const metadata=collectionMetadata(c),definition=metadata.fields.find(f=>f.name===field)!;
- const features=[];const omitted={otherContext:0,notNumeric:0,noUsableGeometry:0};
+ const features=[];const omitted={otherContext:0,notNumeric:0,invalidEncoding:0,noUsableGeometry:0};
  for(const row of snapshot.rows){
   const values=object(row.values)?row.values:{};
   if(groupKey(c,field,values)!==context){omitted.otherContext++;continue;}
-  const value=numeric(values[field]);if(value===null){omitted.notNumeric++;continue;}
+  const reading=measurementReading(c,field,values[field]);
+  if(reading.invalidEncoding){omitted.invalidEncoding++;continue;}
+  const value=reading.value;if(value===null){omitted.notNumeric++;continue;}
   let candidate=values[c.geometry];try{if(typeof candidate==='string')candidate=JSON.parse(candidate);}catch{candidate=null;}
   const geometry=validArchiveGeometry(candidate);
   if(!geometry||geometry.type==='Point'&&geometry.coordinates[0]===0&&geometry.coordinates[1]===0){omitted.noUsableGeometry++;continue;}
@@ -287,7 +303,7 @@ export function measurementLayer(c:Collection,snapshot:LabSnapshot,field:string,
    source_id:typeof p.source_id==='string'?p.source_id:null,source_url:safeUrl(p.source_url),source_sha256:typeof p.sha256==='string'?p.sha256:null}});
  }
  return {type:'FeatureCollection' as const,features,kfm:{format:'kfm-lab-measurement-layer-v1',collection:c.id,field,context,omitted,
-  fieldDefinition:definition,contextDefinitions:metadata.fields.filter(f=>[...(collectionDimensions[c.id]?.[field]??[]),definition.referenceField].includes(f.name)),
+  fieldDefinition:definition,contextDefinitions:metadata.fields.filter(f=>[...(definition.contextFields??collectionDimensions[c.id]?.[field]??[]),definition.referenceField].includes(f.name)),
   documentation:metadata.documentation,interpretation:metadata.fieldNotes,
   rowsRead:snapshot.rows.length,hasMore:snapshot.hasMore,retrievalTimes:snapshot.answers.map(a=>a.generatedAt??null),
   inputOrigin:snapshot.origin??'archive',...(snapshot.origin?{sourceNote:SAVED_BUNDLE_NOTE}:{}),

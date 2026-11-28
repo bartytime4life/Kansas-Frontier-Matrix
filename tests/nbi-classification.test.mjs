@@ -23,11 +23,11 @@ const row=(id,values={})=>({id:String(id),values:{file_id:1,row_number:id,nbi_ye
  provenance:{source_id:'synthetic-nbi-classification-QA',source_url:'https://example.org/synthetic-nbi',sha256:'a'.repeat(64)}});
 const sample=rows=>({rows,pages:1,hasMore:true,answers:[{generatedAt:'2026-11-28T04:00:00Z',cache:{state:'stale',at:'2026-11-27T04:00:00Z'}}]});
 
-test('89 retained fields have source-backed definitions, including all57 new classifications',()=>{
+test('96 retained fields have source-backed definitions, including all57 new classifications',()=>{
  const metadata=collectionMetadata(collection),documents=new Set(metadata.documentation.map(source=>source.id));
  assert.equal(names.length,57);assert.equal(new Set(names).size,57);
- assert.equal(metadata.fields.length,147);assert.equal(metadata.fields.filter(field=>field.definition).length,89);
- assert.equal(metadata.fieldDictionaryRevision,'nbi-legacy-2026-11-27-v2');
+ assert.equal(metadata.fields.length,147);assert.equal(metadata.fields.filter(field=>field.definition).length,96);
+ assert.equal(metadata.fieldDictionaryRevision,'nbi-legacy-2026-11-28-v3');
  for(const [role,fields] of Object.entries(roles))for(const name of fields){
   const field=metadata.fields.find(field=>field.name===name);
   assert.ok(field,name);assert.equal(field.role,role,name);assert.equal(field.roleBasis,'documented');
@@ -89,13 +89,13 @@ test('unknown codes, padded identifiers, deprecated values, partial clocks and s
  assert.deepEqual(opened.snapshot.rows,s.rows);assert.deepEqual(opened.snapshot.answers,s.answers);
  assert.equal(opened.question,'Preserve my archived classifications');assert.equal(opened.notice,null);
  assert.equal(bundle.profile.credit.aiReview,null);assert.equal(bundle.profile.credit.approval,null);
- assert.equal(bundle.fieldDictionaryRevision,'nbi-legacy-2026-11-27-v2');
+ assert.equal(bundle.fieldDictionaryRevision,'nbi-legacy-2026-11-28-v3');
  assert.equal(JSON.stringify(s),before);
 });
 
-test('metadata and story exports carry89 definitions without asserting current bridge operation or recomputing source codes',async()=>{
+test('metadata and story exports carry96 definitions without asserting current bridge operation or recomputing source codes',async()=>{
  const response=GET(new Request('https://example.org/api/collection-metadata?collection=bulk-nbi-bridges')),body=await response.json();
- assert.equal(response.status,200);assert.equal(body.collections[0].fields.filter(field=>field.definition).length,89);
+ assert.equal(response.status,200);assert.equal(body.collections[0].fields.filter(field=>field.definition).length,96);
  const brief=storyBrief(collection,sample([row(1)]),'Which recorded categories need edition checks?');
  assert.match(brief,/No AI review or approval/);assert.match(brief,/legacy|Legacy/);
  for(const name of ['structure_kind_043a','owner_022','scour_critical_113'])assert.equal(new RegExp('^- '+name+' \\(', 'm').test(brief),false);

@@ -9,6 +9,8 @@ export type FieldDocument = {
 export type DocumentedField = {
  label?:string; role:FieldRole; definition:string; unit?:string; unitField?:string; reference?:string; referenceField?:string; sourceField?:string; encoding?:string;
  codes?:Readonly<Record<string,string>>; sources:readonly string[];
+ contextFields?:readonly string[];
+ countEncoding?:{readonly digits:3|4};
 };
 
 const format='faa-ddof-format-2026-05-21', faq='faa-obstacle-faq', normalizer='kfm-faa-normalizer';

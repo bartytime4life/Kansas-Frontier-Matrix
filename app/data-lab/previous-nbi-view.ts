@@ -29,6 +29,10 @@ const classificationMeasurements=new Set([
  'scour_critical_113','fed_agency','submitted_by',
 ]);
 
+// Only these fields were generic measurements through v2 and acquire a new
+// role or count context in v3. Main-unit spans and latitude were not values.
+const countAndCoordinateMeasurements=new Set(['long_017','appr_spans_046']);
+
 // Frozen generic context order. Old bundles can retain these keys in their
 // original records even though the native NBI catalog does not declare them.
 const dimensions=[
@@ -68,8 +72,10 @@ export function previousNbiView(collection:Collection,snapshot:LabSnapshot,view:
   ||typeof view.field!=='string'||typeof view.context!=='string'||!collection.columns.includes(view.field)
   ||collection.keys.includes(view.field))return false;
  const eligible=revision==null
-  ?previousMeasurements.has(view.field)||classificationMeasurements.has(view.field)
-  :revision==='nbi-legacy-2026-11-27-v1'&&classificationMeasurements.has(view.field);
+  ?previousMeasurements.has(view.field)||classificationMeasurements.has(view.field)||countAndCoordinateMeasurements.has(view.field)
+  :revision==='nbi-legacy-2026-11-27-v1'
+   ?classificationMeasurements.has(view.field)||countAndCoordinateMeasurements.has(view.field)
+   :revision==='nbi-legacy-2026-11-27-v2'&&countAndCoordinateMeasurements.has(view.field);
  if(!eligible)return false;
  const groups=new Map<string,number[]>();
  for(const row of snapshot.rows){
