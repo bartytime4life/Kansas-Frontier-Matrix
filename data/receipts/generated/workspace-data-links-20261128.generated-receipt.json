@@ -25,7 +25,7 @@
     "tools/local_data/README.md": "sha256:71be824e68957ed9eb913bc369ff3e80a3ce815b8be25cb145c5a1fe74e61930",
     "tools/local_data/intake_desk/ai-review.js": "sha256:86ee4450ce343e7ce755774242814571af3afdeed3d8b908b9b9444a0151334b",
     "tools/local_data/intake_desk/desk.css": "sha256:e84def5f9e7d1b6864a80d8b94115421c1d44fa654b047b89d6d0ab18dace638",
-    "tools/local_data/intake_desk/desk.js": "sha256:64958642abbad878be89fed8bebc36822971135be12770b35bb5d673a2d5f8e1",
+    "tools/local_data/intake_desk/desk.js": "sha256:7c33ff52b929a759b630a9bfbe1ddf9d38c6f1573f865dbb7be2cdde63f8297d",
     "tools/local_data/intake_desk/index.html": "sha256:b4a4f158dd01b5e396c2047eee0015eb5dfdedca78eac756e2485b1ba9c49723",
     "tools/local_data/intake_service.py": "sha256:07178eb05aa96cdf422e6fd5599870a4709388c4870d50b8e05e210175636797",
     "tools/local_data/intake_studio/handoff.py": "sha256:6869f8777064826dee9ad857ac9d50250ea5000dde78740bca04116832fe573e",
@@ -108,7 +108,7 @@
     "reviewer_ids": [],
     "timestamp": null
   },
-  "created_at": "2026-11-28T20:28:14.405631+00:00",
+  "created_at": "2026-11-28T20:41:00.924504+00:00",
   "emitter": "Codex",
   "notes": "Keeps Studio and catalog links tied to native transfer and item identities. Displays a bounded backup proof summary with distinct copy and verification timestamps. Existing permissions, source admission, release state, Qwen model and credit behavior remain in effect."
 }

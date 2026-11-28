@@ -630,8 +630,9 @@ async function boot() {
     if (WORKSPACE === "working" && !state.catalogOnly) $("working-jumps").hidden = false;
     if (WORKSPACE && requested && FILE_ID.test(requested)) void openItem(requested);
     await refresh(); poll();
-    if (WORKSPACE === "working" && (location.hash === "#pipeline-health" || location.hash === "#indexing-workspace")) {
-      $(location.hash.slice(1)).scrollIntoView();
+    if (WORKSPACE === "working") {
+      if (location.hash === "#pipeline-health") $("pipeline-health").scrollIntoView();
+      if (location.hash === "#indexing-workspace") $("indexing-workspace").scrollIntoView();
     }
   } catch (error) { $("job").textContent = `Service unavailable (${error.message})`; if (WORKSPACE) $("workspace-connection").textContent = "Connection unavailable"; }
 }
