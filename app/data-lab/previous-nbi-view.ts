@@ -33,6 +33,17 @@ const classificationMeasurements=new Set([
 // role or count context in v3. Main-unit spans and latitude were not values.
 const countAndCoordinateMeasurements=new Set(['long_017','appr_spans_046']);
 
+// These fields used the generic numeric parser and context through v3.
+const codedMeasurements=new Set(['degrees_skew_034','other_state_pcnt_098b']);
+const v1='nbi-legacy-2026-11-27-v1',v2='nbi-legacy-2026-11-27-v2',v3='nbi-legacy-2026-11-28-v3';
+
+function wasGenericMeasurement(field:string,revision:unknown){
+ if(codedMeasurements.has(field))return revision==null||revision===v1||revision===v2||revision===v3;
+ if(countAndCoordinateMeasurements.has(field))return revision==null||revision===v1||revision===v2;
+ if(classificationMeasurements.has(field))return revision==null||revision===v1;
+ return revision==null&&previousMeasurements.has(field);
+}
+
 // Frozen generic context order. Old bundles can retain these keys in their
 // original records even though the native NBI catalog does not declare them.
 const dimensions=[
@@ -71,12 +82,7 @@ export function previousNbiView(collection:Collection,snapshot:LabSnapshot,view:
  if(collection.id!=='bulk-nbi-bridges'||snapshot.rows.length>250||!object(view)
   ||typeof view.field!=='string'||typeof view.context!=='string'||!collection.columns.includes(view.field)
   ||collection.keys.includes(view.field))return false;
- const eligible=revision==null
-  ?previousMeasurements.has(view.field)||classificationMeasurements.has(view.field)||countAndCoordinateMeasurements.has(view.field)
-  :revision==='nbi-legacy-2026-11-27-v1'
-   ?classificationMeasurements.has(view.field)||countAndCoordinateMeasurements.has(view.field)
-   :revision==='nbi-legacy-2026-11-27-v2'&&countAndCoordinateMeasurements.has(view.field);
- if(!eligible)return false;
+ if(!wasGenericMeasurement(view.field,revision))return false;
  const groups=new Map<string,number[]>();
  for(const row of snapshot.rows){
   if(!object(row.values))continue;

@@ -1,0 +1,122 @@
+{
+  "receipt_id": "kfm-nbi-coded-numbers-20261128",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "app/collection-field-dictionary.ts",
+    "app/collection-lab.ts",
+    "app/collection-metadata.ts",
+    "app/data-lab/measurement-explorer.tsx",
+    "app/data-lab/page.tsx",
+    "app/data-lab/previous-nbi-view.ts",
+    "app/nbi-field-dictionary.ts",
+    "docs/collection-data-lab.md",
+    "tests/collection-integration.test.mjs",
+    "tests/nbi-classification-upgrade.test.mjs",
+    "tests/nbi-classification.test.mjs",
+    "tests/nbi-coded-measurements.test.mjs",
+    "tests/nbi-counts-coordinates.test.mjs",
+    "tests/nbi-field-metadata.test.mjs"
+  ],
+  "artifact_hashes": {
+    "app/collection-field-dictionary.ts": "sha256:3be4f45e51c54d2b42ea2d774e1045df75564f9ccf1ca49626eafe7413acc621",
+    "app/collection-lab.ts": "sha256:04f8e868446899882bd3bcaec1068d2a919f52c0c09c3b8c103e31687a469de0",
+    "app/collection-metadata.ts": "sha256:1e6f713afef3695c891d25a59099f2d6d433ad813211b4a53f0a89815ed751a2",
+    "app/data-lab/measurement-explorer.tsx": "sha256:a872b873a0157e94a4dda00bc4455de3e31cf51ec13942f6a6004aa7131c2c35",
+    "app/data-lab/page.tsx": "sha256:b053f5593f71f00662bd09deff622aa83b802cb71ef7def0847f14975cdd16d4",
+    "app/data-lab/previous-nbi-view.ts": "sha256:fc7969bc13a64807a349d2f4c6b931fc4169c635b91dc7cf1bcfe1d1201f985d",
+    "app/nbi-field-dictionary.ts": "sha256:295afefaa6e53889861ceb0385fe2376298a59f5ec80113a4b1f06db2768cac9",
+    "docs/collection-data-lab.md": "sha256:d5c98a81cc4ce8590989050092a297e408bb82d5d665fe2d301760680377b741",
+    "tests/collection-integration.test.mjs": "sha256:7e73a756708052cd1d2cbd1019904e03de5dc6405c269b89702f167850646070",
+    "tests/nbi-classification-upgrade.test.mjs": "sha256:8159f0fddd486f362b0a132546c1e01f2d0f782f3806ae924dba7392bf4f2269",
+    "tests/nbi-classification.test.mjs": "sha256:7e0955a5e0e156646f250d9dd265fc4008d18716e998a37c586d2f68c0101626",
+    "tests/nbi-coded-measurements.test.mjs": "sha256:b43e2c69c784a1f42f9857326c39b36d58e09cf1f68c8ad2ce8a7fb05637c5f9",
+    "tests/nbi-counts-coordinates.test.mjs": "sha256:47f0791b3cb8109a6b6afb74c6886154b6806cd4406937cd6704845f6406a85a",
+    "tests/nbi-field-metadata.test.mjs": "sha256:0637e0bc39c5db838677a3f304d9c64f8fd2862fcdabdc372d71dd597c31db75"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "Codex (GPT-6.2-sol)",
+    "version": "Exact runtime build not exposed"
+  },
+  "prompt_or_contract": "sha256:b4da3007022494dc30c5f1d6e04968b720a57f4f789602bcc35f973b1432309f",
+  "parameters": {
+    "temperature": null,
+    "tools_enabled": [
+      "exec_command",
+      "web",
+      "view_image"
+    ]
+  },
+  "inputs": {
+    "evidence_hashes": [
+      "sha256:9c3ec3e89e11f23709f95d46ed861880c0ef11e491c9a4991c73bf7a39708361",
+      "sha256:b4da3007022494dc30c5f1d6e04968b720a57f4f789602bcc35f973b1432309f",
+      "sha256:21d01215d4f01860ca5278e8ae67ec5dd5fc1193d39ee9fa552bed2bd411b4d6",
+      "sha256:8e6b715c20f8ed9a3dc12d80645befa3f8c80019f2318930d44e7eb28fb3402e",
+      "sha256:c2cb3714a91c1a0cd7700da1b4454f3551cb5c6280901b17cb5bc9c963d43085",
+      "sha256:0b5477fb3f41128d08b60627eeb816ead4c642bb42c7ad07dbbfaa53ac7d3846"
+    ],
+    "evidence_refs": [
+      "https://www.fhwa.dot.gov/bridge/mtguide.pdf",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/actions/runs/46196649375/job/141139242999"
+    ]
+  },
+  "truth_labels": {
+    "app/collection-field-dictionary.ts": "CONFIRMED",
+    "app/collection-lab.ts": "CONFIRMED",
+    "app/collection-metadata.ts": "CONFIRMED",
+    "app/data-lab/measurement-explorer.tsx": "CONFIRMED",
+    "app/data-lab/page.tsx": "CONFIRMED",
+    "app/data-lab/previous-nbi-view.ts": "CONFIRMED",
+    "app/nbi-field-dictionary.ts": "CONFIRMED",
+    "docs/collection-data-lab.md": "CONFIRMED",
+    "tests/collection-integration.test.mjs": "CONFIRMED",
+    "tests/nbi-classification-upgrade.test.mjs": "CONFIRMED",
+    "tests/nbi-classification.test.mjs": "CONFIRMED",
+    "tests/nbi-coded-measurements.test.mjs": "CONFIRMED",
+    "tests/nbi-counts-coordinates.test.mjs": "CONFIRMED",
+    "tests/nbi-field-metadata.test.mjs": "CONFIRMED"
+  },
+  "validation_gates": [
+    {
+      "gate": "Final Node suite: 4026 passed, 25 skipped, zero failures or cancellations",
+      "outcome": "PASS"
+    },
+    {
+      "gate": "68 focused tests, including four new coded-field regressions",
+      "outcome": "PASS"
+    },
+    {
+      "gate": "Production build, TypeScript, scoped ESLint and git diff checks",
+      "outcome": "PASS"
+    },
+    {
+      "gate": "Built desktop and phone UI: metadata coverage, legacy reset, code/encoding/missing omission counts, GeoJSON and bundle roundtrip, code-only definitions, no overflow",
+      "outcome": "PASS"
+    },
+    {
+      "gate": "Generated receipt schema, paths and file hashes",
+      "outcome": "PASS"
+    },
+    {
+      "gate": "Candidate hosted CI, human review and deployment",
+      "outcome": "SKIPPED",
+      "reason": "Candidate checks follow draft creation. Human review pending. Deployment is outside this contribution."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "guide",
+      "validated": true,
+      "evidence_ref": "https://www.fhwa.dot.gov/bridge/mtguide.pdf"
+    }
+  ],
+  "human_review": {
+    "state": "pending"
+  },
+  "override_record": null,
+  "created_at": "2026-11-28T22:56:56.357080+00:00",
+  "emitter": "OpenAI Codex",
+  "notes": "Documents items 34 and 98B with two-digit integer encodings. Code 99 denotes major skew variation for item 34 and may represent full neighboring responsibility for item 98B. These values remain available as source codes and are excluded from numeric summaries, charts and layers. Valid zero and padded digits remain eligible. Context separates archive year, route relationship and, for item 98B, neighboring jurisdiction. Previously valid null/v1/v2/v3 generic selections for the two fields may reset only after exact context and bin reconstruction. Older migration allowlists stay unchanged. Documentation covers 98 of 147 fields. Browser verification uses synthetic rows. The prior merge run recorded a separately reproduced phone terrain source-index assertion on a tree identical to the green source head; this patch leaves terrain and its tests untouched."
+}

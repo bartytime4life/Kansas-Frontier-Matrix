@@ -14,16 +14,22 @@ function numeric(v:unknown):number|null{
  }
  return typeof v==='number'&&Number.isFinite(v)&&(!Number.isInteger(v)||Number.isSafeInteger(v))?v:null;
 }
-// Rules come from the compiled field dictionary, never imported profile metadata.
-// Count interpretation changes eligibility only; the source value stays literal.
-function measurementReading(collection:Collection,field:string,raw:unknown){
- const rule=documentedField(collection.id,field)?.countEncoding;
- if(!rule)return {value:numeric(raw),invalidEncoding:false};
- if(missing(raw)||object(raw)&&raw.longField===true)return {value:null,invalidEncoding:false};
+type Reading = {value:number|null;omission:'invalidEncoding'|'sourceCode'|null};
+
+// The compiled dictionary controls eligibility. The original field stays literal.
+function measurementReading(collection:Collection,field:string,raw:unknown):Reading{
+ const definition=documentedField(collection.id,field);
+ const rule=definition?.codedInteger??definition?.countEncoding;
+ if(!rule)return {value:numeric(raw),omission:null};
+ if(missing(raw)||object(raw)&&raw.longField===true)return {value:null,omission:null};
  const text=typeof raw==='string'?raw.trim():null;
- const value=typeof raw==='number'?raw:text&&new RegExp(`^[0-9]{1,${rule.digits}}$`).test(text)?Number(text):null;
- const valid=typeof value==='number'&&Number.isSafeInteger(value)&&value>=0&&value<10**rule.digits;
- return {value:valid?value:null,invalidEncoding:!valid};
+ const value=text!==null&&text.length<=rule.digits&&/^[0-9]+$/.test(text)?Number(text):raw;
+ if(typeof value!=='number'||!Number.isSafeInteger(value)||value<0||value>=10**rule.digits){
+  return {value:null,omission:'invalidEncoding'};
+ }
+ const codes=definition?.codedInteger?.nonMeasurementCodes;
+ if(codes&&Object.hasOwn(codes,String(value)))return {value:null,omission:'sourceCode'};
+ return {value,omission:null};
 }
 const defaultDimensions = [
  'unit', 'units', 'unit_name', 'measurement_unit', 'result_measure_unit_code',
@@ -188,15 +194,17 @@ export async function loadLabSample(c:Collection,signal:AbortSignal,reader=fetch
 }
 export function profileCollection(c:Collection,snapshot:LabSnapshot){
  const rows=snapshot.rows,fields=c.columns.map(name=>{
-  const role=fieldRole(name,c.keys,c.id),definition=documentedField(c.id,name),groups=new Map<string,number[]>();let present=0,numericCount=0,longFields=0,invalidEncoding=0;
+  const role=fieldRole(name,c.keys,c.id),definition=documentedField(c.id,name),groups=new Map<string,number[]>();let present=0,numericCount=0,longFields=0,invalidEncoding=0,sourceCodeCount=0;
   const exampleValues:string[]=[];
   for(const row of rows){
    const values=object(row.values)?row.values:{},value=values[name];
    if(missing(value))continue;present++;
    if(object(value)&&value.longField===true){longFields++;continue;}
    if(role==='time'&&exampleValues.length<6&&!exampleValues.includes(String(value)))exampleValues.push(String(value));
-   const reading=role==='value'?measurementReading(c,name,value):{value:null,invalidEncoding:false};
-   if(reading.invalidEncoding)invalidEncoding++;
+   if(role!=='value')continue;
+   const reading=measurementReading(c,name,value);
+   if(reading.omission==='invalidEncoding')invalidEncoding++;
+   if(reading.omission==='sourceCode')sourceCodeCount++;
    const n=reading.value;
    if(n!==null){numericCount++;const key=groupKey(c,name,values);const list=groups.get(key)??[];list.push(n);groups.set(key,list);}
   }
@@ -206,7 +214,7 @@ export function profileCollection(c:Collection,snapshot:LabSnapshot){
    return {context,count:values.length,min:values[0],max:values.at(-1)!,mean:Number.isFinite(mean)?mean:null,median:values.length%2?values[mid]:values[mid-1]/2+values[mid]/2};
   });
   return {name,role,definition:definition?.definition??null,encoding:definition?.encoding??null,unit:definition?.unit??null,unitField:definition?.unitField??null,reference:definition?.reference??null,
-   present,missing:rows.length-present,numericCount,longFields,invalidEncoding,exampleValues,groups:summary,additionalGroups:Math.max(0,groups.size-summary.length)};
+   present,missing:rows.length-present,numericCount,longFields,invalidEncoding,sourceCodeCount,exampleValues,groups:summary,additionalGroups:Math.max(0,groups.size-summary.length)};
  });
  const provenance=new Map<string,{sourceId:string|null;url:string|null;sha256:string|null}>();
  for(const row of rows){if(!object(row.provenance))continue;const p=row.provenance;
@@ -246,7 +254,7 @@ export function profileCollection(c:Collection,snapshot:LabSnapshot){
   stale:snapshot.answers.some(a=>a.cache?.state==='stale'),recordIds:rows.map(r=>r.id)},
   fields,providerIdentity,spatial:{mappable,unavailableGeometry,withoutUsableGeometry:c.geometry?rows.length-mappable:null,sampleBoundingBox:mappable?bounds:null},provenance:lineage,
   interpretation:[...(snapshot.origin?[SAVED_BUNDLE_NOTE]:[]),
-   'Numeric summaries describe eligible loaded values only. Documented count encodings are checked; other sentinel values and quality flags are not reinterpreted. Original source values remain unchanged.',
+   'Numeric summaries describe eligible loaded values only. Where field rules are documented, the lab checks integer encodings and excludes special source codes. Original values remain available in the records.',
    'Units and measurement identifiers are profiled in separate groups. Unitless groups need source documentation.',
    'Identifiers, dates, locations, categories and quality flags are excluded from measurement statistics.',
    ...collectionFieldNotes(c.id)],
@@ -264,7 +272,8 @@ export function storyBrief(c:Collection,snapshot:LabSnapshot,question:string,pre
   '', '## Recorded values',...(measurements.slice(0,20).length?measurements.slice(0,20):['No eligible numeric measurements were returned. Inspect source records and field definitions.']),
   ...(measurements.length>20?['Additional measurement groups remain in the profile export.']:[]),
   ...(profile.fields.some(f=>f.additionalGroups>0)?['Some fields exceed the 12-group summary. Omitted-group counts are in the profile; all original values remain in the record export.']:[]),
-  ...profile.fields.filter(f=>f.invalidEncoding).map(f=>`- ${f.name}: ${f.invalidEncoding} present values excluded from measurements because they do not match the documented count encoding; original values are retained.`),
+  ...profile.fields.filter(f=>f.invalidEncoding).map(f=>`- ${f.name}: ${f.invalidEncoding} present values excluded from measurements because they do not match the documented integer encoding. Original values are retained.`),
+  ...profile.fields.filter(f=>f.sourceCodeCount).map(f=>`- ${f.name}: ${f.sourceCodeCount} special source codes excluded from numeric summaries. See the field definition for their meaning.`),
   '', '## Source time fields',...profile.fields.filter(f=>f.role==='time'&&f.exampleValues.length).map(f=>`- ${f.name}: ${f.exampleValues.join('; ')} (recorded examples, not a complete range or a verified temporal meaning).`),
   ...(profile.collection.documentation.length?['','## Field definitions and units',
    ...profile.collection.fields.filter(f=>f.definition&&profile.fields.some(p=>p.name===f.name&&(p.present>0||p.role==='time'||p.role==='quality')))
@@ -287,12 +296,12 @@ export function storyBrief(c:Collection,snapshot:LabSnapshot,question:string,pre
 export function measurementLayer(c:Collection,snapshot:LabSnapshot,field:string,context:string){
  if(!c.geometry||!isMeasurementField(c,field))throw new Error('Choose a measurement field in a geometry collection.');
  const metadata=collectionMetadata(c),definition=metadata.fields.find(f=>f.name===field)!;
- const features=[];const omitted={otherContext:0,notNumeric:0,invalidEncoding:0,noUsableGeometry:0};
+ const features=[];const omitted={otherContext:0,notNumeric:0,invalidEncoding:0,sourceCode:0,noUsableGeometry:0};
  for(const row of snapshot.rows){
   const values=object(row.values)?row.values:{};
   if(groupKey(c,field,values)!==context){omitted.otherContext++;continue;}
   const reading=measurementReading(c,field,values[field]);
-  if(reading.invalidEncoding){omitted.invalidEncoding++;continue;}
+  if(reading.omission){omitted[reading.omission]++;continue;}
   const value=reading.value;if(value===null){omitted.notNumeric++;continue;}
   let candidate=values[c.geometry];try{if(typeof candidate==='string')candidate=JSON.parse(candidate);}catch{candidate=null;}
   const geometry=validArchiveGeometry(candidate);

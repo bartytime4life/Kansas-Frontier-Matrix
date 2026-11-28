@@ -11,6 +11,7 @@ export type DocumentedField = {
  codes?:Readonly<Record<string,string>>; sources:readonly string[];
  contextFields?:readonly string[];
  countEncoding?:{readonly digits:3|4};
+ codedInteger?:{readonly digits:2; readonly nonMeasurementCodes:Readonly<Record<string,string>>};
 };
 
 const format='faa-ddof-format-2026-05-21', faq='faa-obstacle-faq', normalizer='kfm-faa-normalizer';
@@ -97,7 +98,8 @@ export function recordedReference(collectionId:string,field:string,values:Record
  return typeof value==='string'&&value.trim()?value:null;
 }
 export function documentedCode(collectionId:string,name:string,code:string):string|null{
- const codes=documentedField(collectionId,name)?.codes;
+ const field=documentedField(collectionId,name);
+ const codes=field?.codes??field?.codedInteger?.nonMeasurementCodes;
  return codes&&Object.hasOwn(codes,code)?codes[code]:null;
 }
 export function collectionFieldNotes(collectionId:string):readonly string[]{

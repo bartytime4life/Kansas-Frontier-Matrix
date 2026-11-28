@@ -50,7 +50,7 @@ identities and interpretation limits. It and the lab bundle are free downloads.
 
 ## Legacy bridge codes and inspection clocks
 
-The legacy National Bridge Inventory collection documents 96 of its 147 retained
+The legacy National Bridge Inventory collection documents 98 of its 147 retained
 fields using the [FHWA Coding Guide](https://www.fhwa.dot.gov/bridge/mtguide.pdf),
 applicable revisions and the [ASCII record format](https://www.fhwa.dot.gov/bridge/nbi/format.cfm).
 These are legacy format definitions, separate from the newer SNBI specification
@@ -107,8 +107,9 @@ Guide items 45 and 46 are main-unit and approach span counts. The lab accepts
 nonnegative integers within their three/four-digit encodings, including padded
 digit strings. Zero remains a value. Fractions, negative values and other invalid
 encodings stay in the original records and are counted separately in the profile,
-brief and layer omissions. Layer accounting checks other contexts first, then
-encoding, numeric availability and geometry; every row has one outcome.
+brief and layer omissions. Layer accounting checks context first, followed by
+encoding, special source codes, numeric availability and geometry. Each row has
+one outcome.
 
 Each count retains its archive year, route relationship and respective
 material/type fields as comparison context. Missing context is explicit `null`.
@@ -130,6 +131,27 @@ older 19-field and 49-field compatibility boundaries stay unchanged; main-unit
 counts and already excluded coordinate fields gain no historical measurement
 fallback. Current compatible views remain intact; unknown/current revisions do
 not authorize obsolete selections.
+
+### Skew and neighboring jurisdiction responsibility
+
+Items 34 and 98B use two-digit whole numbers. The lab accepts digit strings
+with or without a leading zero and whole numeric values within the field width.
+The FHWA guide describes item 34 code `99` as major variation in skew across
+substructure units. For item 98B, the guide also uses `99` to represent full
+neighboring jurisdiction responsibility in a special case. The lab keeps both
+`99` values in their original records and counts them separately from measured
+angles and recorded funding shares. Both fields permit an actual zero.
+
+Charts and layers group the eligible values by archive year and route
+relationship. Funding shares also keep the neighboring jurisdiction code in
+the context. Missing context is shown as not supplied. The field definitions
+and brief explain the codes even when a sample contains only excluded values.
+
+The v4 dictionary can clear a saved skew or funding-share chart from an
+unversioned or v1–v3 bundle after reconstructing its exact prior generic
+context and range. The records, question and read receipts reopen with a
+notice, and the user can select a chart under the current definitions.
+Earlier field-specific compatibility limits still apply.
 
 ## Documented FAA fields
 

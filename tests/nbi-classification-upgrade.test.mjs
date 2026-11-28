@@ -60,7 +60,7 @@ function assertReset(source,selection,revision){
 }
 
 test('all 49 newly demoted fields preserve exact null-revision and explicit-v1 investigations',()=>{
- assert.equal(new Set(demoted).size,49);assert.equal(fieldDictionaryRevision(collection.id),'nbi-legacy-2026-11-28-v3');
+ assert.equal(new Set(demoted).size,49);assert.equal(fieldDictionaryRevision(collection.id),'nbi-legacy-2026-11-28-v4');
  for(const field of demoted){
   const source=snapshot([row(1,{[field]:'1'}),row(2,{[field]:'9'})]);
   assert.deepEqual(measurementContexts(collection,source,field),[],field);

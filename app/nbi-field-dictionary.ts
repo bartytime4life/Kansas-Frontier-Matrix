@@ -6,7 +6,7 @@ const scour='fhwa-nbi-scour-2001';
 const documents:readonly FieldDocument[]=[
  {id:guide,title:'FHWA Recording and Coding Guide',url:'https://www.fhwa.dot.gov/bridge/mtguide.pdf',
   edition:'December 1995; posted PDF includes 2000 revision markings',sha256:'9c3ec3e89e11f23709f95d46ed861880c0ef11e491c9a4991c73bf7a39708361',checkedAt:'2026-11-28',
-  scope:'Selected legacy identity, category, quality, clock, angular-coordinate and span-count fields in items 1–115. Printed pages 1–26, 33–42, 45–59, 62–77; physical dimension/rating units remain outside this dictionary. Format documentation does not establish an archived record edition.'},
+  scope:'Selected legacy fields in items 1–115, including coordinates, span counts, skew (printed page 19) and border responsibility (page 66). Physical dimension and rating units require separate evidence. Format documentation does not establish an archived record edition.'},
  {id:load,title:'FHWA revisions to design load and rating methods',url:'https://www.fhwa.dot.gov/bridge/110202.pdf',
   edition:'2011-02-02',sha256:'84cee25b87a3b80cfccd0f127fc0bb49764380f852b973c30db84a741db32549',checkedAt:'2026-11-27',
   scope:'Pages 1–4 revise item 31 and items 63/65. Code meanings changed; archive year alone does not prove which coding revision a retained record follows.'},
@@ -179,7 +179,21 @@ const countAndLocationFields:Readonly<Record<string,DocumentedField>>={
  longitude:{role:'location',label:'Derived decimal longitude',unit:'degree',sourceField:'long_017',definition:'KFM signed decimal longitude derived during capture from the source angular components. Retain the source encoding separately; datum and positional accuracy remain unverified.',sources:[mapping]},
  geometry_geojson:{role:'location',label:'Stored bridge location',definition:'KFM stored point from the derived longitude and latitude. It provides a map option, not independent location verification; original coordinates and geometry remain unchanged.',sources:[mapping]},
 };
-const allFields:Readonly<Record<string,DocumentedField>>={...fields,...additionalFields,...countAndLocationFields};
+const codedMeasurements:Readonly<Record<string,DocumentedField>>={
+ degrees_skew_034:{
+  role:'value',label:'Recorded skew angle',unit:'degree',encoding:'Two-digit whole degrees in legacy item 34',
+  definition:'Angle between the pier centerline and the normal to the roadway centerline, recorded to the nearest degree. Code 99 signals major variation across substructure units. Code 00 records a zero-degree angle.',
+  contextFields:['nbi_year','record_type_005a'],
+  codedInteger:{digits:2,nonMeasurementCodes:{'99':'Major variation in skew across substructure units'}},sources:[guide],
+ },
+ other_state_pcnt_098b:{
+  role:'value',label:'Neighboring jurisdiction funding share',unit:'%',encoding:'Two-digit percentage in legacy item 98B',
+  definition:'Recorded share of existing deck area for which the neighboring jurisdiction was responsible for improvement funding. The guide also uses 99 for full neighboring responsibility in a special case, so the lab excludes 99 from percentage summaries. A recorded 00 is zero percent. Blank indicates no reported share.',
+  contextFields:['nbi_year','record_type_005a','other_state_code_098a'],
+  codedInteger:{digits:2,nonMeasurementCodes:{'99':'May indicate full neighboring jurisdiction responsibility in the source guide'}},sources:[guide],
+ },
+};
+const allFields:Readonly<Record<string,DocumentedField>>={...fields,...additionalFields,...countAndLocationFields,...codedMeasurements};
 const notes=[
  'These definitions cover selected legacy NBI fields, not the replacement SNBI schema. Documentation editions and archive years do not prove each retained record follows that edition.',
  'Condition and appraisal values are ordinal provider codes, not physical measurements. Channel and culvert descriptions have separate tables; no code average or current safety conclusion is established.',
@@ -192,11 +206,12 @@ const notes=[
  'The posted guide leaves former item 6B blank. On/under service tables differ; main-span type 43B does not use approach-only mixed code 20, and combined approach code 000 needs both segments for interpretation.',
  'Source-era operational, network, ownership, historical-significance and standards-conformance labels do not establish current status, safety, ownership, eligibility or permission. Unrecognized and padded codes remain literal.',
  'Scour item 113 has its own N/U/T and numeric categories, revised in 2001. Code 7 must not be converted into a current conclusion that the bridge is no longer scour critical.',
- 'Historical CAT/admin summary aliases and numeric physical values remain outside these added definitions. No unsupported CAT alias is reinterpreted as a newer bridge-condition field.',
+ 'Historical CAT/admin summary aliases, physical dimensions and rating magnitudes need separate source evidence.',
  'Span summaries use documented integer encodings, including source zero padding; invalid count encodings are reported separately. Main and approach counts retain archive year, route relationship and their respective material/type context. Rows are not unique bridges and are not summed into a bridge total.',
  'Packed source coordinates are metadata, not numeric measurements. Derived decimal coordinates and stored geometry retain their capture lineage; this dictionary performs no conversion and establishes no datum or positional accuracy.',
+ 'Skew and border responsibility exclude field-specific code 99 from numeric comparisons. Source records retain the original code and padded digits. Browse archive and route contexts separately, and keep neighboring jurisdictions separate for funding shares.',
 ];
 
 export function nbiDictionary(collectionId:string|undefined){
- return collectionId==='bulk-nbi-bridges'?{fields:allFields,documents,revision:'nbi-legacy-2026-11-28-v3',notes}:undefined;
+ return collectionId==='bulk-nbi-bridges'?{fields:allFields,documents,revision:'nbi-legacy-2026-11-28-v4',notes}:undefined;
 }
