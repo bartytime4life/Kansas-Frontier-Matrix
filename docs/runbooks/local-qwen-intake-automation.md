@@ -78,6 +78,13 @@ a separate resolution. An optional `resolution_status` path writes aggregate
 selection, accepted and remaining counts after each batch. Studio displays these
 counts alongside the current batch and the admin's Pause/Stop controls.
 
+The controller creates derived summary and identity/status indexes under the
+native writer lock. Statistics are collected when the identity index is first
+created. Progress reads query only the selected IDs in bounded chunks and then
+check source digest, present state and reviewed status. Large profile payloads
+and unrelated catalog records stay outside these reads; the indexes do not
+change source bytes, review decisions or acceptance authority.
+
 An optional `recorded_review_cache` supplies an operator-audited SQLite cache
 with `path` and a `trusted_prompts` list of exact `version`/`sha256` pairs. Its
 `reviews` table contains `id`, `sha`, `context`, `body_sha` and `body`; each JSON
