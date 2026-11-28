@@ -18,7 +18,7 @@ Wider CI also encountered a missing terrain completion announcement. The unchang
 
 The current registry has 34 stories: 15 guided investigations, nine bundled source instruments, four unbundled instruments and six planned entries. Default availability exposes 24 cards. The remaining entries are available through “All research”; their unavailable/development states remain intact.
 
-Acceptance exercises actual card actions and mounted route/dialog content. It checks wheel, PageDown and End behavior on overflowing content, verifies genuinely short content fits, preserves dialog background isolation, checks horizontal overflow and confirms the Explorer lock after leaving Labs. Existing internal-scroller pages are measured at their own scrolling element.
+Acceptance exercises actual card actions and mounted route/dialog content. It checks wheel, PageDown and End behavior on overflowing content, verifies genuinely short content fits, preserves dialog background isolation, checks horizontal overflow and confirms the Explorer lock after leaving Labs. Existing internal-scroller pages are measured at their own scrolling element. Each independent keyboard check begins after the previous native movement settles: a passive trace reproduced Chromium ignoring End during a PageDown animation. The harness observes scroll completion without disabling animation, repositioning the scroller or relaxing the final-content assertion.
 
 A dedicated CI shard runs these journeys so the existing Explorer matrix keeps its deadline and coverage. The broad matrix excludes the Labs prefix to avoid running the new cases twice.
 

@@ -394,6 +394,28 @@ function labsScrollState(selector = 'main') {
   })()`;
 }
 
+async function labsScrollSettled(p, selector, label) {
+  // Chromium can discard End during an in-flight native PageDown animation.
+  // Observe the actual movement; do not disable animation, change styles or
+  // position the scroller to manufacture an independent keyboard result.
+  const settled = await p.evaluate(`new Promise((resolve, reject) => {
+    let scroller = document.querySelector(${JSON.stringify(selector)});
+    while (scroller && scroller !== document.body && !/auto|scroll/.test(getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement;
+    if (!scroller || scroller === document.body) scroller = document.scrollingElement;
+    const began = performance.now();
+    let last = [scroller.scrollTop, scroller.scrollLeft, scroller.scrollHeight, scroller.clientHeight], changedAt = began;
+    function check() {
+      const now = performance.now(), current = [scroller.scrollTop, scroller.scrollLeft, scroller.scrollHeight, scroller.clientHeight];
+      if (current.some((value, index) => value !== last[index])) { last = current; changedAt = now; }
+      if (now - changedAt >= 150) { resolve({ top: scroller.scrollTop, max: scroller.scrollHeight - scroller.clientHeight }); return; }
+      if (now - began > 8000) { reject(new Error('Native reading scroll did not settle')); return; }
+      requestAnimationFrame(check);
+    }
+    requestAnimationFrame(check);
+  })`);
+  assert.ok(Number.isFinite(settled.top) && Number.isFinite(settled.max), label + ': the native reading movement settles before the next independent input');
+}
+
 async function labsScrollEvidence(p, name, states) {
   if (!process.env.KFM_WORKSPACE_SCREENSHOTS) return;
   await mkdir(process.env.KFM_WORKSPACE_SCREENSHOTS, { recursive: true });
@@ -494,7 +516,10 @@ async function labsReadingInput(p, selector, label) {
   assert.equal(start.horizontalOverflow, false, label + ': the page fits the viewport width');
   await p.call('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
   await p.call('Input.dispatchMouseEvent', { type: 'mouseWheel', x, y, deltaX: 0, deltaY: 320 });
-  if (start.max > 1) await p.wait(`(${state}).top>1`, label + ': ordinary wheel moves the actual reading area');
+  if (start.max > 1) {
+    await p.wait(`(${state}).top>1`, label + ': ordinary wheel moves the actual reading area');
+    await labsScrollSettled(p, selector, label);
+  }
   else await p.evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))');
   phases.push({ phase: 'wheel', ...await p.evaluate(state) });
   await readingClick();
@@ -503,7 +528,10 @@ async function labsReadingInput(p, selector, label) {
   await p.evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))');
   assert.ok((await p.evaluate(state)).top <= 1, label + ': Home remains settled before PageDown');
   await p.key('PageDown', 'PageDown', 34);
-  if (start.max > 1) await p.wait(`(${state}).top>1`, label + ': native PageDown moves the reading area');
+  if (start.max > 1) {
+    await p.wait(`(${state}).top>1`, label + ': native PageDown moves the reading area');
+    await labsScrollSettled(p, selector, label);
+  }
   phases.push({ phase: 'page-down', ...await p.evaluate(state) });
   await p.key('End', 'End', 35);
   await p.wait(`(()=>{const s=${state};return s.max-s.top<=2&&s.tail.bottom<=Math.min(innerHeight,s.rect.bottom)+2&&s.tail.bottom>Math.max(0,s.rect.top);})()`, label + ': native End exposes the final real content');
