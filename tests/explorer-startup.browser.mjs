@@ -193,6 +193,45 @@ for (const [width, height] of [[320, 568], [390, 844], [568, 320], [760, 700], [
   });
 }
 
+// A timed notice must not wait for compositor frames to become legible. Use
+// the real SSR element and production CSS, committing its visible state and
+// reading the result in one task before any animation frame can run.
+for (const width of [1280, 390]) {
+  test(`timed completion notices are immediately readable at ${width}px`, { timeout: 30000 }, async t => {
+    const response = await fetch(new URL('/', origin));
+    assert.equal(response.status, 200);
+    const markup = (await response.text()).match(/<div class="toast"[^>]*>[\s\S]*?<\/div>/)?.[0];
+    assert.ok(markup, 'use the actual Explorer notice element from server rendering');
+    const css = await readFile('app/globals.css', 'utf8');
+    const b = await browser(t, 'default'), { targetId } = await b.call('Target.createTarget', { url: 'about:blank' });
+    const { sessionId } = await b.call('Target.attachToTarget', { targetId, flatten: true });
+    const call = (method, params = {}) => b.call(method, params, sessionId);
+    await call('Page.enable'); await call('Runtime.enable'); await call('Network.enable');
+    await call('Network.setBlockedURLs', { urls: ['*'] });
+    await call('Emulation.setDeviceMetricsOverride', { width, height: 844, deviceScaleFactor: 1, mobile: false });
+    const { frameTree } = await call('Page.getFrameTree');
+    await call('Page.setDocumentContent', { frameId: frameTree.frame.id, html: `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>${css}</style></head><body>${markup}</body></html>` });
+    for (const message of ['Add two different line points, then finish the profile.', 'Screen measurement finished locally; it is not survey or evidence', 'Screen measurement finished locally; it is not survey or evidence']) {
+      const result = await call('Runtime.evaluate', { returnByValue: true, expression: `(() => {
+        const toast = document.querySelector('.toast');
+        toast.dataset.visible = 'false'; toast.textContent = '';
+        const hiddenOpacity = Number(getComputedStyle(toast).opacity);
+        toast.textContent = ${JSON.stringify(message)}; toast.dataset.visible = 'true';
+        const style = getComputedStyle(toast), rect = toast.getBoundingClientRect();
+        return { hiddenOpacity, opacity: Number(style.opacity), text: toast.textContent, role: toast.getAttribute('role'), live: toast.getAttribute('aria-live'), pointerEvents: style.pointerEvents, bounds: { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom } };
+      })()` });
+      assert.equal(result.exceptionDetails, undefined);
+      const state = result.result.value;
+      assert.equal(state.hiddenOpacity, 0, 'cleared notices do not linger while rendering is busy');
+      assert.equal(state.opacity, 1, 'new notices are fully readable before another animation frame');
+      assert.equal(state.text, message);
+      assert.equal(state.role, 'status'); assert.equal(state.live, 'polite');
+      assert.equal(state.pointerEvents, 'none', 'the notice never intercepts map input');
+      assert.ok(state.bounds.left >= 0 && state.bounds.right <= width && state.bounds.top >= 0 && state.bounds.bottom <= 844, 'the whole notice remains within the viewport');
+    }
+  });
+}
+
 test('category evidence summary keeps source qualifications readable on its paper card', { timeout: 30000 }, async t => {
   const b = await browser(t), { targetId } = await b.call('Target.createTarget', { url: 'about:blank' });
   const { sessionId } = await b.call('Target.attachToTarget', { targetId, flatten: true });
