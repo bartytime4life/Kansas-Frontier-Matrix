@@ -1,0 +1,34 @@
+# Research Labs scrolling repair — November 28, 2026
+
+River Flow rendered its evidence, daily records and method below the first viewport, but ordinary scroll input could not reach them. The application-wide body lock supports the full-screen Explorer; River Flow had neither a document-scroll override nor a bounded scrolling container. Fort Larned, Drought Replay, Then & Now, Newspaper Pulse and the Research Notebook had the same missing setup.
+
+## Change
+
+A shared `/labs` layout marks the mounted Labs subtree. Its CSS allows document scrolling only while that marker exists. The marker uses `display: contents`, so it adds no layout box, landmark or focus target. Existing percentage heights, bounded panels, dialog isolation and print overrides retain their established owners.
+
+The rule depends on mounted content, rather than stylesheet lifetime. Client navigation back to Explorer therefore releases the Labs override even when the router retains its CSS. The global map body lock is unchanged.
+
+The instrument reading area is also a named, focusable region. Native clicks and normal Tab navigation can establish its keyboard reading context on short screens, while existing dialog focus containment remains in place. A native-input trace reproduced Home being ignored after completed wheel scrolling in a short Chromium viewport, even with the region focused and the event unhandled. The region therefore handles unmodified Home directly when it alone is the event target. Nested controls and modified keys retain their own behavior; PageDown and End remain native.
+
+The all-card check also exposed a renderer failure: full-size time-series axis ticks referenced `yMetric`, a variable belonging to the separate relationship chart. River Memory loaded a verified bundle but fell back to an unavailable notice when its chart rendered. The time-series renderer now formats ticks with its own selected `metric`; the relationship chart keeps its independent X/Y metrics. Real bundled-source composition checks cover this failure path.
+
+## Coverage
+
+The current registry has 34 stories: 15 guided investigations, nine bundled source instruments, four unbundled instruments and six planned entries. Default availability exposes 24 cards. The remaining entries are available through “All research”; their unavailable/development states remain intact.
+
+Acceptance exercises actual card actions and mounted route/dialog content. It checks wheel, PageDown and End behavior on overflowing content, verifies genuinely short content fits, preserves dialog background isolation, checks horizontal overflow and confirms the Explorer lock after leaving Labs. Existing internal-scroller pages are measured at their own scrolling element.
+
+A dedicated CI shard runs these journeys so the existing Explorer matrix keeps its deadline and coverage. The broad matrix excludes the Labs prefix to avoid running the new cases twice.
+
+Run against a built local candidate with the existing browser harness:
+
+```sh
+KFM_NODE_TEST_ORIGIN=http://127.0.0.1:44522 \
+KFM_WORKSPACE_SCREENSHOTS=/path/to/evidence \
+node --test --test-name-pattern='^labs scroll' tests/explorer-startup.browser.mjs
+```
+
+The repair starts from the standalone hosted branch at `1daa98323b6094be80d2fdcc1e89f899d456fc60`. The monorepo mirror and original dirty checkout are separate and were not modified. No datasets, provider settings, storage bindings or publishing settings change.
+
+Actual test outcomes and public publication status belong to the associated pull request and delivery evidence. Source validation alone does not establish public deployment.
+

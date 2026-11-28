@@ -148,7 +148,13 @@ function LabContent({ story, paused, reduced }) {
   const download = () => { const result = storyModule.toCSV(bundle, { time: shownTime, controls, snapshotSha256 }); if (result) downloadCSV(result.filename, result.rows); };
   const scrubberLabel = range ? `${range.label}: ${range.format ? range.format(shownTime) : fmt(shownTime)}` : '';
   return <>
-    <div className="story-lab-body">
+    <div className="story-lab-body" tabIndex={0} role="region" aria-label={`${story.title} content`} onKeyDown={event => {
+      // Short nested viewports can ignore native Home after wheel scrolling.
+      // Handle only the reading region itself; controls keep their own keys.
+      if (event.target !== event.currentTarget || event.defaultPrevented || event.key !== 'Home' || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      event.preventDefault();
+      event.currentTarget.scrollTop = 0;
+    }}>
       {replayNotice && <p className="story-replay-notice" role="status">{replayNotice}</p>}
       <StoryBoundary fallback={<WaitingPanel story={story} state="offline"/>}>
         {Visual

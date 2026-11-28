@@ -313,7 +313,7 @@ jobs:
           # Run repaired input/control journeys first for quick feedback, then
           # cover every remaining matrix case once under the same deadline.
           KFM_NODE_TEST_ORIGIN=http://127.0.0.1:5182 KFM_WORKSPACE_SCREENSHOTS="$RUNNER_TEMP/workspace-screenshots" node --test --test-name-pattern='^(?:archive search scrolls|science comparison loads|science navigation is direct|research pathways|county investigation)' tests/explorer-startup.browser.mjs
-          KFM_NODE_TEST_ORIGIN=http://127.0.0.1:5182 KFM_WORKSPACE_SCREENSHOTS="$RUNNER_TEMP/workspace-screenshots" node --test --test-skip-pattern='^(?:archive search scrolls|science comparison loads|science navigation is direct|research pathways|county investigation|native cloud GPU picking, display scale and cleanup|solid Ground Surface Canopy render and source readings)' tests/explorer-startup.browser.mjs
+          KFM_NODE_TEST_ORIGIN=http://127.0.0.1:5182 KFM_WORKSPACE_SCREENSHOTS="$RUNNER_TEMP/workspace-screenshots" node --test --test-skip-pattern='^(?:labs scroll|archive search scrolls|science comparison loads|science navigation is direct|research pathways|county investigation|native cloud GPU picking, display scale and cleanup|solid Ground Surface Canopy render and source readings)' tests/explorer-startup.browser.mjs
       - name: Workspace browser acceptance artifacts
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -322,6 +322,47 @@ jobs:
           path: |
             ${{ runner.temp }}/workspace-screenshots
             ${{ runner.temp }}/explorer-runtime.log
+          if-no-files-found: warn
+          retention-days: 14
+
+  labs-scroll:
+    # Every Labs card is exercised with native input in a separate shard so
+    # the full Explorer matrix retains its existing deadline and coverage.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22.23.3'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: All research lab cards scroll with native input
+        shell: bash
+        run: |
+          set -euo pipefail
+          NODE_ENV=production PORT=5182 node server/start.mjs > "$RUNNER_TEMP/labs-scroll-runtime.log" 2>&1 &
+          site_pid=$!
+          trap 'kill "$site_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:5182/labs > /dev/null; then break; fi
+            sleep 1
+          done
+          KFM_NODE_TEST_ORIGIN=http://127.0.0.1:5182 KFM_WORKSPACE_SCREENSHOTS="$RUNNER_TEMP/labs-scroll-screenshots" node --test --test-name-pattern='^labs scroll' tests/explorer-startup.browser.mjs
+      - name: Labs scrolling evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: labs-scroll-acceptance
+          path: |
+            ${{ runner.temp }}/labs-scroll-screenshots
+            ${{ runner.temp }}/labs-scroll-runtime.log
           if-no-files-found: warn
           retention-days: 14
 
