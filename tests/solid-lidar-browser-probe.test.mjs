@@ -39,3 +39,34 @@ test('solid browser readiness rejects the preceding selected mode, pending recei
  const p={async wait(expression,label){assert.match(label,/selected canopy receipt and applied solid grid/);const evaluate=()=>!!new Function('document','window',`return (${expression});`)(document,window);checks.push(evaluate());selected='Canopy height';checks.push(evaluate());state='partial';disabled=true;checks.push(evaluate());disabled=false;layer=null;checks.push(evaluate());layer={failed:true};checks.push(evaluate());layer={failed:false};checks.push(evaluate());assert.deepEqual(checks,[false,false,false,false,false,true],'the old enabled Surface button, uncommitted receipt and unapplied/failed Canopy resources must not freeze acquisition counts');}};
  const waitReady=new Function('p',`return (${readySource});`)(p);await waitReady('canopy','Canopy height');
 });
+
+test('solid browser transport starts with fresh synthetic receipts and keeps their clocks stable when reread',async()=>{
+ const origin=new URL('http://127.0.0.1:5197');
+ const before=Date.now();
+ const fixtures=await nativeLidarBrowserFixtures(origin,{solid:true});
+ const after=Date.now();
+ const bounds='-96.588,38.987,-96.584,38.991';
+ async function read(path){
+  let response;
+  assert.equal(await fixtures.intercept({requestId:'test',request:{url:new URL(path,origin).href}},async(method,args)=>{
+   assert.equal(method,'Fetch.fulfillRequest');
+   assert.equal(args.responseCode,200);
+   response=JSON.parse(Buffer.from(args.body,'base64').toString());
+  }),true);
+  return response;
+ }
+ const groundPath='/api/terrain/ground?bbox='+bounds;
+ const nativePath='/api/lidar/view?bbox='+bounds+'&zoom=17&layers=surface';
+ const ground=await read(groundPath),native=await read(nativePath);
+ const grid=await read('/api/lidar/view/'+native.requestKey+'/grid');
+ const captureAt=ground.cache.at,captureTime=Date.parse(captureAt);
+ assert.ok(captureTime>=before&&captureTime<=after,'synthetic receipt time belongs to this browser run');
+ for(const receipt of [ground,native,grid]){
+  assert.deepEqual(receipt.cache,{state:'fresh',at:captureAt});
+  assert.equal(receipt.generatedAt,captureAt);
+ }
+ assert.equal(ground.grid.source.retrievedAt,captureAt);
+ assert.equal((await read(groundPath)).cache.at,captureAt);
+ assert.equal((await read(nativePath)).cache.at,captureAt);
+ assert.equal((await read('/api/lidar/view/'+native.requestKey+'/grid')).cache.at,captureAt);
+});
