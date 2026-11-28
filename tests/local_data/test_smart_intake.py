@@ -10,7 +10,7 @@ import unittest
 from unittest.mock import patch
 
 from tools.local_data import intake, intake_review, manage, ai_acceptance as ai
-from tools.local_data.smart_intake import SmartManager, export_catalog,operator_stopped
+from tools.local_data.smart_intake import SmartManager, export_catalog,operator_stopped,ensure_status_indexes,selection_counts
 from tests.local_data.test_ai_acceptance import FakeQwen
 
 
@@ -141,6 +141,48 @@ class SmartIntakeTests(unittest.TestCase):
             with self.assertRaisesRegex(ai.ProviderError,'AI_BACKUP_STATE_UNAVAILABLE'):
                 manager.start({'admin':'Test owner','filters':{},'limit':10,'retryHeld':False})
         self.assertEqual(self.client.calls,0)
+
+
+class SelectionProgressTests(unittest.TestCase):
+    def setUp(self):
+        self.db=sqlite3.connect(':memory:');self.addCleanup(self.db.close)
+        self.db.execute('CREATE TABLE items(id TEXT PRIMARY KEY,sha256 TEXT,status TEXT,present INTEGER,domain TEXT,family TEXT,lane TEXT,size_bytes INTEGER,profile_json TEXT)')
+
+    def insert(self,identity,sha='expected',status='reviewed',present=1):
+        self.db.execute('INSERT INTO items VALUES(?,?,?,?,?,?,?,?,?)',
+            (identity,sha,status,present,'hydrology','table','raw',1,'profile '*512))
+
+    def test_counts_preserve_digest_status_presence_and_missing_items(self):
+        self.insert('accepted');self.insert('held',status='review')
+        self.insert('absent',present=0);self.insert('changed',sha='changed')
+        self.insert('invalid-present',present=2)
+        ensure_status_indexes(self.db)
+        before=self.db.total_changes
+        counts=selection_counts(self.db,{key:{'sha256':'expected'} for key in ['accepted','held','absent','changed','missing','invalid-present']})
+        self.assertEqual(counts,{'selection':6,'accepted':1,'remaining':5})
+        self.assertEqual(self.db.total_changes,before)
+        self.assertEqual(selection_counts(self.db,{}),{'selection':0,'accepted':0,'remaining':0})
+
+    def test_unrelated_catalog_rows_do_not_turn_a_small_selection_into_a_scan(self):
+        self.insert('selected')
+        for number in range(9000):self.insert('unrelated-'+str(number))
+        ensure_status_indexes(self.db)
+        bindings={key:{'sha256':'expected'} for key in ['selected',*['missing-'+str(n) for n in range(99)]]}
+        ticks=[]
+        self.db.set_progress_handler(lambda:ticks.append(1) or 0,100)
+        try:counts=selection_counts(self.db,bindings)
+        finally:self.db.set_progress_handler(None,0)
+        self.assertEqual(counts,{'selection':100,'accepted':1,'remaining':99})
+        self.assertLess(len(ticks),100,'progress read walked unrelated rows')
+
+    def test_selection_larger_than_one_chunk_keeps_all_identities(self):
+        bindings={str(n):{'sha256':'expected'} for n in range(805)}
+        for number in range(804):self.insert(str(number))
+        self.db.execute("UPDATE items SET present=0 WHERE id='0'")
+        self.db.execute("UPDATE items SET status='review' WHERE id='401'")
+        self.db.execute("UPDATE items SET sha256='changed' WHERE id='802'")
+        ensure_status_indexes(self.db)
+        self.assertEqual(selection_counts(self.db,bindings),{'selection':805,'accepted':801,'remaining':4})
 
 
 if __name__=='__main__':unittest.main()

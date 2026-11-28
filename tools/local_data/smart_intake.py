@@ -336,6 +336,28 @@ def export_catalog(root):
         'Private acceptance does not certify historical facts, personal identities, data quality or public-use rights.\n')
 
 
+def ensure_status_indexes(db):
+    """The caller owns the validated index's native writer lock."""
+    db.execute('CREATE INDEX IF NOT EXISTS items_summary ON items(present,status,domain,family,lane,size_bytes)')
+    created = not db.execute("SELECT 1 FROM sqlite_master WHERE name='items_identity_state' AND type='index'").fetchone()
+    db.execute('CREATE INDEX IF NOT EXISTS items_identity_state ON items(id,sha256,status,present)')
+    if created:
+        db.execute('ANALYZE items_identity_state')
+        db.execute('ANALYZE items_summary')
+
+
+def selection_counts(db, bindings):
+    """Read only the selected identities, keeping profiles off the status path."""
+    rows = {}; identities = list(bindings)
+    for offset in range(0, len(identities), 400):
+        batch = identities[offset:offset + 400]
+        rows.update((r[0], r[1:3]) for r in db.execute(
+            'SELECT id,sha256,status,present FROM items WHERE id IN ('
+            + ','.join('?' for _ in batch) + ')', batch) if r[3] == 1)
+    accepted = sum(rows.get(identity) == (entry['sha256'], 'reviewed') for identity, entry in bindings.items())
+    return {'selection': len(bindings), 'accepted': accepted, 'remaining': len(bindings) - accepted}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--config',type=Path,required=True)
@@ -376,7 +398,7 @@ def main():
     # A compact covering index keeps live totals/groups off the large profile
     # pages while background verification is reading the same physical drive.
     with intake.writer_lock(root), intake.open_index(root) as db:
-        db.execute('CREATE INDEX IF NOT EXISTS items_summary ON items(present,status,domain,family,lane,size_bytes)')
+        ensure_status_indexes(db)
     policy_hash = config.get('owner_policy')
     specs=list(config.get('additional_owner_policies',[]))
     if policy_hash:specs.append({'sha256':policy_hash,'source':config['owner_policy_source']})
@@ -408,14 +430,8 @@ def main():
     def resolution_progress():
         if not release_bindings or not config.get('resolution_status'):return
         with manager.db() as db:
-            rows={};ids=list(release_bindings)
-            for offset in range(0,len(ids),400):
-                batch=ids[offset:offset+400]
-                rows.update((r[0],r[1:]) for r in db.execute('SELECT id,sha256,status FROM items WHERE present=1 AND id IN ('
-                    +','.join('?' for _ in batch)+')',batch))
-        accepted=sum(rows.get(k)==(v['sha256'],'reviewed') for k,v in release_bindings.items())
-        report={'at':utc_now(),'selection':len(release_bindings),'accepted':accepted,
-            'remaining':len(release_bindings)-accepted,'state':'complete' if accepted==len(release_bindings) else 'processing'}
+            counts=selection_counts(db,release_bindings)
+        report={'at':utc_now(),**counts,'state':'complete' if counts['remaining']==0 else 'processing'}
         path=Path(config['resolution_status']);temporary=path.with_name('.'+path.name+'.partial')
         temporary.write_text(json.dumps(report,indent=2)+'\n');temporary.replace(path)
     def pause(_signal,_frame):manager.action='pause';manager.stop.set()
