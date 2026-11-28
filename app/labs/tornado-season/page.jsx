@@ -4,7 +4,7 @@ import { seasonSettings } from './season-model.mjs';
 
 export const metadata = {
   title: 'Tornado Season Lab | Kansas Frontier Matrix',
-  description: 'Compare the months with the most Kansas-start tornado tracks and the most tornado days. Inspect NOAA records, mapped starts and reported endpoints.',
+  description: 'Compare Kansas-start tornado tracks and tornado days by month and year. Inspect NOAA records, mapped starts and reported endpoints.',
   alternates: { canonical: `${PUBLIC_SITE_ORIGIN}/labs/tornado-season` },
 };
 
