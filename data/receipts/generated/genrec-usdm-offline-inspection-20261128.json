@@ -1,0 +1,183 @@
+{
+  "receipt_id": "genrec-usdm-offline-inspection-20261128",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "docs/sources/western-kansas-source-family-matrix.md",
+    "fixtures/connectors/drought_monitor/README.md",
+    "fixtures/connectors/drought_monitor/inspected_polygon_20261124.json",
+    "fixtures/contracts/v1/source/source_descriptor/valid/valid_usdm_inactive.json",
+    "tests/validators/test_usdm_polygon_archive.py",
+    "tools/validators/source/README.md",
+    "tools/validators/source/usdm_polygon_archive.py"
+  ],
+  "artifact_hashes": {
+    "docs/sources/western-kansas-source-family-matrix.md": "sha256:80654e2a84f0fca7dbb1937475d195527c80ca90521a28f123a98371d854da81",
+    "fixtures/connectors/drought_monitor/README.md": "sha256:102283dfe8f23411a2cda30c71fb1d10f24dab366fde5d18cb2e9737c7e3d0b9",
+    "fixtures/connectors/drought_monitor/inspected_polygon_20261124.json": "sha256:f9e72166e62538009df700e6e676d2211b3ae687239142f701d5755fdb27613c",
+    "fixtures/contracts/v1/source/source_descriptor/valid/valid_usdm_inactive.json": "sha256:4d3d94d050ab2e26e74b6cef40ee1eb777e7012fbacfa97065cc223754315827",
+    "tests/validators/test_usdm_polygon_archive.py": "sha256:67319e7bc88d203ab26d70763b621a52f636b5ec1f517ecd12860d06ab72c995",
+    "tools/validators/source/README.md": "sha256:eb971a1a5fcb2199523f51abdf15485d0216d43fa21d760b12167bd129a491c8",
+    "tools/validators/source/usdm_polygon_archive.py": "sha256:12beb6edb09e10337b8be69f7490770b140f9c38ba1ba17fde8e145128a6d18c"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "Codex",
+    "version": "Exact serving build not exposed in this session"
+  },
+  "prompt_or_contract": "sha256:c2b26f6978d4ea7dc39999c6b57597f74623e1350a4f30a27672954eadc59eb8",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null,
+    "max_tokens": null,
+    "tools_enabled": [
+      "Git and repository readback",
+      "primary publisher/format documentation",
+      "offline standard-library archive inspection",
+      "native hash-locked Python project-test environment",
+      "process network guard",
+      "focused schema/source/consumer tests",
+      "repository and document QA",
+      "generated receipt integrity",
+      "GitHub draft delivery and exact-head hosted readback"
+    ]
+  },
+  "inputs": {
+    "evidence_hashes": [
+      "sha256:95c6ac77785e4627aabc36f8dd4239bb9fde7f60dc78e5112792af94d32cd362",
+      "sha256:93f221e2979641c9588d1c5d7896a1937ff351b08953828efaa783b6c2bdeb98",
+      "sha256:dda8e40338e7295fa97383acae32aab06560363ab573caaefe55571f6c917e2b",
+      "sha256:79b590fccfb83bd82495c5570fe19e915933d57af73cdbe0720dd01780620648",
+      "sha256:b086f6aa3c474401f8f8c84e8c121b990387bc3615bb3a2125bbd0e755e4726c",
+      "sha256:84f5111878ff9c2308903ea31d021d6fc6aad2c12e76ebf720b5565b46266d87",
+      "sha256:27e28307cd4af3bc6bfb95ff7f7cd151997a74f06d41ebfc6f8c59626017f173",
+      "sha256:44f7e94344cb42b630008eb0bc03a13fcb97dbdfba6f3e56579693a272571e6e",
+      "sha256:fb708355e17f0c4f459f2add9103f39246b6a231234a71ca0522a860c91df292",
+      "sha256:8f7d1e042f33e0648f1c2b22e594a2a0a19adae9847b8c548e6799d50efc829b",
+      "sha256:453eb2768517aee5c3980b1820d265dde9d4fab819bac194e9ff3208659a1a53",
+      "sha256:e9252336efd6375c574fa99993acab896cf0f67e6e716e0917e8c9d84a979a4f",
+      "sha256:6bf3a1232794c77193d59b76bbd0ff9b2414c5d4e730618abc8e91d4d2e11375",
+      "sha256:066526a9ebe5a85bb450809016325fcf1ed4807b0cb0fe6047d0478d53f2aae4"
+    ],
+    "evidence_refs": [
+      "repo:main@9f188492942394f447f706f7eac96cac4063cbe3",
+      "repo:fixtures/contracts/v1/source/source_descriptor/valid/valid_usdm_inactive.json@9f188492942394f447f706f7eac96cac4063cbe3",
+      "repo:fixtures/connectors/drought_monitor/README.md@9f188492942394f447f706f7eac96cac4063cbe3",
+      "repo:tools/validators/source/README.md@9f188492942394f447f706f7eac96cac4063cbe3",
+      "repo:docs/sources/western-kansas-source-family-matrix.md@9f188492942394f447f706f7eac96cac4063cbe3",
+      "repo:tools/validators/source/census_cartographic_boundary_counties.py@9f188492942394f447f706f7eac96cac4063cbe3",
+      "repo:schemas/contracts/v1/source/source_descriptor.schema.json@9f188492942394f447f706f7eac96cac4063cbe3",
+      "repo:contracts/source/source_descriptor.md@9f188492942394f447f706f7eac96cac4063cbe3",
+      "repo:docs/doctrine/directory-rules.md@9f188492942394f447f706f7eac96cac4063cbe3",
+      "repo:docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md@9f188492942394f447f706f7eac96cac4063cbe3",
+      "repo:docs/adr/README.md@9f188492942394f447f706f7eac96cac4063cbe3",
+      "repo:.github/workflows/full-python-suite.yml@9f188492942394f447f706f7eac96cac4063cbe3",
+      "local-retained:USDM_20261124_M.zip@sha256:e9252336efd6375c574fa99993acab896cf0f67e6e716e0917e8c9d84a979a4f",
+      "local-prior-inspection:inspection.json@sha256:6bf3a1232794c77193d59b76bbd0ff9b2414c5d4e730618abc8e91d4d2e11375",
+      "local-original-capture:fetch-receipt.json@sha256:066526a9ebe5a85bb450809016325fcf1ed4807b0cb0fe6047d0478d53f2aae4"
+    ]
+  },
+  "truth_labels": {
+    "docs/sources/western-kansas-source-family-matrix.md": "PROPOSED",
+    "fixtures/connectors/drought_monitor/README.md": "PROPOSED",
+    "fixtures/connectors/drought_monitor/inspected_polygon_20261124.json": "CONFIRMED",
+    "fixtures/contracts/v1/source/source_descriptor/valid/valid_usdm_inactive.json": "PROPOSED",
+    "tests/validators/test_usdm_polygon_archive.py": "CONFIRMED",
+    "tools/validators/source/README.md": "PROPOSED",
+    "tools/validators/source/usdm_polygon_archive.py": "CONFIRMED"
+  },
+  "validation_gates": [
+    {
+      "gate": "guarded_source_and_consumer_regressions",
+      "outcome": "PASS",
+      "reason": "226 tests and 29 subtests, including 41 new inspector cases, pass in the unchanged hash-locked Python 3.12.16 project-test environment with the process network guard. Geographic/projected declarations, finite malformed-input diagnostics, metadata clocks, immutable-byte identity, posture and CWD-independent CLI are covered. Counts overlap the schema suite and are not additive."
+    },
+    {
+      "gate": "full_schema_regressions",
+      "outcome": "PASS",
+      "reason": "501 tests and 26 subtests pass under the process network guard. SourceDescriptor v1, aliases, paired-null inactivity and existing consumer fixture polarity remain compatible; no schema or contract changes."
+    },
+    {
+      "gate": "retained_exact_byte_inspection",
+      "outcome": "PASS",
+      "reason": "Retained e9252336efd6375c574fa99993acab896cf0f67e6e716e0917e8c9d84a979a4f bytes yield all expected_facts exactly. All eight member sizes/hashes, counts, bbox, raw fields, projection and XML literals agree with the separate earlier inspection. The reusable inspector additionally checks SHP record traversal and exact SHX offsets/lengths. No new network request or extraction."
+    },
+    {
+      "gate": "repository_health",
+      "outcome": "PASS",
+      "reason": "29-entry registry valid. Topology unit/contract/register checks pass; the staged diagnostic reports zero invariant/new drift and 83 inherited warnings. Scaffold remains 700 markers in 625 files with no new/resolved entries. All 21 gap tests and the staged gap check pass with zero parse errors, test-package shadows and broken local links. Initial pre-stage link failures arose from new target files absent from the Git index; staging resolved them without code/baseline changes."
+    },
+    {
+      "gate": "changed_document_quality",
+      "outcome": "PASS",
+      "reason": "Three changed Markdown documents pass isolated metadata and critical-structure checks. All 43 local link targets resolve; 32 external targets were classified, not requested by the link checker. The bounded three-document graph has zero failures and two warnings from the matrix outside the selected tool entrypoint reach."
+    },
+    {
+      "gate": "explicit_machine_document_registry",
+      "outcome": "FAIL",
+      "reason": "Seven inherited parser findings in control_plane/document_registry.yaml remain visible in the explicit registry-enabled check. Registry bytes are identical to base. Changed document metadata passes without registry coupling; the committed ratchet attribution is recorded separately. No registry, validator or baseline is modified."
+    },
+    {
+      "gate": "committed_documentation_ratchets",
+      "outcome": "PASS",
+      "reason": "After the first local commit, explicit three-document metadata and canonical CI metadata/document-graph ratchets all exit 0 with zero failure findings. The canonical scopes contain 1,900 documents. The seven unchanged registry-parser findings are historical warnings in the ratchet; isolated changed-document metadata also passes. Receipt-only validation bookkeeping was finalized before the first push; artifact bytes remain unchanged."
+    },
+    {
+      "gate": "historical_receipt_integrity",
+      "outcome": "PASS",
+      "reason": "The prior unverified-rights receipt validates seven artifacts at e9c953b286154e5fc54b55a0fa466c3e89d96b6e; prior USDM candidate receipt validates three at 5f703841e86aca820a3fd8f4965feddb37ef8f74. Historical receipts are not rewritten."
+    },
+    {
+      "gate": "exact_head_hosted_and_human_review",
+      "outcome": "SKIPPED",
+      "reason": "Not observed at authoring; draft delivery and exact-head hosted readback follow. Human review remains pending. Byte/header and schema proof do not authenticate source rights/admission, geometry/metadata semantics, operational enforcement or serving acceptance."
+    },
+    {
+      "gate": "full_local_suite",
+      "outcome": "SKIPPED",
+      "reason": "Full schema family and focused source/consumer/inspector suites are proportionate locally. Existing all-PR hosted full-python-suite collects every tests/**/test_*.py, including the new module, on Python 3.12 and 3.15. No workflow or dependency changes."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "accepted-placement-basis",
+      "validated": true,
+      "evidence_ref": "repo:docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md@9f188492942394f447f706f7eac96cac4063cbe3"
+    },
+    {
+      "id": "existing-offline-diagnostic-precedent",
+      "validated": true,
+      "evidence_ref": "repo:tools/validators/source/census_cartographic_boundary_counties.py@9f188492942394f447f706f7eac96cac4063cbe3"
+    },
+    {
+      "id": "publisher-general-format-context-not-package-acceptance",
+      "validated": true,
+      "evidence_ref": "https://droughtmonitor.unl.edu/DmData/Metadata.aspx"
+    },
+    {
+      "id": "official-shapefile-format",
+      "validated": true,
+      "evidence_ref": "https://www.esri.com/content/dam/esrisites/sitecore-archive/Files/Pdfs/library/whitepapers/pdfs/shapefile.pdf"
+    },
+    {
+      "id": "gdal-reader-context",
+      "validated": true,
+      "evidence_ref": "https://gdal.org/en/stable/drivers/vector/shapefile.html"
+    }
+  ],
+  "human_review": {
+    "reviewer_ids": [],
+    "state": "pending",
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-11-28T16:40:45.205234+00:00",
+  "emitter": "OpenAI Codex",
+  "links": {
+    "pr_number": null,
+    "adr_link": null,
+    "drift_register_entry": null
+  },
+  "notes": "Local diagnostic and metadata-only fixture contribution in existing responsibility roots. No governing object family, schema, policy, source registry or authority is introduced. policy_decisions is empty because no PolicyDecision was evaluated; accepted ADR-0029 is consulted placement evidence only. The pre-existing public ZIP capture remains outside Git and canonical RAW/WORK. Raw PRJ declarations are not semantic CRS validation; XML editing literals, filename and HTTP metadata do not authenticate valid/publication clocks. No feature values, geometry/area transformation, current-condition claim, source/rights approval, operational admission/acquisition/activation, installed automation, settings/runtime/workflow change, ready/approval/merge, release/deployment/promotion/publication action. SourceDescriptor rights/permissions remain unknown, verification null, connector disabled, lifecycle proposed, review needs_review and release not_released/public false. Original capture time is preserved, not renewed at inspection. Human review remains pending; cited documentation readback does not establish source rights, authenticity or acceptance."
+}

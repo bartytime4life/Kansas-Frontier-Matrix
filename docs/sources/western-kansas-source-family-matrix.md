@@ -2,16 +2,16 @@
 doc_id: kfm://doc/source-review/western-kansas-family-matrix
 title: Western Kansas source-family review matrix
 type: reference
-version: v1.2
+version: v1.3
 status: draft; repository-grounded; bounded source review; non-authoritative
 owners: ["@bartytime4life — CODEOWNERS review route; accountable source/rights acceptance remains separate"]
 created: 2026-11-27
-updated: 2026-11-27
+updated: 2026-11-28
 policy_label: repository-facing
 owning_root: docs/
 responsibility: Explain the seven drought/hydrology source families, their current scoped registry evidence, publisher documentation, distinct clocks, rights and correction gaps, and next review without admitting or activating a source.
 truth_posture: "CONFIRMED repository declarations and retrieved publisher metadata; PARTIAL seven-family acceptance; UNKNOWN unreviewed terms, spatial support and operational consumer closure"
-evidence_snapshot: "Matrix registry facts: main@9c7ab6014ed568dc51794b3e27c1cf18bf02f11d; inactive USDM candidate: main@490d61906ebb2760565858f41bc1bad436e65c32; unverified-rights shape refinement base: main@aec796b3521e7b3698d7f404a0f98f47f6b0e366; publisher documentation read 2026-11-27 local"
+evidence_snapshot: "Matrix registry facts: main@9c7ab6014ed568dc51794b3e27c1cf18bf02f11d; inactive USDM candidate: main@490d61906ebb2760565858f41bc1bad436e65c32; unverified-rights shape refinement base: main@aec796b3521e7b3698d7f404a0f98f47f6b0e366; offline-inspector base: main@9f188492942394f447f706f7eac96cac4063cbe3; publisher documentation read 2026-11-27 local; retained ZIP captured 2026-11-28T05:25:25.009382+00:00"
 related:
   - docs/sources/README.md
   - contracts/domains/hydrology/western_kansas_observation_assessment.md
@@ -29,9 +29,10 @@ This review advances [#2899](https://github.com/bartytime4life/Kansas-Frontier-M
 [#3393](https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/3393).
 It follows the [synthetic multi-clock rehearsal](../../fixtures/domains/hydrology/western_kansas_observation_assessment/multiclock/README.md).
 Repository facts are pinned to `9c7ab6014ed568dc51794b3e27c1cf18bf02f11d`;
-external documentation was read on **November 27, 2026**. No observation payload,
-private well/ownership record, current drought condition or production state
-was retrieved or assessed.
+external documentation was read on **November 27, 2026**. That initial review
+read no observation payload. A later one-time USDM ZIP capture and offline
+metadata inspection are dated below. No private well/ownership record, current
+drought condition or production state was assessed.
 
 Scope is the governed drought/observation pilot registry. Separate local-data
 SQL/archive feeds and their owner authorizations are not re-adjudicated here;
@@ -51,7 +52,7 @@ not an exhaustive active-source census.
 
 | Family from the existing assessment | Registry evidence at the pin | What the existing scope supports | First unresolved step |
 |---|---|---|---|
-| USDM | No matching admitted descriptor found in the inspected `data/registry/sources/` identities; a [human product page](catalog/drought_monitor/drought-monitor.md) exists. | Synthetic proof and an inactive dated-ZIP review fixture; provider documentation and HTTP metadata are not KFM admission. | Review the [existing inactive candidate](../../fixtures/contracts/v1/source/source_descriptor/valid/valid_usdm_inactive.json), including attribution, polygon support, rights and source-correction questions. |
+| USDM | No matching admitted descriptor found in the inspected `data/registry/sources/` identities; a [human product page](catalog/drought_monitor/drought-monitor.md) exists. | Synthetic proof, an inactive dated-ZIP review fixture and retained archive metadata inspected offline; none establishes KFM admission. | Review the [existing inactive candidate](../../fixtures/contracts/v1/source/source_descriptor/valid/valid_usdm_inactive.json), including attribution, package CRS, polygon support, rights and source-correction questions. |
 | USGS streamflow | [USGS descriptor](../../data/registry/sources/hydrology/usgs_nwis.yaml), approved/active, with [ADR-0044](../adr/ADR-0044-owner-self-release-for-admitted-public-water-data.md). | Provisional instantaneous discharge, parameter `00060`, at **USGS-06892518 and USGS-07156900**. | Reproduce one admitted package and its actual decision/readback; wider stations, groundwater and other variables need their own scope review. |
 | KGS groundwater | No WIZARD-specific admitted descriptor found in the inspected registry identities. | Published database metadata provides discovery and review context. | Resolve current product/terms, per-well provenance, sensitivity and permitted precision before creating a candidate descriptor. |
 | Precipitation / EDDI | [GHCN-Daily descriptor](../../data/registry/sources/atmosphere/noaa_ghcnd.yaml), approved/active, with [ADR-0045](../adr/ADR-0045-owner-self-release-for-admitted-public-weather-data.md); no reviewed EDDI descriptor found. | `PRCP`, `TMAX`, `TMIN` at **USW00003928, USW00013996, USW00013985 and USW00023065**. This is station weather, not EDDI authority. | Keep the admitted precipitation branch separate from a proposed, explicitly versioned CPC EDDI branch. |
@@ -226,11 +227,12 @@ A metadata-only **HEAD** to the
 [dated publisher ZIP](https://droughtmonitor.unl.edu/data/shapefiles_m/USDM_20261124_M.zip)
 returned HTTP 200 at **2026-11-28T01:49:02.103102Z** (November 27 locally),
 length 1,857,301 bytes, ZIP content type, an opaque ETag and Last-Modified.
-These identify observed response metadata only. No ZIP body was read, no
+These identify observed response metadata only. At that observation no ZIP body was read, no
 content SHA-256 was computed, and neither actual validity nor publication time
 was authenticated. Do not treat Last-Modified as publication or observation time.
-Inspect the embedded metadata and actual CRS/support after authorization;
-impacts, grids and statistics remain separate distributions.
+The later inspection below addresses retained bytes and literal metadata;
+semantic spatial/clock review is still pending. Impacts, grids and statistics
+remain separate distributions.
 [Publisher format notes](https://droughtmonitor.unl.edu/DmData/Metadata.aspx).
 Existing connector response fixtures remain synthetic examples, not captures
 of this dated ZIP.
@@ -238,18 +240,51 @@ of this dated ZIP.
 Rights and permissions remain `unknown`, review is pending, the connector is
 disabled and public release is false. The earlier v0.2 fixture used an explicit
 synthetic sentinel because the shape required non-null verification values.
-The proposed [bounded pre-review form](../../contracts/source/source_descriptor.md#verification-not-yet-performed)
+The existing [bounded pre-review form](../../contracts/source/source_descriptor.md#verification-not-yet-performed)
 now permits both required fields to be `null` with strict inactivity and
 non-release constraints; v0.3 removes the date and verifier sentinels. Null means
 no verification, not a fresh or approved rights decision. Existing non-null
 records keep their prior constraints. Registry writer/placement, accountable
-source-specific review and actual archive evidence remain unresolved.
+source-specific review and semantic archive acceptance remain unresolved.
 
 The [offline negative tests](../../tests/schemas/test_usdm_source_descriptor_contracts.py)
 exercise the existing schemas: unresolved rights block public release even
 with approved review; pending review blocks live activation and release; the
 human label `classification` cannot extend the role enum. These are schema
 checks, not runtime policy or release proof.
+
+### Retained polygon archive inspection — November 28
+
+The later GET captured **1,857,301 bytes** at
+**2026-11-28T05:25:25.009382+00:00**, SHA-256
+`e9252336efd6375c574fa99993acab896cf0f67e6e716e0917e8c9d84a979a4f`.
+This one-time local pre-admission inspection did not install an acquisition job
+or place the ZIP in Git/canonical RAW/WORK. Candidate v0.4 records this capture;
+it retains unknown rights, null verification, pending review and denied release.
+
+The [reusable offline inspector](../../tools/validators/source/usdm_polygon_archive.py)
+checks expected bytes, eight member CRCs/hashes, SHP/SHX headers and exact record
+offsets, and five matching SHP/SHX/DBF records. Its metadata-only
+[expected result](../../fixtures/connectors/drought_monitor/inspected_polygon_20261124.json)
+agrees with the separate earlier inspection on common facts. CI uses synthetic
+archives; the exact real-byte comparison is a local check of the retained ZIP.
+
+The package's raw `.prj` declares **GEOGCS `GCS_WGS_1984`, Degree units**.
+The general metadata page instead describes cleaned shapefiles in USA Contiguous
+Albers Equal Area Conic. Distribution/version applicability remains unresolved:
+do not assign that page's projection to these bytes. This observation neither
+validates WKT semantics nor infers an authority code or coordinate transform.
+[Publisher format notes](https://droughtmonitor.unl.edu/DmData/Metadata.aspx).
+Raw DBF fields are `OBJECTID`, `DM`, `Shape_Leng` and `Shape_Area`; their names
+do not establish length/area units. Geometry quality, coverage and drought
+classification values were not assessed.
+
+The XML title literal is `usdm_detailed_MC`; its November 24 creation,
+synchronization and modification fields are metadata editing literals. Neither
+these fields, the filename, HTTP Last-Modified nor capture time authenticates
+source-valid or publication time. Keep both clocks unresolved until supported
+for this exact distribution. Hash/structure agreement is review evidence,
+not source authenticity, rights acceptance or an operational serving proof.
 
 ### Required next decisions
 
@@ -268,7 +303,7 @@ or agricultural loss. This is a prioritization recommendation, not admission.
 2. Validate its shape and the source-role/currentness negative paths. The
    [rights/currentness profile](../../contracts/source/source_rights_currentness_assessment.md)
    remains fixture-only: a PASS cannot authenticate a steward decision.
-3. Obtain the attributable source-specific decision before live acquisition.
+3. Obtain the attributable source-specific decision before operational acquisition.
    The current review route is `@bartytime4life`; wider stewardship is unknown.
    Existing self-release exceptions in ADR-0044/45/46 apply only to their exact
    gate/profile/license scopes and do not cover a new USDM package.

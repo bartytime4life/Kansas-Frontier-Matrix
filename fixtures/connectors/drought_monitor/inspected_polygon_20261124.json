@@ -1,0 +1,184 @@
+{
+  "_fixture_meta": {
+    "role": "Metadata-only expected diagnostics for one retained public archive; not an observation payload, admitted SourceDescriptor, rights decision or release object.",
+    "source_id_context": "src:usdm-weekly",
+    "inspector": "tools/validators/source/usdm_polygon_archive.py",
+    "comparison_basis": "Common facts compared with the separate pre-existing one-off inspection of these retained bytes; SHP record walk and exact SHX offsets additionally checked by the reusable inspector.",
+    "binary_storage": "Downloaded ZIP retained outside Git and outside canonical RAW/WORK; no binary or feature values are included here.",
+    "limitations": "Exact byte/structural agreement does not authenticate source rights, geometry quality, coordinate semantics, attribute units, source-valid time, publication time or current conditions."
+  },
+  "capture": {
+    "observed_at": "2026-11-28T05:25:25.009382+00:00",
+    "method": "GET",
+    "requested_url": "https://droughtmonitor.unl.edu/data/shapefiles_m/USDM_20261124_M.zip",
+    "final_url": "https://droughtmonitor.unl.edu/data/shapefiles_m/USDM_20261124_M.zip",
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/x-zip-compressed",
+      "Content-Length": "1857301",
+      "ETag": "\"4eedefd7c57cdd1:0\"",
+      "Last-Modified": "Wed, 25 Nov 2026 10:15:06 GMT"
+    },
+    "bytes_read": 1857301,
+    "sha256": "e9252336efd6375c574fa99993acab896cf0f67e6e716e0917e8c9d84a979a4f",
+    "role": "local pre-admission inspection input; not an operational source or release capture",
+    "unverified": [
+      "source rights acceptance",
+      "embedded metadata correctness",
+      "actual publication time",
+      "validity semantics",
+      "source admission and registry writer",
+      "serving/correction/rollback closure"
+    ]
+  },
+  "expected_facts": {
+    "archive_name": "USDM_20261124_M.zip",
+    "effects": {
+      "activation": false,
+      "extraction": false,
+      "network": false,
+      "registry_write": false,
+      "release": false,
+      "source_admission": false
+    },
+    "embedded_metadata_literals": {
+      "date_fields": [
+        {
+          "tag": "CreaDate",
+          "value": "20261124"
+        },
+        {
+          "tag": "CreaTime",
+          "value": "16241300"
+        },
+        {
+          "tag": "SyncDate",
+          "value": "20261124"
+        },
+        {
+          "tag": "SyncTime",
+          "value": "15593700"
+        },
+        {
+          "tag": "ModDate",
+          "value": "20261124"
+        },
+        {
+          "tag": "ModTime",
+          "value": "15593700"
+        },
+        {
+          "tag": "mdDateSt",
+          "value": "20261124"
+        }
+      ],
+      "title_fields": [
+        "usdm_detailed_MC"
+      ]
+    },
+    "filename_date_label": "2026-11-24",
+    "input_bytes": 1857301,
+    "input_sha256": "e9252336efd6375c574fa99993acab896cf0f67e6e716e0917e8c9d84a979a4f",
+    "members": [
+      {
+        "bytes": 5,
+        "name": "USDM_20261124.cpg",
+        "sha256": "3ad3031f5503a4404af825262ee8232cc04d4ea6683d42c5dd0a2f2a27ac9824"
+      },
+      {
+        "bytes": 432,
+        "name": "USDM_20261124.dbf",
+        "sha256": "ff49d0c85cabd1cbaab277aea6d8ea6f48e1a33a697e3918f364fb319df10469"
+      },
+      {
+        "bytes": 145,
+        "name": "USDM_20261124.prj",
+        "sha256": "a02a27b1d1982c8516d83398e85a3c8b1aef1713c13ef4d84d7bde17430c07c4"
+      },
+      {
+        "bytes": 164,
+        "name": "USDM_20261124.sbn",
+        "sha256": "f9d565d0dd596f692c31194678b576426760f8ecf48be993a29c2c29a12d20a5"
+      },
+      {
+        "bytes": 116,
+        "name": "USDM_20261124.sbx",
+        "sha256": "3c707ec537b266e538c913c52f7773b5ceac260f7394b467ea66429cd66a5fb4"
+      },
+      {
+        "bytes": 2268700,
+        "name": "USDM_20261124.shp",
+        "sha256": "9ee763bd424199168b387bfcacecb58c0f9741aa90362668125745930d22bf45"
+      },
+      {
+        "bytes": 1568058,
+        "name": "USDM_20261124.shp.xml",
+        "sha256": "feb7f912d303977b8c952d12489f15261cb5fce977208af851eb776f73a5b832"
+      },
+      {
+        "bytes": 140,
+        "name": "USDM_20261124.shx",
+        "sha256": "795dd1f790e36654efe9b4bec14e0575b4aabf7fa31efc7764d91b230bdb97ae"
+      }
+    ],
+    "native_bbox": [
+      -156.0537559400475,
+      17.884192337368592,
+      -65.22104549612999,
+      64.30636599162773
+    ],
+    "not_established": [
+      "source_authenticity",
+      "rights_acceptance",
+      "crs_semantics",
+      "geometry_validity_and_coverage",
+      "attribute_units",
+      "source_valid_at",
+      "published_at",
+      "source_conditions"
+    ],
+    "projection_declaration": {
+      "authority_code_inferred": false,
+      "declared_name": "GCS_WGS_1984",
+      "declared_units": [
+        [
+          "Degree",
+          "0.0174532925199433"
+        ]
+      ],
+      "semantic_crs_validation_performed": false,
+      "wkt": "GEOGCS[\"GCS_WGS_1984\",DATUM[\"D_WGS_1984\",SPHEROID[\"WGS_1984\",6378137.0,298.257223563]],PRIMEM[\"Greenwich\",0.0],UNIT[\"Degree\",0.0174532925199433]]",
+      "wkt_root": "GEOGCS"
+    },
+    "raw_dbf_fields": [
+      {
+        "decimals": 0,
+        "name": "OBJECTID",
+        "type": "N",
+        "width": 10
+      },
+      {
+        "decimals": 0,
+        "name": "DM",
+        "type": "N",
+        "width": 5
+      },
+      {
+        "decimals": 11,
+        "name": "Shape_Leng",
+        "type": "F",
+        "width": 19
+      },
+      {
+        "decimals": 11,
+        "name": "Shape_Area",
+        "type": "F",
+        "width": 19
+      }
+    ],
+    "record_count": 5,
+    "shape_type": 5,
+    "status": "INSPECTED",
+    "zip_crc_verified": true
+  }
+}

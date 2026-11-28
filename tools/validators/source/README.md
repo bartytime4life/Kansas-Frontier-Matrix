@@ -1,16 +1,16 @@
 <!-- [KFM_META_BLOCK_V2]
 doc_id: kfm://doc/tools-validators-source-readme
 title: tools/validators/source README
-type: README
-version: v0.1
+type: readme
+version: v0.2
 status: draft
-owner: TODO-tooling-qa-owner-plus-source-steward-plus-validator-steward-plus-registry-steward-plus-schema-steward-plus-policy-steward-plus-evidence-steward-plus-release-steward
+owners: ["@bartytime4life — CODEOWNERS review route; accountable source/rights stewardship remains separate"]
 created: 2026-07-08
-updated: 2026-07-08
+updated: 2026-11-28
 policy_label: repository-facing; source-validator-index; source-admission; source-registry-aware; source-descriptor-aware; source-role-anti-collapse; rights-aware; sensitivity-aware; cadence-aware; citation-aware; fail-closed; release-gated; non-authoritative
 owning_root: tools/
 responsibility: parent source validator routing README under tools/validators; indexes source-admission and source-registry validation concerns including SourceDescriptor shape and contract pairing, source role preservation, source type and authority rank, rights and sensitivity admission posture, cadence and stale-state checks, access and citation guidance, source-head/content identity, registry linkage, fixture routing, source-registry package reachability, evidence/proof/receipt linkage, policy/review/release posture, correction and supersession propagation, lifecycle boundary checks, public-surface denial, and finite outcomes while deferring SourceDescriptor meaning, canonical schemas, policy decisions, source registry records, evidence records, receipts, lifecycle data, release records, public runtime code, and release authority to their owning roots
-truth_posture: cite-or-abstain; implementation claims require current repo evidence
+truth_posture: "CONFIRMED bounded offline USDM inspector and tests; PROPOSED general source-packet design; UNKNOWN complete validator inventory and operational source acceptance"
 related:
   - ../README.md
   - ../_common/README.md
@@ -43,8 +43,10 @@ related:
   - ../../../release/
   - ../../../fixtures/
   - ../../../tests/
+  - ../../../tests/validators/test_usdm_polygon_archive.py
+  - ../../../fixtures/connectors/drought_monitor/README.md
 notes:
-  - "This README replaces an empty placeholder at tools/validators/source/README.md. It does not confirm executable source validators, registry wiring, schema bindings, fixtures, policy bundles, receipt emission, runtime behavior, or CI behavior."
+  - "The July 8 routing design below is historical/proposed. The dated November 28 section confirms only the offline USDM diagnostic helper and focused proof; it is not a complete inventory or operational admission claim."
   - "This is the broad source validator parent route. The narrower SourceDescriptor validator route is tools/validators/source-descriptor/."
   - "Source registry helpers may load and normalize source-descriptor and source-authority references, but must not become source truth, policy authority, schema authority, catalog authority, evidence authority, or release authority."
   - "data/registry/sources/ is the source-admission and authority-control surface for admitted sources; validators check it but do not own or write source registry records as authority."
@@ -80,7 +82,52 @@ The answer should be a deterministic validation result or routing decision. This
 
 ---
 
-## Status
+## Implemented offline USDM inspection — November 28, 2026
+
+[`usdm_polygon_archive.py`](usdm_polygon_archive.py) inspects a caller-supplied,
+dated polygon ZIP using the Python standard library. It reads immutable local
+bytes once, requires their expected SHA-256, and performs no network request,
+extraction, registry write, admission, activation or release. Placement follows
+the adjacent offline [`Census archive helper`](census_cartographic_boundary_counties.py).
+
+```sh
+python3 tools/validators/source/usdm_polygon_archive.py /path/to/USDM_20261124_M.zip \
+  --expected-sha256 e9252336efd6375c574fa99993acab896cf0f67e6e716e0917e8c9d84a979a4f
+```
+
+The bounded checks cover ZIP member identity/CRC/size, required components,
+SHP/SHX headers and record offsets/counts, and raw DBF field layout including the
+numeric `DM` declaration. Only flat, unique matching members and stored/deflated
+compression are supported. Limits are 8 MiB input, 100 MiB expanded members,
+16 members, 100,000 records and 2 MiB XML; metadata complexity and literals are
+also bounded. DTDs and entity declarations are rejected.
+
+The JSON stdout result is deterministic: `INSPECTED` exits 0; a detected input
+problem emits `ERROR` with a finite `USDM_*` code and exits 1, or 2 for an
+invalid caller argument/unreadable input. Ordinary CLI usage errors use argparse
+and exit 2. These diagnostics have no governed object type or admission meaning.
+
+PRJ names/units and selected XML title/date/time fields are reported as literals.
+This helper does not validate WKT semantics, infer EPSG codes, transform geometry,
+interpret feature values, establish attribute units, assign source clocks or
+validate polygon topology/coverage. Header/index checks follow the
+[Esri format description](https://www.esri.com/content/dam/esrisites/sitecore-archive/Files/Pdfs/library/whitepapers/pdfs/shapefile.pdf).
+The [GDAL driver documentation](https://gdal.org/en/stable/drivers/vector/shapefile.html)
+provides reader context; this helper reports raw DBF names, independent of driver
+metadata aliases, and performs no GDAL authority matching.
+
+The [dated metadata expectation](../../../fixtures/connectors/drought_monitor/inspected_polygon_20261124.json)
+records the retained public archive's exact identity. Real-byte output was also
+compared with a separate earlier inspection; the ZIP is outside Git.
+[Synthetic tests](../../../tests/validators/test_usdm_polygon_archive.py) cover
+malformed/drifted archives, geographic and projected declarations, literal clocks,
+bounded work and CLI behavior. CI does not fetch or possess the real archive.
+
+## Historical routing status — July 8, 2026
+
+The following inventory and general design preserve the original README scope.
+They are not a current census of executable validators. The implemented helper
+above does not establish general source-packet or operational acceptance.
 
 | Surface | Status | Notes |
 |---|---|---|
@@ -242,6 +289,9 @@ Good fits for `tools/validators/source/` include:
 
 ## Standard outcomes
 
+These are proposed general source-validator outcomes from the July design.
+They are not emitted by the offline USDM inspector.
+
 | Outcome | Meaning |
 |---|---|
 | `SOURCE_VALIDATOR_PASS` | Candidate passed configured source checks. |
@@ -270,9 +320,9 @@ Good fits for `tools/validators/source/` include:
 
 ---
 
-## Minimal future layout
+## Historical proposed layout
 
-Future implementation should remain small and reversible:
+This July design sketch is not a listing of the current folder:
 
 ```text
 tools/validators/source/
@@ -298,7 +348,7 @@ This README is complete for documentation purposes when:
 - [x] It marks this path as source validator routing, not source registry, source admission authority, schema authority, policy authority, evidence authority, proof/receipt storage, release record storage, public runtime, or AI authority.
 - [x] It preserves source-role anti-collapse, rights/sensitivity/cadence/citation admission posture, registry linkage, source-registry helper boundaries, correction/supersession posture, and fail-closed handling.
 - [x] It routes source meaning to `contracts/`, machine shape to `schemas/`, registry records to `data/registry/sources/`, helper code to `packages/source-registry/`, policy to `policy/`, receipts/proofs to `data/`, release records to `release/`, fixtures to `fixtures/`, and tests to `tests/`.
-- [x] It marks executable scripts, registry wiring, source activation register maturity, schema drift, fixtures, tests, policy bundles, receipt emission, release integration, runtime behavior, and CI wiring as **NEEDS VERIFICATION**.
+- [x] It distinguishes the confirmed offline diagnostic helper above from the general packet, registry, policy, release and operational integration that still need separate evidence.
 
 Future implementation is not complete until:
 
@@ -319,4 +369,5 @@ Future implementation is not complete until:
 
 | Date | Change | Status |
 |---|---|---|
+| 2026-11-28 | Added offline USDM archive diagnostic, usage, metadata expectation and synthetic proof; dated the original routing design. | **CONFIRMED bounded helper / operational acceptance UNKNOWN** |
 | 2026-07-08 | Replaced empty placeholder with broad source validator parent README. | **CONFIRMED README / implementation NEEDS VERIFICATION** |

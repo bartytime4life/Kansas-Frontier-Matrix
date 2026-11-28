@@ -2,9 +2,9 @@
   "object_type": "SourceDescriptor",
   "schema_version": "v1",
   "source_id": "src:usdm-weekly",
-  "descriptor_version": "0.3.0",
+  "descriptor_version": "0.4.0",
   "title": "U.S. Drought Monitor — dated weekly classification polygon ZIP candidate",
-  "description": "Inactive review fixture for USDM_20261124_M.zip from NDMC: the weekly classification polygon distribution, excluding impacts, grids and tabular statistics. HTTP HEAD metadata was observed; ZIP contents, valid/publication clocks and distribution-specific metadata were not inspected. Not a registry record or admission.",
+  "description": "Inactive review fixture for USDM_20261124_M.zip from NDMC: the weekly classification polygon distribution, excluding impacts, grids and tabular statistics. Retained GET bytes were inspected offline for member hashes, headers, record/index consistency and metadata literals. Geometry quality, metadata semantics and valid/publication clocks remain unverified. Not a registry record or admission.",
   "domain_scope": [
     "agriculture",
     "hydrology",
@@ -56,7 +56,7 @@
     "access_posture": "open",
     "endpoints": [
       {
-        "label": "Selected dated classification polygon ZIP (HEAD only; no payload captured)",
+        "label": "Selected dated classification polygon ZIP (retained local inspection input)",
         "uri": "https://droughtmonitor.unl.edu/data/shapefiles_m/USDM_20261124_M.zip",
         "purpose": "download"
       },
@@ -76,7 +76,7 @@
         "purpose": "documentation"
       }
     ],
-    "rate_limit_notes": "Not measured. One metadata-only HEAD, no ZIP GET, retries or throughput probe. Acquisition is disabled; bounded timeout/retry/size/redirect/archive handling requires separate implementation and review."
+    "rate_limit_notes": "Operational limits not measured. A one-time pre-admission GET succeeded after an HTTP 406 Accept-negotiation failure; no throughput probe or scheduled collector. The offline inspector reads retained local bytes only. Operational acquisition is disabled and requires separate bounded timeout/retry/size/redirect handling and review."
   },
   "citation": {
     "citation_required": true,
@@ -85,16 +85,17 @@
     "preferred_link": "https://droughtmonitor.unl.edu/DmData/GISData.aspx"
   },
   "source_head": {
-    "observed_at": "2026-11-28T01:49:02.103102Z",
-    "method": "http_head",
+    "observed_at": "2026-11-28T05:25:25.009382+00:00",
+    "method": "http_get",
     "content_identity": {
       "upstream_version": "USDM_20261124_M.zip",
       "source_head_uri": "https://droughtmonitor.unl.edu/data/shapefiles_m/USDM_20261124_M.zip",
       "etag": "\"4eedefd7c57cdd1:0\"",
       "last_modified": "Wed, 25 Nov 2026 10:15:06 GMT",
-      "content_length": 1857301
+      "content_length": 1857301,
+      "content_sha256": "e9252336efd6375c574fa99993acab896cf0f67e6e716e0917e8c9d84a979a4f"
     },
-    "source_head_notes": "HEAD returned HTTP 200 and application/x-zip-compressed at the exact dated URI, with no redirect or payload read. ETag is opaque; no content SHA-256 is known. The filename identifies the selected archive; actual validity, publication, CRS, units, geometry and embedded .shp.xml remain unverified. HEAD observation time is not a drought observation or rights-verification time."
+    "source_head_notes": "GET returned HTTP 200 and application/x-zip-compressed at the exact dated URI without redirect. Retained bytes match this SHA-256; eight member CRCs/hashes, five matching SHP/SHX/DBF records and exact index offsets were inspected offline. Raw .prj declares GEOGCS GCS_WGS_1984 with Degree units; no authority code, transform or semantic CRS validation is inferred. The .shp.xml title is usdm_detailed_MC and its November 24 editing/sync literals do not authenticate source-valid or publication time. Attribute units, geometry quality and source conditions were not assessed. Capture time is not an observation or rights-verification time; no earlier HEAD payload digest exists to prove byte equality."
   },
   "admissibility_limits": {
     "allowed_claim_roles": [
@@ -107,7 +108,7 @@
       "not_for_life_safety",
       "not_for_title_truth"
     ],
-    "limitations": "Candidate scope is only the dated NDMC classification polygon ZIP named in source_head. Proposed context/citation roles require review; do not infer field, farm, parcel, person, groundwater, crop-loss, water-right or emergency-status conditions. Preserve native D0-D4 classes and missing/outside-coverage distinctions; absent polygons do not prove normal conditions. Publisher documentation describes cleaned/merged vectors and an embedded .shp.xml; inspect the actual archive before asserting its CRS or support. Impacts ZIP, statistics, grids, WMS, successor weeks and derived tiles are outside this candidate.",
+    "limitations": "Candidate scope is only the dated NDMC classification polygon ZIP named in source_head. Proposed context/citation roles require review; do not infer field, farm, parcel, person, groundwater, crop-loss, water-right or emergency-status conditions. Preserve native D0-D4 classes and missing/outside-coverage distinctions; absent polygons do not prove normal conditions. The retained package declares geographic WGS 84 while the general cleaned-vector metadata page describes Albers; resolve distribution/version applicability before transformation. Raw DBF Shape_Leng and Shape_Area names do not establish attribute units. Header/index checks do not validate polygon topology, coverage, metadata accuracy or source conditions. Impacts ZIP, statistics, grids, WMS, successor weeks and derived tiles are outside this candidate.",
     "confidence_posture": "candidate_only",
     "review_required_before_use": true,
     "review_required_before_publication": true
@@ -119,11 +120,11 @@
     "release_conditions": [
       "Resolve single source identity, registry placement and accountable writer using accepted Directory Rules; this fixture is not a registry entry. Before leaving the null-verification pre-review form, record an attributable rights review and revalidate the complete descriptor and governed decision.",
       "Obtain an attributable source-specific rights/admission decision for this exact distribution and approved current publisher credit; existing water/weather/soil self-release exceptions do not extend to USDM.",
-      "After authorization, capture the same dated candidate and verify bytes, embedded metadata, native spatial support, source-valid time and actual publication time; HEAD metadata alone is insufficient.",
+      "Before operational use, revalidate capture identity under the accountable admission decision and verify embedded metadata semantics, native spatial support, source-valid time and actual publication time. The retained local inspection is review input, not an admitted operational capture or serving proof.",
       "Bind EvidenceBundle, policy decision, review, release, missing/stale/conflict/abstain handling, correction/withdrawal and retained rollback evidence before serving.",
       "Preserve original capture and digest; quarantine unexpected same-URI changes pending review, distinguish later weekly successors, and invalidate affected consumers without rewriting history."
     ],
-    "deny_reason_if_not_allowed": "Inactive, unreviewed fixture; rights and permissions unknown, required credit unresolved and payload unverified. Schema validity does not authorize acquisition or serving."
+    "deny_reason_if_not_allowed": "Inactive, unreviewed fixture; rights and permissions unknown, required credit unresolved, and geometry, metadata semantics and source clocks unverified. Byte/header inspection and schema validity do not authorize operational acquisition or serving."
   },
   "connectors": {
     "activation_state": "disabled",
@@ -135,7 +136,7 @@
   "lifecycle": {
     "registry_state": "proposed",
     "created_at": "2026-07-28T00:00:00Z",
-    "updated_at": "2026-11-28T05:05:17.590175+00:00"
+    "updated_at": "2026-11-28T16:30:39Z"
   },
   "governance_refs": {
     "validation_report_ref": "tests/schemas/test_usdm_source_descriptor_contracts.py"
