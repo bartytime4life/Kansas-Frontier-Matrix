@@ -50,6 +50,24 @@ class ReportTests(unittest.TestCase):
         self.path.symlink_to(target)
         self.assertEqual(read_health(self.root)["state"], "unavailable")
 
+    def test_intake_backup_projection_is_scoped_and_expires(self):
+        self.write()
+        path = self.path.parent / "intake/backup-status.json"
+        path.parent.mkdir()
+        stamp = lambda delta: (self.now + timedelta(seconds=delta)).isoformat().replace("+00:00", "Z")
+        value = {"format": "kfm-intake-backup-status-v1", "sourceRoot": str(self.root),
+                 "state": "verified", "selectedFiles": 2, "verifiedFiles": 2, "checkedAt": stamp(0),
+                 "receiptTime": stamp(-120), "verifiedAt": stamp(-30), "proofPath": "/private/SECRET"}
+        path.write_text(json.dumps(value))
+        proof = read_health(self.root, now=self.now)["intakeBackup"]
+        self.assertEqual(proof["verifiedFiles"], 2)
+        self.assertNotIn("SECRET", json.dumps(proof))
+        stale = read_health(self.root, now=self.now + timedelta(minutes=16))["intakeBackup"]
+        self.assertEqual(stale, {"state":"stale", "checkedAt":stamp(0)})
+        for change in [{"sourceRoot": "/other"}, {"verifiedFiles": 1}, {"receiptTime":stamp(1)}]:
+            path.write_text(json.dumps({**value, **change}))
+            self.assertNotIn("intakeBackup", read_health(self.root, now=self.now))
+
 
 class HealthServiceTests(unittest.TestCase):
     setUp = service_tests.ServiceTests.setUp

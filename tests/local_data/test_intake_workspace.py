@@ -176,6 +176,28 @@ class WorkspaceTests(unittest.TestCase):
         self.assertEqual(self.store.working_url('a'*32), '/working-data?item='+'a'*32)
         self.assertEqual(self.store.working_url('https://example.org'), '/working-data')
 
+    def test_working_item_links_to_studio_only_through_authenticated_handoff(self):
+        from tests.local_data.test_intake_studio_handoff import PNG, fake_extract
+        from unittest.mock import patch
+
+        with patch("tools.local_data.intake_studio.intake_server.subprocess.run", side_effect=fake_extract):
+            record, _ = self.store.ingest("workspace-origin.png", PNG)
+        reviewed = self.store.review(record["id"], {"version": record["version"], **record["review"],
+            "source": "Synthetic upload", "reviewer": "QA", "rights": "Owned by me",
+            "sensitivity": "Public", "domain": "hydrology", "surface": "Reference library",
+            "decision": "Ready for integration review"})
+        sent, _ = self.store.send(record["id"], {"version": reviewed["version"]})
+        identity = sent["transfer"]["itemId"]
+        path = f"/api/workspace/working/items/{identity}"
+        self.assertIn(self.request(path)[0], (401, 403))
+        status, body, _ = self.request(path, headers=self.auth)
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(body)["studio_origin"], {
+            "fileId": record["id"], "reviewVersion": reviewed["version"]})
+        status, body, _ = self.request(f"/api/files/{record['id']}", headers=self.auth)
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(body)["file"]["transfer"]["itemId"], identity)
+
     def ai_manager(self):
         from tools.local_data.ai_acceptance import Manager
         from tests.local_data.test_ai_acceptance import FakeQwen

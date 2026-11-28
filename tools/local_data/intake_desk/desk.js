@@ -31,6 +31,8 @@ const KANSAS = [[-102.0517, 40.0031], [-95.3083, 40.0], [-95.08, 39.87], [-94.95
 const TIER_LABELS = { local_store: "Local PC store", database: "Intake database", work_lane: "WORK review lane", git_repo: "Git repository", github_release: "GitHub release" };
 const ACTION_LABELS = { keep: "Bytes stay here", index: "Indexed", stage: "Stage review copy", capture_first: "Capture into quarantine first", hold: "On hold",
   metadata_card: "Metadata card eligible", candidate: "Release candidate", bundle: "Bundle with its collection", deny: "Not for GitHub" };
+const STATUS_LABELS = {ready:"Ready for routing", review:"Needs review", reviewed:"Accepted locally", blocked:"Blocked"};
+const FILE_ID = /^[a-f0-9]{32}$/;
 const HOLD_TEXT = {
   RIGHTS_UNKNOWN: "Redistribution rights are unknown. Record the rights basis in the review below, or keep this file local.",
   RIGHTS_RESTRICTED: "Rights restrict redistribution; keep local only.", RIGHTS_DENIED: "Rights deny redistribution; keep local only.",
@@ -43,7 +45,7 @@ const HOLD_TEXT = {
 };
 
 const $ = (id) => document.getElementById(id);
-const state = { offset: 0, total: 0, bbox: null, selected: null, items: [], timer: null, running: false, catalogOnly: false, reviewDirty: false, reviewAllowed: false, reviewDomains: [], itemsRequest: 0, mapRequest: 0 };
+const state = { offset: 0, total: 0, bbox: null, selected: null, items: [], timer: null, running: false, catalogOnly: false, reviewDirty: false, reviewAllowed: false, reviewDomains: [], itemsRequest: 0, mapRequest: 0, detailTrigger: null };
 
 function el(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
@@ -166,6 +168,17 @@ function query(extra = {}) {
   for (const [key, value] of Object.entries(extra)) params.set(key, String(value));
   return params.toString();
 }
+
+function recordLink(id, label, attributes = {}) {
+  if (!WORKSPACE || !FILE_ID.test(id)) return el("span", {...attributes, text:label});
+  const path = WORKSPACE === "library" ? "/library" : "/working-data";
+  return el("a", {...attributes, text:label, href:`${path}?item=${id}`, onclick:event => {
+    event.stopPropagation();
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    void openItem(id);
+  }});
+}
 async function loadItems() {
   const sequence = ++state.itemsRequest;
   const requested = query({ limit: PAGE, offset: state.offset });
@@ -179,10 +192,11 @@ async function loadItems() {
   for (const item of listing.items) {
     const name = item.name;
     const time = item.time_start ? (item.time_start === item.time_end ? item.time_start : `${item.time_start} → ${item.time_end}`) : "–";
-    const row = el("tr", { tabindex: "0", "data-id": item.id, onclick: () => openItem(item.id), onkeydown: (e) => { if (e.key === "Enter") openItem(item.id); } },
-      el("td", {}, el("span", { class: "path", title: item.relative_path, text: name }), el("span", { class: "sub", text: item.declared_label || `${item.lane} · ${item.relative_path}` }), item.ai_review ? el("span",{class:"ai-description",text:`Qwen · ${item.ai_review.outcome}: ${item.ai_review.description}`}) : null),
+    const row = el("tr", { ...(WORKSPACE ? {} : {tabindex:"0"}), "data-id": item.id,
+      onclick: () => openItem(item.id), onkeydown: event => { if (!WORKSPACE && event.key === "Enter") openItem(item.id); } },
+      el("td", {}, recordLink(item.id, name, {class:"path",title:item.relative_path}), el("span", { class: "sub", text: item.declared_label || `${item.lane} · ${item.relative_path}` }), item.ai_review ? el("span",{class:"ai-description",text:`Qwen · ${item.ai_review.outcome}: ${item.ai_review.description}`}) : null),
       el("td", { text: item.kind }), el("td", { text: item.domain || "–" }), el("td", { text: item.kansas }), el("td", { class: "time", text: time }),
-      el("td", { class: "num", text: bytes(item.size_bytes) }), el("td", {}, el("span", { class: `chip ${item.status}`, text: item.status })));
+      el("td", { class: "num", text: bytes(item.size_bytes) }), el("td", {}, el("span", { class: `chip ${item.status}`, text: STATUS_LABELS[item.status] || item.status })));
     if (item.id === state.selected) row.classList.add("selected");
     rows.append(row);
   }
@@ -289,6 +303,9 @@ function kv(pairs) {
   return list;
 }
 async function openItem(id) {
+  const opening = $("drawer").hidden || state.selected !== id;
+  if (opening && state.reviewDirty && !confirm("This file review has unsaved changes. Open another file?")) return;
+  if (opening) state.detailTrigger = document.activeElement;
   state.selected = id;
   let item;
   try { item = await api(`/api/items/${id}`); } catch (error) { toast(`Could not load item: ${error.message}`); return; }
@@ -300,7 +317,12 @@ async function openItem(id) {
   $("d-title").textContent = (item.declared?.relative_path || item.relative_path).split("/").pop();
   const body = $("d-body");
   body.replaceChildren();
-  body.append(el("p", {}, el("span", { class: `chip ${d.status}`, text: d.status }), " ", el("span", { class: "muted", text: `${item.lane} · ${bytes(item.size_bytes)}` })));
+  body.append(el("p", {}, el("span", { class: `chip ${d.status}`, text: STATUS_LABELS[d.status] || d.status }), " ", el("span", { class: "muted", text: `${item.lane} · ${bytes(item.size_bytes)}` })));
+  const origin = item.studio_origin;
+  if (WORKSPACE === "working" && origin && FILE_ID.test(origin.fileId)) {
+    body.append(el("div", {class:"record-origin"}, el("a", {href:`/?file=${origin.fileId}`,text:"Open original in Studio"}),
+      el("small", {class:"muted",text:`Sent from saved review revision ${origin.reviewVersion}`})));
+  }
   if (d.holds.length) {
     body.append(el("h3", { text: d.status === "reviewed" ? "Remaining sharing holds" : "What needs attention" }));
     const holds = el("ul");
@@ -392,6 +414,14 @@ async function openItem(id) {
   }
   body.append(el("details", {}, el("summary", { text: "Full record (JSON)" }), el("pre", { text: JSON.stringify(item, null, 2) })));
   $("drawer").hidden = false;
+  if (WORKSPACE && opening) {
+    state.reviewDirty = false;
+    const url = new URL(location.href);
+    url.searchParams.set("item", id);
+    history.replaceState(null, "", url);
+    $("drawer").scrollTop = 0;
+    $("d-close").focus({preventScroll:true});
+  }
   for (const row of document.querySelectorAll("#rows tr")) row.classList.toggle("selected", row.dataset.id === id);
   loadMap().catch(() => {});
 }
@@ -506,6 +536,7 @@ async function loadPipelineHealth() {
   box.hidden = false;
   try {
     const health = await api("/api/pipeline-health");
+    renderIntakeBackup(health.intakeBackup);
     $("pipeline-health-state").textContent = health.state === "unavailable" ? "Pipeline report unavailable. Check the capture service." : `${health.stale ? "Report is out of date" : "Last checked"}: ${health.checkedAt}. Publication: ${health.publication}. Last tick: ${health.lastTick?.state || "unknown"}${health.lastTick?.reason ? " (" + health.lastTick.reason + ")" : ""}.`;
     $("pipeline-health-jobs").replaceChildren(...health.jobs.map(job => el("article", {},
       el("strong", { text: `${job.sourceId}: ${job.state}${job.exhausted ? " · retries exhausted" : ""}` }),
@@ -513,7 +544,28 @@ async function loadPipelineHealth() {
       el("p", { text: `Last attempt: ${job.lastAttemptAt || "unknown for older jobs"}. Last successful capture: ${job.lastSuccessfulCaptureAt || "unknown for older jobs"}. Next eligible: ${job.nextEligibleAt || "unknown"}.` }),
       ...(job.reason ? [el("p", { text: `Hold: ${job.reason}` })] : []))));
     $("pipeline-health-backup").textContent = `Storage: ${health.storage?.state || "unknown"} (${bytes(health.storage?.freeBytes)} free). Working backup: ${health.backup?.state || "unknown"}. Restore: ${health.restore?.state || "unknown"}${health.restore?.matchesLatestBackup === false ? " (does not test the latest backup)" : ""}. Preserved archive: ${health.preservedArchiveBackup?.state || "unknown"}.`;
-  } catch { $("pipeline-health-state").textContent = "Pipeline report could not be read. Check the capture service."; }
+  } catch {
+    renderIntakeBackup(null);
+    $("pipeline-health-state").textContent = "Pipeline report could not be read. Check the capture service.";
+  }
+}
+function renderIntakeBackup(proof) {
+  const panel = $("intake-backup");
+  panel.hidden = !proof;
+  if (!proof) { panel.replaceChildren(); return; }
+  const time = value => new Date(value).toLocaleString();
+  const selected = proof.selectedFiles?.toLocaleString();
+  const verified = proof.verifiedFiles?.toLocaleString();
+  const messages = {
+    verified: [`${verified} selected intake files verified`, `Latest files copy completed ${time(proof.receiptTime)}. Source hashes, descriptions, review receipts and Qwen credits checked ${time(proof.verifiedAt)}.`],
+    running: ["Intake backup is running", "Verification follows the files copy."],
+    pending: ["Intake backup verification pending", `${verified} of ${selected} selected files verified for the latest copy.`],
+    failed: ["Intake backup needs attention", "Check the local backup service and verification report."],
+    unavailable: ["Intake backup verification unavailable", "Check the dedicated backup drive and latest files copy."],
+    stale: ["Intake backup status is out of date", `Last checked ${time(proof.checkedAt)}.`],
+  };
+  const [title, detail] = messages[proof.state];
+  if (panel.textContent !== title + detail) panel.replaceChildren(el("strong", {text:title}), el("p", {class:"fine",text:detail}));
 }
 async function refresh() {
   void loadPipelineHealth();
@@ -527,7 +579,20 @@ $("filters").addEventListener("submit", (event) => event.preventDefault());
 $("prev").addEventListener("click", () => { state.offset = Math.max(0, state.offset - PAGE); loadItems(); });
 $("next").addEventListener("click", () => { state.offset += PAGE; loadItems(); });
 $("clear-area").addEventListener("click", () => { state.bbox = null; $("clear-area").hidden = true; state.offset = 0; reload(); });
-$("d-close").addEventListener("click", () => { $("drawer").hidden = true; state.selected = null; reload(); });
+$("d-close").addEventListener("click", () => {
+  if (state.reviewDirty && !confirm("This file review has unsaved changes. Close it?")) return;
+  $("drawer").hidden = true;
+  state.selected = null;
+  state.reviewDirty = false;
+  if (!WORKSPACE) { reload(); return; }
+  const url = new URL(location.href);
+  url.searchParams.delete("item");
+  history.replaceState(null, "", url);
+  document.querySelector("#rows tr.selected")?.classList.remove("selected");
+  const trigger = state.detailTrigger;
+  (trigger && trigger.isConnected && trigger !== document.body && !$("drawer").contains(trigger) ? trigger : $("f-text")).focus({preventScroll:true});
+  loadMap().catch(() => {});
+});
 document.addEventListener("keydown", (event) => { if (event.key === "Escape" && !$("drawer").hidden) $("d-close").click(); });
 $("analyze").addEventListener("click", async () => {
   try {
@@ -561,9 +626,13 @@ async function boot() {
       $("workspace-connection").textContent = "● Local only · Connected";
       if (!state.catalogOnly) document.querySelector(".data-workspace .brand strong").textContent = "Working Data";
     }
-    await refresh(); poll();
     const requested = new URLSearchParams(location.search).get("item");
-    if (WORKSPACE === "working" && requested && /^[a-f0-9]{32}$/.test(requested)) await openItem(requested);
+    if (WORKSPACE === "working" && !state.catalogOnly) $("working-jumps").hidden = false;
+    if (WORKSPACE && requested && FILE_ID.test(requested)) void openItem(requested);
+    await refresh(); poll();
+    if (WORKSPACE === "working" && (location.hash === "#pipeline-health" || location.hash === "#indexing-workspace")) {
+      $(location.hash.slice(1)).scrollIntoView();
+    }
   } catch (error) { $("job").textContent = `Service unavailable (${error.message})`; if (WORKSPACE) $("workspace-connection").textContent = "Connection unavailable"; }
 }
 if (WORKSPACE) {

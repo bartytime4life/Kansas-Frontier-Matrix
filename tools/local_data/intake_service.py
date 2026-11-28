@@ -162,7 +162,7 @@ def _query(raw: str) -> dict:
     return out
 
 
-def handler(desk: Desk, *, port=PORT):
+def handler(desk: Desk, *, port=PORT, studio_origin=None):
     self_origin = f"http://127.0.0.1:{port}"
     origins = SITE_ORIGINS | {self_origin}
     class Handler(BaseHTTPRequestHandler):
@@ -290,6 +290,10 @@ def handler(desk: Desk, *, port=PORT):
                     if not ID.fullmatch(identity):
                         raise ValueError("ITEM_ID_INVALID")
                     value = intake.get_item(desk.root, identity, read_only=desk.catalog_only)
+                    if studio_origin and not desk.catalog_only:
+                        origin = studio_origin(value)
+                        if origin:
+                            value["studio_origin"] = origin
                     if desk.catalog_only and desk.archive_root:
                         relative = value.get("store_path")
                         if isinstance(relative, str) and not relative.startswith("/") and ".." not in Path(relative).parts:
