@@ -1,6 +1,7 @@
 import Lerc from "lerc";
 import { boundedFetch } from "./api/event-atlas/upstream";
 import { TERRAIN_TILE_BOUNDS, TERRAIN_TILE_TTL } from "./terrain-tiles";
+import { USGS_DEM_TILE_TIMEOUT_MS } from "./terrain-sources";
 
 const ORIGIN = "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage";
 const MIN_ZOOM = 6;
@@ -100,7 +101,7 @@ type Failure = { until: number; status: number; message: string };
 type Options = { fetchBytes?: (url: string) => Promise<Uint8Array>; now?: () => number; edgeCache?: () => Cache | undefined; convert?: typeof lercToTerrarium };
 export function create3DepDemTileService(options: Options = {}) {
   const now = options.now ?? Date.now;
-  const fetchBytes = options.fetchBytes ?? (async (url: string) => (await boundedFetch(url, MAX_LERC_BYTES, { timeoutMs: 40_000 })).bytes);
+  const fetchBytes = options.fetchBytes ?? (async (url: string) => (await boundedFetch(url, MAX_LERC_BYTES, { timeoutMs: USGS_DEM_TILE_TIMEOUT_MS })).bytes);
   const convert = options.convert ?? lercToTerrarium;
   const memory = new Map<string, Entry>();
   const pending = new Map<string, Promise<Entry>>();

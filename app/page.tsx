@@ -314,7 +314,7 @@ import {
   type TrustState,
 } from "./workspace-model";
 import { LidarSourcePanel } from "./lidar-source-panel";
-import { ACTIVE_TERRAIN_SOURCE, STRUCTURE_3D_SOURCE, TERRAIN_SOURCES, TERRARIUM_RENDER_MAX_ZOOM, terrainSourceFor, type TerrainProvider } from "./terrain-sources";
+import { ACTIVE_TERRAIN_SOURCE, STRUCTURE_3D_SOURCE, TERRAIN_SOURCES, TERRARIUM_RENDER_MAX_ZOOM, terrainSourceFor, USGS_DEM_TILE_TIMEOUT_MS, type TerrainProvider } from "./terrain-sources";
 import { setWaterFlowMotion, subscribeWaterFlowStatus, syncWaterFlow, waterFlowIsAnimating, waterFlowReading, type WaterFlowStatus } from "./water-flow-sync";
 import { nightSkyIsTwinkling, setNightSkyTwinkle, syncBuildingStyle, syncKansasGlow, syncNightSky, syncNightSkyVisibility, syncRelief2d } from "./scene-overlays";
 import { CURTAIN_MIN_PITCH, DEFAULT_SCENE_EFFECTS, KANSAS_FLYOVER, SCENE_EFFECT_KEYS, SCENE_EFFECT_OPTIONS, SCENE_LOOK_PRESETS, matchingLookPreset, effectiveSceneLight, applySelectionPulse, applyTerrainReliefStyle, curtainIsVisible, sceneEffectsForTopic, readSceneEffects, setCurtainShimmer, registerSceneEffects, registerSunInstant, sunSceneLight, syncBorderCurtain, syncBorderCurtainVisibility, writeSceneEffects, type SceneEffectSettings, type SceneView } from "./scene-effects";
@@ -9872,7 +9872,7 @@ export default function Home() {
   useEffect(() => {
     terrainDetailFallbackRef.current = () => {
       chooseTerrainProvider("mapzen");
-      announce("USGS 3DEP elevation did not load here; the Mapzen display DEM is back, overzoomed beyond zoom 11");
+      announce("USGS 3DEP elevation did not load. Mapzen display terrain is selected with detail capped at zoom 11.");
     };
   });
   // Use the continuous display DEM for wide views and 3DEP for settled close
@@ -9900,6 +9900,26 @@ export default function Home() {
   // chooseTerrainProvider only sets state and refs; announce is stable.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wantsTerrainDetail, terrainProvider, scenePreset, view.zoom, view.center, announce]);
+
+  const terrainStartupLoading = mapRequested && runtime.kind === "loading" && scenePreset === "elevation-3d"
+    && terrainProvider === "usgs-3dep" && terrainState === "LOADING";
+  useEffect(() => {
+    const detail = terrainDetailRef.current;
+    if (!terrainStartupLoading || !detail.auto || detail.failed || detail.byHand) return;
+    // Several distinct tiles can wait in the browser even though each fetch has
+    // a deadline. Bound the blocking automatic startup at the source level.
+    const timer = window.setTimeout(() => {
+      const current = terrainDetailRef.current;
+      if (!current.auto || current.failed || current.byHand
+        || scenePresetRef.current !== "elevation-3d" || terrainProviderRef.current !== "usgs-3dep") return;
+      const map = mapRef.current;
+      if (attachedTerrainProviderRef.current === "usgs-3dep" && map?.getSource(TERRAIN_SOURCE_ID)
+        && map.isSourceLoaded(TERRAIN_SOURCE_ID)) return;
+      terrainDetailRef.current = { ...current, auto: false, failed: true };
+      terrainDetailFallbackRef.current?.();
+    }, USGS_DEM_TILE_TIMEOUT_MS);
+    return () => window.clearTimeout(timer);
+  }, [terrainStartupLoading]);
 
   const applyTerrainLook = (look: "natural" | "topographic" | "buildings") => {
     const nextBasemap: BasemapKey = look === "natural" ? "imagery" : look === "topographic" ? "topo" : "standard";
@@ -12831,7 +12851,16 @@ export default function Home() {
             pickingEnabled={() => !measureModeRef.current && !aviationPickingRef.current && !undergroundOpenRef.current} />
           {buildYearCurrent && officialVisibility["nws-forecast-wind"] && temporalQuery.frame === OFFICIAL_CONTEXT_PRESENT_FRAME && <output className="wind-arrow-map-badge" data-state={windArrowState} aria-live="polite"><strong>OPEN-METEO · GFS WIND FLOW</strong><span>{windArrowState === "READY" && windArrowFrame ? `10 m forecast · valid ${windArrowFrame.validTimeUtc.replace("T", " ").slice(0, 16)} UTC · ${windArrowFrame.samples.length} grid points` : windArrowState === "ERROR" ? "Forecast unavailable · flow hidden" : "Loading forecast wind flow…"}</span></output>}
           {runtime.kind === "unsupported" && earthEngineContext.manifests.length > 0 && <EarthEngineRasterFallback manifests={earthEngineContext.manifests} display={earthEngineDisplay} onOpenLayers={openEarthEngineLayers} />}
-          {(runtime.kind === "loading" || runtime.kind === "error" || (runtime.kind === "unsupported" && !earthEngineContext.manifests.length)) && <div className={`runtime-overlay ${runtime.kind}`} role="status" aria-live="assertive"><span className="runtime-spinner" aria-hidden="true" /><strong>{runtime.kind === "loading" ? "Preparing spatial explorer" : runtime.kind === "unsupported" ? "Map runtime unsupported" : "Map runtime unavailable"}</strong><p>{runtime.message}</p>{runtime.kind === "error" && <button type="button" onClick={() => window.location.reload()}>Reload map</button>}</div>}
+          {(runtime.kind === "loading" || runtime.kind === "error" || (runtime.kind === "unsupported" && !earthEngineContext.manifests.length)) && <div className={`runtime-overlay ${runtime.kind}`} role="status" aria-live="assertive">
+            <span className="runtime-spinner" aria-hidden="true" />
+            <strong>{runtime.kind === "loading" ? "Preparing spatial explorer" : runtime.kind === "unsupported" ? "Map runtime unsupported" : "Map runtime unavailable"}</strong>
+            <p>{terrainStartupLoading ? "Waiting for USGS 3DEP elevation tiles…" : runtime.message}</p>
+            {terrainStartupLoading && <button type="button" onClick={() => {
+              chooseTerrainProviderByHand("mapzen");
+              document.querySelector<HTMLButtonElement>(".guide-trigger")?.focus({ preventScroll: true });
+            }}>Use Mapzen display terrain</button>}
+            {runtime.kind === "error" && <button type="button" onClick={() => window.location.reload()}>Reload map</button>}
+          </div>}
           {runtime.kind === "degraded" && <div className="runtime-degraded-banner" role="status" aria-live="polite"><strong>Partial map degradation</strong><span>{runtime.message}</span></div>}
           {!buildYearCurrent && <div className="build-year-warning" role="status" aria-live="assertive"><strong>Current layers paused</strong><span>This site was built for {OFFICIAL_CONTEXT_PRESENT_FRAME}. Rebuild it for the current UTC year before displaying live sources.</span></div>}
           {temporalNoData.length > 0 && <div className="no-time-data" role="status"><strong>No compatible record for {temporalScopeLabel} in {temporalNoData.map((layer) => layer.title).join(", ")}</strong><span>Other active layers remain visible; choose an available frame or change the sweep semantics.</span></div>}

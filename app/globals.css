@@ -2512,6 +2512,7 @@ body { font-size: 14px; }
 .primary-workspace-surface p { font-size: 1rem; }
 .runtime-overlay:not(.loading) .runtime-spinner { animation: none; border-radius: 6px; border: 2px solid var(--gold); }
 .runtime-overlay p { max-width: 42em; }
+.site-root .runtime-overlay > button { min-height: 44px; }
 .report-print-document { display: none; }
 @media (max-width: 1100px) {
   .primary-workspace-header { grid-template-columns: minmax(0, 1fr); gap: 12px; max-height: 34vh; overflow-y: auto; }
