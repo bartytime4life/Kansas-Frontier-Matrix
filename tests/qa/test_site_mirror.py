@@ -2509,7 +2509,7 @@ def test_historical_react_flight_successor_binds_patched_dependencies_and_preser
     assert current['inventory_sha256'] == hashlib.sha256(json.dumps(inventory, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
 
 
-def _assert_transport_successor(receipt_name, predecessor_name, predecessor_sha, changed, base_commit):
+def _assert_transport_successor(receipt_name, predecessor_name, predecessor_sha, changed, base_commit, *, already_merged=False):
     directory = ROOT / "data/receipts/generated"
     path, predecessor_path = directory / receipt_name, directory / predecessor_name
     current, previous = json.loads(path.read_text()), json.loads(predecessor_path.read_text())
@@ -2537,8 +2537,9 @@ def _assert_transport_successor(receipt_name, predecessor_name, predecessor_sha,
     for name in changed:
         entry, old, declaration = after[name], before.get(name), declarations[name]
         old_hash = old["mirror_sha256"] if old else None
-        assert declaration["proposed_in_this_change"] is True
-        assert declaration["repository_base_sha256"] == declaration["previous_receipt_sha256"] == old_hash
+        assert declaration["proposed_in_this_change"] is (not already_merged)
+        assert declaration["previous_receipt_sha256"] == old_hash
+        assert declaration["repository_base_sha256"] == (entry["mirror_sha256"] if already_merged else old_hash)
         assert entry.get("site_sha256") == (old.get("site_sha256") if old else None)  # repository-only entries may omit the key
         state = old["state"] if old and old["state"] != "identical" else ("repository_safety_overlay" if old else "repository_only_overlay")
         assert entry["state"] == declaration["state"] == state
@@ -3707,4 +3708,15 @@ def test_science_reports_and_archive_readiness_preserve_source_holds():
             "tests/science-comparison-view.test.mjs",
         },
         "a727f167ae19da1fdafcbe6d3c77dedf80a55866",
+    )
+
+
+def test_merged_mesonet_link_test_preserves_source_holds_and_existing_overlay():
+    _assert_transport_successor(
+        "site-v268-merged-mesonet-link-test-overlay-20261128.json",
+        "site-v268-science-reports-archive-readiness-overlay-20261127.json",
+        "3f31755073edb6e7d0af5a112f5c873eda6530bba408eab3dea5005aaea02e9c",
+        {"tests/heat-and-rain-ui.test.mjs"},
+        "fb92e2d227a1d748b2b456519402d0dcaad9408b",
+        already_merged=True,
     )

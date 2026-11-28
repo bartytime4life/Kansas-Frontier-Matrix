@@ -1,0 +1,70 @@
+{
+  "receipt_id": "site-mirror-merged-mesonet-link-20261128",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "data/receipts/generated/site-v268-merged-mesonet-link-test-overlay-20261128.json",
+    "tests/qa/test_site_mirror.py",
+    "tools/qa/site_mirror.py"
+  ],
+  "artifact_hashes": {
+    "data/receipts/generated/site-v268-merged-mesonet-link-test-overlay-20261128.json": "sha256:021923ead4556707501069703d65f090b2e9cd8026819bda77b6df49f3dae96e",
+    "tests/qa/test_site_mirror.py": "sha256:0a6a9e880e2be313f4134098ea05fbddb77d4e1fc1ba7b660fee78c4439ce916",
+    "tools/qa/site_mirror.py": "sha256:897d0c502e90d24ff73b40d6beaec6b4cc18f1eee5e4daa448275ae5d13a645b"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "GPT-6.2 / Codex",
+    "version": "Current Codex session"
+  },
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null
+  },
+  "inputs": {
+    "evidence_refs": [
+      "main@fb92e2d227a1d748b2b456519402d0dcaad9408b",
+      "merged PR #6182, commit 3e89da8630f7e705ae21be03c53c343f3508e553",
+      "data/receipts/generated/site-v268-science-reports-archive-readiness-overlay-20261127.json"
+    ]
+  },
+  "truth_labels": {
+    "data/receipts/generated/site-v268-merged-mesonet-link-test-overlay-20261128.json": "CONFIRMED",
+    "tests/qa/test_site_mirror.py": "CONFIRMED",
+    "tools/qa/site_mirror.py": "CONFIRMED"
+  },
+  "validation_gates": [
+    {
+      "gate": "Water conformance",
+      "outcome": "PASS",
+      "reason": "The workflow test targets passed 456 tests locally and all eight synthetic fixtures regenerated without review-file changes."
+    },
+    {
+      "gate": "Strict recorded content parity",
+      "outcome": "PASS",
+      "reason": "All 1,109 tracked mirror paths matched and all 262 withheld paths stayed absent. The predecessor was hash-pinned, and exactly one existing repository-only test digest changed."
+    },
+    {
+      "gate": "Hosted checks and independent review",
+      "outcome": "SKIPPED",
+      "reason": "Pending draft pull request validation and independent human review."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "Strict mirror parity and immutable receipt lineage",
+      "validated": true,
+      "evidence_ref": "tests/qa/test_site_mirror.py"
+    }
+  ],
+  "human_review": {
+    "state": "pending",
+    "reviewer_ids": [],
+    "timestamp": null
+  },
+  "created_at": "2026-11-28T22:01:52.923092+00:00",
+  "emitter": "Codex",
+  "notes": "Records the repository-only Mesonet href test assertion already present in merged PR #6182. Parity covers recorded repository bytes. Source and overlay review remains pending."
+}
