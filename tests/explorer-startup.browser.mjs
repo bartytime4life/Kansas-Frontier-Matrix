@@ -495,6 +495,10 @@ async function labsReadingInput(p, selector, label) {
       assert.deepEqual(await p.evaluate(`({start:document.activeElement.selectionStart,end:document.activeElement.selectionEnd,value:document.activeElement.value})`), { start: 0, end: 0, value: 'river' }, 'Home retains its native caret behavior inside a nested input');
       assert.equal((await p.evaluate(state)).top, inputTop, 'nested input Home does not invoke the reading-region reset');
       phases.push({ phase: 'native-input-home', ...await p.evaluate(state) });
+      await p.key('End', 'End', 35);
+      assert.deepEqual(await p.evaluate(`({start:document.activeElement.selectionStart,end:document.activeElement.selectionEnd,value:document.activeElement.value})`), { start: 5, end: 5, value: 'river' }, 'End retains its native caret behavior inside a nested input');
+      assert.equal((await p.evaluate(state)).top, inputTop, 'nested input End leaves the reading region at the same scroll position');
+      phases.push({ phase: 'native-input-end', ...await p.evaluate(state) });
       await p.key('a', 'KeyA', 65, 2);
       await p.key('Backspace', 'Backspace', 8);
       await p.wait(`document.activeElement?.value===''`, 'native keys restore the original unfiltered records');
@@ -527,13 +531,18 @@ async function labsReadingInput(p, selector, label) {
   await p.wait(`(${state}).top<=1`, label + ': Home resets before the independent keyboard check');
   await p.evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))');
   assert.ok((await p.evaluate(state)).top <= 1, label + ': Home remains settled before PageDown');
+  const rapidEnd = label === 'County Pulse' && start.viewport.width === 1440 && start.max > 1;
   await p.key('PageDown', 'PageDown', 34);
   if (start.max > 1) {
     await p.wait(`(${state}).top>1`, label + ': native PageDown moves the reading area');
-    await labsScrollSettled(p, selector, label);
+    if (!rapidEnd) await labsScrollSettled(p, selector, label);
   }
   phases.push({ phase: 'page-down', ...await p.evaluate(state) });
+  if (rapidEnd) await p.evaluate(`document.addEventListener('keydown', event => {
+    window.kfmRapidEndHandled = event.key === 'End' && event.target.matches('.story-lab-body') && event.defaultPrevented;
+  }, {once:true})`);
   await p.key('End', 'End', 35);
+  if (rapidEnd) assert.equal(await p.evaluate('window.kfmRapidEndHandled'), true, 'the focused reader handles End during a PageDown sequence');
   await p.wait(`(()=>{const s=${state};return s.max-s.top<=2&&s.tail.bottom<=Math.min(innerHeight,s.rect.bottom)+2&&s.tail.bottom>Math.max(0,s.rect.top);})()`, label + ': native End exposes the final real content');
   const end = await p.evaluate(state); phases.push({ phase: 'end', ...end });
   assert.equal(end.horizontalOverflow, false, label + ': reaching the end introduces no page overflow');
