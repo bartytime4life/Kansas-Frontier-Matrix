@@ -3071,6 +3071,93 @@ for (const [width, height] of [[1280, 800], [390, 844], [568, 320]]) {
 }
 
 
+test('knowledge recovery distinguishes real HTTP failures and preserves a report draft', { timeout: 90000 }, async t => {
+  const b = await browser(t);
+  const route = '/api/governed/v1/knowledge';
+  const search = '?term=QA+Kansas', record = '?id=qa-record';
+  const emptyRelease = new Map([[search, 'NO_APPROVED_KNOWLEDGE'], [record, 'RECORD_NOT_FOUND']]);
+  const requests = new Map(), responses = [];
+  b.listeners.add(message => {
+    if (message.method !== 'Network.responseReceived') return;
+    const { requestId, response } = message.params, url = new URL(response.url);
+    if (url.origin === origin.origin && url.pathname === route) responses.push({ requestId, query: url.search, response });
+  });
+  const p = await pageSession(b, 1280, 800, {
+    async intercept({ requestId, request }, call) {
+      const url = new URL(request.url);
+      if (url.origin !== origin.origin || url.pathname !== route) return false;
+      const attempt = (requests.get(url.search) ?? 0) + 1;
+      requests.set(url.search, attempt);
+      // The first reads go to the production build's actual HTTP handler.
+      // On retry, model a restored store whose intentional abstention has no records.
+      if (attempt === 2 && emptyRelease.has(url.search)) {
+        const body = { envelope: { outcome: 'ABSTAIN', reason_code: emptyRelease.get(url.search) } };
+        await call('Fetch.fulfillRequest', {
+          requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'application/json' }],
+          body: Buffer.from(JSON.stringify(body)).toString('base64'),
+        });
+      } else await call('Fetch.continueRequest', { requestId });
+      return true;
+    },
+  });
+  const press = async expression => {
+    await p.evaluate(`(${expression}).focus()`);
+    await p.key('Enter', 'Enter', 13);
+  };
+  const expectText = text => p.wait(`document.querySelector('main [aria-live="polite"]')?.textContent.includes(${JSON.stringify(text)})`, text);
+  const button = title => `[...document.querySelectorAll('main button')].find(button => button.textContent.trim() === ${JSON.stringify(title)})`;
+  const savedReport = `localStorage.getItem('kfm-report-draft-v2')`;
+  const navigate = path => p.call('Page.navigate', { url: new URL(path, origin).href });
+  const correlations = new Set();
+  const expectHttp = async (query, statuses, outcome, reason) => {
+    const seen = responses.filter(row => row.query === query);
+    assert.deepEqual(seen.map(row => row.response.status), statuses);
+    const { requestId, response } = seen[0];
+    const correlation = Object.entries(response.headers).find(([name]) => name.toLowerCase() === 'x-kfm-correlation-id')?.[1];
+    assert.match(correlation ?? '', /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/);
+    correlations.add(correlation);
+    const payload = await p.call('Network.getResponseBody', { requestId });
+    const { envelope, data } = JSON.parse(payload.base64Encoded ? Buffer.from(payload.body, 'base64').toString() : payload.body);
+    assert.equal(envelope.outcome, outcome);
+    assert.equal(envelope.reason_code, reason);
+    assert.equal(data, undefined);
+  };
+  await p.open('/?motion=off', '1');
+  await press(`document.querySelector('summary[aria-label="More site actions"]')`);
+  await p.wait(`document.querySelector('.header-overflow-menu').open`, 'More menu open');
+  await press(`[...document.querySelectorAll('.header-overflow-workspaces button')].find(button => button.textContent.trim() === 'Reports')`);
+  await p.wait(`document.querySelector('.primary-workspace-surface')?.dataset.workspace === 'reports'`, 'report workspace opened');
+  await press(`[...document.querySelectorAll('.report-view-switch button')].find(button => button.textContent.trim() === 'Edit report')`);
+  await p.wait(`!!document.querySelector('.report-title-field input')`, 'report title can be edited');
+  await p.evaluate(`document.querySelector('.report-title-field input').focus()`);
+  await p.key('a', 'KeyA', 65, 2);
+  await p.call('Input.insertText', { text: 'QA draft carried through recovery' });
+  await p.wait(`JSON.parse(${savedReport})?.title === 'QA draft carried through recovery'`, 'edited report saved');
+  const draft = await p.evaluate(savedReport);
+
+  await navigate('/knowledge' + search);
+  await p.wait(`document.querySelector('#knowledge-term')?.value === 'QA Kansas' && !!(${button('Retry search')})`, 'real search outage is visible');
+  await press(button('Retry search'));
+  await expectText('No knowledge release is active yet.');
+  assert.equal(await p.evaluate(`document.activeElement === document.querySelector('#knowledge-term')`), true, 'search retry returns focus to the retained search field');
+  assert.equal(await p.evaluate(`document.querySelector('#knowledge-term').value`), 'QA Kansas');
+  await expectHttp(search, [503, 200], 'ERROR', 'STORAGE_UNAVAILABLE');
+
+  await navigate('/knowledge/record' + record);
+  await p.wait(`!!(${button('Retry record')})`, 'real record outage is visible');
+  await press(button('Retry record'));
+  await expectText('No released record matches this identifier.');
+  assert.equal(await p.evaluate(`document.activeElement === document.querySelector('[aria-label="Reviewed record status"]')`), true, 'record retry keeps focus on its updated results');
+  await expectHttp(record, [503, 200], 'ERROR', 'STORAGE_UNAVAILABLE');
+
+  await navigate('/knowledge/record?id=');
+  await expectText('The record identifier is invalid.');
+  assert.equal(await p.evaluate(`!!(${button('Retry record')})`), false);
+  await expectHttp('?id=', [400], 'ABSTAIN', 'INVALID_QUERY');
+  assert.equal(await p.evaluate(savedReport), draft, 'the complete saved report is identical after recovery');
+  assert.equal(correlations.size, 3);
+});
+
 for(const area of ['places','chat','tools','time','evidence']){
  test(`responsive work area continuity for ${area}`,{timeout:120000},async t=>{
   const b=await browser(t),p=await pageSession(b,1280,900);

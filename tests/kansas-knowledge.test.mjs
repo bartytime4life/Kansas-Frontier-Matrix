@@ -12,7 +12,7 @@ const serverSource = (await readFile(new URL("../app/kansas-knowledge-server.ts"
   .replace('import { env } from "cloudflare:workers";', "const env = {};")
   .replace('import { getRawDb } from "../db";', "const getRawDb = () => null;")
   .replace('"./kansas-knowledge"', JSON.stringify(pureUrl));
-const { readKansasKnowledge } = await import(moduleUrl(serverSource));
+const { kansasKnowledgeRead, readKansasKnowledge } = await import(moduleUrl(serverSource));
 const readerUrl = moduleUrl((await readFile(new URL("../app/knowledge-read.ts", import.meta.url), "utf8"))
   .replace('import { browserJsonRequest } from "./browser-json-request";', "")
   .replace('"./kansas-knowledge"', JSON.stringify(pureUrl)));
@@ -49,6 +49,33 @@ const db = { prepare(sql) { return { bind(...args) { this.args = args; return th
 }; } };
 const bucket = { async get(key) { assert.equal(key, release.package_key); return { size: storedBytes.length, arrayBuffer: async () => Uint8Array.from(storedBytes).buffer }; } };
 const read = async suffix => readKansasKnowledge(new Request(`https://example.test/api/governed/v1/knowledge${suffix}`), db, bucket, now);
+
+test("an unavailable store still distinguishes invalid input and emits a safe correlated diagnostic", async t => {
+  const events = [];
+  t.mock.method(console, "info", line => events.push(JSON.parse(line)));
+  for (const [query, status, outcome, reason] of [
+    ["?id=", 400, "ABSTAIN", "INVALID_QUERY"],
+    ["?term=Kansas", 503, "ERROR", "STORAGE_UNAVAILABLE"],
+  ]) {
+    const response = await kansasKnowledgeRead(new Request(`https://example.test/api/governed/v1/knowledge${query}`));
+    assert.equal(response.status, status);
+    assert.equal(response.headers.get("cache-control"), "private, no-store");
+    const correlation = response.headers.get("x-kfm-correlation-id");
+    assert.match(correlation ?? "", /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/);
+    const body = await response.json();
+    assert.equal(body.envelope.outcome, outcome);
+    assert.equal(body.envelope.reason_code, reason);
+    assert.equal(body.data, undefined);
+    const event = events.at(-1);
+    assert.deepEqual(event, {
+      event: "governed_read", component: "site-kansas-knowledge", build: "kfm-kansas-knowledge-v1",
+      correlation_id: correlation, outcome, reason_code: reason, duration_ms: event.duration_ms,
+    });
+    assert.ok(Number.isFinite(event.duration_ms) && event.duration_ms >= 0);
+  }
+  assert.equal(events.length, 2);
+  assert.notEqual(events[0].correlation_id, events[1].correlation_id);
+});
 
 test("released Kansas record is traceable through a versioned read", async () => {
   const response = await read("?term=Kansas");

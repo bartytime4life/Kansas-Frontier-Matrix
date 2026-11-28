@@ -5,6 +5,7 @@ import { canonicalKnowledge, knowledgeDigest, knowledgeQuery, knowledgeRecordIds
 type Statement = { bind(...values: unknown[]): Statement; first<T>(): Promise<T | null>; all<T>(): Promise<{ results: T[] }> };
 type Db = { prepare(sql: string): Statement };
 type Bucket = { get(key: string): Promise<{ size: number; arrayBuffer(): Promise<ArrayBuffer> } | null> };
+type KnowledgeStores = { db: Db; bucket: Bucket };
 type Release = Record<string, unknown> & { release_id: string; package_key: string; package_sha256: string; reviewed_at: string; released_at: string };
 const HEADERS = { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff", "Vary": "Cookie" };
 const COLUMNS = "record_id, release_id, kind, title, summary, location_label, geometry_role, time_start, time_end, source_ref, source_url, evidence_ref, rights_ref, sensitivity_ref, review_ref, correction_state, public_state, assertions_json";
@@ -22,17 +23,30 @@ async function envelope(reason: string, now: string, evidenceRefs: string[] = []
 function escapeLike(value: string) { return value.replace(/[\\%_]/g, "\\$&"); }
 
 /** Injected stores make negative authorization and tampering behavior testable. */
-export async function readKansasKnowledge(request: Request, db: Db, bucket: Bucket, now = new Date().toISOString(), scope?: KnowledgeSearchScope): Promise<Response> {
+export function readKansasKnowledge(request: Request, db: Db, bucket: Bucket, now = new Date().toISOString(), scope?: KnowledgeSearchScope): Promise<Response> {
+  return readWithStores(request, () => ({ db, bucket }), now, scope);
+}
+
+type KnowledgeRead = { envelope: Awaited<ReturnType<typeof envelope>>; data?: unknown };
+
+async function readWithStores(request: Request, stores: () => KnowledgeStores, now = new Date().toISOString(), scope?: KnowledgeSearchScope): Promise<Response> {
   const correlation = crypto.randomUUID(), start = Date.now();
-  let result: { envelope: Awaited<ReturnType<typeof envelope>>; data?: unknown };
+  const respond = (result: KnowledgeRead, status: number) => {
+    console.info(JSON.stringify({ event: "governed_read", component: "site-kansas-knowledge", build: "kfm-kansas-knowledge-v1",
+      correlation_id: correlation, outcome: result.envelope.outcome, reason_code: result.envelope.reason_code, duration_ms: Date.now() - start }));
+    return Response.json(result, { status, headers: { ...HEADERS, "X-KFM-Correlation-ID": correlation } });
+  };
+  let query;
+  try {
+    query = knowledgeQuery(request.url);
+    if (scope && (query.kind !== "search" || !validKnowledgeSearchScope(scope))) throw new Error("INVALID_QUERY");
+  } catch {
+    return respond({ envelope: await envelope("INVALID_QUERY", now) }, 400);
+  }
+  let result: KnowledgeRead;
   let status = 200;
   try {
-    let query;
-    try {
-      query = knowledgeQuery(request.url);
-      if (scope && (query.kind !== "search" || !validKnowledgeSearchScope(scope))) throw new Error("INVALID_QUERY");
-    }
-    catch { status = 400; result = { envelope: await envelope("INVALID_QUERY", now) }; return Response.json(result, { status, headers: HEADERS }); }
+    const { db, bucket } = stores();
     const release = await db.prepare("SELECT r.* FROM knowledge_active a JOIN knowledge_releases r ON r.release_id = a.release_id WHERE a.singleton = 1").first<Release>();
     if (!release) result = { envelope: await envelope("NO_APPROVED_KNOWLEDGE", now) };
     else if (!validKnowledgeRelease(release, Date.parse(now))) result = { envelope: await envelope("RELEASE_HELD", now) };
@@ -65,17 +79,13 @@ export async function readKansasKnowledge(request: Request, db: Db, bucket: Buck
     status = 503;
     result = { envelope: await envelope("STORAGE_UNAVAILABLE", now) };
   }
-  console.info(JSON.stringify({ event: "governed_read", component: "site-kansas-knowledge", build: "kfm-kansas-knowledge-v1",
-    correlation_id: correlation, outcome: result.envelope.outcome, reason_code: result.envelope.reason_code, duration_ms: Date.now() - start }));
-  return Response.json(result, { status, headers: { ...HEADERS, "X-KFM-Correlation-ID": correlation } });
+  return respond(result, status);
 }
 
-export async function kansasKnowledgeRead(request: Request, scope?: KnowledgeSearchScope) {
-  try {
+export function kansasKnowledgeRead(request: Request, scope?: KnowledgeSearchScope) {
+  return readWithStores(request, () => {
     const bucket = env.BUCKET as Bucket | undefined;
     if (!bucket) throw new Error("BUCKET_UNAVAILABLE");
-    return await readKansasKnowledge(request, getRawDb(), bucket, undefined, scope);
-  } catch {
-    return Response.json({ envelope: await envelope("STORAGE_UNAVAILABLE", new Date().toISOString()) }, { status: 503, headers: HEADERS });
-  }
+    return { db: getRawDb(), bucket };
+  }, undefined, scope);
 }
