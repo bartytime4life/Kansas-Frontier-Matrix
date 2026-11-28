@@ -3,16 +3,19 @@ import { readFile } from "node:fs/promises";
 import { inflateSync } from "node:zlib";
 import test from "node:test";
 import ts from "typescript";
+import { modelUrl } from "../scripts/lib/typescript-model.mjs";
 
 const moduleUrl = (source) => `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`;
 const stubLerc = moduleUrl("export default { decode() { throw Error('decoder fixture required'); } };");
 const stubUpstream = moduleUrl("export const boundedFetch = () => { throw Error('network forbidden in tests'); };");
+const terrainSources = await modelUrl("app/terrain-sources.ts");
 const stubTerrain = moduleUrl("export const TERRAIN_TILE_BOUNDS = [-104.8,34.8,-92,42.2]; export const TERRAIN_TILE_TTL = 21600;");
 const source = await readFile(new URL("../app/3dep-dem-tiles.ts", import.meta.url), "utf8");
 const javascript = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText
   .replace('from "lerc"', `from "${stubLerc}"`)
   .replace('from "./api/event-atlas/upstream"', `from "${stubUpstream}"`)
-  .replace('from "./terrain-tiles"', `from "${stubTerrain}"`);
+  .replace('from "./terrain-tiles"', `from "${stubTerrain}"`)
+  .replace('from "./terrain-sources"', `from "${terrainSources}"`);
 const dem = await import(moduleUrl(javascript));
 const tile = (query = "z=8&x=58&y=98") => new Request(`https://kfm.test/api/3dep-dem-tile?${query}`);
 
