@@ -4,6 +4,9 @@ const MIB = 1024 * 1024;
 export const TERRAIN_CACHE_ENTRY_LIMIT = 2 * MIB, TERRAIN_CACHE_COUNT_LIMIT = 24;
 export const TERRAIN_CACHE_RETENTION_MS = 60 * 60 * 1000, TERRAIN_CACHE_REUSE_MS = 5 * 60 * 1000;
 export const TERRAIN_CACHE_EVENT = 'kfm-terrain-cache-change';
+const CACHE_ACCESS_BUDGET = { openMs: 200, transactionMs: 250 };
+// A visitor's storage change can wait for a database upgrade or queued writer.
+const CACHE_CONTROL_BUDGET = { openMs: 1_000, transactionMs: 2_000 };
 type Control = { id: 'state'; generation: number; enabled: boolean };
 type Meta = { key: string; bytes: number; storedAt: number; expiresAt: number };
 export type VisitorTerrainCacheStatus = { enabled: boolean; usedBytes: number; limitBytes: number; available: boolean };
@@ -37,12 +40,12 @@ const state = (raw: unknown): Control => {
   const c = raw as Control | undefined;
   return c?.id === 'state' && Number.isSafeInteger(c.generation) && c.generation >= 0 && typeof c.enabled === 'boolean' ? c : { id: 'state', generation: 0, enabled: true };
 };
-function open(): Promise<IDBDatabase | null> {
+function open(timeoutMs: number): Promise<IDBDatabase | null> {
   if (!browser()) return Promise.resolve(null);
   return new Promise(resolve => {
     let finished = false;
     const done = (db: IDBDatabase | null) => { if (finished) { db?.close(); return; } finished = true; clearTimeout(timer); resolve(db); };
-    const timer = setTimeout(() => done(null), 200);
+    const timer = setTimeout(() => done(null), timeoutMs);
     try {
       const request = indexedDB.open(DB, 1);
       request.onupgradeneeded = () => { for (const name of ['meta', 'data', 'control']) if (!request.result.objectStoreNames.contains(name)) request.result.createObjectStore(name); };
@@ -52,12 +55,16 @@ function open(): Promise<IDBDatabase | null> {
   });
 }
 /** Every trim/write shares one readwrite transaction across tabs. */
-async function transaction<T>(fallback: T, work: (tx: IDBTransaction, result: (value: T) => void) => void): Promise<T> {
-  const db = await open(); if (!db) return fallback;
+async function transaction<T>(
+  fallback: T,
+  work: (tx: IDBTransaction, result: (value: T) => void) => void,
+  budget = CACHE_ACCESS_BUDGET,
+): Promise<T> {
+  const db = await open(budget.openMs); if (!db) return fallback;
   return new Promise(resolve => {
     let value = fallback, finished = false, tx: IDBTransaction;
     const finish = (ok: boolean) => { if (finished) return; finished = true; clearTimeout(timer); db.close(); resolve(ok ? value : fallback); };
-    const timer = setTimeout(() => { try { tx?.abort(); } catch { /* Already complete. */ } finish(false); }, 250);
+    const timer = setTimeout(() => { try { tx?.abort(); } catch { /* Already complete. */ } finish(false); }, budget.transactionMs);
     try {
       tx = db.transaction(['meta', 'data', 'control'], 'readwrite');
       tx.oncomplete = () => finish(true); tx.onerror = () => finish(false); tx.onabort = () => finish(false);
@@ -97,7 +104,7 @@ export async function clearVisitorTerrainCache() {
   const changed = await transaction(false, (tx, done) => {
     const request = tx.objectStore('control').get('state');
     request.onsuccess = () => { const c = state(request.result); tx.objectStore('control').put({ ...c, generation: c.generation + 1 }, 'state'); tx.objectStore('meta').clear(); tx.objectStore('data').clear(); done(true); };
-  });
+  }, CACHE_CONTROL_BUDGET);
   notify();
   if (!changed) throw new Error('Temporary terrain storage could not be changed.');
 }
@@ -107,7 +114,7 @@ export async function setVisitorTerrainCacheEnabled(value: boolean) {
   const changed = await transaction(false, (tx, done) => {
     const request = tx.objectStore('control').get('state');
     request.onsuccess = () => { const c = state(request.result); tx.objectStore('control').put({ ...c, generation: c.generation + 1, enabled: value }, 'state'); if (!value) { tx.objectStore('meta').clear(); tx.objectStore('data').clear(); } done(true); };
-  });
+  }, CACHE_CONTROL_BUDGET);
   notify();
   if (!changed) throw new Error('Temporary terrain storage could not be changed.');
 }

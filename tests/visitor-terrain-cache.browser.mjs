@@ -78,6 +78,74 @@ async function harness(t) {
   const deadline=Date.now()+10000;while(!await p.evaluate('!!window.kfm')){if(Date.now()>deadline)throw Error('cache harness startup');await pause(25);}
   return {p,origin,requests:()=>requests,nativeRequests:()=>nativeRequests};
 }
+
+// Use an actual IndexedDB transaction to keep the same-origin store busy past
+// the optional cache budgets. Each request keeps the lock for the next one.
+function holdTerrainStorage(phase) {
+  return `new Promise((resolve, reject) => {
+    const request = indexedDB.open('kfm-public-terrain-v1', 1);
+    function hold(transaction) {
+      const store = transaction.objectStore('control');
+      const until = performance.now() + 650;
+      function readAgain() {
+        const read = store.get('state');
+        read.onsuccess = () => { if (performance.now() < until) readAgain(); };
+      }
+      readAgain();
+      resolve();
+    }
+    request.onupgradeneeded = () => {
+      for (const name of ['meta', 'data', 'control']) request.result.createObjectStore(name);
+      if (${JSON.stringify(phase)} === 'open') hold(request.transaction);
+    };
+    request.onsuccess = () => {
+      const db = request.result;
+      if (${JSON.stringify(phase)} === 'transaction') hold(db.transaction('control', 'readwrite'));
+      else reject(new Error('expected a fresh cache for the upgrade fixture'));
+      db.close();
+    };
+    request.onerror = () => reject(request.error);
+  })`;
+}
+
+test('explicit Clear can wait for an IndexedDB upgrade to finish', async t => {
+  const {p} = await harness(t);
+  await p.evaluate(holdTerrainStorage('open'));
+  await p.evaluate('kfm.cache.clearVisitorTerrainCache()');
+  const status = await p.evaluate('kfm.cache.visitorTerrainCacheStatus()');
+  assert.equal(status.available, true);
+  assert.equal(status.usedBytes, 0);
+});
+
+test('explicit Off waits for a competing write while routine reads fall back', async t => {
+  const {p} = await harness(t);
+  await p.evaluate(`(async () => {
+    const key = 'ground:' + 'b'.repeat(64);
+    const signal = new AbortController().signal;
+    const other = await import('/visitor-terrain-cache?before-off');
+    const entry = await other.openVisitorTerrainEntry(key, signal);
+    await entry.save({stored: true}, Date.now() + 60000);
+    window.terrainCacheLease = await other.openVisitorTerrainEntry(key, signal);
+  })()`);
+  assert.deepEqual(await p.evaluate('terrainCacheLease.value'), {stored: true});
+  await p.evaluate(holdTerrainStorage('transaction'));
+  const result = await p.evaluate(`(async () => {
+    const cache = kfm.cache;
+    const [read] = await Promise.all([
+      cache.visitorTerrainCacheStatus(),
+      cache.setVisitorTerrainCacheEnabled(false)
+    ]);
+    const off = await cache.visitorTerrainCacheStatus();
+    await cache.setVisitorTerrainCacheEnabled(true);
+    await terrainCacheLease.save({late: true}, Date.now() + 60000);
+    const enabled = await cache.visitorTerrainCacheStatus();
+    return {read, off, enabled};
+  })()`);
+  assert.equal(result.read.available, false, 'routine status keeps its short deadline');
+  assert.deepEqual([result.off.available, result.off.enabled, result.off.usedBytes], [true, false, 0]);
+  assert.deepEqual([result.enabled.available, result.enabled.enabled, result.enabled.usedBytes], [true, true, 0]);
+});
+
 test('real IndexedDB temporary copies preserve source values, avoid a repeated Ground request and obey explicit refresh',async t=>{
  const {p,requests}=await harness(t);
  const values=await p.evaluate(`(async()=>{const {cache,client,fixture:{ground:f}}=kfm;await cache.clearVisitorTerrainCache();const first=await client.readKansasGround(f.query,new AbortController().signal);for(let n=0;n<30&&!(await cache.visitorTerrainCacheStatus()).usedBytes;n++)await new Promise(r=>setTimeout(r,20));const second=await client.readKansasGround(f.query,new AbortController().signal);return {same:JSON.stringify(first)===JSON.stringify(second),count:second.grid.ground.length,status:await cache.visitorTerrainCacheStatus()};})()`);
