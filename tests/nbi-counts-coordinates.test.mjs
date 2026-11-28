@@ -25,8 +25,8 @@ const field=(source,name)=>lab.profileCollection(collection,source).fields.find(
 
 test('NBI count and coordinate definitions expose source roles, bounded policies and separate count contexts',()=>{
  const info=metadata.collectionMetadata(collection);
- assert.equal(info.fieldDictionaryRevision,'nbi-legacy-2026-11-28-v3');
- assert.equal(info.fields.filter(field=>field.definition).length,96);
+ assert.equal(info.fieldDictionaryRevision,'nbi-legacy-2026-11-28-v4');
+ assert.equal(info.fields.filter(field=>field.definition).length,98);
  for(const [name,digits,contextFields] of [[main,3,mainContext],[approach,4,approachContext]]){
   const definition=info.fields.find(field=>field.name===name);
   assert.equal(definition.role,'value');assert.equal(definition.roleBasis,'documented');
@@ -61,7 +61,7 @@ test('zero, padded integers and domain endpoints have identical eligibility in a
   const layer=lab.measurementLayer(collection,source,name,contexts[0].context);
   assert.deepEqual(layer.features.map(feature=>feature.properties.value),cases.map(([,value])=>value),name);
   assert.ok(layer.features.every(feature=>feature.properties.unit==='spans'),name);
-  assert.deepEqual(layer.kfm.omitted,{otherContext:0,notNumeric:0,invalidEncoding:0,noUsableGeometry:0},name);
+  assert.deepEqual(layer.kfm.omitted,{otherContext:0,notNumeric:0,invalidEncoding:0,sourceCode:0,noUsableGeometry:0},name);
   assert.deepEqual(source,before,'interpreting source count text must not rewrite it');
  }
 });
@@ -113,7 +113,7 @@ test('count layer omissions are disjoint and retain context precedence plus sour
   row('other-valid',{[main]:'004',nbi_year:2024}),row('other-invalid',{[main]:'1.5',nbi_year:2024})]);
  const context=lab.measurementContexts(collection,source,main)[0].context;
  const layer=lab.measurementLayer(collection,source,main,context);
- assert.deepEqual(layer.kfm.omitted,{otherContext:2,notNumeric:1,invalidEncoding:2,noUsableGeometry:1});
+ assert.deepEqual(layer.kfm.omitted,{otherContext:2,notNumeric:1,invalidEncoding:2,sourceCode:0,noUsableGeometry:1});
  assert.equal(layer.features.length+Object.values(layer.kfm.omitted).reduce((a,b)=>a+b,0),source.rows.length);
  assert.equal(layer.features[0].id,'zero');assert.equal(layer.features[0].properties.value,0);
  assert.equal(layer.features[0].properties.source_sha256,'b'.repeat(64));
@@ -142,10 +142,10 @@ test('brief and bundle preserve literal counts, all present coordinate definitio
  const reopened=bundle.openLabBundle(text);
  assert.deepEqual(reopened.snapshot.rows,source.rows);assert.deepEqual(reopened.snapshot.answers,source.answers);
  assert.deepEqual(reopened.view,selection);assert.equal(reopened.notice,null);
- assert.equal(saved.fieldDictionaryRevision,'nbi-legacy-2026-11-28-v3');
+ assert.equal(saved.fieldDictionaryRevision,'nbi-legacy-2026-11-28-v4');
  assert.equal(saved.profile.credit.aiReview,null);assert.equal(saved.profile.credit.approval,null);
  for(const name of [main,approach,...locations])assert.match(saved.brief,new RegExp(`^- ${name}: `,'m'));
- assert.match(saved.brief,/1 present values excluded.*documented count encoding/);
+ assert.match(saved.brief,/1 present values excluded.*documented integer encoding/);
  assert.match(saved.brief,/not unique bridge totals|Rows are not unique bridges/);
  assert.match(saved.brief,/No AI review or approval/);assert.deepEqual(source,before);
 });

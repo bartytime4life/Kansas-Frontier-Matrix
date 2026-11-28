@@ -172,7 +172,10 @@ export default function MeasurementExplorer({ collection, snapshot, fields, busy
     {layer && <div className={styles.measurementExport}>
       <h4>Create a measurement layer</h4>
       <p>Export the whole selected measurement context using validated longitude/latitude geometry.</p>
-      <p>{layer.features.length} features · {layer.kfm.omitted.noUsableGeometry} without usable geometry · {layer.kfm.omitted.notNumeric} without a numeric value · {layer.kfm.omitted.invalidEncoding} outside the documented count encoding · {layer.kfm.omitted.otherContext} in other contexts</p>
+      <p>{layer.features.length} features · {layer.kfm.omitted.noUsableGeometry} without usable geometry · {layer.kfm.omitted.notNumeric} without a numeric value
+        {layer.kfm.omitted.invalidEncoding>0&&<> · {layer.kfm.omitted.invalidEncoding} outside the documented integer encoding</>}
+        {layer.kfm.omitted.sourceCode>0&&<> · {layer.kfm.omitted.sourceCode} special source codes excluded</>}
+        {' · '}{layer.kfm.omitted.otherContext} in other contexts</p>
       <button
         type="button"
         disabled={busy || !layer.features.length}

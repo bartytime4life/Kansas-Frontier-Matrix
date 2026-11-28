@@ -33,6 +33,7 @@ export function collectionMetadata(c:Collection){
    referenceField:known?.referenceField??null,sourceField:known?.sourceField??null,
    encoding:known?.encoding??null,codes:known?.codes??null,
    contextFields:known?.contextFields??null,countEncoding:known?.countEncoding??null,
+   codedInteger:known?.codedInteger??null,
    roleBasis:known?'documented':'field_name_hint',sources:known?.sources??[]};
  });
  return {format:'kfm-collection-metadata-v1',id:c.id,title:c.title,
