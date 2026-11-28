@@ -3,9 +3,11 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 import fcntl
 import hashlib
+import json
 import os
 from pathlib import Path
 import re
+import sqlite3
 import tempfile
 
 from tools.local_data import intake, intake_review, manage
@@ -15,6 +17,38 @@ from tools.local_data.file_io import capture_file, check_directory, read_regular
 # Matches intake_backend.MAX_BYTES; capture streams, so the size needs no buffer.
 MAX_BYTES = 2 * 1024 ** 3
 MAX_REVIEW_BYTES = 4 * 1024 * 1024
+
+
+def studio_origin(studio, item):
+    """Follow a saved handoff back to its original Studio file."""
+    declared = item.get("declared") or {}
+    uri = declared.get("source_uri")
+    match = re.fullmatch(r"file-ref:intake-studio/([0-9a-f]{32})/([0-9a-f]{64})", uri) if isinstance(uri, str) else None
+    if not (studio.kfm_root and item.get("present") and item.get("lane") == "quarantine"
+            and declared.get("dataset_id") == "studio-original" and match):
+        return None
+    file_id, review_sha = match.groups()
+    source_id = f"studio-{file_id}-{review_sha[:16]}"
+    if declared.get("source_id") != source_id or declared.get("version") != "review-" + review_sha[:32]:
+        return None
+    try:
+        folder = studio.kfm_root / "data/work/intake-studio" / file_id / review_sha
+        receipt = json.loads(read_regular(folder / "receipt.json", 16384))
+        if not isinstance(receipt, dict):
+            return None
+        version = receipt.get("reviewVersion")
+        if (receipt.get("state") != "CAPTURED_IN_WORKING_DATA" or receipt.get("indexed") is not True
+                or receipt.get("itemId") != item["id"] or receipt.get("sourceId") != source_id
+                or receipt.get("reviewSha256") != review_sha or receipt.get("originalSha256") != item["sha256"]
+                or type(version) is not int or version < 1):
+            return None
+        record = studio.get(file_id)
+        if (record["id"] == file_id and record["sha256"] == item["sha256"]
+                and (record.get("transfer") == receipt or any(event.get("transfer") == receipt for event in record["history"]))):
+            return {"fileId": file_id, "reviewVersion": version}
+    except (OSError, ValueError, KeyError, TypeError, sqlite3.Error):
+        return None
+    return None
 
 
 def immutable(path, content):

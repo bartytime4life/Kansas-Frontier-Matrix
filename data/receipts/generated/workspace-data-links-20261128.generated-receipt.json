@@ -1,0 +1,114 @@
+{
+  "receipt_id": "workspace-data-links-20261128",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "docs/runbooks/local-intake-studio.md",
+    "tests/local_data/test_intake_studio_handoff.py",
+    "tests/local_data/test_intake_workspace.py",
+    "tests/local_data/test_pipeline_health.py",
+    "tools/local_data/README.md",
+    "tools/local_data/intake_desk/ai-review.js",
+    "tools/local_data/intake_desk/desk.css",
+    "tools/local_data/intake_desk/desk.js",
+    "tools/local_data/intake_desk/index.html",
+    "tools/local_data/intake_service.py",
+    "tools/local_data/intake_studio/handoff.py",
+    "tools/local_data/intake_studio/local-web/app.js",
+    "tools/local_data/intake_studio/workspace.py",
+    "tools/local_data/pipeline_health.py"
+  ],
+  "artifact_hashes": {
+    "docs/runbooks/local-intake-studio.md": "sha256:3e0515a069b7cfa44b1bf8f836e768201ec0a743dd39cef3f308e4c9608e3a62",
+    "tests/local_data/test_intake_studio_handoff.py": "sha256:e2495e020244dab4c13debcdefb211e627002275bcf2b90abecf34ec96e55de7",
+    "tests/local_data/test_intake_workspace.py": "sha256:5d7837e4a1ad66cd312891b86cab11eaeccd31eca71f788d13815c2ee2b03ae7",
+    "tests/local_data/test_pipeline_health.py": "sha256:41eded8a9c824c2f377a709dbf1b22480eb85f2142e7a168f5227430273bd739",
+    "tools/local_data/README.md": "sha256:71be824e68957ed9eb913bc369ff3e80a3ce815b8be25cb145c5a1fe74e61930",
+    "tools/local_data/intake_desk/ai-review.js": "sha256:86ee4450ce343e7ce755774242814571af3afdeed3d8b908b9b9444a0151334b",
+    "tools/local_data/intake_desk/desk.css": "sha256:e84def5f9e7d1b6864a80d8b94115421c1d44fa654b047b89d6d0ab18dace638",
+    "tools/local_data/intake_desk/desk.js": "sha256:7c33ff52b929a759b630a9bfbe1ddf9d38c6f1573f865dbb7be2cdde63f8297d",
+    "tools/local_data/intake_desk/index.html": "sha256:b4a4f158dd01b5e396c2047eee0015eb5dfdedca78eac756e2485b1ba9c49723",
+    "tools/local_data/intake_service.py": "sha256:07178eb05aa96cdf422e6fd5599870a4709388c4870d50b8e05e210175636797",
+    "tools/local_data/intake_studio/handoff.py": "sha256:6869f8777064826dee9ad857ac9d50250ea5000dde78740bca04116832fe573e",
+    "tools/local_data/intake_studio/local-web/app.js": "sha256:7de802ccdbf52f1cec26cc0bd5fd8c0e72d7bd3c548df3bc4338a0a6f73007ec",
+    "tools/local_data/intake_studio/workspace.py": "sha256:1e8d0ea7de11ec8cd69ed531549da9798584f4ebf6558596965a963f065ed015",
+    "tools/local_data/pipeline_health.py": "sha256:b9abad322a056887930cc2f5a6d328558b705405511d19660770684e5d172863"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "GPT-6.2 / Codex",
+    "version": "Current Codex session"
+  },
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null
+  },
+  "inputs": {
+    "evidence_refs": [
+      "main@a2780fdc10d96848528dab38785812851c14dd7e",
+      "docs/doctrine/directory-rules.md",
+      "tools/local_data/intake_studio/handoff.py",
+      "tests/local_data/test_intake_studio_handoff.py"
+    ]
+  },
+  "truth_labels": {
+    "docs/runbooks/local-intake-studio.md": "CONFIRMED",
+    "tests/local_data/test_intake_studio_handoff.py": "CONFIRMED",
+    "tests/local_data/test_intake_workspace.py": "CONFIRMED",
+    "tests/local_data/test_pipeline_health.py": "CONFIRMED",
+    "tools/local_data/README.md": "CONFIRMED",
+    "tools/local_data/intake_desk/ai-review.js": "CONFIRMED",
+    "tools/local_data/intake_desk/desk.css": "CONFIRMED",
+    "tools/local_data/intake_desk/desk.js": "CONFIRMED",
+    "tools/local_data/intake_desk/index.html": "CONFIRMED",
+    "tools/local_data/intake_service.py": "CONFIRMED",
+    "tools/local_data/intake_studio/handoff.py": "CONFIRMED",
+    "tools/local_data/intake_studio/local-web/app.js": "CONFIRMED",
+    "tools/local_data/intake_studio/workspace.py": "CONFIRMED",
+    "tools/local_data/pipeline_health.py": "CONFIRMED"
+  },
+  "validation_gates": [
+    {
+      "gate": "Complete local-data suite",
+      "outcome": "PASS",
+      "reason": "1,220 passed, 45 skipped and 714 subtests in the offline validation environment."
+    },
+    {
+      "gate": "Authenticated loopback HTTP suite",
+      "outcome": "PASS",
+      "reason": "33 passed and 19 subtests. New isolated handoff tests bind the backlink to its exact source and account session, including distinct origins for matching bytes."
+    },
+    {
+      "gate": "Scoped backup summary",
+      "outcome": "PASS",
+      "reason": "Native receipt tests require the latest matching files job, index snapshot and selection. Service tests cover redaction, stale evidence and mismatched store or counts."
+    },
+    {
+      "gate": "Static checks",
+      "outcome": "PASS",
+      "reason": "JavaScript syntax, local documentation link targets, receipt schema and artifact hashes, and git diff --check."
+    },
+    {
+      "gate": "Hosted checks and independent review",
+      "outcome": "SKIPPED",
+      "reason": "Pending draft pull request and independent review."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "Exact native Studio handoff and private status",
+      "validated": true,
+      "evidence_ref": "tests/local_data/test_intake_workspace.py"
+    }
+  ],
+  "human_review": {
+    "state": "pending",
+    "reviewer_ids": [],
+    "timestamp": null
+  },
+  "created_at": "2026-11-28T20:41:00.924504+00:00",
+  "emitter": "Codex",
+  "notes": "Keeps Studio and catalog links tied to native transfer and item identities. Displays a bounded backup proof summary with distinct copy and verification timestamps. Existing permissions, source admission, release state, Qwen model and credit behavior remain in effect."
+}

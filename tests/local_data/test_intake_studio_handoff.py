@@ -13,6 +13,7 @@ from unittest.mock import patch, Mock
 
 from tools.local_data import intake, manage
 from tools.local_data.intake_studio.intake_server import Store, Handler
+from tools.local_data.intake_studio.handoff import studio_origin
 from tools.local_data.intake_studio.accounts import Accounts
 from tests.local_data.studio_auth import signed_in_headers
 
@@ -87,6 +88,19 @@ class HandoffTests(unittest.TestCase):
         two, _ = self.send(self.ready(self.upload("other-source.png")))
         self.assertNotEqual(one["transfer"]["sourceId"], two["transfer"]["sourceId"])
         self.assertEqual(len(intake.list_items(self.kfm)["items"]), 2)
+        for sent in (one, two):
+            transfer = sent["transfer"]
+            item = intake.get_item(self.kfm, transfer["itemId"])
+            self.assertEqual(studio_origin(self.store, item),
+                {"fileId": sent["id"], "reviewVersion": transfer["reviewVersion"]})
+
+    def test_backlink_requires_the_same_native_transfer_receipt(self):
+        sent, _ = self.send()
+        transfer = sent["transfer"]
+        item = intake.get_item(self.kfm, transfer["itemId"])
+        path = (self.kfm / transfer["reviewPath"]).with_name("receipt.json")
+        path.write_text(json.dumps({**transfer, "itemId": "f" * 32}))
+        self.assertIsNone(studio_origin(self.store, item))
 
     def test_send_refuses_unreviewed_and_unconfigured_files(self):
         with self.assertRaisesRegex(ValueError, "ready review"):
@@ -207,6 +221,9 @@ class HandoffTests(unittest.TestCase):
             self.send(changed)
         second, _ = self.send(self.ready(changed))
         self.assertNotEqual(first["transfer"]["sourceId"], second["transfer"]["sourceId"])
+        earlier = intake.get_item(self.kfm, first["transfer"]["itemId"])
+        self.assertEqual(studio_origin(self.store, earlier),
+            {"fileId": first["id"], "reviewVersion": first["transfer"]["reviewVersion"]})
 
     def test_http_send_requires_session_origin_and_saved_revision(self):
         r = self.ready()

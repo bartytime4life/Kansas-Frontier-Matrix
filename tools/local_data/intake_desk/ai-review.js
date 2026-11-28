@@ -3,6 +3,7 @@
   "use strict";
   if (WORKSPACE !== "working") return;
   let current = null, configured = false, maintenance = false, timer = null, previousState = null, previousDone = 0, refreshedAt = 0, serial = 0;
+  let displayedResults = null;
   const messages = {
     ADMIN_PAUSED:"Paused by the admin. Resume when ready; the schedule will respect this pause.",
     ADMIN_CANCELLED:"Stopped by the admin. Start a new batch when ready.",
@@ -51,19 +52,22 @@
     if (data.maintenance) $("ai-state").textContent += data.maintenanceReason === "backup"
       ? " A backup is running; review progress is saved."
       : " Drive maintenance is running; acceptance will resume afterward.";
-    if (data.resolution) $("ai-state").textContent += ` Local reference review: ${data.resolution.accepted} of ${data.resolution.selection} accepted; ${data.resolution.remaining} remaining.`;
+    if (data.resolution) $("ai-state").textContent += ` Saved review selection: ${data.resolution.accepted.toLocaleString()} of ${data.resolution.selection.toLocaleString()} accepted locally, ${data.resolution.remaining.toLocaleString()} remaining.`;
     else if (data.preparation) $("ai-state").textContent += ` Prepared metadata: ${(data.preparation.prepared||0)+(data.preparation.cached||0)} packets saved locally. Preparation does not release files.`;
-    const results = $("ai-results"); results.replaceChildren();
-    if (job?.recent.length) {
-      const list = el("ul",{class:"ai-results"});
-      for (const item of job.recent) {
+    const recent = job?.recent || [];
+    const nextResults = JSON.stringify(recent);
+    if (nextResults !== displayedResults) {
+      displayedResults = nextResults;
+      $("ai-recent").hidden = !recent.length;
+      $("ai-recent-title").textContent = `Recent Qwen results (${recent.length})`;
+      const list = el("ul",{class:"ai-results"},...recent.map(item => {
         const review = item.review;
-        list.append(el("li",{},el("button",{type:"button",class:"link",text:review?.title || "File review",onclick:()=>openItem(item.id)}),
-          el("span",{class:`chip ${item.state==='accepted'?'reviewed':'review'}`,text:item.state==='accepted'?'Accepted locally':item.state}),
+        return el("li",{},recordLink(item.id, review?.title || "File review"),
+          " ", el("span",{class:`chip ${item.state==='accepted'?'reviewed':'review'}`,text:item.state==='accepted'?'Accepted locally':item.state}),
           el("p",{text:review?.description ? review.description.slice(0,350)+(review.description.length>350?"…":"") : explain(item.error || review?.reason)}),
-          review?.ai_reviewed ? el("small",{text:`AI reviewer: ${review.attribution.model} · requested by ${review.attribution.requested_by}`}) : null));
-      }
-      results.append(list);
+          review?.ai_reviewed ? el("small",{text:`AI reviewer: ${review.attribution.model} · requested by ${review.attribution.requested_by}`}) : null);
+      }));
+      $("ai-results").replaceChildren(list);
     }
     scope();
   }

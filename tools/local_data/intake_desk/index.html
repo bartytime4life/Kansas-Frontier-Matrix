@@ -21,6 +21,10 @@
 </header>
 
 <main>
+  <nav id="working-jumps" class="working-jumps" aria-label="Working Data sections" hidden>
+    <a href="#indexing-workspace">Find a file</a>
+    <a href="#pipeline-health">Backup status</a>
+  </nav>
   <section id="smart-acceptance" class="plan" hidden aria-labelledby="ai-title">
     <div class="panel-head"><h2 id="ai-title">Smart acceptance with local Qwen</h2><span id="ai-model" class="chip"></span></div>
     <p>Generate descriptions and AI-credited reviews for pending files matching your filters. Suitable files are accepted for private local use; uncertain or flagged files stay in review. Sharing rights are preserved.</p>
@@ -34,10 +38,11 @@
     <progress id="ai-progress" hidden max="1" value="0" aria-label="Qwen batch progress"></progress>
     <p id="ai-state" role="status" aria-live="polite"></p>
     <div class="ai-controls"><button id="ai-pause" type="button" hidden>Pause after current file</button><button id="ai-resume" type="button" hidden>Resume batch</button><button id="ai-cancel" type="button" hidden>Stop batch</button><button id="ai-rerun" type="button" hidden>Re-review same pending files</button></div>
-    <div id="ai-results"></div>
+    <details id="ai-recent" hidden><summary id="ai-recent-title">Recent Qwen results</summary><div id="ai-results"></div></details>
   </section>
   <section id="pipeline-health" class="plan" aria-labelledby="pipeline-health-title" hidden>
     <h2 id="pipeline-health-title">Source pipeline health</h2>
+    <div id="intake-backup" class="intake-backup" role="status" hidden></div>
     <p id="pipeline-health-state" role="status"></p>
     <div id="pipeline-health-jobs"></div>
     <p id="pipeline-health-backup" class="muted"></p>
@@ -71,7 +76,7 @@
     <div class="list-panel">
       <form id="filters" class="filters" autocomplete="off">
         <input id="f-text" type="search" placeholder="Search path or source…" aria-label="Search">
-        <select id="f-status" aria-label="Status"><option value="">Any status</option><option>ready</option><option>review</option><option value="reviewed">reviewed · local</option><option>blocked</option></select>
+        <select id="f-status" aria-label="Status"><option value="">Any status</option><option value="ready">Ready for routing</option><option value="review">Needs review</option><option value="reviewed">Accepted locally</option><option value="blocked">Blocked</option></select>
         <select id="f-lane" aria-label="Lane"><option value="">Any lane</option><option>raw</option><option>quarantine</option><option>inbox</option></select>
         <select id="f-family" aria-label="Format family"><option value="">Any format</option></select>
         <select id="f-domain" aria-label="Domain"><option value="">Any domain</option></select>

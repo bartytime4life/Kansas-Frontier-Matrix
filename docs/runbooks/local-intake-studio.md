@@ -49,7 +49,17 @@ catalog, geographic filters, file details, analysis and local review controls.
 **Data Library** at `/library` browses the immutable imported catalog. These are
 native pages in Studio's shared sidebar and origin; no separate tab, capability
 fragment or embedded external site is required. **Send to KFM** links directly
-to the captured item's details inside this workspace.
+to the captured item's details inside this workspace. Reopening a sent Studio
+file keeps the same link. In Working Data, **Open original in Studio** returns
+to the original and identifies the saved review revision used for that capture.
+The return link requires the native transfer receipt and the matching Studio
+record. Files in Working Data and the Data Library have links to their catalog
+records, which can be reopened directly.
+
+In Working Data, **Find a file** jumps to the catalog and **Backup status**
+jumps to Source pipeline health. Recent Qwen results can be expanded from
+Smart acceptance. Each result opens its file, where the review shows the
+description, model credit, evidence and sharing holds.
 
 For a separately testable foreground instance, with a disposable private inbox:
 

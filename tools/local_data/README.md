@@ -327,6 +327,12 @@ contains sanitized status and clocks, never raw captures or private file paths.
 Missing, oversized, invalid or symlinked reports are unavailable; reports older
 than 15 minutes or more than one minute in the future are marked stale.
 
+An optional native `data/work/intake/backup-status.json` projection records
+verification of selected intake files for the latest files copy. The desk
+shows the selected and verified counts, the copy time and the verification
+time. It reads only the bounded summary for the same store. A completed copy,
+its intake verification and the separate restore check have their own states.
+
 The report can describe streamflow, alerts and earthquakes when configured;
 reading it does not schedule, capture, approve or publish a source. Refresh the
 desk to read the latest report. Backup/restore status covers the working store;

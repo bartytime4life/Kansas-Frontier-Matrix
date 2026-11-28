@@ -6,6 +6,7 @@ import sqlite3
 from urllib.parse import urlsplit
 
 from tools.local_data import intake, intake_service
+from tools.local_data.intake_studio import handoff
 
 APP = Path(__file__).resolve().parent
 DESK = APP.parent / "intake_desk"
@@ -33,7 +34,8 @@ class Workspace:
         self.handlers = {}
         for name, desk in self.desks.items():
             desk.token = token
-            self.handlers[name] = intake_service.handler(desk, port=port)
+            origin = (lambda item: handoff.studio_origin(self.store, item)) if name == "working" else None
+            self.handlers[name] = intake_service.handler(desk, port=port, studio_origin=origin)
         self.ai = None
         if "working" in self.desks and store.qwen_model:
             from tools.local_data.ai_acceptance import Manager, Qwen
