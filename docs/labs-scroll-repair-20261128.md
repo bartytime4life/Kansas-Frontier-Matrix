@@ -12,6 +12,8 @@ The instrument reading area is also a named, focusable region. Native clicks and
 
 The all-card check also exposed a renderer failure: full-size time-series axis ticks referenced `yMetric`, a variable belonging to the separate relationship chart. River Memory loaded a verified bundle but fell back to an unavailable notice when its chart rendered. The time-series renderer now formats ticks with its own selected `metric`; the relationship chart keeps its independent X/Y metrics. Real bundled-source composition checks cover this failure path.
 
+Wider CI also encountered a missing terrain completion announcement. The unchanged native desktop journey passed locally; its CI failure is not assigned a cause by that replay. Investigation did independently reproduce an existing notification race: each announcement left a timer that could clear a newer message. A prior timer erased Finish after only 100 milliseconds in the callback regression and after 415 milliseconds in the passively traced native terrain journey. Announcements now cancel their predecessor's timeout and release the timer on unmount. Regression checks execute the actual source callback and cleanup for overlapping messages, repeated identical messages and separate component lifecycles.
+
 ## Coverage
 
 The current registry has 34 stories: 15 guided investigations, nine bundled source instruments, four unbundled instruments and six planned entries. Default availability exposes 24 cards. The remaining entries are available through “All research”; their unavailable/development states remain intact.
