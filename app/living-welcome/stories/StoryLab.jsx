@@ -148,7 +148,14 @@ function LabContent({ story, paused, reduced }) {
   const download = () => { const result = storyModule.toCSV(bundle, { time: shownTime, controls, snapshotSha256 }); if (result) downloadCSV(result.filename, result.rows); };
   const scrubberLabel = range ? `${range.label}: ${range.format ? range.format(shownTime) : fmt(shownTime)}` : '';
   return <>
-    <div className="story-lab-body">
+    <div className="story-lab-body" tabIndex={0} role="region" aria-label={`${story.title} content`} onKeyDown={event => {
+      // A nested scroller can miss Home or End just after another scroll.
+      // The reading region owns these keys when it has focus.
+      if (event.target !== event.currentTarget || event.defaultPrevented || (event.key !== 'Home' && event.key !== 'End') || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      event.preventDefault();
+      const region = event.currentTarget;
+      region.scrollTop = event.key === 'Home' ? 0 : region.scrollHeight - region.clientHeight;
+    }}>
       {replayNotice && <p className="story-replay-notice" role="status">{replayNotice}</p>}
       <StoryBoundary fallback={<WaitingPanel story={story} state="offline"/>}>
         {Visual

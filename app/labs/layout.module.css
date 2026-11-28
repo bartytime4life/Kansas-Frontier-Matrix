@@ -1,0 +1,12 @@
+/* Reading labs may grow past the viewport. Scope the document scroll override
+   to their mounted layout so the Explorer keeps its full-screen map contract,
+   even after the router retains this stylesheet during client navigation. */
+:global(body):has(.scope) {
+  min-width: 0;
+  overflow: auto;
+}
+
+/* Keep each lab's existing percentage heights and internal scroll containers. */
+.scope {
+  display: contents;
+}

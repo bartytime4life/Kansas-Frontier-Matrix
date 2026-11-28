@@ -18,6 +18,7 @@ import { droughtBrowserFixtures } from './drought-browser-fixtures.mjs';
 import ts from 'typescript';
 import { capabilityPreviews, capabilityNote, categoryGlimpse } from '../app/living-welcome/capability-catalog.mjs';
 import { PUBLIC_LAB_SNAPSHOTS } from '../app/labs/public-snapshots.mjs';
+import { STORIES } from '../app/living-welcome/stories/registry.mjs';
 
 // Bind acceptance to the existing navigation contract, not a second tile list.
 const taxonomy = {};
@@ -188,6 +189,45 @@ for (const [width, height] of [[320, 568], [390, 844], [568, 320], [760, 700], [
         assert.ok(at.hit, `${topic} ${mode}: ${selector} is not covered by map navigation`);
         assert.ok(at.body <= width + 1, 'no document horizontal overflow');
       }
+    }
+  });
+}
+
+// A timed notice must not wait for compositor frames to become legible. Use
+// the real SSR element and production CSS, committing its visible state and
+// reading the result in one task before any animation frame can run.
+for (const width of [1280, 390]) {
+  test(`timed completion notices are immediately readable at ${width}px`, { timeout: 30000 }, async t => {
+    const response = await fetch(new URL('/', origin));
+    assert.equal(response.status, 200);
+    const markup = (await response.text()).match(/<div class="toast"[^>]*>[\s\S]*?<\/div>/)?.[0];
+    assert.ok(markup, 'use the actual Explorer notice element from server rendering');
+    const css = await readFile('app/globals.css', 'utf8');
+    const b = await browser(t, 'default'), { targetId } = await b.call('Target.createTarget', { url: 'about:blank' });
+    const { sessionId } = await b.call('Target.attachToTarget', { targetId, flatten: true });
+    const call = (method, params = {}) => b.call(method, params, sessionId);
+    await call('Page.enable'); await call('Runtime.enable'); await call('Network.enable');
+    await call('Network.setBlockedURLs', { urls: ['*'] });
+    await call('Emulation.setDeviceMetricsOverride', { width, height: 844, deviceScaleFactor: 1, mobile: false });
+    const { frameTree } = await call('Page.getFrameTree');
+    await call('Page.setDocumentContent', { frameId: frameTree.frame.id, html: `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>${css}</style></head><body>${markup}</body></html>` });
+    for (const message of ['Add two different line points, then finish the profile.', 'Screen measurement finished locally; it is not survey or evidence', 'Screen measurement finished locally; it is not survey or evidence']) {
+      const result = await call('Runtime.evaluate', { returnByValue: true, expression: `(() => {
+        const toast = document.querySelector('.toast');
+        toast.dataset.visible = 'false'; toast.textContent = '';
+        const hiddenOpacity = Number(getComputedStyle(toast).opacity);
+        toast.textContent = ${JSON.stringify(message)}; toast.dataset.visible = 'true';
+        const style = getComputedStyle(toast), rect = toast.getBoundingClientRect();
+        return { hiddenOpacity, opacity: Number(style.opacity), text: toast.textContent, role: toast.getAttribute('role'), live: toast.getAttribute('aria-live'), pointerEvents: style.pointerEvents, bounds: { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom } };
+      })()` });
+      assert.equal(result.exceptionDetails, undefined);
+      const state = result.result.value;
+      assert.equal(state.hiddenOpacity, 0, 'cleared notices do not linger while rendering is busy');
+      assert.equal(state.opacity, 1, 'new notices are fully readable before another animation frame');
+      assert.equal(state.text, message);
+      assert.equal(state.role, 'status'); assert.equal(state.live, 'polite');
+      assert.equal(state.pointerEvents, 'none', 'the notice never intercepts map input');
+      assert.ok(state.bounds.left >= 0 && state.bounds.right <= width && state.bounds.top >= 0 && state.bounds.bottom <= 844, 'the whole notice remains within the viewport');
     }
   });
 }
@@ -366,6 +406,292 @@ async function pageSession(b, width, height, networkOptions = {}) {
     for (const requestId of heldSceneRequests.splice(0)) await call('Fetch.continueRequest', { requestId });
   };
   return { call, evaluate, wait, key, open, unobstructed, holdSceneModule, waitForSceneModule, releaseSceneModule };
+}
+
+// Read the actual outer content scroller. This never changes document styles,
+// appends spacers, or scrolls a destination programmatically.
+function labsScrollState(selector = 'main') {
+  return `(()=>{
+    const scope=document.querySelector(${JSON.stringify(selector)});if(!scope)return null;
+    let scroller=scope;
+    while(scroller&&scroller!==document.body&&!/auto|scroll/.test(getComputedStyle(scroller).overflowY))scroller=scroller.parentElement;
+    if(!scroller||scroller===document.body)scroller=document.scrollingElement;
+    const leaves=[...scope.querySelectorAll('a,p,li,small,button,summary')].filter(e=>e.checkVisibility()&&e.getClientRects().length&&(!e.closest('details:not([open])')||e.tagName==='SUMMARY'));
+    const candidates=leaves.map(e=>{
+      const r=e.getBoundingClientRect();let top=r.top,bottom=r.bottom;
+      for(let parent=e.parentElement;parent&&parent!==scroller&&parent!==document.body;parent=parent.parentElement){
+        if(/auto|scroll|hidden|clip/.test(getComputedStyle(parent).overflowY)){const clip=parent.getBoundingClientRect();top=Math.max(top,clip.top);bottom=Math.min(bottom,clip.bottom);}
+      }
+      return{e,top,bottom};
+    }).filter(({top,bottom})=>bottom>top);
+    // Unequal footer columns can end in a different order from their DOM.
+    // Nested table clipping is retained; only the outer reading viewport may
+    // hide this terminal content before the user scrolls down to it.
+    const fallback=scope.getBoundingClientRect(),last=candidates.sort((a,b)=>a.bottom-b.bottom).at(-1)||{e:scope,top:fallback.top,bottom:fallback.bottom};
+    const root=scroller===document.scrollingElement,rect=root?{top:0,bottom:innerHeight,left:0,right:innerWidth}:scroller.getBoundingClientRect();
+    return{url:location.href,scope:${JSON.stringify(selector)},tag:scroller.tagName,className:scroller.className,overflowY:getComputedStyle(scroller).overflowY,bodyOverflow:getComputedStyle(document.body).overflowY,top:scroller.scrollTop,max:Math.max(0,scroller.scrollHeight-scroller.clientHeight),clientHeight:scroller.clientHeight,scrollHeight:scroller.scrollHeight,viewport:{width:innerWidth,height:innerHeight},rect:{top:rect.top,bottom:rect.bottom,left:rect.left,right:rect.right},tail:{tag:last.e.tagName,text:last.e.textContent.slice(0,180),top:last.top,bottom:last.bottom},horizontalOverflow:document.documentElement.scrollWidth>innerWidth+1};
+  })()`;
+}
+
+async function labsScrollSettled(p, selector, label) {
+  // Chromium can discard End during an in-flight native PageDown animation.
+  // Observe the actual movement; do not disable animation, change styles or
+  // position the scroller to manufacture an independent keyboard result.
+  const settled = await p.evaluate(`new Promise((resolve, reject) => {
+    let scroller = document.querySelector(${JSON.stringify(selector)});
+    while (scroller && scroller !== document.body && !/auto|scroll/.test(getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement;
+    if (!scroller || scroller === document.body) scroller = document.scrollingElement;
+    const began = performance.now();
+    let last = [scroller.scrollTop, scroller.scrollLeft, scroller.scrollHeight, scroller.clientHeight], changedAt = began;
+    function check() {
+      const now = performance.now(), current = [scroller.scrollTop, scroller.scrollLeft, scroller.scrollHeight, scroller.clientHeight];
+      if (current.some((value, index) => value !== last[index])) { last = current; changedAt = now; }
+      if (now - changedAt >= 150) { resolve({ top: scroller.scrollTop, max: scroller.scrollHeight - scroller.clientHeight }); return; }
+      if (now - began > 8000) { reject(new Error('Native reading scroll did not settle')); return; }
+      requestAnimationFrame(check);
+    }
+    requestAnimationFrame(check);
+  })`);
+  assert.ok(Number.isFinite(settled.top) && Number.isFinite(settled.max), label + ': the native reading movement settles before the next independent input');
+}
+
+async function labsScrollEvidence(p, name, states) {
+  if (!process.env.KFM_WORKSPACE_SCREENSHOTS) return;
+  await mkdir(process.env.KFM_WORKSPACE_SCREENSHOTS, { recursive: true });
+  const shot = await p.call('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
+  await writeFile(join(process.env.KFM_WORKSPACE_SCREENSHOTS, name + '.png'), Buffer.from(shot.data, 'base64'));
+  await writeFile(join(process.env.KFM_WORKSPACE_SCREENSHOTS, name + '.json'), JSON.stringify(states, null, 2));
+}
+
+for (const [width, height] of [[1440, 900], [390, 844], [568, 320]]) {
+  test(`labs scroll: River Flow responds to wheel, PageDown and End at ${width}x${height}`, { timeout: 90000 }, async t => {
+    const b = await browser(t, 'default'), p = await pageSession(b, width, height), states = [];
+    try {
+      await p.call('Page.navigate', { url: new URL('/labs', origin).href });
+      const card = '[aria-labelledby="guided-labs-title"] a[href="/labs/river-flow"]';
+      await p.wait(`!!document.querySelector(${JSON.stringify(card)})`, 'the registry-backed River Flow card exists');
+      await p.evaluate(`document.querySelector(${JSON.stringify(card)}).scrollIntoView({block:'center',behavior:'instant'})`);
+      const point = await p.evaluate(`(()=>{const e=document.querySelector(${JSON.stringify(card)}),r=e.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2,hit:e.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))};})()`);
+      assert.equal(point.hit, true, 'the real lab card is unobscured');
+      for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await p.call('Input.dispatchMouseEvent', { type, x: point.x, y: point.y, ...(type === 'mouseMoved' ? {} : { button: 'left', clickCount: 1 }) });
+      await p.wait(`location.pathname==='/labs/river-flow'&&document.querySelector('main h1')?.textContent==='River Flow Lab'&&[...document.querySelectorAll('main button')].some(e=>e.textContent==='Download daily CSV')`, 'the actual River Flow source comparison is ready');
+      const state = labsScrollState();
+      const initial = await p.evaluate(state); states.push({ phase: 'initial', ...initial });
+      assert.ok(initial.max > height / 2, 'real River Flow content extends beyond the viewport');
+      await p.call('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 8, y: height / 2 });
+      await p.call('Input.dispatchMouseEvent', { type: 'mouseWheel', x: 8, y: height / 2, deltaX: 0, deltaY: 320 });
+      await p.wait(`(${state}).top>${initial.top}+10`, 'ordinary wheel input advances the actual River Flow page');
+      states.push({ phase: 'wheel', ...await p.evaluate(state) });
+      await p.key('Tab', 'Tab', 9);
+      await p.evaluate(`document.querySelector('main a').focus({preventScroll:true})`);
+      await p.key('Home', 'Home', 36);
+      await p.wait(`(${state}).top<=1`, 'native Home returns the reading area to its beginning');
+      await p.key('PageDown', 'PageDown', 34);
+      await p.wait(`(${state}).top>10`, 'native PageDown advances the actual reading area');
+      states.push({ phase: 'page-down', ...await p.evaluate(state) });
+      await p.key('End', 'End', 35);
+      await p.wait(`(()=>{const s=${state};return s.max-s.top<=2&&s.tail.bottom<=s.rect.bottom+2&&s.tail.bottom>s.rect.top;})()`, 'native End reaches the final real source or footer content');
+      const final = await p.evaluate(state); states.push({ phase: 'end', ...final });
+      assert.equal(final.horizontalOverflow, false);
+      await labsScrollEvidence(p, `labs-scroll-river-flow-${width}x${height}`, states);
+    } catch (error) {
+      states.push({ phase: 'failure', state: await p.evaluate(labsScrollState()).catch(() => null), error: error.message });
+      await labsScrollEvidence(p, `labs-scroll-river-flow-${width}x${height}-failure`, states);
+      t.diagnostic(JSON.stringify(states)); throw error;
+    }
+  });
+}
+
+// Only the catalog may be revealed programmatically to activate its real card.
+// All destination movement below comes from trusted wheel and keyboard input.
+async function labsCardClick(p, expression) {
+  await p.evaluate(`(${expression}).scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})`);
+  await p.evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))');
+  const point = await p.evaluate(`(()=>{const e=${expression},r=e.getBoundingClientRect(),x=r.left+r.width/2,y=Math.max(1,Math.min(innerHeight-1,r.top+r.height/2));return{x,y,hit:e.contains(document.elementFromPoint(x,y)),width:r.width,height:r.height};})()`);
+  assert.ok(point.hit && point.width > 0 && point.height > 0, 'a real catalog control receives the pointer');
+  for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await p.call('Input.dispatchMouseEvent', { type, x: point.x, y: point.y, ...(type === 'mouseMoved' ? {} : { button: 'left', clickCount: 1 }) });
+}
+
+async function labsReadingInput(p, selector, label) {
+  const state = labsScrollState(selector), phases = [];
+  const initial = await p.evaluate(state);
+  if (selector === '.story-lab-body') {
+    assert.equal(await p.evaluate(`document.querySelector('.story-lab-body').getAttribute('role')`), 'region', 'modal reading content is a real named region');
+    assert.equal(await p.evaluate(`document.querySelector('.story-lab-body').getAttribute('aria-label')`), label + ' content');
+    if (label === 'River Memory' && initial.viewport.height === 320) {
+      for (let tab = 0; tab < 8 && !await p.evaluate(`document.activeElement===document.querySelector('.story-lab-body')`); tab++) await p.key('Tab', 'Tab', 9);
+      assert.equal(await p.evaluate(`document.activeElement===document.querySelector('.story-lab-body')`), true, 'native Tab reaches the real short-screen River Memory reading region');
+      phases.push({ phase: 'native-tab-focus', ...await p.evaluate(state) });
+      await p.key('Tab', 'Tab', 9);
+      assert.equal(await p.evaluate(`document.activeElement?.matches('.story-lab-body .record-controls input[type="search"]')`), true, 'native Tab enters the real record-search control');
+      await p.call('Input.insertText', { text: 'river' });
+      await p.wait(`document.activeElement?.value==='river'`, 'native typing updates the actual record search');
+      await p.evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))');
+      await p.key('End', 'End', 35);
+      const inputTop = (await p.evaluate(state)).top;
+      assert.ok(inputTop > 1, 'Tab naturally reveals the nested input below the region beginning');
+      await p.key('Home', 'Home', 36);
+      assert.deepEqual(await p.evaluate(`({start:document.activeElement.selectionStart,end:document.activeElement.selectionEnd,value:document.activeElement.value})`), { start: 0, end: 0, value: 'river' }, 'Home retains its native caret behavior inside a nested input');
+      assert.equal((await p.evaluate(state)).top, inputTop, 'nested input Home does not invoke the reading-region reset');
+      phases.push({ phase: 'native-input-home', ...await p.evaluate(state) });
+      await p.key('End', 'End', 35);
+      assert.deepEqual(await p.evaluate(`({start:document.activeElement.selectionStart,end:document.activeElement.selectionEnd,value:document.activeElement.value})`), { start: 5, end: 5, value: 'river' }, 'End retains its native caret behavior inside a nested input');
+      assert.equal((await p.evaluate(state)).top, inputTop, 'nested input End leaves the reading region at the same scroll position');
+      phases.push({ phase: 'native-input-end', ...await p.evaluate(state) });
+      await p.key('a', 'KeyA', 65, 2);
+      await p.key('Backspace', 'Backspace', 8);
+      await p.wait(`document.activeElement?.value===''`, 'native keys restore the original unfiltered records');
+      await p.key('Tab', 'Tab', 9, 8);
+      assert.equal(await p.evaluate(`document.activeElement===document.querySelector('.story-lab-body')`), true, 'native Shift+Tab returns to the existing reading region');
+    }
+  }
+  const x = Math.max(2, initial.rect.left + 3), y = Math.max(1, Math.min(initial.viewport.height - 2, (Math.max(0, initial.rect.top) + Math.min(initial.viewport.height, initial.rect.bottom)) / 2));
+  const readingClick = async () => {
+    assert.equal(await p.evaluate(`(()=>{const hit=document.elementFromPoint(${x},${y});return !!hit&&!hit.closest('a,button,input,select,textarea,summary')&&(${JSON.stringify(selector)}!=='.story-lab-body'||!!hit.closest('.story-lab-body'));})()`), true, label + ': the actual passive reading area receives native input');
+    for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await p.call('Input.dispatchMouseEvent', { type, x, y, ...(type === 'mouseMoved' ? {} : { button: 'left', clickCount: 1 }) });
+    if (selector === '.story-lab-body') assert.equal(await p.evaluate(`document.activeElement===document.querySelector('.story-lab-body')`), true, 'native reading-area click focuses the existing region without a test focus shim');
+  };
+  await readingClick();
+  await p.key('Home', 'Home', 36);
+  await p.wait(`(${state}).top<=1`, label + ': native Home reaches the beginning');
+  const start = await p.evaluate(state); phases.push({ phase: 'start', ...start });
+  assert.ok(start.clientHeight > 0 && start.rect.bottom > start.rect.top, label + ': the reading area has positive height');
+  assert.equal(start.horizontalOverflow, false, label + ': the page fits the viewport width');
+  await p.call('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+  await p.call('Input.dispatchMouseEvent', { type: 'mouseWheel', x, y, deltaX: 0, deltaY: 320 });
+  if (start.max > 1) {
+    await p.wait(`(${state}).top>1`, label + ': ordinary wheel moves the actual reading area');
+    await labsScrollSettled(p, selector, label);
+  }
+  else await p.evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))');
+  phases.push({ phase: 'wheel', ...await p.evaluate(state) });
+  await readingClick();
+  await p.key('Home', 'Home', 36);
+  await p.wait(`(${state}).top<=1`, label + ': Home resets before the independent keyboard check');
+  await p.evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))');
+  assert.ok((await p.evaluate(state)).top <= 1, label + ': Home remains settled before PageDown');
+  const rapidEnd = label === 'County Pulse' && start.viewport.width === 1440 && start.max > 1;
+  await p.key('PageDown', 'PageDown', 34);
+  if (start.max > 1) {
+    await p.wait(`(${state}).top>1`, label + ': native PageDown moves the reading area');
+    if (!rapidEnd) await labsScrollSettled(p, selector, label);
+  }
+  phases.push({ phase: 'page-down', ...await p.evaluate(state) });
+  if (rapidEnd) await p.evaluate(`document.addEventListener('keydown', event => {
+    window.kfmRapidEndHandled = event.key === 'End' && event.target.matches('.story-lab-body') && event.defaultPrevented;
+  }, {once:true})`);
+  await p.key('End', 'End', 35);
+  if (rapidEnd) assert.equal(await p.evaluate('window.kfmRapidEndHandled'), true, 'the focused reader handles End during a PageDown sequence');
+  await p.wait(`(()=>{const s=${state};return s.max-s.top<=2&&s.tail.bottom<=Math.min(innerHeight,s.rect.bottom)+2&&s.tail.bottom>Math.max(0,s.rect.top);})()`, label + ': native End exposes the final real content');
+  const end = await p.evaluate(state); phases.push({ phase: 'end', ...end });
+  assert.equal(end.horizontalOverflow, false, label + ': reaching the end introduces no page overflow');
+  return phases;
+}
+
+for (const [width, height] of [[1440, 900], [390, 844], [568, 320]]) {
+  test(`labs scroll: every registry card and workspace remains readable at ${width}x${height}`, { timeout: 360000 }, async t => {
+    const b = await browser(t, 'default'), p = await pageSession(b, width, height), results = [];
+    const consumerErrors = [];
+    const observeErrors = ({ method, params }) => {
+      if (method === 'Runtime.exceptionThrown' || method === 'Runtime.consoleAPICalled' && params.type === 'error') {
+        consumerErrors.push({ method, details: JSON.stringify(params).slice(0, 4000) });
+        if (consumerErrors.length > 20) consumerErrors.shift();
+      }
+    };
+    b.listeners.add(observeErrors);
+    t.after(() => b.listeners.delete(observeErrors));
+    let active = 'catalog';
+    const catalog = async () => {
+      await p.call('Page.navigate', { url: new URL('/labs', origin).href });
+      await p.wait(`document.querySelector('#atlas-title')&&document.querySelector('[aria-label="Data availability"]')`, 'the real catalog is mounted');
+      // SSR contains the controls before their handlers are attached. Establish
+      // readiness through a real filter response, retrying only the idempotent
+      // pointer choice while hydration is still pending.
+      const field = title => `[...document.querySelectorAll('[aria-label="Filter research by field"] button')].find(e=>e.textContent===${JSON.stringify(title)})`;
+      const deadline = Date.now() + 20000;
+      do { await labsCardClick(p, field('People')); } while (!await p.evaluate(`(${field('People')}).getAttribute('aria-pressed')==='true'`) && Date.now() < deadline);
+      assert.equal(await p.evaluate(`(${field('People')}).getAttribute('aria-pressed')`), 'true', 'the real field filter responds after catalog hydration');
+      await labsCardClick(p, field('All fields'));
+      await p.wait(`(${field('All fields')}).getAttribute('aria-pressed')==='true'`, 'the hydrated catalog restores all fields');
+      await p.evaluate(`document.querySelector('[aria-label="Data availability"]').focus({preventScroll:true})`);
+      await p.key('Home', 'Home', 36);
+      await p.key('ArrowDown', 'ArrowDown', 40);
+      await p.wait(`document.querySelector('[aria-label="Data availability"]').value==='bundled'&&!document.querySelector('[aria-labelledby="guided-labs-title"]')`, 'the native availability change is consumed by the real catalog');
+      await p.key('ArrowDown', 'ArrowDown', 40);
+      await p.wait(`document.querySelector('[aria-label="Data availability"]').value==='all'&&document.querySelector('[aria-labelledby="planned-title"]')`, 'native availability control exposes all research cards');
+    };
+    try {
+      assert.equal(STORIES.length, 34, 'every current registry card is included in this journey');
+      for (const story of STORIES) {
+        active = story.id;
+        await catalog();
+        const button = story.status === 'guided'
+          ? `document.querySelector('[aria-labelledby="guided-labs-title"] a[href=${JSON.stringify(story.href)}]')`
+          : story.status === 'planned'
+            ? `[...document.querySelectorAll('[aria-labelledby="planned-title"] button')].find(e=>e.querySelector('strong')?.textContent===${JSON.stringify(story.title)})`
+            : `document.querySelector('article[data-story=${JSON.stringify(story.id)}] > button')`;
+        await labsCardClick(p, button);
+        if (story.status === 'guided') {
+          await p.wait(`location.pathname===${JSON.stringify(story.href)}&&!document.querySelector('#atlas-title')&&document.querySelector('main h1')`, story.title + ': its actual standalone route is mounted');
+          // Let local source consumers settle without fabricating provider data.
+          await p.wait(`!document.querySelector('main [aria-busy="true"]')&&![...document.querySelectorAll('main [role="status"]')].some(e=>e.checkVisibility()&&/Loading|Reading .*observations|Building your county workspace|Looking for the record|Waiting for the verified county snapshot/.test(e.textContent.trim()))`, story.title + ': source loading has settled');
+          results.push({ id: story.id, kind: 'guided', phases: await labsReadingInput(p, 'main', story.title) });
+        } else {
+          await p.wait(`document.querySelector('.story-lab[data-story=${JSON.stringify(story.id)}] .story-lab-body')&&document.querySelector('#story-lab-title')?.textContent===${JSON.stringify(story.title)}`, story.title + ': its real modal is mounted');
+          if (Object.hasOwn(PUBLIC_LAB_SNAPSHOTS, story.id)) {
+            await p.wait(`document.querySelector('.story-lab .story-provenance')&&!document.querySelector('.story-lab .story-waiting')`, story.title + ': the bundled source instrument is rendered');
+          } else {
+            const expected = story.status === 'planned' ? 'This story is in the works.' : 'The record cannot be reached right now.';
+            await p.wait(`document.querySelector('.story-lab .story-waiting [role="status"]')?.textContent===${JSON.stringify(expected)}||document.querySelector('.story-lab .story-waiting [role="status"]')?.textContent==='No released source snapshot is available here.'`, story.title + ': planned or unavailable data stays explicit');
+            assert.equal(await p.evaluate(`!!document.querySelector('.story-lab .story-provenance')`), false, 'unreleased cards never acquire fabricated snapshot provenance');
+          }
+          assert.ok(await p.evaluate(`document.querySelector('.story-lab [aria-label="Sources and limits"]')?.textContent.includes('Limits')`), 'source limitations remain in the actual scroll body');
+          const background = await p.evaluate('({document:document.scrollingElement.scrollTop,atlas:document.querySelector("#atlas-title").closest("div").scrollTop})');
+          const phases = await labsReadingInput(p, '.story-lab-body', story.title);
+          assert.deepEqual(await p.evaluate('({document:document.scrollingElement.scrollTop,atlas:document.querySelector("#atlas-title").closest("div").scrollTop})'), background, 'modal reading never scrolls its isolated background');
+          assert.ok(await p.evaluate(`!!document.querySelector('#atlas-title').closest('[inert]')`), 'the catalog remains inert while reading the modal');
+          results.push({ id: story.id, kind: story.status, bundled: Object.hasOwn(PUBLIC_LAB_SNAPSHOTS, story.id), phases });
+          if (story.id === 'census-mosaic' || story.id === 'species') await labsScrollEvidence(p, `labs-scroll-${story.id}-${width}x${height}`, phases);
+          await p.key('Escape', 'Escape', 27);
+          await p.wait(`!document.querySelector('.story-lab')&&!document.querySelector('#atlas-title').closest('[inert]')`, 'Escape restores the real catalog');
+        }
+      }
+      const workspaces = ['/labs/observatory', '/labs/signals', '/labs/notebook', '/research', '/observatory/sources'];
+      for (const href of workspaces) {
+        active = href;
+        await catalog();
+        await labsCardClick(p, `document.querySelector('nav[aria-label="Research workspaces"] a[href=${JSON.stringify(href)}]')`);
+        await p.wait(`location.pathname===${JSON.stringify(href)}&&!document.querySelector('#atlas-title')&&document.querySelector('main h1')`, href + ': the linked workspace is mounted');
+        await p.wait(`!document.querySelector('main [aria-busy="true"]')&&![...document.querySelectorAll('main [role="status"]')].some(e=>e.checkVisibility()&&/Loading|Reading .*public source snapshots|Reading this browser|Building your county workspace/.test(e.textContent.trim()))`, href + ': its source or empty notebook state settles');
+        results.push({ href, kind: 'workspace', phases: await labsReadingInput(p, 'main', href) });
+      }
+      active = 'return-to-explorer';
+      await catalog();
+      await p.evaluate(`localStorage.setItem('kfm.explorer.guide.dismissed.v2','1')`);
+      await labsCardClick(p, `document.querySelector('footer a[href="/"]')`);
+      await p.wait(`document.querySelector('.map-chrome-dock')&&history.state?.kfmExplorerView&&!document.querySelector('[data-labs-layout]')`, 'the actual catalog return link releases the Labs layout');
+      const mapState = `({top:document.scrollingElement.scrollTop,max:document.scrollingElement.scrollHeight-innerHeight,bodyOverflow:getComputedStyle(document.body).overflowY,width:document.documentElement.scrollWidth,height:innerHeight,map:document.querySelector('.map-stage')?.getBoundingClientRect().toJSON()})`;
+      const mapBefore = await p.evaluate(mapState);
+      await p.call('Input.dispatchMouseEvent', { type: 'mouseMoved', x: width / 2, y: height / 2 });
+      await p.call('Input.dispatchMouseEvent', { type: 'mouseWheel', x: width / 2, y: height / 2, deltaX: 0, deltaY: 320 });
+      await p.key('End', 'End', 35);
+      await p.evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))');
+      const mapAfter = await p.evaluate(mapState);
+      assert.equal(mapAfter.top, 0, 'returning to the map preserves the locked document under wheel and End');
+      assert.ok(mapAfter.max <= 1 && mapAfter.width <= width + 1, 'Explorer retains its viewport dimensions');
+      assert.equal(mapAfter.bodyOverflow, 'hidden', 'Labs document scrolling does not leak into Explorer');
+      assert.ok(mapAfter.map && mapAfter.map.height > 0 && mapAfter.map.top >= -1 && mapAfter.map.bottom <= height + 1, 'the real map stage retains a bounded, usable viewport');
+      assert.deepEqual(mapAfter.map, mapBefore.map, 'wheel and End preserve the map stage dimensions after returning from Labs');
+      results.push({ id: active, before: mapBefore, after: mapAfter });
+      await labsScrollEvidence(p, `labs-scroll-explorer-return-${width}x${height}`, results);
+      assert.equal(results.length, STORIES.length + workspaces.length + 1, 'all card destinations, five workspaces and the map return were exercised');
+      t.diagnostic(JSON.stringify({ viewport: [width, height], registryCards: STORIES.length, workspaces: workspaces.length, completed: results.map(({ id, href, kind }) => ({ id: id || href, kind })) }));
+    } catch (error) {
+      const failure = { active, state: await p.evaluate(labsScrollState()).catch(() => null), modal: await p.evaluate(labsScrollState('.story-lab-body')).catch(() => null), consumerErrors, error: error.message };
+      await labsScrollEvidence(p, `labs-scroll-matrix-${width}x${height}-failure`, { completed: results, failure });
+      t.diagnostic(JSON.stringify(failure)); throw error;
+    }
+  });
 }
 
 for (const [width, height] of [[1280, 720], [390, 844]]) {
