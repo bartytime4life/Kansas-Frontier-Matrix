@@ -2,8 +2,8 @@ import type { Map as MapLibreMap } from "./maplibre-seam";
 import type { MapKey } from "./map-keys";
 
 /**
- * The USDA NASS Cropland Data Layer (CDL): what was planted in each 30 m cell
- * each year, classified from satellite imagery and checked against USDA farm
+ * The USDA NASS Cropland Data Layer (CDL): annual crop and land cover classes
+ * mapped from satellite imagery and checked against USDA farm
  * records, served by CropScape (George Mason University for NASS).
  */
 
@@ -11,7 +11,7 @@ export const CDL_WMS = "https://nassgeodata.gmu.edu/CropScapeService/wms_cdlall.
 export const CDL_VALUE_SERVICE = "https://nassgeodata.gmu.edu/axis2/services/CDLService/GetCDLValue";
 export const CDL_PAGE = "https://nassgeodata.gmu.edu/CropScape/";
 export const CDL_FIRST_YEAR = 2008;
-/** The newest year offered; a new year is added here once NASS releases it (about February). */
+/** The newest year offered by KFM. Qualify both CropScape services before adding a year. */
 export const CDL_LATEST_YEAR = 2024;
 export const CDL_YEARS = Object.freeze(Array.from({ length: CDL_LATEST_YEAR - CDL_FIRST_YEAR + 1 }, (_, i) => CDL_LATEST_YEAR - i));
 export const isCdlYear = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value >= CDL_FIRST_YEAR && value <= CDL_LATEST_YEAR;
@@ -76,13 +76,52 @@ export function cdlValueProviderUrl(year: number, lon: number, lat: number): str
 export const cdlPointApiPath = (year: number, lon: number, lat: number) => `/api/cropland/point?year=${year}&lon=${lon.toFixed(5)}&lat=${lat.toFixed(5)}`;
 
 export type CdlValue = Readonly<{ value: number; category: string; color: string | null }>;
-/** GetCDLValue answers a Result such as {x: …, y: …, value: "24", category: "Winter Wheat", color: "#A87000"}; the fields are read where they are. */
+const validCdlCategory = (value: unknown): value is string =>
+  typeof value === "string" && value.length > 0 && value.length <= 80 && value.trim() === value && !/[<>\p{Cc}]/u.test(value);
+const validCdlColor = (value: unknown): value is string =>
+  typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value);
+
+export function validCdlValue(value: unknown): value is CdlValue {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const crop = value as Partial<CdlValue>;
+  return typeof crop.value === "number" && Number.isInteger(crop.value) && crop.value > 0 && crop.value <= 255
+    && validCdlCategory(crop.category) && (crop.color === null || validCdlColor(crop.color));
+}
+
+export function validCdlPointReply(value: unknown, year: number, lon: number, lat: number): value is { crop: CdlValue | null } {
+  if (!value || typeof value !== "object" || Array.isArray(value) || !isCdlYear(year) || !inCdlRegion(lon, lat)) return false;
+  const reply = value as { year?: unknown; lon?: unknown; lat?: unknown; crop?: unknown };
+  if (reply.year !== year || reply.lon !== Number(lon.toFixed(5)) || reply.lat !== Number(lat.toFixed(5))) return false;
+  return reply.crop === null || validCdlValue(reply.crop);
+}
+
+/** Read the legacy CropScape Result. Only explicit background is NoData; invalid responses must be retried. */
 export function parseCdlValue(text: string): CdlValue | null {
-  const value = /\bvalue\s*:\s*"?(\d{1,3})"?/i.exec(text)?.[1];
-  const category = /\bcategory\s*:\s*"([^"<>]{1,80})"/i.exec(text)?.[1]?.trim();
-  const color = /\bcolor\s*:\s*"(#[0-9a-f]{6})"/i.exec(text)?.[1]?.toLowerCase() ?? null;
-  if (value === undefined || !category || Number(value) === 0) return null;
-  return Object.freeze({ value: Number(value), category, color });
+  const result = text.replace(/^\s*<\?xml[^?]*\?>/i, "").trim()
+    .replace(/^<(?:[\w-]+:)?GetCDLValueResponse(?:\s[^<>]*)?>\s*([\s\S]*?)\s*<\/(?:[\w-]+:)?GetCDLValueResponse>$/i, "$1")
+    .replace(/^<Result>\s*([\s\S]*?)\s*<\/Result>$/i, "$1");
+  const fields = /^\{([^{}<>]*)\}$/.exec(result)?.[1] ?? "";
+  const parsed = new Map<string, string>();
+  let consumed = 0;
+  for (const match of fields.matchAll(/(?:^|,)\s*(?:"([a-z]+)"|([a-z]+))\s*:\s*("(?:[^"\\]|\\.)*"|-?\d+(?:\.\d+)?|null)\s*(?=,|$)/gi)) {
+    const name = (match[1] ?? match[2]).toLowerCase();
+    if (match.index !== consumed || parsed.has(name)) throw new Error("Invalid CropScape point reply.");
+    parsed.set(name, match[3]);
+    consumed += match[0].length;
+  }
+  const code = /^(?:"(\d{1,3})"|(\d{1,3}))$/.exec(parsed.get("value") ?? "");
+  const value = Number(code?.[1] ?? code?.[2]);
+  const rawCategory = parsed.get("category") ?? "";
+  const category: unknown = rawCategory.startsWith('"') ? JSON.parse(rawCategory) : null;
+  const trimmedCategory = typeof category === "string" ? category.trim() : null;
+  if (consumed !== fields.length || !Number.isInteger(value) || value > 255 || !validCdlCategory(trimmedCategory))
+    throw new Error("Invalid CropScape point reply.");
+  if (value === 0) {
+    if (/^(?:background|no ?data)$/i.test(trimmedCategory)) return null;
+    throw new Error("Invalid CropScape background class.");
+  }
+  const color = /^"(#[0-9a-f]{6})"$/i.exec(parsed.get("color") ?? "")?.[1].toLowerCase() ?? null;
+  return Object.freeze({ value, category: trimmedCategory, color });
 }
 
 export type CdlPoint = Readonly<{ lon: number; lat: number; year: number; state: "loading" | "ready" | "none" | "failed"; crop: CdlValue | null }>;
@@ -90,7 +129,7 @@ const coordinate = (lon: number, lat: number) => `${Math.abs(lat).toFixed(3)}°$
 /** The dock's line: the year drawn, then the class at the point clicked. */
 export function cdlReading(year: number, point: CdlPoint | null, zoom: number): string {
   const scale = zoom < CDL_MIN_ZOOM ? " · zoom in to field scale to draw it" : "";
-  if (!point) return `USDA Cropland Data Layer ${year}: what was planted in each 30 m cell · click a field for its crop${scale}`;
+  if (!point) return `USDA Cropland Data Layer ${year} · click the map for a classified crop or land cover${scale}`;
   const at = `At ${coordinate(point.lon, point.lat)}, ${point.year}`;
   if (point.state === "loading") return `${at}: reading CropScape…`;
   if (point.state === "failed") return `${at}: CropScape did not answer`;
@@ -100,7 +139,7 @@ export function cdlReading(year: number, point: CdlPoint | null, zoom: number): 
 export function cdlKey(year: number): MapKey {
   return Object.freeze({
     id: "usda-cdl",
-    title: `USDA Cropland Data Layer ${year} · 30 m`,
+    title: `USDA Cropland Data Layer ${year} · CropScape`,
     items: Object.freeze(CDL_MAIN_CLASSES.map(entry => Object.freeze({ label: entry.name, color: entry.color, shape: "area" as const }))),
     note: "Kansas's main classes in CropScape's colours; the CDL has over a hundred. Classified from satellite imagery each season and checked against USDA farm records: accurate for the main crops, less so for minor ones. Click a field for its class.",
   });

@@ -1,9 +1,9 @@
-import { CDL_FIRST_YEAR, CDL_LATEST_YEAR, CDL_MAIN_CLASSES, type CdlValue } from "./cropland";
+import { CDL_FIRST_YEAR, CDL_LATEST_YEAR, CDL_MAIN_CLASSES, CDL_YEARS, validCdlValue, type CdlValue } from "./cropland";
 import type { MapKey } from "./map-keys";
 
 /**
- * A field's crop history: what the USDA Cropland Data Layer recorded at one 30 m
- * cell each year since 2008, grouped into crop families and read for a pattern.
+ * The classified cell at a point for each USDA Cropland Data Layer year,
+ * grouped into crop families for the pattern summary.
  * The pattern describes what was recorded. It is not agronomic advice, and the
  * CDL's classification is less certain for minor crops and in small fields.
  */
@@ -27,6 +27,8 @@ export const CROP_FAMILIES: Readonly<Record<CropFamily, Readonly<{ label: string
   other: { label: "other classes", color: "#8a8a8a" },
 });
 const CODE_FAMILY: Readonly<Record<number, CropFamily>> = Object.freeze({ 1: "corn", 4: "sorghum", 5: "soybeans", 6: "sunflower", 24: "wheat", 26: "double-crop", 36: "hay", 61: "fallow", 176: "grass" });
+// USDA NASS CDL class 81 explicitly represents Clouds/No Data.
+const CLOUDS_NO_DATA_CODE = 81;
 /** A crop family for a CDL class code. Codes not named here are other classes (forest, water, development and the rest). */
 export const familyOf = (code: number): CropFamily => CODE_FAMILY[code] ?? "other";
 // The families' colours must agree with the map's own legend where they overlap.
@@ -40,9 +42,18 @@ export type CropHistory = Readonly<{ lon: number; lat: number; retrievedAt: stri
 
 export function validCropHistory(value: unknown, lon: number, lat: number): value is CropHistory {
   if (!value || typeof value !== "object") return false;
-  const v = value as { lon?: unknown; lat?: unknown; years?: unknown };
-  return v.lon === lon && v.lat === lat && Array.isArray(v.years) && v.years.every(y => y && typeof y === "object"
-    && typeof (y as CropHistoryYear).year === "number" && ["ready", "none", "failed"].includes((y as CropHistoryYear).state));
+  const v = value as Partial<CropHistory>;
+  const years = v.years;
+  if (!Number.isFinite(lon) || !Number.isFinite(lat) || v.lon !== lon || v.lat !== lat
+    || typeof v.retrievedAt !== "string" || !Number.isFinite(Date.parse(v.retrievedAt))
+    || !Array.isArray(years) || years.length !== CDL_YEARS.length) return false;
+  // The route emits one row in ascending order for every year, even when CropScape did not answer.
+  return CDL_YEARS.every((_, index) => {
+    const row = years[index];
+    return row?.year === CDL_FIRST_YEAR + index && (row.state === "ready"
+      ? validCdlValue(row.crop)
+      : (row.state === "none" || row.state === "failed") && row.crop === null);
+  });
 }
 
 export type RotationPattern = Readonly<{
@@ -61,22 +72,25 @@ const FAMILY_NAMES = Object.keys(CROP_FAMILIES) as CropFamily[];
 
 /**
  * The pattern of a field's classified years, in four readings:
- * - continuous corn, when corn is at least 80% of the years;
+ * - corn-dominant, when corn is at least 80% of classified years;
  * - grassland or pasture, when grass is at least 80%;
  * - corn–soybean rotation, when both appear at least 25% of the time and at least 60% of their back-to-back years alternate;
  * - otherwise the dominant family, when it is at least 60%, or mixed cropping.
  */
 export function rotationPattern(years: readonly CropHistoryYear[]): RotationPattern {
-  const classifiedYears = years.filter(y => y.crop !== null).sort((a, b) => a.year - b.year);
+  const classifiedYears = years.filter((y): y is CropHistoryYear & { crop: CdlValue } =>
+    y.state === "ready" && y.crop !== null && y.crop.value !== CLOUDS_NO_DATA_CODE)
+    .sort((a, b) => a.year - b.year);
   const failed = years.filter(y => y.state === "failed").length;
-  const families = classifiedYears.map(y => familyOf(y.crop!.value));
+  const families = classifiedYears.map(y => familyOf(y.crop.value));
   const counts: Partial<Record<CropFamily, number>> = {};
   for (const f of families) counts[f] = (counts[f] ?? 0) + 1;
   const n = families.length;
   const countOf = (f: CropFamily) => counts[f] ?? 0;
-  // Changes of crop between consecutive classified years, and how many of the corn/soybean pairs alternate.
+  // An unclassified or missing year breaks the run of adjacent calendar years.
   let changes = 0, cornSoyPairs = 0, cornSoyAlternating = 0;
   for (let i = 1; i < n; i++) {
+    if (classifiedYears[i].year !== classifiedYears[i - 1].year + 1) continue;
     const a = families[i - 1], b = families[i];
     if (a !== b) changes++;
     if ((a === "corn" || a === "soybeans") && (b === "corn" || b === "soybeans")) {
@@ -85,24 +99,26 @@ export function rotationPattern(years: readonly CropHistoryYear[]): RotationPatt
     }
   }
   const summary = FAMILY_NAMES.filter(f => countOf(f) > 0).map(f => `${CROP_FAMILIES[f].label} ${countOf(f)}`).join(", ");
-  const base = `${n} years read${failed ? `, ${failed} unanswered` : ""} · ${summary} · ${changes} change${changes === 1 ? "" : "s"} of crop`;
+  const base = `${n} classified years${failed ? `, ${failed} unanswered` : ""}${summary ? ` · ${summary}` : ""} · ${changes} crop-family change${changes === 1 ? "" : "s"} between adjacent years`;
   const common = { classified: n, failed, counts, changes };
   if (n < MIN_YEARS_FOR_PATTERN) return { ...common, label: "Too few years to read a pattern", detail: base };
   const dominant = FAMILY_NAMES.reduce((a, b) => countOf(b) > countOf(a) ? b : a, "other" as CropFamily);
-  if (countOf("corn") / n >= 0.8) return { ...common, label: "Continuous corn", detail: `Corn in ${pct(countOf("corn"), n)} of years · ${base}` };
-  if (countOf("grass") / n >= 0.8) return { ...common, label: "Grassland or pasture", detail: `Grass in ${pct(countOf("grass"), n)} of years · ${base}` };
+  if (countOf("corn") / n >= 0.8) return { ...common, label: "Corn-dominant", detail: `Corn in ${pct(countOf("corn"), n)} of classified years · ${base}` };
+  if (countOf("grass") / n >= 0.8) return { ...common, label: "Grassland or pasture", detail: `Grass in ${pct(countOf("grass"), n)} of classified years · ${base}` };
   if (countOf("corn") / n >= 0.25 && countOf("soybeans") / n >= 0.25 && cornSoyPairs >= 3 && cornSoyAlternating / cornSoyPairs >= 0.6)
-    return { ...common, label: "Corn–soybean rotation", detail: `${cornSoyAlternating} of ${cornSoyPairs} corn and soybean years alternate · ${base}` };
-  if (countOf(dominant) / n >= 0.6) return { ...common, label: `Mostly ${CROP_FAMILIES[dominant].label}`, detail: `${CROP_FAMILIES[dominant].label} in ${pct(countOf(dominant), n)} of years · ${base}` };
+    return { ...common, label: "Corn–soybean rotation", detail: `${cornSoyAlternating} of ${cornSoyPairs} adjacent pairs of corn or soybean years alternate · ${base}` };
+  if (countOf(dominant) / n >= 0.6) return { ...common, label: `Mostly ${CROP_FAMILIES[dominant].label}`, detail: `${CROP_FAMILIES[dominant].label} in ${pct(countOf(dominant), n)} of classified years · ${base}` };
   return { ...common, label: "Mixed cropping", detail: base };
 }
 
 /** The timeline's bars: one per year since the first CDL year, a family where classified, and the state where not. */
 export function historyBars(history: CropHistory): readonly Readonly<{ year: number; family: CropFamily | null; state: CropHistoryYear["state"]; label: string }>[] {
   return history.years.map(y => {
-    const family = y.crop ? familyOf(y.crop.value) : null;
-    const label = y.state === "failed" ? "not answered" : y.state === "none" || !y.crop ? "no class here" : `${CROP_FAMILIES[family!].label} (${y.crop.value})`;
-    return { year: y.year, family, state: y.state, label };
+    const crop = y.state === "ready" ? y.crop : null;
+    const noData = crop?.value === CLOUDS_NO_DATA_CODE;
+    const family = crop && !noData ? familyOf(crop.value) : null;
+    const label = crop ? `${crop.category} (${crop.value})` : y.state === "failed" ? "not answered" : "no class here";
+    return { year: y.year, family, state: noData ? "none" : y.state, label };
   });
 }
 
@@ -117,6 +133,6 @@ export function cropHistoryKey(): MapKey {
     id: "crop-history",
     title: `Crop history at a point · ${CDL_FIRST_YEAR}–${CDL_LATEST_YEAR}`,
     items: Object.freeze(FAMILY_NAMES.filter(f => f !== "other").map(f => Object.freeze({ label: CROP_FAMILIES[f].label, color: CROP_FAMILIES[f].color, shape: "area" as const }))),
-    note: "USDA NASS Cropland Data Layer classes for the 30 m cell at one point, each year. A pattern describes what was recorded, not what should be planted; the classification is less certain for minor crops and small fields.",
+    note: "USDA NASS Cropland Data Layer classes for the mapped cell at one point each year. The pattern describes those classes. Smaller fields and minor crops can be harder to classify.",
   });
 }

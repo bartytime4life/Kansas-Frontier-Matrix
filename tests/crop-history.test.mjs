@@ -26,12 +26,12 @@ test('crop families group the CDL classes, and their colours agree with the map\
  for(const [family,{color}] of Object.entries(ch.CROP_FAMILIES)){assert.match(dockSource,new RegExp(`"?${family}"?: "${color}"`),family);}
 });
 
-test('a corn and soybean rotation is read where the two alternate, and continuous corn where corn dominates',()=>{
+test('a corn and soybean rotation is read where the two alternate, and corn dominance where corn dominates',()=>{
  const alternating=pattern(['corn','soybeans','corn','soybeans','corn','soybeans','corn','soybeans','corn','soybeans','corn','soybeans','corn','soybeans','corn','soybeans','corn']);
  assert.equal(alternating.label,'Corn–soybean rotation');
- assert.match(alternating.detail,/^16 of 16 corn and soybean years alternate · 17 years read · corn 9, soybeans 8 · 16 changes of crop$/);
+ assert.match(alternating.detail,/^16 of 16 adjacent pairs of corn or soybean years alternate · 17 classified years · corn 9, soybeans 8 · 16 crop-family changes between adjacent years$/);
  const continuous=pattern([...Array(16).fill('corn'),'soybeans']);
- assert.equal(continuous.label,'Continuous corn');assert.match(continuous.detail,/^Corn in 94% of years/);
+ assert.equal(continuous.label,'Corn-dominant');assert.match(continuous.detail,/^Corn in 94% of classified years/);
  // Corn and soybeans appear in turn, but the pairs do not alternate: no rotation is claimed.
  const repeated=pattern(['corn','corn','corn','soybeans','soybeans','soybeans','corn','corn','corn','soybeans','soybeans','soybeans','corn','corn','corn','soybeans','soybeans']);
  assert.notEqual(repeated.label,'Corn–soybean rotation');
@@ -39,7 +39,7 @@ test('a corn and soybean rotation is read where the two alternate, and continuou
 
 test('grassland and dominant families are read, and a field with no clear pattern is mixed',()=>{
  const pasture=pattern([...Array(15).fill('grass'),'wheat','hay']);
- assert.equal(pasture.label,'Grassland or pasture');assert.match(pasture.detail,/^Grass in 88% of years/);
+ assert.equal(pasture.label,'Grassland or pasture');assert.match(pasture.detail,/^Grass in 88% of classified years/);
  const wheat=pattern(['wheat','wheat','wheat','wheat','wheat','wheat','wheat','wheat','wheat','wheat','wheat','wheat','corn','soybeans','sorghum','hay','fallow']);
  assert.equal(wheat.label,'Mostly winter wheat');
  const mixed=pattern(['corn','sorghum','hay','soybeans','wheat','fallow','sunflower','corn','sorghum','hay','soybeans','wheat','fallow','sunflower','corn','sorghum','hay']);
@@ -51,21 +51,53 @@ test('too few classified years read no pattern; unanswered years are counted apa
  assert.equal(few.label,'Too few years to read a pattern');assert.equal(few.classified,4);
  const partial=pattern(['corn','soybeans','!','corn','soybeans','corn','soybeans','corn','soybeans','corn','soybeans']);
  assert.equal(partial.failed,1);assert.equal(partial.classified,10);assert.equal(partial.label,'Corn–soybean rotation');
- assert.match(partial.detail,/9 of 9 corn and soybean years alternate · 10 years read, 1 unanswered/);
- // A year with no class is not an absence of cropping, and is not read as one.
- const gaps=ch.rotationPattern([...history(['corn','soybeans','corn','soybeans','corn','soybeans','corn','soybeans','corn','soybeans'])]);
- assert.equal(gaps.classified,10);
+ assert.match(partial.detail,/8 of 8 adjacent pairs of corn or soybean years alternate · 10 classified years, 1 unanswered/);
+});
+
+test('unclassified and omitted years do not create adjacent crop changes or rotations',()=>{
+ const unclassified=history(['corn',null,'soybeans',null,'corn',null,'soybeans',null,'corn',null,'soybeans']);
+ const omitted=unclassified.filter(row=>row.crop).reverse();
+ const cloudy=unclassified.map(row=>row.crop?row:{...row,state:'ready',crop:{value:81,category:'Clouds/No Data',color:null}});
+ for(const years of [unclassified,omitted,cloudy]){
+  const reading=ch.rotationPattern(years);
+  assert.equal(reading.classified,6);
+  assert.equal(reading.changes,0);
+  assert.equal(reading.label,'Mixed cropping');
+ }
 });
 
 test('the bars, the labels and the reading',()=>{
- const h={lon:-98.1,lat:38.2,retrievedAt:'x',years:[year(2008,'corn'),year(2009,null),year(2010,'grass','ready'),{year:2011,state:'failed',crop:null}]};
+ const prairie={...year(2010,'grass'),crop:{value:176,category:'Grassland/Pasture',color:'#e8ffbf'}};
+ const orchard={year:2012,state:'ready',crop:{value:68,category:'Apples',color:null}};
+ const cloudy={year:2013,state:'ready',crop:{value:81,category:'Clouds/No Data',color:null}};
+ const h={lon:-98.1,lat:38.2,retrievedAt:'x',years:[year(2008,'corn'),year(2009,null),prairie,year(2011,null,'failed'),orchard,cloudy]};
  const bars=ch.historyBars(h);
- assert.deepEqual(plain(bars.map(b=>[b.year,b.family,b.state,b.label])),[[2008,'corn','ready','corn (1)'],[2009,null,'none','no class here'],[2010,'grass','ready','grassland or pasture (176)'],[2011,null,'failed','not answered']]);
+ assert.deepEqual(plain(bars.map(b=>[b.year,b.family,b.state,b.label])),[[2008,'corn','ready','corn (1)'],[2009,null,'none','no class here'],[2010,'grass','ready','Grassland/Pasture (176)'],[2011,null,'failed','not answered'],[2012,'other','ready','Apples (68)'],[2013,null,'none','Clouds/No Data (81)']]);
  const pattern=ch.rotationPattern(h.years);
  assert.equal(ch.cropHistoryReading(h,pattern),`${pattern.label} at 38.200°N, 98.100°W · 2008–2024 · ${pattern.detail}`);
  assert.equal(ch.CROP_HISTORY_API_PATH(-98.1,38.2),'/api/cropland/history?lon=-98.10000&lat=38.20000');
- assert.equal(ch.validCropHistory(h,-98.1,38.2),true);assert.equal(ch.validCropHistory(h,-98.2,38.2),false,'another point');
  assert.equal(ch.cropHistoryKey().items.length,9,'every family but other');
+});
+
+test('history validation requires the same point and one valid row per requested calendar year',()=>{
+ const lon=Number((-98.1234567).toFixed(5)),lat=38.2;
+ const years=history(['corn',null,'!',...Array(14).fill('soybeans')]);
+ const body={lon,lat,retrievedAt:'2026-11-28T00:00:00.000Z',years};
+ assert.equal(ch.validCropHistory(body,lon,lat),true,'explicit none and failed rows still validate');
+ assert.equal(ch.validCropHistory(body,lon-.00001,lat),false,'another point');
+ assert.equal(ch.validCropHistory({...body,retrievedAt:'unknown'},lon,lat),false);
+ const badFirstRows=[
+  {...years[0],year:2008.5},
+  {...years[0],crop:null},
+  {...years[0],crop:{...years[0].crop,value:0}},
+  {...years[0],crop:{...years[0].crop,category:' '}},
+  {...years[0],crop:{...years[0].crop,color:'red'}},
+  {...years[0],state:'none'},
+  {...years[0],state:'failed'},
+ ];
+ for(const invalidYears of [[],years.slice(1),[years[1],...years.slice(1)],[...years].reverse(),...badFirstRows.map(row=>[row,...years.slice(1)])]){
+  assert.equal(ch.validCropHistory({...body,years:invalidYears},lon,lat),false);
+ }
 });
 
 test('the route reads every CDL year at a point, a few at a time, and keeps a complete answer a day',async()=>{
@@ -83,6 +115,7 @@ test('the route reads every CDL year at a point, a few at a time, and keeps a co
   assert.equal(body.years.length,17);assert.deepEqual(body.years.map(y=>y.year),[...Array(17)].map((_,i)=>2008+i));
   assert.equal(body.years.find(y=>y.year===2010).state,'failed','an unanswered year is failed, not empty');
   assert.equal(body.years.find(y=>y.year===2009).crop.category,'Corn');
+  assert.equal(ch.validCropHistory(body,-98.1,38.2),true,'the actual route envelope validates');
   assert.equal(asked.length,17,'every year asked once');
   assert.equal(first.headers.get('cache-control'),'no-store','a partial answer is not cached');
   await handler.GET(new Request('https://kfm.test/api/cropland/history?lon=-98.1&lat=38.2'));
@@ -119,7 +152,6 @@ test('the dock draws the history beside the year: loading, failed, and the timel
  assert.match(page,/readCropHistoryRef\.current\(event\.lngLat\.lng, event\.lngLat\.lat\);/,'a click reads the whole history');
  // The route answers with the point to five decimals; the page must hold that same point or every answer fails validation.
  assert.match(page,/const lon = Number\(clickLon\.toFixed\(5\)\), lat = Number\(clickLat\.toFixed\(5\)\);/);
- assert.equal(ch.validCropHistory({lon:Number((-98.1234567).toFixed(5)),lat:38.2,years:[]},Number((-98.1234567).toFixed(5)),38.2),true);
 
  assert.match(page,/cropHistoryRequestRef\.current\?\.abort\(\);\s*surveySoilRequestRef\.current\?\.abort\(\);\s*degreeDaysRequestRef\.current\?\.abort\(\);\s*frostRequestRef\.current\?\.abort\(\);\s*seasonRainRequestRef\.current\?\.abort\(\);\s*setCropPoint\(null\);\s*setCropHistory\(null\);\s*setSurveySoil\(null\);\s*setDegreeDays\(null\);\s*setFrostDates\(null\);\s*setSeasonRain\(null\);\s*\};/,'turning crops off clears it');
  assert.match(page,/\.\.\.\(cropsOn && cropHistory\?\.data \? \[cropHistoryKey\(\)\] : \[\]\)/);

@@ -54,7 +54,8 @@ import type { MetarObservation } from "./aviation-weather";
 import { WELLS_SNAPSHOT_PATH, WELL_PICK_SOURCE_ID, syncWellPick, validWellLevels, wellKgsPage, wellLevelsApiPath, wellLevelsKey, wellPlot, wellReading, wellSites, wellsNear, wellUsgsPage, type WellLevels, type WellSite } from "./well-levels";
 import { TORNADO_DEFAULT_FILTER, TORNADO_RATINGS, TORNADO_SOURCE_ID, UNRATED_COLOR, syncTornadoRecord, tornadoCollection, tornadoDetail, tornadoKey, tornadoList, tornadoReading, tornadoSelect, tornadoYears, validTornadoRecord, type TornadoFilter, type TornadoRecord } from "./tornado-record";
 import { CHAMBERS, LEGISLATURE_SOURCE_ID, legislatureApiPath, legislatureKey, legislatureList, legislatureReading, syncLegislature, validLegislature, type Chamber, type LegislatureDistricts } from "./state-legislature";
-import { CDL_LATEST_YEAR, CDL_SOURCE_ID, CDL_YEARS, cdlKey, cdlPointApiPath, cdlReading, inCdlRegion, syncCropland, type CdlPoint, type CdlValue } from "./cropland";
+import { CDL_LATEST_YEAR, CDL_SOURCE_ID, CDL_YEARS, cdlKey, cdlPointApiPath, cdlReading, inCdlRegion, syncCropland, validCdlPointReply, type CdlPoint } from "./cropland";
+import { CropMapInspector } from "./crop-map-inspector";
 import { FLORA_DEFAULT_YEAR, FLORA_YEARS, floraKey, floraReading, floraSourceId, watchFloraContext, type FloraTileState } from "./flora-context";
 import { inLandCoverRegion, LAND_COVER_SOURCE_ID, landCoverKey, landCoverPointApiPath, landCoverReading, syncLandCover, type LandCoverPoint } from "./land-cover";
 import { isQpfHours, isRainfallHours, QPF_WINDOWS, qpfWindowButton, qpfWindowLabel, RAINFALL_REFRESH_MS, RAINFALL_SOURCE_ID, RAINFALL_WINDOWS, rainfallLegendApiPath, rainfallReading, rainfallStamp, rainfallWindowLabel, syncRainfall, validRainfallLegend, type QpfHours, type RainfallHours, type RainfallKind, type RainfallLegend, type RainfallView } from "./mrms-rainfall";
@@ -4784,10 +4785,11 @@ export default function Home() {
     cropRequestRef.current = controller;
     setCropPoint({ lon, lat, year, state: "loading", crop: null });
     void fetch(cdlPointApiPath(year, lon, lat), { signal: controller.signal })
-      .then(response => response.ok ? response.json() as Promise<{ crop?: unknown }> : Promise.reject(new Error(`HTTP ${response.status}`)))
+      .then(response => response.ok ? response.json() as Promise<unknown> : Promise.reject(new Error(`HTTP ${response.status}`)))
       .then(value => {
         if (controller.signal.aborted) return;
-        const crop = value.crop && typeof value.crop === "object" && typeof (value.crop as CdlValue).value === "number" && typeof (value.crop as CdlValue).category === "string" ? value.crop as CdlValue : null;
+        if (!validCdlPointReply(value, year, lon, lat)) throw new Error("Invalid crop classification response.");
+        const { crop } = value;
         setCropPoint({ lon, lat, year, state: crop ? "ready" : "none", crop });
       })
       .catch(() => { if (!controller.signal.aborted) setCropPoint({ lon, lat, year, state: "failed", crop: null }); });
@@ -4805,8 +4807,7 @@ export default function Home() {
     map.on("styledata", restore);
     return () => { map.off("styledata", restore); };
   }, [cropsOn, cropsYear, styleReady]);
-  const showCrops = (on: boolean) => {
-    setCropsOn(on);
+  const clearCropInspection = () => {
     cropRequestRef.current?.abort();
     cropHistoryRequestRef.current?.abort();
     surveySoilRequestRef.current?.abort();
@@ -4819,6 +4820,10 @@ export default function Home() {
     setDegreeDays(null);
     setFrostDates(null);
     setSeasonRain(null);
+  };
+  const showCrops = (on: boolean) => {
+    setCropsOn(on);
+    clearCropInspection();
   };
   // A click in Kansas reads the point's whole crop history: every CDL year, not just the one on show. Years do not change it.
   const readCropHistory = useCallback((clickLon: number, clickLat: number) => {
@@ -4918,7 +4923,24 @@ export default function Home() {
   }, []);
   const readSeasonRainRef = useRef(readSeasonRain);
   readSeasonRainRef.current = readSeasonRain;
+  const inspectCropsAtMapCenter = () => {
+    const center = mapRef.current?.getCenter();
+    if (!center || !cropsOn) return;
+    const { lng: lon, lat } = center;
+    readCropAt(cropsYear, lon, lat);
+    readCropHistory(lon, lat);
+    readSurveySoil(lon, lat);
+    readDegreeDays(lon, lat, cropsYear);
+    readFrost(lon, lat, cropsYear);
+    readSeasonRain(lon, lat, cropsYear);
+  };
   const cropHistoryPattern = useMemo(() => cropHistory?.data && cropHistory.state === "ready" ? rotationPattern(cropHistory.data.years) : null, [cropHistory]);
+  const cropHistoryView = useMemo(() => cropHistory && {
+    state: cropHistory.state,
+    bars: cropHistory.data ? historyBars(cropHistory.data) : [],
+    pattern: cropHistoryPattern,
+    reading: cropHistory.data && cropHistoryPattern ? cropHistoryReading(cropHistory.data, cropHistoryPattern) : null,
+  }, [cropHistory, cropHistoryPattern]);
   // A new year reads the last point clicked again, for that year.
   const chooseCropsYear = (year: number) => {
     setCropsYear(year);
@@ -11514,18 +11536,7 @@ export default function Home() {
     setFloraOn(false);
     setFloraYear(FLORA_DEFAULT_YEAR);
     setFloraOpacity(0.75);
-    setCropsOn(combined.topics.includes("agriculture"));
-    setCropPoint(null);
-    cropHistoryRequestRef.current?.abort();
-    setCropHistory(null);
-    surveySoilRequestRef.current?.abort();
-    setSurveySoil(null);
-    degreeDaysRequestRef.current?.abort();
-    setDegreeDays(null);
-    frostRequestRef.current?.abort();
-    setFrostDates(null);
-    seasonRainRequestRef.current?.abort();
-    setSeasonRain(null);
+    showCrops(combined.topics.includes("agriculture"));
     legislatureHidCivicRef.current = false;
     setLegislatureChamber(null);
     setLegislaturePicked(null);
@@ -12609,6 +12620,9 @@ export default function Home() {
           <div id="map-canvas" ref={mapContainerRef} className="map-canvas" data-terrain-line-placement={sourceTransectSession && measureMode === "distance" ? "true" : undefined} data-projection={projection} data-cinematic={sceneEffects.cinematic && scenePreset === "elevation-3d" ? "3d" : undefined} data-night-sky={sceneEffects.stars && !renderEfficient ? "on" : undefined} tabIndex={-1} role="application" aria-hidden={runtime.kind === "unsupported"} aria-label="Interactive map of real Kansas baselines and dated source layers. Use arrow keys to pan and plus or minus to zoom; use Inspect or Map layers for a keyboard feature alternative." onFocus={(event) => { if (event.target === event.currentTarget) mapRef.current?.getCanvas().focus({ preventScroll: true }); }} />
           <NeonLidarMapBadge controller={neonLidarMap} />
           <KansasLidarBadge controller={kansasLidar} controlsOpen={showCategoryDock} />
+          {cropsOn && !welcomeShowing && primaryWorkspace === "map" && !undergroundOpen && !measureMode && (runtime.kind === "ready" || runtime.kind === "degraded") &&
+            <CropMapInspector year={cropsYear} zoom={view.zoom} point={cropPoint} history={cropHistoryView}
+              onYear={chooseCropsYear} onInspectCenter={inspectCropsAtMapCenter} onClear={clearCropInspection} />}
           {showCategoryDock && activeCategoryMap && <CategoryMapDock look={activeCategoryMap} currentMapOnly={categoryToolsOnCurrentMap || activeCategoryMap.basemap !== basemap} mode={categoryMode} depth={verticalExaggeration} azimuth={lightAzimuth} sunAvailable={categorySunAvailable}
             terrainAvailable={runtime.kind !== "unsupported" && runtime.kind !== "error" && terrainState !== "ERROR"} onMode={chooseCategoryMode} onDepth={changeTerrainDepth}
             sun={sceneEffects.sunSync ? { light: sunSceneLight(sunAt, view.center[0], view.center[1]), at: sunAt, dayFraction: intervalFractionAtInstant(sunAt, kansasLocalDayInterval(currentKansasCalendarDay(new Date(sunAt)))), live: sunStudyAt === null } : null}
@@ -12680,21 +12694,10 @@ export default function Home() {
               reading: legislatureChamber ? legislatureReading(legislatureChamber, legislaturePicked) : null, list: shownLegislature ? legislatureList(shownLegislature) : [],
               picked: legislaturePicked === null ? null : String(legislaturePicked) } : undefined}
             onLegislature={showChamber} onLegislaturePick={pickLegislatureDistrict} onLegislatureClear={() => setLegislaturePicked(null)}
-            history={activeCategoryMap.tools?.includes("crops") && cropHistory ? { state: cropHistory.state === "failed" ? "failed" : cropHistory.state === "loading" ? "loading" : cropHistory.state,
-              bars: cropHistory.data ? historyBars(cropHistory.data) : [], pattern: cropHistoryPattern,
-              reading: cropHistory.data && cropHistoryPattern ? cropHistoryReading(cropHistory.data, cropHistoryPattern) : null } : null}
+            history={activeCategoryMap.tools?.includes("crops") ? cropHistoryView : null}
             surveySoil={activeCategoryMap.tools?.includes("crops") && surveySoil ? { state: surveySoil.state, mapUnit: surveySoil.data?.mapUnit?.name ?? null, water: soilWater(surveySoil.data?.mapUnit ?? null),
               lines: surveySoil.data?.components.map(component => ({ name: component.name, detail: soilLine(component) })) ?? [] } : null}
-            onCropCentre={() => {
-              const center = mapRef.current?.getCenter();
-              if (!center || !cropsOn) return;
-              readCropAt(cropsYear, center.lng, center.lat);
-              readCropHistory(center.lng, center.lat);
-              readSurveySoil(center.lng, center.lat);
-              readDegreeDays(center.lng, center.lat, cropsYear);
-              readFrost(center.lng, center.lat, cropsYear);
-              readSeasonRain(center.lng, center.lat, cropsYear);
-            }}
+            onCropCentre={inspectCropsAtMapCenter}
             degreeDays={activeCategoryMap.tools?.includes("crops") && degreeDays ? { state: degreeDays.state, year: degreeDays.year, line: degreeDays.data ? degreeDaysLine(degreeDays.data) : null, rain: degreeDays.data ? rainLine(degreeDays.data) : null } : null}
             frost={activeCategoryMap.tools?.includes("crops") && frostDates ? { state: frostDates.state, year: frostDates.year, line: frostDates.data ? frostLine(frostDates.data) : null } : null}
             seasonRain={activeCategoryMap.tools?.includes("crops") && seasonRain ? { state: seasonRain.state, year: seasonRain.year, line: seasonRain.data ? rainNormalLine(seasonRain.data) : null } : null}
