@@ -398,15 +398,20 @@ show (`app/crop-history.ts`, `/api/cropland/history`).
 
 - **Timeline:** one bar a year, coloured by crop family: corn, sorghum,
   soybeans, sunflower, winter wheat, double crop, alfalfa or hay, fallow, grass
-  or pasture, other. An unanswered year is dashed; a year with no class is a tick.
+  or pasture, other. Each label shows the CropScape category and class code.
+  An unanswered year is dashed. A year with no class or the USDA CDL
+  Clouds/No Data class is a tick.
 - **Pattern:** read only when at least five years are classified, in this order:
-  - **Continuous corn:** corn in at least 80% of years.
-  - **Grassland or pasture:** grass in at least 80% of years. This is the
+  - **Corn-dominant:** corn in at least 80% of classified years.
+  - **Grassland or pasture:** grass in at least 80% of classified years. This is the
     persistent-pasture reading for ranching.
-  - **Corn–soybean rotation:** corn and soybeans each in at least 25% of years,
-    and at least 60% of back-to-back corn or soybean years alternate.
-  - **Mostly {family}:** one family in at least 60% of years.
+  - **Corn–soybean rotation:** corn and soybeans each in at least 25% of
+    classified years, with at least three adjacent calendar-year pairs of corn
+    or soybean and at least 60% of those pairs alternating.
+  - **Mostly {family}:** one family in at least 60% of classified years.
   - **Mixed cropping:** none of the above.
+  A year without a classification breaks the sequence for rotation and
+  crop-family change counts.
 - **Partial histories:** a year CropScape does not answer for is shown dashed and
   counted, never read as an absence, and no pattern is claimed from a partial
   history. Click the point again to retry.
@@ -682,10 +687,10 @@ districts, and the 125 **Kansas House** districts.
 
 ## USDA Cropland Data Layer (Field view)
 
-**Show crops (USDA CDL)** draws the USDA NASS Cropland Data Layer: what was
-planted in each 30 m cell, year by year from 2008 to the newest released
-(`CDL_LATEST_YEAR`, raised once NASS releases a year, about February). It
-is served by CropScape (`nassgeodata.gmu.edu`).
+**Show crops (USDA CDL)** draws the USDA NASS Cropland Data Layer from
+CropScape (`nassgeodata.gmu.edu`). KFM offers harvest years 2008–2024 through
+its paired tile and point services. New USDA releases need service verification
+before they appear in the selector.
 
 - **Map.** CropScape's WMS offers EPSG:4326 and Albers, not Web Mercator.
   `/api/cropland/tile` therefore takes a Web Mercator tile, asks CropScape
@@ -700,16 +705,23 @@ is served by CropScape (`nassgeodata.gmu.edu`).
     stays on top.
 - **Key.** Kansas's main classes in CropScape's colours: corn, sorghum,
   soybeans, sunflower, winter wheat, double-crop wheat/soybeans, alfalfa,
-  fallow/idle cropland, and grassland/pasture. The note says the CDL has
-  more than a hundred classes.
-- **At a point.** While crops are shown, every click also reads the class
-  of the field under it from CropScape's GetCDLValue, with CropScape's own
+  fallow/idle cropland, and grassland/pasture. The **Crop key** stays on the
+  Field view when the instruments are closed. The open Field instruments carry
+  their own key and crop readings. The swatches show source colors. The map
+  composites the raster over the basemap and other layers can cover it.
+- **At a point.** Click or tap the map, or choose **Inspect map center** with
+  the keyboard. The inspector shows the selected harvest year's class from
+  CropScape's GetCDLValue, with CropScape's own
   colour as a swatch. For example: "At 37.980°N, 100.870°W, 2024: Winter
   Wheat (24)".
   - GetCDLValue takes NAD83 Conus Albers (EPSG:5070) coordinates. The site
     converts with the ellipsoidal Albers equal-area formulas and is tested
     against PROJ to the centimetre.
-  - Choosing another year reads the last point again for that year.
+  - Choosing another harvest year recolors the map and reads the same point
+    again. **Crop history** shows the annual classes and pattern at that point.
+    A classified cell is an estimate. It does not establish a field boundary.
+  - Explicit CropScape background means no class. Invalid or unavailable
+    replies are shown as failed reads, with no crop or pattern inferred.
 - **Limits.** The CDL is classified from satellite imagery each season and
   checked against USDA farm records. It is accurate for the main crops and
   less so for minor ones, and single cells can be wrong.

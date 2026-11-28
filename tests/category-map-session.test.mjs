@@ -106,7 +106,7 @@ test("combined card setup enables the union and removes deselected topic layers"
   assert.equal(h.refs.officialVisibilityRef.current["usgs-streamflow"], true);
   assert.equal(h.values.setCategoryMapSession, 2, "one reset per complete selection, not one per card");
   h.open("agriculture", ["agriculture", "flora", "sky", "aviation"]);
-  assert.equal(h.values.setCropsOn, true);
+  assert.ok(h.calls.some(([name, on]) => name === "showCrops" && on === true));
   assert.equal(h.values.setAviationShowRequest > 0, true);
   assert.ok(h.calls.some(([name, on]) => name === "showLandCover" && on === true));
   assert.ok(h.calls.some(([name, on]) => name === "toggleDaylightVisibility" && on === true));

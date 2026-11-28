@@ -114,7 +114,9 @@ test('the dock shows the soil beside the crop history: loading, failed, none, an
 
 test('the page reads the soil at each click with the crop history, and clears it with the crops',()=>{
  assert.match(page,/readSurveySoilRef\.current\(event\.lngLat\.lng, event\.lngLat\.lat\)/);
- assert.match(page,/surveySoilRequestRef\.current\?\.abort\(\);\n    setSurveySoil\(null\);/,'turning crops off clears it');
+ const clearing=page.slice(page.indexOf('const clearCropInspection'),page.indexOf('const showCrops'));
+ assert.match(clearing,/surveySoilRequestRef\.current\?\.abort\(\);/,'clearing a crop point cancels the soil lookup');
+ assert.match(clearing,/setSurveySoil\(null\);/,'clearing a crop point removes its old soil reading');
  assert.match(page,/const lon = Number\(clickLon\.toFixed\(5\)\), lat = Number\(clickLat\.toFixed\(5\)\);\n    surveySoilRequestRef/,'the point is rounded as the crop history rounds it');
  assert.match(dockSource,/surveySoil\?: Readonly</);
 });

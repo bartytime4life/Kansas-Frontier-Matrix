@@ -3636,11 +3636,31 @@ for (const [width, height] of [[1280,800],[390,844],[568,320]]) {
   });
 }
 
-// The startup map hides its instrument dock; its color key must remain reachable
-// from the existing header menu without changing the selected map or camera.
+// The map-first Field view must identify its own colors and clicks while its
+// instrument dock is closed. The existing Map menu still offers the shared key.
 for (const [width, height] of [[320,568],[390,844],[568,320],[1280,800]]) {
   test(`map menu exposes crop key without instruments at ${width}x${height}`, {timeout:90000}, async t => {
-    const b=await browser(t),p=await pageSession(b,width,height);
+    const fixtures=await welcomeScientificBrowserFixtures(origin), pointReads=[], historyReads=[];
+    const corn={value:1,category:'Corn',color:'#ffd300'}, wheat={value:24,category:'Winter Wheat',color:'#a87000'};
+    const b=await browser(t),p=await pageSession(b,width,height,{
+      ...fixtures,
+      intercept:async (args,call)=>{
+        const url=new URL(args.request.url);
+        if(url.origin!==origin.origin || !['/api/cropland/point','/api/cropland/history'].includes(url.pathname))return fixtures.intercept(args,call);
+        const lon=Number(url.searchParams.get('lon')),lat=Number(url.searchParams.get('lat'));
+        const year=Number(url.searchParams.get('year'));
+        const isPoint=url.pathname.endsWith('/point');
+        (isPoint ? pointReads : historyReads).push({year,lon,lat});
+        const body=isPoint ? {year,lon,lat,crop:year===2023 ? wheat : corn} : {
+          lon,lat,retrievedAt:'2026-11-28T12:00:00.000Z',years:Array.from({length:17},(_,index)=>{
+            const year=2008+index;
+            return {year,state:'ready',crop:year===2023 ? wheat : corn};
+          }),
+        };
+        await call('Fetch.fulfillRequest',{requestId:args.requestId,responseCode:200,responseHeaders:[{name:'Content-Type',value:'application/json'}],body:Buffer.from(JSON.stringify(body)).toString('base64')});
+        return true;
+      },
+    });
     await p.open('/?motion=off');await readyWelcome(p);
     await p.evaluate(`document.querySelector('.topic-agriculture').focus()`);await p.key('Enter','Enter',13);
     await p.wait(`!document.querySelector('.living-welcome')&&document.querySelector('.map-topic-edit')?.textContent.includes('Agriculture')`,'agriculture opened');
@@ -3649,27 +3669,77 @@ for (const [width, height] of [[320,568],[390,844],[568,320],[1280,800]]) {
     // Take the unchanged-map baseline only once that intended handoff is saved.
     await p.wait(`(()=>{const view=new URLSearchParams(history.state?.kfmExplorerView);return view.get('c')==='-100.90000,37.98000'&&view.get('z')==='10.50';})()`,'the initial agriculture camera is serialized before opening its key');
     const before=await p.evaluate(`({entry:history.state.kfmExplorerEntry,view:history.state.kfmExplorerView})`);
-    const activate=async selector=>{
-      const quoted=JSON.stringify(selector);
-      await p.evaluate(`document.querySelector(${quoted})?.scrollIntoView({block:'nearest',inline:'nearest'})`);
-      await p.wait(`(()=>{const e=document.querySelector(${quoted});if(!e)return false;const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight&&e.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));})()`,'map control is visible and hit-testable in the viewport');
-      const point=await p.evaluate(`(()=>{const r=document.querySelector(${quoted}).getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2};})()`);
+    const tapAt=async point=>{
       if(width<600){
         await p.call('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
         await p.call('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{...point,id:1,radiusX:2,radiusY:2,force:1}]});
         await p.call('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
       }else for(const type of ['mousePressed','mouseReleased'])await p.call('Input.dispatchMouseEvent',{type,...point,button:'left',clickCount:1});
     };
+    const hitTarget=(selector,minHeight=1)=>`(()=>{const e=document.querySelector(${JSON.stringify(selector)});if(!e)return false;const r=e.getBoundingClientRect();return r.width>0&&r.height>=${minHeight}&&r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight&&e.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));})()`;
+    const activate=async selector=>{
+      const quoted=JSON.stringify(selector);
+      await p.evaluate(`document.querySelector(${quoted})?.scrollIntoView({block:'nearest',inline:'nearest'})`);
+      await p.wait(hitTarget(selector),'map control is visible and hit-testable in the viewport');
+      await tapAt(await p.evaluate(`(()=>{const r=document.querySelector(${quoted}).getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2};})()`));
+    };
+    const inspector='[data-crop-map-inspector]';
+    const directKey=`${inspector} details:first-of-type > summary`;
+    const pointStatus=`${inspector} [data-crop-point-state]`;
+    const historyPanel=`${inspector} [data-crop-history-state]`;
+    await p.wait(hitTarget(directKey,44),'Crop key is directly visible without opening a menu or moving the map');
+    assert.equal(await p.evaluate(`document.querySelector('${inspector} select').value`),'2024','crop harvest year is separately labeled');
+    await activate(directKey);
+    await p.wait(`document.querySelector('${directKey}').parentElement.open && document.querySelector('${inspector}').textContent.includes('Winter wheat')`,'direct legend shows crop names');
+    await p.evaluate(`document.querySelector('${directKey}').focus()`);
+    await p.key('Escape','Escape',27);
+    await p.wait(`!document.querySelector('${directKey}').parentElement.open && document.activeElement===document.querySelector('${directKey}')`,'crop legend closes without losing focus');
+    assert.deepEqual(await p.evaluate(`({entry:history.state.kfmExplorerEntry,view:history.state.kfmExplorerView})`),before,'the direct key preserves map history');
+    assert.equal(pointReads.length,0,'legend and startup never inspect a point');
+    const fieldPoint=await p.evaluate(`(()=>{
+      const canvas=document.querySelector('#map-canvas canvas.maplibregl-canvas'),r=canvas?.getBoundingClientRect();
+      if(!r)return null;
+      const coordinates=${width===568 ? '[[.5,.5]]' : '[[.67,.53],[.8,.7],[.48,.36]]'};
+      for(const [x,y] of coordinates){
+        const px=r.left+r.width*x,py=r.top+r.height*y;
+        if(document.elementFromPoint(px,py)===canvas)return {x:px,y:py};
+      }
+      return null;
+    })()`);
+    assert.ok(fieldPoint,'an uncovered point of the field map remains tappable');
+    await tapAt(fieldPoint);
+    await p.wait(`document.querySelector('${pointStatus}')?.dataset.cropPointState==='ready' && document.querySelector('${pointStatus}').textContent.includes('Corn (1)')`,'map tap identifies the selected crop without instruments');
+    await p.wait(`document.querySelector('${historyPanel}')?.dataset.cropHistoryState==='ready'`,'annual history reaches the inspector');
+    await activate(`${historyPanel} > summary`);
+    await p.wait(`document.querySelector('${historyPanel}').open && document.querySelector('${historyPanel}').textContent.includes('Winter Wheat (24)') && document.querySelector('${historyPanel}').textContent.includes('Corn-dominant')`,'history shows exact classes alongside the pattern summary');
+    await activate(`${historyPanel} > summary`);
+    assert.equal(await p.evaluate(`!!document.querySelector('.category-map-dock')`),false,'field inspection keeps the instrument dock closed');
+    assert.equal(pointReads.length,1);
+    assert.equal(historyReads.length,1);
+    assert.deepEqual([historyReads[0].lon,historyReads[0].lat],[pointReads[0].lon,pointReads[0].lat],'point and annual classifications read the same location');
+    if(width===1280){
+      await p.evaluate(`(()=>{const select=document.querySelector('${inspector} select');select.value='2023';select.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+      await p.wait(`document.querySelector('${pointStatus}').textContent.includes('2023: Winter Wheat (24)')`,'changing harvest year reads the same position again');
+      assert.deepEqual(pointReads[1],{...pointReads[0],year:2023});
+      assert.equal(historyReads.length,1,'changing one harvest year does not refetch the whole history');
+      await p.evaluate(`Array.from(document.querySelectorAll('${inspector} button')).find(button=>button.textContent==='Inspect map center').focus()`);
+      await p.key('Enter','Enter',13);
+      await p.wait(`document.querySelector('${pointStatus}').textContent.includes('37.980°N, 100.900°W, 2023')`,'keyboard action inspects the map center');
+      await p.evaluate(`Array.from(document.querySelectorAll('${inspector} button')).find(button=>button.textContent==='Clear point').focus()`);
+      await p.key('Enter','Enter',13);
+      await p.wait(`document.querySelector('${pointStatus}').dataset.cropPointState==='idle' && !document.querySelector('${historyPanel}') && document.activeElement?.textContent==='Inspect map center'`,'clearing the point returns focus to point inspection');
+    }
+    const beforeMenu=await p.evaluate(`({entry:history.state.kfmExplorerEntry,view:history.state.kfmExplorerView})`);
     await activate('.map-dock-map-menu>summary');
     await p.wait(`document.querySelector('.map-dock-map-menu').open`,'map menu opened');
     await activate('.map-menu-key>summary');
-    await p.wait(`document.querySelector('.map-menu-key').open&&document.querySelector('.map-menu-key').textContent.includes('USDA Cropland Data Layer 2024')`,'dated crop key is readable');
+    await p.wait(`document.querySelector('.map-menu-key').open&&document.querySelector('.map-menu-key').textContent.includes('USDA Cropland Data Layer ${width===1280 ? 2023 : 2024}')`,'dated crop key is readable');
     const layout=await p.evaluate(`(()=>{const key=document.querySelector('.map-menu-key'),panel=document.querySelector('.map-dock-menu-panel'),r=key.getBoundingClientRect(),s=key.querySelector('summary').getBoundingClientRect();return{height:s.height,left:r.left,right:r.right,width:innerWidth,overflow:document.documentElement.scrollWidth>innerWidth+1,panelOverflow:panel.scrollWidth>panel.clientWidth+1,text:key.textContent};})()`);
     assert.ok(layout.height>=44,'the disclosure has a full touch target');
     assert.ok(layout.left>=0&&layout.right<=layout.width,'the key stays within the viewport');
     assert.equal(layout.overflow,false);assert.equal(layout.panelOverflow,false,'long class names wrap within the menu');
     for(const label of ['Corn','Soybeans','Double crop winter wheat/soybeans','Grassland/pasture'])assert.ok(layout.text.includes(label),label);
-    assert.deepEqual(await p.evaluate(`({entry:history.state.kfmExplorerEntry,view:history.state.kfmExplorerView})`),before,'opening the key preserves map settings and history ownership');
+    assert.deepEqual(await p.evaluate(`({entry:history.state.kfmExplorerEntry,view:history.state.kfmExplorerView})`),beforeMenu,'opening the key preserves map settings and history ownership');
     if(process.env.KFM_WORKSPACE_SCREENSHOTS){
       await mkdir(process.env.KFM_WORKSPACE_SCREENSHOTS,{recursive:true});
       const capture=await p.call('Page.captureScreenshot',{format:'png'});
@@ -3854,6 +3924,7 @@ for (const [width,height] of [[1440,900],[393,852]]) {
     await p.wait("!document.querySelector('.living-welcome') && document.querySelector('.map-topic-edit')?.textContent.includes('Agriculture')",'actual agriculture entry');
     assert.equal(await farmResources(), 0, 'opening the category keeps hidden instruments deferred');
     await openCategoryTool(p,'Farm planning & markets');
+    assert.equal(await p.evaluate(`!!document.querySelector('[data-crop-map-inspector]')`),false,'the open instrument owns its crop controls without an overlapping inspector');
     await p.wait(`document.activeElement?.matches('summary[data-category-tool="farm-planning"]')`, 'the ready farm control owns keyboard focus');
     assert.equal(await farmResources(), 1, 'opening the instrument requests the implementation once');
     await droughtEnter(p,'[data-category-tool="farm-planning"]');
