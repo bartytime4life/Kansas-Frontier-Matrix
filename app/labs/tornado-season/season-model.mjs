@@ -10,9 +10,12 @@ export const PERIODS = [
 export const MAP_BOUNDS = { west: -102.3, south: 36.75, east: -93.5, north: 40.65 };
 
 export function seasonSettings(query = {}) {
+  const period = PERIODS.find(option => option.id === query.period) ?? PERIODS[0];
+  const year = typeof query.year === 'string' && /^\d{4}$/.test(query.year) ? Number(query.year) : 0;
   return {
-    period: PERIODS.some(period => period.id === query.period) ? query.period : 'recent',
+    period: period.id,
     month: typeof query.month === 'string' && /^(?:[1-9]|1[0-2])$/.test(query.month) ? Number(query.month) : 0,
+    year: year >= period.from && year <= period.to ? year : 0,
     layer: query.layer === 'lines' ? 'lines' : 'starts',
   };
 }
@@ -38,6 +41,34 @@ export function summarizeSeason(records, period) {
   };
 }
 
+function yearlyRange(counts) {
+  const ordered = counts.toSorted((a, b) => a - b);
+  const lower = Math.floor((ordered.length - 1) / 2);
+  const upper = Math.floor(ordered.length / 2);
+  return { median: (ordered[lower] + ordered[upper]) / 2, min: ordered[0], max: ordered.at(-1) };
+}
+
+export function summarizeYears(months, period) {
+  const byYear = new Map();
+  for (let year = period.from; year <= period.to; year++) {
+    byYear.set(year, { year, tracks: 0, days: 0 });
+  }
+  for (const { dates } of months) {
+    for (const [date, tracks] of dates) {
+      const entry = byYear.get(Number(date.slice(0, 4)));
+      if (!entry) continue;
+      entry.tracks += tracks;
+      entry.days += 1;
+    }
+  }
+  const years = [...byYear.values()];
+  return {
+    years,
+    tracks: yearlyRange(years.map(entry => entry.tracks)),
+    days: yearlyRange(years.map(entry => entry.days)),
+  };
+}
+
 export function inMap(lon, lat) {
   const { west, south, east, north } = MAP_BOUNDS;
   return Number.isFinite(lon) && Number.isFinite(lat) && lon >= west && lon <= east && lat >= south && lat <= north;
@@ -57,10 +88,11 @@ export function mapCoverage(records) {
   return { starts, paths };
 }
 
-export function busiestDate(months) {
+export function busiestDate(months, year = 0) {
   let busiest = null;
   for (const { dates } of months) {
     for (const [date, tracks] of dates) {
+      if (year && Number(date.slice(0, 4)) !== year) continue;
       if (!busiest || tracks > busiest.tracks || tracks === busiest.tracks && date < busiest.date) busiest = { date, tracks };
     }
   }
