@@ -1,8 +1,54 @@
 # Basemap warning lifecycle and first-event capture
 
-This source-only correction follows production issue #5779. The original
-approximately 2026-11-09 02:08 UTC trigger remains **UNKNOWN**. Do not close the
-issue or claim a production repair from these source tests.
+The original November 9 incident in [#5779](https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/5779)
+still has an unknown trigger. The November 28 readback below identifies what
+triggered the warning in one later session.
+
+## Published readback on November 28, 2026
+
+The public build endpoint returned the same digest and 1,594 application
+inputs before and after the browser check. Both matched a clean checkout at
+`ce4c7257e85a6297452b9c1b3053b3613e138458` with digest
+`sha256:8dd6b4d5e4d7284923c37d6016410b357319a4338a9ba0a8e0e75899d828a079`.
+The published endpoint reported a null source commit and
+`WORKTREE_MODIFIED`. This comparison covers application inputs.
+
+Two sessions used Chrome 158 with software WebGL and the live public
+application. AAL1179 was absent from the live selector in both sessions, so
+the check used another available aircraft. The first run reached Follow and
+Orbit without a warning before the probe stopped at an obsolete zoom
+selector. The second run sent a mouse-wheel event to the unobstructed map.
+
+| Step in the second session | Observation |
+| --- | --- |
+| Aviation chart on the globe | The warning appeared at style generation 2 before Follow. Two `basemap-relief-dem` tiles had state `errored` and matched the current source specification. Their map events had no HTTP status. |
+| Follow and Orbit | Both cameras engaged. The warning stayed visible. Kansas Sky reported zero aircraft drawn in the first two samples and 173 at Orbit. The live selector had 173 entries before those draws appeared. |
+| Manual zoom and 375 × 844, then 1440 × 900 | The wheel gesture returned the camera to Free map. The warning persisted through both viewport sizes, with 173 and then 172 aircraft reported drawn. The map trace recorded both resize sizes. |
+| Midnight navy | Style generation 3 cleared the warning with the aircraft selection retained and 172 aircraft reported drawn. The first failure remained available in the trace. |
+
+The two relief network failures were recorded at 23:12:18.619 and
+23:12:18.622 UTC. The map recorded its two current-source errors around
+23:12:18.616 and 23:12:18.619 UTC. That timing and source agree. The page
+network log recorded 21 successful relief HTTP responses, eight cancellations
+and two non-cancelled failures with no recorded HTTP status or CORS
+classification. This establishes a relief load failure in this session.
+Redacted tile identifiers and the page-only network trace leave the underlying
+failure, exact request-to-tile binding and screen coverage unresolved. The
+separate governed catalog request returned HTTP 503 earlier. The map trace
+evicted 509 older events by the final sample and kept its first failure.
+
+The live aircraft numbers above come from the control's sampled render
+counter. They leave the custom layer's exact presence during the two zero
+samples unverified. See the desktop evidence-capture case in
+[#5737](https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/5737).
+
+The matching local build passed all seven Kansas Sky browser cases with
+screenshots enabled. All six live/replay fixture cases recorded a custom
+aircraft layer at the screenshot checkpoint and zero app-initiated removals
+during style replacement. They covered desktop and phone widths, continuous
+repaint and delayed tiles. Both isolated basemap warning regressions and 45
+focused Node tests also passed. The isolated runs use synthetic data and tile
+responses.
 
 ## Established source defects
 
@@ -109,7 +155,7 @@ Native replay dragging waits for the actual unobstructed canvas before input;
 its two endpoint assertions and native-gesture Follow-release assertion stay
 unchanged. This uses the existing bounded wait, not a longer deadline or skip.
 
-To resolve #5779, capture the unchanged release from the beginning on a
+For a subsequent #5779 capture, start recording before navigation on a
 WebGL2-capable browser. Attempt Aviation chart / globe / AAL1179 / Follow /
 Orbit / manual zoom / the recorded resizing / Midnight navy. If AAL1179 is
 absent, record that limitation; another live aircraft is a different scenario.
