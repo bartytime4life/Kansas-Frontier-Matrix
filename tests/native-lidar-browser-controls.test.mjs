@@ -3,11 +3,33 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import ts from 'typescript';
 
-const source=await readFile('tests/explorer-startup.browser.mjs','utf8');
-const ast=ts.createSourceFile('explorer-startup.browser.mjs',source,ts.ScriptTarget.ES2022,true,ts.ScriptKind.JS);
-let pressSource,openOptionsSource;
-function visit(node){if(ts.isVariableDeclaration(node)&&node.name.getText(ast)==='press')pressSource=node.initializer.getText(ast);if(ts.isVariableDeclaration(node)&&node.name.getText(ast)==='openNativeOptions')openOptionsSource=node.initializer.getText(ast);ts.forEachChild(node,visit);}
-visit(ast);assert.ok(pressSource);
+const source = await readFile('tests/explorer-startup.browser.mjs', 'utf8');
+const ast = ts.createSourceFile('explorer-startup.browser.mjs', source, ts.ScriptTarget.ES2022, true, ts.ScriptKind.JS);
+
+function findNativeJourney(node) {
+  if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'test') {
+    const [name, , callback] = node.arguments;
+    if (name && ts.isTemplateExpression(name) && name.head.text === 'native cloud GPU picking, display scale and cleanup at '
+        && callback && ts.isArrowFunction(callback)) {
+      return callback;
+    }
+  }
+  return ts.forEachChild(node, findNativeJourney);
+}
+
+const journey = findNativeJourney(ast);
+assert.ok(journey && ts.isBlock(journey.body), 'native LiDAR browser test has a callback block');
+const declarations = journey.body.statements.filter(ts.isVariableStatement)
+  .flatMap(statement => [...statement.declarationList.declarations]);
+
+function initializerFor(name) {
+  const declaration = declarations.find(node => ts.isIdentifier(node.name) && node.name.text === name);
+  assert.ok(declaration?.initializer, `native LiDAR browser test declares ${name}`);
+  return declaration.initializer.getText(ast);
+}
+
+const pressSource = initializerFor('press');
+const openOptionsSource = initializerFor('openNativeOptions');
 
 test('the CI native keyboard action waits for map readiness and real focus ownership before Enter',async()=>{
  for(const delayedReadiness of [true,false]){
