@@ -4807,7 +4807,8 @@ test('science follow-up: Energy Shift keeps independent cohorts and exports sour
     await enter('document.querySelector(\'.record-summary-actions button\')');
     const summary = scienceFollowupCsv(await downloaded('kfm-energy-shift-group-summary.csv'));
     assert.equal(summary.length, 1); assert.equal(summary[0].group, data.defaultCategory); assert.equal(Number(summary[0].records), main.length);
-    assert.equal(Number(summary[0].mean), main.reduce((sum, row) => sum + row[data.valueField], 0) / main.length);
+    const expectedMean = main.reduce((sum, row) => sum + row[data.valueField], 0) / main.length;
+    assert.ok(Math.abs(Number(summary[0].mean) - expectedMean) <= 2 * Number.EPSILON * Math.max(1, Math.abs(expectedMean)), 'the exported mean matches the independent source sum to floating-point precision');
     assert.equal(summary[0].snapshot_sha256, descriptor.sha256); assert.equal(summary[0].snapshot_hash_scope, 'public_bundle');
     assert.equal(summary[0].snapshot_prepared_at, bundle.built_at); assert.equal(summary[0].snapshot_retrieved_at, clocks);
     assert.equal(Object.hasOwn(summary[0], 'source_sha256'), false, 'a public bundle hash is not relabelled as a raw-source hash');
