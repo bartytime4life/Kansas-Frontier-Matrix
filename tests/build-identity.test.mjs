@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, readFile, writeFile, rm, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { applicationIdentity, verifyHostedIdentity, retainedClientAssets } from '../scripts/build-identity.mjs';
 import { CLIENT_ASSET_ENTRY_LIMIT, CLIENT_ASSET_BYTE_LIMIT } from '../scripts/stage-public-client-assets.mjs';
@@ -108,6 +108,65 @@ test('a changed checkout reports what kind of entries Git sees, by count and nev
   assert.deepEqual(mixed.worktreeChanges, { trackedInputs: 1, trackedOther: 2, untrackedInputs: 1, untrackedOther: 1 });
   const published = JSON.stringify(mixed);
   for (const name of ['host-left-this-here', 'README', 'NOTICE', 'page.tsx', 'extra']) assert.ok(!published.includes(name), name);
+});
+
+test('renames count both sides of the application boundary once', async t => {
+  for (const [from, to] of [
+    ['app/page.tsx', 'docs/private-moved-page.tsx'],
+    ['app/page.tsx', 'public/assets/private-generated.js'],
+    ['app/page.tsx', 'app/private-renamed.tsx'],
+    ['notes.md', 'app/private-notes.md'],
+  ]) {
+    const root = await fixture(t);
+    const git = args => execFileSync('git', args, { cwd: root, stdio: 'ignore' });
+    await writeFile(join(root, 'notes.md'), 'notes');
+    git(['init']); git(['add', '.']); git(['-c', 'user.name=KFM Test', '-c', 'user.email=test@example.invalid', 'commit', '-m', 'fixture']);
+    const before = await applicationIdentity(root);
+    await mkdir(join(root, dirname(to)), { recursive: true });
+    git(['mv', from, to]);
+    const after = await applicationIdentity(root);
+    assert.deepEqual(after.worktreeChanges, { trackedInputs: 1, trackedOther: 0, untrackedInputs: 0, untrackedOther: 0 }, to);
+    assert.notEqual(after.sourceDigest, before.sourceDigest);
+    assert.equal(after.sourceCommit, null);
+    assert.equal(after.commitState, 'WORKTREE_MODIFIED');
+    assert.ok(!JSON.stringify(after).includes('private-'));
+  }
+});
+
+test('a collapsed new application root is an input entry, not an unrelated directory', async t => {
+  for (const folder of ['worker', 'public']) {
+    const root = await fixture(t);
+    const git = args => execFileSync('git', args, { cwd: root, stdio: 'ignore' });
+    git(['init']); git(['add', '.']); git(['-c', 'user.name=KFM Test', '-c', 'user.email=test@example.invalid', 'commit', '-m', 'fixture']);
+    const before = await applicationIdentity(root);
+    await mkdir(join(root, folder), { recursive: true });
+    await writeFile(join(root, folder, 'private-first.js'), 'first input');
+    await writeFile(join(root, folder, 'private-second.js'), 'second input');
+    const after = await applicationIdentity(root);
+    assert.deepEqual(after.worktreeChanges, { trackedInputs: 0, trackedOther: 0, untrackedInputs: 1, untrackedOther: 0 }, folder);
+    assert.equal(after.sourceFileCount, before.sourceFileCount + 2);
+    assert.notEqual(after.sourceDigest, before.sourceDigest);
+    assert.equal(after.sourceCommit, null);
+    assert.ok(!JSON.stringify(after).includes('private-'));
+  }
+});
+
+test('collapsed directories containing only excluded files stay outside input counts', async t => {
+  for (const path of ['public/assets/private-client.js', 'app/support/.private', 'app/support/__pycache__/private.pyc']) {
+    const root = await fixture(t);
+    const git = args => execFileSync('git', args, { cwd: root, stdio: 'ignore' });
+    git(['init']); git(['add', '.']); git(['-c', 'user.name=KFM Test', '-c', 'user.email=test@example.invalid', 'commit', '-m', 'fixture']);
+    const before = await applicationIdentity(root);
+    await mkdir(join(root, dirname(path)), { recursive: true });
+    await writeFile(join(root, path), 'excluded bytes');
+    const after = await applicationIdentity(root);
+    assert.deepEqual(after.worktreeChanges, { trackedInputs: 0, trackedOther: 0, untrackedInputs: 0, untrackedOther: 1 }, path);
+    assert.equal(after.sourceDigest, before.sourceDigest);
+    assert.equal(after.sourceFileCount, before.sourceFileCount);
+    assert.equal(after.sourceCommit, null);
+    assert.equal(after.commitState, 'WORKTREE_MODIFIED');
+    assert.ok(!JSON.stringify(after).includes('private'));
+  }
 });
 
 test('ignored runtime inputs cannot claim the clean Git commit as their source', async t => {

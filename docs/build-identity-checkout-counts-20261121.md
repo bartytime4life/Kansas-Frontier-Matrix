@@ -1,51 +1,117 @@
-# Build identity: what kind of checkout change Git reports (2026-11-21)
+# Build identity: verify the published inputs, then read the checkout counts
 
-`/api/build` has reported `commitState: WORKTREE_MODIFIED` and `sourceCommit: null` on the
-public site after several publishes, while its digest and file count matched a clean checkout of
-the published commit exactly. Earlier records note the same state on 2026-10-19, 2026-11-01 and
-2026-11-19. The cause has stayed unknown because it lives in the host's checkout, which nobody
-outside the host can read.
+Introduced 2026-11-21; guide and counter classification updated 2026-11-29.
 
-## What changed
+Use the **application digest and file count** to compare the public Node application with a
+tested checkout. Use `worktreeChanges` to understand which kinds of checkout entries Git
+reported during the build. The counters alone cannot establish which source is published.
 
-When `git status` in the build's checkout is not empty, the identity now carries one more
-field:
+The current Node destination is GoDaddy application `urdng3v1vk`. Keep its evidence separate
+from the original private Sites project; see the [hosting record](godaddy-node-preview.md)
+for the destination and preservation boundaries.
+
+## Verify a tested commit
+
+Start in a clean, isolated checkout of the exact hosted-source commit that passed the required
+checks. Record these results before comparing with the public site:
+
+```sh
+git rev-parse HEAD
+git status --short
+node scripts/build-identity.mjs --print
+node scripts/build-identity.mjs --verify https://kansasfrontiermatrix.com
+```
+
+The local status must be empty, and `--print` must report `CLEAN_CHECKOUT` with `sourceCommit`
+equal to the expected commit. An ignored application input or an index flag can hide a change
+from Git's status, so empty status alone is insufficient. Record the local digest, file count,
+commit, comparison result and observation time together. Both script commands leave the
+generated build metadata untouched.
+
+```mermaid
+flowchart TD
+    A[Exact tested hosted-source commit] --> B[Clean isolated checkout]
+    B --> C[Print identity and confirm commit binding]
+    C --> D[Verify public application digest and file count]
+    D -->|Match| E[Continue live and recovery acceptance]
+    D -->|Differ| F[Identify the source actually published]
+    D -->|Unavailable or invalid| G[Resolve the missing identity evidence]
+```
+
+| Result | What it establishes | Next action |
+| --- | --- | --- |
+| `APPLICATION_INPUTS_MATCH` | The public digest and file count match the local application inputs. | Retain this evidence with the tested commit; complete the issue's live and recovery checks. |
+| `APPLICATION_INPUTS_DIFFER` | At least one of those values differs. The command exits unsuccessfully. | Identify the observed version before using it as acceptance evidence for the candidate. |
+| Connection, response or validation error | No valid comparison was obtained. The command exits unsuccessfully. | Resolve access or identity delivery and repeat the comparison. |
+
+The verifier compares the **local inputs**, even if the local checkout is dirty. The clean
+checkout and commit-binding checks above are therefore required to attribute a match to a
+tested commit. The public `sourceCommit` can be null while its inputs match that clean checkout:
+an unrelated host entry can make the host's whole checkout dirty.
+
+A match covers application source inputs only. Built browser modules, live providers, settings,
+model files, private stores and release approval need their own evidence. This check does not
+publish or authorize a release.
+
+## Read the four counters
+
+When `git status` in the build's checkout is not empty, the identity carries this field, for
+example:
 
 ```json
-"worktreeChanges": { "trackedInputs": 0, "trackedOther": 0, "untrackedInputs": 0, "untrackedOther": 1 }
+{
+  "worktreeChanges": { "trackedInputs": 0, "trackedOther": 0, "untrackedInputs": 0, "untrackedOther": 1 }
+}
 ```
 
 | Count | Meaning |
 | --- | --- |
-| `trackedInputs` | Committed application inputs that Git reports as changed. If the digest still matches the commit, their bytes are unchanged and the difference is something else Git tracks, such as the executable bit. |
-| `trackedOther` | Committed files outside the application inputs (documentation, tests, receipts) that Git reports as changed. |
-| `untrackedInputs` | New entries under the application inputs. These also change the digest. |
-| `untrackedOther` | New entries outside the application inputs: a file or directory the host or a build step left in the checkout. |
+| `trackedInputs` | Tracked or staged changes affecting application input paths, including deletions and renames into or out of scope. |
+| `trackedOther` | Tracked or staged changes outside the input scope, such as documentation, tests or generated outputs. |
+| `untrackedInputs` | Untracked input files, or collapsed directories containing actual application inputs. |
+| `untrackedOther` | Untracked files outside the input scope, or collapsed directories containing no application inputs. |
 
-Git reports a wholly new directory as one entry and a rename as one entry, so these are entry
-counts, not file counts. The build log prints the same counts.
+These are **Git entry counts**, not file counts. Git reports a wholly new directory as one
+entry and a rename as one entry. The build log prints the same four counts.
+
+| Example Git entry | Classification | Why |
+| --- | --- | --- |
+| Input moved from `app/page.tsx` to `docs/page.tsx` | One `trackedInputs` entry | Removing the original input changes the application, even though the destination is outside its scope. |
+| New `worker/` directory containing two input files | One `untrackedInputs` entry | The directory contains observed inputs; Git collapses it into one entry. |
+| New directory containing only hidden files, Python bytecode caches or excluded browser assets | One `untrackedOther` entry | None of its contents enter the application digest. |
+
+The counter correction uses the inputs already observed for the digest to classify collapsed
+directories. It examines both ends of a rename, and only the destination of a copy because the
+original remains in place. The examples above are illustrative paths, never host readback.
+
+Zero input-change counts do not prove a digest match. Git may ignore an input or hide tracked
+edits through `assume-unchanged` or `skip-worktree`; the byte comparison remains authoritative.
 
 ## What it does not do
 
 - It publishes **no path or file name**. `/api/build` is public, and a host's stray file names
   are not application identity.
-- It does not change `sourceDigest`, `sourceFileCount`, `sourceCommit`, `commitState` or the
-  `--verify` outcome. The digest comparison is still what binds the application inputs.
+- Counter classification does not change the identity profile, digest algorithm, input scope,
+  commit-binding rules or `--verify` comparison. Editing the script itself changes the source
+  digest just like any other application input.
 - The field is absent on a clean checkout, when Git is unavailable, and when the only
   difference is one that `git status` cannot see (the `assume-unchanged` and `skip-worktree`
   cases, which already report `WORKTREE_MODIFIED`).
 
-## Reading it after the next publish
+## Historical observation
 
-A rebuild over an existing build in a clean checkout of `804132d1` stays `CLEAN_CHECKOUT`, so
-the build's own outputs are not the cause. After the next publish the counts will say whether
-the host's checkout holds a new entry outside the inputs, an edited committed file outside the
-inputs, or a tracked input whose bytes match but whose mode differs. Naming the file still
-needs `git status` on the host.
+The 2026-11-21 record followed public observations on 2026-10-19, 2026-11-01 and 2026-11-19:
+`WORKTREE_MODIFIED` and a null commit appeared even when the public digest and file count
+matched a clean checkout. A rebuild over an existing build at `804132d1` remained
+`CLEAN_CHECKOUT`. That historical test did not identify the host's changed entry and does not
+establish the identity of a later publication. Naming a host entry still needs access to
+`git status` on that host.
 
 ## Tests
 
-`tests/build-identity.test.mjs` covers the host's case (inputs identical, one new file outside
-them), a mixed case with a rename and a new directory, and checks that no file name appears in
-the published identity. `tests/build-identity-http.test.mjs` accepts the field only with
-`WORKTREE_MODIFIED` and only with these four non-negative counts.
+[Identity tests](../tests/build-identity.test.mjs) exercise real Git checkouts: unrelated host
+entries, mixed changes, renames across the input boundary, new application roots, excluded-only
+directories and changes hidden from Git status. They also check that private fixture names
+never appear in the published identity. The [built HTTP tests](../tests/build-identity-http.test.mjs)
+check the served identity and accept the field only with `WORKTREE_MODIFIED` and these four
+non-negative counts.

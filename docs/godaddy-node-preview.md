@@ -7,6 +7,11 @@ and their navigation links are removed. `login-removal-20261019.md` supersedes t
 account/access descriptions below. No previous account or session cookie grants
 access. The original private Sites project is unchanged.
 
+For publication readback, follow the [build identity guide](build-identity-checkout-counts-20261121.md):
+compare the public application inputs with a clean checkout of the tested hosted commit,
+then complete the separate live and recovery checks. The guide includes a decision diagram
+and explains the public checkout-change counters.
+
 # Local SQL data relay — 2026-11-01
 
 Pipeline data stays on the PC; the hosting SQL database is not used for it. The
