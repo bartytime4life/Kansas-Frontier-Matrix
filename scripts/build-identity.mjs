@@ -22,17 +22,31 @@ function isApplicationFile(path) {
 
 // Counts only. /api/build is public, so no path or file name from the host's
 // checkout is published; the counts say which kind of entry Git reports.
-function worktreeChangeCounts(status) {
+function worktreeChangeCounts(status, entries) {
   const counts = { trackedInputs: 0, trackedOther: 0, untrackedInputs: 0, untrackedOther: 0 };
+  // Git collapses wholly new directories, including source roots, to one entry.
+  // Use the inputs already observed for the digest: an excluded-only directory
+  // must not become an input just because it sits under an application root.
+  const inputDirectories = new Set();
+  for (const [path] of entries) {
+    for (let slash = path.indexOf('/'); slash !== -1; slash = path.indexOf('/', slash + 1)) {
+      inputDirectories.add(path.slice(0, slash + 1));
+    }
+  }
   const records = status.split('\0');
   for (let index = 0; index < records.length; index += 1) {
     const record = records[index];
     if (record.length < 4) continue;
     const state = record.slice(0, 2);
     // A rename or copy is followed by its original path as a separate record.
-    if (/[RC]/.test(state)) index += 1;
+    // Moving an input out of scope still changes inputs; copying leaves the
+    // original in place. Retain both paths, but count one Git entry.
+    const original = /[RC]/.test(state) ? records[++index] : '';
+    const path = record.slice(3);
+    const input = (path.endsWith('/') ? inputDirectories.has(path) : isApplicationFile(path)) ||
+      (state.includes('R') && isApplicationFile(original));
     const kind = state === '??' ? 'untracked' : 'tracked';
-    counts[kind + (isApplicationFile(record.slice(3).replace(/\/$/, '')) ? 'Inputs' : 'Other')] += 1;
+    counts[kind + (input ? 'Inputs' : 'Other')] += 1;
   }
   return counts;
 }
@@ -88,7 +102,7 @@ export async function applicationIdentity(root = process.cwd()) {
       else { sourceCommit = commit; commitState = 'CLEAN_CHECKOUT'; }
     } else {
       commitState = 'WORKTREE_MODIFIED';
-      if (status !== '') worktreeChanges = worktreeChangeCounts(status);
+      if (status !== '') worktreeChanges = worktreeChangeCounts(status, entries);
     }
   } catch { /* Archive builds still have an independently comparable digest. */ }
   return { profile: BUILD_PROFILE, application: BUILD_APPLICATION, sourceDigest,
