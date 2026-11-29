@@ -1,25 +1,11 @@
 import { createViteMapLibreAdapter } from "../../src/maplibre-vite-adapter";
+import { webglDetails } from "./webgl";
 import "./style.css";
 
 const policyViolations: { directive: string; blockedURI: string }[] = [];
 window.addEventListener("securitypolicyviolation", (event) => {
   policyViolations.push({ directive: event.effectiveDirective, blockedURI: event.blockedURI });
 });
-
-function webglDetails() {
-  const gl = document.createElement("canvas").getContext("webgl2");
-  if (!gl) return { available: false };
-  const debug = gl.getExtension("WEBGL_debug_renderer_info");
-  const details = {
-    available: true,
-    version: gl.getParameter(gl.VERSION),
-    renderer: gl.getParameter(gl.RENDERER),
-    unmaskedRenderer: debug ? gl.getParameter(debug.UNMASKED_RENDERER_WEBGL) : null,
-    unmaskedVendor: debug ? gl.getParameter(debug.UNMASKED_VENDOR_WEBGL) : null,
-  };
-  gl.getExtension("WEBGL_lose_context")?.loseContext();
-  return details;
-}
 
 // A real GeoJSON source makes successful startup depend on the emitted worker.
 // It is synthetic, inline and independent of providers, PMTiles or admission.
