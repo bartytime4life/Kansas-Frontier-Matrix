@@ -251,10 +251,14 @@ test('Kansas Sky basemap warning lifecycle records first failure and preserves r
   await p.wait(warning,'actual deliberately blocked relief source remains visibly warned');
   const first=await p.evaluate(`window.__kfmBasemapTrace.snapshot().firstFailure`);
   assert.ok(first,'first map error retained before recovery');
+  assert.equal(first.source,'basemap-relief-dem','the actual blocked provider tile has a known display source');
+  assert.ok(['intersects','outside'].includes(first.viewRelation),'actual MapLibre tile and bounds permit a view relation');
+  assert.equal(await p.evaluate(`window.__kfmBasemapTrace.snapshot().firstFailureView.scope`),'current','first failure is bound to the captured source and style');
   const generation=await p.evaluate(`window.__kfmBasemapTrace.snapshot().events.at(-1).generation`);
   await p.evaluate(`(()=>{const s=document.querySelector('select[aria-label="Appearance basemap"]');s.value='standard';s.dispatchEvent(new Event('change',{bubbles:true}));})()`);
   await p.wait(`window.__skyMap.isStyleLoaded() && !window.__skyMap.getSource('basemap-relief-dem') && !(${warning})`, 'successful blank fixture style retires abandoned relief warning');
   assert.deepEqual(await p.evaluate(`window.__kfmBasemapTrace.snapshot().firstFailure`),first,'first failure survives style recovery');
+  assert.equal(await p.evaluate(`window.__kfmBasemapTrace.snapshot().firstFailureView.scope`),'different','the retained failure is not assigned to the replacement style');
   await p.evaluate(`(()=>{const s=document.querySelector('select[aria-label="Appearance basemap"]');s.value='midnight';s.dispatchEvent(new Event('change',{bubbles:true}));})()`);
   await p.wait(warning,'new real fixture failure is not hidden by recovery reset');
   await p.call('Emulation.setDeviceMetricsOverride',{width:375,height:844,deviceScaleFactor:1,mobile:false});
@@ -264,6 +268,8 @@ test('Kansas Sky basemap warning lifecycle records first failure and preserves r
   assert.equal(await p.evaluate(`Boolean(${warning})`),true,'still-failed source stays warned after resizing');
   const trace=await p.evaluate(`window.__kfmBasemapTrace.snapshot()`),network=p.networkSnapshot();
   assert.ok(trace.events.some(e=>e.generation>generation));assert.equal(trace.collectorErrors,0);
+  assert.equal(trace.firstFailureView.scope,'different','recreating the same basemap does not rebind the old failure');
+  assert.equal(trace.firstFailureView.relation,'unknown');
   assert.ok(network.events.some(e=>e.lane==='basemap-relief'),'network capture includes provider lane from beginning');
   assert.ok(network.events.some(e=>e.event==='Network.requestWillBeSent'));
   if(process.env.KFM_SKY_SCREENSHOTS){await mkdir(process.env.KFM_SKY_SCREENSHOTS,{recursive:true});await writeFile(join(process.env.KFM_SKY_SCREENSHOTS,'basemap-warning-lifecycle.json'),JSON.stringify({fixture:'SYNTHETIC',trace,network},null,2));}

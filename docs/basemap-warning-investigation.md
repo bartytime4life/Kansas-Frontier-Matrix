@@ -115,6 +115,30 @@ tokens, error messages/stacks, source payloads and camera coordinates are
 omitted. The trace adds no requests or persistent storage. Removing the
 opt-in or unmounting the map removes its listeners and exposed handle.
 
+### Relating the retained failure to a later view
+
+The November 28 capture could not tell whether its retained relief tile still
+intersected the view after Follow, Orbit or resizing. The trace now adds
+`viewRelation` to error observations and `firstFailureView` to snapshots.
+`firstFailure.viewRelation` preserves the event-time observation;
+`firstFailureView` samples the current relation at its own relative `at` time
+without rewriting that first observation.
+
+Relations are `intersects`, `outside` or `unknown`, using the existing
+basemap-health bounds/zoom heuristic. This is conservative geographic and
+zoom overlap, not exact screen coverage, tile-load success or proof that the
+tile is still failing. No camera or tile coordinates are exported.
+
+A matching source specification binds the sample to the source instance and
+style generation observed at capture. Snapshot `scope` is `current` only
+while that binding still matches; a replacement style, source instance or
+specification reports `different` with an `unknown` relation. Missing
+provenance reports `unknown`. A missing tile or unusable bounds also yields
+an `unknown` relation. A matching specification alone does not establish the
+origin of a delayed event from an older, identical source. These fields add
+diagnostic context; they do not change warning recovery or establish a live
+provider cause. The November 28 results above predate these fields.
+
 This map trace cannot capture events emitted synchronously inside the
 constructor or network activity before navigation. For causal acceptance,
 enable browser Network/console/page/navigation recording before the first
@@ -132,7 +156,7 @@ source-regex test for category failure was replaced by executed handler
 behavior. No assertion is weakened to hide a failure.
 
 ```sh
-node --test tests/basemap-warning-lifecycle.test.mjs tests/basemap-diagnostics.test.mjs tests/cutaway-basemap-failure.test.mjs tests/category-basemaps.test.mjs tests/runtime-resilience.test.mjs
+node --test tests/basemap-health-view.test.mjs tests/basemap-warning-lifecycle.test.mjs tests/basemap-diagnostics.test.mjs tests/cutaway-basemap-failure.test.mjs tests/category-basemaps.test.mjs tests/runtime-resilience.test.mjs
 
 # Run the identical page-callback tests against an untouched published file.
 # Expected RED for the recovery/classification defects, not a passing gate.
@@ -149,6 +173,12 @@ visible through 375-to-1440 resizing. Its network listener starts before
 initial navigation, exports finite provider/catalog lanes, and the map trace
 retains the first failure. These are **synthetic loopback** results, not live
 provider, real-flight, installed-machine or physical-GPU acceptance.
+
+The diagnostic regressions exercise panning away and back, source/style
+replacement, missing provenance and unusable bounds while retaining the
+original failure and redacting coordinates. The browser case also checks
+that a real MapLibre error can be classified and that its retained binding
+stays retired after returning to the same basemap.
 
 The healthy cross-origin style fixture includes its required CORS permission.
 Native replay dragging waits for the actual unobstructed canvas before input;
