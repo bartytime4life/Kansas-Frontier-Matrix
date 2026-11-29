@@ -40,7 +40,6 @@ jobs:
       TZ: UTC
       COREPACK_ENABLE_STRICT: "1"
       KFM_TEST_CHROME: google-chrome
-      KFM_MAPLIBRE_BROWSER_ARTIFACTS: ${{ runner.temp }}/maplibre-browser-startup
     steps:
       - name: Check out the tested head
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -70,6 +69,8 @@ jobs:
       - name: Run the existing synthetic package prerequisites
         run: pnpm --filter @kfm/maplibre test
       - name: Exercise the real Vite worker and WebGL2 failure boundary
+        env:
+          KFM_MAPLIBRE_BROWSER_ARTIFACTS: ${{ runner.temp }}/maplibre-browser-startup
         run: pnpm --filter @kfm/maplibre test:browser
       - name: Retain startup observations and screenshots
         if: always()
