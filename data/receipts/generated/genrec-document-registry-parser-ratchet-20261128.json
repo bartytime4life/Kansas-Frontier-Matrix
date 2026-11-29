@@ -1,0 +1,148 @@
+{
+  "receipt_id": "genrec-document-registry-parser-ratchet-20261128",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "tools/validators/docs/meta-block/meta_block_registry.py",
+    "tools/validators/docs/meta-block/meta_block_parse.py",
+    "tools/validators/docs/meta-block/meta_block_build.py",
+    "tests/validators/docs/meta-block/test_meta_block_registry.py",
+    "tools/validators/docs/meta-block/README.md"
+  ],
+  "artifact_hashes": {
+    "tools/validators/docs/meta-block/meta_block_registry.py": "sha256:606f8c59000cec447346683568af8d19bc2e125273b70014632a7437dc4fee6e",
+    "tools/validators/docs/meta-block/meta_block_parse.py": "sha256:f8bbc36334f0d770222734da4d392a275f1dee2f8de1a61ce75c0e6f7e8a309f",
+    "tools/validators/docs/meta-block/meta_block_build.py": "sha256:e051caff3accdd4c78486e806f3472a9f9c2073bc86e1ad5f42fbb1acc844c7a",
+    "tests/validators/docs/meta-block/test_meta_block_registry.py": "sha256:e3d3aa5878ffe160db9a48d7d3d72d3fd0bd68ccf6231dcedb336823340eaa94",
+    "tools/validators/docs/meta-block/README.md": "sha256:cd4507b366e99904d6c93d1b1d7f20832a461e4124e53e96e51adbcbe9b5e6bf"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "Codex (GPT-6)",
+    "version": "Exact backend revision not exposed in this session"
+  },
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null,
+    "max_tokens": null,
+    "tools_enabled": [
+      "local repository inspection",
+      "isolated worktree edits",
+      "regression tests and validators",
+      "GitHub overlap and PR readback"
+    ]
+  },
+  "inputs": {
+    "evidence_hashes": [
+      "sha256:d9aa5bbc783789accd80c0cc5ebf099f2bf37028d3e97c16bfe64b65074583b5",
+      "sha256:7ddcc32632aa2fad1dd8900ab32a0dbc891806e55dd7e5ba4018c042f89e0e9b",
+      "sha256:44f7e94344cb42b630008eb0bc03a13fcb97dbdfba6f3e56579693a272571e6e",
+      "sha256:fb708355e17f0c4f459f2add9103f39246b6a231234a71ca0522a860c91df292",
+      "sha256:f80df7d874d4f3f154cc7f007f8216fd9169c249a71222846374cda5c0dd0fcf"
+    ],
+    "attached_docs": [],
+    "evidence_refs": [
+      "github://bartytime4life/Kansas-Frontier-Matrix/blob/4f64072ae157ed43a3b6b625a311d30948e9c6c7/control_plane/document_registry.yaml",
+      "github://bartytime4life/Kansas-Frontier-Matrix/blob/4f64072ae157ed43a3b6b625a311d30948e9c6c7/CONTRIBUTING.md",
+      "github://bartytime4life/Kansas-Frontier-Matrix/blob/4f64072ae157ed43a3b6b625a311d30948e9c6c7/docs/doctrine/directory-rules.md",
+      "github://bartytime4life/Kansas-Frontier-Matrix/blob/4f64072ae157ed43a3b6b625a311d30948e9c6c7/docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md",
+      "github://bartytime4life/Kansas-Frontier-Matrix/blob/4f64072ae157ed43a3b6b625a311d30948e9c6c7/.github/workflows/docs-meta-block.yml"
+    ]
+  },
+  "truth_labels": {
+    "tools/validators/docs/meta-block/meta_block_registry.py": "CONFIRMED",
+    "tools/validators/docs/meta-block/meta_block_parse.py": "CONFIRMED",
+    "tools/validators/docs/meta-block/meta_block_build.py": "CONFIRMED",
+    "tests/validators/docs/meta-block/test_meta_block_registry.py": "CONFIRMED",
+    "tools/validators/docs/meta-block/README.md": "CONFIRMED"
+  },
+  "validation_gates": [
+    {
+      "gate": "parser-regression-reproduction",
+      "outcome": "PASS",
+      "reason": "Six regressions failed on the base parser, including the actual registry, scalar lists, nested mapping identity leakage and absent entries sections."
+    },
+    {
+      "gate": "registry-only-ratchet-reproduction",
+      "outcome": "PASS",
+      "reason": "Two fixture subcases reproduced registry-only duplicate-key and identity/path conflict failures being downgraded to historical warnings."
+    },
+    {
+      "gate": "metadata-test-lane",
+      "outcome": "PASS",
+      "reason": "37 unittest cases pass after the final parser/test edits, including custom registry path normalization, projection non-aliasing, incomplete rows, duplicate keys/identities/paths, current and historical Git ratchets, CLI and no-mutation checks."
+    },
+    {
+      "gate": "docs-qa-schema-contract-tests",
+      "outcome": "PASS",
+      "reason": "1068 tests and 125 subtests pass. A subsequent formatting-only parser change and test assertion adjustment were rechecked with the complete metadata lane."
+    },
+    {
+      "gate": "registered-validators",
+      "outcome": "PASS",
+      "reason": "All 29 registered validators passed before the final formatting-only change."
+    },
+    {
+      "gate": "actual-registry-check",
+      "outcome": "PASS",
+      "reason": "Unratcheted check on tools/qa/README.md: zero failures; one missing document entry warning and one explicit non-comparable projection warning. Previously seven parser failures. Registry bytes are unchanged."
+    },
+    {
+      "gate": "gap-scan",
+      "outcome": "PASS",
+      "reason": "Zero structured parse errors, package shadows and broken links; 7 Markdown and 5 unratcheted placeholder findings remain visible."
+    },
+    {
+      "gate": "scaffold-ratchet",
+      "outcome": "PASS",
+      "reason": "700 current findings in 625 files; no new or resolved findings against the unchanged baseline."
+    },
+    {
+      "gate": "repository-topology",
+      "outcome": "PASS",
+      "reason": "15668 tracked paths before receipt staging; zero invariants and new drift, 83 baselined warnings, zero stale baseline entries."
+    },
+    {
+      "gate": "changed-document-metadata-and-links",
+      "outcome": "PASS",
+      "reason": "Updated README metadata and its single local Markdown target pass; no external URLs require validation."
+    },
+    {
+      "gate": "hosted-exact-head-ci",
+      "outcome": "SKIPPED",
+      "reason": "Pending the draft PR head; local results are not hosted execution evidence."
+    },
+    {
+      "gate": "human-review",
+      "outcome": "SKIPPED",
+      "reason": "Pending authorized maintainer review."
+    },
+    {
+      "gate": "full-repository-and-public-site-acceptance",
+      "outcome": "SKIPPED",
+      "reason": "Proportionate validator/QA/schema/contract checks only. No public application or deployment behavior changes in this patch."
+    }
+  ],
+  "policy_decisions": [
+    "docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md"
+  ],
+  "citations": [
+    {
+      "id": "base-registry-profile",
+      "validated": true,
+      "evidence_ref": "github://bartytime4life/Kansas-Frontier-Matrix/blob/4f64072ae157ed43a3b6b625a311d30948e9c6c7/control_plane/document_registry.yaml"
+    }
+  ],
+  "human_review": {
+    "state": "pending"
+  },
+  "created_at": "2026-11-29T03:24:52.876631Z",
+  "emitter": "Codex; bounded document-registry parser and changed-input ratchet repair",
+  "links": {
+    "pr_number": null,
+    "adr_link": "docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md",
+    "drift_register_entry": null
+  },
+  "notes": "Review-only provenance from main@4f64072ae157ed43a3b6b625a311d30948e9c6c7. Existing tools/tests roots are retained; this additive receipt is required by CONTRIBUTING. The selected registry is read-only: its authority_mode, identifiers, provenance and authority status are unchanged. Projection subject_id is not guessed into doc_id. Unsupported nested entries remain visible and are excluded from comparison. This bounded standard-library parser does not establish general YAML conformance, registry completeness, authority-field integrity, document authority, source admission, release or publication. The diff tracks a normalized selected registry input for ratcheting while preserving the Markdown-only changed_documents report. Historical receipts and governance/scaffold baselines are unchanged. Your primary checkout is untouched."
+}
