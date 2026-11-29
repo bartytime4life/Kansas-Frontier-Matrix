@@ -5,6 +5,31 @@ Topeka comparison report. Its question and year controls open each tool's
 native window. Locations, units, observation clocks and coverage remain
 specific to that tool. A soil station is not substituted for a Topeka reading.
 
+### Directory navigation — November 29, 2026
+
+The directory keeps its search, topic and starting year in the public page URL
+(`q`, `topic`, `year`). Back, Forward and reload restore those controls.
+Search is bounded to 120 characters; unknown topics and years fall back to the
+default. Edits replace the current history entry, retaining router state,
+unrelated parameters and anchors. No browser storage or automatic data read is
+added. History failures leave the controls usable; Clear returns focus to search.
+
+Search matches word beginnings after case/accent normalization: `rain` finds
+Rain and Rainfall rather than incidental substrings in Grain or Terrain.
+Existing story instructions and limits are searchable alongside their titles
+and source names, so useful questions such as `river flow` remain discoverable.
+Cards label coverage and source separately. An empty search offers the source
+catalogue and original-record library as well as Show all labs; it does not
+imply that a missing lab means missing source data.
+
+The starting year applies only to the dated native labs and year comparison.
+Other workspaces keep their own controls and coverage. The newer map-backed
+welcome layout, packaged observations and scientific calculations are unchanged.
+Existing `app/science/`, `tests/` and `docs/` own these changes under the
+responsibility placement basis of Directory Rules v2 / accepted ADR-0029.
+Revert the directory component, model, stylesheet and tests together; no data
+migration is required. Local validation and deployment remain separate.
+
 The shared science navigation identifies the active tool and offers a custom
 work inquiry tied to its current normalized selectors. Thresholds retain their
 native stored units; inspected dates travel only where the lab already supports

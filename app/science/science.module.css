@@ -17,7 +17,7 @@
 .hero h1 { margin: 0; font: 400 clamp(2.5rem, 7vw, 5.1rem)/1.06 Georgia, serif; letter-spacing: -.055em; }
 .hero p { margin: .7rem 0 0; max-width: 43rem; color: var(--body); font-size: clamp(.93rem, 1.7vw, 1.06rem); }
 .shortcuts { display: flex; flex-wrap: wrap; gap: .55rem; margin-top: 1.05rem; }
-.shortcuts a, .resultsHeader button {
+.shortcuts a, .resultsHeader button, .empty button {
   display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding: .4rem .8rem;
   border: 1px solid #648a8f; border-radius: .24rem; background: #112e37; color: var(--teal); font: 600 .83rem/1.35 system-ui, sans-serif;
 }
@@ -26,6 +26,9 @@
 .shortcuts a:first-child:hover { background: #ccf5ee; color: #143b39; }
 .directory { border-block: 1px solid var(--line); padding-block: 1.25rem 1.8rem; scroll-margin-top: 1rem; }
 .directory h2, .reading h2 { margin: 0; font: 400 clamp(1.55rem, 3.5vw, 2.15rem)/1.13 Georgia, serif; letter-spacing: -.02em; }
+.directoryIntro { max-width: 55rem; margin: .65rem 0 0; color: var(--body); font-size: .9rem; }
+.directoryIntro a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+.filterHint { color: var(--muted); font-size: .8rem; margin: .6rem 0 0; max-width: 58rem; }
 .filters { display: grid; grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)); gap: .7rem; margin-top: 1rem; }
 .filters label { min-width: 0; display: grid; gap: .3rem; color: var(--body); font-size: .82rem; }
 .filters :is(input, select) {
@@ -35,17 +38,30 @@
 .filters input::placeholder { color: var(--muted); opacity: 1; }
 .resultsHeader { display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin-block: .55rem; min-height: 2.75rem; }
 .resultsHeader p { margin: 0; font-size: .8rem; color: var(--muted); }
+.resultsHeader strong { color: var(--ink); }
 .resultsHeader button { cursor: pointer; flex: 0 0 auto; }
 .cards { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; margin: 0; padding: 0; }
 .cards li { min-width: 0; }
-.cards article { box-sizing: border-box; height: 100%; padding: .85rem 1rem; border: 1px solid var(--line); border-radius: .32rem; background: #102a34; }
+.cards article { box-sizing: border-box; height: 100%; padding: 1rem 1.1rem; border: 1px solid var(--line); border-radius: .45rem; background: linear-gradient(145deg, #13333c, #102a34); display: flex; flex-direction: column; }
+.cards article:focus-within { border-color: var(--focus); }
 .cards p { margin: .35rem 0 0; color: var(--body); font-size: .85rem; }
-.cards .cardType, .cards .cardSource { color: var(--muted); font-size: .74rem; }
-.cards .cardType { margin-top: 0; }
-.cards h3 { margin: .12rem 0 0; font: 400 1.25rem/1.25 Georgia, serif; }
+.cards .cardType { margin-top: 0; color: var(--muted); font-size: .75rem; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; }
+.cardType > span { border: 1px solid #567b7f; border-radius: 1rem; padding: .1rem .5rem; color: #d8ece7; font-size: .7rem; }
+.cards h3 { margin: .35rem 0 0; font: 400 1.35rem/1.25 Georgia, serif; }
 .cards h3 a { display: inline-flex; align-items: center; gap: .35rem; min-height: 2.75rem; overflow-wrap: anywhere; }
 .cards h3 span { font: 400 1rem/1 system-ui, sans-serif; }
-.cards .cardCoverage { color: var(--teal); font-size: .77rem; }
+.cards .cardQuestion { margin-bottom: 1rem; }
+.cardEvidence { margin: auto 0 0; padding-top: .7rem; border-top: 1px solid #34535d; font-size: .8rem; }
+.cardEvidence div + div { margin-top: .45rem; }
+.cardEvidence dt { color: var(--muted); font-size: .7rem; letter-spacing: .05em; text-transform: uppercase; }
+.cardEvidence dd { margin: .15rem 0 0; color: var(--body); overflow-wrap: anywhere; }
+.cardEvidence div:first-child dd { color: var(--teal); }
+.empty { padding: 1.25rem; border: 1px solid var(--line); border-radius: .45rem; background: #102a34; }
+.empty h3 { margin: 0; font: 400 1.5rem/1.2 Georgia, serif; }
+.empty p { max-width: 48rem; color: var(--body); }
+.empty > div { display: flex; gap: .65rem 1rem; flex-wrap: wrap; align-items: center; }
+.empty :is(button, a) { display: inline-flex; align-items: center; min-height: 2.75rem; cursor: pointer; }
+.empty button:hover { background: #1b4249; }
 .reading { display: flex; align-items: baseline; flex-wrap: wrap; gap: .3rem 1.45rem; padding-top: 1.55rem; }
 .reading > div { flex: 1 1 24rem; }
 .reading p { margin: .5rem 0 0; color: var(--body); font-size: .9rem; }

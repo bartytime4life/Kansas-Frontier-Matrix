@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import {useEffect,useLayoutEffect,useRef,useState} from 'react';
+import {useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import {RECOVERED_COLLECTIONS,recoveredCollection,recoveredMapUrl,recoveredTopics} from '../recovered-collections';
 import {fetchArchive,rowLabel,textValue,type ArchiveAnswer} from '../archive-layer-data';
 import ArchiveSearch from './search';
@@ -41,14 +41,17 @@ export default function DataLibrary(){
  const comparisonHeading=useRef<HTMLHeadingElement>(null);
  const [answer,setAnswer]=useState<ArchiveAnswer|null>(null),[status,setStatus]=useState('Choose a collection to read its records.');
  const [busy,setBusy]=useState(false),[page,setPage]=useState(1);
+ const [retryAfter,setRetryAfter]=useState<string|null>(null),[retainedPage,setRetainedPage]=useState(false);
  // When the PC last loaded each collection, from the public catalog; absent until the PC has answered.
  const [fresh,setFresh]=useState<CatalogFreshness|null>(null),[checkingCatalog,setCheckingCatalog]=useState(true);
  const request=useRef<AbortController|null>(null),generation=useRef(0);
+ const requestCursor=useRef('');
  const finder=useRef<HTMLInputElement>(null),collectionHeading=useRef<HTMLHeadingElement>(null);
  const libraryScroll=useRef<HTMLElement>(null),collectionScroll=useRef<HTMLDivElement>(null);
  useEffect(()=>{if(libraryScroll.current&&collectionScroll.current)return bindCollectionScrollBoundary(collectionScroll.current,libraryScroll.current);},[]);
  const collection=recoveredCollection(id);
- const matching=matchingCollections(RECOVERED_COLLECTIONS.map(c=>({...c,topics:recoveredTopics(c.id)})),search,mappedOnly),hasFilters=Boolean(search.trim()||mappedOnly);
+ const catalog=useMemo(()=>RECOVERED_COLLECTIONS.map(c=>({...c,topics:recoveredTopics(c.id)})),[]);
+ const matching=useMemo(()=>matchingCollections(catalog,search,mappedOnly),[catalog,search,mappedOnly]),hasFilters=Boolean(search.trim()||mappedOnly);
  function syncLocation(nextId=id,find=search,mapped=mappedOnly){
   try{history.replaceState(history.state,'',collectionLocation(location.search,location.hash,nextId,find,mapped));}
   catch{/* Browsing remains usable when the browser cannot update history. */}
@@ -73,21 +76,29 @@ export default function DataLibrary(){
  const collectionFreshness=(collectionId:string)=>fresh?.collections.get(collectionId)??null;
  function choose(next:string){
   if(!recoveredCollection(next))return;
-  request.current?.abort();generation.current++;setSelectionVisit(n=>n+1);setId(next);setAnswer(null);setPage(1);setBusy(false);setStatus('Ready to read this collection.');
+  request.current?.abort();request.current=null;generation.current++;setSelectionVisit(n=>n+1);setId(next);setAnswer(null);setPage(1);setBusy(false);setRetryAfter(null);setRetainedPage(false);setStatus('Ready to read this collection.');
   syncLocation(next);
  }
  async function read(after?:string){
   if(!collection)return;
   request.current?.abort();const controller=new AbortController();request.current=controller;const version=++generation.current;
-  setBusy(true);setStatus('Reading archive records…');
-  const timer=setTimeout(()=>controller.abort(),25000);
+  requestCursor.current=after??'';
+  setBusy(true);setRetryAfter(null);setRetainedPage(Boolean(answer));setStatus('Reading archive records…');
+  const timer=setTimeout(()=>{
+   if(version!==generation.current)return;
+   generation.current++;request.current=null;controller.abort();setBusy(false);setRetryAfter(after??'');
+   setStatus('The archive did not respond in time. Retry when the PC is available.');
+  },25000);
   try{
    const result=await fetchArchive(`recovered-${collection.database}`,{collection:id,limit:'20',...(after?{after}:{})},controller.signal);
-   if(version!==generation.current)return;
-   if(controller.signal.aborted){setStatus('The archive did not respond in time. Retry when the PC is available.');return;}
-   setAnswer(result);setPage(n=>after?n+1:1);setStatus(result.count?`${result.count} records on this page. ${result.hasMore?'More pages are available.':'End of this collection.'}`:after?'No further records returned.':'No retained records returned for this collection.');
-  }catch(error){if(version===generation.current)setStatus(controller.signal.aborted?'The archive did not respond in time. Retry when the PC is available.':error instanceof Error?error.message:'Archive unavailable.');}
-  finally{clearTimeout(timer);if(version===generation.current)setBusy(false);}
+   if(version!==generation.current||controller.signal.aborted)return;
+   setAnswer(result);setRetainedPage(false);setPage(n=>after?n+1:1);setStatus(result.count?`${result.count} ${result.count===1?'record':'records'} on this page. ${result.hasMore?'More pages are available.':'End of this collection.'}`:after?'No further records returned.':'No retained records returned for this collection.');
+  }catch(error){if(version===generation.current){setRetryAfter(after??'');setStatus(error instanceof Error?error.message:'Archive unavailable.');}}
+  finally{clearTimeout(timer);if(version===generation.current){request.current=null;setBusy(false);}}
+ }
+ function cancelRead(){
+  if(!request.current)return;
+  generation.current++;request.current.abort();request.current=null;setBusy(false);setRetryAfter(requestCursor.current);setStatus('Read cancelled. Retry when you are ready.');
  }
  function pin(row:ArchiveAnswer['rows'][number]){
   if(!collection||!answer)return;
@@ -103,7 +114,7 @@ export default function DataLibrary(){
  }
  function download(){if(!answer)return;const url=URL.createObjectURL(new Blob([JSON.stringify(answer,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=`${id}-page-${page}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
  return <main ref={libraryScroll} className={styles.library} tabIndex={0} aria-labelledby="data-library-heading">
-  <header><Link href="/?panel=layers">← Back to the map</Link> · <Link href="/data-lab">Record lab &amp; research stories →</Link><span>KANSAS FRONTIER MATRIX</span><h1 id="data-library-heading">Explore the whole archive</h1><p>Places, measurements, history and the records behind them. Browse original fields, keep source dates in view, and combine collections on the map.</p></header>
+  <header><nav className={styles.navigation} aria-label="Data library navigation"><Link href="/?panel=layers">← Back to the map</Link><Link href="/science">Science &amp; Labs</Link><Link href="/data-lab">Record lab &amp; research stories →</Link></nav><span>KANSAS FRONTIER MATRIX</span><h1 id="data-library-heading">Explore the whole archive</h1><p>Places, measurements, history and the records behind them. Browse original fields, keep source dates in view, and combine collections on the map.</p></header>
   <div className={styles.summary}>
    <strong>{RECOVERED_COLLECTIONS.length} record collections</strong>
    <span>{RECOVERED_COLLECTIONS.filter(c=>c.geometry).length} can be mapped</span>
@@ -127,16 +138,19 @@ export default function DataLibrary(){
     {collection?<><h2 ref={collectionHeading} className={browserStyles.heading} tabIndex={-1}>{collection.title}</h2><button type="button" className={browserStyles.back} onClick={()=>finder.current?.focus()}>Back to collection finder</button><p>Original codes, units, missing values and quality flags are preserved. Each record keeps its own date; editions can overlap. These pages are ordered by record identity, not map position.</p>
      {fresh?.at&&<p className={styles.note}>On the PC: {freshnessLine(collectionFreshness(id))} A record missing here may simply not be loaded yet.</p>}
      <div className={styles.actions}><button type="button" disabled={busy} onClick={()=>void read()}>Read first page</button>{compared.length>0&&<a className={browserStyles.mapLink} href="#archive-comparison-heading">Compare pinned records ({compared.length}) ↓</a>}{selected.length>0&&<Link className={browserStyles.mapLink} href={recoveredMapUrl(selected)}>Open selected map ({selected.length}) →</Link>}{collection.geometry&&<button type="button" aria-pressed={selected.includes(id)} onClick={()=>setSelected(current=>current.includes(id)?current.filter(v=>v!==id):[...current,id])}>{selected.includes(id)?'Remove from map selection':'Add to map selection'}</button>}</div>
+     <div className={styles.readFeedback}>
+      <p role="status" aria-atomic="true">{status}</p>
+      {retainedPage&&answer&&<p className={styles.note}>Page {page} below is the previous successful read. It stays available while you load or retry another page.</p>}
+      <div className={styles.actions}>{(busy||retryAfter!==null)&&<button type="button" onClick={busy?cancelRead:()=>void read(retryAfter||undefined)}>{busy?'Cancel read':'Retry page'}</button>}{answer&&<a href="#collection-record-pages">Jump to loaded records ↓</a>}</div>
+     </div>
      {!collection.geometry&&<p className={styles.note}>Available as source records. This table has no stored GeoJSON geometry; geographic joins require the matching place identity and edition.</p>}
-     <details><summary>{collection.columns.length} available fields</summary><p className={styles.fields}>{collection.columns.join(' · ')}</p></details>
-     <CollectionMetadataPanel collection={collection}/><p><Link href={labUrl(id)}>Profile records &amp; build a research brief →</Link></p>
-    </>:<><h2>Every collection has a place here</h2><p>Start with a collection. Measurements and text remain useful even when they have no location to draw. Geometry collections can be selected together and opened on the map.</p></>}
-    <p role="status">{status}</p>
-    {answer&&<><div className={styles.actions}><strong>Page {page}</strong><button type="button" onClick={download}>Download this page · JSON</button>{answer.nextCursor&&<button type="button" disabled={busy} onClick={()=>void read(answer.nextCursor!)}>Next records</button>}</div>
+    </>:<><h2>Every collection has a place here</h2><p>Start with a collection. Measurements and text remain useful even when they have no location to draw. Geometry collections can be selected together and opened on the map.</p><p role="status">{status}</p></>}
+    {answer&&<><div className={styles.actions} id="collection-record-pages" tabIndex={-1}><strong>Page {page}</strong><button type="button" onClick={download}>Download this page · JSON</button>{answer.nextCursor&&<button type="button" disabled={busy} onClick={()=>void read(answer.nextCursor!)}>Next records</button>}</div>
      {answer.cache?.state==='stale'&&<p className={styles.note}>Cached records. The PC could not refresh this page; retained source dates still apply.</p>}
      <p className={styles.meta}>Received {answer.generatedAt}. This is retrieval time, not observation time. {answer.source.notes}</p>
      {answer.rows.map((row,index)=><details className={styles.record} key={`${id}-${page}-${String(row.id)}`}><summary>{rowLabel(row,index)}</summary><button type="button" aria-pressed={compared.some(record=>record.key===comparisonKey(id,row.id))} onClick={()=>pin(row)}>{compared.some(record=>record.key===comparisonKey(id,row.id))?'Unpin from comparison':'Pin for comparison'}</button><dl>{Object.entries((row.values??{}) as Record<string,unknown>).map(([key,value])=><div key={key}><dt>{key}</dt><dd><RecordField value={value} id={id} database={collection!.database} record={String(row.id)} field={key}/></dd></div>)}</dl>{!!row.provenance&&<p className={styles.meta}>Source provenance: {textValue(row.provenance)}</p>}</details>)}
     </>}
+    {collection&&<div className={styles.collectionDetails}><details><summary>{collection.columns.length} available fields</summary><p className={styles.fields}>{collection.columns.join(' · ')}</p></details><CollectionMetadataPanel collection={collection}/><p><Link href={labUrl(id)}>Profile records &amp; build a research brief →</Link></p></div>}
    </section>
   </div>
   <section className={browserStyles.comparison} aria-labelledby="archive-comparison-heading">

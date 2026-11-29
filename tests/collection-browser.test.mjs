@@ -40,15 +40,16 @@ test('collection URLs preserve text search, years, anchors and unrelated paramet
 });
 
 async function fixture({search='',hash='#collections',historyFails=false,scrollElements=null,bindBoundary=()=>()=>{}}={}){
- const calls=[],pending=[],focus=[],updates=[],startup=[],recordTimers=[],location={search,hash};
+ const calls=[],pending=[],failures=[],focus=[],updates=[],startup=[],recordTimers=[],location={search,hash};
+ let topicReads=0;
  const history={state:{router:'retained'},replaceState(state,_unused,url){
   if(historyFails)throw new Error('History unavailable');
   updates.push({state,url});const parsed=new URL(url,'https://example.test');location.search=parsed.search;location.hash=parsed.hash;
  }};
  const h=await componentHarness('app/data-library/page.tsx',{
-  'next/link':{default:'a'},'../recovered-collections':library,
+  'next/link':{default:'a'},'../recovered-collections':{...library,recoveredTopics(id){topicReads++;return library.recoveredTopics(id);}},
   '../collection-metadata-panel':{default:'collection-metadata-panel'},'../collection-metadata':metadata,
-  '../archive-layer-data':{fetchArchive:(dataset,query,signal)=>{calls.push({dataset,query,signal});return new Promise(resolve=>pending.push(resolve));},rowLabel:row=>row.values.name,textValue:String},
+  '../archive-layer-data':{fetchArchive:(dataset,query,signal)=>{calls.push({dataset,query,signal});return new Promise((resolve,reject)=>{pending.push(resolve);failures.push(reject);});},rowLabel:row=>row.values.name,textValue:String},
   './search':{default:'archive-search'},'./freshness':{fetchCatalogFreshness:async()=>null,loadedThrough:()=>null,freshnessLine:()=>''},
   './collection-browser':model,'./scroll-boundary':{bindCollectionScrollBoundary:bindBoundary},'./library.module.css':css,'./collection-browser.module.css':css,
  },{URLSearchParams,location,history,setTimeout:(fn,ms)=>ms===0?(startup.push(fn),0):ms===25000?(recordTimers.push(fn),{recordTimer:true}):setTimeout(fn,ms),clearTimeout:token=>{if(!token?.recordTimer)clearTimeout(token);}});
@@ -62,14 +63,53 @@ async function fixture({search='',hash='#collections',historyFails=false,scrollE
   h.commit();return tree;
  };
  let tree=render();startup.shift()();tree=render();await settle();tree=render();
- return {h,focus,updates,history,location,calls,pending,expireRecord(){recordTimers.shift()();},get tree(){return tree;},refresh(){tree=render();},
+ return {h,focus,updates,history,location,calls,pending,get topicReads(){return topicReads;},expireRecord(){recordTimers.shift()();tree=render();},get tree(){return tree;},refresh(){tree=render();},
   change(value){input(tree).props.onChange({target:{value}});tree=render();},
   mapped(checked){findNode(tree,n=>n.type==='input'&&n.props.type==='checkbox').props.onChange({target:{checked}});tree=render();},
   choose(id){card(tree,id).props.onClick();tree=render();},
   click(label){button(tree,label).props.onClick();tree=render();},
   async answer(value=answer){pending.shift()(value);await settle();tree=render();},
+  async fail(index){failures[index](new Error('Synthetic connection failure'));await settle();tree=render();},
  };
 }
+
+test('collection timeout releases controls before transport settles and retry owns the result',async()=>{
+ const f=await fixture();try{
+  f.choose(firstReference.id);f.click('Read first page');f.expireRecord();
+  assert.equal(button(f.tree,'Read first page').props.disabled,false,'timeout cannot wait for an uncooperative transport');
+  assert.ok(button(f.tree,'Retry page'));
+  const old=f.pending.shift();f.click('Retry page');await f.answer();
+  old({...answer,rows:[{id:'late',values:{name:'Expired result'}}]});await settle();f.refresh();
+  assert.equal(findNode(f.tree,n=>n.type==='summary'&&n.props.children==='Expired result'),undefined);
+  assert.ok(button(f.tree,'Download this page · JSON'));
+ }finally{f.h.dispose();}
+});
+
+test('cancel and failed next-page retry retain the visible page and exact cursor',async()=>{
+ const f=await fixture();try{
+  f.choose(firstReference.id);f.click('Read first page');await f.answer({...answer,nextCursor:'cursor-2',hasMore:true});
+  f.click('Next records');f.click('Cancel read');
+  assert.equal(f.calls[1].signal.aborted,true);
+  assert.ok(findNode(f.tree,n=>n.type==='strong'&&n.props.children?.[0]==='Page '));
+  assert.ok(button(f.tree,'Download this page · JSON'));
+  f.click('Retry page');assert.equal(f.calls[2].query.after,'cursor-2');
+  await f.fail(2);assert.ok(button(f.tree,'Retry page'));
+  f.click('Retry page');assert.equal(f.calls[3].query.after,'cursor-2');
+  // Settle old requests only after a current page is committed.
+  f.pending[2]({...answer,rows:[{id:'current',values:{name:'Current second page'}}]});await settle();f.refresh();
+  f.pending[0]({...answer,rows:[{id:'late',values:{name:'Cancelled page'}}]});await settle();f.refresh();
+  assert.ok(findNode(f.tree,n=>n.type==='summary'&&n.props.children==='Current second page'));
+  assert.equal(findNode(f.tree,n=>n.type==='summary'&&n.props.children==='Cancelled page'),undefined);
+ }finally{f.h.dispose();}
+});
+
+test('collection metadata is prepared once per mount rather than on request and selection updates',async()=>{
+ const f=await fixture();try{
+  const initial=f.topicReads;assert.equal(initial,collections.length);
+  f.choose(firstReference.id);f.change('');f.click('Read first page');await f.answer();
+  assert.equal(f.topicReads,initial);
+ }finally{f.h.dispose();}
+});
 
 test('collection boundary handling attaches to the actual list and page refs and cleans up on disposal',async()=>{
  const page={},list={},calls=[];let removed=0;

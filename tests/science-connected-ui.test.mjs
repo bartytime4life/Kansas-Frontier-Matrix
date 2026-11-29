@@ -49,6 +49,47 @@ async function navHarness(t) {
   return h;
 }
 
+test("science filters survive a return visit and history changes without replacing router state", async t => {
+  const directory = await import("../app/science/science-directory.mjs");
+  const entries = [{ id: "weather", label: "Heat & Rain", href: "/labs/heat-and-rain", topic: "Weather & climate", question: "Daily rain", coverage: "3 stations", source: "NOAA", kind: "Lab", native: true }];
+  const window = new EventTarget(), startup = [], changes = [];
+  window.location = { search: "?q=rain&topic=Weather+%26+climate&year=2022&retained=1", hash: "#find-a-lab" };
+  window.history = { state: { router: "preserve" }, replaceState(state, title, href) {
+    changes.push({ state, title, href });
+    const url = new URL(href, "https://example.test");
+    window.location.search = url.search; window.location.hash = url.hash;
+  } };
+  const h = await componentHarness("app/science/science-launcher.jsx", {
+    "next/link": { default: "a" }, "./science-handoff.mjs": handoff, "./science-directory.mjs": directory,
+    "./science.module.css": { default: styles },
+  }, { window, URLSearchParams, setTimeout: fn => (startup.push(fn), 0), clearTimeout() {} });
+  t.after(() => h.dispose());
+  const render = () => { const tree = h.render(h.exports.default, { entries }); h.commit(); return tree; };
+  render(); startup.forEach(fn => fn());
+  let tree = render();
+  assert.equal(findNode(tree, n => n.type === "input").props.value, "rain");
+  assert.ok(findNode(tree, n => n.props?.href === "/labs/heat-and-rain?year=2022"));
+  button(tree, "Clear filters").props.onClick(); tree = render();
+  assert.equal(changes.at(-1).state, window.history.state);
+  assert.equal(window.location.search, "?retained=1");
+  assert.equal(window.location.hash, "#find-a-lab");
+  window.location.search = "?q=NOAA&year=2023";
+  window.dispatchEvent(new Event("popstate")); tree = render();
+  assert.equal(findNode(tree, n => n.type === "input").props.value, "NOAA");
+  assert.ok(findNode(tree, n => n.props?.href === "/labs/heat-and-rain?year=2023"));
+  window.history.replaceState = () => { throw new Error("History unavailable"); };
+  findNode(tree, n => n.type === "input").props.onChange({ target: { value: "rain" } });
+  assert.equal(findNode(render(), n => n.type === "input").props.value, "rain");
+});
+
+test("science URL inputs are bounded and search matches word prefixes instead of unrelated substrings", async () => {
+  const directory = await import("../app/science/science-directory.mjs");
+  assert.deepEqual(directory.readDirectorySelection("?q=" + "x".repeat(500) + "&topic=unknown&year=9999", ["Weather"]), { query: "x".repeat(120), topic: "", year: "" });
+  const entries = ["Rain", "Grain", "Terrain", "Rainfall"].map(label => ({ label, topic: "Weather", source: "NOAA" }));
+  assert.deepEqual(directory.filterScienceDirectory(entries, "rain", "").map(e => e.label), ["Rain", "Rainfall"]);
+  assert.deepEqual(directory.filterScienceDirectory(entries, "RÁIN, noaa", "").map(e => e.label), ["Rain", "Rainfall"]);
+});
+
 test("shared navigation retains the current selection, active page, source anchors and bounded inquiry context", async t => {
   const h = await navHarness(t);
   const selection = { countyId: "20055", compareId: "20161", fromYear: 2021, toYear: 2024, level: 3, threshold: 27.5 };

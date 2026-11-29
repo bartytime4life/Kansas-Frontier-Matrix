@@ -39,6 +39,36 @@ It retains the existing catalog, record reader and map-layer handoff.
 No catalog rows, stored data, provider configuration, access rules or release
 state change. Geometry is a metadata property; availability is checked on read.
 
+## Reading and recovery — November 29, 2026
+
+The unchanged 25-second page deadline now releases the controls immediately,
+even when transport never settles after abort. Explicit Cancel read does the
+same. A subsequent Retry page reuses the exact collection and cursor; changing
+collections clears that retry. Expired, cancelled, superseded and unmounted
+requests cannot replace a newer response. The previous successful page stays
+readable/downloadable during a failed or pending next-page read and is labelled
+as that previous page. The cancel/retry control retains its element across the
+transition, preserving keyboard focus for that deliberate recovery.
+
+Feedback sits beside the reading controls. Returned records precede the longer
+field dictionary and metadata panel, with a direct jump to the loaded page.
+Original values, per-record provenance, retrieval-time limitations, source
+context, rights/review caveats and map-selection behavior remain available.
+The header links back to Science & Labs as well as Explorer and Record Lab.
+
+Collection topics are prepared once per mounted library. Filtering is memoized
+by catalog, query and geometry filter, so request/status/selection updates no
+longer rebuild all 183 collection descriptors. This is avoided repeated work,
+not a measured network or frame-rate improvement.
+
+Three added synthetic regressions failed on the exact base and pass after the
+change: an uncooperative timed-out transport, cancel/failed-cursor retry with
+retained records, and metadata preparation across unrelated updates.
+Existing cancellation, comparison, download and long-field checks remain.
+Implementation stays in the existing `app/data-library/`, `tests/` and
+`docs/` owners. Revert this change together; no persistent data changes or
+migration are involved. Publication and real-provider acceptance remain separate.
+
 ## Local validation
 
 ```bash
