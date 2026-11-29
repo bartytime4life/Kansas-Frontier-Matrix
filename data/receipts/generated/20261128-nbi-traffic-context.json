@@ -1,0 +1,112 @@
+{
+  "receipt_id": "kfm-nbi-traffic-context-20261128",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "app/collection-field-dictionary.ts",
+    "app/data-lab/measurement-explorer.tsx",
+    "app/data-lab/previous-nbi-view.ts",
+    "app/nbi-field-dictionary.ts",
+    "docs/collection-data-lab.md",
+    "tests/nbi-classification-upgrade.test.mjs",
+    "tests/nbi-classification.test.mjs",
+    "tests/nbi-counts-coordinates.test.mjs",
+    "tests/nbi-field-metadata.test.mjs",
+    "tests/nbi-traffic-context.test.mjs",
+    "tests/nbi-view-upgrade.test.mjs"
+  ],
+  "artifact_hashes": {
+    "app/collection-field-dictionary.ts": "sha256:27020120e42d8f7acb9f7019768231e705c6d0185f3d198c1803eaba123ba120",
+    "app/data-lab/measurement-explorer.tsx": "sha256:7d1eac1218da5c480801ec4796ee1acc024736070b114fc6a12812729f9b195c",
+    "app/data-lab/previous-nbi-view.ts": "sha256:37ec1b58c9e742689f82e76bbca5e6249b0b8d92cd236469cea5238df50711a1",
+    "app/nbi-field-dictionary.ts": "sha256:668f62021a748cc73903e3fb3f51ce96f78d055b0ffc79b1b5f171f04bb9bae0",
+    "docs/collection-data-lab.md": "sha256:c9859cb31c889cd2561800e2c007f9a6d1fcbf93d55650bb9a67e12778c66dae",
+    "tests/nbi-classification-upgrade.test.mjs": "sha256:18661a9b415c92bfd1d5ee646c3e59aedf9dfe8e587f142e04c2ee18135bda61",
+    "tests/nbi-classification.test.mjs": "sha256:547fc41cbcefa2e49b17008816882e464ae22a8160b9a15f6c7ef9fe088fc1e3",
+    "tests/nbi-counts-coordinates.test.mjs": "sha256:96372205151a90eb9442825e8b282221baa54493e0b0d468baaf92d6c905e8f2",
+    "tests/nbi-field-metadata.test.mjs": "sha256:6ee98de564104cea65d8c29198858a90abc73c9eac269b215d30505b16d8f444",
+    "tests/nbi-traffic-context.test.mjs": "sha256:f7f2f8d8b2cb946ad583eab7ab2de7e5ccd799b939063a0ecae944fccfbe267c",
+    "tests/nbi-view-upgrade.test.mjs": "sha256:dd58e2f0d54ba38992d4f94484e7434fea68b70791e984496189fb9d7c58be50"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "Codex (GPT-6.2-sol)",
+    "version": "Exact runtime build not exposed"
+  },
+  "prompt_or_contract": "sha256:0b7e38fb37469ccded448bd2ef5e96e911c38c8f52d14799faab4c352f0ee031",
+  "parameters": {
+    "temperature": null,
+    "tools_enabled": [
+      "exec_command",
+      "web",
+      "view_image"
+    ]
+  },
+  "inputs": {
+    "evidence_hashes": [
+      "sha256:9c3ec3e89e11f23709f95d46ed861880c0ef11e491c9a4991c73bf7a39708361",
+      "sha256:079738a7fc07f500042eb3f8f2da1c4b0ac4dedd9435d4d1aa36462b60fe3a4a",
+      "sha256:0b7e38fb37469ccded448bd2ef5e96e911c38c8f52d14799faab4c352f0ee031",
+      "sha256:3e590bb7af3bc24b988abd86433cc042f67be485849a2b81b280a26641f6d29e",
+      "sha256:2ed735e33e372c8d570c4e0b159cd7b7a24b11fe227ff1f3090a9cf7671471bc",
+      "sha256:98fd24175fe2f76261a75b1875a3fe2bbb91fc946ddbc9c37a4fed0b50914680"
+    ],
+    "evidence_refs": [
+      "https://www.fhwa.dot.gov/bridge/mtguide.pdf"
+    ]
+  },
+  "truth_labels": {
+    "app/collection-field-dictionary.ts": "CONFIRMED",
+    "app/data-lab/measurement-explorer.tsx": "CONFIRMED",
+    "app/data-lab/previous-nbi-view.ts": "CONFIRMED",
+    "app/nbi-field-dictionary.ts": "CONFIRMED",
+    "docs/collection-data-lab.md": "CONFIRMED",
+    "tests/nbi-classification-upgrade.test.mjs": "CONFIRMED",
+    "tests/nbi-classification.test.mjs": "CONFIRMED",
+    "tests/nbi-counts-coordinates.test.mjs": "CONFIRMED",
+    "tests/nbi-field-metadata.test.mjs": "CONFIRMED",
+    "tests/nbi-traffic-context.test.mjs": "CONFIRMED",
+    "tests/nbi-view-upgrade.test.mjs": "CONFIRMED"
+  },
+  "validation_gates": [
+    {
+      "gate": "Full Node suite across seven disjoint file groups: 4029 passed, 25 existing skips, zero failures or cancellations",
+      "outcome": "PASS"
+    },
+    {
+      "gate": "76 focused checks including three new regressions for traffic encoding, contexts, and saved views",
+      "outcome": "PASS"
+    },
+    {
+      "gate": "Production build, TypeScript, scoped lint and diff checks",
+      "outcome": "PASS"
+    },
+    {
+      "gate": "Desktop and phone browser check: metadata coverage, historic and forecast labels, unit-bearing exports, missing context, legacy reset, exact view reopen and altered range refusal",
+      "outcome": "PASS"
+    },
+    {
+      "gate": "Generated receipt path, schema and final hashes",
+      "outcome": "PASS"
+    },
+    {
+      "gate": "Hosted CI and human review",
+      "outcome": "SKIPPED",
+      "reason": "Candidate checks follow draft creation. Human review is pending."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "guide",
+      "validated": true,
+      "evidence_ref": "https://www.fhwa.dot.gov/bridge/mtguide.pdf"
+    }
+  ],
+  "human_review": {
+    "state": "pending"
+  },
+  "override_record": null,
+  "created_at": "2026-11-28T23:54:34.883482+00:00",
+  "emitter": "OpenAI Codex",
+  "notes": "Five legacy NBI lane and traffic fields gain guide-backed integer encoding, units and field-specific contexts. Source zero padding stays literal and legitimate zeros remain numeric. The guide uses the recorded traffic year for item 29 and its truck percentage, and forecast year for item 114. Closed records can describe pre-closure traffic. Under-lane coverage differs between on-route and under-route entries. The lab compares within the supplied route, date and service/status context, with missing companions explicit. Compatibility revalidates exact old numeric contexts and ranges for only the five new fields under null/v1/v2/v3/v4. Previous field and revision gates remain frozen. The application does not estimate traffic from these records. Synthetic browser checks preserve rows, capture receipts and review credits. No data store, runtime release or deployment mutation."
+}

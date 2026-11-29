@@ -50,7 +50,7 @@ identities and interpretation limits. It and the lab bundle are free downloads.
 
 ## Legacy bridge codes and inspection clocks
 
-The legacy National Bridge Inventory collection documents 98 of its 147 retained
+The legacy National Bridge Inventory collection documents 103 of its 147 retained
 fields using the [FHWA Coding Guide](https://www.fhwa.dot.gov/bridge/mtguide.pdf),
 applicable revisions and the [ASCII record format](https://www.fhwa.dot.gov/bridge/nbi/format.cfm).
 These are legacy format definitions, separate from the newer SNBI specification
@@ -152,6 +152,29 @@ unversioned or v1–v3 bundle after reconstructing its exact prior generic
 context and range. The records, question and read receipts reopen with a
 notice, and the user can select a chart under the current definitions.
 Earlier field-specific compatibility limits still apply.
+
+### Lane counts and archived traffic
+
+Items 28A and 28B describe highway lanes on and under the structure. The
+under-structure count covers all inventoried routes in an on-route record and
+only the selected route in an under-route record. Keep record and service
+contexts separate to avoid summing overlapping counts. Zero is eligible.
+
+Item 29 records average daily traffic in vehicles per day, including trucks.
+Item 30 supplies its traffic year. Closed records can carry the pre-closure
+count. Item 109 records a percentage of the item 29 traffic and may use a
+road-class estimate. A blank truck share stays missing. Item 114 is the
+inventory route forecast in vehicles per day for the year in item 115.
+
+These fields use the guide's two- or six-digit integer widths. The lab accepts
+zero-padded values and retains the original encoded records. Charts and layers
+preserve archive year, route relationship and the field's traffic year, forecast
+year, service class or archived status where applicable. Missing context remains
+visible as not supplied.
+
+The v5 dictionary restores records and questions from a null or v1–v4 bundle
+with an obsolete traffic chart after verifying its exact earlier context and
+range. The user can choose a new traffic context after reopening the bundle.
 
 ## Documented FAA fields
 
