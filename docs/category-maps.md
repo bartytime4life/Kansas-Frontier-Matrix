@@ -415,13 +415,26 @@ show (`app/crop-history.ts`, `/api/cropland/history`).
 - **Partial histories:** a year CropScape does not answer for is shown dashed and
   counted, never read as an absence, and no pattern is claimed from a partial
   history. Click the point again to retry.
-- **Limits:** the pattern describes what the CDL recorded at one 30 m cell. It is
-  not agronomic advice, and the CDL is less certain for minor crops and small
-  fields.
+- **Compare harvest years** shows the exact CDL class and source swatch for two
+  chosen years at the selected point. The comparison reports a class change
+  only when both years provide a classified code. Coverage counts report
+  classified, no-class, and unavailable years. The change count considers only
+  consecutive years with a classified code in both years.
+  **Show on map** displays the selected year at the same map position. The
+  map uses the annual response already loaded for the point when that year
+  has an answer. The comparison pair stays in place when the map year changes.
+- **Download crop history CSV** saves one row per year with the A/B selections,
+  exact class labels, coverage states, source link, and history retrieval time.
+  The export omits coordinates. The retrieval time is when the history response
+  was assembled, separate from each row's harvest year.
+- **Limits:** the pattern describes the annual mapped classes at one location.
+  Small fields and less common crops can be harder to classify. A field-wide
+  rotation conclusion needs independent records.
 
-The route reads the years a few at a time and keeps a complete answer a day per
-point. The map's point is rounded to five decimals, the same precision as the
-request, so the answer matches the point it was asked for.
+The route reads up to four years at a time and returns after at most 30 seconds
+of source work. Completed years remain visible, and interrupted years are marked
+unavailable. The route caches only complete answers. The same five-decimal
+point is used to request the source, match the response, and key the cache.
 
 ## Soil survey at a point (Field view)
 
@@ -717,8 +730,9 @@ before they appear in the selector.
   - GetCDLValue takes NAD83 Conus Albers (EPSG:5070) coordinates. The site
     converts with the ellipsoidal Albers equal-area formulas and is tested
     against PROJ to the centimetre.
-  - Choosing another harvest year recolors the map and reads the same point
-    again. **Crop history** shows the annual classes and pattern at that point.
+  - Choosing another harvest year recolors the map and updates the same point
+    from its annual record or a fresh lookup. **Crop history** shows the annual
+    classes and pattern at that point.
     A classified cell is an estimate. It does not establish a field boundary.
   - Explicit CropScape background means no class. Invalid or unavailable
     replies are shown as failed reads, with no crop or pattern inferred.

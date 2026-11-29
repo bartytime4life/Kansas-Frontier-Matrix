@@ -111,15 +111,68 @@ export function rotationPattern(years: readonly CropHistoryYear[]): RotationPatt
   return { ...common, label: "Mixed cropping", detail: base };
 }
 
-/** The timeline's bars: one per year since the first CDL year, a family where classified, and the state where not. */
-export function historyBars(history: CropHistory): readonly Readonly<{ year: number; family: CropFamily | null; state: CropHistoryYear["state"]; label: string }>[] {
+export type CropHistoryBar = Readonly<{
+  year: number;
+  family: CropFamily | null;
+  state: CropHistoryYear["state"];
+  label: string;
+  code: number | null;
+  color: string | null;
+}>;
+
+/** One timeline entry per CDL year, with the original category and class code when supplied. */
+export function historyBars(history: CropHistory): readonly CropHistoryBar[] {
   return history.years.map(y => {
     const crop = y.state === "ready" ? y.crop : null;
     const noData = crop?.value === CLOUDS_NO_DATA_CODE;
     const family = crop && !noData ? familyOf(crop.value) : null;
     const label = crop ? `${crop.category} (${crop.value})` : y.state === "failed" ? "not answered" : "no class here";
-    return { year: y.year, family, state: noData ? "none" : y.state, label };
+    return { year: y.year, family, state: noData ? "none" : y.state, label, code: crop?.value ?? null, color: noData ? null : crop?.color ?? null };
   });
+}
+
+export type CropYearComparison = Readonly<{
+  state: "same" | "changed" | "same-year" | "unavailable";
+  earlier: CropHistoryBar | null;
+  later: CropHistoryBar | null;
+}>;
+
+const classifiedBar = (bar: CropHistoryBar | null | undefined): bar is CropHistoryBar & { code: number } =>
+  bar?.state === "ready" && bar.code !== null;
+
+/** Compare exact CDL classes from a single point history, including the status of each selected year. */
+export function compareCropYears(bars: ReturnType<typeof historyBars>, earlier: number, later: number): CropYearComparison {
+  const a = bars.find(bar => bar.year === earlier) ?? null;
+  const b = bars.find(bar => bar.year === later) ?? null;
+  const pair = { earlier: a, later: b };
+  if (!classifiedBar(a) || !classifiedBar(b)) return { ...pair, state: "unavailable" };
+  if (earlier === later) return { ...pair, state: "same-year" };
+  return { ...pair, state: a.code === b.code ? "same" : "changed" };
+}
+
+export type CropHistoryCoverage = Readonly<{
+  classified: number;
+  noClass: number;
+  failed: number;
+  comparableAdjacentPairs: number;
+  changedExactCodePairs: number;
+}>;
+
+/** Count only supported calendar-year pairs from the selected point. */
+export function cropHistoryCoverage(bars: ReturnType<typeof historyBars>): CropHistoryCoverage {
+  const byYear = new Map(bars.map(bar => [bar.year, bar]));
+  let classified = 0, noClass = 0, failed = 0, comparableAdjacentPairs = 0, changedExactCodePairs = 0;
+  for (const bar of byYear.values()) {
+    if (bar.state === "failed") failed++;
+    else if (classifiedBar(bar)) {
+      classified++;
+      const previous = byYear.get(bar.year - 1);
+      if (!classifiedBar(previous)) continue;
+      comparableAdjacentPairs++;
+      if (previous.code !== bar.code) changedExactCodePairs++;
+    } else noClass++;
+  }
+  return { classified, noClass, failed, comparableAdjacentPairs, changedExactCodePairs };
 }
 
 /** The point's line: where it is and the pattern read from its years. */

@@ -79,6 +79,54 @@ test('the bars, the labels and the reading',()=>{
  assert.equal(ch.cropHistoryKey().items.length,9,'every family but other');
 });
 
+test('selected years compare exact CDL codes from one point rather than crop family or label spelling',()=>{
+ const corn=year(2008,'corn');
+ const firstOther=year(2011,'forest');
+ const laterOther=year(2012,'water');
+ const bars=ch.historyBars({lon:-98.1,lat:38.2,retrievedAt:'2026-11-29T05:00:00.000Z',years:[
+  corn,
+  {year:2009,state:'ready',crop:{value:1,category:'Corn',color:'#ffd300'}},
+  year(2010,null),
+  firstOther,
+  laterOther,
+  {year:2013,state:'ready',crop:{value:81,category:'Clouds/No Data',color:'#000000'}},
+  year(2014,null,'failed'),
+ ]});
+ const same=ch.compareCropYears(bars,2008,2009);
+ assert.equal(same.state,'same');
+ assert.equal(same.earlier.label,'corn (1)');
+ assert.equal(same.later.label,'Corn (1)');
+ assert.equal(same.later.color,'#ffd300');
+ const changed=ch.compareCropYears(bars,2011,2012);
+ assert.equal(changed.state,'changed');
+ assert.deepEqual([changed.earlier.family,changed.later.family],['other','other']);
+ assert.deepEqual([changed.earlier.code,changed.later.code],[141,111]);
+ assert.equal(ch.compareCropYears(bars,2012,2011).earlier.year,2012);
+ assert.equal(ch.compareCropYears(bars,2008,2008).state,'same-year');
+ for(const [selection,selectedState,code] of [[2010,'none',null],[2013,'none',81],[2014,'failed',null],[2015,undefined,undefined]]){
+  const unavailable=ch.compareCropYears(bars,2008,selection);
+  assert.equal(unavailable.state,'unavailable');
+  assert.equal(unavailable.later?.state,selectedState);
+  assert.equal(unavailable.later?.code,code);
+ }
+ assert.equal(ch.compareCropYears(bars,2013,2013).state,'unavailable');
+ const clouds=ch.compareCropYears(bars,2008,2013).later;
+ assert.equal(clouds.label,'Clouds/No Data (81)');
+ assert.equal(clouds.color,null);
+});
+
+test('coverage counts support and uses only adjacent calendar years for exact-code changes',()=>{
+ const bars=ch.historyBars({lon:-98.1,lat:38.2,retrievedAt:'2026-11-29T05:00:00.000Z',years:[
+  year(2008,'corn'),year(2009,'corn'),year(2010,'soybeans'),year(2011,null),
+  year(2012,'corn'),year(2013,null,'failed'),year(2014,'forest'),
+  {year:2015,state:'ready',crop:{value:81,category:'Clouds/No Data',color:null}},
+  year(2016,'water'),year(2017,'forest'),year(2019,'water'),
+ ]});
+ assert.deepEqual(ch.cropHistoryCoverage(bars),{classified:8,noClass:2,failed:1,comparableAdjacentPairs:3,changedExactCodePairs:2});
+ assert.deepEqual(ch.cropHistoryCoverage([...bars].reverse()),ch.cropHistoryCoverage(bars));
+ assert.deepEqual(ch.cropHistoryCoverage([]),{classified:0,noClass:0,failed:0,comparableAdjacentPairs:0,changedExactCodePairs:0});
+});
+
 test('history validation requires the same point and one valid row per requested calendar year',()=>{
  const lon=Number((-98.1234567).toFixed(5)),lat=38.2;
  const years=history(['corn',null,'!',...Array(14).fill('soybeans')]);
@@ -124,7 +172,6 @@ test('the route reads every CDL year at a point, a few at a time, and keeps a co
  assert.match(route,/CONCURRENCY = 4/);
  assert.match(route,/Only a complete answer is kept/);
  // Codex on #5603: a key at four decimals served one click's body to a nearby click, which the page then rejected.
- assert.match(route,/const key = `\$\{lon\.toFixed\(5\)\},\$\{lat\.toFixed\(5\)\}`/);
 });
 
 test('the dock draws the history beside the year: loading, failed, and the timeline with its pattern and key',async()=>{

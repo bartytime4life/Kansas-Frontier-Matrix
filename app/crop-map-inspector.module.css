@@ -40,7 +40,7 @@
 }
 .inspector :focus-visible { outline: 2px solid #f4dfae; outline-offset: 2px; }
 .inspector button:hover { background: #20515b; }
-.reading, .note { margin: 7px 0; overflow-wrap: anywhere; }
+.reading, .note, .comparisonReading { margin: 7px 0; overflow-wrap: anywhere; }
 .reading { position: sticky; top: 0; z-index: 1; padding-block: 4px; margin: 0; background: #0d2529; }
 .note { color: #b5c9c5; font-size: .75rem; }
 
@@ -68,9 +68,27 @@
 .classes li { display: flex; align-items: baseline; }
 .classes .swatch { flex: 0 0 12px; }
 .classes small { color: #b5c9c5; }
+.comparisonYears {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.comparisonYear {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-width: 0;
+  padding: 6px;
+  border: 1px solid #58777e;
+  border-radius: 7px;
+}
+.comparisonClass { margin: 6px 0; overflow-wrap: anywhere; }
+.comparisonClass small { display: block; color: #b5c9c5; }
+.comparisonYear button { padding-inline: 4px; }
+.comparisonYear button[aria-pressed="true"] { border-color: #f4dfae; color: #f4dfae; }
+.shownYear { display: block; color: #f4dfae; }
 .history { width: 100%; border-collapse: collapse; font-size: .75rem; text-align: start; }
 .history caption { padding: 6px 0; font-weight: 600; text-align: start; }
-.history :is(th, td) { padding: 4px 4px 4px 0; border-bottom: 1px solid #58777e; text-align: start; vertical-align: top; }
+.history :is(th, td) { padding: 4px 4px 4px 0; border-bottom: 1px solid #58777e; overflow-wrap: anywhere; text-align: start; vertical-align: top; }
 .inspector .clear { width: 100%; margin-bottom: 4px; }
 
 :global(.map-stage):has(> :global(.runtime-degraded-banner)) .inspector {
