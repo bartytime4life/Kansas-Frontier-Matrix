@@ -1,4 +1,4 @@
-import { SCIENCE_TOOLS, scienceToolPath } from './science-handoff.mjs';
+import { SCIENCE_TOOLS, SCIENCE_YEARS, scienceToolPath } from './science-handoff.mjs';
 
 const period = ({ from, to }) => `${from.slice(0, 4)}–${to.slice(0, 4)}`;
 const count = new Intl.NumberFormat('en-US');
@@ -29,17 +29,36 @@ export function nativeScienceDirectory({ climate, drought, soil, air, sunlight }
     kind: tool.id === 'comparison' ? 'Report' : 'Lab' }));
 }
 
-const words = text => text.toLocaleLowerCase('en-US').match(/[\p{L}\p{N}]+/gu) ?? [];
+const words = text => text.normalize('NFKD').replace(/\p{M}/gu, '').toLocaleLowerCase('en-US').match(/[\p{L}\p{N}]+/gu) ?? [];
 
 export function filterScienceDirectory(entries, query, topic) {
   const terms = words(query);
   return entries.filter(entry => {
     if (topic && entry.topic !== topic) return false;
     const searchable = words([entry.label, entry.question, entry.topic, entry.source, entry.coverage, entry.keywords].join(' '));
-    return terms.every(term => searchable.some(word => word.includes(term)));
+    return terms.every(term => searchable.some(word => word.startsWith(term)));
   });
 }
 
 export function directoryEntryPath(entry, selectedYear) {
   return entry.native && selectedYear !== null ? scienceToolPath(entry.id, selectedYear) : entry.href;
+}
+
+/** Only directory controls are restored. Unknown values never become tool selections. */
+export function readDirectorySelection(search, topics) {
+  const params = new URLSearchParams(search);
+  return {
+    query: (params.get('q') ?? '').slice(0, 120),
+    topic: topics.includes(params.get('topic')) ? params.get('topic') : '',
+    year: SCIENCE_YEARS.some(year => String(year) === params.get('year')) ? params.get('year') : '',
+  };
+}
+
+export function directoryLocation(search, hash, { query, topic, year }) {
+  const params = new URLSearchParams(search);
+  for (const [key, value] of [['q', query.trim()], ['topic', topic], ['year', year]]) {
+    if (value) params.set(key, value); else params.delete(key);
+  }
+  const suffix = params.toString();
+  return '/science' + (suffix ? '?' + suffix : '') + hash;
 }
