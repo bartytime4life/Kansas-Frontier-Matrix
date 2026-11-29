@@ -1,0 +1,81 @@
+{
+  "receipt_id": "kfm-terrain-reading-readiness-20261128",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "tests/kansas-ground-fixtures.mjs",
+    "tests/native-lidar-browser-fixtures.mjs",
+    "tests/native-lidar-fixtures.mjs",
+    "tests/solid-lidar-browser-probe.test.mjs"
+  ],
+  "artifact_hashes": {
+    "tests/kansas-ground-fixtures.mjs": "sha256:2567d5bfe0055f29ca041f371dea62e20ec46de26f3a41ceb21494840a1f6912",
+    "tests/native-lidar-browser-fixtures.mjs": "sha256:500b221bbdbc849bc1cc20413d8be5b6389ec2499e31d2a51fde8d48381702c0",
+    "tests/native-lidar-fixtures.mjs": "sha256:8ca3d38fd26c3e4a67ec50d37694ea19054e041ffa6d9a6ce8e791aaa8e46a73",
+    "tests/solid-lidar-browser-probe.test.mjs": "sha256:21d0e5a14c1d91935201542a425633570f04ddfd8973069df735b5ba7b36502a"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "Codex (GPT-6.2-sol)",
+    "version": "Exact runtime build not exposed"
+  },
+  "prompt_or_contract": "sha256:9657bdc35771e6f30b694743de6c3649346c520f11d768efc59254fdb9a6a672",
+  "parameters": {
+    "temperature": null,
+    "tools_enabled": [
+      "exec_command",
+      "view_image"
+    ]
+  },
+  "inputs": {
+    "evidence_hashes": [
+      "sha256:9657bdc35771e6f30b694743de6c3649346c520f11d768efc59254fdb9a6a672",
+      "sha256:07867cb3da8f5bc60ece50eaa2f03337f210361a880bb38d8483f0474c3b698d",
+      "sha256:eefe53d22d78e9e3b2986d3e9d2651b29c8fd2fb05884ae6bdde69e842d93c8d",
+      "sha256:fda564d67e8c352d3c236a609646bc05d21e23b7933abdf98d400f864cb3043d",
+      "sha256:58289738bb0f28a5914c7cd9b30cf6dd1bd6d191d9fea40f4b0bce1da3bfe0f5",
+      "sha256:9f39e84771e6d1921f0325379c23cf16aec9ebc3038117f100f021136138536a",
+      "sha256:bb9eb3e3672fdd145317172d4f8e2d6c1c004f9ce6f2a8153ab49895327781df"
+    ],
+    "evidence_refs": [
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/actions/runs/46196649375/job/141139242999"
+    ]
+  },
+  "truth_labels": {
+    "tests/kansas-ground-fixtures.mjs": "CONFIRMED",
+    "tests/native-lidar-browser-fixtures.mjs": "CONFIRMED",
+    "tests/native-lidar-fixtures.mjs": "CONFIRMED",
+    "tests/solid-lidar-browser-probe.test.mjs": "CONFIRMED"
+  },
+  "validation_gates": [
+    {
+      "gate": "Original phone baseline blank reading reproduced; passive trace shows same-key replacement and reading retirement",
+      "outcome": "PASS"
+    },
+    {
+      "gate": "New receipt clock regression fails before and passes after; all 61 focused tests pass",
+      "outcome": "PASS"
+    },
+    {
+      "gate": "Existing artifact-enabled solid renderer browser journeys at 1280 and 390 pass against the built merge-equivalent app with original deadlines and assertions",
+      "outcome": "PASS"
+    },
+    {
+      "gate": "Scoped lint, whitespace, generated receipt path and hash checks",
+      "outcome": "PASS"
+    },
+    {
+      "gate": "Candidate hosted CI and human review",
+      "outcome": "SKIPPED",
+      "reason": "Candidate checks follow draft creation. Human review remains pending."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [],
+  "human_review": {
+    "state": "pending"
+  },
+  "override_record": null,
+  "created_at": "2026-11-28T23:19:33.243337+00:00",
+  "emitter": "OpenAI Codex",
+  "notes": "The solid terrain browser fixtures previously labeled fixed November 24 receipts as fresh after their cache expiry. A phone run reproduced a real GPU ID followed by a persistently empty reading. In a separate diagnostic run the production controller picked the intended ID, then retired that selection when the same source key was reacquired into a different grid object. The patch gives the solid-grid browser transport a current, scenario-stable synthetic capture time for Ground, native viewport receipts and grids. Direct unit fixture defaults and the independent point-cloud browser scenario keep their fixed clocks. The browser reuses its existing built app whose source tree is identical to the merge base. Production cache and terrain selection behavior, the browser assertions and their deadlines are unchanged. Local browser verification only uses synthetic fixtures. Hosted CI and human review remain separate."
+}
