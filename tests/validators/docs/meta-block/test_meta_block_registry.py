@@ -9,11 +9,183 @@ import unittest
 from pathlib import Path
 
 from meta_block_support import (
-    DocsMetaBlockTestCase, FIXTURE_ROOT, VALIDATOR_PATH, meta_block,
+    DocsMetaBlockTestCase, FIXTURE_ROOT, REPO_PATCH_ROOT, VALIDATOR_PATH, meta_block,
 )
+from meta_block_registry import _parse_registry
 
 
 class DocsMetaBlockRegistryTests(DocsMetaBlockTestCase):
+    def _parse_text(self, text: str):
+        temporary, root = self._copy_fixture()
+        self.addCleanup(temporary.cleanup)
+        registry = root / "control_plane" / "document_registry.yaml"
+        registry.write_text(text, encoding="utf-8")
+        return _parse_registry(registry)
+
+    def test_repository_projection_is_not_misread_as_flat_document_entries(self) -> None:
+        registry = REPO_PATCH_ROOT / "control_plane" / "document_registry.yaml"
+        before = registry.read_bytes()
+        _, findings = _parse_registry(registry)
+        self.assertTrue(all(item.severity == "WARN" for item in findings))
+        self.assertLessEqual({item.code for item in findings}, {"REGISTRY_ENTRY_NOT_COMPARABLE"})
+        self.assertEqual(registry.read_bytes(), before)
+
+    def test_scalar_lists_do_not_create_entry_fields_or_hide_following_entry(self) -> None:
+        entries, findings = self._parse_text(
+            "entries:\n"
+            "  - doc_id: kfm://doc/fixture-alpha\n"
+            "    path: docs/alpha.md\n"
+            "    governing_refs:\n"
+            "      - docs/one.md\n"
+            "      - docs/two.md\n"
+            "    source_digests:\n"
+            "      - sha256:aaaa\n"
+            "      - sha256:bbbb\n"
+            "    notes: retained\n"
+            "  - doc_id: kfm://doc/fixture-beta\n"
+            "    path: docs/beta.md\n"
+        )
+        self.assertEqual(findings, [])
+        self.assertEqual([item.path for item in entries], ["docs/alpha.md", "docs/beta.md"])
+
+    def test_projection_identity_is_never_invented_from_subject_id(self) -> None:
+        temporary, root = self._copy_fixture()
+        self.addCleanup(temporary.cleanup)
+        registry = root / "control_plane" / "document_registry.yaml"
+        registry.write_text(
+            "authority_mode: projection_only\nentries:\n"
+            "  - entry_id: document.alpha\n"
+            "    subject_id: kfm://doc/fixture-alpha\n"
+            "    path: docs/alpha.md\n",
+            encoding="utf-8",
+        )
+        result = self._validate(root)
+        self.assertEqual(result.outcome, "DOC_META_BLOCK_WARN")
+        self.assertEqual(result.counts["registered_documents"], 0)
+        self.assertEqual(result.counts["registry_add_candidates"], 2)
+        self.assertIn("REGISTRY_ENTRY_NOT_COMPARABLE", self._codes(result))
+
+    def test_incomplete_rows_do_not_gain_a_projection_exception(self) -> None:
+        for header, fields in (
+            ("", "    subject_id: kfm://doc/fixture-alpha\n"),
+            ("authority_mode: projection_only\n", ""),
+            ("authority_mode: projection_only\n", "    subject_id: kfm://doc/fixture-alpha\n    doc_id:\n"),
+        ):
+            with self.subTest(header=header, fields=fields):
+                entries, findings = self._parse_text(
+                    header + "entries:\n  - entry_id: document.alpha\n"
+                    + "    path: docs/alpha.md\n" + fields
+                )
+                self.assertEqual(entries, ())
+                self.assertIn("REGISTRY_ENTRY_INCOMPLETE", {item.code for item in findings})
+
+    def test_nested_mapping_cannot_supply_a_document_identity(self) -> None:
+        entries, findings = self._parse_text(
+            "entries:\n  - path: docs/alpha.md\n"
+            "    details:\n      doc_id: kfm://doc/fixture-alpha\n"
+        )
+        self.assertEqual(entries, ())
+        self.assertIn("REGISTRY_UNSUPPORTED_NESTING", {item.code for item in findings})
+
+    def test_comparison_fields_must_be_scalars(self) -> None:
+        for field in ("doc_id", "path"):
+            with self.subTest(field=field):
+                other = "path: docs/alpha.md" if field == "doc_id" else "doc_id: kfm://doc/fixture-alpha"
+                entries, findings = self._parse_text(
+                    f"entries:\n  - {other}\n    {field}:\n      - value\n"
+                )
+                self.assertEqual(entries, ())
+                self.assertIn("REGISTRY_ENTRY_INCOMPLETE", {item.code for item in findings})
+
+    def test_duplicate_fields_and_identities_still_fail(self) -> None:
+        for extra, code in (
+            ("    path: docs/other.md\n", "REGISTRY_DUPLICATE_KEY"),
+            ("  - doc_id: kfm://doc/fixture-alpha\n    path: docs/beta.md\n", "REGISTRY_DUPLICATE_DOC_ID"),
+            ("  - doc_id: kfm://doc/fixture-beta\n    path: docs/alpha.md\n", "REGISTRY_DUPLICATE_PATH"),
+        ):
+            with self.subTest(code=code):
+                _, findings = self._parse_text(
+                    "entries:\n  - doc_id: kfm://doc/fixture-alpha\n"
+                    "    path: docs/alpha.md\n" + extra
+                )
+                finding = next(item for item in findings if item.code == code)
+                self.assertEqual(finding.severity, "FAIL")
+
+    def test_missing_or_unsupported_entries_section_fails(self) -> None:
+        for text in ("meta:\n  status: PROPOSED\n", "entries: {alpha: docs/alpha.md}\n"):
+            with self.subTest(text=text):
+                entries, findings = self._parse_text(text)
+                self.assertEqual(entries, ())
+                self.assertIn("REGISTRY_ENTRIES_MALFORMED", {item.code for item in findings})
+
+    def test_explicit_empty_registry_is_supported(self) -> None:
+        self.assertEqual(self._parse_text("entries: []\n"), ((), []))
+
+    def test_changed_registry_failures_are_not_treated_as_historical(self) -> None:
+        for replacement, code in (
+            ("path: docs/beta.md\n    path: docs/other.md", "REGISTRY_DUPLICATE_KEY"),
+            ("path: docs/other.md", "REGISTRY_DOC_ID_PATH_CONFLICT"),
+        ):
+            with self.subTest(code=code):
+                temporary, root = self._copy_fixture()
+                self.addCleanup(temporary.cleanup)
+                base = self._init_git(root)
+                registry = root / "control_plane" / "document_registry.yaml"
+                registry.write_text(
+                    registry.read_text(encoding="utf-8").replace("path: docs/beta.md", replacement),
+                    encoding="utf-8",
+                )
+                self._git(root, "add", "control_plane/document_registry.yaml")
+                self._git(root, "commit", "-qm", "change registry only")
+                result = self._validate(root, git_diff=f"{base}...HEAD")
+                self.assertEqual(result.outcome, "DOC_META_BLOCK_FAIL")
+                finding = next(item for item in result.findings if item.code == code)
+                self.assertEqual(finding.severity, "FAIL")
+                self.assertFalse(finding.historical)
+                self.assertEqual(result.changed_documents, ())
+                self.assertIn("HOLD_CONFLICT", {item.action for item in result.registry_delta})
+
+    def test_unchanged_registry_failures_remain_historical(self) -> None:
+        temporary, root = self._copy_fixture()
+        self.addCleanup(temporary.cleanup)
+        registry = root / "control_plane" / "document_registry.yaml"
+        registry.write_text(
+            registry.read_text(encoding="utf-8").replace("path: docs/beta.md", "path: docs/other.md"),
+            encoding="utf-8",
+        )
+        base = self._init_git(root)
+        readme = root / "README.md"
+        readme.write_text(readme.read_text(encoding="utf-8") + "\nChanged.\n")
+        self._git(root, "add", "README.md")
+        self._git(root, "commit", "-qm", "change unrelated document")
+        result = self._validate(root, git_diff=f"{base}...HEAD")
+        self.assertEqual(result.outcome, "DOC_META_BLOCK_WARN")
+        finding = next(item for item in result.findings if item.code == "REGISTRY_DOC_ID_PATH_CONFLICT")
+        self.assertTrue(finding.historical)
+
+    def test_custom_registry_path_is_normalized_for_findings_and_ratchet(self) -> None:
+        temporary, root = self._copy_fixture()
+        self.addCleanup(temporary.cleanup)
+        registry = root / "control_plane" / "alternate.yaml"
+        registry.write_bytes((root / "control_plane" / "document_registry.yaml").read_bytes())
+        base = self._init_git(root)
+        registry.write_text(
+            registry.read_text(encoding="utf-8").replace(
+                "path: docs/beta.md", "path: docs/beta.md\n    path: docs/other.md"
+            ),
+            encoding="utf-8",
+        )
+        self._git(root, "add", "control_plane/alternate.yaml")
+        self._git(root, "commit", "-qm", "change alternate registry")
+        result = meta_block.validate_meta_blocks(
+            repo_root=root, inputs=("README.md", "docs"),
+            registry_path="./control_plane/alternate.yaml", git_diff=f"{base}...HEAD",
+        )
+        self.assertEqual(result.outcome, "DOC_META_BLOCK_FAIL")
+        finding = next(item for item in result.findings if item.code == "REGISTRY_DUPLICATE_KEY")
+        self.assertEqual(finding.path, "control_plane/alternate.yaml")
+        self.assertFalse(finding.historical)
+
     def test_missing_registry_entry_emits_review_only_add_candidate(self) -> None:
         temporary, root = self._copy_fixture()
         self.addCleanup(temporary.cleanup)

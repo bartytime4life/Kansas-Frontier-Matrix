@@ -75,7 +75,18 @@ def validate_meta_blocks(
     if profile not in {PROFILE_PRESENT, PROFILE_REQUIRED}:
         raise MetaBlockError("unsupported validation profile")
     paths = _collect_documents(root, inputs)
-    changed = _changed_documents(root, git_diff)
+    registry_candidate: Path | None = None
+    registry_relative: str | None = None
+    if registry_path:
+        registry_candidate = (root / registry_path).resolve(strict=False)
+        if not _inside(registry_candidate, root):
+            raise MetaBlockError("registry path escapes repository root")
+        registry_relative = registry_candidate.relative_to(root).as_posix()
+    changed_inputs = _changed_documents(
+        root, git_diff,
+        include=frozenset({registry_relative}) if registry_relative else frozenset(),
+    )
+    changed = changed_inputs - {registry_relative}
     findings: list[Finding] = []
     records: list[DocumentRecord] = []
     for path in paths:
@@ -86,21 +97,24 @@ def validate_meta_blocks(
 
     registry_entries: tuple[RegistryEntry, ...] = ()
     registry_delta: tuple[RegistryDelta, ...] = ()
-    if registry_path:
-        candidate = (root / registry_path).resolve(strict=False)
-        if not _inside(candidate, root):
-            raise MetaBlockError("registry path escapes repository root")
-        registry_entries, registry_findings = _parse_registry(candidate)
-        findings.extend(registry_findings)
-        review_paths = changed if git_diff is not None else None
+    if registry_candidate is not None and registry_relative is not None:
+        registry_entries, registry_findings = _parse_registry(registry_candidate)
+        findings.extend(replace(item, path=registry_relative) for item in registry_findings)
+        review_paths = (
+            changed if git_diff is not None and registry_relative not in changed_inputs else None
+        )
         records_tuple, comparison_findings, registry_delta = _registry_comparison(
             records, registry_entries, review_paths
         )
         records = list(records_tuple)
-        findings.extend(comparison_findings)
+        findings.extend(
+            replace(item, related_paths=tuple(sorted({*item.related_paths, registry_relative})))
+            if item.severity == SEVERITY_FAIL else item
+            for item in comparison_findings
+        )
 
     ratcheted = list(
-        _ratchet_findings(findings, changed, active=git_diff is not None)
+        _ratchet_findings(findings, changed_inputs, active=git_diff is not None)
     )
     if warnings_as_errors:
         ratcheted = [

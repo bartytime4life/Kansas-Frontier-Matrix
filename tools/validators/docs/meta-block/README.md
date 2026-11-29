@@ -2,11 +2,11 @@
 doc_id: kfm://doc/tools-validators-docs-meta-block-readme
 title: Documentation Metadata-Block Validator
 type: README
-version: v0.2
+version: v0.3
 status: draft; bounded-executable; local-only; no-network; non-authoritative
 owner: TODO-tooling-qa-owner-plus-docs-steward-plus-ci-steward
 created: 2026-07-07
-updated: 2026-08-06
+updated: 2026-11-28
 policy_label: repository-facing; docs-validator; meta-block; registry-delta; non-authoritative
 owning_root: tools/
 responsibility: deterministic KFM_META_BLOCK_V2 structural validation and review-only machine document-registry delta generation without deciding doctrine, evidence sufficiency, source admissibility, policy, review, release, publication, or Directory Rules exceptions
@@ -112,16 +112,38 @@ machine register:
 The delta includes `review_only: true` and `mutates_registry: false`. It is never
 applied automatically.
 
+Registry entry fields may contain scalars and simple indented scalar lists.
+List members, including `sha256:...` values, are never interpreted as entry
+fields. Unsupported nested mappings are reported with
+`REGISTRY_UNSUPPORTED_NESTING`; that entry is excluded from identity comparison.
+Duplicate fields, duplicate document identities or paths, incomplete document
+rows, and missing or unsupported `entries` sections remain failures. An explicit
+`entries: []` is a supported empty register.
+
+The current registry declares `authority_mode: projection_only` and has a row
+with `entry_id`, `subject_id`, and `path`, without `doc_id`. Such rows produce
+`REGISTRY_ENTRY_NOT_COMPARABLE` warnings and are excluded from document identity
+comparison. `subject_id` is never substituted for `doc_id`. A blank explicit
+`doc_id` or a row missing the projection identifiers still fails. This does not
+establish registry completeness or validate its authority/provenance fields.
+
 ## Changed-file ratchet
 
 `--git-diff <base-sha>...HEAD` keeps current changes strict without silently
 ratifying inherited debt:
 
 - findings touching a changed document retain their configured severity;
+- parser findings on the selected registry and identity/path conflicts caused
+  by a registry-only edit also retain their configured severity;
 - unchanged failures become historical warnings;
 - unchanged warnings and informational findings are omitted from the PR gate;
 - registry additions are emitted only for the current review scope; and
 - `--warnings-as-errors` promotes only current warnings.
+
+The selected registry path is normalized before matching the Git diff. It is
+tracked as a validator input without appearing in `changed_documents`, which
+continues to list Markdown only. A registry edit makes the scoped registry delta
+reviewable even when no Markdown file changed.
 
 Historical downgrade is visibility, not acceptance. A separately reviewed
 baseline is still required before whole-repository enforcement.

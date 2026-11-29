@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Iterable, Sequence
 
 from meta_block_core import (
-    MAX_FINDINGS, SEVERITY_FAIL, SEVERITY_INFO, SEVERITY_ORDER, SEVERITY_WARN,
+    KEY_RE, MAX_FINDINGS, SEVERITY_FAIL, SEVERITY_INFO, SEVERITY_ORDER, SEVERITY_WARN,
     DocumentRecord, Finding, MetaBlockError, RegistryDelta, RegistryEntry,
 )
 from meta_block_parse import _scalar
@@ -22,22 +22,37 @@ def _parse_registry(path: Path) -> tuple[tuple[RegistryEntry, ...], list[Finding
         raise MetaBlockError("document registry could not be read") from error
 
     in_entries = False
+    projection_only = False
     current: dict[str, str] | None = None
+    active_list: str | None = None
+    unsupported = False
     raw_entries: list[dict[str, str]] = []
     findings: list[Finding] = []
 
     def flush() -> None:
-        nonlocal current
-        if current is not None:
+        nonlocal current, active_list, unsupported
+        if current is not None and not unsupported:
             raw_entries.append(current)
         current = None
+        active_list = None
+        unsupported = False
+
+    def finding(severity: str, code: str, detail: str, field: str = "/entries") -> None:
+        findings.append(
+            Finding(severity, code, "control_plane/document_registry.yaml", field, detail)
+        )
 
     for raw in lines:
         stripped = raw.strip()
         if not stripped or stripped.startswith("#"):
             continue
         if not in_entries:
-            in_entries = stripped == "entries:"
+            if raw.startswith("authority_mode:"):
+                projection_only = _scalar(raw.split(":", 1)[1]) == "projection_only"
+            if raw == "entries: []":
+                in_entries = True
+                break
+            in_entries = raw == "entries:"
             continue
         if not raw.startswith(" "):
             flush()
@@ -46,19 +61,20 @@ def _parse_registry(path: Path) -> tuple[tuple[RegistryEntry, ...], list[Finding
             flush()
             current = {}
             fragment = raw[4:].strip()
-        elif raw.startswith("    ") and current is not None:
+        elif raw.startswith("      - ") and active_list is not None:
+            # A scalar list member (including sha256:...) is not an entry field.
+            continue
+        elif raw.startswith("    ") and not raw[4:5].isspace() and current is not None:
             fragment = stripped
         else:
-            findings.append(
-                Finding(
-                    SEVERITY_WARN,
-                    "REGISTRY_UNSUPPORTED_NESTING",
-                    "control_plane/document_registry.yaml",
-                    "/entries",
-                    "registry syntax is outside the bounded entry profile",
-                )
+            finding(
+                SEVERITY_WARN,
+                "REGISTRY_UNSUPPORTED_NESTING",
+                "registry syntax is outside the bounded entry profile; entry is not compared",
             )
+            unsupported = True
             continue
+        active_list = None
         if not fragment:
             continue
         if ":" not in fragment:
@@ -74,6 +90,12 @@ def _parse_registry(path: Path) -> tuple[tuple[RegistryEntry, ...], list[Finding
             continue
         key, raw_value = fragment.split(":", 1)
         key = key.strip()
+        if not KEY_RE.fullmatch(key):
+            finding(
+                SEVERITY_FAIL, "REGISTRY_ENTRY_MALFORMED",
+                "registry field name is outside the bounded key grammar",
+            )
+            continue
         if key in current:
             findings.append(
                 Finding(
@@ -85,7 +107,14 @@ def _parse_registry(path: Path) -> tuple[tuple[RegistryEntry, ...], list[Finding
                 )
             )
         current[key] = _scalar(raw_value)
+        if not raw_value.strip():
+            active_list = key
     flush()
+    if not in_entries:
+        finding(
+            SEVERITY_FAIL, "REGISTRY_ENTRIES_MALFORMED",
+            "registry requires a bounded entries sequence",
+        )
 
     entries: list[RegistryEntry] = []
     seen_ids: set[str] = set()
@@ -94,6 +123,19 @@ def _parse_registry(path: Path) -> tuple[tuple[RegistryEntry, ...], list[Finding
         doc_id = item.get("doc_id", "").strip()
         target = item.get("path", "").strip()
         if not doc_id or not target:
+            if (
+                projection_only
+                and "doc_id" not in item
+                and item.get("entry_id", "").strip()
+                and item.get("subject_id", "").strip()
+                and target
+            ):
+                finding(
+                    SEVERITY_WARN,
+                    "REGISTRY_ENTRY_NOT_COMPARABLE",
+                    "projection entry has no doc_id; subject_id is not a document identity alias",
+                )
+                continue
             findings.append(
                 Finding(
                     SEVERITY_FAIL,

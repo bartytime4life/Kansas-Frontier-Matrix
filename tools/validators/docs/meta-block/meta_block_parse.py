@@ -51,7 +51,13 @@ def _read_text(path: Path) -> str:
         raise MetaBlockError("Markdown input could not be read safely") from error
 
 
-def _changed_documents(root: Path, selector: str | None) -> frozenset[str]:
+def _changed_documents(
+    root: Path,
+    selector: str | None,
+    *,
+    include: frozenset[str] = frozenset(),
+) -> frozenset[str]:
+    """Collect changed Markdown plus explicitly selected validator inputs."""
     if selector is None:
         return frozenset()
     if not GIT_DIFF_RE.fullmatch(selector):
@@ -84,7 +90,7 @@ def _changed_documents(root: Path, selector: str | None) -> frozenset[str]:
             path = item.decode("utf-8")
         except UnicodeDecodeError as error:
             raise MetaBlockError("changed-file path is not UTF-8") from error
-        if PurePosixPath(path).suffix.casefold() in MARKDOWN_SUFFIXES:
+        if path in include or PurePosixPath(path).suffix.casefold() in MARKDOWN_SUFFIXES:
             values.add(path)
     return frozenset(values)
 
