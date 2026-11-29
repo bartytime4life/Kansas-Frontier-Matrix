@@ -72,20 +72,23 @@ def _intake_backup(root, now):
 
 
 def read_health(root: Path, *, now=None):
+    now = now or datetime.now(timezone.utc)
     try:
         value = json.loads(read_regular(root / "data/work/pipeline-health.json", 65536))
         if not isinstance(value, dict) or value.get("format") != "kfm-pipeline-operator-health-v1" or not _time(value.get("checkedAt")):
             raise ValueError("PIPELINE_REPORT_INVALID")
         checked = datetime.fromisoformat(value["checkedAt"].replace("Z", "+00:00"))
-        now = now or datetime.now(timezone.utc)
         age = (now - checked).total_seconds()
         jobs = value.get("jobs")
-        intake_backup = _intake_backup(root, now)
-        return {"format": value["format"], "checkedAt": value["checkedAt"], "stale": age > 900 or age < -60,
+        result = {"format": value["format"], "checkedAt": value["checkedAt"], "stale": age > 900 or age < -60,
                 "state": value.get("state") if value.get("state") in STATES else "unavailable",
                 "publication": value.get("publication") if value.get("publication") in {"disabled", "approved-profiles-required"} else "unknown",
                 "jobs": [{**_record(job), "sourceId": job["sourceId"]} for job in jobs if isinstance(job, dict) and job.get("sourceId") in {"nws-alerts", "usgs-streamflow", "usgs-earthquakes"}][:3] if isinstance(jobs, list) else [],
-                **{key: _record(value.get(key)) for key in ("storage", "lastTick", "backup", "restore", "preservedArchiveBackup")},
-                **({"intakeBackup": intake_backup} if intake_backup else {})}
+                **{key: _record(value.get(key)) for key in ("storage", "lastTick", "backup", "restore", "preservedArchiveBackup")}}
     except (OSError, ValueError, TypeError):
-        return {"format": "kfm-pipeline-operator-health-v1", "state": "unavailable", "stale": True, "jobs": []}
+        result = {"format": "kfm-pipeline-operator-health-v1", "state": "unavailable", "stale": True, "jobs": []}
+
+    intake_backup = _intake_backup(root, now)
+    if intake_backup:
+        result["intakeBackup"] = intake_backup
+    return result
