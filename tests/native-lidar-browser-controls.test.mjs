@@ -5,9 +5,21 @@ import ts from 'typescript';
 
 const source=await readFile('tests/explorer-startup.browser.mjs','utf8');
 const ast=ts.createSourceFile('explorer-startup.browser.mjs',source,ts.ScriptTarget.ES2022,true,ts.ScriptKind.JS);
-let pressSource,openOptionsSource;
-function visit(node){if(ts.isVariableDeclaration(node)&&node.name.getText(ast)==='press')pressSource=node.initializer.getText(ast);if(ts.isVariableDeclaration(node)&&node.name.getText(ast)==='openNativeOptions')openOptionsSource=node.initializer.getText(ast);ts.forEachChild(node,visit);}
-visit(ast);assert.ok(pressSource);
+const nativeTests=[];
+function visit(node){
+ if(ts.isCallExpression(node)&&ts.isIdentifier(node.expression)&&node.expression.text==='test'&&ts.isTemplateExpression(node.arguments[0])&&node.arguments[0].head.text==='native cloud GPU picking, display scale and cleanup at ')nativeTests.push(node);
+ ts.forEachChild(node,visit);
+}
+visit(ast);assert.equal(nativeTests.length,1,'exactly one native cloud GPU test owns these helpers');
+const nativeCallback=nativeTests[0].arguments.at(-1);
+assert.ok(ts.isArrowFunction(nativeCallback)&&ts.isBlock(nativeCallback.body),'the native GPU test has a lexical callback body');
+function helperSource(name){
+ const declarations=nativeCallback.body.statements.filter(ts.isVariableStatement).flatMap(statement=>[...statement.declarationList.declarations]).filter(declaration=>ts.isIdentifier(declaration.name)&&declaration.name.text===name);
+ assert.equal(declarations.length,1,`exactly one ${name} helper is declared in the native GPU test callback`);
+ assert.ok(declarations[0].initializer,`${name} has an initializer`);
+ return declarations[0].initializer.getText(ast);
+}
+const pressSource=helperSource('press'),openOptionsSource=helperSource('openNativeOptions');
 
 test('the CI native keyboard action waits for map readiness and real focus ownership before Enter',async()=>{
  for(const delayedReadiness of [true,false]){
