@@ -18,6 +18,9 @@ assert.equal(origin.search, '');
 assert.equal(origin.username + origin.password, '');
 const chrome = process.env.KFM_TEST_CHROME ?? 'google-chrome';
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+const pendingStyleTilePath = '/__test-kansas-sky-style-tile__/';
+// Transparent single-pixel PNG. The fixture tests request timing.
+const pendingStyleTileBody = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII=';
 // Explicit synthetic browser fixtures. Never provider or physical-device evidence.
 const at = Date.parse('2026-11-03T12:00:00Z');
 const aircraft = {hex:'abc123',callsign:'TEST123',registration:null,type:'C172',category:'A1',lon:-98.35,lat:38.5,onGround:false,altBaroFt:5000,altGeomFt:5200,groundSpeedKt:100,trackDeg:90,verticalRateFpm:200,squawk:null,emergency:null,positionAgeS:0,military:false,rollDeg:null,positionMethod:'adsb_icao'};
@@ -93,9 +96,15 @@ async function pageSession(b, { width, height, touch, motion, repaint, tileError
   const { targetId } = await b.call('Target.createTarget', { url: 'about:blank' });
   const { sessionId } = await b.call('Target.attachToTarget', { targetId, flatten: true });
   const call = (method, params = {}) => b.call(method, params, sessionId);
+  const completeStyleTile = requestId => call('Fetch.fulfillRequest', {
+    requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'image/png' }],
+    body: pendingStyleTileBody,
+  });
   const interceptions = createInterceptionErrorTracker();
   let feedFailed=false, countyRequests=0;
   const archiveRequests=[];
+  const pendingStyleTiles = [];
+  let releasedStyleTiles = false;
   const network=[],requests=new Map();let droppedNetworkEvents=0,firstNetworkFailure=null;
   // This listener exists before Network.enable and the first Page.navigate.
   // Synthetic fixture traffic only; exported rows contain no URLs/coordinates.
@@ -126,6 +135,12 @@ async function pageSession(b, { width, height, touch, motion, repaint, tileError
     if (message.method === 'Page.frameNavigated') interceptions.frameNavigated(message.params);
     if (message.method !== 'Fetch.requestPaused') return;
     const { requestId, request, networkId } = message.params, url = new URL(request.url);
+    if (url.origin === origin.origin && url.pathname.startsWith(pendingStyleTilePath)) {
+      if (!releasedStyleTiles) pendingStyleTiles.push(requestId);
+      else void completeStyleTile(requestId)
+        .catch(error => interceptions.failed(error, { requestNavigation: 0, navigation: 0, networkId, url: request.url }));
+      return;
+    }
     if(url.origin===origin.origin&&url.pathname.startsWith('/api/')&&/count(?:y|ies)|census-counties/i.test(url.pathname+url.search))countyRequests++;
     if(url.origin===origin.origin && /^\/assets\/maplibre-gl-[\w-]+\.js$/.test(url.pathname)){
       void readFile(`dist/client${url.pathname}`,'utf8').then(js=>{
@@ -213,7 +228,13 @@ async function pageSession(b, { width, height, touch, motion, repaint, tileError
   })()`);
   await call('Page.navigate', { url: new URL(basemapTrace?'?l=&ctx=&base=midnight&mapui=open&maptab=scene&basemapTrace=1':'?l=&ctx=', origin).href });
   await wait(`history.state?.kfmExplorerView && document.querySelector('.map-chrome-dock')`, 'hydration');
-  return { call, evaluate, wait, key, rect, activate, visibleFocus, failFeed:()=>{feedFailed=true;}, countyRequestCount:()=>countyRequests, archiveRequests:()=>[...archiveRequests], networkSnapshot:()=>({events:[...network],firstFailure:firstNetworkFailure,droppedEvents:droppedNetworkEvents,boundary:'SYNTHETIC loopback fixture; capture enabled before initial navigation. Provider lanes and catalog remain separate.'}) };
+  const releaseStyleTiles = async () => {
+    releasedStyleTiles = true;
+    for (const requestId of pendingStyleTiles.splice(0)) {
+      await completeStyleTile(requestId);
+    }
+  };
+  return { call, evaluate, wait, key, rect, activate, visibleFocus, failFeed:()=>{feedFailed=true;}, countyRequestCount:()=>countyRequests, archiveRequests:()=>[...archiveRequests], pendingStyleTileCount:()=>pendingStyleTiles.length, releaseStyleTiles, networkSnapshot:()=>({events:[...network],firstFailure:firstNetworkFailure,droppedEvents:droppedNetworkEvents,boundary:'SYNTHETIC loopback fixture; capture enabled before initial navigation. Provider lanes and catalog remain separate.'}) };
 }
 
 
@@ -365,13 +386,35 @@ for (const {repaint,tileErrorDelay} of [{repaint:false,tileErrorDelay:0},{repain
     m.removeLayer=id=>{if(id==='kfm-kansas-sky')window.__skyLifecycle.push(['remove',Math.round(performance.now()-t0),m.isStyleLoaded()]);return remove(id);};
     m.addLayer=(layer,...rest)=>{if(layer?.id==='kfm-kansas-sky')window.__skyLifecycle.push(['add',Math.round(performance.now()-t0),m.isStyleLoaded()]);return add(layer,...rest);};})()`);
   // Reload the actual style, not a fake event; the custom layer reinstalls.
+  const holdRaster = Boolean(tileErrorDelay && layout.width === 1440);
+  const replacementStyle = {
+    version: 8,
+    sources: holdRaster ? {
+      'pending-raster': { type: 'raster', tileSize: 256, tiles: [`${origin.origin}${pendingStyleTilePath}{z}/{x}/{y}.png`] },
+    } : {},
+    layers: [{ id: 'synthetic-style-reload', type: 'background', paint: { 'background-color': '#172832' } }],
+  };
+  if (holdRaster) replacementStyle.layers.push({ id: 'pending-raster-display', type: 'raster', source: 'pending-raster' });
   await p.evaluate(`new Promise(resolve=>{
     window.__skyMap.once('style.load',()=>{
       window.__skyReloadCheckpoint={render:window.__skyRender,frames:window.__skyRender.frames};
       resolve();
     });
-    window.__skyMap.setStyle({version:8,sources:{},layers:[{id:'synthetic-style-reload',type:'background',paint:{'background-color':'#172832'}}]});
+    window.__skyMap.setStyle(${JSON.stringify(replacementStyle)}${holdRaster ? ', {diff:false}' : ''});
   })`);
+  if (holdRaster) {
+    const deadline = Date.now() + 15000;
+    while (p.pendingStyleTileCount() === 0 && Date.now() < deadline) await pause(50);
+    try {
+      assert.ok(p.pendingStyleTileCount() > 0, 'replacement style requested the held raster tiles');
+      await p.wait(`!window.__skyMap.isStyleLoaded() && window.__skyMap.getLayer('kfm-kansas-sky')
+        && window.__skyRender.aircraftVertices>0
+        && (window.__skyRender!==window.__skyReloadCheckpoint.render || window.__skyRender.frames>window.__skyReloadCheckpoint.frames)`,
+        'replacement style draws aircraft before unrelated raster tiles settle');
+    } finally {
+      await p.releaseStyleTiles();
+    }
+  }
   await p.wait(`window.__skyMap.getLayer('synthetic-style-reload') && window.__skyMap.isStyleLoaded()
     && window.__skyMap.getLayer('kfm-kansas-sky') && window.__skyRender.aircraftVertices>0
     && (window.__skyRender!==window.__skyReloadCheckpoint.render || window.__skyRender.frames>window.__skyReloadCheckpoint.frames)`,'settled replacement style renders a fresh aircraft frame');

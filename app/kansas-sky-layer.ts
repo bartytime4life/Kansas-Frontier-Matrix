@@ -352,13 +352,17 @@ export function attachKansasSky(map: MapLibreMap, select: (hex: string) => void,
   const pick=(point:SkyPickPoint)=>{if(!active)return false;const hit=hits.map(h=>({...h,d:Math.hypot(h.x-point.x,h.y-point.y)})).filter(h=>h.d<h.radius).sort((a,b)=>a.d-b.d||a.depth-b.depth)[0];if(!hit)return false;select(hit.hex);return true;};
   aircraftPickers.set(map,pick);
   const install=()=>{
-    if(!active||!map.isStyleLoaded())return;
-    if(!map.getLayer(ID))map.addLayer(layer);
+    if(!active)return;
+    if(!map.getLayer(ID)){
+      // MapLibre can add a layer as soon as the style definition exists.
+      // isStyleLoaded also waits for unrelated sources and their tiles.
+      if(!map.getStyle())return;
+      map.addLayer(layer);
+    }
     map.off("render",install);
     map.off("error",install);
   };
-  // Other style listeners can queue source work before this renderer mounts.
-  // Recheck on ready frames, then release the listener after installation.
+  // Release the pending listeners once the renderer is installed.
   const awaitStyle=()=>{if(!active)return;notifyProjection(null);terrainCache.clear();groundMarkers.clear();trailDirty=true;map.on("render",install);map.on("error",install);install();};
   const zoom=()=>{dirty=true;groundMarkers.clear();};
   // Completed DEM tiles can have no sourceDataType, even while other tiles load.
