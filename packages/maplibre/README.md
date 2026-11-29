@@ -1192,6 +1192,10 @@ three real-browser scenarios for two of #2906's required probe families. It buil
 the package-owned Vite adapter and its emitted worker, serves a synthetic inline
 GeoJSON point over loopback, and runs headless Chrome with ANGLE SwiftShader.
 Chrome's sandbox remains enabled. A missing or unusable browser fails the run.
+Vite 8.3.3 is an exact development dependency drawn from the existing workspace
+lock graph. The governance lane checks that pin alongside Vitest; the package
+compatibility lane verifies fresh offline installs and excludes both tools from
+a production install.
 
 ```mermaid
 flowchart TD

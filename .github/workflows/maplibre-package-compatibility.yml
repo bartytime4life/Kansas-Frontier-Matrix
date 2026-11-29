@@ -1,7 +1,7 @@
 # Bounded package qualification, separate from the held performance lane.
 # Installs the exact root pnpm lock with its committed allowBuilds policy, runs
 # the package's synthetic Node tests, reconstructs an offline install in a fresh
-# directory, and verifies that a production install does not expose Vitest.
+# directory, and verifies that a production install excludes Vitest and Vite.
 # Registry access is required for the first install. Tests use mocked renderers;
 # this is not browser/WebGL/performance, source admission, or release evidence.
 # PR code has read-only contents access, no persisted credentials, secrets, OIDC,
@@ -119,14 +119,16 @@ jobs:
           pnpm --filter @kfm/maplibre exec node --input-type=module - <<'JS'
           import assert from 'node:assert/strict';
           assert.match(import.meta.resolve('maplibre-gl'), /maplibre-gl/);
-          let unavailable = false;
-          try { import.meta.resolve('vitest'); }
-          catch (error) {
-            if (error.code !== 'ERR_MODULE_NOT_FOUND') throw error;
-            unavailable = true;
+          for (const name of ['vitest', 'vite']) {
+            let unavailable = false;
+            try { import.meta.resolve(name); }
+            catch (error) {
+              if (error.code !== 'ERR_MODULE_NOT_FOUND') throw error;
+              unavailable = true;
+            }
+            assert.equal(unavailable, true, `${name} must remain development-only`);
           }
-          assert.equal(unavailable, true, 'Vitest must remain development-only');
-          console.log('Production resolves MapLibre and excludes Vitest.');
+          console.log('Production resolves MapLibre and excludes Vitest and Vite.');
           JS
 
       - name: Record qualification scope
