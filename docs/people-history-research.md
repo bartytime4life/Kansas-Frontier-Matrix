@@ -104,3 +104,23 @@ The data remains `NOT_ADMITTED`, review `PENDING`, map activation `NONE`.
 
 Rollback reverts these additive source-reference files and navigation link. There is
 no database, stored-user-data or local-download migration to reverse.
+
+## Reviewed knowledge request recovery
+
+The reviewed-knowledge endpoint responds to invalid input before attempting to
+open its stores. An invalid query returns HTTP 400 with `ABSTAIN / INVALID_QUERY`.
+A valid query whose stores are unavailable returns HTTP 503 with
+`ERROR / STORAGE_UNAVAILABLE`. An available store can intentionally abstain
+with HTTP 200 when the release or record is absent.
+
+Every response has an `X-KFM-Correlation-ID` that matches its
+`governed_read` diagnostic. That diagnostic records the outcome, reason and
+duration with the server component and build label. Search terms and record
+identifiers stay out of the diagnostic.
+
+**Retry search** restores focus to the existing search field and repeats the
+submitted term. **Retry record** moves focus to the stable results region and
+repeats the same record request. The browser regression verifies both retries
+after real loopback HTTP 503 responses, using synthetic HTTP 200 abstentions
+to model a restored store. It also checks the HTTP 400 response and compares
+the saved report draft byte for byte after the journey.
