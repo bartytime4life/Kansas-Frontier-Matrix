@@ -74,6 +74,29 @@ class HealthServiceTests(unittest.TestCase):
     tearDown = service_tests.ServiceTests.tearDown
     request = service_tests.ServiceTests.request
 
+    def test_private_route_retains_backup_when_capture_report_is_unavailable(self):
+        work = self.root / "data/work"
+        proof_path = work / "intake/backup-status.json"
+        proof_path.parent.mkdir(parents=True, exist_ok=True)
+        now = datetime.now(timezone.utc)
+        stamp = lambda seconds: (now + timedelta(seconds=seconds)).isoformat().replace("+00:00", "Z")
+        proof_path.write_text(json.dumps({
+            "format": "kfm-intake-backup-status-v1", "sourceRoot": str(self.root),
+            "state": "verified", "selectedFiles": 2, "verifiedFiles": 2, "checkedAt": stamp(0),
+            "receiptTime": stamp(-120), "verifiedAt": stamp(-30), "proofPath": "/private/SECRET",
+        }))
+        capture_path = work / "pipeline-health.json"
+        for capture in (None, "{", " " * 65537):
+            with self.subTest(capture="missing" if capture is None else len(capture)):
+                if capture is not None:
+                    capture_path.write_text(capture)
+                status, value, _ = self.request("GET", "/api/pipeline-health")
+                self.assertEqual((status, value["state"], value["stale"]), (200, "unavailable", True))
+                self.assertEqual(value["intakeBackup"], {
+                    "state": "verified", "selectedFiles": 2, "verifiedFiles": 2, "checkedAt": stamp(0),
+                    "receiptTime": stamp(-120), "verifiedAt": stamp(-30),
+                })
+
     def test_private_route_needs_session_and_local_origin(self):
         status, value, _ = self.request("GET", "/api/pipeline-health")
         self.assertEqual(status, 200)

@@ -1,0 +1,62 @@
+{
+  "receipt_id": "genrec-independent-backup-health-20261128",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "tools/local_data/pipeline_health.py",
+    "tests/local_data/test_pipeline_health.py"
+  ],
+  "artifact_hashes": {
+    "tools/local_data/pipeline_health.py": "sha256:446c8d823560590037b88fb654d736fa751235eb286d5d7d58f074a054e7e98a",
+    "tests/local_data/test_pipeline_health.py": "sha256:1bcf250c6648aab8c343aaf2cccf790b68d25f6351fdac06f576998d2f9670ba"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "Codex (GPT-6.2-sol)",
+    "version": "Exact runtime build not exposed"
+  },
+  "prompt_or_contract": "sha256:7ddcc32632aa2fad1dd8900ab32a0dbc891806e55dd7e5ba4018c042f89e0e9b",
+  "parameters": {
+    "temperature": null,
+    "tools_enabled": [
+      "local shell and git",
+      "GitHub connector"
+    ]
+  },
+  "inputs": {
+    "evidence_refs": [
+      "github://bartytime4life/Kansas-Frontier-Matrix/pull/6184",
+      "tests/local_data/test_pipeline_health.py",
+      "tests/local_data/test_intake_workspace.py"
+    ]
+  },
+  "truth_labels": {
+    "tools/local_data/pipeline_health.py": "CONFIRMED",
+    "tests/local_data/test_pipeline_health.py": "CONFIRMED"
+  },
+  "validation_gates": [
+    {
+      "gate": "independent-backup-status-regression",
+      "outcome": "PASS",
+      "reason": "The new service test reproduced the missing intakeBackup response on the base in all three cases. After the fix, missing, malformed and oversized capture reports all preserve the validated and redacted backup proof."
+    },
+    {
+      "gate": "intake-and-workspace-tests",
+      "outcome": "PASS",
+      "reason": "84 focused unittest cases passed. An additional synthetic check exercised the signed-in combined route and confirmed anonymous and library requests were rejected."
+    },
+    {
+      "gate": "candidate-ci-and-human-review",
+      "outcome": "SKIPPED",
+      "reason": "Candidate checks and human review follow draft creation."
+    }
+  ],
+  "policy_decisions": [],
+  "human_review": {
+    "state": "pending"
+  },
+  "override_record": null,
+  "created_at": "2026-11-29T03:22:05.952726+00:00",
+  "emitter": "OpenAI Codex",
+  "notes": "Working Data can present independently verified intake backup evidence while the capture report is unavailable. Capture health retains its unavailable state. All proof age, source-root, byte-limit, count, timing and output-field checks remain in place. The verification used synthetic records.",
+  "citations": []
+}
