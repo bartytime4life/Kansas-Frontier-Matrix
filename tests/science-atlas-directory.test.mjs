@@ -4,7 +4,7 @@ import test from 'node:test';
 import { PUBLIC_LAB_SNAPSHOTS } from '../app/labs/public-snapshots.mjs';
 import { STORIES } from '../app/living-welcome/stories/registry.mjs';
 import { atlasScienceDirectory } from '../app/science/atlas-directory.mjs';
-import { filterScienceDirectory, nativeScienceDirectory } from '../app/science/science-directory.mjs';
+import { directoryEntryPath, filterScienceDirectory, nativeScienceDirectory } from '../app/science/science-directory.mjs';
 
 const manifests = {
   climate: 'heat-and-rain',
@@ -75,4 +75,18 @@ test('population accounting questions discover the existing County Observatory',
   for (const query of ['births deaths', 'migration remainder', 'population components']) {
     assert.ok(filterScienceDirectory(entries, query, '').some(entry => entry.href === '/labs/observatory'), query);
   }
+});
+
+test('farm planning searches reach the existing scenario workspace without inventing dated observations', () => {
+  const farm = entries.find(entry => entry.href === '/farm-season');
+  assert.equal(farm.kind, 'Workspace');
+  assert.equal(farm.label, 'Farm season planner');
+  assert.match(farm.coverage, /User-entered farm scenarios/);
+  assert.match(farm.source, /Your assumptions/);
+  assert.notEqual(farm.native, true);
+  for (const query of ['planting', 'grazing', 'pumping', 'farm season', 'forage', 'irrigation']) {
+    assert.ok(filterScienceDirectory(entries, query, '').includes(farm), query);
+  }
+  assert.equal(directoryEntryPath(farm, 2024), '/farm-season', 'Starting year is not applied to a private scenario calculator');
+  assert.equal(directoryEntryPath(farm, null), '/farm-season');
 });

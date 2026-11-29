@@ -31,12 +31,40 @@ test("analysis links retain validated settings and reject unsupported station, d
   const baseline = ui.climateSelection(manifest);
   assert.match(manifest.stations.find((station) => station.id === baseline.station).name, /WICHITA/);
   const selection = ui.climateSelection(manifest, `?station=${manifest.stations[0].id}&year=2024&month=2&units=imperial&heat=35&wet=2`);
-  assert.deepEqual(selection, { station: manifest.stations[0].id, year: 2024, month: 2, units: "imperial", heat: 35, wet: 2 });
+  assert.deepEqual(selection, { station: manifest.stations[0].id, year: 2024, month: 2, units: "imperial", heat: 35, wet: 2, date: "2024-02-01", view: "heat" });
   const link = new URL(ui.climateLink("https://example.test/labs/heat-and-rain?unrelated=value#old", selection));
   assert.deepEqual(ui.climateSelection(manifest, link.search), selection);
   assert.equal(link.hash, "");
   assert.equal(link.searchParams.has("unrelated"), false);
   assert.deepEqual(ui.climateSelection(manifest, "?station=unknown&year=2026&month=13&units=kelvin&heat=Infinity&wet=0"), baseline);
+});
+
+test("shared links replay the inspected observation and chart while normalizing calendar changes", () => {
+  const selection = ui.climateSelection(manifest, "?year=2024&month=2&date=2024-02-29&view=rain&cornFrom=2024-04-01&cornTo=2024-10-31");
+  const replay = patch => {
+    const link = new URL(ui.climateLink("https://example.test/labs/heat-and-rain", { ...selection, ...patch }));
+    return ui.climateSelection(manifest, link.search);
+  };
+  assert.deepEqual(replay({}), selection);
+  for (const patch of [{ station: manifest.stations[0].id }, { units: "imperial" }, { heat: 35, wet: 2 }, { view: "frost" }, { month: 0 }]) {
+    const next = replay(patch);
+    assert.equal(next.date, "2024-02-29", "a valid inspected day survives unrelated control changes");
+    assert.equal(next.cornFrom, "2024-04-01", "the GDD window is independent of the displayed month");
+  }
+  assert.equal(replay({ month: 3 }).date, "2024-03-01");
+  const nextYear = replay({ year: 2025 });
+  assert.equal(nextYear.date, "2025-02-01");
+  assert.equal(nextYear.view, "rain");
+  assert.equal(nextYear.cornFrom, undefined);
+  assert.equal(nextYear.cornTo, undefined);
+  for (const date of ["2024-02-30", "2023-02-28", "2024-03-01", "", "2024-2-29"]) {
+    assert.equal(ui.climateSelection(manifest, `?year=2024&month=2&date=${date}&view=unsupported`).date, "2024-02-01");
+  }
+  assert.equal(ui.climateSelection(manifest, "?year=2024&month=2&date=2024-02-29&view=unsupported").view, "heat");
+  const { analysis } = snapshots.find(({ descriptor }) => /WICHITA/.test(descriptor.name));
+  const selectedIndex = analysis.days.findIndex(day => day.date === "2025-07-17");
+  const html = render(ui.ClimateDayInspector, { days: analysis.days, selectedIndex, units: "metric", onSelectDate() {} });
+  assert.ok(html.includes('value="2025-07-17"'), "the replay date identifies a real source observation");
 });
 
 test("rendered metrics keep separate support denominators and precise Fahrenheit heat threshold", () => {

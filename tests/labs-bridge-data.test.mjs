@@ -38,6 +38,7 @@ test('a public inventory CSV binds the shipping file without repeating every acq
   assert.equal(csv.rows[0].at(-1), 'snapshot_sha256');
   for (const row of csv.rows.slice(1)) {
     assert.equal(row.at(-1), snapshot.sha256);
-    assert.equal(row.at(-2), bundle.built_at);
+    assert.equal(row.at(-3), bundle.built_at);
+    assert.equal(row.at(-2), [...new Set(bundle.data.sourceSnapshots.map(receipt => receipt.retrievedAt))].join(' | '));
   }
 });
