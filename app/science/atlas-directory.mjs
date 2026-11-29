@@ -15,6 +15,9 @@ const workspaces = [
   { id: 'atlas-grain', label: 'Grain markets & freight', href: '/science/wheat-trade', topic: 'Water & land',
     question: 'Compare crop delivery costs and trace changes in freight and trade.', coverage: 'Kansas bids and selected historical transport cases',
     source: 'USDA AMS and named transportation sources', keywords: 'agriculture farming wheat corn sorghum market rail export supply chain' },
+  { id: 'atlas-farm-season', label: 'Farm season planner', href: '/farm-season', topic: 'Water & land',
+    question: 'Estimate irrigation electricity and forage balance, then check seasonal water, pasture and weather references.', coverage: 'User-entered farm scenarios · references retain their own dates and coverage',
+    source: 'Your assumptions, with named KGS, USDA and NOAA references', keywords: 'farm season planting grazing pumping forage irrigation electricity pasture crop frost calendar' },
 ].map(entry => ({ ...entry, kind: 'Workspace' }));
 
 export function atlasScienceDirectory(native) {

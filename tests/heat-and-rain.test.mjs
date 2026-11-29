@@ -173,6 +173,20 @@ test('CSV and JSON receipts preserve qualification, units, source identity and e
   assert.match(receipt.method, /can include melted snow/);
   assert.ok(receipt.limitations.some(s => /occurrence of frost/.test(s)));
   assert.equal(receipt.scope, 'provider-context'); assert.throws(() => climateReceipt(a, manifest.stations[0]));
+  const uiContext = { inspectedDate: '2020-01-17', view: 'rain', cornWindow: { from: '2020-04-01', to: '2020-10-31' } };
+  const replayReceipt = climateReceipt(a, descriptor, 'imperial', uiContext);
+  assert.deepEqual(replayReceipt.uiContext, uiContext);
+  assert.deepEqual(replayReceipt.metrics, receipt.metrics, 'display replay does not change the source-derived analysis');
+  assert.deepEqual(replayReceipt.source, receipt.source);
+  uiContext.cornWindow.from = '2020-05-01';
+  assert.equal(replayReceipt.uiContext.cornWindow.from, '2020-04-01', 'receipt captures its own immutable selection values');
+  for (const context of [
+    { ...uiContext, inspectedDate: '2020-02-01' },
+    { ...uiContext, inspectedDate: '2020-01-32' },
+    { ...uiContext, view: 'snow' },
+    { ...uiContext, cornWindow: { from: '2021-04-01', to: '2021-10-31' } },
+    { ...uiContext, cornWindow: { from: '2020-10-31', to: '2020-04-01' } },
+  ]) assert.throws(() => climateReceipt(a, descriptor, 'imperial', context), /context must match/);
 });
 
 const loaderOptions = fetchImpl => ({ fetchImpl, cryptoImpl: webcrypto });

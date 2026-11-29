@@ -1,6 +1,7 @@
 /** Public science navigation and user-initiated project inquiry drafts. No I/O. */
 import { comparisonPlace, DEFAULT_COMPARISON_PLACE } from './compare/comparison-places.mjs';
 import { isDroughtAssessmentDate } from '../labs/county-drought/drought-model.mjs';
+import { validCornWindow } from '../labs/heat-and-rain/climate-model.mjs';
 
 export const SCIENCE_YEARS = Object.freeze([2025, 2024, 2023, 2022, 2021, 2020]);
 export const SCIENCE_TOOLS = Object.freeze([
@@ -38,7 +39,7 @@ const calendarDate = value => {
 };
 const point = inList(['dodge-city', 'wichita', 'topeka']);
 const selectors = Object.freeze({
-  weather: { station: inList(['USW00013985', 'USW00003928', 'USW00013996']), year, month, units: inList(['metric', 'imperial']), heat: bounded(-60, 60), wet: bounded(0.1, 500) },
+  weather: { station: inList(['USW00013985', 'USW00003928', 'USW00013996']), year, month, units: inList(['metric', 'imperial']), heat: bounded(-60, 60), wet: bounded(0.1, 500), date: calendarDate, view: inList(['heat', 'frost', 'rain']), cornFrom: calendarDate, cornTo: calendarDate },
   drought: { county, compare: county, from: year, to: year, level: bounded(1, 4, true), threshold: value => bounded(0.01, 100)(value) && Number(value) === Math.round(Number(value) * 100) / 100, date: isDroughtAssessmentDate },
   soil: { station: inList(['53974', '03067']), year, month, depth: inList(['5', '10', '20', '50', '100']), variable: inList(['moisture', 'temperature']), date: calendarDate },
   air: { county: inList(['20017', '20045', '20057', '20091', '20103', '20133', '20173', '20177', '20181', '20191', '20195', '20209']), year, month, threshold: bounded(0, 500, true), date: calendarDate },
@@ -77,6 +78,7 @@ export function safeScienceContext(raw) {
     if (params.has('county') && params.get('county') === params.get('compare')) return null;
   }
   if (tool.id === 'comparison' && params.has('year') && params.get('year') === params.get('compare')) return null;
+  if (tool.id === 'weather' && (params.has('cornFrom') || params.has('cornTo')) && !validCornWindow(Number(params.get('year')), params.get('cornFrom'), params.get('cornTo'))) return null;
   if (params.has('date') && tool.id === 'drought') {
     if (!isDroughtAssessmentDate(params.get('date'), Number(params.get('from') ?? 2020), Number(params.get('to') ?? 2025))) return null;
   } else if (params.has('date')) {

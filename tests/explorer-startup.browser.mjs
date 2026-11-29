@@ -4670,6 +4670,186 @@ for (const [width, height] of [[1440, 900], [393, 852]]) {
   });
 }
 
+// These follow-ups use the same isolated production browser as the other
+// journeys. Scientific expectations come from the exact public source bytes.
+async function scienceFollowup(t, width, height) {
+  const b = await browser(t, 'default'), p = await pageSession(b, width, height);
+  const focus = async expression => {
+    await p.wait(`!!(${expression})`, 'the labelled native control exists');
+    await p.key('Tab', 'Tab', 9);
+    await p.evaluate(`(()=>{const e=${expression};e.focus({preventScroll:true});e.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});return new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));})()`);
+    await p.wait(`(()=>{const e=${expression},r=e.getBoundingClientRect();return document.activeElement===e&&r.width>0&&r.height>0&&r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1&&e.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));})()`, 'the native control is focused, visible and uncovered');
+  };
+  const enter = async expression => { await focus(expression); await p.key('Enter', 'Enter', 13); };
+  const fill = async (expression, value) => {
+    await focus(expression); await p.key('a', 'KeyA', 65, 2);
+    await p.call('Input.insertText', { text: value }); await p.key('Tab', 'Tab', 9);
+  };
+  const select = async (expression, value) => {
+    await focus(expression);
+    const options = await p.evaluate(`[...(${expression}).options].map(option=>option.value)`);
+    const index = options.indexOf(String(value)); assert.ok(index >= 0, 'the selection is a real offered option');
+    await p.key('Home', 'Home', 36);
+    for (let at = 0; at < index; at++) await p.key('ArrowDown', 'ArrowDown', 40);
+    await p.wait(`(${expression}).value===${JSON.stringify(String(value))}`, 'native select keys choose the requested source setting');
+  };
+  const capture = async (label, selector) => {
+    if (!process.env.KFM_WORKSPACE_SCREENSHOTS) return;
+    if (selector) await p.evaluate(`document.querySelector(${JSON.stringify(selector)}).scrollIntoView({block:'start',behavior:'instant'})`);
+    await mkdir(process.env.KFM_WORKSPACE_SCREENSHOTS, { recursive: true });
+    const shot = await p.call('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
+    await writeFile(join(process.env.KFM_WORKSPACE_SCREENSHOTS, `${label}-${width}x${height}.png`), Buffer.from(shot.data, 'base64'));
+  };
+  const downloads = await mkdtemp(join(tmpdir(), 'kfm-science-followup-'));
+  t.after(() => rm(downloads, { recursive: true, force: true }));
+  await b.call('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads });
+  const downloaded = async filename => {
+    const deadline = Date.now() + 10000;
+    while (Date.now() < deadline) {
+      try { return await readFile(join(downloads, filename), 'utf8'); } catch { await pause(50); }
+    }
+    assert.fail(`The native download did not finish: ${filename}`);
+  };
+  return { p, focus, enter, fill, select, capture, downloaded };
+}
+
+function scienceFollowupCsv(text) {
+  const rows = [], row = []; let value = '', quoted = false;
+  for (let index = 0; index < text.length; index++) {
+    const char = text[index];
+    if (char === '"') { if (quoted && text[index + 1] === '"') { value += '"'; index++; } else quoted = !quoted; }
+    else if (!quoted && (char === ',' || char === '\n')) { row.push(value); value = ''; if (char === '\n') { rows.push([...row]); row.length = 0; } }
+    else if (char !== '\r' || quoted) value += char;
+  }
+  assert.equal(quoted, false, 'the actual CSV has complete quoted cells');
+  if (row.length || value) rows.push([...row, value]);
+  const [headers, ...records] = rows;
+  return records.map(cells => { assert.equal(cells.length, headers.length); return Object.fromEntries(headers.map((key, index) => [key, cells[index]])); });
+}
+
+test('science follow-up: Heat & Rain reopens the inspected day, chart and corn window on 390x844', { timeout: 90000 }, async t => {
+  const manifest = JSON.parse(await readFile('app/labs/heat-and-rain/snapshot-manifest.json', 'utf8'));
+  const descriptor = manifest.stations.find(station => /WICHITA/.test(station.name));
+  const bytes = await readFile('public' + descriptor.url);
+  assert.equal(createHash('sha256').update(bytes).digest('hex'), descriptor.sha256);
+  const snapshot = JSON.parse(bytes), from = '2024-02-28', to = '2024-03-02';
+  const cornDays = snapshot.records.filter(day => day.date >= from && day.date <= to);
+  assert.equal(cornDays.length, 4);
+  for (const day of cornDays) for (const key of ['tmax', 'tmin']) assert.deepEqual(day[key].slice(1), ['', '', 'W'], 'this independent GDD expectation uses qualified NOAA readings');
+  const gdd = cornDays.reduce((sum, day) => sum + (Math.min(30, Math.max(10, day.tmax[0] / 10)) + Math.min(30, Math.max(10, day.tmin[0] / 10))) / 2 - 10, 0);
+  const { p, enter, select, capture, downloaded } = await scienceFollowup(t, 390, 844);
+  const button = label => `[...document.querySelectorAll('main button')].find(button=>button.textContent.trim()===${JSON.stringify(label)})`;
+  const corn = '[aria-labelledby="corn-heat-heading"]';
+  const path = `/labs/heat-and-rain?station=${descriptor.id}&year=2024&month=2&units=metric&heat=32.2&wet=1&date=${from}&view=frost&cornFrom=${from}&cornTo=${to}`;
+  const assertView = async (date, view) => {
+    await p.wait(`document.querySelector('#climate-day')?.value===${JSON.stringify(date)}&&document.querySelector('[aria-labelledby="climate-analysis-heading"]')?.getAttribute('aria-busy')==='false'&&[...document.querySelectorAll('[aria-label="Observation view"] button')].some(button=>button.getAttribute('aria-pressed')==='true'&&button.textContent.startsWith(${JSON.stringify(view === 'rain' ? 'Precipitation' : 'Freezing')}))`, 'the exact NOAA day and observation view are restored');
+    assert.deepEqual(await p.evaluate(`[...document.querySelectorAll('${corn} input[type="date"]')].map(input=>input.value)`), [from, to]);
+    assert.ok((await p.evaluate(`document.querySelector('${corn} [role="status"]').textContent`)).includes(`${new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(gdd)} °C·days`));
+    assert.equal(await p.evaluate('document.documentElement.scrollWidth>innerWidth+1'), false);
+  };
+  try {
+    await p.call('Page.navigate', { url: new URL(path, origin).href });
+    await assertView(from, 'frost');
+    await enter('document.querySelector(\'button[aria-label="Next observation day"]\')');
+    await enter(button('PrecipitationPRCP'));
+    await assertView('2024-02-29', 'rain');
+    await p.wait(`new URLSearchParams(location.search).get('date')==='2024-02-29'&&new URLSearchParams(location.search).get('view')==='rain'`, 'native day and chart controls update the reproducible URL');
+    const reading = snapshot.records.find(day => day.date === '2024-02-29');
+    assert.deepEqual(reading.prcp, [0, 'T', '', 'W'], 'the real leap day exercises trace precipitation, not a synthetic zero');
+    const inspector = await p.evaluate(`document.querySelector('#climate-day').parentElement.parentElement.parentElement.textContent`);
+    assert.match(inspector, /trace/i); assert.ok(inspector.includes(`Raw ${reading.tmax[0]}`)); assert.ok(inspector.includes(`Raw ${reading.tmin[0]}`));
+    await enter(button('Copy analysis link ↗'));
+    await p.wait(`[...document.querySelectorAll('main [role="status"]')].some(node=>/Analysis link copied|Select and copy the analysis link/.test(node.textContent))`, 'the real sharing action reports its result');
+    const shared = await p.evaluate('location.href');
+    const fallback = await p.evaluate(`document.querySelector('input[readonly]')?.value??null`);
+    if (fallback !== null) assert.equal(fallback, shared);
+    await enter(button('Download analysis receipt ↓'));
+    const receipt = JSON.parse(await downloaded(`kfm-${descriptor.id}-2024-02-receipt.json`));
+    assert.deepEqual(receipt.uiContext, { inspectedDate: '2024-02-29', view: 'rain', cornWindow: { from, to } });
+    assert.equal(receipt.snapshot.sha256, descriptor.sha256); assert.equal(receipt.source.sha256, descriptor.source.sha256);
+    assert.equal(receipt.support.expectedDays, 29, 'the receipt retains the full selected leap month');
+    await capture('science-followup-weather', '[aria-label="Observation view"]');
+    await p.call('Page.navigate', { url: new URL('/science', origin).href });
+    await p.wait(`document.querySelector('main h1')?.textContent==='Science & Labs'`, 'a different real route opens before replay');
+    await p.evaluate('history.back()');
+    await assertView('2024-02-29', 'rain');
+    assert.equal(await p.evaluate('location.href'), shared, 'Back reopens the latest replaceState selection');
+    await p.call('Page.reload'); await assertView('2024-02-29', 'rain');
+    await select(`[...document.querySelectorAll('main select')].find(select=>select.labels?.[0]?.textContent.startsWith('Year'))`, '2025');
+    await p.wait(`document.querySelector('#climate-day')?.value==='2025-02-01'`, 'changing to a non-leap year selects a valid in-window date');
+    assert.deepEqual(await p.evaluate(`[...document.querySelectorAll('${corn} input[type="date"]')].map(input=>input.value)`), ['2025-04-01', '2025-10-31'], 'old-year GDD dates return to the stated default season');
+    await p.call('Page.navigate', { url: shared }); await assertView('2024-02-29', 'rain');
+    await capture('science-followup-weather-reopened', '#climate-day');
+  } catch (error) { await capture('science-followup-weather-failure').catch(() => {}); throw error; }
+});
+
+test('science follow-up: Energy Shift keeps independent cohorts and exports source clocks on 1440x900', { timeout: 90000 }, async t => {
+  const descriptor = PUBLIC_LAB_SNAPSHOTS['energy-shift'], bytes = await readFile('public' + descriptor.path);
+  assert.equal(createHash('sha256').update(bytes).digest('hex'), descriptor.sha256);
+  const bundle = JSON.parse(bytes), data = bundle.data, main = data.records.filter(row => row[data.categoryField] === data.defaultCategory);
+  const categories = [...new Set(data.records.map(row => row[data.categoryField]))].sort((a, b) => a.localeCompare(b));
+  const cohorts = categories.slice(0, 2).map(category => data.records.filter(row => row[data.categoryField] === category));
+  assert.equal(main.length, 65); assert.deepEqual(cohorts.map(rows => rows.length), [65, 65]);
+  const snapshots = data.sourceSnapshots || [data.sourceSnapshot], clocks = [...new Set(snapshots.map(source => source.retrievedAt).filter(Boolean))].join(' | ');
+  const { p, enter, select, capture, downloaded } = await scienceFollowup(t, 1440, 900);
+  const category = slot => `[...document.querySelectorAll('.record-cohort select')].find(select=>select.labels[0]?.textContent.startsWith('Category ${slot}'))`;
+  try {
+    await p.call('Page.navigate', { url: new URL('/labs?story=energy-shift', origin).href });
+    await p.wait(`document.querySelector('.story-lab[data-story="energy-shift"] .record-selection-count strong')?.textContent==='65'&&document.querySelectorAll('.record-cohort').length===2`, 'the real EIA instrument is hydrated');
+    assert.deepEqual(await p.evaluate(`[...document.querySelectorAll('.record-cohort > strong')].map(node=>Number(node.firstChild.textContent.replaceAll(',','')))`), cohorts.map(rows => rows.length));
+    assert.deepEqual(await p.evaluate(`[...document.querySelectorAll('.record-cohort select')].map(select=>select.value)`), categories.slice(0, 2));
+    const alternative = 'Coal production', other = data.records.filter(row => row[data.categoryField] === alternative);
+    await select(category('A'), alternative);
+    assert.equal(await p.evaluate(`document.querySelector('.record-selection-count strong').textContent`), String(main.length), 'cohort edits leave the main Total consumption selection intact');
+    const mean = other.reduce((sum, row) => sum + row[data.valueField], 0) / other.length;
+    assert.equal(await p.evaluate(`[...document.querySelector('.record-cohort').querySelectorAll('dl div')].find(node=>node.querySelector('dt').textContent.startsWith('Mean')).querySelector('dd').textContent`), new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(mean), 'cohort A describes its actual source rows');
+    await capture('science-followup-energy', '.record-compare');
+    await enter('document.querySelector(\'.record-summary-actions button\')');
+    const summary = scienceFollowupCsv(await downloaded('kfm-energy-shift-group-summary.csv'));
+    assert.equal(summary.length, 1); assert.equal(summary[0].group, data.defaultCategory); assert.equal(Number(summary[0].records), main.length);
+    const expectedMean = main.reduce((sum, row) => sum + row[data.valueField], 0) / main.length, exportedMean = Number(summary[0].mean);
+    assert.ok(Number.isFinite(expectedMean) && Number.isFinite(exportedMean), 'both independently derived and exported means are finite');
+    assert.ok(Math.abs(exportedMean - expectedMean) <= 2 * Number.EPSILON * Math.max(1, Math.abs(expectedMean)), 'the exported mean matches the independent source sum to floating-point precision');
+    assert.equal(summary[0].snapshot_sha256, descriptor.sha256); assert.equal(summary[0].snapshot_hash_scope, 'public_bundle');
+    assert.equal(summary[0].snapshot_prepared_at, bundle.built_at); assert.equal(summary[0].snapshot_retrieved_at, clocks);
+    assert.equal(Object.hasOwn(summary[0], 'source_sha256'), false, 'a public bundle hash is not relabelled as a raw-source hash');
+    await enter(`[...document.querySelectorAll('.story-lab-bar button')].find(button=>button.textContent.trim()==='Download CSV')`);
+    const rows = scienceFollowupCsv(await downloaded('kfm-energy-shift-selection.csv'));
+    assert.deepEqual(rows.map(row => row.id), main.map(row => row.id));
+    assert.ok(rows.every(row => row.snapshot_sha256 === descriptor.sha256 && row.snapshot_prepared_at === bundle.built_at && row.snapshot_retrieved_at === clocks));
+    assert.equal(await p.evaluate('document.documentElement.scrollWidth>innerWidth+1'), false);
+  } catch (error) { await capture('science-followup-energy-failure').catch(() => {}); throw error; }
+});
+
+test('science follow-up: farm questions open the assumption-based planner on 390x844', { timeout: 90000 }, async t => {
+  const { p, enter, fill, select, capture } = await scienceFollowup(t, 390, 844);
+  const labelled = (selector, label) => `[...document.querySelectorAll(${JSON.stringify(selector)})].find(input=>input.labels?.[0]?.textContent.trim().startsWith(${JSON.stringify(label)}))`;
+  try {
+    await p.call('Page.navigate', { url: new URL('/science', origin).href });
+    const search = labelled('main input[type="search"]', 'Search Science & Labs');
+    await fill(search, 'pumping forage');
+    await p.wait(`document.querySelectorAll('#find-a-lab li').length===1&&!!document.querySelector('#find-a-lab a[href="/farm-season"]')`, 'both farm questions find the real planner');
+    await select(labelled('#find-a-lab select', 'Starting year'), '2024');
+    assert.equal(await p.evaluate(`document.querySelector('#find-a-lab a[href="/farm-season"]').getAttribute('href')`), '/farm-season', 'a catalogue year never fabricates a data year for the scenario planner');
+    const card = await p.evaluate(`document.querySelector('#find-a-lab a[href="/farm-season"]').closest('article').textContent`);
+    assert.match(card, /Farm season planner/); assert.match(card, /assumptions|scenario/i);
+    await enter('document.querySelector(\'#find-a-lab a[href="/farm-season"]\')');
+    await p.wait(`location.pathname==='/farm-season'&&document.querySelector('main h1')?.textContent==='Plan a Kansas farm season'`, 'the directory link opens the real planning route');
+    assert.equal(await p.evaluate(`document.querySelectorAll('#pumping input').length`), 5);
+    assert.equal(await p.evaluate(`document.querySelectorAll('#forage input').length`), 6);
+    assert.ok((await p.evaluate('document.querySelector(\'main header\').textContent')).includes('Reloading clears them'));
+    const values = [['Irrigated acres', '100'], ['Pumped depth', '6'], ['Total dynamic head', '100'], ['Combined pump and motor efficiency', '70'], ['Energy rate', '0.12']];
+    for (const [label, value] of values) await fill(labelled('#pumping input', label), value);
+    await enter(`[...document.querySelectorAll('#pumping button')].find(button=>button.textContent==='Estimate pumping cost')`);
+    const cost = 50 * 100 * (43560 * 62.4 / 1980000) * .746 / .7 * .12;
+    await p.wait(`!!document.querySelector('#pumping [role="status"] dl')`, 'native entries calculate a user-owned scenario');
+    assert.equal(await p.evaluate(`[...document.querySelectorAll('#pumping dt')].find(node=>node.textContent==='Energy cost').nextElementSibling.textContent`), new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(cost));
+    assert.match(await p.evaluate(`document.querySelector('#pumping').textContent`), /Energy charges only.*Demand fees, fixed charges and equipment costs are separate/s);
+    assert.equal(await p.evaluate('document.documentElement.scrollWidth>innerWidth+1'), false);
+    await capture('science-followup-farm', '#pumping');
+  } catch (error) { await capture('science-followup-farm-failure').catch(() => {}); throw error; }
+});
+
 for (const [width, height] of [[1440, 900], [390, 844], [568, 320]]) {
   test(`county investigation accounts for population components at ${width}x${height}`, { timeout: 90000 }, async t => {
     // Expected arithmetic comes directly from the hash-pinned public rows,

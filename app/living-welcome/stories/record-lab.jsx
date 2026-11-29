@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import gardenCityCrossing from '../../labs/then-now/crossing.json';
 import { KANSAS_BOUNDS, KANSAS_OUTLINE_CREDIT, cividis, downloadCSV, fmt, kansasPath, kansasProjection, useStoryCanvas } from './story-kit.mjs';
-import { analysisContextCSV, compareGroups, comparisonMode, comparisonModes, describe, distribution, filterRecords, metricOf, monthlySeries, numeric, recordGeometry, recordModel, recordOutsideBounds, recordRange, recordsCSV, safeCell, timeText, yearCounts } from './record-model.mjs';
+import { analysisContextCSV, compareGroups, comparisonMode, comparisonModes, comparisonRecords, describe, distribution, filterRecords, metricOf, monthlySeries, numeric, recordGeometry, recordModel, recordOutsideBounds, recordRange, recordExportProvenance, recordsCSV, safeCell, timeText, yearCounts } from './record-model.mjs';
 import { groupSummaries, rankRecords, relationship, sampledPairs, scienceMetrics, scientificSummary, yearlySeries } from './science-model.mjs';
 import './record-lab.css';
 
@@ -214,13 +214,11 @@ function SciencePanel({ bundle, snapshotSha256, model, records, time, controls, 
   const groups = groupSummaries(records, metric?.key, groupField);
   const [requestedPage, setGroupPage] = useState(0), pageSize = 100, pages = Math.max(1, Math.ceil(groups.length / pageSize)), page = Math.min(requestedPage, pages - 1);
   const shownGroups = groups.slice(page * pageSize, (page + 1) * pageSize);
-  const snapshots = model.data.sourceSnapshots || (model.data.sourceSnapshot ? [model.data.sourceSnapshot] : []);
   const analysisContext = analysisContextCSV(model.data.analysisContext);
-  const exportHash = snapshotSha256 || snapshots.map(snapshot => snapshot.rawSha256 || '').join(' | ');
-  const exportTimestamp = snapshotSha256 ? bundle.built_at : snapshots.map(snapshot => snapshot.retrievedAt || '').join(' | ');
+  const provenance = recordExportProvenance(bundle, snapshotSha256);
   const exportSummary = () => downloadCSV(`kfm-${bundle.story}-group-summary.csv`, [
-    ['group', 'group_field', 'metric', 'unit', 'records', 'measured', 'missing', 'mean', 'median', 'q1', 'q3', 'sample_standard_deviation', 'source_urls', 'source_sha256', 'snapshot_retrieved_at', 'selection_time', 'selection_controls', ...(analysisContext ? ['analysis_context'] : [])],
-    ...groups.map(group => [safeCell(group.label), groupField || '', metric?.key || '', metric?.unit || '', group.total, group.count, group.missing, group.mean ?? '', group.median ?? '', group.q1 ?? '', group.q3 ?? '', group.standardDeviation ?? '', bundle.sources.map(source => source.url).join(' | '), exportHash, exportTimestamp || '', time ?? '', JSON.stringify(controls), ...(analysisContext ? [analysisContext] : [])]),
+    ['group', 'group_field', 'metric', 'unit', 'records', 'measured', 'missing', 'mean', 'median', 'q1', 'q3', 'sample_standard_deviation', 'source_urls', 'snapshot_sha256', 'snapshot_hash_scope', 'snapshot_retrieved_at', 'snapshot_prepared_at', 'selection_time', 'selection_controls', ...(analysisContext ? ['analysis_context'] : [])],
+    ...groups.map(group => [safeCell(group.label), groupField || '', metric?.key || '', metric?.unit || '', group.total, group.count, group.missing, group.mean ?? '', group.median ?? '', group.q1 ?? '', group.q3 ?? '', group.standardDeviation ?? '', bundle.sources.map(source => source.url).join(' | '), provenance.snapshotHash, provenance.publicHash ? 'public_bundle' : 'raw_sources', provenance.retrievedAt, provenance.preparedAt, time ?? '', JSON.stringify(controls), ...(analysisContext ? [analysisContext] : [])]),
   ]);
   return <section className="record-science" aria-label="Scientific summaries">
     <div className="record-section-title"><div><span className="record-eyebrow">DESCRIBE / COMPARE / INVESTIGATE</span><h3>Put the pattern to the test.</h3></div><span>{metric?.label}{metric?.unit ? ` · ${metric.unit}` : ''}</span></div>
@@ -249,8 +247,10 @@ function Timeline({ model, records, time, onTime }) {
   </figure>;
 }
 
-function Compare({ model, records, controls, change, metric }) {
-  const mode = comparisonMode(model, controls), modes = comparisonModes(model), groups = compareGroups(model, records, controls);
+function Compare({ model, records, controls, change, metric, time }) {
+  const mode = comparisonMode(model, controls), modes = comparisonModes(model);
+  const cohortRecords = mode === 'category' ? comparisonRecords(model, { controls, time }) : records;
+  const groups = compareGroups(model, cohortRecords, controls);
   if (!mode) return null;
   const middle = model.first !== null ? Math.floor((model.first + model.last) / 2) : null;
   return <section className="record-compare" aria-label="Compare subsets">
@@ -262,7 +262,7 @@ function Compare({ model, records, controls, change, metric }) {
       <strong>{group.total.toLocaleString()}<small>matching records</small></strong>
       <dl><div><dt>Median {metric?.unit || ''}</dt><dd>{number(group.median, metric)}</dd></div><div><dt>Mean {metric?.unit || ''}</dt><dd>{number(group.mean, metric)}</dd></div><div><dt>Measured / missing</dt><dd>{group.count} / {group.missing}</dd></div></dl>
     </div>)}</div>
-    <p>Descriptive summaries of the current selection. These are unweighted record means; unequal coverage, overlapping periods, reporting changes and repeated observations can prevent a fair comparison. No significance or causal claim is made.</p>
+    <p>{mode === 'category' ? 'Each cohort uses its own category with the shared search, observation period, measurement bounds and playback cutoff. The main category filter applies to the chart, summaries and record table. The main CSV exports that selection; category cohorts can contain different rows. ' : 'Descriptive summaries of the current selection. '}These are unweighted record means; unequal coverage, overlapping periods, reporting changes and repeated observations can prevent a fair comparison. No significance or causal claim is made.</p>
   </section>;
 }
 
@@ -335,7 +335,7 @@ function RecordInstrument({ bundle, snapshotSha256, time, onTime, controls: inpu
       </main>
     </div>
     <SciencePanel bundle={bundle} snapshotSha256={snapshotSha256} model={model} records={records} time={time} controls={controls} change={change} metric={metric} selectedId={selected?.id} onSelect={id => { setSelected(id); requestAnimationFrame(() => { inspector.current?.scrollIntoView({ block: 'start', behavior: 'instant' }); inspector.current?.focus({ preventScroll: true }); }); }}/>
-    <Compare model={model} records={records} controls={controls} change={change} metric={metric}/>
+    <Compare model={model} records={records} controls={controls} change={change} metric={metric} time={time}/>
     <RecordTable model={model} records={records} controls={controls} change={change} selectedId={selected?.id} onSelect={setSelected}/>
     <Provenance bundle={bundle} model={model} records={records}/>
     <p className="record-map-credit">{KANSAS_OUTLINE_CREDIT} Coverage dates and source limitations apply to every view and comparison.</p>

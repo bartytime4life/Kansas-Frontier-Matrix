@@ -1,4 +1,6 @@
 // Pure, null-preserving research operations. Views and downloads share this path.
+import { recordExportProvenance } from './record-provenance.mjs';
+export { recordExportProvenance };
 export const numeric = value => typeof value === 'number' && Number.isFinite(value) ? value : null;
 const missing = value => value === null || value === undefined || value === '';
 const cache = new WeakMap();
@@ -122,6 +124,11 @@ export function comparisonMode(model, controls = {}) {
   return modes.includes(controls.compareMode) ? controls.compareMode : modes[0] || null;
 }
 
+/** Category cohorts choose A/B independently; all other selection bounds remain shared. */
+export function comparisonRecords(model, { controls = {}, time = null } = {}) {
+  return filterRecords(model, { controls: comparisonMode(model, controls) === 'category' ? { ...controls, category: '' } : controls, time });
+}
+
 export function compareGroups(model, records, controls = {}) {
   const metric = metricOf(model, controls), mode = comparisonMode(model, controls);
   if (!mode) return [];
@@ -172,15 +179,13 @@ export function recordsCSV(bundle, options = {}) {
   const extras = ['id', 'longitude', 'latitude'].filter(key => !keys.includes(key) && records.some(row => !missing(row[key])));
   if (hasGeometry && !keys.includes('geometry')) extras.push('geometry');
   const allKeys = [...keys, ...extras];
-  const snapshots = model.data.sourceSnapshots || (model.data.sourceSnapshot ? [model.data.sourceSnapshot] : []);
-  const publicHash = typeof options.snapshotSha256 === 'string' && /^[a-f0-9]{64}$/.test(options.snapshotSha256) ? options.snapshotSha256 : null;
-  // One shipping digest binds every source receipt in the downloadable bundle.
-  // Avoid repeating dozens of paged-acquisition receipts in every inventory row.
-  const retrievedAt = publicHash ? bundle.built_at || '' : snapshots.map(snapshot => snapshot.retrievedAt || '').join(' | ');
-  const snapshotHash = publicHash || snapshots.map(snapshot => snapshot.rawSha256 || '').join(' | ');
+  const provenance = recordExportProvenance(bundle, options.snapshotSha256);
+  // Preserve the compact public digest; raw receipts remain in the source download.
+  const preparationHeader = provenance.publicHash ? ['snapshot_prepared_at'] : [];
+  const preparationValue = provenance.publicHash ? [provenance.preparedAt] : [];
   const context = analysisContextCSV(model.data.analysisContext);
   return { filename: `kfm-${String(bundle.story || bundle.id || 'records').replace(/[^a-zA-Z0-9_-]/g, '-')}-selection.csv`,
-    rows: [[...allKeys, 'source_urls', 'snapshot_retrieved_at', 'snapshot_sha256', ...(context === null ? [] : ['analysis_context'])], ...records.map(row => [...allKeys.map(key => safeCell(row[key])), (bundle.sources || []).map(source => source.url).filter(Boolean).join(' | '), retrievedAt, snapshotHash, ...(context === null ? [] : [context])])] };
+    rows: [[...allKeys, 'source_urls', ...preparationHeader, 'snapshot_retrieved_at', 'snapshot_sha256', ...(context === null ? [] : ['analysis_context'])], ...records.map(row => [...allKeys.map(key => safeCell(row[key])), (bundle.sources || []).map(source => source.url).filter(Boolean).join(' | '), ...preparationValue, provenance.retrievedAt, provenance.snapshotHash, ...(context === null ? [] : [context])])] };
 }
 
 /** Optional source/method context travels with exports; existing bundles keep identical CSV columns. */

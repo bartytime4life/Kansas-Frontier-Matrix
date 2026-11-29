@@ -91,14 +91,16 @@ export const CORN_HEAT_METHOD = Object.freeze({
   documentation: 'https://mesonet.k-state.edu/agriculture/degreedays/',
 });
 
+export function validClimateDate(year, month, value) {
+  if (!Number.isInteger(year) || year < 2020 || year > 2025 || !Number.isInteger(month) || month < 0 || month > 12) return false;
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || !value.startsWith(`${year}-`)) return false;
+  if (month && Number(value.slice(5, 7)) !== month) return false;
+  const time = Date.parse(value);
+  return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === value;
+}
+
 export function validCornWindow(year, from, to) {
-  if (!Number.isInteger(year) || year < 2020 || year > 2025) return false;
-  const isDate = (value) => {
-    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || !value.startsWith(`${year}-`)) return false;
-    const time = Date.parse(value);
-    return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === value;
-  };
-  return isDate(from) && isDate(to) && from <= to;
+  return validClimateDate(year, 0, from) && validClimateDate(year, 0, to) && from <= to;
 }
 
 export function analyseCornHeat(snapshot, { year, from, to }) {
@@ -183,10 +185,12 @@ export function cornHeatCsv(analysis, descriptor) {
   return [columns, ...rows].map(row => row.map(csvCell).join(',')).join('\r\n') + '\r\n';
 }
 
-export function climateReceipt(analysis, descriptor, units = 'metric') {
+export function climateReceipt(analysis, descriptor, units = 'metric', uiContext = undefined) {
   if (!['metric', 'imperial'].includes(units) || descriptor.id !== analysis.station.id || !same(descriptor.source, analysis.source)) throw new Error('Receipt must match the current station.');
+  if (uiContext && (!validClimateDate(analysis.year, analysis.month, uiContext.inspectedDate) || !['heat', 'frost', 'rain'].includes(uiContext.view) || !validCornWindow(analysis.year, uiContext.cornWindow?.from, uiContext.cornWindow?.to))) throw new Error('Receipt context must match the current analysis.');
   return { schema: 'kfm.daily-climate-analysis/v1', scope: 'provider-context', station: analysis.station,
     selection: { year: analysis.year, month: analysis.month, heatC: analysis.heatC, wetMm: analysis.wetMm, displayUnits: units },
+    ...(uiContext ? { uiContext: { inspectedDate: uiContext.inspectedDate, view: uiContext.view, cornWindow: { from: uiContext.cornWindow.from, to: uiContext.cornWindow.to } } } : {}),
     support: { expectedDays: analysis.expected, quantifiedDays: analysis.valid, excludedDays: analysis.excluded, traceDays: analysis.traceDays, partialPrecipitationDays: analysis.partialPrecipitationDays },
     metrics: { hotDays: analysis.hotDays, frostDays: analysis.frostDays, wetDays: analysis.wetDays, quantifiedRainMm: analysis.rainMm },
     source: analysis.source, snapshot: { url: descriptor.url, sha256: descriptor.sha256, bytes: descriptor.bytes },

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import Link from "next/link";
 import ScienceNav from "../../science/science-nav";
 import { loadClimateSnapshot } from "./snapshot-loader.mjs";
-import { analyseClimate, analyseCornHeat, climateCsv, climateReceipt, cornHeatCsv, CORN_HEAT_METHOD, readingLabel, validCornWindow } from "./climate-model.mjs";
+import { analyseClimate, analyseCornHeat, climateCsv, climateReceipt, cornHeatCsv, CORN_HEAT_METHOD, readingLabel, validClimateDate, validCornWindow } from "./climate-model.mjs";
 import styles from "./heat-and-rain.module.css";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -26,14 +26,17 @@ export function climateSelection(manifest, search = "") {
   const query = new URLSearchParams(search);
   const defaultStation = manifest.stations.find((station) => /WICHITA/i.test(station.name)) ?? manifest.stations[0];
   const year = validNumber(query.get("year"), 2020, 2025, 2025, true);
+  const month = validNumber(query.get("month"), 0, 12, 0, true);
   const cornFrom = query.get("cornFrom"), cornTo = query.get("cornTo");
   return {
     station: manifest.stations.some((station) => station.id === query.get("station")) ? query.get("station") : defaultStation.id,
     year,
-    month: validNumber(query.get("month"), 0, 12, 0, true),
+    month,
     units: query.get("units") === "imperial" ? "imperial" : "metric",
     heat: validNumber(query.get("heat"), -60, 60, 32.2),
     wet: validNumber(query.get("wet"), 0.1, 500, 1),
+    date: validClimateDate(year, month, query.get("date")) ? query.get("date") : `${year}-${String(month || 1).padStart(2, "0")}-01`,
+    view: ["heat", "frost", "rain"].includes(query.get("view")) ? query.get("view") : "heat",
     ...(validCornWindow(year, cornFrom, cornTo) ? { cornFrom, cornTo } : {}),
   };
 }
@@ -43,6 +46,8 @@ export function climateLink(href, selection) {
   url.search = "";
   url.hash = "";
   for (const key of ["station", "year", "month", "units", "heat", "wet"]) url.searchParams.set(key, String(selection[key]));
+  url.searchParams.set("date", validClimateDate(selection.year, selection.month, selection.date) ? selection.date : `${selection.year}-${String(selection.month || 1).padStart(2, "0")}-01`);
+  url.searchParams.set("view", ["heat", "frost", "rain"].includes(selection.view) ? selection.view : "heat");
   if (validCornWindow(selection.year, selection.cornFrom, selection.cornTo)) {
     url.searchParams.set("cornFrom", selection.cornFrom);
     url.searchParams.set("cornTo", selection.cornTo);
@@ -307,8 +312,6 @@ export default function HeatAndRain({ manifest }) {
   const [result, setResult] = useState(null);
   const [retry, setRetry] = useState(0);
   const requestId = useRef(0);
-  const [view, setView] = useState("heat");
-  const [selectedDate, setSelectedDate] = useState("");
   const [recordsPage, setRecordsPage] = useState({ key: "", page: 0 });
   const [shareStatus, setShareStatus] = useState("");
   const [shareFallback, setShareFallback] = useState("");
@@ -333,7 +336,8 @@ export default function HeatAndRain({ manifest }) {
   const cornTo = selection.cornTo ?? `${selection.year}-10-31`;
   const cornHeat = useMemo(() => snapshot ? analyseCornHeat(snapshot, { year: selection.year, from: cornFrom, to: cornTo }) : null, [snapshot, selection.year, cornFrom, cornTo]);
   const days = analysis?.days ?? [];
-  const selectedIndex = Math.max(0, days.findIndex((day) => day.date === selectedDate));
+  const view = selection.view;
+  const selectedIndex = Math.max(0, days.findIndex((day) => day.date === selection.date));
   const analysisKey = `${selection.station}:${selection.year}:${selection.month}`;
   const pageCount = Math.ceil(days.length / PAGE_SIZE);
   const currentPage = recordsPage.key === analysisKey ? Math.min(recordsPage.page, Math.max(0, pageCount - 1)) : 0;
@@ -343,12 +347,14 @@ export default function HeatAndRain({ manifest }) {
 
   function updateSelection(patch) {
     const next = { ...selection, ...patch };
+    const link = climateLink(window.location.href, next);
+    if (link === window.location.href) return;
     if (next.station !== selection.station) setResult(null);
     shareId.current += 1;
     setShareStatus("");
     setShareFallback("");
     setExportError(null);
-    window.history.replaceState(window.history.state, "", climateLink(window.location.href, next));
+    window.history.replaceState(window.history.state, "", link);
     window.dispatchEvent(new Event(LOCATION_EVENT));
   }
 
@@ -370,7 +376,7 @@ export default function HeatAndRain({ manifest }) {
       const filename = `kfm-${selection.station}-${selection.year}${selection.month ? `-${String(selection.month).padStart(2, "0")}` : ""}`;
       if (kind === "csv") downloadText(climateCsv(analysis, selection.units), "text/csv;charset=utf-8", `${filename}.csv`);
       else if (kind === "corn") downloadText(cornHeatCsv(cornHeat, descriptor), "text/csv;charset=utf-8", `kfm-${selection.station}-corn-gdd-${cornFrom}-to-${cornTo}.csv`);
-      else downloadText(`${JSON.stringify(climateReceipt(analysis, descriptor, selection.units), null, 2)}\n`, "application/json", `${filename}-receipt.json`);
+      else downloadText(`${JSON.stringify(climateReceipt(analysis, descriptor, selection.units, { inspectedDate: selection.date, view, cornWindow: { from: cornFrom, to: cornTo } }), null, 2)}\n`, "application/json", `${filename}-receipt.json`);
       setExportError(null);
     } catch {
       setExportError({ kind, text: "This browser could not create the download. Try again or open the original NOAA source below." });
@@ -406,9 +412,9 @@ export default function HeatAndRain({ manifest }) {
           <ClimateMetrics analysis={analysis} units={selection.units} />
           <p className={styles.coverageNote}>Each count uses the valid observations for its measurement. Precipitation is measured as liquid water and can include melted snow. The sum excludes traces, partial periods, and withheld or missing amounts.</p>
           {!days.length ? <div className={styles.loadState} role="status"><div><h3>No daily records in this selection.</h3><p>Choose another month or year to inspect observations. Empty dates are never filled with estimated weather.</p></div></div> : <>
-            <div className={styles.plotIntro}><div><h3>{view === "rain" ? "When did precipitation arrive?" : view === "frost" ? "When did minimum temperatures reach freezing?" : "How did the heat build?"}</h3><p>{view === "rain" ? "Compare quantified amounts, recorded zeroes, traces and missing readings." : "Read the daily extremes, then inspect any observation date below."}</p></div><div className={styles.viewButtons} role="group" aria-label="Observation view">{[["heat", "Heat", "TMAX"], ["frost", "Freezing", "TMIN"], ["rain", "Precipitation", "PRCP"]].map(([value, label, element]) => <button type="button" key={value} aria-pressed={view === value} onClick={() => setView(value)}>{label}<span>{element}</span></button>)}</div></div>
+            <div className={styles.plotIntro}><div><h3>{view === "rain" ? "When did precipitation arrive?" : view === "frost" ? "When did minimum temperatures reach freezing?" : "How did the heat build?"}</h3><p>{view === "rain" ? "Compare quantified amounts, recorded zeroes, traces and missing readings." : "Read the daily extremes, then inspect any observation date below."}</p></div><div className={styles.viewButtons} role="group" aria-label="Observation view">{[["heat", "Heat", "TMAX"], ["frost", "Freezing", "TMIN"], ["rain", "Precipitation", "PRCP"]].map(([value, label, element]) => <button type="button" key={value} aria-pressed={view === value} onClick={() => updateSelection({ view: value })}>{label}<span>{element}</span></button>)}</div></div>
             <ClimatePlot analysis={analysis} units={selection.units} view={view} selectedIndex={selectedIndex} />
-            <ClimateDayInspector days={days} selectedIndex={selectedIndex} units={selection.units} onSelectDate={setSelectedDate} />
+            <ClimateDayInspector days={days} selectedIndex={selectedIndex} units={selection.units} onSelectDate={(date) => updateSelection({ date })} />
           </>}
 
           {cornHeat && <CornHeatPanel analysis={cornHeat} units={selection.units} onApply={updateSelection} onDownload={() => exportAnalysis("corn")} downloadError={exportError?.kind === "corn" ? exportError.text : null} />}

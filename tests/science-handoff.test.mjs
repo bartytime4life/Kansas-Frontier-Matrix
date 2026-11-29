@@ -61,6 +61,27 @@ test('current manifest coverage is accepted without broadening source coverage',
   assert.equal(safeScienceContext('/labs/soil-profile?station=topeka'), null, 'no invented Topeka soil station');
 });
 
+test('weather handoff preserves exact inspection and independently dated corn heat window', () => {
+  const selection = { station: 'USW00003928', year: 2024, month: 2, units: 'metric', heat: 32.2, wet: 1,
+    date: '2024-02-29', view: 'rain', cornFrom: '2024-04-01', cornTo: '2024-10-31' };
+  const path = scienceSelectionPath('weather', selection);
+  const params = new URL(path, 'https://example.test').searchParams;
+  for (const key of ['date', 'view', 'cornFrom', 'cornTo']) assert.equal(params.get(key), selection[key]);
+  assert.equal(readInquirySelection(new URL(serviceInquiryPath(path), 'https://example.test').search).context, path);
+  assert.ok(inquiryDraft({ context: path }).text.includes(path));
+  for (const query of [
+    'year=2024&month=2&date=2024-02-30', 'year=2024&month=2&date=2024-03-01',
+    'year=2024&date=2025-01-01', 'date=2024-02-29', 'year=2024&view=unknown',
+    'year=2024&cornFrom=2024-04-01', 'year=2024&cornTo=2024-10-31',
+    'year=2024&cornFrom=2024-10-31&cornTo=2024-04-01',
+    'year=2024&cornFrom=2025-04-01&cornTo=2025-10-31',
+    'cornFrom=2024-04-01&cornTo=2024-10-31',
+    'year=2024&cornFrom=2024-02-30&cornTo=2024-10-31',
+    'year=2024&date=2024-02-29&date=2024-02-28',
+  ]) assert.equal(safeScienceContext(`/labs/heat-and-rain?${query}`), null, query);
+  assert.equal(safeScienceContext('/farm-season?year=2024'), null, 'adding directory discovery does not expand the safe inquiry route boundary');
+});
+
 test('inquiry context rejects foreign routes, credentials, arbitrary text, repeated selectors and incoherent dates', () => {
   const invalid = [null, {}, [], 5, '', 'https://kansasfrontiermatrix.com/science/compare', '//evil.test/science/compare',
     '/\\evil.test/science/compare', '/science/compare#private', '/science/../science/compare', '/science/%63ompare',
