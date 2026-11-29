@@ -182,9 +182,27 @@ test('the dock offers crops on the Field view with a year and the crop clicked; 
  assert.ok(maps.CATEGORY_MAPS.agriculture.tools.includes('crops'));
  assert.match(page,/if \(cropsRef\.current !== null\) \{\s*readCropAtRef\.current\(cropsRef\.current, event\.lngLat\.lng, event\.lngLat\.lat\);\s*readCropHistoryRef\.current\(event\.lngLat\.lng, event\.lngLat\.lat\);\s*readSurveySoilRef\.current\(event\.lngLat\.lng, event\.lngLat\.lat\);\s*readDegreeDaysRef\.current\(event\.lngLat\.lng, event\.lngLat\.lat, cropsRef\.current\);\s*readFrostRef\.current\(event\.lngLat\.lng, event\.lngLat\.lat, cropsRef\.current\);\s*readSeasonRainRef\.current\(event\.lngLat\.lng, event\.lngLat\.lat, cropsRef\.current\);\s*\}/);
  assert.match(page,/void fetch\(cdlPointApiPath\(year, lon, lat\), \{ signal: controller\.signal \}\)/);
- assert.match(page,/setCropsYear\(year\);\s*if \(cropPoint\) readCropAt\(year, cropPoint\.lon, cropPoint\.lat\);/,'a new year reads the last point again');
  assert.match(page,/syncCropland\(map, year\)/);
  assert.match(page,/showCrops\(combined.topics.includes\("agriculture"\)\);/,'crops follow Agriculture in the combined selection');
  assert.match(page,/const showCrops = \(on: boolean\) => \{\s*setCropsOn\(on\);\s*clearCropInspection\(\);/,'changing crop visibility cancels the previous reading');
  assert.match(page,/\.\.\.\(cropsOn \? \[cdlKey\(cropsYear\)\] : \[\]\)/);
+});
+
+test('changing the field map year reuses only matching annual classifications and cancels a stale point response',()=>{
+ const source=page.slice(page.indexOf('const chooseCropsYear ='),page.indexOf('  // NLCD 2021 land cover'));
+ const compileYear=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
+ const choose=({cropHistory,cropPoint,year})=>{
+  const calls=[];
+  const select=new Function('CDL_YEARS','cropsYear','cropHistory','cropPoint','setCropsYear','setCropPoint','cropRequestRef','readCropAt',`${compileYear}\nreturn chooseCropsYear;`)(
+   cdl.CDL_YEARS,2024,cropHistory,cropPoint,year=>calls.push(['year',year]),point=>calls.push(['point',point]),
+   {current:{abort:()=>calls.push(['abort'])}},(...args)=>calls.push(['request',...args]));
+  select(year);return calls;
+ };
+ const cropPoint={lon:-100.9123461,lat:37.9812341,year:2024,state:'ready',crop:null};
+ const crop={value:24,category:'Winter Wheat',color:'#a87000'};
+ const annual={lon:-100.91235,lat:37.98123,years:[{year:2023,state:'ready',crop},{year:2022,state:'failed',crop:null}]};
+ assert.deepEqual(choose({cropHistory:{data:annual},cropPoint,year:2023}),[['year',2023],['abort'],['point',{...cropPoint,year:2023,crop}]]);
+ assert.deepEqual(choose({cropHistory:{data:annual},cropPoint,year:2022}),[['year',2022],['request',2022,cropPoint.lon,cropPoint.lat]]);
+ assert.deepEqual(choose({cropHistory:{data:{...annual,lat:38}},cropPoint,year:2023}),[['year',2023],['request',2023,cropPoint.lon,cropPoint.lat]]);
+ assert.deepEqual(choose({cropHistory:{data:annual},cropPoint,year:2025}),[]);
 });

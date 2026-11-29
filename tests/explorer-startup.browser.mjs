@@ -4053,12 +4053,13 @@ for (const [width, height] of [[1280,800],[390,844],[568,320]]) {
 // instrument dock is closed. The existing Map menu still offers the shared key.
 for (const [width, height] of [[320,568],[390,844],[568,320],[1280,800]]) {
   test(`map menu exposes crop key without instruments at ${width}x${height}`, {timeout:90000}, async t => {
-    const fixtures=await welcomeScientificBrowserFixtures(origin), pointReads=[], historyReads=[];
+    const fixtures=await welcomeScientificBrowserFixtures(origin), pointReads=[], historyReads=[], tileYears=new Set();
     const corn={value:1,category:'Corn',color:'#ffd300'}, wheat={value:24,category:'Winter Wheat',color:'#a87000'};
     const b=await browser(t),p=await pageSession(b,width,height,{
       ...fixtures,
       intercept:async (args,call)=>{
         const url=new URL(args.request.url);
+        if(url.origin===origin.origin && url.pathname==='/api/cropland/tile')tileYears.add(url.searchParams.get('year'));
         if(url.origin!==origin.origin || !['/api/cropland/point','/api/cropland/history'].includes(url.pathname))return fixtures.intercept(args,call);
         const lon=Number(url.searchParams.get('lon')),lat=Number(url.searchParams.get('lat'));
         const year=Number(url.searchParams.get('year'));
@@ -4067,6 +4068,7 @@ for (const [width, height] of [[320,568],[390,844],[568,320],[1280,800]]) {
         const body=isPoint ? {year,lon,lat,crop:year===2023 ? wheat : corn} : {
           lon,lat,retrievedAt:'2026-11-28T12:00:00.000Z',years:Array.from({length:17},(_,index)=>{
             const year=2008+index;
+            if(year===2012)return {year,state:'none',crop:null};
             return {year,state:'ready',crop:year===2023 ? wheat : corn};
           }),
         };
@@ -4130,17 +4132,49 @@ for (const [width, height] of [[320,568],[390,844],[568,320],[1280,800]]) {
     assert.equal(pointReads.length,1);
     assert.equal(historyReads.length,1);
     assert.deepEqual([historyReads[0].lon,historyReads[0].lat],[pointReads[0].lon,pointReads[0].lat],'point and annual classifications read the same location');
+    const comparePanel=`${inspector} [data-crop-year-comparison]`;
+    const compareStatus=`${comparePanel} [data-crop-comparison-state]`;
+    await activate(`${comparePanel} > summary`);
+    await p.wait(`document.querySelector('${compareStatus}')?.dataset.cropComparisonState==='changed' && document.querySelector('${comparePanel}').textContent.includes('Winter Wheat (24)') && document.querySelector('${comparePanel}').textContent.includes('Corn (1)')`,'comparison shows both annual classes from the selected point');
     if(width===1280){
-      await p.evaluate(`(()=>{const select=document.querySelector('${inspector} select');select.value='2023';select.dispatchEvent(new Event('change',{bubbles:true}));})()`);
-      await p.wait(`document.querySelector('${pointStatus}').textContent.includes('2023: Winter Wheat (24)')`,'changing harvest year reads the same position again');
-      assert.deepEqual(pointReads[1],{...pointReads[0],year:2023});
-      assert.equal(historyReads.length,1,'changing one harvest year does not refetch the whole history');
+      const setYearA=year=>p.evaluate(`(()=>{const select=document.querySelector('${comparePanel} select');select.value='${year}';select.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+      await setYearA(2012);
+      await p.wait(`document.querySelector('${compareStatus}')?.dataset.cropComparisonState==='unavailable' && document.querySelector('${comparePanel}').textContent.includes('No mapped class')`,'an unclassified year cannot be called a change');
+      await setYearA(2023);
+      await activate(`${comparePanel} button[aria-label^="Show on map · Year A"]`);
+      await p.wait(`document.querySelector('${pointStatus}').textContent.includes('2023: Winter Wheat (24)') && document.querySelector('${comparePanel}').textContent.includes('Crop layer year · 2023')`,'showing year A updates the crop layer and point');
+      assert.deepEqual(await p.evaluate(`[...document.querySelectorAll('${comparePanel} select')].map(select=>select.value)`),['2023','2024'],'showing year A keeps the comparison pair');
+      assert.equal(pointReads.length,1,'the verified annual class is reused for the same point');
+      assert.equal(historyReads.length,1,'comparison does not refetch the whole history');
+      for(let attempt=0;attempt<100&&!tileYears.has('2023');attempt++)await pause(50);
+      assert.ok(tileYears.has('2023'),'switching the comparison uses the corresponding crop raster year');
+      const downloads=await mkdtemp(join(tmpdir(),'kfm-field-history-'));
+      t.after(()=>rm(downloads,{recursive:true,force:true}));
+      await b.call('Browser.setDownloadBehavior',{behavior:'allow',downloadPath:downloads});
+      await p.evaluate(`Array.from(document.querySelectorAll('${comparePanel} button')).find(button=>button.textContent==='Download crop history CSV').focus()`);
+      await p.key('Enter','Enter',13);
+      let csv;
+      for(let attempt=0;attempt<100&&!csv;attempt++){
+        try{csv=await readFile(join(downloads,'kfm-crop-history-2023-2024.csv'),'utf8');}
+        catch(error){if(error.code!=='ENOENT')throw error;await pause(50);}
+      }
+      assert.ok(csv,'native CSV download completed');
+      assert.match(csv,/2023,"A","classified",24,"Winter Wheat \(24\)"/);
+      assert.match(csv,/2024,"B","classified",1,"Corn \(1\)"/);
+      assert.match(csv,/2012,"","no class",/);
+      assert.equal(csv.includes(String(pointReads[0].lon)),false,'CSV omits the selected point coordinates');
+      assert.equal(csv.trimEnd().split('\n').length,18,'CSV has all 17 years and their header');
       await p.evaluate(`Array.from(document.querySelectorAll('${inspector} button')).find(button=>button.textContent==='Inspect map center').focus()`);
       await p.key('Enter','Enter',13);
       await p.wait(`document.querySelector('${pointStatus}').textContent.includes('37.980°N, 100.900°W, 2023')`,'keyboard action inspects the map center');
+      await p.wait(`document.querySelector('${compareStatus}')?.dataset.cropComparisonState==='changed'`,'comparison loads for the newly inspected point');
+      assert.deepEqual(await p.evaluate(`[...document.querySelectorAll('${comparePanel} select')].map(select=>select.value)`),['2023','2024'],'the selected comparison pair follows a new point');
       await p.evaluate(`Array.from(document.querySelectorAll('${inspector} button')).find(button=>button.textContent==='Clear point').focus()`);
       await p.key('Enter','Enter',13);
       await p.wait(`document.querySelector('${pointStatus}').dataset.cropPointState==='idle' && !document.querySelector('${historyPanel}') && document.activeElement?.textContent==='Inspect map center'`,'clearing the point returns focus to point inspection');
+    }else{
+      await activate(`${comparePanel} > summary`);
+      await p.wait(`!document.querySelector('${comparePanel}').open`,'comparison collapses within the phone inspector');
     }
     const beforeMenu=await p.evaluate(`({entry:history.state.kfmExplorerEntry,view:history.state.kfmExplorerView})`);
     await activate('.map-dock-map-menu>summary');

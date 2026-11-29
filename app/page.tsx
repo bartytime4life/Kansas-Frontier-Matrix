@@ -4953,13 +4953,23 @@ export default function Home() {
   const cropHistoryView = useMemo(() => cropHistory && {
     state: cropHistory.state,
     bars: cropHistory.data ? historyBars(cropHistory.data) : [],
+    retrievedAt: cropHistory.data?.retrievedAt ?? null,
     pattern: cropHistoryPattern,
     reading: cropHistory.data && cropHistoryPattern ? cropHistoryReading(cropHistory.data, cropHistoryPattern) : null,
   }, [cropHistory, cropHistoryPattern]);
-  // A new year reads the last point clicked again, for that year.
+  // The annual reply and the point reader use the same CropScape class service.
   const chooseCropsYear = (year: number) => {
+    if (!CDL_YEARS.includes(year) || year === cropsYear) return;
     setCropsYear(year);
-    if (cropPoint) readCropAt(year, cropPoint.lon, cropPoint.lat);
+    if (!cropPoint) return;
+    const { lon, lat } = cropPoint;
+    const annual = cropHistory?.data;
+    const saved = annual?.lon === Number(lon.toFixed(5)) && annual.lat === Number(lat.toFixed(5))
+      ? annual.years.find(row => row.year === year) : null;
+    if (saved && saved.state !== "failed") {
+      cropRequestRef.current?.abort();
+      setCropPoint({ lon, lat, year, state: saved.state, crop: saved.crop });
+    } else readCropAt(year, lon, lat);
   };
 
   // NLCD 2021 land cover: the classified 30 m map, and the class of the cell under the last click.
