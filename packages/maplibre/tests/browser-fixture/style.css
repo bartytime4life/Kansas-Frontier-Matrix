@@ -1,0 +1,5 @@
+html { font: 16px system-ui, sans-serif; color: #152536; background: #f3f6f9; }
+body { margin: 24px; }
+h1 { font-size: 24px; }
+output { display: block; margin: 16px 0; font-weight: 600; }
+#kfm-map-root { width: 640px; height: 360px; max-width: 100%; background: #dce5ee; }

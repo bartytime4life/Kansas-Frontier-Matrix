@@ -137,6 +137,6 @@ jobs:
             echo '### MapLibre package compatibility'
             echo '- Result: ${{ job.status }}; Node selection: ${{ matrix.node }}.'
             echo '- Qualification: exact frozen install, synthetic package tests, fresh offline reinstall/tests, production dependency exclusion.'
-            echo '- Browser/WebGL/performance tests: NOT_RUN; no browser provider or current standalone fixture is configured in this package.'
+            echo '- Browser/WebGL/performance tests: NOT_RUN in this workflow; the separate maplibre-browser-startup lane covers bounded startup scenarios only.'
             echo '- This result does not approve dependency admission, review, merge, deployment, or publication; the performance governance HOLD remains separate.'
           } >> "${GITHUB_STEP_SUMMARY}"

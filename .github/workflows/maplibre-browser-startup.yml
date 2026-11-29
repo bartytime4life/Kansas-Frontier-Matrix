@@ -1,0 +1,93 @@
+# Real browser observations for two startup probe families in #2906.
+# Synthetic inline data, a loopback fixture, no provider or release authority.
+name: MapLibre browser startup
+
+"on":
+  pull_request:
+    paths:
+      - ".github/workflows/maplibre-browser-startup.yml"
+      - "packages/maplibre/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "configs/dependency-patches/**"
+      - "tools/ci/corepack/**"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/maplibre-browser-startup.yml"
+      - "packages/maplibre/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "configs/dependency-patches/**"
+      - "tools/ci/corepack/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: maplibre-browser-startup-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  startup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      CI: "true"
+      TZ: UTC
+      COREPACK_ENABLE_STRICT: "1"
+      KFM_TEST_CHROME: google-chrome
+      KFM_MAPLIBRE_BROWSER_ARTIFACTS: ${{ runner.temp }}/maplibre-browser-startup
+    steps:
+      - name: Check out the tested head
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Set up the supported Node release
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22.23.3"
+          package-manager-cache: false
+      - name: Install the frozen workspace graph
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --prefix tools/ci/corepack --ignore-scripts --no-audit --no-fund
+          corepack_bin="${GITHUB_WORKSPACE}/tools/ci/corepack/node_modules/.bin"
+          export PATH="${corepack_bin}:${PATH}"
+          printf '%s\n' "${corepack_bin}" >> "${GITHUB_PATH}"
+          test "$(corepack --version)" = "0.34.0"
+          corepack enable --install-directory "${corepack_bin}"
+          test "$(pnpm --version)" = "11.17.0"
+          node --version
+          google-chrome --version
+          pnpm install --frozen-lockfile
+          git diff --exit-code -- package.json pnpm-lock.yaml pnpm-workspace.yaml packages/maplibre/package.json
+      - name: Run the existing synthetic package prerequisites
+        run: pnpm --filter @kfm/maplibre test
+      - name: Exercise the real Vite worker and WebGL2 failure boundary
+        run: pnpm --filter @kfm/maplibre test:browser
+      - name: Retain startup observations and screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: maplibre-browser-startup-${{ github.run_id }}
+          path: ${{ runner.temp }}/maplibre-browser-startup
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Record qualification limits
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo '### MapLibre browser startup'
+            echo '- Job result: ${{ job.status }}; exact checkout and input hashes are in startup-observations.json.'
+            echo '- Three real-browser scenarios: same-origin worker allowed, WebGL disabled, worker denied by CSP.'
+            echo '- Browser version/revision, source hashes, built asset hashes and scenario outcomes are retained.'
+            echo '- Headless SwiftShader only; no physical-device, full CSP matrix, long-session, PMTiles, terrain or Drawer qualification.'
+            echo '- No v6-probe-results.json, admission, readiness approval, deployment or publication is written.'
+          } >> "$GITHUB_STEP_SUMMARY"
