@@ -331,10 +331,11 @@ jobs:
                   "The @kfm/maplibre package must select one exact MapLibre GL JS 6.x "
                   "version; ranges and unreviewed majors are not accepted by this gate."
               )
-          # Reviewed development boundary: one exact vitest, matched in the manifest and the
-          # lockfile importer. Raise it only with package tests and installs reconciled.
+          # Exact test and fixture-build tools, matched in the manifest and importer.
+          # The compatibility lane checks fresh/offline installs and production exclusion.
           reviewed_vitest = "5.1.1"
-          if dev_dependencies != {"vitest": reviewed_vitest}:
+          reviewed_vite = "8.3.3"
+          if dev_dependencies != {"vitest": reviewed_vitest, "vite": reviewed_vite}:
               raise SystemExit(
                   "The reviewed @kfm/maplibre development dependency boundary changed. "
                   "Reconcile package tests and install behavior before changing CI."
@@ -353,10 +354,23 @@ jobs:
               f"        specifier: {selected_version}\n"
               f"        version: {selected_version}\n"
               "    devDependencies:\n"
-              "      vitest:\n"
-              f"        specifier: {reviewed_vitest}\n"
           )
-          if importer_marker not in lock_text:
+          importer_pattern = (
+              re.escape(importer_marker)
+              + re.escape(
+                  "      vite:\n"
+                  f"        specifier: {reviewed_vite}\n"
+                  f"        version: {reviewed_vite}"
+              )
+              + r"(?:\([^\n]+\))?\n"
+              + re.escape(
+                  "      vitest:\n"
+                  f"        specifier: {reviewed_vitest}\n"
+                  f"        version: {reviewed_vitest}"
+              )
+              + r"(?:\([^\n]+\))?\n"
+          )
+          if re.search(importer_pattern, lock_text) is None:
               raise SystemExit(
                   "The @kfm/maplibre manifest and pnpm importer disagree. Regenerate and "
                   "review the exact lock closure before changing CI."

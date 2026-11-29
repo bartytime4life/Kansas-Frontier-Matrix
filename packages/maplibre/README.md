@@ -2,11 +2,11 @@
 doc_id: kfm://doc/packages-maplibre-readme
 title: packages/maplibre/ — MapLibre Package, Adapter, Distribution, and Compatibility Boundary
 type: readme
-version: v1.8
+version: v1.9
 status: draft
 owners: OWNER_TBD — Package steward · MapLibre adapter steward · Map-runtime steward · UI steward · Governed API steward · Contract steward · Schema steward · Policy steward · Security steward · Privacy/sensitivity reviewer · Dependency steward · Supply-chain steward · Validation steward · Release steward · Migration steward · CI steward · Docs steward
 created: 2026-08-23
-updated: 2026-09-08
+updated: 2026-11-29
 policy_label: "public-doctrine; package-boundary; maplibre; renderer-adapter; exact-dependency-admitted; concrete-adapter-initial-slice; vite-worker-configured; bounded-browser-fixture-implemented; legacy-cdn-harness-retired; null-runtime-implemented; browser-readiness-hold; private-npm-package; workspace-enrolled; distribution-not-authorized; accepted-single-importer; accepted-renderer-family; renderer-downstream; fail-closed; no-truth-authority; no-publication-authority; rollback-aware"
 current_path: packages/maplibre/README.md
 owning_root: packages/
@@ -71,7 +71,7 @@ notes:
 > Private npm workspace package at KFM's accepted renderer-adapter seam. Exact `maplibre-gl@6.9.0`, the first package-owned lifecycle/camera adapter, the Vite worker seam, and a bounded real-browser fixture are implemented while Explorer production activation, broader browser readiness, source/layer admission, distribution, release, deployment, and publication remain on hold.
 
 ![status](https://img.shields.io/badge/status-draft-yellow)
-![version](https://img.shields.io/badge/version-v1.7-informational)
+![version](https://img.shields.io/badge/version-v1.9-informational)
 ![maturity](https://img.shields.io/badge/maturity-initial__adapter-blue)
 ![package](https://img.shields.io/badge/package-%40kfm%2Fmaplibre-blue)
 ![distribution](https://img.shields.io/badge/distribution-private__not__authorized-critical)
@@ -1184,6 +1184,67 @@ The package README records these remaining boundaries without treating the workf
 <a id="testing-build-and-ci"></a>
 
 ## Testing, build, and CI
+
+### Bounded real-browser startup — 2026-11-29
+
+The [startup workflow](../../.github/workflows/maplibre-browser-startup.yml) adds
+three real-browser scenarios for two of #2906's required probe families. It builds
+the package-owned Vite adapter and its emitted worker, serves a synthetic inline
+GeoJSON point over loopback, and runs headless Chrome with ANGLE SwiftShader.
+Chrome's sandbox remains enabled. A missing or unusable browser fails the run.
+Vite 8.3.3 is an exact development dependency drawn from the existing workspace
+lock graph. The governance lane checks that pin alongside Vitest; the package
+compatibility lane verifies fresh offline installs and excludes both tools from
+a production install.
+
+```mermaid
+flowchart TD
+    A[Synthetic inline fixture] --> B[Package-owned Vite adapter]
+    B --> C{WebGL2 available?}
+    C -->|No| D[Finite ERROR before worker startup]
+    C -->|Yes| E{Worker allowed by CSP?}
+    E -->|Same origin allowed| F[Emitted worker loads and adapter becomes READY]
+    E -->|Worker denied| G[Policy violation and finite ERROR]
+    D --> H[Dispose and verify canvas cleanup]
+    F --> H
+    G --> H
+```
+
+| Scenario | Required observation |
+| --- | --- |
+| Same-origin worker | WebGL2 exists; the emitted worker is served; the inline source loads; the adapter becomes `READY`. |
+| Browser WebGL disabled | The browser reports no WebGL2; initialization rejects with a finite adapter error; no renderer worker starts. |
+| `worker-src 'none'` | WebGL2 still exists; the browser records an actual worker CSP violation; initialization settles into `ERROR`. |
+
+Every scenario checks for uncaught page exceptions and verifies disposal removes
+the renderer canvas. The fixture imports the adapter seam; it does not acquire a
+renderer through an app, a CDN or a global facade. Its only point is the explicitly
+synthetic coordinate `(0, 0)`; no provider or released data is requested.
+
+From the repository root, using the supported Node 22 toolchain and the pinned
+pnpm version:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm --filter @kfm/maplibre test
+KFM_TEST_CHROME=google-chrome pnpm --filter @kfm/maplibre test:browser
+```
+
+Set `KFM_MAPLIBRE_BROWSER_ARTIFACTS` to a directory outside the checkout to retain
+`startup-observations.json` and screenshots. The workflow does this automatically,
+including failure observations when available, with a 14-day artifact retention.
+The JSON records the Git commit/tree and clean-checkout flag, source and lock
+hashes, built asset hashes, actual Node/browser versions, installed renderer/Vite
+versions, runner details and per-scenario outcomes. A dirty local run remains
+labelled dirty. Record artifact identities with the exact tested commit when
+reviewing a candidate; an expired CI artifact is not retained evidence.
+
+These observations cover **headless software-rendered startup**. They do not
+qualify physical devices, all worker/CSP combinations, pixel parity, long-session
+resource reclamation, PMTiles, terrain or the Evidence Drawer. The harness writes
+no `configs/maplibre/v6-probe-results.json` and does not turn declared readiness
+flags into authenticated acceptance. Keep the broader matrix and its review in
+#2906. This fixture also does not restore the retired performance/proof builders.
 
 ### Required package test families
 
