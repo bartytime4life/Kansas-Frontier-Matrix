@@ -81,6 +81,35 @@ timezone-less value remains inside the finite result boundary as `ERROR` with
 `TEMPORAL_ORDER_INVALID`; parser exceptions are not exposed as execution
 failures.
 
+### Exact fractions at ordering and freshness boundaries
+
+Every fractional-second digit participates in comparison, including digits
+beyond Python's six-digit microsecond precision. The validator compares whole
+UTC seconds and the exact decimal fraction separately; it does not round the
+fraction or convert elapsed time to a floating-point number. Equivalent offsets
+and trailing fractional zeros represent the same instant. The input strings are
+preserved, including lowercase `t`/`z` permitted by RFC 3339.
+
+| Declared clocks | Result |
+| --- | --- |
+| Retrieval at `.0000002Z`, analysis at `.0000001Z` within the same second | `ERROR / TEMPORAL_ORDER_INVALID`; the seventh digit cannot disappear. |
+| Validity start at `.0000002Z`, validity end at `.0000001Z` within the same second | `ERROR / TEMPORAL_ORDER_INVALID`. |
+| Exactly one day after observation end, with `max_age_days: 1` | Still within the freshness envelope. |
+| One day plus `0.0000001` seconds after observation end, with `max_age_days: 1` | `STALE / OBSERVATION_STALE`; declaring `OBSERVED` instead returns `ERROR / DECLARED_OUTCOME_MISMATCH`. |
+| `00:00:00.5Z` and `05:45:00.500000000+05:45` on the same date | Equal instants, with both source spellings retained. |
+
+The parser requires the schema's date-time form with seconds and an offset.
+Compact dates, ISO week dates, space separators, comma fractions and offsets
+containing seconds are not RFC 3339 date-times and return the existing finite
+temporal error. Invalid dates, timezone-less values and UTC normalization outside
+the supported calendar range also remain errors. Leap-second values remain
+unsupported; this change does not introduce a leap-second time scale.
+
+Both null validity endpoints remain unknown; one missing endpoint remains an
+error. Exact ordering does not establish cross-source temporal compatibility,
+resolve unknown validity, authenticate clocks or change source cadence. The
+inactive profile and its original fixture declarations retain those boundaries.
+
 ## Spatial and join rules
 
 Every source records support kind, support identifier, CRS, method, unit, and

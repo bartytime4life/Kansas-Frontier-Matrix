@@ -5,8 +5,10 @@ from __future__ import annotations
 import argparse
 import copy
 import json
+import re
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from decimal import Decimal
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
@@ -17,6 +19,12 @@ SCHEMA_PATH = REPO_ROOT / "schemas/contracts/v1/domains/hydrology/western_kansas
 CASES_PATH = REPO_ROOT / "fixtures/domains/hydrology/western_kansas_observation_assessment/cases.json"
 PROFILE = "kfm.western-kansas-observation-assessment.v1"
 SCOPE = "synthetic-no-network-observation-join-claim-assessment"
+INSTANT_PATTERN = re.compile(
+    r"(?P<date>[0-9]{4}-[0-9]{2}-[0-9]{2})[Tt]"
+    r"(?P<time>[0-9]{2}:[0-9]{2}:[0-9]{2})"
+    r"(?:\.(?P<fraction>[0-9]+))?"
+    r"(?P<offset>[Zz]|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])"
+)
 
 DIRECT_SUPPORT = {
     "DROUGHT_CLASSIFICATION": {"USDM"},
@@ -89,14 +97,18 @@ def _schema_valid(candidate: Any) -> bool:
         return False
 
 
-def _instant(value: str) -> datetime:
-    parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
-    if parsed.tzinfo is None:
-        raise ValueError("timezone required")
-    return parsed.astimezone(timezone.utc)
+def _instant(value: str) -> tuple[datetime, Decimal]:
+    """Keep whole UTC seconds and the exact fraction separate for comparison."""
+    match = INSTANT_PATTERN.fullmatch(value)
+    if match is None:
+        raise ValueError("RFC 3339 date-time with an offset required")
+    offset = match["offset"].upper().replace("Z", "+00:00")
+    parsed = datetime.fromisoformat(f'{match["date"]}T{match["time"]}{offset}')
+    fraction = Decimal("0." + match["fraction"]) if match["fraction"] else Decimal(0)
+    return parsed.astimezone(timezone.utc), fraction
 
 
-def _try_instant(value: Any) -> datetime | None:
+def _try_instant(value: Any) -> tuple[datetime, Decimal] | None:
     if not isinstance(value, str):
         return None
     try:
@@ -183,8 +195,11 @@ def _source_semantic_reasons(candidate: Mapping[str, Any]) -> list[str]:
         if revision == "SUPERSEDED":
             reasons.append("SOURCE_SUPERSEDED")
         if source["observation_status"] == "PRESENT":
-            age_days = (analysis_time - observed_end).total_seconds() / 86400
-            if age_days > max_age_days:
+            whole_age = analysis_time[0] - observed_end[0]
+            age_seconds = whole_age.days * 86400 + whole_age.seconds
+            # Keep fractions separate: neither binary floats nor Decimal
+            # arithmetic may round an instant across the freshness boundary.
+            if (age_seconds, analysis_time[1]) > (max_age_days * 86400, observed_end[1]):
                 reasons.append("OBSERVATION_STALE")
 
     if (

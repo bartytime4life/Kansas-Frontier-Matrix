@@ -75,8 +75,13 @@ The resampling cases also reject blank transformation references, distinguish
 derived context from direct observations, and retain source-disposition
 precedence. Correction/supersession and tuple-evidence cases reject blank
 references, retain exact opaque identity matching, and exercise unchanged-input
-CLI failures. Historical authoring receipts are replayed at their pinned commits;
-the reference-integrity successor binds the current contribution bytes.
+CLI failures. The [timestamp precision suite](test_western_kansas_timestamp_precision.py)
+rejects reversed clocks and observations just beyond their freshness limit,
+including fractions beyond microseconds and long intervals that binary floats
+cannot represent exactly. It retains equivalent offsets, unknown validity,
+finite errors and unchanged CLI input bytes. Historical authoring receipts are
+replayed at their pinned commits; the time-precision successor binds the current
+contribution bytes.
 Passing these checks does not establish actual spatial overlap, rights,
 sensitivity, uncertainty or release acceptance.
 
