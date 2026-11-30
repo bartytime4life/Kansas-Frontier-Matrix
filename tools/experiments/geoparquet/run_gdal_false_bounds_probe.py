@@ -93,6 +93,8 @@ def _full_scan_rewrite(raw: bytes) -> bytes:
     """Recompute statistics from all fixed-fixture rows, never a spatial filter."""
     if pa.__version__ != "25.0.0":
         raise ValueError("exact PyArrow 25.0.0 required")
+    # A fresh interpreter otherwise reads plain binary and drops native Geometry on write.
+    generator._register_geoarrow_type()
     file = pq.ParquetFile(pa.BufferReader(raw), arrow_extensions_enabled=False,
                           page_checksum_verification=True)
     if (file.metadata.num_rows != 4 or file.metadata.num_row_groups != 2

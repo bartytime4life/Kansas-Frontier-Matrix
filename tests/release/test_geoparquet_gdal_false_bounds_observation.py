@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import struct
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -98,6 +99,19 @@ class FalseBoundsObservationTests(unittest.TestCase):
         with self.assertRaises(FileExistsError):
             probe.rebuild_fixture(self.source)
         self.assertEqual(target.read_bytes(), b"must remain unchanged")
+        self.assertEqual((self.source / "false-bounds.parquet").read_bytes(), original)
+
+    def test_rebuild_preserves_native_geometry_in_a_fresh_interpreter(self):
+        original = (self.source / "false-bounds.parquet").read_bytes()
+        rebuilt = self.source / "rebuilt-bounds.parquet"
+        rebuilt.unlink()
+        subprocess.run([
+            sys.executable, "-c",
+            "import sys; from pathlib import Path; "
+            "from tools.experiments.geoparquet import run_gdal_false_bounds_probe as probe; "
+            "probe.rebuild_fixture(Path(sys.argv[1]))", str(self.source),
+        ], cwd=probe.common.ROOT, check=True, capture_output=True, text=True, timeout=10)
+        self.assertEqual(rebuilt.read_bytes(), (self.source / "correct-bounds.parquet").read_bytes())
         self.assertEqual((self.source / "false-bounds.parquet").read_bytes(), original)
 
     def test_rebuild_rejects_wrong_fixture_or_damaged_input_without_output(self):

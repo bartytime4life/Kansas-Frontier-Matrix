@@ -18,6 +18,7 @@ name: GeoParquet GDAL writer and reader observations
       - "data/receipts/generated/genrec-geoparquet-gdal-pruning-*.json"
       - "data/receipts/generated/genrec-geoparquet-gdal-false-bounds-*.json"
       - "data/receipts/generated/genrec-geoparquet-gdal-bounds-rebuild-*.json"
+      - "data/receipts/generated/genrec-geoparquet-gdal-bounds-registration-*.json"
   push:
     branches: [main]
     paths:
@@ -36,6 +37,7 @@ name: GeoParquet GDAL writer and reader observations
       - "data/receipts/generated/genrec-geoparquet-gdal-pruning-*.json"
       - "data/receipts/generated/genrec-geoparquet-gdal-false-bounds-*.json"
       - "data/receipts/generated/genrec-geoparquet-gdal-bounds-rebuild-*.json"
+      - "data/receipts/generated/genrec-geoparquet-gdal-bounds-registration-*.json"
   workflow_dispatch:
 
 permissions:
@@ -97,7 +99,10 @@ jobs:
             data/receipts/generated/genrec-geoparquet-gdal-false-bounds-20261130.json --repo-root . \
             --artifact-git-ref 4047d2a14ff986eef73d030c67f534a4e455f47d
           python tools/validators/validate_generated_receipt.py \
-            data/receipts/generated/genrec-geoparquet-gdal-bounds-rebuild-20261130.json --repo-root .
+            data/receipts/generated/genrec-geoparquet-gdal-bounds-rebuild-20261130.json --repo-root . \
+            --artifact-git-ref 72d5fea07bed8853ed2cdcd6b77e52e6d9020142
+          python tools/validators/validate_generated_receipt.py \
+            data/receipts/generated/genrec-geoparquet-gdal-bounds-registration-20261130.json --repo-root .
       - name: Generate and validate both synthetic input carriers
         run: |
           set -euo pipefail

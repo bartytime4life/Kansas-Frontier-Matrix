@@ -75,6 +75,11 @@ the same two-row grouping, uncompressed pages and checksums. Exclusive creation
 refuses an existing result or symlink target. The original malformed input stays
 intact and remains a negative native-read case.
 
+The rewrite explicitly registers the fixture's GeoArrow WKB extension before
+reading. A fresh interpreter otherwise materializes plain binary and loses the
+native Geometry annotation on write. A subprocess regression test rebuilds the
+retained input without prior fixture generation and requires exact control bytes.
+
 Replay repeats the full-read rewrite in memory and requires:
 
 - exact equality with the recorded rebuilt bytes and the correct control;
