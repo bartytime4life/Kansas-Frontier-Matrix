@@ -1,4 +1,4 @@
-# Real browser observations for six bounded probe families in #2906.
+# Real browser observations for the bounded probe families in #2906.
 # Synthetic inline data, a loopback fixture, no provider or release authority.
 name: MapLibre browser runtime
 

@@ -9,7 +9,7 @@
     "packages/maplibre/tests/browser-fixture/churn.ts"
   ],
   "artifact_hashes": {
-    ".github/workflows/maplibre-browser-runtime.yml": "sha256:5463962d38e31ac3f0ac28b12c06b54e7a7235243d6436b7eab5d2d51a31b6c4",
+    ".github/workflows/maplibre-browser-runtime.yml": "sha256:6bb8285c623aff5bdf6f936c50e078c530cafaa0f12264575feca5c3e018536b",
     "packages/maplibre/README.md": "sha256:ecc2b4ac74948a6b02611c941339a7b3361b07661f1a62b0ffb7915bcf69a04c",
     "packages/maplibre/tests/browser-runtime.test.mjs": "sha256:79fbccdb090296bdbf37802a0e19ff8c2e3f445332629117369efebd4fb403c7",
     "packages/maplibre/tests/browser-fixture/churn.html": "sha256:d83151e8032e4449048bfd69df68bcb88afaa477e574888608f32c76c2a3431d",
