@@ -56,7 +56,8 @@
           "enum": [
             "MATCHES",
             "DIFFERS",
-            "NOT_EXPOSED"
+            "NOT_EXPOSED",
+            "UNDETERMINED"
           ]
         }
       }
@@ -79,11 +80,12 @@
     "carriers",
     "queries",
     "mutation",
-    "repair"
+    "repair",
+    "null_first"
   ],
   "properties": {
     "profile": {
-      "const": "kfm.geoparquet-gdal-false-bounds-observation.v2"
+      "const": "kfm.geoparquet-gdal-false-bounds-observation.v3"
     },
     "declared_default": {
       "const": "1.1.0"
@@ -199,7 +201,7 @@
           "const": [
             "OTHER_STATISTICS_CORRUPTION_NOT_RUN",
             "PROJECTED_AND_GEOGRAPHY_FALSE_BOUNDS_NOT_RUN",
-            "WIDER_GEOMETRIES_AND_ALL_NULL_GROUPS_NOT_RUN",
+            "WIDER_EMPTY_GEOMETRIES_AND_OTHER_NULL_LAYOUTS_NOT_RUN",
             "OTHER_ENGINES_NOT_RUN",
             "PHYSICAL_SCAN_COUNTS_AND_SELECTED_GROUP_IDS_NOT_EXPOSED",
             "PRODUCER_AND_CRS_CONFLICT_GAPS_REMAIN"
@@ -457,6 +459,154 @@
               "const": true
             }
           }
+        },
+        "qualification": {
+          "$ref": "#/properties/qualification"
+        }
+      }
+    },
+    "null_first": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fixture",
+        "source_subdirectory",
+        "carriers",
+        "mutation",
+        "queries",
+        "repair",
+        "qualification"
+      ],
+      "properties": {
+        "fixture": {
+          "const": "all-null-first"
+        },
+        "source_subdirectory": {
+          "const": "null-first"
+        },
+        "carriers": {
+          "$ref": "#/properties/carriers"
+        },
+        "mutation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "data_region_unchanged",
+            "non_geospatial_footer_equal",
+            "donor_footer_used",
+            "changed_footer_bytes",
+            "affected_row_groups"
+          ],
+          "properties": {
+            "data_region_unchanged": {
+              "const": true
+            },
+            "non_geospatial_footer_equal": {
+              "const": true
+            },
+            "donor_footer_used": {
+              "const": true
+            },
+            "changed_footer_bytes": {
+              "const": 8
+            },
+            "affected_row_groups": {
+              "const": [
+                1
+              ]
+            }
+          }
+        },
+        "queries": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "correct-bounds--full-read",
+            "correct-bounds--point-group",
+            "correct-bounds--first-point",
+            "correct-bounds--all-features",
+            "correct-bounds--donor-window",
+            "no-statistics--full-read",
+            "no-statistics--point-group",
+            "no-statistics--first-point",
+            "no-statistics--all-features",
+            "no-statistics--donor-window",
+            "false-bounds--full-read",
+            "false-bounds--point-group",
+            "false-bounds--first-point",
+            "false-bounds--all-features",
+            "false-bounds--donor-window",
+            "rebuilt-bounds--full-read",
+            "rebuilt-bounds--point-group",
+            "rebuilt-bounds--first-point",
+            "rebuilt-bounds--all-features",
+            "rebuilt-bounds--donor-window"
+          ],
+          "properties": {
+            "correct-bounds--full-read": {
+              "$ref": "#/$defs/query"
+            },
+            "correct-bounds--point-group": {
+              "$ref": "#/$defs/query"
+            },
+            "correct-bounds--first-point": {
+              "$ref": "#/$defs/query"
+            },
+            "correct-bounds--all-features": {
+              "$ref": "#/$defs/query"
+            },
+            "correct-bounds--donor-window": {
+              "$ref": "#/$defs/query"
+            },
+            "no-statistics--full-read": {
+              "$ref": "#/$defs/query"
+            },
+            "no-statistics--point-group": {
+              "$ref": "#/$defs/query"
+            },
+            "no-statistics--first-point": {
+              "$ref": "#/$defs/query"
+            },
+            "no-statistics--all-features": {
+              "$ref": "#/$defs/query"
+            },
+            "no-statistics--donor-window": {
+              "$ref": "#/$defs/query"
+            },
+            "false-bounds--full-read": {
+              "$ref": "#/$defs/query"
+            },
+            "false-bounds--point-group": {
+              "$ref": "#/$defs/query"
+            },
+            "false-bounds--first-point": {
+              "$ref": "#/$defs/query"
+            },
+            "false-bounds--all-features": {
+              "$ref": "#/$defs/query"
+            },
+            "false-bounds--donor-window": {
+              "$ref": "#/$defs/query"
+            },
+            "rebuilt-bounds--full-read": {
+              "$ref": "#/$defs/query"
+            },
+            "rebuilt-bounds--point-group": {
+              "$ref": "#/$defs/query"
+            },
+            "rebuilt-bounds--first-point": {
+              "$ref": "#/$defs/query"
+            },
+            "rebuilt-bounds--all-features": {
+              "$ref": "#/$defs/query"
+            },
+            "rebuilt-bounds--donor-window": {
+              "$ref": "#/$defs/query"
+            }
+          }
+        },
+        "repair": {
+          "$ref": "#/properties/repair"
         },
         "qualification": {
           "$ref": "#/properties/qualification"
