@@ -41,6 +41,7 @@ ERROR_CODES = frozenset(
         "GOVERNANCE_BOUNDARY_VIOLATION",
         "TUPLE_EVIDENCE_INCOMPLETE",
         "DERIVATION_REFERENCE_REQUIRED",
+        "CROSS_SOURCE_INPUTS_REQUIRED",
         "DECLARED_OUTCOME_MISMATCH",
     }
 )
@@ -191,7 +192,7 @@ def _claim_reasons(candidate: Mapping[str, Any]) -> list[str]:
     kind = claim["kind"]
     families = {source["source_family"] for source in candidate["sources"]}
 
-    if claim["resampled"] and not claim["source_support_preserved"]:
+    if not claim["source_support_preserved"]:
         reasons.append("SOURCE_SUPPORT_ERASURE_DENIED")
     if claim["county_intersection_only"] and claim["support_kind"] == "COUNTY":
         reasons.append("COUNTY_INTERSECTION_NOT_UNIFORM")
@@ -208,6 +209,12 @@ def _claim_reasons(candidate: Mapping[str, Any]) -> list[str]:
         reasons.append("BOUNDARY_CANNOT_PROVE_CONDITION")
 
     if kind == "CROSS_SOURCE_STRESS":
+        source_versions = {
+            (source["source_family"], source["source_id"], source["source_version_ref"])
+            for source in candidate["sources"]
+        }
+        if len(source_versions) < 2:
+            reasons.append("CROSS_SOURCE_INPUTS_REQUIRED")
         if claim.get("transformation_ref") is None:
             reasons.append("DERIVATION_REFERENCE_REQUIRED")
     else:
