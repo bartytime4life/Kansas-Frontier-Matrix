@@ -5,7 +5,8 @@ import { useMemo, useState } from 'react';
 import { downloadCSV } from '../../living-welcome/stories/story-kit.mjs';
 import { useStoryBundle } from '../../living-welcome/stories/useStoryBundle.js';
 import { FlowChart } from './FlowChart.jsx';
-import { FLOW_SITES, buildFlowComparison, daysAtFlow, flowAtFrequency, flowCsvRows, flowPeriods, gaugeHref, watershedHref } from './flow-model.mjs';
+import { FLOW_SITES, buildFlowComparison, daysAtFlow, flowAtFrequency, flowPeriods, gaugeHref, watershedHref } from './flow-model.mjs';
+import { createFlowReport, flowReportCsv } from './flow-report.mjs';
 import styles from './river-flow.module.css';
 
 const EMPTY = [];
@@ -60,6 +61,7 @@ function DailyRecords({ sites, comparison }) {
 export default function RiverFlow({ initial }) {
   const [settings, setSettings] = useState(initial);
   const [threshold, setThreshold] = useState(String(initial.threshold));
+  const [exportError, setExportError] = useState('');
   const { state, bundle } = useStoryBundle('river-memory');
   const records = bundle?.data.records ?? EMPTY;
   const periods = useMemo(() => flowPeriods(records), [records]);
@@ -71,17 +73,37 @@ export default function RiverFlow({ initial }) {
   const readings = ready ? comparison.curves.map(curve => flowAtFrequency(curve, comparison.count, frequency)) : EMPTY;
   const atThreshold = ready ? comparison.curves.map(curve => daysAtFlow(curve, settings.threshold)) : EMPTY;
   const source = bundle?.data.sourceSnapshot;
+  const canExport = state === 'ready' && comparison !== null;
 
   function update(patch) {
     const next = { ...settings, period: bundle ? period.id : settings.period, ...patch };
     setSettings(next);
+    setExportError('');
     const url = new URL(window.location.href);
     for (const [key, value] of Object.entries(next)) url.searchParams.set(key, String(value));
     window.history.replaceState(window.history.state, '', url);
   }
 
-  function exportDays() {
-    downloadCSV(`kansas-river-flow-${period.id}-${first}-${second}.csv`, flowCsvRows(comparison.days, first, second));
+  function exportAnalysis(kind) {
+    if (!canExport) return;
+    try {
+      const report = createFlowReport(bundle, { ...settings, period: period.id });
+      const filename = `kansas-river-flow-${period.id}-${first}-${second}`;
+      if (kind === 'csv') downloadCSV(`${filename}.csv`, flowReportCsv(report));
+      else {
+        const link = document.createElement('a');
+        const url = URL.createObjectURL(new Blob([`${JSON.stringify(report.receipt, null, 2)}\n`], { type: 'application/json' }));
+        try {
+          link.href = url; link.download = `${filename}-receipt.json`;
+          document.body.append(link); link.click();
+        } finally {
+          link.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+      }
+      setExportError('');
+    } catch {
+      setExportError('The download could not be created. Try again, or open the USGS source query below.');
+    }
   }
 
   return <main className={styles.page}>
@@ -174,8 +196,13 @@ export default function RiverFlow({ initial }) {
             <h2 id="evidence-title">Follow the evidence</h2>
             <p>Open the gauge records or view the gauge and local watershed boundaries in the Explorer.</p>
           </div>
-          {comparison && <button type="button" onClick={exportDays}>Download daily CSV</button>}
+          <div className={styles.exports}>
+            <button type="button" disabled={!canExport} onClick={() => exportAnalysis('csv')}>Download daily CSV</button>
+            <button type="button" disabled={!canExport} onClick={() => exportAnalysis('receipt')}>Download analysis receipt</button>
+          </div>
         </div>
+        <p className={styles.exportNote}>The CSV keeps every calendar date, original qualifiers and the applied settings. The receipt records the results, matched-day denominator, method and source file identities. The threshold is the last value applied with Count days.</p>
+        {exportError && <p role="alert">{exportError}</p>}
         <ul className={styles.siteLinks}>{sites.map(site => <li key={site.id}>
           <strong>{site.name}</strong>
           <div><Link prefetch={false} href={watershedHref(site)}>Gauge &amp; watershed map ↗</Link>
