@@ -2,13 +2,13 @@
 doc_id: kfm://doc/tests-validators-readme
 title: tests/validators/ — Validator Test Lane
 type: README
-version: v0.15
+version: v0.16
 status: draft; repository-grounded; executable-test-index; mixed-workflow-coverage; non-authoritative
 owners: ["OWNER_TBD — validator and QA stewardship remains unverified"]
 created: 2026-07-07
-updated: 2026-11-17
-supersedes: https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/f6c49a49fbdb8d1c1f52580ab431a4f2d62e223e/tests/validators/README.md
-prior_supersedes_note: v0.13 documentation at the same path; no test, validator, registry, workflow, fixture, or authority state is superseded
+updated: 2026-11-30
+supersedes: https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/9e5a8d1415b3620598d69e47cb39f7441262d79b/tests/validators/README.md
+prior_supersedes_note: v0.15 documentation at the same path; no test, validator, registry, workflow, fixture, or authority state is superseded
 policy_label: public-doc; tests; validators; deterministic; no-network-default; fail-closed; non-authoritative
 owning_root: tests/
 responsibility: index executable validator tests, current registry and compatibility execution surfaces, failure interpretation, maintenance obligations, and authority limits
@@ -64,6 +64,15 @@ clock/source-role/uncertainty negatives and guarded deterministic CLI execution.
 The [dedicated workflow](../../.github/workflows/western-kansas-observation-assessment.yml)
 collects it with the existing observation, registry and ForecastProduct suites.
 This addition is separate from the older pinned inventory and counts below.
+
+The [join-integrity regressions](test_western_kansas_join_integrity.py) exercise
+a synthetic drought-polygon/streamflow-station pair, reject single or repeated
+source versions presented as cross-source context, and reject lost support
+even without resampling. They also verify error precedence, CLI failure status
+and unchanged inputs. The same workflow collects them; changed-area routing
+selects the observation validator for this suite and its authoring receipt.
+Passing these checks does not establish actual spatial overlap, rights,
+sensitivity, uncertainty or release acceptance.
 
 Validate the canonical registry without running child validators:
 

@@ -88,11 +88,38 @@ resolution where meaningful. A claim records its requested support separately.
 The profile denies:
 
 - county-wide uniformity inferred only from polygon/county intersection;
-- resampling that erases source support or resolution;
+- loss of source support or resolution, whether or not resampling is declared;
 - management boundaries treated as condition or cause;
 - direct claims from a source family outside its admitted role; and
 - cross-source derivation without a transformation reference and complete
   tuple-level evidence.
+
+### Minimum join integrity
+
+`source_support_preserved: false` is an error for every claim. Setting
+`resampled: false` cannot bypass that requirement. A `CROSS_SOURCE_STRESS`
+candidate also needs at least two distinct declared source-version identities:
+`(source_family, source_id, source_version_ref)`. Repeating a record or giving
+the same source version another citation, payload digest or method description
+does not supply another input. This checks declared identities; it does not
+authenticate them or prove that distinct versions are independent observations.
+
+| Candidate input | Result or required behavior |
+| --- | --- |
+| Direct streamflow claim with one supporting source | Remains eligible for `OBSERVED`. |
+| Drought polygon plus streamflow station, each retaining its support and evidence | Eligible for bounded `DERIVED` context after the existing checks. |
+| One source version, including repeated copies, declared as cross-source context | `ERROR` / `CROSS_SOURCE_INPUTS_REQUIRED`. |
+| Source support explicitly lost, with either value of `resampled` | `ERROR` / `SOURCE_SUPPORT_ERASURE_DENIED`. |
+| An invalid join also marked missing, superseded, stale or conflicting | The integrity error takes precedence; applicable missing, superseded and stale reasons remain visible. |
+
+The [join-integrity tests](../../../tests/validators/test_western_kansas_join_integrity.py)
+select the existing synthetic USDM/streamflow pair with matching observation
+windows. They verify deterministic assessment, distinct polygon/station support,
+tuple evidence, unchanged input bytes and the real CLI failure exit. The
+assessment has no spatial engine or rights, sensitivity or uncertainty fields:
+these tests do not establish actual overlap, public-safe precision, quantitative
+uncertainty or permission to combine real data. Those remain acceptance work in
+[#3391](https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/3391).
 
 ## Prohibited inference shortcuts
 
