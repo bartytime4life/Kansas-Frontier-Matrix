@@ -1,5 +1,10 @@
 # Basemap warning lifecycle and first-event capture
 
+For a repeatable, identity-bound public sequence, use the
+[live capture guide](public-basemap-capture.md). It opens the actual aircraft
+controls, records native wheel/resize observations and exports the existing
+sanitized trace without changing production scripts or responses.
+
 The original November 9 incident in [#5779](https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/5779)
 still has an unknown trigger. The November 28 readback below identifies what
 triggered the warning in one later session.
