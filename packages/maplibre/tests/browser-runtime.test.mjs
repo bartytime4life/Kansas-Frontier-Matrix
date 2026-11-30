@@ -19,7 +19,7 @@ const hash = bytes => createHash("sha256").update(bytes).digest("hex");
 const git = args => execFileSync("git", args, { cwd: repository, encoding: "utf8" }).trim();
 const observations = {
   profile: "kfm.maplibre.browser-runtime-observations.v1",
-  scope: "Six synthetic headless scenarios across five probe families: adapter startup, direct renderer GeoJSON updates, rendered queries and selected style expressions. No application-flow, full readiness, visual parity, physical-device, long-session, source-admission or release claim.",
+  scope: "Seven synthetic headless scenarios across six probe families: adapter startup, direct renderer data/queries/style expressions and bounded image-source texture lifecycle. No application-flow, full readiness, visual parity, physical-GPU memory, long-session, source-admission or release claim.",
   startedAt: new Date().toISOString(),
   source: { commit: git(["rev-parse", "HEAD"]), tree: git(["rev-parse", "HEAD^{tree}"]), clean: git(["status", "--porcelain"]) === "", files: {} },
   toolchain: {
@@ -54,6 +54,7 @@ before(async () => {
     "configs/dependency-patches/picomatch-4.0.7.patch", "packages/maplibre/package.json",
     ".github/workflows/maplibre-browser-runtime.yml", "tools/ci/corepack/package-lock.json",
     "packages/maplibre/tests/browser-runtime.test.mjs", "packages/maplibre/tests/browser-support.mjs",
+    "packages/maplibre/tests/browser-report.mjs",
   ];
   for (const folder of [join(packageRoot, "src"), fixture]) {
     for (const name of await readdir(folder)) inputs.push(relative(repository, join(folder, name)));
@@ -63,7 +64,7 @@ before(async () => {
   buildRoot = await mkdtemp(join(tmpdir(), "kfm-maplibre-browser-build-"));
   await build({ root: fixture, configFile: false, logLevel: "warn", build: {
     outDir: buildRoot, emptyOutDir: true, target: "es2022",
-    rolldownOptions: { input: { startup: join(fixture, "index.html"), data: join(fixture, "data.html") } },
+    rolldownOptions: { input: { startup: join(fixture, "index.html"), data: join(fixture, "data.html"), images: join(fixture, "images.html") } },
   } });
   const assets = new Map();
   async function collect(folder) {
@@ -83,7 +84,7 @@ before(async () => {
   server = createServer((request, response) => {
     const requested = new URL(request.url, "http://127.0.0.1").pathname;
     const page = requested === "/allowed" || requested === "/denied";
-    const key = requested === "/data" ? "/data.html" : page ? "/index.html" : requested;
+    const key = requested === "/data" ? "/data.html" : requested === "/images" ? "/images.html" : page ? "/index.html" : requested;
     const bytes = assets.get(key);
     served.push({ path: requested, status: bytes ? 200 : 404 });
     response.setHeader("Content-Security-Policy", [
@@ -106,7 +107,7 @@ before(async () => {
 
 after(async () => {
   observations.finishedAt = new Date().toISOString();
-  observations.allScenariosPassed = observations.cases.length === 6 && observations.cases.every(c => c.outcome === "PASS");
+  observations.allScenariosPassed = observations.cases.length === 7 && observations.cases.every(c => c.outcome === "PASS");
   const report = JSON.stringify(observations, null, 2) + "\n";
   // Keep machine-readable observations in logs as well as expiring artifacts.
   console.log("KFM_MAPLIBRE_OBSERVATIONS " + JSON.stringify({ sha256: hash(report), report: observations }));
@@ -148,7 +149,7 @@ async function scenario(t, name, path, args, verify, probe = "kfmStartupProbe") 
       userAgent: navigator.userAgent
     })`);
     record.result = await browser.evaluate(`window.${probe}.settled`);
-    await verify(browser, record.result, served.slice(start), record);
+    const verifyDisposal = await verify(browser, record.result, served.slice(start), record);
     assert.deepEqual(browser.pageErrors, [], "no uncaught browser exception");
     assert.ok(browser.requests.every(url => new URL(url).origin === origin), "only loopback fixture requests");
     await capture();
@@ -160,6 +161,7 @@ async function scenario(t, name, path, args, verify, probe = "kfmStartupProbe") 
       assert.deepEqual(record.policyViolations, [], "direct-renderer fixture stays within its CSP");
     }
     assert.equal(record.disposal.canvases, 0, "disposal removes the renderer canvas");
+    if (verifyDisposal) await verifyDisposal(record.disposal);
     record.outcome = "PASS";
   } catch (error) {
     record.error = String(error.message ?? error);
@@ -213,10 +215,10 @@ function dataReady(result, requests) {
   assert.ok(requests.some(r => /maplibre-gl-worker.*\.js$/.test(r.path) && r.status === 200));
 }
 
-async function checkpoint(browser, record, name, expression) {
+async function checkpoint(browser, record, name, expression, captureScreenshot = true) {
   const observed = await browser.evaluate(expression);
   record.checkpoints.push({ name, observed });
-  if (artifacts) {
+  if (artifacts && captureScreenshot) {
     await mkdir(artifacts, { recursive: true });
     await writeFile(join(artifacts, `${record.name}-${name}.png`), await browser.screenshot());
   }
@@ -328,4 +330,84 @@ test("style_spec_v25 (legacy key): selected expressions paint, reject invalid in
     const recovery = await paintCheckpoint("valid-recovery", `window.kfmDataProbe.paint("#f0b45a")`, [background, amber, amber, background], record.expectedRendererErrors);
     assert.equal(recovery.update.paint, "#f0b45a");
   }, "kfmDataProbe");
+});
+
+test("image_source_texture_reclamation: bounded image updates and removals balance observed texture handles", { timeout: 120_000 }, async t => {
+  await scenario(t, "image-texture-cycles", "/images", [], async (browser, result, _requests, record) => {
+    assert.equal(result.webgl.available, true);
+    assert.equal(result.rendererLoaded, true);
+    assert.equal(result.canvasesBeforeDispose, 1);
+    assert.equal(result.contextAttributes.preserveDrawingBuffer, true);
+    assert.deepEqual(result.rendererErrors, []);
+    const colors = [[224, 79, 95, 255], [51, 204, 102, 255], [18, 104, 161, 255], [220, 229, 238, 255]];
+    const fixtures = ["red16", "green32", "blue16"].map((name, i) => {
+      const width = i === 1 ? 32 : 16;
+      const bytes = Buffer.alloc(width * width * 4);
+      for (let offset = 0; offset < bytes.length; offset += 4) bytes.set(colors[i], offset);
+      return { name, width, height: width, rgba: colors[i], bytes: bytes.length, sha256: hash(bytes) };
+    });
+    assert.deepEqual(result.fixtures, fixtures, "exact generated RGBA fixture identities");
+    const kinds = ["image-data", "canvas", "bitmap"];
+    const constructors = { "image-data": "ImageData", canvas: "HTMLCanvasElement", bitmap: "ImageBitmap" };
+    record.resourceContract = { warmupCycles: 3, measuredCycles: 36, inputKinds: kinds, holdMsPerMeasuredCycle: 1_000,
+      rgbTolerance: 2, alpha: 255, scope: "Observed WebGL texture API lifetime; no physical-memory or complete long-session qualification" };
+
+    function checkCycle(cycle, kind, holdMs) {
+      assert.equal(cycle.kind, kind);
+      assert.deepEqual(cycle.inputTypes, Array(3).fill(constructors[kind]));
+      assert.ok(cycle.heldMs >= holdMs, "the live image remains held for the declared interval");
+      assert.equal(cycle.stages.length, 4);
+      assert.deepEqual(cycle.rendererErrors, []);
+      assert.equal(cycle.textures.contextLost, false);
+      assert.equal(cycle.textures.nullCreates, 0);
+      assert.equal(cycle.textures.deleteStillLive, 0, "deleted handles are no longer WebGL textures");
+      assert.equal(cycle.bitmaps.created, cycle.bitmaps.closed, "caller-owned bitmaps close after replacement/removal");
+      assert.equal(cycle.bitmaps.stillSized, 0);
+      cycle.stages.forEach((stage, i) => {
+        assert.equal(stage.loaded, true);
+        assert.equal(stage.source, i < 3);
+        assert.equal(stage.layer, i < 3);
+        assert.equal(stage.glError, 0);
+        assert.equal(stage.rgba[3], 255);
+        for (let channel = 0; channel < 3; channel++) assert.ok(Math.abs(stage.rgba[channel] - colors[i][channel]) <= 2,
+          `${kind} ${stage.stage}: actual ${stage.rgba}, expected ${colors[i]}`);
+      });
+    }
+
+    let baseline;
+    for (const kind of kinds) {
+      const cycle = await checkpoint(browser, record, `warmup-${kind}`, `window.kfmImageProbe.cycle(${JSON.stringify(kind)}, 0)`, false);
+      checkCycle(cycle, kind, 0);
+      baseline = cycle.textures;
+    }
+    record.resourceBaseline = baseline;
+    const measuredStarted = performance.now();
+    let heldMs = 0;
+    for (let i = 0; i < record.resourceContract.measuredCycles; i++) {
+      const kind = kinds[i % kinds.length];
+      const cycle = await checkpoint(browser, record, `cycle-${i + 1}-${kind}`, `window.kfmImageProbe.cycle(${JSON.stringify(kind)}, 1000)`, i < 3 || i >= 33);
+      checkCycle(cycle, kind, 1_000);
+      const created = cycle.textures.created - cycle.before.created;
+      const deleted = cycle.textures.deleted - cycle.before.deleted;
+      assert.ok(created > 0, "the source actually allocates observed textures");
+      assert.equal(deleted, created, "each measured cycle deletes every texture it creates");
+      assert.equal(cycle.textures.active, baseline.active, "no observed handle growth after source removal");
+      assert.equal(cycle.textures.live, baseline.live);
+      assert.equal(cycle.textures.unobservedDeletes, baseline.unobservedDeletes);
+      for (const stage of cycle.stages.slice(0, 3)) assert.ok(stage.counts.active > baseline.active, "a live texture backs each displayed image");
+      heldMs += cycle.heldMs;
+    }
+    record.measuredDurationMs = performance.now() - measuredStarted;
+    record.measuredHeldMs = heldMs;
+    assert.ok(heldMs >= 36_000);
+    assert.ok(record.measuredDurationMs >= 36_000);
+    return disposal => {
+      assert.equal(disposal.observationMethodsRestored, true);
+      assert.equal(disposal.textures.live, 0, "observed textures are invalid after renderer teardown");
+      assert.ok(disposal.textures.contextLost || disposal.textures.active === 0);
+      assert.equal(disposal.textures.nullCreates, 0);
+      assert.equal(disposal.textures.deleteStillLive, 0);
+      assert.deepEqual(disposal.bitmaps, { created: 39, closed: 39, stillSized: 0 });
+    };
+  }, "kfmImageProbe");
 });

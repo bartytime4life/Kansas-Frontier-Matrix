@@ -2,7 +2,7 @@
 doc_id: kfm://doc/packages-maplibre-readme
 title: packages/maplibre/ — MapLibre Package, Adapter, Distribution, and Compatibility Boundary
 type: readme
-version: v1.11
+version: v1.12
 status: draft
 owners: OWNER_TBD — Package steward · MapLibre adapter steward · Map-runtime steward · UI steward · Governed API steward · Contract steward · Schema steward · Policy steward · Security steward · Privacy/sensitivity reviewer · Dependency steward · Supply-chain steward · Validation steward · Release steward · Migration steward · CI steward · Docs steward
 created: 2026-08-23
@@ -71,7 +71,7 @@ notes:
 > Private npm workspace package at KFM's accepted renderer-adapter seam. Exact `maplibre-gl@6.9.0`, the first package-owned lifecycle/camera adapter, the Vite worker seam, and a bounded real-browser fixture are implemented while Explorer production activation, broader browser readiness, source/layer admission, distribution, release, deployment, and publication remain on hold.
 
 ![status](https://img.shields.io/badge/status-draft-yellow)
-![version](https://img.shields.io/badge/version-v1.11-informational)
+![version](https://img.shields.io/badge/version-v1.12-informational)
 ![maturity](https://img.shields.io/badge/maturity-initial__adapter-blue)
 ![package](https://img.shields.io/badge/package-%40kfm%2Fmaplibre-blue)
 ![distribution](https://img.shields.io/badge/distribution-private__not__authorized-critical)
@@ -1188,10 +1188,11 @@ The package README records these remaining boundaries without treating the workf
 ### Bounded real-browser probes — 2026-11-30
 
 The [browser workflow](../../.github/workflows/maplibre-browser-runtime.yml) runs
-six real-browser scenarios across five of #2906's required probe families. It
-builds the package-owned Vite adapter plus a direct-renderer data/query/style fixture,
-serves their synthetic inline GeoJSON over loopback, and runs headless Chrome
-with ANGLE SwiftShader. Both fixtures load the real emitted worker.
+seven real-browser scenarios across six of #2906's required probe families. It
+builds the package-owned Vite adapter plus direct-renderer data/query/style and
+image-source fixtures, serves their assets over loopback, and runs headless Chrome
+with ANGLE SwiftShader. Startup and data fixtures load the real emitted worker;
+the image fixture generates decoded synthetic images in the browser.
 Chrome's sandbox remains enabled. A missing or unusable browser fails the run.
 Vite 8.3.3 is an exact development dependency drawn from the existing workspace
 lock graph. The governance lane checks that pin alongside Vitest; the package
@@ -1219,10 +1220,11 @@ flowchart TD
 | GeoJSON `setData` | Moving, replacing, clearing and restoring data updates visible IDs, locations and properties without stale results. |
 | `queryRenderedFeatures` | Point/box, layer and property filters agree with rendered visibility; hidden, style-filtered and out-of-view features are excluded. |
 | Style expressions | `match`, missing-property `coalesce` and revision-driven `case` produce expected center colors; invalid input preserves the previous expression and pixels; a subsequent valid color renders. |
+| Image-source lifecycle | ImageData, canvas and bitmap inputs render through repeated image-source updates; measured cycles balance observed texture creation/deletion and return to the warm-up baseline after removal. |
 
 Every scenario checks for uncaught page exceptions and verifies disposal removes
-the renderer canvas. Startup cases import the adapter seam. The data/query/style
-fixture uses the renderer's public APIs inside the owning package's tests; the
+the renderer canvas. Startup cases import the adapter seam. Direct-renderer
+fixtures use public APIs inside the owning package's tests; the
 application runtime port gains no source-mutation or raw-renderer interface.
 All coordinates and properties are synthetic; no provider or released data is
 requested. Updates wait for both the source promise and the renderer's `idle`
@@ -1242,8 +1244,8 @@ screenshot. It is a short deterministic journey, not a long-session tile-churn
 test or an Evidence Drawer integration test.
 
 The style case samples four pixels at fixed synthetic feature centers and empty
-locations after each update settles. Only this case enables
-`canvasContextAttributes.preserveDrawingBuffer`; it reads the canvas's default
+locations after each update settles. The style and image-source cases enable
+`canvasContextAttributes.preserveDrawingBuffer`; pixel sampling reads the canvas's default
 read framebuffer and restores the previous binding. Each sample must have alpha
 255 and RGB channels within **2** of the declared expected color. The raw RGBA,
 expected values, coordinates, context attributes and WebGL error code are kept
@@ -1264,6 +1266,39 @@ and invalid expression. The recovery checkpoint and disposal must retain that
 same error journal, without additional renderer errors. The other cases require
 an empty renderer error journal where applicable.
 
+The image-source case runs **three warm-up cycles, then 36 measured cycles**
+(twelve each using native `ImageData`, `HTMLCanvasElement` and `ImageBitmap`
+inputs). Every cycle displays red 16×16 pixels, resizes to green 32×32, restores
+blue 16×16, and removes the layer/source. Each measured cycle holds the final
+live image for at least one second: at least 36 seconds of holds in total.
+Center pixels must match those three colors and the background after removal,
+using the same RGB tolerance of 2 and alpha 255. Fixture dimensions, raw RGBA
+hashes and actual input constructor names are recorded.
+
+```mermaid
+flowchart LR
+    A[Red 16×16 image] --> B[Green 32×32 replacement]
+    B --> C[Blue 16×16 replacement]
+    C --> D[Hold live image at least one second]
+    D --> E[Remove layer and source]
+    E --> F[Background restored; texture counts return to baseline]
+    F --> A
+```
+
+Test-only wrappers observe native texture creation/deletion on the map's own
+WebGL2 context after initial load. Warm-ups establish the recorded baseline.
+Every measured cycle must create actual observed textures, delete the same
+number, and restore the baseline active/live counts. Deleted handles must no
+longer be valid WebGL textures. Caller-owned bitmaps close after replacement or
+removal; all 39 created bitmaps must be closed and have zero dimensions. Teardown
+checks handle invalidation and restores the original context methods.
+
+The report retains every cycle's colors, counts, duration and errors; screenshots
+cover the first and last three measured cleanup checkpoints. These are **texture
+API lifetime observations**, not physical GPU memory measurements. Dedicated
+`CanvasSource`/`VideoSource` lifecycles, longer sessions and hardware/device
+coverage remain open; the canvas input here passes through an image source.
+
 From the repository root, using the supported Node 22 toolchain and the pinned
 pnpm version:
 
@@ -1279,15 +1314,27 @@ including failure observations when available, with a 14-day artifact retention.
 The JSON records the Git commit/tree and clean-checkout flag, source and lock
 hashes, built asset hashes, actual Node/browser versions, installed renderer/Vite
 versions (including the resolved style-spec), runner details and per-scenario
-outcomes. Logs also contain a `KFM_MAPLIBRE_OBSERVATIONS` JSON line with the report
-and its SHA-256, so the observations remain inspectable through the job log.
+outcomes. Logs also contain a `KFM_MAPLIBRE_OBSERVATIONS` diagnostic with the
+report and its SHA-256. Node's TAP reporter escapes backslashes/hash characters
+and can split large reports across diagnostic lines. The extraction helper joins
+those chunks before decoding, verifies the digest, and rejects truncated,
+ambiguous or altered packets:
+
+```sh
+node packages/maplibre/tests/browser-report.mjs /path/to/job.log /path/to/browser-observations.json
+```
+
+An existing output must already match; the helper will not overwrite different
+bytes. This verifies report reconstruction, not CI provenance or acceptance.
+CI retains the raw TAP log and checks that its reconstructed report is
+byte-identical to the directly saved JSON artifact.
 A dirty local run remains
 labelled dirty. Record artifact identities with the exact tested commit when
 reviewing a candidate; an expired CI artifact is not retained evidence.
 
-These observations cover **headless software-rendered startup and synthetic data/query/style behavior**. They do not
+These observations cover **headless software-rendered startup, synthetic data/query/style behavior and bounded image-source texture API lifetime**. They do not
 qualify physical devices, all worker/CSP combinations, pixel parity, long-session
-resource reclamation, PMTiles, terrain or the Evidence Drawer. The harness writes
+resource reclamation, physical GPU memory, PMTiles, terrain or the Evidence Drawer. The harness writes
 no `configs/maplibre/v6-probe-results.json` and does not turn declared readiness
 flags into authenticated acceptance. Keep the broader matrix and its review in
 #2906. This fixture also does not restore the retired performance/proof builders.
