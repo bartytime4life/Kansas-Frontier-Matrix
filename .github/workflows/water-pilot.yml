@@ -23,7 +23,7 @@ jobs:
       - name: Install hash-locked water dependencies
         run: python tools/ci/install_python_ci.py water-pilot
       - name: Execute synthetic acquisition, serving, denial and recovery tests
-        run: python -m pytest -q tests/connectors/usgs/water_data tests/domains/hydrology/test_usgs_water_normalizer.py tests/packages/release tests/packages/connectors_core apps/governed-api/tests tests/tools/test_water_job.py tests/tools/test_water_release.py tests/tools/test_water_readiness.py tests/qa/test_site_mirror.py
+        run: python -m pytest -q tests/connectors/usgs/water_data tests/domains/hydrology/test_usgs_water_normalizer.py tests/packages/release tests/packages/connectors_core apps/governed-api/tests tests/api/test_water_browser.py tests/tools/test_water_job.py tests/tools/test_water_release.py tests/tools/test_water_readiness.py tests/qa/test_site_mirror.py
       - name: Regenerate isolated synthetic conformance fixtures
         run: python tools/fixtures/regenerate.py
       # A successful job records synthetic conformance and content parity only.
@@ -31,3 +31,49 @@ jobs:
       - name: Check recorded mirror content parity and report review state
         shell: bash
         run: python tools/qa/site_mirror.py --check --format markdown | tee -a "$GITHUB_STEP_SUMMARY"
+
+  water-browser-boundary:
+    # Actual Python API and native browser fetch, with disposable synthetic stores.
+    # Explorer/Worker and real-candidate acceptance remain separately tracked.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONHASHSEED: "0"
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+      TZ: UTC
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install water dependencies and the existing locked browser driver
+        run: |
+          python tools/ci/install_python_ci.py water-pilot
+          python tools/ci/install_python_ci.py intake-browser
+          python -m pip check
+      - name: Observe browser serving and private-store boundaries
+        shell: bash
+        env:
+          KFM_WATER_BROWSER_TESTS: "1"
+          KFM_WATER_BROWSER_ARTIFACTS: ${{ runner.temp }}/water-browser-boundary
+        run: |
+          set -euo pipefail
+          chrome="$(command -v google-chrome)"
+          "$chrome" --version
+          mkdir -p "$KFM_WATER_BROWSER_ARTIFACTS"
+          KFM_WATER_TEST_CHROMIUM="$chrome" python -m pytest -q -s -p no:cacheprovider \
+            tests/api/test_water_browser.py | tee "$KFM_WATER_BROWSER_ARTIFACTS/test.log"
+      - name: Retain the bounded browser report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: water-browser-boundary
+          path: ${{ runner.temp }}/water-browser-boundary
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Confirm the checkout is unchanged
+        run: git diff --exit-code && test -z "$(git status --porcelain --untracked-files=all)"

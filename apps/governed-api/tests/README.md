@@ -95,6 +95,8 @@ truth_posture: "CONFIRMED documentation placement; NEEDS VERIFICATION runtime im
 
 ## Quick jump
 
+- [Native water browser boundary: run, inspect and retain acceptance limits](../../../docs/runbooks/water-browser-boundary.md)
+
 - [0. Evidence basis for this revision](#0-evidence-basis-for-this-revision)
 - [1. Purpose](#1-purpose)
 - [2. Repo fit](#2-repo-fit)
