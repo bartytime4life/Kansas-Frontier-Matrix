@@ -43,6 +43,14 @@ const HOLD_TEXT = {
   CAPTURE_REQUIRED: "This inbox file is not in the store yet.", OUTSIDE_KANSAS: "The extent lies outside Kansas.",
   GITHUB_BUDGET_EXCEEDED: "It would not fit in the remaining GitHub data budget.",
 };
+const AI_HOLD_TEXT = {
+  CONTENT_SENSITIVITY_REQUIRES_ADMIN: "The review flagged potentially sensitive content for an administrator to check.",
+  QWEN_HELD_FOR_ADMIN: "Qwen’s recommendation or confidence requires an administrator decision.",
+  DOMAIN_REQUIRES_HUMAN_REVIEW: "A reviewer needs to confirm the subject domain.",
+  ARCHIVE_CONTENT_NOT_INSPECTED: "Archive contents need inspection.",
+  RASTER_ARCHIVE_REQUIRES_REVIEW: "The archive structure needs review.",
+  GZIP_EXTRACTION_REQUIRES_ADMIN: "The compressed text extraction needs review.",
+};
 
 const $ = (id) => document.getElementById(id);
 const state = { offset: 0, total: 0, bbox: null, selected: null, items: [], timer: null, running: false, catalogOnly: false, reviewDirty: false, reviewAllowed: false, reviewDomains: [], itemsRequest: 0, mapRequest: 0, detailTrigger: null };
@@ -329,6 +337,13 @@ async function openItem(id) {
     for (const hold of d.holds) holds.append(el("li", { text: HOLD_TEXT[hold] || hold }));
     body.append(holds);
   }
+  if (item.source_receipt) {
+    const receipt = item.source_receipt;
+    body.append(el("details",{class:"record-origin"},el("summary",{text:"Source receipt"}),
+      el("p",{class:"fine",text:"The receipt matches the file hash recorded in Working Data."}),
+      kv([["Feed",receipt.feed],["Provider",receipt.providerHost],["Retrieved",receipt.retrievedAt],
+          ["Local receipt",receipt.path],["Receipt SHA-256",receipt.sha256]])));
+  }
   if (item.ai_review) {
     const ai=item.ai_review,a=ai.attribution;
     const section=el("section",{class:"ai-review"},el("h3",{text:"Local Qwen review"}),
@@ -336,6 +351,10 @@ async function openItem(id) {
       el("p",{class:"fine",text:`AI reviewer: ${a.model} · requested by ${a.requested_by} · ${ai.outcome==='accepted'?'Accepted for private local use':ai.outcome==='pending'?'AI draft saved; not accepted':'Held for admin review'} · ${ai.reviewed_at}`}),
       el("p",{class:"fine",text:`Review scope: ${a.coverage}. Confidence: ${ai.confidence} (model self-assessment).`}));
     if (ai.concerns?.length) section.append(el("ul",{},...ai.concerns.map(v=>el("li",{text:v}))));
+    if (ai.outcome === "held" && ai.holds?.length) {
+      section.append(el("h4",{text:"Review hold reasons"}),
+        el("ul",{},...ai.holds.map(code=>el("li",{text:AI_HOLD_TEXT[code] || HOLD_TEXT[code] || code}))));
+    }
     if (a.acceptance_basis === "owner_requested_private_reference") section.append(el("p",{class:"fine",text:
       `Accepted as a private catalog reference under the owner's request. Qwen's original recommendation: ${a.qwen_original_recommendation}. Its uncertainty and source limitations remain recorded.`}));
     if (a.description_rendering) section.append(el("p",{class:"fine",text:

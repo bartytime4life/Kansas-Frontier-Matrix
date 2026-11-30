@@ -1,0 +1,73 @@
+{
+  "receipt_id": "working-data-source-receipt-20261130",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "tests/local_data/test_intake_workspace.py",
+    "tools/local_data/intake_desk/desk.js",
+    "tools/local_data/intake_service.py",
+    "tools/local_data/intake_studio/workspace.py"
+  ],
+  "artifact_hashes": {
+    "tests/local_data/test_intake_workspace.py": "sha256:8abaddbf39501575ae67e89bf0d780478fbd14973991463fd6f03f54b43ad31c",
+    "tools/local_data/intake_desk/desk.js": "sha256:ecba0ab14eaffe9ca8a0a9735e92b513767211e48d0a0ccc407dc6555ce33f09",
+    "tools/local_data/intake_service.py": "sha256:0ecad16cc02766a576ea69ce8ba64266b0e2aa5c9ed2ba8f8ed3d84c94d7a5b5",
+    "tools/local_data/intake_studio/workspace.py": "sha256:1ea187c2c087d4845ebbba8c5027f7701c5bcb2541989006426e8cdddb22f740"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "GPT-6.2 / Codex",
+    "version": "Current Codex session"
+  },
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null
+  },
+  "inputs": {
+    "evidence_refs": [
+      "main@9e5a8d1415b3620598d69e47cb39f7441262d79b",
+      "tools/local_data/sql_feeds.py",
+      "tests/local_data/test_intake_workspace.py"
+    ]
+  },
+  "truth_labels": {
+    "tests/local_data/test_intake_workspace.py": "CONFIRMED",
+    "tools/local_data/intake_desk/desk.js": "CONFIRMED",
+    "tools/local_data/intake_service.py": "CONFIRMED",
+    "tools/local_data/intake_studio/workspace.py": "CONFIRMED"
+  },
+  "validation_gates": [
+    {
+      "gate": "Local data",
+      "outcome": "PASS",
+      "reason": "1,222 passed, 45 skipped, 720 subtests passed."
+    },
+    {
+      "gate": "Authenticated loopback",
+      "outcome": "PASS",
+      "reason": "33 passed and 19 subtests passed."
+    },
+    {
+      "gate": "Hosted code and human review",
+      "outcome": "SKIPPED",
+      "reason": "Pending draft pull request."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "Exact source receipt match and scoped projection",
+      "validated": true,
+      "evidence_ref": "tests/local_data/test_intake_workspace.py"
+    }
+  ],
+  "human_review": {
+    "state": "pending",
+    "reviewer_ids": [],
+    "timestamp": null
+  },
+  "created_at": "2026-11-30T06:59:18.467738+00:00",
+  "emitter": "Codex",
+  "notes": "Shows the bounded receipt projection and Qwen hold reasons in the private Working Data detail panel."
+}
