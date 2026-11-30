@@ -11,7 +11,7 @@
     "tools/validators/release/validate_geoparquet_gdal_producer_observation.py"
   ],
   "artifact_hashes": {
-    ".github/workflows/geoparquet-gdal-producer-probe.yml": "sha256:d4ab3ce2a8661f1c6896afcdbae5a63251fdf20e1ac8755a5ab13ab1310b4cb5",
+    ".github/workflows/geoparquet-gdal-producer-probe.yml": "sha256:111e0c404ac431a1565ef4dcca10c4b2b8320b5d82156ecb191f2d03cd88d6f8",
     "contracts/release/geoparquet_gdal_producer_observation.md": "sha256:e5b63f18207c0ddae45aa1baaef22500f669b8128f69a6ec937c221c88f45ba0",
     "docs/standards/GEOPARQUET.md": "sha256:89fa1439b68fffdccc1f119fd61fd52a6726a55d41347b1f7c3b979d6303df3e",
     "schemas/contracts/v1/release/geoparquet_gdal_producer_observation.schema.json": "sha256:6a3e5ed66b54d9fbc83bac0d0c5edd5a98fa6bfc2e7c83e2b7053a1fb0236e54",
@@ -80,6 +80,11 @@
       "gate": "native-gdal-producer-execution",
       "outcome": "SKIPPED",
       "reason": "Local Docker daemon access is unavailable. A dedicated exact-head CI lane is authored; no native producer execution or compatibility success is claimed by this authoring receipt."
+    },
+    {
+      "gate": "initial-actions-workflow",
+      "outcome": "FAIL",
+      "reason": "Run46381849552 at957ae1fcec0c811bba6cb7e4b594cb5841815c12 failed before any job started. Move runner.temp out of job-level env into a runtime GITHUB_ENV step; no native GDAL execution was observed in that run."
     }
   ],
   "policy_decisions": [

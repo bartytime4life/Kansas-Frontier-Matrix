@@ -46,13 +46,14 @@ jobs:
       PIP_DISABLE_PIP_VERSION_CHECK: "1"
       PIP_NO_INPUT: "1"
       TZ: UTC
-      KFM_GDAL_OBSERVATIONS: ${{ runner.temp }}/geoparquet-gdal-producer
     steps:
       - name: Check out the exact candidate without stored credentials
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Select the isolated runner output directory
+        run: echo "KFM_GDAL_OBSERVATIONS=${RUNNER_TEMP}/geoparquet-gdal-producer" >> "$GITHUB_ENV"
       - name: Set up Python for the pinned wheel
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
