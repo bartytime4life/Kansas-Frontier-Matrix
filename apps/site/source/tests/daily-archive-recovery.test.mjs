@@ -16,7 +16,7 @@ const entry = (id, feed = "usgs-streamflow", day = today) => ({
 });
 const stored = row => ({ entry: row, reviews: [], payload: {
   feed: row.feed, state: "ready", source: `fixture source ${row.id}`, retrievedAt: row.started_at,
-  upstreamUpdatedAt: null, featureCount: 1, data: { type: "FeatureCollection", features: [{ type: "Feature", geometry: { type: "Point", coordinates: [-98,38] }, properties: { fixture: row.id } }] },
+  upstreamUpdatedAt: null, sourceDay: row.source_day, featureCount: 1, data: { type: "FeatureCollection", features: [{ type: "Feature", geometry: { type: "Point", coordinates: [-98,38] }, properties: { fixture: row.id } }] },
   limitation: "Synthetic component fixture", truncated: false,
 } });
 const response = (body, status = 200) => ({ ok: status >= 200 && status < 300, status, json: async () => body });
@@ -263,4 +263,105 @@ test("an acknowledged hold immediately suppresses old in-flight reads and stays 
     if(feed==="census-counties")assert.equal(mapProps(tree).counties,null);
     assert.equal(settingsButton(tree).props.disabled,true);h.dispose();
   }
+});
+
+
+test("nested catalog errors cannot render, claim empty coverage, or enable archive writes", async () => {
+  for (const damage of [
+    c => c.entries.push(null),
+    c => c.entries.push({ ...entry("bad-feed"), feed: "api:other:plan" }),
+    c => c.entries.push({ ...entry("bad-day"), day: earlier }),
+    c => c.entries.push({ ...entry("bad-size"), bytes: -1 }),
+    c => c.days.push(null),
+    c => c.days.push({ day: "2026-02-30", captures: 1 }),
+    c => c.storage.used = -1,
+    c => c.storage.budget = -1,
+    c => c.feeds = null,
+    c => c.latestDay = "not-a-day",
+  ]) {
+    const malformed = catalog(); damage(malformed);
+    const { h, render } = await setup(() => Promise.resolve(response(malformed)));
+    render(); await settle(); let tree;
+    assert.doesNotThrow(() => { tree = render(); });
+    assert.ok(alert(tree)); assert.equal(captureButton(tree).props.disabled, true);
+    assert.equal(settingsButton(tree).props.disabled, true);
+    assert.doesNotMatch(textOf(tree), /No captures for this day|No saved data|Missing · no capture/);
+    h.dispose();
+  }
+});
+
+test("malformed catalog refresh preserves verified capture context while blocking writes", async () => {
+  const row = entry("retained"); let catalogs = 0;
+  const { h, render } = await setup(url => Promise.resolve(response(url.includes("?id=") ? stored(row) : ++catalogs === 1 ? catalog(today, [row]) : { ...catalog(), days: [null] })));
+  render(); await settle(); render(); await settle(); let tree = render();
+  assert.equal(mapPayload(tree).source, "fixture source retained");
+  button(tree, "Refresh archive").props.onClick(); render(); await settle(); tree = render();
+  assert.ok(alert(tree)); assert.equal(mapPayload(tree).source, "fixture source retained");
+  assert.equal(captureButton(tree).props.disabled, true); assert.equal(settingsButton(tree).props.disabled, true);
+  h.dispose();
+});
+
+test("selected capture replies must match the catalog identity and validate payload and reviews", async () => {
+  for (const damage of [
+    s => s.entry = null,
+    s => s.entry.id = "another-capture",
+    s => s.entry.day = earlier,
+    s => s.entry.feed = "usgs-earthquakes",
+    s => s.entry.sha256 = "another-hash",
+    s => s.entry.review = "held",
+    s => s.payload.feed = "usgs-earthquakes",
+    s => s.payload.data.features = [null],
+    s => s.payload.state = "empty",
+    s => s.payload.retrievedAt = 0,
+    s => s.reviews = [null],
+    s => s.reviews = [{ state: "made-up", note: "bad", reviewed_at: "not-a-date" }],
+  ]) {
+    const row = entry("selected"), bad = structuredClone(stored(row)); damage(bad);
+    const { h, render } = await setup(url => Promise.resolve(response(url.includes("?id=") ? bad : catalog(today, [row]))));
+    render(); await settle(); render(); await settle(); let tree;
+    assert.doesNotThrow(() => { tree = render(); });
+    assert.equal(mapPayload(tree), null); assert.match(textOf(tree), /Stored capture could not be verified/);
+    assert.doesNotMatch(textOf(tree), /fixture source|First 100 records below/);
+    h.dispose();
+  }
+});
+
+test("county reference geometry must come from the requested verified capture", async () => {
+  const county = entry("county", "census-counties"), river = entry("river"), wrong = stored(river);
+  const { h, render } = await setup(url => Promise.resolve(response(url.includes("?id=") ? wrong : catalog(today, [river, county]))));
+  render(); await settle(); render(); await settle(); const tree = render();
+  assert.ok(mapPayload(tree)); assert.equal(mapProps(tree).counties, null);
+  h.dispose();
+});
+
+test("a changed same-ID catalog object removes previously verified capture and county bytes before effects", async () => {
+  const river = entry("river"), county = entry("county", "census-counties"), later = deferred(); let catalogs = 0;
+  const { h, render } = await setup(url => {
+    if (url.includes("?id=")) return catalogs > 1 ? later.promise : Promise.resolve(response(stored(url.includes("id=county") ? county : river)));
+    return Promise.resolve(response(catalog(today, ++catalogs === 1 ? [river,county] : [river,county].map(row => ({ ...row, sha256: "changed-object" })))));
+  });
+  render(); await settle(); render(); await settle(); let tree = render();
+  assert.ok(mapPayload(tree)); assert.ok(mapProps(tree).counties);
+  button(tree, "Refresh archive").props.onClick(); render(); await settle();
+  tree = h.render(h.exports.default, {});
+  assert.equal(mapPayload(tree), null); assert.equal(mapProps(tree).counties, null);
+  h.commit(); h.dispose(); later.resolve(response(stored(river))); await settle();
+});
+
+test("non-JSON HTTP denials preserve owner access recovery guidance", async () => {
+  for (const status of [401,403,503]) {
+    const { h, render } = await setup(() => Promise.resolve({ ok: false, status, json: async () => { throw new SyntaxError("Unexpected HTML"); } }));
+    render(); await settle(); const tree = render();
+    assert.ok(alert(tree)); assert.match(textOf(alert(tree)), status < 500 ? /local owner access/ : /storage setup/);
+    assert.doesNotMatch(textOf(tree), /Unexpected HTML/); h.dispose();
+  }
+});
+
+
+test("a rejected refresh of stored bytes removes the earlier same-identity map data", async () => {
+ const river=entry("river"),county=entry("county","census-counties");let catalogs=0;
+ const {h,render}=await setup(url=>Promise.resolve(response(url.includes("?id=") ? (catalogs>1?{entry:null}:stored(url.includes("id=county")?county:river)) : catalog(today,[{...river},{...county}]))).then(reply=>{if(!url.includes("?id="))catalogs++;return reply;}));
+ render();await settle();render();await settle();let tree=render();assert.ok(mapPayload(tree));assert.ok(mapProps(tree).counties);
+ button(tree,"Refresh archive").props.onClick();render();await settle();render();await settle();tree=render();
+ assert.equal(mapPayload(tree),null);assert.equal(mapProps(tree).counties,null);assert.match(textOf(tree),/could not be verified/);h.dispose();
 });

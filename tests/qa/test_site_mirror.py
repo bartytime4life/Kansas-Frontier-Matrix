@@ -3720,3 +3720,13 @@ def test_merged_mesonet_link_test_preserves_source_holds_and_existing_overlay():
         "fb92e2d227a1d748b2b456519402d0dcaad9408b",
         already_merged=True,
     )
+
+
+def test_daily_archive_read_contract_successor_preserves_source_holds_and_shared_storage_boundary():
+    _assert_transport_successor(
+        'site-v268-daily-archive-read-contract-overlay-20261129.json',
+        'site-v268-merged-mesonet-link-test-overlay-20261128.json',
+        '021923ead4556707501069703d65f090b2e9cd8026819bda77b6df49f3dae96e',
+        {'app/daily-archive-store.ts', 'app/daily-archive/workspace.tsx', 'tests/daily-archive.test.mjs', 'app/daily-archive.ts', 'tests/daily-archive-recovery.test.mjs'},
+        '1ba4e0df008c18422f3b5c3364d0fb23e5f49ce4',
+    )

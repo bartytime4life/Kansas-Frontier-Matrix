@@ -175,3 +175,22 @@ test("map switching and clearing work while the previous GeoJSON update is still
  applyArchiveMapData(map,next,null);assert.equal(state.capture,next.data);assert.equal(state.counties.features.length,0);
  applyArchiveMapData(map,null,null);assert.equal(state.capture.features.length,0);
 });
+
+
+test("daily catalog excludes shared API rows from entries, days and span while retaining their storage usage", async () => {
+ await reset();const now=new Date(),day=now.toISOString().slice(0,10);
+ const capture=await store.captureArchive(db,bucket,feed,reply());
+ for(const [id,rowDay,rowFeed,status,bytes] of [
+  ["api-same-day",day,"api:noaa:plan","api-quarantined",100],
+  ["api-earlier","2000-01-01","api:usgs:plan","ready",200],
+  ["api-later","2099-01-01","api:other:plan","api-failed",300],
+ ])await db.prepare("INSERT INTO daily_archive_captures(id,day,feed,attempt,status,started_at,bytes) VALUES(?,?,?,1,?,?,?)").bind(id,rowDay,rowFeed,status,now.toISOString(),bytes).run();
+ const result=await store.archiveCatalog(db,day);
+ assert.deepEqual(result.entries.map(row=>row.id),[capture.id]);
+ assert.deepEqual(result.days,[{day,captures:1}]);assert.equal(result.earliestDay,day);assert.equal(result.latestDay,day);
+ assert.equal(result.storage.used,capture.bytes+600,"the shared archive budget must still count API bytes");
+ assert.deepEqual((await store.archiveCatalog(db,"2000-01-01")).entries,[]);
+ assert.doesNotThrow(()=>model.validateArchiveCatalog(result,day));
+ const saved=await store.readArchiveCapture(db,bucket,capture.id);
+ assert.doesNotThrow(()=>model.validateStoredArchiveCapture({...saved,reviews:[]},result.entries[0]));
+});
