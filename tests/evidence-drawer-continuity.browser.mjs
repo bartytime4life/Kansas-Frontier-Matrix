@@ -172,6 +172,9 @@ export async function evidenceDrawerContinuity(t, { browser, pageSession, leaveC
     await p.open('/?topics=history&ctx=nps-trail-places&l=&c=-98,38.5&z=10&base=civic&motion=off');
     await leaveCompactLayers(p);
     await ready();
+    report.observedContext = await p.evaluate(`(() => { const gl=(${mapExpression}).getCanvas().getContext('webgl2'), debug=gl?.getExtension('WEBGL_debug_renderer_info');
+      return {viewport:[innerWidth,innerHeight],dpr:devicePixelRatio,locale:navigator.language,timezone:Intl.DateTimeFormat().resolvedOptions().timeZone,
+        webgl:gl?{version:gl.getParameter(gl.VERSION),renderer:gl.getParameter(debug?debug.UNMASKED_RENDERER_WEBGL:gl.RENDERER)}:null}; })()`);
     await p.evaluate(`(() => { const m=${mapExpression}; window.__drawerSourceEvents=[];
       m.on('sourcedata',e=>{if(e.sourceId===${JSON.stringify(source)} && window.__drawerSourceEvents.length<256)
         window.__drawerSourceEvents.push({type:e.sourceDataType,loaded:e.isSourceLoaded,tile:e.coord?.canonical ? {z:e.coord.canonical.z,x:e.coord.canonical.x,y:e.coord.canonical.y}:null});}); })()`);
@@ -195,7 +198,7 @@ export async function evidenceDrawerContinuity(t, { browser, pageSession, leaveC
       ['outside-selected-tile', [-95, 38.5], 10, 0],
       ['return-to-selected-tile', [-98, 38.5], 10, 0],
     ]) {
-      await p.evaluate(`(${mapExpression}).jumpTo(${JSON.stringify({ center, zoom, bearing })})`);
+      await p.evaluate(`void (${mapExpression}).jumpTo(${JSON.stringify({ center, zoom, bearing })})`);
       await ready();
       const state = await snapshot(name);
       assert.equal(state.selected, initial.selected);
@@ -254,7 +257,13 @@ export async function evidenceDrawerContinuity(t, { browser, pageSession, leaveC
     report.diagnostics = await p.evaluate(`({sourceEvents:window.__drawerSourceEvents,rendererErrors:window.__kfmRenderDiagnostics.errors,
       pageErrors:window.__kfmRenderDiagnostics.pageErrors,consoleErrors:window.__kfmRenderDiagnostics.consoleErrors})`);
     assert.deepEqual(report.diagnostics.pageErrors, [], 'no uncaught page exception or rejected promise');
-    assert.deepEqual(report.diagnostics.rendererErrors, [], 'the intentionally unavailable adapter does not break the renderer');
+    // This category's ordinary basemap adds OpenFreeMap and Terrarium sources.
+    // The shared fixture blocks their transport, even with its inline style.
+    // Retain and classify those exact transport failures, never arbitrary errors.
+    const blockedBasemap = /^AJAXError: Failed to fetch \(0\): https:\/\/(?:tiles\.openfreemap\.org\/planet|s3\.amazonaws\.com\/elevation-tiles-prod\/terrarium\/\d+\/\d+\/\d+\.png)$/;
+    report.diagnostics.expectedBlockedBasemapErrors = report.diagnostics.rendererErrors.filter(message => blockedBasemap.test(message));
+    report.diagnostics.unexpectedRendererErrors = report.diagnostics.rendererErrors.filter(message => !blockedBasemap.test(message));
+    assert.deepEqual(report.diagnostics.unexpectedRendererErrors, [], 'no renderer errors beyond the explicitly blocked basemap transports');
     report.completed = true;
   } catch (error) {
     report.error = String(error.stack ?? error);
@@ -268,6 +277,10 @@ export async function evidenceDrawerContinuity(t, { browser, pageSession, leaveC
     const bytes = Buffer.from(JSON.stringify(report, null, 2) + '\n');
     if (artifacts) { await mkdir(artifacts, { recursive: true }); await writeFile(join(artifacts, 'report.json'), bytes); }
     t.diagnostic(`Drawer continuity report sha256=${sha256(bytes)} bytes=${bytes.length} completed=${report.completed}`);
+    // TAP escapes backslashes in diagnostics, including JSON's embedded quotes.
+    // Base64 chunks preserve exact saved bytes for independent log extraction.
+    const encoded = bytes.toString('base64'), chunks = Math.ceil(encoded.length / 4000);
+    for (let index=0; index<chunks; index++) t.diagnostic(`KFM_DRAWER_REPORT_BASE64 ${index+1}/${chunks} ${encoded.slice(index*4000,(index+1)*4000)}`);
     t.diagnostic(JSON.stringify(report));
   }
 }

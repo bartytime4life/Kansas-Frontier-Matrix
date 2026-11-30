@@ -47,6 +47,9 @@ traffic is isolated; the fixture serves only a bounded NPS-shaped response.
 Other adapters remain unavailable. Map selection and Drawer rendering use
 production code. Camera changes use the renderer's public `jumpTo` API;
 selection, tab changes, source refresh, retry, and close use native input.
+The category basemap's blocked OpenFreeMap metadata and Terrarium tile requests
+remain recorded as expected transport failures. Only those exact URL/error
+patterns are allowed; any other renderer error or uncaught page exception fails.
 
 The `evidence-drawer-continuity` artifact is retained for **14 days**. It contains
 `report.json`, screenshots, the actual `/api/build` response, and test/server
@@ -54,6 +57,8 @@ logs. The report records source-file hashes, installed package/browser versions,
 the built and test-instrumented renderer hashes, response hashes, native query
 results, selection geometry, camera/focus states, source events, and completion
 or failure. The complete JSON and its SHA-256 also appear in the job log.
+Numbered `KFM_DRAWER_REPORT_BASE64` chunks preserve the exact saved JSON bytes
+despite TAP's escaping of ordinary diagnostic text.
 Original source coordinates must remain exact. The selection halo must match
 the clicked native query geometry exactly; the rendered point must stay within
 one CSS pixel of its source coordinate. This separates GeoJSON tile quantization
