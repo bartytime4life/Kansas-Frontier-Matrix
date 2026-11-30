@@ -1,0 +1,111 @@
+{
+  "artifact_hashes": {
+    "apps/site/source/app/daily-archive-store.ts": "sha256:afae03d8adb0140e0b74f65028ca63cb7f45ea06d8a721adf178ca5746b0b1ea",
+    "apps/site/source/app/daily-archive.ts": "sha256:0824deba339215bfce430808bfc97bd7cad7ec1548ef8e8b5d21c222f8661cf1",
+    "apps/site/source/app/daily-archive/workspace.tsx": "sha256:8883b3f49ecebc7cc98036a9cfeb2bc466ef8bd70db03e6e0ceac7db63f3ec84",
+    "apps/site/source/tests/daily-archive-recovery.test.mjs": "sha256:06805855575ce17401d2a8b28208b859473d88fffa107ad1726f45857f0cf804",
+    "apps/site/source/tests/daily-archive.test.mjs": "sha256:8e60694337b147a5defd6b90db36722bbb7aebbec370752079efe9a270b6700e",
+    "data/receipts/generated/site-v268-daily-archive-read-contract-overlay-20261129.json": "sha256:28cebf6870654255e2f3cd3f6281eaa45e31c654df9afc6488c20bb070979c56",
+    "tests/qa/test_site_mirror.py": "sha256:66269addb1d5c7075ae45cce9ea1ea544b8da674843c74a0b22becdec191cf82",
+    "tools/qa/site_mirror.py": "sha256:c86a2b0162399fbbfd97a623128e6f7354d6b73e93005966eb0612a8ed7e96dd"
+  },
+  "artifact_paths": [
+    "apps/site/source/app/daily-archive-store.ts",
+    "apps/site/source/app/daily-archive.ts",
+    "apps/site/source/app/daily-archive/workspace.tsx",
+    "apps/site/source/tests/daily-archive-recovery.test.mjs",
+    "apps/site/source/tests/daily-archive.test.mjs",
+    "tests/qa/test_site_mirror.py",
+    "tools/qa/site_mirror.py",
+    "data/receipts/generated/site-v268-daily-archive-read-contract-overlay-20261129.json"
+  ],
+  "citations": [],
+  "contract_version": "3.0.0",
+  "created_at": "2026-11-30T05:34:24.981116+00:00",
+  "emitter": "OpenAI Codex",
+  "human_review": {
+    "reviewer_ids": [],
+    "state": "pending"
+  },
+  "inputs": {
+    "evidence_refs": [
+      "main@1ba4e0df008c18422f3b5c3364d0fb23e5f49ce4",
+      "apps/site/source/AGENTS.md",
+      "docs/doctrine/retention.md",
+      "data/receipts/generated/site-v268-merged-mesonet-link-test-overlay-20261128.json",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/4416"
+    ]
+  },
+  "links": {
+    "adr_link": null,
+    "drift_register_entry": null,
+    "pr_number": null
+  },
+  "model_identity": {
+    "model": "GPT-6 Codex",
+    "provider": "OpenAI",
+    "version": "unspecified"
+  },
+  "notes": "Bounded Daily Archive JSON read-contract and shared-table catalog projection repair. Validated catalog and capture metadata guard UI installation and map reuse; shared API storage bytes remain budgeted. Original dirty checkout, historical receipts, owner-only Site identity, DB/R2 bindings and admission/release holds are preserved. This is a local source/test and content-parity result, not independent acceptance or a deployment claim. Remaining recovery work includes finite capture-read/action deadlines and broader issue #4416 acceptance.",
+  "override_record": null,
+  "parameters": {
+    "tools_enabled": [
+      "Git readback",
+      "Node component and D1/R2 tests",
+      "npm production build",
+      "TypeScript",
+      "ESLint",
+      "Python validators"
+    ]
+  },
+  "policy_decisions": [],
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "receipt_id": "genrec-daily-archive-read-contract-20261129",
+  "truth_labels": {
+    "apps/site/source/app/daily-archive-store.ts": "CONFIRMED",
+    "apps/site/source/app/daily-archive.ts": "CONFIRMED",
+    "apps/site/source/app/daily-archive/workspace.tsx": "CONFIRMED",
+    "apps/site/source/tests/daily-archive-recovery.test.mjs": "CONFIRMED",
+    "apps/site/source/tests/daily-archive.test.mjs": "CONFIRMED",
+    "data/receipts/generated/site-v268-daily-archive-read-contract-overlay-20261129.json": "CONFIRMED",
+    "tests/qa/test_site_mirror.py": "CONFIRMED",
+    "tools/qa/site_mirror.py": "CONFIRMED"
+  },
+  "validation_gates": [
+    {
+      "gate": "negative_controls",
+      "outcome": "PASS",
+      "reason": "Seven new regression tests failed against unchanged main: nested catalog rendering, refresh rendering, capture rendering, wrong county data, changed same-ID metadata, non-JSON HTTP errors and shared-table catalog contamination."
+    },
+    {
+      "gate": "focused_tests",
+      "outcome": "PASS",
+      "reason": "37 Daily Archive recovery and D1/R2 storage tests passed after repair."
+    },
+    {
+      "gate": "production_build_and_site_tests",
+      "outcome": "PASS",
+      "reason": "npm test completed the production build followed by 2249 passing tests, with zero failures, cancellations or skips."
+    },
+    {
+      "gate": "typescript",
+      "outcome": "PASS",
+      "reason": "tsc --noEmit --incremental false passed."
+    },
+    {
+      "gate": "changed_file_lint",
+      "outcome": "PASS",
+      "reason": "Local ESLint passed on all five changed Site source/test paths."
+    },
+    {
+      "gate": "site_mirror",
+      "outcome": "PASS",
+      "reason": "147 QA preservation tests and site_mirror.py --check passed. All 262 withheld paths remain withheld."
+    },
+    {
+      "gate": "hosted_browser_and_owner_acceptance",
+      "outcome": "SKIPPED",
+      "reason": "No fresh hosted/browser/provider data readback, owner review, source admission, deployment, release or publication was performed."
+    }
+  ]
+}
