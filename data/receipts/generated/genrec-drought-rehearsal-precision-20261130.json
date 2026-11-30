@@ -1,0 +1,135 @@
+{
+  "receipt_id": "genrec-drought-rehearsal-precision-20261130",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "tools/validators/evidence/rehearse_drought_multiclock.py",
+    "tests/validators/test_drought_rehearsal_timestamp_precision.py",
+    "tests/validators/test_western_kansas_observation_assessment_registry.py",
+    "tools/validators/validator_registry.json",
+    ".github/workflows/western-kansas-observation-assessment.yml",
+    "fixtures/domains/hydrology/western_kansas_observation_assessment/multiclock/README.md"
+  ],
+  "artifact_hashes": {
+    "tools/validators/evidence/rehearse_drought_multiclock.py": "sha256:8eebad9bce9e102edb13fba6b189b707f8d8ebf3e9e67c1eba712879b329d9d5",
+    "tests/validators/test_drought_rehearsal_timestamp_precision.py": "sha256:401fff5ac6c9c809e0a0414f16d79e11763542afbd1c2db40b9895b49e5a4c40",
+    "tests/validators/test_western_kansas_observation_assessment_registry.py": "sha256:989e1146db03e5faa0fa1d2248cbd131e65483991a91e19d5d5b130226982ab9",
+    "tools/validators/validator_registry.json": "sha256:196b62b7cba4c2c2ec1c6707d20f387293725b3341877273b950eaac2a787a51",
+    ".github/workflows/western-kansas-observation-assessment.yml": "sha256:82864a250036bf9c430c551126e1003ff30bb61966cd4b24c5fe498553d27ef3",
+    "fixtures/domains/hydrology/western_kansas_observation_assessment/multiclock/README.md": "sha256:7a48090ddce8890f5d44bd4df1934a474a8751fc737e42e611c16d42a8f7b3a8"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "Codex",
+    "version": "Exact serving build not exposed in this session"
+  },
+  "prompt_or_contract": "sha256:3c4ed28a1299785fa7aa14e6cb843ad4625c1eee3fe9e35f8b04297fbacc809f",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null,
+    "max_tokens": null,
+    "tools_enabled": [
+      "local source and Git inspection",
+      "GitHub issue and PR readback",
+      "local guarded Python checks"
+    ]
+  },
+  "inputs": {
+    "evidence_hashes": [
+      "sha256:fb708355e17f0c4f459f2add9103f39246b6a231234a71ca0522a860c91df292",
+      "sha256:44f7e94344cb42b630008eb0bc03a13fcb97dbdfba6f3e56579693a272571e6e",
+      "sha256:3c4ed28a1299785fa7aa14e6cb843ad4625c1eee3fe9e35f8b04297fbacc809f",
+      "sha256:2a234dc76bb6e47e009392424aa514113ec4a20d75a25a16b9e426d6fe54dbc1",
+      "sha256:b281389a9ce8445a34c9dd837170cd11aa5d128adfd3dac65aac58d08eeb6d0b",
+      "sha256:99bed456c9e351f04f7818201af7ebf62a6d05463a040c64cb3ba3fefc01393d",
+      "sha256:f20abc46d7fe6ef1590c2ff6d1f596d1c2a612bcad8ad341042d494e7efa925b",
+      "sha256:b30da2962637780acd4d2b786944f706194f6fe68fc1dd5fcd0624b49a5bb951",
+      "sha256:146b82ec57d18151cfbfcb3bd16d45a395bd9cc0474ce7f8cfc9e9c24ccfab45",
+      "sha256:4a67a5dd445ef5d3473a3353d2a20bd207acde9f8baf27f8ae7bd0c4e80ae4cf",
+      "sha256:549dd1926037904ebf30d7cfb3e7673030ff39e732caa7dfe1c2efcc038da945",
+      "sha256:d618928ec7ae7f7c75aa22d934ce48d0fc3e03208eabb4f70868a50009a51f07",
+      "sha256:09295d7ba546c7221286fd784ff1fa33ca57166d5d45025daa7b25026e357f30",
+      "sha256:78569072c3fdb0dcb6f3fc08a5174ed90b70fcd41e9484e36db32759fbc09ae9",
+      "sha256:b5dc2d1b288fef2a248f29d9f34401efdedf8e6ad1a9d6ae1ffd17dd9345efd4",
+      "sha256:63954863dd7cca8b06ac6d29397cde763e47f8ca5d34c956a86c7f7afa21f6e5"
+    ],
+    "evidence_refs": [
+      "repo:base@e79f2693b85daa7da66f7f778528c82d4e02acc6",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6240",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/3394",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/2899"
+    ]
+  },
+  "truth_labels": {
+    "tools/validators/evidence/rehearse_drought_multiclock.py": "CONFIRMED",
+    "tests/validators/test_drought_rehearsal_timestamp_precision.py": "CONFIRMED",
+    "tests/validators/test_western_kansas_observation_assessment_registry.py": "CONFIRMED",
+    "tools/validators/validator_registry.json": "CONFIRMED",
+    ".github/workflows/western-kansas-observation-assessment.yml": "CONFIRMED",
+    "fixtures/domains/hydrology/western_kansas_observation_assessment/multiclock/README.md": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "pre_fix_regressions",
+      "outcome": "FAIL",
+      "reason": "The final 45-case suite reproduces 18 failures and 27 passing controls at parent candidate e79f2693b85daa7da66f7f778528c82d4e02acc6. Valid fractional observation, forecast and correction clocks collapse; invalid offset minutes can be normalized."
+    },
+    {
+      "gate": "forecast_dependency",
+      "outcome": "PASS",
+      "reason": "The candidate explicitly includes #6240. Its exact forecast comparisons are required by the rehearsal-generated cutoff-after-issuance negative when issuance and retrieval differ beyond microseconds. The runner-only trial on main@64dcede had four remaining failures; that trial is retained separately, not claimed as a passing standalone fix."
+    },
+    {
+      "gate": "guarded_combined_consumers",
+      "outcome": "PASS",
+      "reason": "292 tests / 34 subtests pass with the forecast parent. The final 45 precision cases pass separately after a comment-only clarification. Cases cover 6/7/9/40 digits under low Decimal precision, exact equality and hashing, offsets, year boundaries, strict-order failure precedence, finite invalid-time errors and CLI exits 0/1/2 with unchanged input bytes."
+    },
+    {
+      "gate": "original_case_polarity",
+      "outcome": "PASS",
+      "reason": "All 27 rehearsal outcomes retain seven source families, predecessor bytes and false authority flags. All 16 observation cases and 18 forecast cases retain exact polarity; forecast counts remain 5 PASS / 12 DENY / 1 ERROR. Four JSON inputs, two schemas, two case manifests and five historical receipt files remain byte-identical."
+    },
+    {
+      "gate": "registry_workflow_and_documentation",
+      "outcome": "PASS",
+      "reason": "Registry validation and changed-area selection, 28 workflow-security tests, the 511-workflow static ratchet, whitespace and 11 local documentation targets pass. Three external links were classified but not requested. Two metadata warnings equal the base diagnostics; digest dece676d583a753f032352f4880fae49902d599ada77500e413fff75f3e3a9be."
+    },
+    {
+      "gate": "hosted_candidate",
+      "outcome": "SKIPPED",
+      "reason": "Not observed at authoring; verify native jobs on the published candidate. The draft is based on #6240 while that dependency remains unmerged."
+    },
+    {
+      "gate": "live_acceptance",
+      "outcome": "SKIPPED",
+      "reason": "This fixed synthetic rehearsal does not authenticate clocks, qualify actual consumer compatibility, resolve evidence or uncertainty, admit a source, execute policy/review, activate data, release or publish."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "issue-3394",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/3394"
+    },
+    {
+      "id": "issue-2899",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/2899"
+    }
+  ],
+  "human_review": {
+    "reviewer_ids": [],
+    "state": "pending",
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-11-30T23:42:42.514596Z",
+  "emitter": "OpenAI Codex",
+  "links": {
+    "pr_number": null,
+    "adr_link": null,
+    "drift_register_entry": null
+  },
+  "notes": "Bounded exact-precision repair of the existing synthetic multi-clock rehearsal. Integer UTC seconds and exact Decimal fractions preserve chronology, equality and hash-based distinct-clock checks without modifying source strings or original JSON inputs. The profile retains uppercase T/Z, strict distinctness/order, finite outcomes, role/correction/uncertainty boundaries and all authority non-effects. Invalid offset minutes return EXPLICIT_TIME_REQUIRED. The explicit base is forecast precision candidate #6240; no file path overlaps that parent. Five observation authoring receipts retain their original bytes and replay at pinned commits. No agent-performed ready, merge, deployment, source activation, policy/settings change, publication or operational migration."
+}
