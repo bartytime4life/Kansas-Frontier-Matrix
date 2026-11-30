@@ -2,7 +2,7 @@
 doc_id: kfm://doc/packages-maplibre-readme
 title: packages/maplibre/ — MapLibre Package, Adapter, Distribution, and Compatibility Boundary
 type: readme
-version: v1.13
+version: v1.14
 status: draft
 owners: OWNER_TBD — Package steward · MapLibre adapter steward · Map-runtime steward · UI steward · Governed API steward · Contract steward · Schema steward · Policy steward · Security steward · Privacy/sensitivity reviewer · Dependency steward · Supply-chain steward · Validation steward · Release steward · Migration steward · CI steward · Docs steward
 created: 2026-08-23
@@ -71,7 +71,7 @@ notes:
 > Private npm workspace package at KFM's accepted renderer-adapter seam. Exact `maplibre-gl@6.9.0`, the first package-owned lifecycle/camera adapter, the Vite worker seam, and a bounded real-browser fixture are implemented while Explorer production activation, broader browser readiness, source/layer admission, distribution, release, deployment, and publication remain on hold.
 
 ![status](https://img.shields.io/badge/status-draft-yellow)
-![version](https://img.shields.io/badge/version-v1.13-informational)
+![version](https://img.shields.io/badge/version-v1.14-informational)
 ![maturity](https://img.shields.io/badge/maturity-initial__adapter-blue)
 ![package](https://img.shields.io/badge/package-%40kfm%2Fmaplibre-blue)
 ![distribution](https://img.shields.io/badge/distribution-private__not__authorized-critical)
@@ -1188,10 +1188,11 @@ The package README records these remaining boundaries without treating the workf
 ### Bounded real-browser probes — 2026-11-30
 
 The [browser workflow](../../.github/workflows/maplibre-browser-runtime.yml) runs
-eight real-browser scenarios across seven of #2906's required probe families. It
+nine real-browser scenarios across eight of #2906's required probe families. It
 builds the package-owned Vite adapter plus direct-renderer data/query/style,
-query-churn and image-source fixtures, serves their assets over loopback, and runs headless Chrome
-with ANGLE SwiftShader. Startup, data and churn fixtures load the real emitted worker;
+query-churn and image-source fixtures and serves their assets over loopback. Most
+cases use headless Chrome; the parity case also runs headed Chrome under Xvfb,
+with ANGLE SwiftShader in both modes. Startup, data and churn fixtures load the real emitted worker;
 the image fixture generates decoded synthetic images in the browser.
 Chrome's sandbox remains enabled. A missing or unusable browser fails the run.
 Vite 8.3.3 is an exact development dependency drawn from the existing workspace
@@ -1222,6 +1223,7 @@ flowchart TD
 | Style expressions | `match`, missing-property `coalesce` and revision-driven `case` produce expected center colors; invalid input preserves the previous expression and pixels; a subsequent valid color renders. |
 | Image-source lifecycle | ImageData, canvas and bitmap inputs render through repeated image-source updates; measured cycles balance observed texture creation/deletion and return to the warm-up baseline after removal. |
 | Multi-tile query churn | Thirty concurrent source-replacement and pan/zoom phases record native frames and source/tile events; transition queries contain only declared previous/current generations and settled queries contain exactly the independently expected new identities. |
+| Headed/headless canvas parity | Two actual Chrome modes produce identical complete RGBA canvas frames and rendered-query identities at eight controlled checkpoints; native launch flags and user agents verify that the modes differ. |
 
 Every scenario checks for uncaught page exceptions and verifies disposal removes
 the renderer canvas. Startup cases import the adapter seam. Direct-renderer
@@ -1321,13 +1323,52 @@ bounded synthetic GeoJSON tile churn, not remote vector/PMTiles loading,
 hours-long sessions, a performance threshold or an application Evidence Drawer
 stability claim. The readiness classifier remains unchanged.
 
+The **headed/headless parity** case launches two fresh Chrome profiles from the
+same binary, using the same 900×700 viewport, DPR 1, language, timezone, WebGL
+renderer and inline fixture. It verifies Chrome's actual command-line mode and
+native user agent; it does not emulate a headed browser by changing a user-agent
+string. Linux uses the runner's existing Xvfb installation with TCP listening
+disabled. The report records the actual image, Xvfb package version, display,
+rendering flags and viewport. Missing Xvfb/xauth or an unusable Chrome fails;
+there is no headless-only fallback or sandbox relaxation.
+
+```mermaid
+flowchart LR
+    F["Same synthetic data, paint and camera sequence"] --> H["Headless Chrome<br/>fresh profile"]
+    F --> X["Headed Chrome under Xvfb<br/>fresh profile"]
+    H --> C["Eight complete canvas frames<br/>and rendered-query results"]
+    X --> C
+    C --> V["Exact RGBA byte comparison<br/>matching feature identities"]
+```
+
+Checkpoints are initial, moved, replaced, cleared, restored, paint change,
+camera departure and camera return. Each canvas is 640×360, so eight pairs
+compare **1,843,200 pixels with zero channel tolerance**. Query comparisons bind
+IDs, properties and geometry without assuming within-layer enumeration order.
+Independent expected IDs, opaque background/foreground checks and required
+frame changes reject matching blank or unresponsive scenes. Restoring inputs
+must restore the frame. Replacing an ID while keeping geometry/paint must leave
+the image unchanged but change the query identity, illustrating why pixels are
+not evidence identity.
+
+Raw `.rgba` files use `RGBA8-bottom-left` row order; their dimensions and hashes
+are recorded alongside optional context screenshots. The report contains hashes
+and counts, not base64 frame payloads. Full-frame reads preserve the renderer's
+read-framebuffer binding and reject canvases above 1,048,576 pixels. This is a
+controlled software-rendered comparison, not an approved golden-image baseline,
+DOM/widget comparison, physical-display check, manual interaction journey or
+complete `visual_pixel_diff` qualification. All twelve readiness slots remain
+separate from these execution observations.
+
 From the repository root, using the supported Node 22 toolchain and the pinned
-pnpm version:
+pnpm version, run the browser suite under Xvfb on Linux:
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm --filter @kfm/maplibre test
-KFM_TEST_CHROME=google-chrome pnpm --filter @kfm/maplibre test:browser
+KFM_TEST_CHROME=google-chrome xvfb-run --auto-servernum \
+  --server-args="-screen 0 1280x1024x24 -nolisten tcp" \
+  pnpm --filter @kfm/maplibre test:browser
 ```
 
 Set `KFM_MAPLIBRE_BROWSER_ARTIFACTS` to a directory outside the checkout to retain
@@ -1354,8 +1395,8 @@ A dirty local run remains
 labelled dirty. Record artifact identities with the exact tested commit when
 reviewing a candidate; an expired CI artifact is not retained evidence.
 
-These observations cover **headless software-rendered startup, synthetic data/query/style behavior, bounded multi-tile query churn and image-source texture API lifetime**. They do not
-qualify physical devices, all worker/CSP combinations, pixel parity, long-session
+These observations cover **software-rendered startup, synthetic data/query/style behavior, bounded multi-tile query churn, image-source texture API lifetime and controlled headed/headless canvas parity**. They do not
+qualify physical devices, all worker/CSP combinations, approved visual baselines or application UI parity, long-session
 resource reclamation, physical GPU memory, PMTiles, terrain or the Evidence Drawer. The harness writes
 no `configs/maplibre/v6-probe-results.json` and does not turn declared readiness
 flags into authenticated acceptance. Keep the broader matrix and its review in
