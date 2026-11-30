@@ -220,6 +220,17 @@ def values_match(stdout: str) -> bool:
         return False
 
 
+def no_output_features(stdout: str) -> bool:
+    """A refusal may emit nothing or an empty collection, never partial values."""
+    if not stdout.strip():
+        return True
+    try:
+        payload = json.loads(stdout)
+        return payload["type"] == "FeatureCollection" and payload["features"] == []
+    except (KeyError, TypeError, ValueError):
+        return False
+
+
 def observe(name: str, source_info: dict[str, Any], info: tuple, read: tuple) -> dict[str, Any]:
     info_record, info_stdout, info_stderr = info
     read_record, read_stdout, read_stderr = read
@@ -244,8 +255,12 @@ def observe(name: str, source_info: dict[str, Any], info: tuple, read: tuple) ->
     checks["spherical_edge_metadata"] = (
         "PASS" if edges == "SPHERICAL" else "FAIL") if name == "geography-spherical" else "NOT_APPLICABLE"
     if name == "unknown-crs":
-        rejected = (read_record["returncode"] == 1 and observed_crs == "UNKNOWN" and re.search(
-            r"source layer has no coordinate system|no source (?:srs|crs|spatial reference)", read_stderr, re.I))
+        # This pinned GDAL maps srid:0 to EPSG:0 and reports that lookup failure.
+        # Retain its diagnostic without treating it as support for local SRIDs.
+        rejected = (read_record["returncode"] == 1 and observed_crs == "UNKNOWN"
+            and no_output_features(read_stdout) and re.search(
+            r"source layer has no coordinate system|no source (?:srs|crs|spatial reference)"
+            r"|crs not found:\s*EPSG:0(?:\s|$)", read_stderr, re.I))
         checks["unknown_crs_transform_rejection"] = "PASS" if rejected else "FAIL"
         checks["transformed_values"] = "NOT_APPLICABLE"
     else:
@@ -255,7 +270,7 @@ def observe(name: str, source_info: dict[str, Any], info: tuple, read: tuple) ->
             return bool(record["returncode"] == 1
                 and re.search(r"crs|coordinate reference|spatial reference", stderr, re.I)
                 and re.search(r"conflict|inconsistent|does not match", stderr, re.I))
-        rejected = conflict_error(read_record, read_stderr)
+        rejected = conflict_error(read_record, read_stderr) and no_output_features(read_stdout)
         checks["conflicting_crs_rejection"] = "PASS" if rejected else "FAIL"
         if rejected:
             checks["transformed_values"] = "NOT_APPLICABLE"

@@ -51,6 +51,13 @@ Their appearance does not establish a coordinate system. Returning the expected
 numbers still fails if the reader silently assumes a CRS instead of refusing
 the requested transformation.
 
+A qualifying refusal must leave the layer CRS unknown, return exit code 1,
+report the missing source CRS, and emit no features. The pinned reader's exact
+`crs not found: EPSG:0` diagnostic is also recognized: it attempts an EPSG lookup
+for `srid:0`. This proves refusal with a null layer CRS, not general support for
+local SRIDs. Empty GeoJSON output is allowed; partial features, unrelated CRS
+lookup errors and malformed output fail the rejection check.
+
 `GEOGRAPHY` coverage is limited to the actual native annotation, decoded
 coordinates/null and GDAL's reported spherical edge metadata. Point decoding
 does not prove geodesic distances, interpolation, antimeridian handling or the

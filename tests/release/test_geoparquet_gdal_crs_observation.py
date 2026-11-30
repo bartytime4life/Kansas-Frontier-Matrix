@@ -126,6 +126,33 @@ class CrsObservationTests(unittest.TestCase):
                                ({"returncode": 125}, "", "Docker unavailable"))
         self.assertEqual(probe.qualification({"unknown-crs": result})["outcome"], "ERROR")
 
+    def test_pinned_unknown_srid_diagnostic_requires_exact_zero_code(self):
+        info, _ = self.responses("unknown-crs")
+        empty = json.dumps({"type": "FeatureCollection", "name": "unknown-crs", "features": []})
+        diagnostic = "ERROR 1: PROJ: proj_create_from_database: crs not found: EPSG:0\n"
+        result = probe.observe("unknown-crs", self.source_info("unknown-crs"), info,
+                               ({"returncode": 1}, empty, diagnostic))
+        self.assertEqual(result["checks"]["unknown_crs_transform_rejection"], "PASS")
+        for code in ("1", "01", "3857"):
+            with self.subTest(code=code):
+                result = probe.observe("unknown-crs", self.source_info("unknown-crs"), info,
+                    ({"returncode": 1}, empty, diagnostic.replace("EPSG:0", "EPSG:" + code)))
+                self.assertEqual(result["checks"]["unknown_crs_transform_rejection"], "FAIL")
+
+    def test_rejection_never_accepts_partial_or_unparseable_output(self):
+        info, _ = self.responses("unknown-crs")
+        partial = json.loads(self.geojson)
+        partial["features"] = partial["features"][:1]
+        for stdout in (self.geojson, json.dumps(partial), "{}", "not-json"):
+            with self.subTest(stdout=stdout):
+                result = probe.observe("unknown-crs", self.source_info("unknown-crs"), info,
+                    ({"returncode": 1}, stdout, "Source layer has no coordinate system"))
+                self.assertEqual(result["checks"]["unknown_crs_transform_rejection"], "FAIL")
+                conflict = ({"returncode": 1}, stdout, "CRS declarations are inconsistent")
+                result = probe.observe("projected-conflicting-inline",
+                    self.source_info("projected-conflicting-inline"), conflict, conflict)
+                self.assertEqual(result["checks"]["conflicting_crs_rejection"], "FAIL")
+
     def test_spherical_metadata_must_be_observed(self):
         self.assertEqual(self.observed("geography-spherical")["checks"]["spherical_edge_metadata"], "PASS")
         info, read = self.responses("geography-spherical")

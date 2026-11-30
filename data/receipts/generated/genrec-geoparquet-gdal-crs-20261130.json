@@ -16,14 +16,14 @@
   ],
   "artifact_hashes": {
     ".github/workflows/geoparquet-gdal-producer-probe.yml": "sha256:bcc3723e2d7392dfecd6eb41e1ad866689170f242c04b6324f0dc1960f13ab70",
-    "contracts/release/geoparquet_gdal_crs_observation.md": "sha256:3959532a7ab4aa83fe7578a4171db02c3f4cb39a046aaee353842bea2018c9d5",
+    "contracts/release/geoparquet_gdal_crs_observation.md": "sha256:b4da1f30556d87e030b5ffc23b035b0eebcee3cd82e5cf22aea28fb7336a376a",
     "contracts/release/geoparquet_gdal_producer_observation.md": "sha256:c89f1ebc3f3458b0ae5ae50228c43a7eacad46197a00459adef0e1d934f56580",
     "docs/standards/GEOPARQUET.md": "sha256:ddb4adb6c88e9a9756c46df1cb7375b8fe77d4252d905a6913d5ff9e938c3d9b",
     "schemas/contracts/v1/release/geoparquet_gdal_crs_observation.schema.json": "sha256:b9173a75d888d8e3e1fe13a626aef7358708338ff5fa3c725b8ca0c59bca3bcd",
-    "tests/release/test_geoparquet_gdal_crs_observation.py": "sha256:8d03c96a8f1702deff132e3dd5a44885c7194d5622a717c2efb3f736b6732f50",
+    "tests/release/test_geoparquet_gdal_crs_observation.py": "sha256:1d3bff06fd8534c03aab0b4607c8abc92936819206c6bc928d2f6a84ec203878",
     "tests/release/test_geoparquet_gdal_producer_observation.py": "sha256:3854d9b49977650f2e8649dcfead4c833b30c174c7174ac450bb9e114387ea55",
     "tools/experiments/geoparquet/run_gdal_3_13_2_producer_probe.py": "sha256:87988c0de23958ab9c0c3aa19ab3e729d8e19c7560652f1813e90645469ea2a0",
-    "tools/experiments/geoparquet/run_gdal_crs_probe.py": "sha256:a9ea36d3450d7d81fa8a3e9aaad339ad66dfdba8bf53f5a4a06fbc1ce424ca21",
+    "tools/experiments/geoparquet/run_gdal_crs_probe.py": "sha256:1d0b66e5aa686420a07b3f38efbe9c6ab8bf020da3e7071da669d40269181156",
     "tools/validators/release/validate_geoparquet_gdal_crs_observation.py": "sha256:62a01b3955bbdc11969c14854224acf1305077d6d675452d88a51214e91bf22e",
     "tools/validators/release/validate_geoparquet_gdal_producer_observation.py": "sha256:3ba44be2be4bb75387a195dd578cad00cb0e926cd050b8514b1051a37ae47b18"
   },
@@ -32,7 +32,7 @@
     "model": "GPT-6 / Codex",
     "version": "Exact runtime revision not exposed"
   },
-  "prompt_or_contract": "sha256:3959532a7ab4aa83fe7578a4171db02c3f4cb39a046aaee353842bea2018c9d5",
+  "prompt_or_contract": "sha256:b4da1f30556d87e030b5ffc23b035b0eebcee3cd82e5cf22aea28fb7336a376a",
   "parameters": {
     "seed": null,
     "temperature": null,
@@ -81,7 +81,7 @@
     {
       "gate": "focused-source-and-evidence-tests",
       "outcome": "PASS",
-      "reason": "81 tests and 88 subtests pass with Python 3.12.14 and hash-locked PyArrow 25.0.0. Actual six-case footers, independent Web Mercator numeric expectations, rejection diagnostics, nulls, stream tampering, Boolean-for-number report forgery and explicit command deadlines are checked. Native command responses in unit tests are synthetic."
+      "reason": "83 tests and 95 subtests pass with Python 3.12.14 and hash-locked PyArrow 25.0.0. Actual six-case footers, independent Web Mercator numeric expectations, precise rejection diagnostics, nulls, stream tampering, Boolean-for-number report forgery and explicit command deadlines are checked. New negative cases reject partial feature output and unrelated EPSG lookup failures. Native command responses in unit tests are synthetic."
     },
     {
       "gate": "deadline-regression",
@@ -107,6 +107,16 @@
       "gate": "initial-crs-workflow-prerequisite",
       "outcome": "FAIL",
       "reason": "At d03087f702345dfa7369b28bde31b8ffe6750412, run 46391819688 failed three installer migration tests because checkout omitted ancestor Git objects. All other 78 focused tests and 88 subtests passed. Native GDAL producer and CRS execution did not start. Set checkout fetch-depth to 0 so the existing ancestry checks can run without weakening them; the corrected candidate requires its own native run."
+    },
+    {
+      "gate": "first-native-crs-packet",
+      "outcome": "PASS",
+      "reason": "Run 46392310606 at 872c09d38e3c9df6d43233c3c211bc44d25f9d77 retains 65 CRS files / 18 source inputs plus 62 producer files / 13 source inputs; both independently replay. Projected and spherical Geography reads pass. The native reader silently accepts the CRS conflict. Unknown CRS keeps a null layer SRS, exits 1 and emits an empty collection with an EPSG:0 lookup error, but the first checker does not recognize that diagnostic. That original FAIL report remains unchanged (CRS report SHA256 fae9818ad2995967b66513908ebb88b2be79006ccbd30ad848d3f381d1f84e72)."
+    },
+    {
+      "gate": "unknown-crs-diagnostic-correction",
+      "outcome": "PASS",
+      "reason": "The corrected checker accepts the retained exact EPSG:0 refusal only with null observed CRS, exit 1 and no output features. Other lookup codes, partial features and malformed output fail. The earlier report is not reclassified or rewritten; the corrected source requires a new native packet."
     }
   ],
   "policy_decisions": [
