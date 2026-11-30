@@ -9150,7 +9150,9 @@ export default function Home() {
       // Header popovers own their Escape; keep the underlying Layers view open.
       if ((event.target as HTMLElement | null)?.closest?.(".map-dock-map-menu")) return;
       if (workspaceDetailsRef.current?.open) workspaceDetailsRef.current.open = false;
-      else if (sourceStatusOpen) closeSourceStatus();
+      // Layers remembers its Status view while closed; only a visible Status
+      // panel may consume Escape before the current inspector.
+      else if (sourceStatusOpen && leftOpen) closeSourceStatus();
       else if (qwenOpen) closeQwenCompanion();
       else if (mapContextOpen) setMapContextOpen(false);
       else if (helpOpen) closeMapGuide();

@@ -47,6 +47,7 @@ export async function evidenceDrawerContinuity(t, { browser, pageSession, leaveC
       'app/trail-place-record.ts', 'package.json', 'package-lock.json', 'scripts/build-identity.mjs',
       'scripts/prepare-maplibre-assets.mjs', 'tests/explorer-startup.browser.mjs', 'tests/browser-network.mjs',
       'tests/browser-interception.mjs', 'tests/render-performance-browser-fixtures.mjs',
+      'tests/inspection-escape.test.mjs',
       'tests/evidence-drawer-continuity.browser.mjs', '.github/workflows/evidence-drawer-continuity.yml']) {
       const bytes = await readFile(path);
       report.inputs.push({ path, bytes: bytes.length, sha256: sha256(bytes) });
@@ -223,6 +224,15 @@ export async function evidenceDrawerContinuity(t, { browser, pageSession, leaveC
     await sourceStatus();
     await refresh('refreshed');
     await closeSourceStatus();
+    // Status intentionally closes the Drawer but retains its selected record.
+    // Reopen through the visible inspection switch without a new map selection.
+    const hiddenRefresh = await snapshot('refreshed-selection-with-status-closed');
+    assert.equal(hiddenRefresh.selected, initial.selected);
+    assert.equal(hiddenRefresh.open, false);
+    await enter('.qwen-header-entry');
+    await p.wait(`!document.querySelector('#qwen-map-panel')?.hidden && document.querySelector('#qwen-map-panel')?.contains(document.activeElement)`, 'Chat entry focus completes');
+    await enter('#qwen-map-panel .inspection-panel-switch > button:nth-child(2)');
+    await p.wait(`document.querySelector('.evidence-drawer')?.getAttribute('aria-hidden')==='false' && document.activeElement?.getAttribute('aria-label')==='Close Evidence Drawer'`, 'the visible Evidence switch reopens the retained selection');
     await assertHistory('refreshed');
     const refreshed = await snapshot('reordered-source-refresh');
     assert.equal(refreshed.selected, initial.selected);

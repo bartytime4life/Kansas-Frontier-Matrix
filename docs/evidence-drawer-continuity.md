@@ -24,10 +24,16 @@ flowchart LR
 | Click record A beside record B | A's stable ID, complete allowed attributes, and matching map halo appear. |
 | Keyboard Data → Metadata → Trace | The selected tab and trace identify the same record. |
 | Zoom, rotate, leave its tile, return | The Drawer stays open, Trace keeps focus, and identity remains stable while native renderer frames and source events advance. |
-| Refresh with reversed record order | Current attributes resolve by provider ID; B cannot overwrite A. The captured selection remains explicitly a map snapshot. |
-| Adapter responds with HTTP 503 | The source empties, selected identity and halo clear, and the Drawer closes. |
+| Refresh with reversed record order | Source status hides the Drawer while retaining its selection. Reopening through Chat → Evidence shows A's current attributes without another map click; B cannot overwrite A. The captured selection remains explicitly a map snapshot. |
+| Adapter responds with HTTP 503 | The source empties, selected identity and halo clear, and the Drawer remains closed. |
 | Retry the same source | Markers return without silently restoring the old selection. A new click opens A's recovered attributes. |
 | Escape | The Drawer closes and keyboard focus returns to the map. |
+
+The journey also guards a panel-priority repair: a remembered Source status view
+inside closed Layers must not consume Escape before the visible Evidence Drawer
+or Chat panel. The page handler now checks that Layers is open before giving
+Source status priority. Focused tests execute the actual handler for hidden and
+visible status, Chat, handled keys, and header popovers.
 
 ## Run and inspect
 
