@@ -8,23 +8,25 @@
     "schemas/contracts/v1/release/geoparquet_gdal_producer_observation.schema.json",
     "tests/release/test_geoparquet_gdal_producer_observation.py",
     "tools/experiments/geoparquet/run_gdal_3_13_2_producer_probe.py",
-    "tools/validators/release/validate_geoparquet_gdal_producer_observation.py"
+    "tools/validators/release/validate_geoparquet_gdal_producer_observation.py",
+    "tests/ci/test_install_python_ci.py"
   ],
   "artifact_hashes": {
-    ".github/workflows/geoparquet-gdal-producer-probe.yml": "sha256:111e0c404ac431a1565ef4dcca10c4b2b8320b5d82156ecb191f2d03cd88d6f8",
-    "contracts/release/geoparquet_gdal_producer_observation.md": "sha256:e5b63f18207c0ddae45aa1baaef22500f669b8128f69a6ec937c221c88f45ba0",
+    ".github/workflows/geoparquet-gdal-producer-probe.yml": "sha256:ba26f6f78be381be077e40cc4556988244722cba81440eb6ca7d51e1088e9176",
+    "contracts/release/geoparquet_gdal_producer_observation.md": "sha256:73d8d15b7eb24273846c98aec25f0edf597c1b2d5d5af8efa1161be934272f16",
     "docs/standards/GEOPARQUET.md": "sha256:89fa1439b68fffdccc1f119fd61fd52a6726a55d41347b1f7c3b979d6303df3e",
-    "schemas/contracts/v1/release/geoparquet_gdal_producer_observation.schema.json": "sha256:6a3e5ed66b54d9fbc83bac0d0c5edd5a98fa6bfc2e7c83e2b7053a1fb0236e54",
+    "schemas/contracts/v1/release/geoparquet_gdal_producer_observation.schema.json": "sha256:a6af2d8be82849e092ca963c94a3fb464cfcc248d8c44337843c168d78a8a098",
     "tests/release/test_geoparquet_gdal_producer_observation.py": "sha256:6fe6a4d523ffe9f315a68db5557d1a1a836f3ed29bf6e1c99a764a92a58c33e2",
-    "tools/experiments/geoparquet/run_gdal_3_13_2_producer_probe.py": "sha256:24477d10f3b6c88ba6e15d62bf691471fcd7ef8b1845dce617cd39d1ebb843d3",
-    "tools/validators/release/validate_geoparquet_gdal_producer_observation.py": "sha256:d4dc2ae8ea711d24de3039fac8a2798cf13217f6c143c3c6e7e1ad41b04766e5"
+    "tools/experiments/geoparquet/run_gdal_3_13_2_producer_probe.py": "sha256:f27dc3059d594c45df1b0a84eea3a535ac978d9582bf17f0f1aef532594626cd",
+    "tools/validators/release/validate_geoparquet_gdal_producer_observation.py": "sha256:d4dc2ae8ea711d24de3039fac8a2798cf13217f6c143c3c6e7e1ad41b04766e5",
+    "tests/ci/test_install_python_ci.py": "sha256:6ace2ba26a49a6fa3f91bd151f72e673b71001d7e068ac50cc6f6279cbd5c5dc"
   },
   "model_identity": {
     "provider": "OpenAI",
     "model": "GPT-6 / Codex",
     "version": "Exact runtime revision not exposed"
   },
-  "prompt_or_contract": "sha256:e5b63f18207c0ddae45aa1baaef22500f669b8128f69a6ec937c221c88f45ba0",
+  "prompt_or_contract": "sha256:73d8d15b7eb24273846c98aec25f0edf597c1b2d5d5af8efa1161be934272f16",
   "parameters": {
     "seed": null,
     "temperature": null,
@@ -63,7 +65,8 @@
     "schemas/contracts/v1/release/geoparquet_gdal_producer_observation.schema.json": "PROPOSED",
     "tests/release/test_geoparquet_gdal_producer_observation.py": "PROPOSED",
     "tools/experiments/geoparquet/run_gdal_3_13_2_producer_probe.py": "PROPOSED",
-    "tools/validators/release/validate_geoparquet_gdal_producer_observation.py": "PROPOSED"
+    "tools/validators/release/validate_geoparquet_gdal_producer_observation.py": "PROPOSED",
+    "tests/ci/test_install_python_ci.py": "PROPOSED"
   },
   "validation_gates": [
     {
@@ -85,6 +88,21 @@
       "gate": "initial-actions-workflow",
       "outcome": "FAIL",
       "reason": "Run46381849552 at957ae1fcec0c811bba6cb7e4b594cb5841815c12 failed before any job started. Move runner.temp out of job-level env into a runtime GITHUB_ENV step; no native GDAL execution was observed in that run."
+    },
+    {
+      "gate": "first-native-packet",
+      "outcome": "PASS",
+      "reason": "Native run46382197358 at35fee83cbc7788dc4900ca550ba25b6bbbaf6408 records six writes/readbacks. All62 log-bundled files and12 source inputs independently replay. Observation validation PASS; compatibility FAIL for format_version_preservation and unknown_metadata_preservation. This is historical evidence for that exact candidate; current inventory correction needs its own run."
+    },
+    {
+      "gate": "first-dependency-inventory",
+      "outcome": "FAIL",
+      "reason": "All five Python variants in run46382197145 reject the new third PyArrow workflow because the existing inventory expected two. Replace that count with the exact three workflow names; do not loosen the allowed inventory."
+    },
+    {
+      "gate": "corrected-workflow-inventory-and-carrier-tests",
+      "outcome": "PASS",
+      "reason": "65 focused tests and81 subtests pass after registering the exact three PyArrow workflows. Includes all37 carrier/consumer/producer tests. No geometry, metadata or version assertion is weakened."
     }
   ],
   "policy_decisions": [

@@ -77,7 +77,7 @@ mount owned by the unprivileged runner UID; no permission relaxation is needed.
 Each command uses the existing bounded subprocess timeout. Only image transport
 acquisition has the existing bounded retry; writes and reads are never retried.
 
-The packet binds the clean Git commit/tree and twelve workflow, contract,
+The packet binds the clean Git commit/tree and thirteen workflow, contract,
 schema, runner, validator, test and installer inputs. CI retains actual binary
 carriers, image logs and reports for 14 days. A checksum-bound compressed log
 bundle also permits independent retrieval and replay of those bytes. A digest

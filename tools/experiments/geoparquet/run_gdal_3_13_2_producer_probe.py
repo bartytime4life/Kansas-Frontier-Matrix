@@ -39,6 +39,7 @@ SOURCE_PATHS = (
     "tools/validators/release/validate_geoparquet_2_rc_gdal_consumer_probe.py",
     "tools/validators/release/validate_geoparquet_gdal_producer_observation.py",
     "tests/release/test_geoparquet_gdal_producer_observation.py",
+    "tests/ci/test_install_python_ci.py",
     "tools/ci/geoparquet-pyarrow-25.lock",
     "tools/ci/install_python_ci.py",
 )

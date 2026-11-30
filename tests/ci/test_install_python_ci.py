@@ -528,13 +528,23 @@ class InstallPythonCiTests(unittest.TestCase):
 
     def test_each_migrated_workflow_selects_one_known_profile(self) -> None:
         counts: dict[str, int] = {}
+        geoparquet_workflows: set[str] = set()
         for workflow in sorted((REPO_ROOT / ".github/workflows").glob("*.yml")):
             for profile in module.profiles_for_workflow(workflow):
                 counts[profile] = counts.get(profile, 0) + 1
+                if profile == "geoparquet-pyarrow-25":
+                    geoparquet_workflows.add(workflow.name)
         self.assertGreaterEqual(sum(counts.values()), 388)
         self.assertEqual(1, counts["audit-tool"])
         self.assertEqual(1, counts["all-local-test"])
-        self.assertEqual(2, counts["geoparquet-pyarrow-25"])
+        self.assertEqual(
+            {
+                "geoparquet-2-rc-pyarrow-carrier-probe.yml",
+                "geoparquet-2-rc-gdal-consumer-probe.yml",
+                "geoparquet-gdal-producer-probe.yml",
+            },
+            geoparquet_workflows,
+        )
 
     def test_workflow_profile_parser_accepts_logging_pipeline(self) -> None:
         with tempfile.TemporaryDirectory(
