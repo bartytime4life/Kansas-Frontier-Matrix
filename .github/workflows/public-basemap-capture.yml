@@ -1,0 +1,42 @@
+name: Public basemap diagnostic capture
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [a0-hosted-ai-web-20261017]
+    paths:
+      - '.github/workflows/public-basemap-capture.yml'
+      - 'tests/public-basemap-*.mjs'
+permissions:
+  contents: read
+concurrency:
+  group: public-basemap-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+jobs:
+  capture:
+    # One public, read-only sequence per run. No schedule, hosting credentials,
+    # source-pipeline POST, installation, server build or deployment.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22.23.3'
+      - name: Verify diagnostic boundaries
+        run: node --test tests/public-basemap-capture.test.mjs
+      - name: Capture one identity-bound public sequence
+        env:
+          KFM_PUBLIC_BASEMAP_CAPTURE: '1'
+          KFM_PUBLIC_BASEMAP_ARTIFACTS: ${{ runner.temp }}/public-basemap
+        run: node tests/public-basemap-capture.mjs
+      - name: Retain complete or incomplete observations
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: public-basemap-diagnostics
+          path: ${{ runner.temp }}/public-basemap
+          if-no-files-found: warn
+          retention-days: 14
