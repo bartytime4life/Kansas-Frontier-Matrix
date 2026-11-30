@@ -208,6 +208,11 @@ def _claim_reasons(candidate: Mapping[str, Any]) -> list[str]:
     ):
         reasons.append("BOUNDARY_CANNOT_PROVE_CONDITION")
 
+    if kind == "CROSS_SOURCE_STRESS" or claim["resampled"]:
+        reference = claim.get("transformation_ref")
+        if not isinstance(reference, str) or not reference.strip():
+            reasons.append("DERIVATION_REFERENCE_REQUIRED")
+
     if kind == "CROSS_SOURCE_STRESS":
         source_versions = {
             (source["source_family"], source["source_id"], source["source_version_ref"])
@@ -215,8 +220,6 @@ def _claim_reasons(candidate: Mapping[str, Any]) -> list[str]:
         }
         if len(source_versions) < 2:
             reasons.append("CROSS_SOURCE_INPUTS_REQUIRED")
-        if claim.get("transformation_ref") is None:
-            reasons.append("DERIVATION_REFERENCE_REQUIRED")
     else:
         supported = DIRECT_SUPPORT.get(kind, set())
         if not families or not families.issubset(supported):
@@ -266,7 +269,7 @@ def assess(candidate: Any) -> Assessment:
     elif candidate["claim"]["source_conflict"]:
         reasons = sorted(set([*reasons, "SOURCE_CONFLICT"]))
         outcome = "CONFLICT"
-    elif candidate["claim"]["kind"] == "CROSS_SOURCE_STRESS":
+    elif candidate["claim"]["kind"] == "CROSS_SOURCE_STRESS" or candidate["claim"]["resampled"]:
         outcome = "DERIVED"
     else:
         outcome = "OBSERVED"

@@ -44,10 +44,11 @@ uncertainty.
 
 ## Finite outcomes
 
-- `OBSERVED` — one directly supporting source family backs the claim at its
-  recorded support and time.
-- `DERIVED` — an explicit transformation combines multiple admitted observation
-  candidates while preserving source support and tuple evidence.
+- `OBSERVED` — one directly supporting source family backs an unresampled claim
+  at its recorded support and time.
+- `DERIVED` — an explicit transformation resamples an observation candidate or
+  combines multiple source candidates while preserving source support and tuple
+  evidence. This classification does not establish source admission.
 - `CONFLICT` — relevant sources disagree and the packet does not force a winner.
 - `STALE` — one or more relied-on observations exceed the declared freshness
   envelope, even when publication or retrieval is recent.
@@ -111,6 +112,37 @@ authenticate them or prove that distinct versions are independent observations.
 | One source version, including repeated copies, declared as cross-source context | `ERROR` / `CROSS_SOURCE_INPUTS_REQUIRED`. |
 | Source support explicitly lost, with either value of `resampled` | `ERROR` / `SOURCE_SUPPORT_ERASURE_DENIED`. |
 | An invalid join also marked missing, superseded, stale or conflicting | The integrity error takes precedence; applicable missing, superseded and stale reasons remain visible. |
+
+### Resampling and transformation references
+
+A resampled claim is derived context even when its requested support identifier
+is unchanged. It cannot be relabelled as a direct `OBSERVED` value by changing
+the claimed support from a station to a grid, or by declaring `OBSERVED` in the
+packet. A declaration that disagrees with the computed result returns `ERROR`
+with `DECLARED_OUTCOME_MISMATCH`.
+
+Both resampling and `CROSS_SOURCE_STRESS` require a nonblank
+`transformation_ref`. Null, empty and whitespace-only references return `ERROR`
+with `DERIVATION_REFERENCE_REQUIRED`. A direct, unresampled observation may
+retain a null transformation reference. Missing, superseded, stale, conflicting
+or otherwise invalid source evidence retains its existing disposition before
+any successful derived classification.
+
+When the other semantic checks permit a result:
+
+```mermaid
+flowchart LR
+    A{"Resampled or cross-source?"} -->|Yes| B{"Nonblank transformation reference?"}
+    B -->|Yes| C["DERIVED candidate context"]
+    B -->|No| D["ERROR: derivation reference required"]
+    A -->|No| E["OBSERVED at original support"]
+```
+
+The validator classifies the declaration; it does not execute resampling,
+resolve the transformation reference, authenticate it, verify spatial overlap,
+or quantify interpolation uncertainty. The source records, support, clocks,
+payload digests and tuple evidence remain unchanged. This tightens the inactive
+profile's result semantics without changing its JSON shape or authority flags.
 
 The [join-integrity tests](../../../tests/validators/test_western_kansas_join_integrity.py)
 select the existing synthetic USDM/streamflow pair with matching observation

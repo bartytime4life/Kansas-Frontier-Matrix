@@ -71,6 +71,10 @@ source versions presented as cross-source context, and reject lost support
 even without resampling. They also verify error precedence, CLI failure status
 and unchanged inputs. The same workflow collects them; changed-area routing
 selects the observation validator for this suite and its authoring receipt.
+The resampling cases also reject blank transformation references, distinguish
+derived context from direct observations, and retain source-disposition
+precedence. Historical authoring receipts are replayed at their pinned commits;
+the resampling successor binds the current contribution bytes.
 Passing these checks does not establish actual spatial overlap, rights,
 sensitivity, uncertainty or release acceptance.
 
