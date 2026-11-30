@@ -2,7 +2,7 @@
 doc_id: kfm://doc/packages-maplibre-readme
 title: packages/maplibre/ — MapLibre Package, Adapter, Distribution, and Compatibility Boundary
 type: readme
-version: v1.15
+version: v1.16
 status: draft
 owners: OWNER_TBD — Package steward · MapLibre adapter steward · Map-runtime steward · UI steward · Governed API steward · Contract steward · Schema steward · Policy steward · Security steward · Privacy/sensitivity reviewer · Dependency steward · Supply-chain steward · Validation steward · Release steward · Migration steward · CI steward · Docs steward
 created: 2026-08-23
@@ -1188,17 +1188,18 @@ The package README records these remaining boundaries without treating the workf
 ### Bounded real-browser probes — 2026-11-30
 
 The [browser workflow](../../.github/workflows/maplibre-browser-runtime.yml) runs
-ten real-browser scenarios across nine of #2906's required probe families. It
+eleven real-browser scenarios across ten of #2906's required probe families. It
 builds the package-owned Vite adapter plus direct-renderer data/query/style,
-query-churn, image-source and synthetic terrain fixtures and serves their assets over loopback. Most
+query-churn, image-source, synthetic terrain and PMTiles vector fixtures and serves their assets over loopback. Most
 cases use headless Chrome; the parity case also runs headed Chrome under Xvfb,
 with ANGLE SwiftShader in both modes. Startup, data and churn fixtures load the real emitted worker;
 the image fixture generates decoded synthetic images in the browser.
 Chrome's sandbox remains enabled. A missing or unusable browser fails the run.
 Vite 8.3.3 is an exact development dependency drawn from the existing workspace
-lock graph. The governance lane checks that pin alongside Vitest; the package
-compatibility lane verifies fresh offline installs and excludes both tools from
-a production install.
+lock graph. PMTiles 4.5.0 (BSD-3-Clause) is an exact test-only dependency with
+fflate 0.8.3 locked transitively. The governance lane checks these direct pins
+alongside Vitest; the package compatibility lane verifies fresh offline installs
+and excludes Vite, Vitest and PMTiles from a production install.
 
 ```mermaid
 flowchart TD
@@ -1225,6 +1226,7 @@ flowchart TD
 | Multi-tile query churn | Thirty concurrent source-replacement and pan/zoom phases record native frames and source/tile events; transition queries contain only declared previous/current generations and settled queries contain exactly the independently expected new identities. |
 | Headed/headless canvas parity | Two actual Chrome modes produce identical complete RGBA canvas frames and rendered-query identities at eight controlled checkpoints; native launch flags and user agents verify that the modes differ. |
 | Terrain/DEM lifecycle | Two fixed synthetic Terrarium PNGs drive elevation/exaggeration, camera/source/style changes, an actual tile-load error, recovery, disable/re-enable and disposal. |
+| PMTiles vector loading | Local byte ranges load real MVT features; camera changes, archive replacement/empty results, malformed/503 failures and same-source recovery preserve declared identities, geometry and pixels. |
 
 Every scenario checks for uncaught page exceptions and verifies disposal removes
 the renderer canvas. Startup cases import the adapter seam. Direct-renderer
@@ -1417,6 +1419,46 @@ check, not physical GPU memory reclamation or a frame-rate threshold. Broader
 encodings, nodata/void behavior, terrain shapes, long sessions and device
 coverage remain separate qualification work.
 
+The **PMTiles vector lifecycle** case uses four committed archives, described in
+[pmtiles-archives.json](./tests/browser-fixture/pmtiles-archives.json). The
+[standard-library generator](./tests/browser-fixture/generate-pmtiles.py) creates
+PMTiles v3 headers/directories and uncompressed MVT point geometry; it downloads
+no data. Package tests decode those bytes independently with the pinned PMTiles
+reader and the renderer's actual protobuf/vector-tile parsers.
+
+```mermaid
+flowchart LR
+    A["Header + root<br/>bytes 0–16383"] --> B["Metadata range<br/>markers source layer"]
+    B --> C["Tile range<br/>starts at byte 32768"]
+    C --> D["Native worker decode<br/>known IDs + geometry"]
+    D --> E["Rendered circles<br/>query + canvas checks"]
+    E --> F["Replace / empty / fail<br/>recover same source"]
+```
+
+Tile bytes start beyond the reader's initial 16 KiB request, so a whole-file
+shortcut cannot satisfy the test. The loopback server records request ranges,
+HTTP 206 responses, strong ETags and SHA-256 digests for both the archive and
+each served range. Metadata and tile ranges must match the declared offsets
+and bytes. The helper rejects unsupported or unsatisfiable ranges with 416;
+package tests cover partial reads, EOF clamping and rejected range forms.
+
+| Archive state | Required result |
+| --- | --- |
+| Base | Visible IDs `101, 202`; off-screen ID `909` remains queryable from the loaded source. Blue markers appear. |
+| Replacement | Visible IDs `202, 303`; off-screen ID `919`; new geometry/properties and orange markers replace the prior archive. |
+| Empty directory | No tile-byte request, no features, no renderer error and a completely background-colored canvas. |
+| Malformed magic / HTTP 503 | Exact finite source error; any retained features are diagnostic and cannot represent successful loading. |
+| Recovery | The same `VectorTileSource` returns the original features and identical base canvas after each error. |
+
+Native rendered/source queries must agree with the declared IDs, properties and
+quantized MVT coordinates within `1e-9` degrees. Eight full canvas frames, bounded
+native source/tile/frame observations and exact range responses are retained.
+The case uses public `setUrl`, then removes the map and calls `removeProtocol`
+on disposal. The package runtime gains no protocol registration or source API.
+This advances the bounded loading slice of #2906/#3374; compressed archives,
+leaf directories, multi-zoom/large archives, changing ETags, cache eviction,
+range failures mid-tile and real-source/cross-engine acceptance remain open.
+
 From the repository root, using the supported Node 22 toolchain and the pinned
 pnpm version, run the browser suite under Xvfb on Linux:
 
@@ -1432,7 +1474,7 @@ Set `KFM_MAPLIBRE_BROWSER_ARTIFACTS` to a directory outside the checkout to reta
 `browser-observations.json` and screenshots. The workflow does this automatically,
 including failure observations when available, with a 14-day artifact retention.
 The JSON records the Git commit/tree and clean-checkout flag, source and lock
-hashes, built asset hashes, actual Node/browser versions, installed renderer/Vite
+hashes, built asset hashes, actual Node/browser versions, installed renderer/Vite/PMTiles
 versions (including the resolved style-spec), runner details and per-scenario
 outcomes. Logs also contain a `KFM_MAPLIBRE_OBSERVATIONS` diagnostic with the
 report and its SHA-256. Node's TAP reporter escapes backslashes/hash characters
@@ -1452,9 +1494,9 @@ A dirty local run remains
 labelled dirty. Record artifact identities with the exact tested commit when
 reviewing a candidate; an expired CI artifact is not retained evidence.
 
-These observations cover **software-rendered startup, synthetic data/query/style behavior, bounded multi-tile query churn, image-source texture API lifetime, controlled headed/headless canvas parity and a synthetic DEM lifecycle**. They do not
+These observations cover **software-rendered startup, synthetic data/query/style behavior, bounded multi-tile query churn, image-source texture API lifetime, controlled headed/headless canvas parity, a synthetic DEM lifecycle and synthetic PMTiles vector loading**. They do not
 qualify physical devices, all worker/CSP combinations, approved visual baselines or application UI parity, long-session
-resource reclamation, physical GPU memory, PMTiles, the full terrain/device matrix or the Evidence Drawer. The harness writes
+resource reclamation, physical GPU memory, broad PMTiles archive/device compatibility, the full terrain/device matrix or the Evidence Drawer. The harness writes
 no `configs/maplibre/v6-probe-results.json` and does not turn declared readiness
 flags into authenticated acceptance. Keep the broader matrix and its review in
 #2906. This fixture also does not restore the retired performance/proof builders.

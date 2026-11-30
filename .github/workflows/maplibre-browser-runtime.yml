@@ -68,7 +68,7 @@ jobs:
           git diff --exit-code -- package.json pnpm-lock.yaml pnpm-workspace.yaml packages/maplibre/package.json
       - name: Run the existing synthetic package prerequisites
         run: pnpm --filter @kfm/maplibre test
-      - name: Exercise renderer lifecycle, DEM recovery and canvas parity
+      - name: Exercise renderer lifecycle, PMTiles/DEM recovery and canvas parity
         env:
           KFM_MAPLIBRE_BROWSER_ARTIFACTS: ${{ runner.temp }}/maplibre-browser-runtime
         run: |
@@ -100,7 +100,8 @@ jobs:
           {
             echo '### MapLibre browser runtime'
             echo '- Job result: ${{ job.status }}; exact checkout and input hashes are in browser-observations.json.'
-            echo '- Ten real-browser scenarios: worker allowed/denied, WebGL disabled, GeoJSON updates, rendered queries, style expressions, multi-tile query churn, image-source lifecycle, headed/headless canvas parity and synthetic terrain/DEM lifecycle.'
+            echo '- Eleven real-browser scenarios: worker allowed/denied, WebGL disabled, GeoJSON updates, rendered queries, style expressions, multi-tile query churn, image-source lifecycle, headed/headless canvas parity, synthetic terrain/DEM lifecycle and PMTiles vector loading.'
+            echo '- PMTiles: exact local archive/range digests, native MVT rendering/query identities and geometry, source replacement/clear, malformed/503 errors and same-source recovery; test-only protocol dependency.'
             echo '- Style checks sample four opaque center/background pixels per checkpoint with RGB tolerance 2; no full-image parity claim.'
             echo '- Image-source checks: three warm-ups, 36 measured cycles, at least 36 seconds of live-image holds, color and texture API observations.'
             echo '- Query churn: 30 source replacements with pan/zoom, native frame/tile observations, declared transition generations and independently computed settled identities.'
