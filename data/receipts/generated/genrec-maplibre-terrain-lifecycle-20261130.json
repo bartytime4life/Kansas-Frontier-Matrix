@@ -3,8 +3,9 @@
   "contract_version": "3.0.0",
   "artifact_paths": [
     ".github/workflows/maplibre-browser-runtime.yml",
+    ".github/workflows/maplibre-perf-governance.yml",
     "configs/dependency-patches/README.md",
-    "configs/dependency-patches/maplibre-gl@6.9.0.patch",
+    "configs/dependency-patches/maplibre-gl-6.9.0.patch",
     "packages/maplibre/README.md",
     "packages/maplibre/tests/browser-fixture/terrain-base.png",
     "packages/maplibre/tests/browser-fixture/terrain-replacement.png",
@@ -13,21 +14,24 @@
     "packages/maplibre/tests/browser-fixture/terrain.ts",
     "packages/maplibre/tests/browser-runtime.test.mjs",
     "pnpm-lock.yaml",
-    "pnpm-workspace.yaml"
+    "pnpm-workspace.yaml",
+    "tests/maplibre/test_dependency_lock.py"
   ],
   "artifact_hashes": {
     ".github/workflows/maplibre-browser-runtime.yml": "sha256:c4c2c39e4f08416a3c0b44699e13ec438e7f78bf4cb0209dfbc955919cb633f0",
-    "configs/dependency-patches/README.md": "sha256:3514241ea4fc817c41d5b3dc6df2e668b7cf5ab08c4096afca58b2c9154734af",
-    "configs/dependency-patches/maplibre-gl@6.9.0.patch": "sha256:17b0fc9bc1fb1b5db292a20ca5d0df7137752faecc52adc2421dd4228da122c2",
+    ".github/workflows/maplibre-perf-governance.yml": "sha256:2131d8ce2bbfae78e78ada8841abe737d751884a6bb18cf95a994b7c223ef50c",
+    "configs/dependency-patches/README.md": "sha256:57dd79f1f890f99813fe7ba92a8b819fe1d4dee8656c5a735f6b26859754b95e",
+    "configs/dependency-patches/maplibre-gl-6.9.0.patch": "sha256:17b0fc9bc1fb1b5db292a20ca5d0df7137752faecc52adc2421dd4228da122c2",
     "packages/maplibre/README.md": "sha256:583561bbb412303e66edf287ffaf02709d2716d32a974c48f2ad90620104d3b5",
     "packages/maplibre/tests/browser-fixture/terrain-base.png": "sha256:cbf13a6bc79a336caf25873c2947de150c158903f9db2877fa559e4b2a0c29dc",
     "packages/maplibre/tests/browser-fixture/terrain-replacement.png": "sha256:d59aedf89b15b09d9a3b8c7196785435a5564f3ba0575b909b11ceecb496e537",
     "packages/maplibre/tests/browser-fixture/terrain-tiles.json": "sha256:7d2dc935f9ab908fb0991f1485aac72c07232bc21f7115195840c1a7ad7f353a",
     "packages/maplibre/tests/browser-fixture/terrain.html": "sha256:cdc7e231a596927a41a111f42fbda238cc939c7217262cb6f401d9e94dd4e216",
     "packages/maplibre/tests/browser-fixture/terrain.ts": "sha256:1bdaebd469b1f45d60938e14452aa2299f12baeda814aef68fe1250dcb2236c2",
-    "packages/maplibre/tests/browser-runtime.test.mjs": "sha256:9cbe034e14eac8833fe7988bfdd5545413885867f2e4e8ae171519dd676b1aea",
+    "packages/maplibre/tests/browser-runtime.test.mjs": "sha256:4c24dd808e61e7a4898f90b4da488cb457e6f25c406ece7569e5bfcf2cbec2bd",
     "pnpm-lock.yaml": "sha256:f9f466b2c1992971f643898dfddfe90024841107dce40ce776966d85626d1f35",
-    "pnpm-workspace.yaml": "sha256:355cb0383d9ece853974f563a8ff39b217851866f2c56cfdb7521fa9d5adac8a"
+    "pnpm-workspace.yaml": "sha256:0b0722aa8699ca9881d354a723731dae6265d6bef3fc80acbb3bc97e9e10c624",
+    "tests/maplibre/test_dependency_lock.py": "sha256:7d7d2739a349d699990efa049c98847600bd7282c778561327406ee746db9aef"
   },
   "model_identity": {
     "provider": "OpenAI",
@@ -47,7 +51,10 @@
       "packages/maplibre/tests/browser-fixture/terrain-tiles.json",
       "https://github.com/bartytime4life/Kansas-Frontier-Matrix/actions/runs/46351793462",
       "https://github.com/maplibre/maplibre-gl-js/blob/v6.20.0/src/source/raster_dem_tile_source.ts",
-      "https://github.com/maplibre/maplibre-gl-js/blob/v6.20.0/src/tile/tile_manager.ts"
+      "https://github.com/maplibre/maplibre-gl-js/blob/v6.20.0/src/tile/tile_manager.ts",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/actions/runs/46354034520",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/actions/runs/46354034505",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/actions/runs/46354034209"
     ],
     "attached_docs": [
       "docs/architecture/map-master/RENDERER_BOUNDARY.md",
@@ -56,8 +63,9 @@
   },
   "truth_labels": {
     ".github/workflows/maplibre-browser-runtime.yml": "NEEDS VERIFICATION",
+    ".github/workflows/maplibre-perf-governance.yml": "NEEDS VERIFICATION",
     "configs/dependency-patches/README.md": "NEEDS VERIFICATION",
-    "configs/dependency-patches/maplibre-gl@6.9.0.patch": "NEEDS VERIFICATION",
+    "configs/dependency-patches/maplibre-gl-6.9.0.patch": "NEEDS VERIFICATION",
     "packages/maplibre/README.md": "NEEDS VERIFICATION",
     "packages/maplibre/tests/browser-fixture/terrain-base.png": "NEEDS VERIFICATION",
     "packages/maplibre/tests/browser-fixture/terrain-replacement.png": "NEEDS VERIFICATION",
@@ -66,38 +74,44 @@
     "packages/maplibre/tests/browser-fixture/terrain.ts": "NEEDS VERIFICATION",
     "packages/maplibre/tests/browser-runtime.test.mjs": "NEEDS VERIFICATION",
     "pnpm-lock.yaml": "NEEDS VERIFICATION",
-    "pnpm-workspace.yaml": "NEEDS VERIFICATION"
+    "pnpm-workspace.yaml": "NEEDS VERIFICATION",
+    "tests/maplibre/test_dependency_lock.py": "NEEDS VERIFICATION"
   },
   "validation_gates": [
     {
-      "gate": "package-prerequisites",
+      "gate": "prior-candidate-package-prerequisites",
       "outcome": "PASS",
-      "reason": "98 existing package tests pass."
+      "reason": "At prior candidate 84c9907a7fd705d5c01b82f515f6eca92208c26d: 98 existing package tests pass."
     },
     {
-      "gate": "boundary-readiness-exports",
+      "gate": "prior-candidate-boundary-readiness-exports",
       "outcome": "PASS",
-      "reason": "139 boundary/readiness/export and dependency-audit tests plus 53 subtests pass. Acquisition v16 is structural HOLD over 935 files with no outside-seam finding; readiness v5 remains HOLD with all twelve statuses NOT_RUN."
+      "reason": "At prior candidate 84c9907a7fd705d5c01b82f515f6eca92208c26d: 139 boundary/readiness/export and dependency-audit tests plus 53 subtests pass. Acquisition v16 is structural HOLD over 935 files with no outside-seam finding; readiness v5 remains HOLD with all twelve statuses NOT_RUN."
     },
     {
-      "gate": "type-build-syntax",
+      "gate": "prior-candidate-type-build-syntax",
       "outcome": "PASS",
-      "reason": "Strict TypeScript 5.9.3, five-entry Vite fixture build with two separately emitted PNG assets, Node syntax, workflow YAML, five local README links and diff whitespace checks pass."
+      "reason": "At prior candidate 84c9907a7fd705d5c01b82f515f6eca92208c26d: Strict TypeScript 5.9.3, five-entry Vite fixture build with two separately emitted PNG assets, Node syntax, workflow YAML, five local README links and diff whitespace checks pass."
     },
     {
-      "gate": "synthetic-tile-integrity",
+      "gate": "prior-candidate-synthetic-tile-integrity",
       "outcome": "PASS",
-      "reason": "Independent PNG chunk/CRC and decoded-pixel checks verify every declared height and alpha value in both 256x256 images, plus PNG/RGBA hashes; emitted Vite assets are byte-identical."
+      "reason": "At prior candidate 84c9907a7fd705d5c01b82f515f6eca92208c26d: Independent PNG chunk/CRC and decoded-pixel checks verify every declared height and alpha value in both 256x256 images, plus PNG/RGBA hashes; emitted Vite assets are byte-identical."
     },
     {
-      "gate": "dependency-integrity",
+      "gate": "prior-candidate-dependency-integrity",
       "outcome": "PASS",
-      "reason": "Frozen offline installation passes all 124 supply-chain entries. pnpm binds MapLibre 6.9.0 to patch SHA-256 17b0fc9bc1fb1b5db292a20ca5d0df7137752faecc52adc2421dd4228da122c2. All 730 package files were compared with upstream: exactly the DEM source loader and its two published ESM bundles changed; the existing worker and license are unchanged."
+      "reason": "At prior candidate 84c9907a7fd705d5c01b82f515f6eca92208c26d: Frozen offline installation passes all 124 supply-chain entries. pnpm binds MapLibre 6.9.0 to patch SHA-256 17b0fc9bc1fb1b5db292a20ca5d0df7137752faecc52adc2421dd4228da122c2. All 730 package files were compared with upstream: exactly the DEM source loader and its two published ESM bundles changed; the existing worker and license are unchanged."
     },
     {
       "gate": "real-browser-execution",
+      "outcome": "PASS",
+      "reason": "At prior candidate 84c9907a7fd705d5c01b82f515f6eca92208c26d, all ten browser scenarios passed in run 46354034520. Terrain recovery completed in 3435 ms with all 28 height comparisons exact, eight null checks, one required 503 and valid same-source recovery. Report SHA-256 6063466a0ef34057df1730cb497d8c25b77b3e7530d3c87cceff9991328ef0b9, all 36 source hashes and three installed patch-file hashes were verified. The subsequent portable filename and CI lock-binding changes await final-candidate execution; renderer patch bytes are identical."
+    },
+    {
+      "gate": "portable-path-and-patch-lock-integration",
       "outcome": "SKIPPED",
-      "reason": "Patched-candidate browser CI is pending. The unpatched adfb62ecf2fb0b023741705847f77f4b80db4805 run failed recovery despite a successful valid-tile HTTP 200, while all nine other cases passed; its 35 input hashes and clean commit/tree were independently verified. The original recovery assertions are unchanged. The known local Chrome sandbox limitation was not retried or relaxed."
+      "reason": "Final-candidate CI pending. Rename the pnpm-generated patch filename to the repository's portable convention; validate the exact patch bytes, workspace mapping, lock registration and snapshot before accepting the pinned resolution suffix. Ten standard-library tests cover the accepted closure and rejected mismatches/duplicates. The execution workspace disconnected before this follow-up, so no new local execution is claimed."
     }
   ],
   "policy_decisions": [],
@@ -115,5 +129,5 @@
   },
   "created_at": "2026-11-30T04:10:19Z",
   "emitter": "Codex package browser-probe authoring session",
-  "notes": "Bounded synthetic terrain/DEM lifecycle and a pinned MapLibre 6.9.0 dependency fix. The initial real-browser case reproduced a retained-actor retry guard that leaves errored DEM tiles in loading even after valid HTTP 200 recovery. The patch permits the existing loading retry; source inspection of latest stable 6.20.0 on 2026-11-30 found the same guard and tile-manager transition. TypeScript and both published ESM files are patched; outdated sourceMappingURL references are removed, with no usable patched-bundle source-map claim. Synthetic heights, native events/frames, texture API lifetime and failed-height rejection remain unchanged. No real-source, nodata/vertical-datum, golden-baseline, long-session, physical-GPU, full-readiness, deployment or publication claim. No readiness-results file is written."
+  "notes": "Bounded synthetic terrain/DEM lifecycle and a pinned MapLibre 6.9.0 dependency fix. The initial real-browser case reproduced a retained-actor retry guard that leaves errored DEM tiles in loading even after valid HTTP 200 recovery. The patch permits the existing loading retry; source inspection of latest stable 6.20.0 on 2026-11-30 found the same guard and tile-manager transition. TypeScript and both published ESM files are patched; outdated sourceMappingURL references are removed, with no usable patched-bundle source-map claim. Synthetic heights, native events/frames, texture API lifetime and failed-height rejection remain unchanged. No real-source, nodata/vertical-datum, golden-baseline, long-session, physical-GPU, full-readiness, deployment or publication claim. No readiness-results file is written. The browser fix passed at 84c9907a7fd705d5c01b82f515f6eca92208c26d. Subsequent CI integration preserves the exact renderer patch blob while renaming its path and binding the performance gate to the selected candidate's exact patch digest; it does not expand topology baselines or accept arbitrary patch suffixes."
 }

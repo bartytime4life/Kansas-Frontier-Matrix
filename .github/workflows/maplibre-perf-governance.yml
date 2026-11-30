@@ -22,7 +22,8 @@
 # Commands:
 # - Nine repository-owned pure-Python negative-path, removal-guard, and
 #   export-contract test functions are invoked
-#   directly; this lane does not install workspace dependencies or browsers.
+#   directly, followed by patch-lock rejection tests. This lane does not install
+#   workspace dependencies or browsers.
 # - Readiness inspection is standard-library-only and does not replace validators.
 # - The repository pnpm lock records the exact package-owned MapLibre dependency
 #   state. It is not evidence that the held browser runtime is ready.
@@ -63,6 +64,7 @@ name: MapLibre Perf Governance
       - "npm-shrinkwrap.json"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
+      - "configs/dependency-patches/**"
       - "yarn.lock"
       - "apps/web/**"
       - "artifacts/perf/**"
@@ -94,6 +96,7 @@ name: MapLibre Perf Governance
       - "npm-shrinkwrap.json"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
+      - "configs/dependency-patches/**"
       - "yarn.lock"
       - "apps/web/**"
       - "artifacts/perf/**"
@@ -207,6 +210,7 @@ jobs:
               test()
               print(f"passed deterministic negative path: {test.__name__}")
           PY
+          python -m unittest tests.maplibre.test_dependency_lock --verbose
 
       - name: Evaluate governed runtime readiness
         shell: bash
@@ -228,6 +232,8 @@ jobs:
             "package.json"
             "pnpm-lock.yaml"
             "pnpm-workspace.yaml"
+            "configs/dependency-patches/maplibre-gl-6.9.0.patch"
+            "tests/maplibre/test_dependency_lock.py"
             "packages/maplibre/package.json"
             "packages/maplibre/README.md"
             "schemas/maplibre/perf-envelope.schema.json"
@@ -255,6 +261,7 @@ jobs:
           done
 
           python - <<'PY'
+          import hashlib
           import json
           import math
           import re
@@ -347,12 +354,40 @@ jobs:
                       "consumer compatibility before changing CI."
                   )
 
+          def reviewed_renderer_resolution(selected_version, workspace_text, lock_text, patch_bytes):
+              """Bind the exact DEM patch before accepting its pnpm resolution suffix."""
+              patch_key = "maplibre-gl@6.9.0"
+              patch_path = "configs/dependency-patches/maplibre-gl-6.9.0.patch"
+              patch_hash = "17b0fc9bc1fb1b5db292a20ca5d0df7137752faecc52adc2421dd4228da122c2"
+              if selected_version != "6.9.0" or hashlib.sha256(patch_bytes).hexdigest() != patch_hash:
+                  raise SystemExit("MapLibre patch version or bytes changed; reconcile the pinned fix.")
+              # Inspect canonical pnpm text without installing a YAML parser in this lane.
+              for text, expected, name in (
+                  (workspace_text, patch_path, "workspace mapping"),
+                  (lock_text, patch_hash, "lock registration"),
+              ):
+                  section = re.search(r"(?m)^patchedDependencies:\n((?:[ \t]+[^\n]*\n|\n)*)", text)
+                  entries = [] if section is None else re.findall(
+                      rf"(?m)^  {re.escape(patch_key)}: ([^\n]+)$", section.group(1)
+                  )
+                  if entries != [expected]:
+                      raise SystemExit(f"MapLibre patch {name} is missing, duplicated or mismatched.")
+              resolution = f"{selected_version}(patch_hash={patch_hash})"
+              snapshots = re.findall(rf"(?m)^  maplibre-gl@{re.escape(resolution)}:$", lock_text)
+              if len(snapshots) != 1:
+                  raise SystemExit("MapLibre patch snapshot is missing or duplicated.")
+              return resolution
+
+          renderer_resolution = reviewed_renderer_resolution(
+              selected_version, workspace_text, lock_text,
+              Path("configs/dependency-patches/maplibre-gl-6.9.0.patch").read_bytes(),
+          )
           importer_marker = (
               "  packages/maplibre:\n"
               "    dependencies:\n"
               "      maplibre-gl:\n"
               f"        specifier: {selected_version}\n"
-              f"        version: {selected_version}\n"
+              f"        version: {renderer_resolution}\n"
               "    devDependencies:\n"
           )
           importer_pattern = (

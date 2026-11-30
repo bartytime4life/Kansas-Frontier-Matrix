@@ -24,7 +24,7 @@ still has the same guard, and its
 still retries errored tiles as `loading`. This source inspection found no fixed
 release; it is not a browser qualification of 6.20.0.
 
-`maplibre-gl@6.9.0.patch` allows that `loading` retry to reach the existing worker
+`maplibre-gl-6.9.0.patch` allows that `loading` retry to reach the existing worker
 decode and loaded-state transition. It changes the TypeScript source and both
 published ESM distributions (`dist/maplibre-gl.mjs` and
 `dist/maplibre-gl-dev.mjs`). The production bundle is minified, so its diff is
@@ -42,7 +42,8 @@ and teardown. It does not accept a stale fallback height as recovery.
 
 When upstream fixes this transition, upgrade to that release and run the same
 browser regression. Remove this patch, its workspace mapping, lockfile patch
-identity and browser-report patch metadata together. This renderer bug requires
+identity, performance-gate patch expectations, patch-lock regression tests and
+browser-report patch metadata together. This renderer bug requires
 no security advisory exception.
 
 ## picomatch 4.0.7: ReDoS through repeated extglobs (GHSA-fc5q-39xc-vjpf)

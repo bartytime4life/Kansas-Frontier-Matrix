@@ -14,7 +14,7 @@ import { launchBrowser, waitFor } from "./browser-support.mjs";
 const repository = fileURLToPath(new URL("../../../", import.meta.url));
 const packageRoot = fileURLToPath(new URL("../", import.meta.url));
 const fixture = fileURLToPath(new URL("./browser-fixture/", import.meta.url));
-const rendererPatch = "configs/dependency-patches/maplibre-gl@6.9.0.patch";
+const rendererPatch = "configs/dependency-patches/maplibre-gl-6.9.0.patch";
 const artifacts = process.env.KFM_MAPLIBRE_BROWSER_ARTIFACTS;
 const hash = bytes => createHash("sha256").update(bytes).digest("hex");
 const git = args => execFileSync("git", args, { cwd: repository, encoding: "utf8" }).trim();
