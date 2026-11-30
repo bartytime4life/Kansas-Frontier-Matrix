@@ -1,4 +1,4 @@
-name: GeoParquet GDAL producer and CRS observations
+name: GeoParquet GDAL producer, CRS and pruning observations
 
 "on":
   pull_request:
@@ -15,6 +15,7 @@ name: GeoParquet GDAL producer and CRS observations
       - "tools/ci/install_python_ci.py"
       - "data/receipts/generated/genrec-geoparquet-gdal-producer-*.json"
       - "data/receipts/generated/genrec-geoparquet-gdal-crs-*.json"
+      - "data/receipts/generated/genrec-geoparquet-gdal-pruning-*.json"
   push:
     branches: [main]
     paths:
@@ -30,6 +31,7 @@ name: GeoParquet GDAL producer and CRS observations
       - "tools/ci/install_python_ci.py"
       - "data/receipts/generated/genrec-geoparquet-gdal-producer-*.json"
       - "data/receipts/generated/genrec-geoparquet-gdal-crs-*.json"
+      - "data/receipts/generated/genrec-geoparquet-gdal-pruning-*.json"
   workflow_dispatch:
 
 permissions:
@@ -73,13 +75,18 @@ jobs:
         run: |
           python -m pytest -q tests/release/test_geoparquet_gdal_producer_observation.py \
             tests/release/test_geoparquet_gdal_crs_observation.py \
+            tests/release/test_geoparquet_gdal_pruning_observation.py \
             tests/release/test_geoparquet_2_rc_pyarrow_carriers.py \
             tests/release/test_geoparquet_2_rc_gdal_consumer_probe.py \
             tests/ci/test_install_python_ci.py
       - name: Validate successor authoring receipt against candidate files
         run: |
+          set -euo pipefail
           python tools/validators/validate_generated_receipt.py \
-            data/receipts/generated/genrec-geoparquet-gdal-crs-20261130.json --repo-root .
+            data/receipts/generated/genrec-geoparquet-gdal-crs-20261130.json --repo-root . \
+            --artifact-git-ref d0973ff04323303ef3c3f2e060f10f7055272fcd
+          python tools/validators/validate_generated_receipt.py \
+            data/receipts/generated/genrec-geoparquet-gdal-pruning-20261130.json --repo-root .
       - name: Generate and validate both synthetic input carriers
         run: |
           set -euo pipefail
@@ -95,6 +102,10 @@ jobs:
         run: |
           python -m tools.experiments.geoparquet.run_gdal_crs_probe \
             --output "$KFM_GDAL_OBSERVATIONS/crs"
+      - name: Observe spatial query results and row-group selection counts
+        run: |
+          python -m tools.experiments.geoparquet.run_gdal_pruning_probe \
+            --output "$KFM_GDAL_OBSERVATIONS/pruning"
       - name: Replay actual bytes and retain checksum-bound log packet
         if: always()
         run: |
@@ -111,6 +122,11 @@ jobs:
         run: |
           python -m tools.validators.release.validate_geoparquet_gdal_crs_observation \
             --root "$KFM_GDAL_OBSERVATIONS/crs" --emit-log
+      - name: Replay pruning observations and retain their distinct log packet
+        if: always()
+        run: |
+          python -m tools.validators.release.validate_geoparquet_gdal_pruning_observation \
+            --root "$KFM_GDAL_OBSERVATIONS/pruning" --emit-log
       - name: Retain carriers, image authentication, commands and observations
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -126,10 +142,10 @@ jobs:
           import json, os
           from pathlib import Path
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
-              summary.write("### Pinned GDAL producer and CRS observations\n\n")
+              summary.write("### Pinned GDAL producer, CRS and pruning observations\n\n")
               summary.write("Workflow success means the recorded observations replay correctly. A retained downgrade or metadata loss remains FAIL.\n\n")
               summary.write("GeoParquet 1.1 remains the default; this fixture does not authorize adoption, release or deployment.\n")
-              for label, relative in (("Producer", "producer/manifest.json"), ("CRS and Geography", "crs/reader/manifest.json")):
+              for label, relative in (("Producer", "producer/manifest.json"), ("CRS and Geography", "crs/reader/manifest.json"), ("Spatial filtering and pruning", "pruning/reader/manifest.json")):
                   path = Path(os.environ["KFM_GDAL_OBSERVATIONS"]) / relative
                   result = json.loads(path.read_text())["qualification"] if path.is_file() else {"outcome": "UNAVAILABLE"}
                   summary.write(f"\n{label} qualification: **{result['outcome']}**.\n\n")

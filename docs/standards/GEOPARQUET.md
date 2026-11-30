@@ -473,6 +473,12 @@ unknown-CRS transformation refusal and spherical edge metadata. It keeps numeric
 correctness, conflict rejection and evidence validation separate; it does not
 claim geodesic operations or the full malformed-carrier matrix.
 
+The [spatial filtering and row-group pruning profile](../../contracts/release/geoparquet_gdal_pruning_observation.md)
+compares twenty-four native spatial queries with a full scan of decoded points,
+using geographic/projected Geometry carriers with and without actual spatial
+statistics. It separates observed selection counts from predicted group IDs;
+missing diagnostics remain explicit and cannot be replaced by correct results.
+
 Version recognition is not support evidence. A source tag is not package-integrity proof. The declared packet keeps tool artifacts, transitive dependencies, probe results, and evidence identities distinct.
 
 ### 7.2 Finite outcomes
