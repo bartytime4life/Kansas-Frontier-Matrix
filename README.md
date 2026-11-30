@@ -1186,6 +1186,10 @@ old session rows and account files are no longer read by this runtime.
 To identify the published Node application, follow the [build identity guide](docs/build-identity-checkout-counts-20261121.md).
 It shows how to compare a tested commit with `/api/build` and interpret the checkout-change counters.
 
+The [Evidence Drawer continuity journey](docs/evidence-drawer-continuity.md)
+checks native map selection, keyboard focus, camera changes, source refresh,
+failure, and recovery, with a diagram and a guide to its retained CI evidence.
+
 - `npm run install:ci`: perform the one bounded lockfile install
 - `npm run dev:local`: generate application build identity, prepare browser assets, and start the Vite/Vinext development server with hot reload; no prior production build is required
 - `npm run dev`: build and run the production server on the hosting-assigned port

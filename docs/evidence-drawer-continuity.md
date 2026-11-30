@@ -1,0 +1,78 @@
+# Evidence Drawer continuity
+
+The standalone Explorer now has an executable browser journey for selection
+continuity through camera movement and provider refresh. It uses the built
+application's MapLibre worker, native pointer and keyboard events, and the
+existing React Evidence Drawer. Two synthetic trail records exercise identity
+without making a claim about an actual historic site.
+
+```mermaid
+flowchart LR
+    A[Native click on record A] --> B[Actual Evidence Drawer]
+    B --> C[Zoom and rotate]
+    C --> D[Pan away and return]
+    D --> E[Refresh reordered records]
+    E --> F[Provider returns 503]
+    F --> G[Selection and halo cleared]
+    G --> H[Retry the same source]
+    H --> I[Fresh native click required]
+    I --> B
+```
+
+| Transition | Required result |
+| --- | --- |
+| Click record A beside record B | A's stable ID, complete allowed attributes, and matching map halo appear. |
+| Keyboard Data → Metadata → Trace | The selected tab and trace identify the same record. |
+| Zoom, rotate, leave its tile, return | The Drawer stays open, Trace keeps focus, and identity remains stable while native renderer frames and source events advance. |
+| Refresh with reversed record order | Current attributes resolve by provider ID; B cannot overwrite A. The captured selection remains explicitly a map snapshot. |
+| Adapter responds with HTTP 503 | The source empties, selected identity and halo clear, and the Drawer closes. |
+| Retry the same source | Markers return without silently restoring the old selection. A new click opens A's recovered attributes. |
+| Escape | The Drawer closes and keyboard focus returns to the map. |
+
+## Run and inspect
+
+Build with Node 22.23.3 and the committed npm lock, start the production server
+on loopback port 5182, then run:
+
+```sh
+KFM_DRAWER_CONTINUITY=1 \
+KFM_DRAWER_ARTIFACTS=/tmp/kfm-evidence-drawer \
+KFM_NODE_TEST_ORIGIN=http://127.0.0.1:5182 \
+node --test --test-name-pattern='^actual Evidence Drawer continuity' tests/explorer-startup.browser.mjs
+```
+
+The dedicated [workflow](../.github/workflows/evidence-drawer-continuity.yml)
+uses the existing sandboxed headless Chrome harness with SwiftShader. Provider
+traffic is isolated; the fixture serves only a bounded NPS-shaped response.
+Other adapters remain unavailable. Map selection and Drawer rendering use
+production code. Camera changes use the renderer's public `jumpTo` API;
+selection, tab changes, source refresh, retry, and close use native input.
+
+The `evidence-drawer-continuity` artifact is retained for **14 days**. It contains
+`report.json`, screenshots, the actual `/api/build` response, and test/server
+logs. The report records source-file hashes, installed package/browser versions,
+the built and test-instrumented renderer hashes, response hashes, native query
+results, selection geometry, camera/focus states, source events, and completion
+or failure. The complete JSON and its SHA-256 also appear in the job log.
+Screenshots are inspection material marked `NOT_REVIEWED`, not golden baselines.
+
+## Acceptance boundary
+
+This advances [#3375](https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/3375)
+and the application-integration gap in
+[#2906](https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/2906).
+It does **not** close either issue or change a readiness flag.
+
+The hosted branch uses its own npm dependency graph and MapLibre 6.9.0 build.
+This packet is separate from the patched pnpm renderer candidate and PMTiles
+matrix on `main`; results do not transfer between those artifacts. This journey
+covers synthetic GeoJSON context, one desktop viewport, and headless software
+rendering. It does not establish governed EvidenceBundle resolution, released
+carrier/API identity, source admission, denial-policy acceptance, full style
+replacement, resource teardown, real-device behavior, or approved visual parity.
+The Drawer must continue displaying **No KFM EvidenceBundle attached**.
+
+Native execution is provided by CI. A checked-in test alone is not a passing
+receipt: use the exact PR head, job outcome, report digest, and artifact expiry
+from the run being reviewed. Keep the integration issues open until their wider
+acceptance requirements are met.
