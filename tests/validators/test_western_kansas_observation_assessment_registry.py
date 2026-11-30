@@ -33,6 +33,7 @@ REPRESENTATIVE_PATHS = (
     "tests/validators/test_western_kansas_join_integrity.py",
     "data/receipts/generated/genrec-drought-join-integrity-20261130.json",
     "data/receipts/generated/genrec-drought-resampling-integrity-20261130.json",
+    "data/receipts/generated/genrec-drought-reference-integrity-20261130.json",
     VALIDATOR_SCRIPT,
 )
 

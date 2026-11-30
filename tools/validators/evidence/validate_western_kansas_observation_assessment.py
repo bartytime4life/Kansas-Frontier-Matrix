@@ -105,6 +105,11 @@ def _try_instant(value: Any) -> datetime | None:
         return None
 
 
+def _has_reference(value: Any) -> bool:
+    """Check presence without normalizing an opaque reference's identity."""
+    return isinstance(value, str) and bool(value.strip())
+
+
 def _deep_update(target: dict[str, Any], overrides: Mapping[str, Any]) -> None:
     for key, value in overrides.items():
         current = target.get(key)
@@ -166,10 +171,11 @@ def _source_semantic_reasons(candidate: Mapping[str, Any]) -> list[str]:
 
         revision = source["revision_status"]
         if revision == "CORRECTED" and (
-            source.get("correction_ref") is None or source.get("supersedes_ref") is None
+            not _has_reference(source.get("correction_ref"))
+            or not _has_reference(source.get("supersedes_ref"))
         ):
             reasons.append("CORRECTION_LINK_REQUIRED")
-        if revision == "SUPERSEDED" and source.get("supersedes_ref") is None:
+        if revision == "SUPERSEDED" and not _has_reference(source.get("supersedes_ref")):
             reasons.append("SUPERSESSION_LINK_REQUIRED")
 
         if source["observation_status"] == "MISSING":
@@ -181,7 +187,10 @@ def _source_semantic_reasons(candidate: Mapping[str, Any]) -> list[str]:
             if age_days > max_age_days:
                 reasons.append("OBSERVATION_STALE")
 
-    if not source_refs.issubset(evidence_refs):
+    if (
+        any(not _has_reference(reference) for reference in source_refs | evidence_refs)
+        or not source_refs.issubset(evidence_refs)
+    ):
         reasons.append("TUPLE_EVIDENCE_INCOMPLETE")
     return reasons
 
@@ -209,8 +218,7 @@ def _claim_reasons(candidate: Mapping[str, Any]) -> list[str]:
         reasons.append("BOUNDARY_CANNOT_PROVE_CONDITION")
 
     if kind == "CROSS_SOURCE_STRESS" or claim["resampled"]:
-        reference = claim.get("transformation_ref")
-        if not isinstance(reference, str) or not reference.strip():
+        if not _has_reference(claim.get("transformation_ref")):
             reasons.append("DERIVATION_REFERENCE_REQUIRED")
 
     if kind == "CROSS_SOURCE_STRESS":
