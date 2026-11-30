@@ -78,11 +78,12 @@
     "governance",
     "carriers",
     "queries",
-    "mutation"
+    "mutation",
+    "repair"
   ],
   "properties": {
     "profile": {
-      "const": "kfm.geoparquet-gdal-false-bounds-observation.v1"
+      "const": "kfm.geoparquet-gdal-false-bounds-observation.v2"
     },
     "declared_default": {
       "const": "1.1.0"
@@ -252,7 +253,8 @@
         "correct-bounds",
         "no-statistics",
         "false-bounds",
-        "translated-donor"
+        "translated-donor",
+        "rebuilt-bounds"
       ],
       "properties": {
         "correct-bounds": {
@@ -265,6 +267,9 @@
           "type": "object"
         },
         "translated-donor": {
+          "type": "object"
+        },
+        "rebuilt-bounds": {
           "type": "object"
         }
       }
@@ -287,7 +292,12 @@
         "false-bounds--original-group",
         "false-bounds--unchanged-group",
         "false-bounds--all-features",
-        "false-bounds--donor-window"
+        "false-bounds--donor-window",
+        "rebuilt-bounds--full-read",
+        "rebuilt-bounds--original-group",
+        "rebuilt-bounds--unchanged-group",
+        "rebuilt-bounds--all-features",
+        "rebuilt-bounds--donor-window"
       ],
       "properties": {
         "correct-bounds--full-read": {
@@ -334,6 +344,21 @@
         },
         "false-bounds--donor-window": {
           "$ref": "#/$defs/query"
+        },
+        "rebuilt-bounds--full-read": {
+          "$ref": "#/$defs/query"
+        },
+        "rebuilt-bounds--original-group": {
+          "$ref": "#/$defs/query"
+        },
+        "rebuilt-bounds--unchanged-group": {
+          "$ref": "#/$defs/query"
+        },
+        "rebuilt-bounds--all-features": {
+          "$ref": "#/$defs/query"
+        },
+        "rebuilt-bounds--donor-window": {
+          "$ref": "#/$defs/query"
         }
       }
     },
@@ -364,6 +389,77 @@
           "const": [
             0
           ]
+        }
+      }
+    },
+    "repair": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "operation",
+        "input_path",
+        "output_path",
+        "input_sha256",
+        "output_sha256",
+        "checks",
+        "qualification"
+      ],
+      "properties": {
+        "operation": {
+          "const": "fixed-fixture-full-scan-pyarrow-rewrite"
+        },
+        "input_path": {
+          "const": "false-bounds.parquet"
+        },
+        "output_path": {
+          "const": "rebuilt-bounds.parquet"
+        },
+        "input_sha256": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "output_sha256": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "checks": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "original_false_bounds_retained",
+            "full_scan_rewrite_reproduced",
+            "correct_control_bytes_recovered",
+            "data_region_preserved",
+            "all_metadata_preserved",
+            "schema_and_rows_preserved",
+            "rebuilt_bounds_cover_data"
+          ],
+          "properties": {
+            "original_false_bounds_retained": {
+              "const": true
+            },
+            "full_scan_rewrite_reproduced": {
+              "const": true
+            },
+            "correct_control_bytes_recovered": {
+              "const": true
+            },
+            "data_region_preserved": {
+              "const": true
+            },
+            "all_metadata_preserved": {
+              "const": true
+            },
+            "schema_and_rows_preserved": {
+              "const": true
+            },
+            "rebuilt_bounds_cover_data": {
+              "const": true
+            }
+          }
+        },
+        "qualification": {
+          "$ref": "#/properties/qualification"
         }
       }
     }

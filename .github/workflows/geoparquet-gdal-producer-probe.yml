@@ -17,6 +17,7 @@ name: GeoParquet GDAL writer and reader observations
       - "data/receipts/generated/genrec-geoparquet-gdal-crs-*.json"
       - "data/receipts/generated/genrec-geoparquet-gdal-pruning-*.json"
       - "data/receipts/generated/genrec-geoparquet-gdal-false-bounds-*.json"
+      - "data/receipts/generated/genrec-geoparquet-gdal-bounds-rebuild-*.json"
   push:
     branches: [main]
     paths:
@@ -34,6 +35,7 @@ name: GeoParquet GDAL writer and reader observations
       - "data/receipts/generated/genrec-geoparquet-gdal-crs-*.json"
       - "data/receipts/generated/genrec-geoparquet-gdal-pruning-*.json"
       - "data/receipts/generated/genrec-geoparquet-gdal-false-bounds-*.json"
+      - "data/receipts/generated/genrec-geoparquet-gdal-bounds-rebuild-*.json"
   workflow_dispatch:
 
 permissions:
@@ -92,7 +94,10 @@ jobs:
             data/receipts/generated/genrec-geoparquet-gdal-pruning-20261130.json --repo-root . \
             --artifact-git-ref 4c043cdbacc3c3aacf571d7a4b424bfe19c43ab0
           python tools/validators/validate_generated_receipt.py \
-            data/receipts/generated/genrec-geoparquet-gdal-false-bounds-20261130.json --repo-root .
+            data/receipts/generated/genrec-geoparquet-gdal-false-bounds-20261130.json --repo-root . \
+            --artifact-git-ref 4047d2a14ff986eef73d030c67f534a4e455f47d
+          python tools/validators/validate_generated_receipt.py \
+            data/receipts/generated/genrec-geoparquet-gdal-bounds-rebuild-20261130.json --repo-root .
       - name: Generate and validate both synthetic input carriers
         run: |
           set -euo pipefail
@@ -112,7 +117,7 @@ jobs:
         run: |
           python -m tools.experiments.geoparquet.run_gdal_pruning_probe \
             --output "$KFM_GDAL_OBSERVATIONS/pruning"
-      - name: Observe unchanged data pages with deliberately false spatial bounds
+      - name: Observe false bounds and verify a full-read statistics rebuild
         run: |
           python -m tools.experiments.geoparquet.run_gdal_false_bounds_probe \
             --output "$KFM_GDAL_OBSERVATIONS/false-bounds"
@@ -165,4 +170,8 @@ jobs:
                   result = json.loads(path.read_text())["qualification"] if path.is_file() else {"outcome": "UNAVAILABLE"}
                   summary.write(f"\n{label} qualification: **{result['outcome']}**.\n\n")
                   summary.write("```json\n" + json.dumps(result, indent=2) + "\n```\n")
+                  if label == "False spatial bounds" and path.is_file():
+                      repair = json.loads(path.read_text())["repair"]["qualification"]
+                      summary.write(f"\nSeparate rebuilt-file qualification: **{repair['outcome']}**; all five rebuilt queries must pass.\n\n")
+                      summary.write("```json\n" + json.dumps(repair, indent=2) + "\n```\n")
           PY

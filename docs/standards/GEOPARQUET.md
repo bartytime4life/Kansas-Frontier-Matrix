@@ -481,11 +481,17 @@ missing diagnostics remain explicit and cannot be replaced by correct results.
 
 The [false spatial bounds profile](../../contracts/release/geoparquet_gdal_false_bounds_observation.md)
 preserves every data-page byte while substituting a footer whose first-group
-bounds exclude the actual Points. Fifteen native reads compare correct,
-missing-statistics and false-bounds carriers with an independent full scan.
+bounds exclude the actual Points. Its v2 profile compares twenty native reads
+over correct, missing-statistics, false-bounds and rebuilt-bounds carriers with
+an independent full scan.
 Its fixture preflight rejects the inconsistent bounds; native observation
 distinguishes correct fallback, unexplained refusal and silently missing
-features. This is malformed-input evidence, not a claim about conforming data.
+features. The repair arm reads all four fixture rows and writes a new file with
+PyArrow 25.0.0, recomputing bounds while preserving the exact data pages, metadata
+and correct-control bytes. The original malformed input and its failures remain
+retained. All five rebuilt-file queries must pass separately for a green workflow.
+This is a bounded synthetic repair experiment, not a generic admission gate,
+repair service, GDAL writer correction or selected migration route.
 
 Version recognition is not support evidence. A source tag is not package-integrity proof. The declared packet keeps tool artifacts, transitive dependencies, probe results, and evidence identities distinct.
 

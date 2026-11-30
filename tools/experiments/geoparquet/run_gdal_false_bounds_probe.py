@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Observe whether false spatial statistics hide unchanged Point records."""
+"""Observe false spatial bounds and a full-read rebuild of the fixed fixture."""
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import math
 from pathlib import Path
@@ -16,8 +17,9 @@ from tools.experiments.geoparquet import run_gdal_pruning_probe as pruning
 
 common = pruning.common
 generator = pruning.generator
-PROFILE = "kfm.geoparquet-gdal-false-bounds-observation.v1"
-CARRIERS = ("correct-bounds", "no-statistics", "false-bounds")
+PROFILE = "kfm.geoparquet-gdal-false-bounds-observation.v2"
+REBUILT = "rebuilt-bounds"
+CARRIERS = ("correct-bounds", "no-statistics", "false-bounds", REBUILT)
 DONOR = "translated-donor"
 DONOR_POINTS = [[20.0, 20.0], [21.0, 21.0], None, [-1.0, 2.0]]
 QUERIES = {
@@ -84,6 +86,36 @@ def generate_cases(source: Path) -> None:
     if len(data) != len(donor_data) or len(footer) != len(donor_footer):
         raise ValueError("donor layout differs; no footer substitution is allowed")
     (source / "false-bounds.parquet").write_bytes(data + donor_footer)
+    rebuild_fixture(source)
+
+
+def _full_scan_rewrite(raw: bytes) -> bytes:
+    """Recompute statistics from all fixed-fixture rows, never a spatial filter."""
+    if pa.__version__ != "25.0.0":
+        raise ValueError("exact PyArrow 25.0.0 required")
+    file = pq.ParquetFile(pa.BufferReader(raw), arrow_extensions_enabled=False,
+                          page_checksum_verification=True)
+    if (file.metadata.num_rows != 4 or file.metadata.num_row_groups != 2
+            or file.schema.names != ["feature_id", "label", "geometry"]):
+        raise ValueError("rebuild is limited to the fixed four-record fixture")
+    table = file.read()
+    output = io.BytesIO()
+    pq.write_table(table, output, version="2.6", compression="NONE", use_dictionary=False,
+                   write_statistics=True, row_group_size=2, store_schema=True, write_page_checksum=True)
+    return output.getvalue()
+
+
+def rebuild_fixture(source: Path) -> None:
+    """Create a separate repair candidate for this known synthetic fixture only."""
+    inspect_carrier(source, "false-bounds")
+    path = source / "false-bounds.parquet"
+    original = path.read_bytes()
+    rebuilt = _full_scan_rewrite(original)
+    # Exclusive creation also refuses symlinks and any existing result.
+    with (source / f"{REBUILT}.parquet").open("xb") as output:
+        output.write(rebuilt)
+    if path.read_bytes() != original:
+        raise ValueError("original false-bounds fixture changed during rebuild")
 
 
 def inspect_carrier(source: Path, name: str) -> dict[str, Any]:
@@ -251,6 +283,33 @@ def qualification(queries: dict) -> dict:
             "failed_checks": failed, "unproved_queries": unproved, "reason_codes": list(REMAINING)}
 
 
+def repair_observation(source: Path, queries: dict) -> dict:
+    """Replay the full scan, preserved bytes and separately qualified reads."""
+    original = source / "false-bounds.parquet"
+    repaired = source / f"{REBUILT}.parquet"
+    common.regular(original); common.regular(repaired)
+    raw, rebuilt = original.read_bytes(), repaired.read_bytes()
+    files = [pq.ParquetFile(pa.BufferReader(value), arrow_extensions_enabled=False,
+                            page_checksum_verification=True) for value in (raw, rebuilt)]
+    tables = [file.read() for file in files]
+    checks = {
+        "original_false_bounds_retained": inspect_carrier(source, "false-bounds")["bounds_preflight"] == "REJECT",
+        "full_scan_rewrite_reproduced": rebuilt == _full_scan_rewrite(raw),
+        "correct_control_bytes_recovered": rebuilt == (source / "correct-bounds.parquet").read_bytes(),
+        "data_region_preserved": file_parts(original)[0] == file_parts(repaired)[0],
+        "all_metadata_preserved": files[0].metadata.metadata == files[1].metadata.metadata,
+        "schema_and_rows_preserved": tables[0].equals(tables[1], check_metadata=True),
+        "rebuilt_bounds_cover_data": inspect_carrier(source, REBUILT)["bounds_preflight"] == "ACCEPT",
+    }
+    if not all(checks.values()):
+        raise ValueError("full-scan rebuild changed data, metadata or failed to recover correct bounds")
+    selected = {f"{REBUILT}--{query}": queries[f"{REBUILT}--{query}"] for query in QUERIES}
+    return {"operation": "fixed-fixture-full-scan-pyarrow-rewrite", "input_path": original.name,
+            "output_path": repaired.name, "input_sha256": common.digest(original),
+            "output_sha256": common.digest(repaired), "checks": checks,
+            "qualification": qualification(selected)}
+
+
 def run(root: Path) -> dict:
     root = root.resolve()
     revision = common.identity(SOURCE_PATHS)
@@ -281,6 +340,7 @@ def run(root: Path) -> dict:
                           "pyarrow_wheel_sha256": common.consumer.PYARROW_WHEEL_SHA256},
             "tolerance_degrees": pruning.crs.TOLERANCE_DEGREES,
             "carriers": carriers, "mutation": mutation, "queries": queries,
+            "repair": repair_observation(source, queries),
             "qualification": qualification(queries), "governance": common.GOVERNANCE}
 
 
@@ -290,8 +350,10 @@ def main() -> int:
     args = parser.parse_args()
     packet = run(args.output)
     common.write_json(args.output / "reader" / "manifest.json", packet)
-    print(json.dumps({"observation": "RECORDED", "qualification": packet["qualification"]}, sort_keys=True))
-    return 1 if packet["qualification"]["outcome"] == "ERROR" else 0
+    print(json.dumps({"observation": "RECORDED", "qualification": packet["qualification"],
+                      "repair_qualification": packet["repair"]["qualification"]}, sort_keys=True))
+    return 1 if (packet["qualification"]["outcome"] == "ERROR"
+                 or packet["repair"]["qualification"]["outcome"] != "PARTIAL") else 0
 
 
 if __name__ == "__main__":

@@ -52,10 +52,12 @@ def validate(root: Path) -> dict:
                 response = probe.pruning.crs.command_record(output, key, command)
                 queries[key] = probe.observe(carriers[name], query, response)
         for key, actual in (("carriers", carriers), ("mutation", mutation), ("queries", queries),
-                            ("qualification", probe.qualification(queries))):
+                            ("qualification", probe.qualification(queries)),
+                            ("repair", probe.repair_observation(source, queries))):
             if json.dumps(packet[key], sort_keys=True) != json.dumps(actual, sort_keys=True):
                 raise ValueError(f"declared {key} differ from actual retained bytes")
-        return {"validation": "PASS", "qualification": packet["qualification"]}
+        return {"validation": "PASS", "qualification": packet["qualification"],
+                "repair_qualification": packet["repair"]["qualification"]}
     except Exception as error:
         return {"validation": "ERROR", "reason": f"{type(error).__name__}: {error}"}
 
@@ -69,7 +71,8 @@ def main() -> int:
     print(json.dumps(result, sort_keys=True, separators=(",", ":")))
     if args.emit_log:
         emit_bundle(args.root / "source", args.root / "reader", marker="KFM_GDAL_FALSE_BOUNDS")
-    return 0 if result["validation"] == "PASS" and result["qualification"]["outcome"] != "ERROR" else 1
+    return 0 if (result["validation"] == "PASS" and result["qualification"]["outcome"] != "ERROR"
+                 and result["repair_qualification"]["outcome"] == "PARTIAL") else 1
 
 
 if __name__ == "__main__":

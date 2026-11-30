@@ -17,6 +17,7 @@ except ModuleNotFoundError as error:
     raise unittest.SkipTest("False-bounds footer tests require the CPython 3.12 PyArrow 25 lock") from error
 
 from tools.validators.release.validate_geoparquet_gdal_false_bounds_observation import validate
+from tools.validators.release import validate_geoparquet_gdal_false_bounds_observation as validator
 
 
 class FalseBoundsObservationTests(unittest.TestCase):
@@ -60,8 +61,56 @@ class FalseBoundsObservationTests(unittest.TestCase):
         self.assertFalse(bad["groups"][0]["bounds_cover_decoded_points"])
         self.assertTrue(bad["groups"][1]["bounds_cover_decoded_points"])
         self.assertEqual(bad["groups"][1]["decoded_null_count"], 1)
-        for name in ("correct-bounds", "no-statistics", "translated-donor"):
+        for name in ("correct-bounds", "no-statistics", "translated-donor", "rebuilt-bounds"):
             self.assertEqual(self.carriers[name]["bounds_preflight"], "ACCEPT")
+
+    def test_rebuild_recovers_exact_control_and_preserves_malformed_source(self):
+        original = self.source / "false-bounds.parquet"
+        saved = original.read_bytes()
+        rebuilt = self.source / "rebuilt-bounds.parquet"
+        expected = (self.source / "correct-bounds.parquet").read_bytes()
+        self.assertEqual(rebuilt.read_bytes(), expected)
+        self.assertNotEqual(saved, expected)
+        self.assertEqual(probe.file_parts(original)[0], probe.file_parts(rebuilt)[0])
+        self.assertEqual(self.carriers["rebuilt-bounds"]["coordinates"], self.carriers["false-bounds"]["coordinates"])
+        self.assertEqual(self.carriers["rebuilt-bounds"]["groups"][0]["declared_bounds"], [0., 0., 1., 1.])
+        self.assertEqual(original.read_bytes(), saved)
+
+    def test_rebuild_reads_the_malformed_input_without_access_to_correct_control(self):
+        control = self.source / "correct-bounds.parquet"
+        expected = control.read_bytes();control.unlink()
+        rebuilt = self.source / "rebuilt-bounds.parquet";rebuilt.unlink()
+        original = (self.source / "false-bounds.parquet").read_bytes()
+        probe.rebuild_fixture(self.source)
+        self.assertEqual(rebuilt.read_bytes(), expected)
+        self.assertEqual((self.source / "false-bounds.parquet").read_bytes(), original)
+
+    def test_rebuild_refuses_existing_results_and_symlink_targets(self):
+        rebuilt = self.source / "rebuilt-bounds.parquet"
+        original = (self.source / "false-bounds.parquet").read_bytes()
+        saved = rebuilt.read_bytes()
+        with self.assertRaises(FileExistsError):
+            probe.rebuild_fixture(self.source)
+        self.assertEqual(rebuilt.read_bytes(), saved)
+        rebuilt.unlink()
+        target = self.root / "unrelated-file";target.write_bytes(b"must remain unchanged")
+        rebuilt.symlink_to(target)
+        with self.assertRaises(FileExistsError):
+            probe.rebuild_fixture(self.source)
+        self.assertEqual(target.read_bytes(), b"must remain unchanged")
+        self.assertEqual((self.source / "false-bounds.parquet").read_bytes(), original)
+
+    def test_rebuild_rejects_wrong_fixture_or_damaged_input_without_output(self):
+        rebuilt = self.source / "rebuilt-bounds.parquet";rebuilt.unlink()
+        original = self.source / "false-bounds.parquet"
+        for raw in ((self.source / "correct-bounds.parquet").read_bytes(),
+                    (self.source / "translated-donor.parquet").read_bytes(), b"PAR1"):
+            with self.subTest(bytes=len(raw)):
+                original.write_bytes(raw)
+                with self.assertRaises(Exception):
+                    probe.rebuild_fixture(self.source)
+                self.assertFalse(rebuilt.exists())
+                self.assertEqual(original.read_bytes(), raw)
 
     def test_oracle_never_uses_false_statistics_to_drop_expected_features(self):
         for name in probe.CARRIERS:
@@ -225,7 +274,8 @@ class FalseBoundsObservationTests(unittest.TestCase):
             "consumer_manifest_sha256": probe.common.digest(self.output / "consumer" / "manifest.json"),
             "toolchain": {**prerequisite["toolchain"], "pyarrow": "25.0.0", "pyarrow_wheel_sha256": consumer.PYARROW_WHEEL_SHA256},
             "tolerance_degrees": probe.pruning.crs.TOLERANCE_DEGREES, "carriers": self.carriers, "mutation": self.mutation,
-            "queries": queries, "qualification": probe.qualification(queries), "governance": dict(probe.common.GOVERNANCE)}
+            "queries": queries, "qualification": probe.qualification(queries),
+            "repair": probe.repair_observation(self.source, queries), "governance": dict(probe.common.GOVERNANCE)}
         probe.common.write_json(self.output / "manifest.json", packet)
         return packet, revision
 
@@ -235,6 +285,7 @@ class FalseBoundsObservationTests(unittest.TestCase):
             result = validate(self.root)
         self.assertEqual(result["validation"], "PASS", result)
         self.assertEqual(result["qualification"]["outcome"], "FAIL")
+        self.assertEqual(result["repair_qualification"]["outcome"], "PARTIAL")
         self.assertEqual(result["qualification"]["failed_checks"],
             ["false-bounds--all-features:result_integrity", "false-bounds--original-group:result_integrity"])
 
@@ -245,6 +296,35 @@ class FalseBoundsObservationTests(unittest.TestCase):
         self.assertEqual(result["validation"], "PASS", result)
         self.assertEqual(result["qualification"]["outcome"], "PARTIAL")
 
+    def test_repaired_native_omission_is_retained_and_fails_cli(self):
+        packet, revision = self.packet()
+        with patch.object(probe.common, "identity", return_value=revision), patch("sys.argv", ["validate", "--root", str(self.root)]):
+            self.assertEqual(validator.main(), 0, "original malformed result remains a valid negative observation")
+        key = "rebuilt-bounds--original-group"
+        response = self.record(key, probe.query_command(self.source, "rebuilt-bounds", "original-group"), self.geojson([]))
+        packet["queries"][key] = probe.observe(self.carriers["rebuilt-bounds"], "original-group", response)
+        packet["qualification"] = probe.qualification(packet["queries"])
+        packet["repair"] = probe.repair_observation(self.source, packet["queries"])
+        probe.common.write_json(self.output / "manifest.json", packet)
+        with patch.object(probe.common, "identity", return_value=revision), patch("sys.argv", ["validate", "--root", str(self.root)]):
+            result = validate(self.root)
+            self.assertEqual(result["validation"], "PASS", result)
+            self.assertEqual(result["repair_qualification"]["outcome"], "FAIL")
+            self.assertEqual(validator.main(), 1, "a failed rebuilt read cannot produce a green workflow")
+
+    def test_changed_rebuilt_data_or_provenance_breaks_replay(self):
+        _, revision = self.packet()
+        path = self.source / "rebuilt-bounds.parquet"
+        original = path.read_bytes()
+        for raw in ((self.source / "false-bounds.parquet").read_bytes(),
+                    (self.source / "translated-donor.parquet").read_bytes(),
+                    original.replace(b"fixture-only:false-bounds", b"fixture-only:other-bounds")):
+            with self.subTest(bytes=len(raw)):
+                self.assertNotEqual(raw, original)
+                path.write_bytes(raw)
+                with patch.object(probe.common, "identity", return_value=revision):
+                    self.assertEqual(validate(self.root)["validation"], "ERROR")
+
     def test_forged_bounds_data_identity_native_results_and_qualification_are_rejected(self):
         original, revision = self.packet()
         changes = [lambda p: p["carriers"]["false-bounds"]["groups"][0]["decoded_bounds"].__setitem__(0, False),
@@ -253,6 +333,9 @@ class FalseBoundsObservationTests(unittest.TestCase):
                    lambda p: p["queries"]["false-bounds--original-group"]["expected"].update(feature_ids_from_full_scan=[]),
                    lambda p: p["queries"]["false-bounds--original-group"].update(behavior="CORRECT_RESULTS"),
                    lambda p: p["qualification"].update(outcome="PARTIAL"),
+                   lambda p: p["repair"].update(output_sha256="sha256:" + "0" * 64),
+                   lambda p: p["repair"]["checks"].update(all_metadata_preserved=False),
+                   lambda p: p["repair"]["qualification"].update(outcome="FAIL"),
                    lambda p: p["governance"].update(deployment_authorized=True)]
         for change in changes:
             with self.subTest(change=change):
