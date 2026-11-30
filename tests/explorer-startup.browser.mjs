@@ -4761,6 +4761,72 @@ function scienceFollowupCsv(text) {
   return records.map(cells => { assert.equal(cells.length, headers.length); return Object.fromEntries(headers.map((key, index) => [key, cells[index]])); });
 }
 
+for (const [width, height] of [[1440, 900], [390, 844]]) {
+  test(`earthquake investigation: a real event, native map controls, sharing and history replay at ${width}x${height}`, { timeout: 90000 }, async t => {
+    const manifest = PUBLIC_LAB_SNAPSHOTS['shaking-ground'], bytes = await readFile('public' + manifest.path);
+    assert.equal(createHash('sha256').update(bytes).digest('hex'), manifest.sha256);
+    const source = JSON.parse(bytes).data.records.find(row => row.id === 'us7000la9a');
+    assert.equal(source.name, '4 km NW of Bennington, Kansas'); assert.equal(source.magnitude, 4);
+    const { p, focus, enter, select, capture, downloaded } = await scienceFollowup(t, width, height);
+    const field = label => `[...document.querySelectorAll('main select')].find(node=>node.labels?.[0]?.textContent.trim().startsWith(${JSON.stringify(label)}))`;
+    const button = label => `[...document.querySelectorAll('main button')].find(node=>node.textContent.trim()===${JSON.stringify(label)})`;
+    const focused = `document.querySelector('#catalog-map')?.closest('section').querySelector('[role="status"] a')`;
+    await p.call('Page.addScriptToEvaluateOnNewDocument', { source: `Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async()=>{throw new Error('Test clipboard denial')}}});` });
+    try {
+      const shared = new URL('/labs/earthquakes?first=2014&second=2022&mag=3&layer=1&event=us7000la9a#catalog-map', origin).href;
+      await p.call('Page.navigate', { url: shared });
+      await p.wait(`!!document.querySelector('[aria-label="Map legend"]')`, 'the real public USGS catalog is loaded');
+      assert.equal(await p.evaluate(`(${field('Map layer')}).value`), '1', 'the shared layer is restored instead of resetting to both periods');
+      await p.wait(`(${focused})?.getAttribute('href')===${JSON.stringify(source.url)}`, 'the linked event resolves to the real filtered source record');
+      assert.ok(await p.evaluate(`(${focused}).parentElement.textContent.includes('2023-11-11 UTC · M 4')`));
+
+      await select(field('Map layer'), '0');
+      await p.wait(`!new URLSearchParams(location.search).has('event')&&!(${focused})`, 'changing the displayed period clears the old highlight');
+      await select(field('Records from period'), '1');
+      await enter(`document.querySelector('[aria-label="Earthquake catalog records"] a[href="${source.url}"]').closest('tr').querySelector('button')`);
+      await p.wait(`(${field('Map layer')}).value==='1'&&new URLSearchParams(location.search).get('event')==='us7000la9a'&&(${focused})?.getAttribute('href')===${JSON.stringify(source.url)}`, 'Locate reveals and saves the selected event’s actual period');
+      await enter(button('Copy view link'));
+      await p.wait(`!!document.querySelector('[aria-label="Earthquake view link"]')`, 'clipboard refusal exposes a selectable link');
+      const copied = await p.evaluate(`document.querySelector('[aria-label="Earthquake view link"]').value`);
+      assert.equal(copied, shared);
+      assert.equal(await p.evaluate(`document.querySelector('[aria-label="Earthquake view link"]').readOnly`), true);
+      await capture('earthquake-share-fallback', '[aria-labelledby="compare-title"]');
+
+      await p.call('Page.reload');
+      await p.wait(`(${focused})?.getAttribute('href')===${JSON.stringify(source.url)}&&(${field('Map layer')}).value==='1'`, 'reload restores the layer and source event');
+      await capture('earthquake-highlighted-event', '[aria-labelledby="catalog-map"]');
+      await select(field('Map layer'), 'both');
+      await p.wait(`!(${focused})&&(${field('Map layer')}).value==='both'`, 'both periods can be inspected without the former highlight');
+      await p.evaluate('history.back()');
+      await p.wait(`(${focused})?.getAttribute('href')===${JSON.stringify(source.url)}&&(${field('Map layer')}).value==='1'`, 'Back restores the focused comparison');
+      await p.evaluate('history.forward()');
+      await p.wait(`!(${focused})&&(${field('Map layer')}).value==='both'`, 'Forward restores the cleared comparison');
+      await enter(button('Download selected records'));
+      const rows = scienceFollowupCsv(await downloaded('kansas-earthquake-catalog-2014-2022-M3.0.csv'));
+      const expected = JSON.parse(bytes).data.records.filter(row => ((row.year >= 2014 && row.year <= 2017) || (row.year >= 2022 && row.year <= 2025)) && row.magnitude >= 3);
+      assert.equal(rows.length, expected.length);
+      assert.deepEqual(rows.map(row => row.event_id).sort(), expected.map(row => row.id).sort(), 'view restoration preserves the actual export population');
+
+      await enter(`[...document.querySelectorAll('[aria-labelledby="threshold-chart"] button')].find(node=>node.textContent.trim()==='M 4.0')`);
+      await focus(field('First period')); await p.key('ArrowDown', 'ArrowDown', 40);
+      await p.wait(`new URLSearchParams(location.search).get('first')==='2018'&&document.querySelector('#quake-threshold').value==='4'`, 'native period and magnitude changes save the new comparison');
+      await p.evaluate('history.back()');
+      await p.wait(`(${field('First period')}).value==='2014'&&document.querySelector('#quake-threshold').value==='4'`, 'Back restores the previous period without losing its threshold');
+      await p.evaluate('history.back()');
+      await p.wait(`document.querySelector('#quake-threshold').value==='3'`, 'Back also restores the previous magnitude threshold');
+
+      await p.call('Page.navigate', { url: shared.replace('mag=3', 'mag=4.1') });
+      await p.wait(`document.querySelector('#catalog-map')?.closest('section').textContent.includes('The linked event is outside this view')`, 'an event below the threshold is explained rather than highlighted');
+      assert.equal(await p.evaluate(`!!(${focused})`), false);
+      await enter(button('Copy view link'));
+      await p.wait(`!!document.querySelector('[aria-label="Earthquake view link"]')`, 'the resolved view remains shareable');
+      assert.equal(await p.evaluate(`new URL(document.querySelector('[aria-label="Earthquake view link"]').value).searchParams.has('event')`), false, 'an unresolved event is not propagated as a valid highlight');
+      assert.equal(await p.evaluate('document.documentElement.scrollWidth>innerWidth+1'), false);
+      await capture('earthquake-outside-view', '[aria-labelledby="catalog-map"]');
+    } catch (error) { await capture('earthquake-investigation-failure').catch(() => {}); throw error; }
+  });
+}
+
 test('science follow-up: Heat & Rain reopens the inspected day, chart and corn window on 390x844', { timeout: 90000 }, async t => {
   const manifest = JSON.parse(await readFile('app/labs/heat-and-rain/snapshot-manifest.json', 'utf8'));
   const descriptor = manifest.stations.find(station => /WICHITA/.test(station.name));

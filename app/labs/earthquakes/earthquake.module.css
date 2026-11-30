@@ -77,7 +77,10 @@
 .legend i[data-period="0"] { border-radius: 50%; }
 .legend i[data-period="boundary"] { width: .95rem; border: 1px dashed #a2b7c1; }
 .canvas { display: block; width: 100%; height: clamp(11.5rem, 52vw, 24rem); }
-.page .located { padding: .65rem .85rem; margin: 0; border-top: 1px solid var(--edge); }
+.page .located { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem 1rem; padding: .65rem .85rem; margin: 0; border-top: 1px solid var(--edge); }
+.page .located p { flex: 1 1 21rem; margin: 0; }
+.share { max-width: 100%; margin-block: .6rem; }
+.share input { width: 100%; box-sizing: border-box; min-height: 2.75rem; min-width: 0; border: 1px solid #799aab; border-radius: .35rem; padding: .5rem .72rem; background: var(--panel); color: var(--text); font: inherit; }
 
 .tableChoice { margin-block: .9rem .65rem; max-width: 17rem; }
 .tableScroll { max-width: 100%; overflow: auto; }
