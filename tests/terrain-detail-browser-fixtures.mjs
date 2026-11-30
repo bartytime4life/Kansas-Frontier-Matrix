@@ -4,20 +4,21 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import ts from 'typescript';
 
-export async function terrainBrowserFixtures(origin, { fail3dep = true } = {}) {
+export async function terrainBrowserFixtures(origin, { fail3dep = true, flatHeight = null } = {}) {
   const compiled = { exports: {} };
   const source = await readFile('app/3dep-dem-tiles.ts', 'utf8');
   new Function('exports', 'require', ts.transpileModule(source, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText)(compiled.exports, () => ({}));
   const pixels = Float32Array.from({ length: 256 * 256 }, (_, index) =>
-    450 + 80 * Math.sin(2 * Math.PI * (index % 256) / 255) * Math.sin(2 * Math.PI * Math.floor(index / 256) / 255));
+    flatHeight ?? (450 + 80 * Math.sin(2 * Math.PI * (index % 256) / 255) * Math.sin(2 * Math.PI * Math.floor(index / 256) / 255)));
   const png = Buffer.from(await compiled.exports.lercToTerrarium(new Uint8Array(32), () => ({ width: 256, height: 256, pixels: [pixels] }))).toString('base64');
   const hits = { mapzen: 0, usgs: 0, instrumented: 0 };
   let failure = fail3dep;
+  let mapzenFailure = false;
   const mapzen = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/';
   return {
-    hits, fail3dep: value => { failure = value; }, waitTimeoutMs: 45000,
+    hits, fail3dep: value => { failure = value; }, failMapzen: value => { mapzenFailure = value; }, waitTimeoutMs: 45000,
     async isolate(call) {
       // Catch every request before network I/O, including workers. This fixture
       // also runs on older Chromium versions without CDP allow-list patterns.
@@ -44,7 +45,7 @@ export async function terrainBrowserFixtures(origin, { fail3dep = true } = {}) {
       const usgs = url.origin === origin.origin && url.pathname === '/api/3dep-dem-tile';
       if (usgs || request.url.startsWith(mapzen)) {
         hits[usgs ? 'usgs' : 'mapzen']++;
-        if (usgs && failure) await fulfill(Buffer.from('Synthetic 3DEP outage').toString('base64'), 'text/plain', 503);
+        if (usgs ? failure : mapzenFailure) await fulfill(Buffer.from(usgs ? 'Synthetic 3DEP outage' : 'Synthetic Mapzen outage').toString('base64'), 'text/plain', 503);
         else await fulfill(png, 'image/png');
         return true;
       }
