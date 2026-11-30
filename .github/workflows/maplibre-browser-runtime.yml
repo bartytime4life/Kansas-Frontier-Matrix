@@ -1,4 +1,4 @@
-# Real browser observations for five bounded probe families in #2906.
+# Real browser observations for six bounded probe families in #2906.
 # Synthetic inline data, a loopback fixture, no provider or release authority.
 name: MapLibre browser runtime
 
@@ -68,7 +68,7 @@ jobs:
           git diff --exit-code -- package.json pnpm-lock.yaml pnpm-workspace.yaml packages/maplibre/package.json
       - name: Run the existing synthetic package prerequisites
         run: pnpm --filter @kfm/maplibre test
-      - name: Exercise startup, data, queries and style expressions
+      - name: Exercise startup, data, styles and image-source lifecycle
         env:
           KFM_MAPLIBRE_BROWSER_ARTIFACTS: ${{ runner.temp }}/maplibre-browser-runtime
         run: pnpm --filter @kfm/maplibre test:browser
@@ -87,9 +87,10 @@ jobs:
           {
             echo '### MapLibre browser runtime'
             echo '- Job result: ${{ job.status }}; exact checkout and input hashes are in browser-observations.json.'
-            echo '- Six real-browser scenarios: worker allowed/denied, WebGL disabled, GeoJSON updates, rendered queries and style expressions.'
+            echo '- Seven real-browser scenarios: worker allowed/denied, WebGL disabled, GeoJSON updates, rendered queries, style expressions and image-source lifecycle.'
             echo '- Style checks sample four opaque center/background pixels per checkpoint with RGB tolerance 2; no full-image parity claim.'
+            echo '- Image-source checks: three warm-ups, 36 measured cycles, at least 36 seconds of live-image holds, color and texture API observations.'
             echo '- Browser/style-spec versions, source and asset hashes, checkpoints and outcomes are retained in artifacts and logs.'
-            echo '- Headless SwiftShader only; no physical-device, full CSP matrix, long-session, PMTiles, terrain or Drawer qualification.'
+            echo '- Headless SwiftShader only; no physical-device/GPU-memory, full CSP matrix, complete long-session, PMTiles, terrain or Drawer qualification.'
             echo '- No v6-probe-results.json, admission, readiness approval, deployment or publication is written.'
           } >> "$GITHUB_STEP_SUMMARY"
