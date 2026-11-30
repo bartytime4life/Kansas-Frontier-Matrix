@@ -1,6 +1,6 @@
 # Can incorrect spatial bounds hide unchanged features?
 
-Status: **PROPOSED / FIXTURE_ONLY** · Profile: `kfm.geoparquet-gdal-false-bounds-observation.v2`
+Status: **PROPOSED / FIXTURE_ONLY** · Profile: `kfm.geoparquet-gdal-false-bounds-observation.v3`
 
 A successful file read does not establish that its spatial statistics describe
 its features. This profile changes the first row group's bounds while preserving
@@ -8,7 +8,11 @@ every data-page byte. It compares filtered native reads with a full scan of the
 actual Point records. The v2 repair arm reads every row of that known malformed
 fixture and writes a separate carrier with rebuilt statistics. Both the original
 failure and the repair's native results remain visible. GeoParquet **1.1 remains
-the default**.
+the default**. Version 3 retains that fixture and adds a separately named
+`null-first/` family: two null rows followed by two Points. It tests the same
+mutation and rebuild while keeping empty native bounds distinct from absent
+statistics. These are expected invariants; actual native outcomes come from the
+retained packet, not this contract.
 
 ```mermaid
 flowchart TD
@@ -68,7 +72,10 @@ statistics without scanning the data.
 
 ## Rebuild from rows, retain the original failure
 
-`rebuild_fixture` accepts only this exact synthetic four-record layout. It reads
+`rebuild_fixture` accepts only the selected exact synthetic four-record layout.
+The original family remains the default; the all-null-first family requires
+the explicit `null_first=True` argument. A file from the other family is rejected.
+It reads
 the complete malformed file with page checksum verification and no spatial
 predicate, then uses PyArrow **25.0.0** to write a new file with native statistics,
 the same two-row grouping, uncompressed pages and checksums. Exclusive creation
@@ -96,7 +103,7 @@ replay. A native omission from the rebuilt file is retained as a repair failure
 and makes the CLI/workflow fail, even when the original malformed observation is
 otherwise valid.
 
-This is a measured repair experiment for one known synthetic file. It is not a
+This is a bounded repair experiment for two known synthetic files. It is not a
 generic repair service or an admission gate. An unknown input still requires
 validation of geometry, metadata, provenance, completeness and resource bounds;
 rewriting its statistics alone cannot establish correctness or release authority.
@@ -127,6 +134,59 @@ bounds and returning the correct features is a safe fallback. Missing counts
 remain `NOT_EXPOSED`; the probe does not infer zero scans, physical I/O or
 individual selected group IDs.
 
+## A separate family starts with two null rows
+
+The five files under `source/null-first/` have distinct provenance metadata and
+the same IDs and labels as the original family. IDs **1 and 2 have null geometry**;
+IDs **3 and 4** are Points `(0, 0)` and `(1, 1)`. The original family and its file
+bytes remain unchanged. Only the second group's finite bounds are displaced to
+`[20, 20, 21, 21]`; the first group's null bounds and every data-page byte survive.
+
+```mermaid
+flowchart LR
+  N[Group 0: IDs 1 and 2 are null] --> F[Full read must retain IDs 1 through 4]
+  P[Group 1: IDs 3 and 4 are Points] --> F
+  P --> Q[Point window must return IDs 3 and 4]
+  P --> M[Displace only group 1 bounds]
+  M --> R[Read all four rows and rebuild]
+  R --> C[Recover exact control bytes including both nulls]
+  N -. no scan-count inference .-> Q
+```
+
+| First-group state | Native statistics present | Reported bounds | Decoded bounds |
+| --- | --- | --- | --- |
+| Correct, false, donor and rebuilt controls | Yes | `[null, null, null, null]` | `null`: no Point exists |
+| No-statistics control | No | `null`: no statistics object | `null`: no Point exists |
+
+PyArrow 25 reports no geospatial type list for the all-null group. It is not a
+zero-area rectangle at the origin, an empty Point geometry, or a missing row
+group. A bounds check is vacuously satisfied for that group; it does not establish
+anything about the engine's scan behavior.
+
+Each of this family's four queried files has five additional native reads:
+
+| Read | Expected IDs from all decoded rows |
+| --- | --- |
+| Full read, no spatial filter | 1, 2, 3, 4 |
+| Point-group window | 3, 4 |
+| First-point window | 3 |
+| All-features window | 3, 4 |
+| Donor window | None |
+
+These checks distinguish a complete full read from a spatial query that excludes
+null geometry. A full read that silently loses either null row fails, even if all
+non-null Points remain. Native counts remain descriptive: where an all-null
+bounds object occurs, `predicted_groups_from_declared_bounds` is `null` for a
+spatial query. If a count is exposed, its comparison is `UNDETERMINED`; without a
+count it remains `NOT_EXPOSED`. The report neither invents a group selection nor
+turns empty bounds into proof of zero physical I/O.
+
+`null_first` contains this family's carriers, mutation, twenty queries, original
+qualification and separate repair qualification. Its commands and captured
+streams have a `null-first--` prefix, and replay requires the separate read-only
+fixture mount. Tampered null counts, substituted families, forged predictions
+and changed command/stream bytes invalidate replay.
+
 | Observed behavior | Qualification meaning |
 | --- | --- |
 | Correct results, including a full-scan fallback | Bounded result check passes; overall scope remains PARTIAL |
@@ -137,16 +197,20 @@ individual selected group IDs.
 | Changed packet, file, command, deadline, stream or qualification | Evidence validation ERROR |
 
 A green observation workflow requires valid replay **and all five rebuilt-file
-queries to pass**. Overall compatibility can still be **FAIL** because the
+queries in each family to pass**. Overall compatibility can still be **FAIL** because the
 original malformed file omits records. `repair.qualification` contains only the
 five rebuilt-file results and remains **PARTIAL** when they pass, reflecting its
-bounded scope. No failed original result is rewritten as passing interoperability.
+bounded scope. `null_first.repair.qualification` independently covers the five
+new rebuilt reads. An execution error in either family, or failed/unproved
+rebuilt results in either family, fails the CLI/workflow. No failed original
+result is rewritten as passing interoperability.
 
 ## Execution and replay
 
 The existing workflow authenticates the immutable GDAL **3.13.2** image and
 hash-locked PyArrow **25.0.0** wheel using the original 1.1/2.0-RC controls.
-The new packet binds a clean commit/tree and **28 source inputs**. Each command
+The packet binds a clean commit/tree and **28 source inputs**, and retains
+**40 native reads** across the two false-bounds families. Each command
 uses the ordinary feature path, a read-only fixture mount and root filesystem,
 unprivileged UID, disabled container network and existing resource limits.
 It retains command arguments, exit status, stdout and stderr with a
@@ -168,16 +232,18 @@ streams are synthetic; native execution evidence is retained separately.
 The [pinned GDAL reader source](https://github.com/OSGeo/gdal/blob/b40672525acf3f5c4f29d8541aa7dcff1e18eb92/ogr/ogrsf_frmts/parquet/ogrparquetlayer.cpp)
 provides implementation context. Source inspection does not replace execution.
 The producer, CRS, ordinary pruning and false-bounds packets keep separate
-scopes and qualifications. This v2 profile replaces the current false-bounds
-execution contract at the same paths; the v1 packet and authoring receipt remain
-bound to historical commit `4047d2a14ff986eef73d030c67f534a4e455f47d`.
+scopes and qualifications. This v3 profile replaces the current false-bounds
+execution contract at the same paths. The v1 packet and authoring receipt remain
+bound to historical commit `4047d2a14ff986eef73d030c67f534a4e455f47d`; v2 repair
+and registration evidence remains at `72d5fea07bed8853ed2cdcd6b77e52e6d9020142`
+and `ce92623eb52167c498ac4d27b60639d4305ee7e8` respectively.
 
 ## Remaining scope and recovery
 
 This profile covers one displaced, finite bounding rectangle over two-dimensional
 geographic Points. It does not cover inverted/NaN/oversized bounds, false type
 statistics, other malformed metadata, projected or Geography false bounds,
-empty/wider geometries, all-null groups, other engines or production admission.
+empty/wider geometries, other null-group layouts, other engines or production admission.
 Producer version/provenance loss and CRS-conflict handling remain separate gaps.
 The rebuild does not repair GDAL's writer, establish a 2.0 migration route, or
 measure arbitrary-carrier/full-scan performance.

@@ -18,6 +18,7 @@ name: GeoParquet GDAL writer and reader observations
       - "data/receipts/generated/genrec-geoparquet-gdal-pruning-*.json"
       - "data/receipts/generated/genrec-geoparquet-gdal-false-bounds-*.json"
       - "data/receipts/generated/genrec-geoparquet-gdal-bounds-rebuild-*.json"
+      - "data/receipts/generated/genrec-geoparquet-gdal-null-group-*.json"
       - "data/receipts/generated/genrec-geoparquet-gdal-bounds-registration-*.json"
   push:
     branches: [main]
@@ -37,6 +38,7 @@ name: GeoParquet GDAL writer and reader observations
       - "data/receipts/generated/genrec-geoparquet-gdal-pruning-*.json"
       - "data/receipts/generated/genrec-geoparquet-gdal-false-bounds-*.json"
       - "data/receipts/generated/genrec-geoparquet-gdal-bounds-rebuild-*.json"
+      - "data/receipts/generated/genrec-geoparquet-gdal-null-group-*.json"
       - "data/receipts/generated/genrec-geoparquet-gdal-bounds-registration-*.json"
   workflow_dispatch:
 
@@ -102,7 +104,10 @@ jobs:
             data/receipts/generated/genrec-geoparquet-gdal-bounds-rebuild-20261130.json --repo-root . \
             --artifact-git-ref 72d5fea07bed8853ed2cdcd6b77e52e6d9020142
           python tools/validators/validate_generated_receipt.py \
-            data/receipts/generated/genrec-geoparquet-gdal-bounds-registration-20261130.json --repo-root .
+            data/receipts/generated/genrec-geoparquet-gdal-bounds-registration-20261130.json --repo-root . \
+            --artifact-git-ref ce92623eb52167c498ac4d27b60639d4305ee7e8
+          python tools/validators/validate_generated_receipt.py \
+            data/receipts/generated/genrec-geoparquet-gdal-null-group-20261130.json --repo-root .
       - name: Generate and validate both synthetic input carriers
         run: |
           set -euo pipefail
@@ -122,7 +127,7 @@ jobs:
         run: |
           python -m tools.experiments.geoparquet.run_gdal_pruning_probe \
             --output "$KFM_GDAL_OBSERVATIONS/pruning"
-      - name: Observe false bounds and verify a full-read statistics rebuild
+      - name: Observe both false-bounds families and verify full-read rebuilds
         run: |
           python -m tools.experiments.geoparquet.run_gdal_false_bounds_probe \
             --output "$KFM_GDAL_OBSERVATIONS/false-bounds"
@@ -179,4 +184,10 @@ jobs:
                       repair = json.loads(path.read_text())["repair"]["qualification"]
                       summary.write(f"\nSeparate rebuilt-file qualification: **{repair['outcome']}**; all five rebuilt queries must pass.\n\n")
                       summary.write("```json\n" + json.dumps(repair, indent=2) + "\n```\n")
+                      null_first = json.loads(path.read_text())["null_first"]
+                      summary.write(f"\nAll-null-first qualification: **{null_first['qualification']['outcome']}**.\n\n")
+                      summary.write("```json\n" + json.dumps(null_first["qualification"], indent=2) + "\n```\n")
+                      null_repair = null_first["repair"]["qualification"]
+                      summary.write(f"\nAll-null-first rebuilt qualification: **{null_repair['outcome']}**; all five reads, including both null rows in the full read, must pass.\n\n")
+                      summary.write("```json\n" + json.dumps(null_repair, indent=2) + "\n```\n")
           PY

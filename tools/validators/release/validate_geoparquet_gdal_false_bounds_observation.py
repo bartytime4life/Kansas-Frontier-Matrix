@@ -56,8 +56,25 @@ def validate(root: Path) -> dict:
                             ("repair", probe.repair_observation(source, queries))):
             if json.dumps(packet[key], sort_keys=True) != json.dumps(actual, sort_keys=True):
                 raise ValueError(f"declared {key} differ from actual retained bytes")
+        null_source = source / "null-first"
+        null_carriers, null_mutation = probe.inspect_sources(null_source, null_first=True)
+        null_queries = {}
+        for name in probe.CARRIERS:
+            for query in probe.NULL_FIRST_QUERIES:
+                key = f"{name}--{query}"
+                command = probe.query_command(original_source / "null-first", name, query, null_first=True)
+                response = probe.pruning.crs.command_record(output, f"null-first--{key}", command)
+                null_queries[key] = probe.observe(null_carriers[name], query, response, null_first=True)
+        actual_null = {"fixture": "all-null-first", "source_subdirectory": "null-first",
+                       "carriers": null_carriers, "mutation": null_mutation, "queries": null_queries,
+                       "qualification": probe.qualification(null_queries),
+                       "repair": probe.repair_observation(null_source, null_queries, null_first=True)}
+        if json.dumps(packet["null_first"], sort_keys=True) != json.dumps(actual_null, sort_keys=True):
+            raise ValueError("declared all-null-first family differs from actual retained bytes")
         return {"validation": "PASS", "qualification": packet["qualification"],
-                "repair_qualification": packet["repair"]["qualification"]}
+                "repair_qualification": packet["repair"]["qualification"],
+                "null_first_qualification": packet["null_first"]["qualification"],
+                "null_first_repair_qualification": packet["null_first"]["repair"]["qualification"]}
     except Exception as error:
         return {"validation": "ERROR", "reason": f"{type(error).__name__}: {error}"}
 
@@ -72,7 +89,9 @@ def main() -> int:
     if args.emit_log:
         emit_bundle(args.root / "source", args.root / "reader", marker="KFM_GDAL_FALSE_BOUNDS")
     return 0 if (result["validation"] == "PASS" and result["qualification"]["outcome"] != "ERROR"
-                 and result["repair_qualification"]["outcome"] == "PARTIAL") else 1
+                 and result["repair_qualification"]["outcome"] == "PARTIAL"
+                 and result["null_first_qualification"]["outcome"] != "ERROR"
+                 and result["null_first_repair_qualification"]["outcome"] == "PARTIAL") else 1
 
 
 if __name__ == "__main__":

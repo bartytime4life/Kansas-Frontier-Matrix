@@ -1,0 +1,102 @@
+{
+  "receipt_id": "genrec-geoparquet-gdal-null-group-20261130",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    ".github/workflows/geoparquet-gdal-producer-probe.yml",
+    "contracts/release/geoparquet_gdal_false_bounds_observation.md",
+    "schemas/contracts/v1/release/geoparquet_gdal_false_bounds_observation.schema.json",
+    "tests/release/test_geoparquet_gdal_false_bounds_observation.py",
+    "tools/experiments/geoparquet/run_gdal_false_bounds_probe.py",
+    "tools/validators/release/validate_geoparquet_gdal_false_bounds_observation.py"
+  ],
+  "artifact_hashes": {
+    ".github/workflows/geoparquet-gdal-producer-probe.yml": "sha256:d935596f3540f50e8fb0ee009166f39092bfd1f25931319a4b101bc4393beff6",
+    "contracts/release/geoparquet_gdal_false_bounds_observation.md": "sha256:b33f3afc005284ff4246c67b9c92a925fdb5c5afc4bbc4789bbf4bab109b4778",
+    "schemas/contracts/v1/release/geoparquet_gdal_false_bounds_observation.schema.json": "sha256:61356d8ca8a9c2e772abaa08ecc54c8713ef495c1e32a942404e5b3c39d50e39",
+    "tests/release/test_geoparquet_gdal_false_bounds_observation.py": "sha256:c4ea107ad96220446553699ee4085809067fc625754f5885e1d03521124fe2b3",
+    "tools/experiments/geoparquet/run_gdal_false_bounds_probe.py": "sha256:0cb747715801f76b201c8480cf813bfbfcf3fa11e41f243c36b98d3883b03dd1",
+    "tools/validators/release/validate_geoparquet_gdal_false_bounds_observation.py": "sha256:3ccf16c6ab87f2567405e2243711abfb8f44ecc100bdbc8f99484941fab635d6"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "GPT-6 / Codex",
+    "version": "Exact runtime revision not exposed"
+  },
+  "prompt_or_contract": "sha256:b33f3afc005284ff4246c67b9c92a925fdb5c5afc4bbc4789bbf4bab109b4778",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null,
+    "max_tokens": null,
+    "tools_enabled": [
+      "Pinned PyArrow 25.0.0 local fixture inspection",
+      "Local regression and replay-tampering tests",
+      "GitHub exact-source native observation workflow"
+    ]
+  },
+  "inputs": {
+    "evidence_hashes": [
+      "sha256:44f7e94344cb42b630008eb0bc03a13fcb97dbdfba6f3e56579693a272571e6e",
+      "sha256:fb708355e17f0c4f459f2add9103f39246b6a231234a71ca0522a860c91df292"
+    ],
+    "attached_docs": [
+      "docs/doctrine/directory-rules.md",
+      "docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md",
+      "contracts/release/geoparquet_gdal_false_bounds_observation.md"
+    ],
+    "evidence_refs": [
+      "repo:main@90e1cd40733b40680f34806d4de1119e008fc845",
+      "repo:bounded-rebuild@ce92623eb52167c498ac4d27b60639d4305ee7e8",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/actions/runs/46434112924"
+    ]
+  },
+  "truth_labels": {
+    ".github/workflows/geoparquet-gdal-producer-probe.yml": "PROPOSED",
+    "contracts/release/geoparquet_gdal_false_bounds_observation.md": "PROPOSED",
+    "schemas/contracts/v1/release/geoparquet_gdal_false_bounds_observation.schema.json": "PROPOSED",
+    "tests/release/test_geoparquet_gdal_false_bounds_observation.py": "PROPOSED",
+    "tools/experiments/geoparquet/run_gdal_false_bounds_probe.py": "PROPOSED",
+    "tools/validators/release/validate_geoparquet_gdal_false_bounds_observation.py": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "focused-carrier-and-replay-tests",
+      "outcome": "PASS",
+      "reason": "135 tests and 231 subtests pass under the existing PyArrow 25.0.0 environment, including 37 false-bounds tests and 94 subtests. New checks cover two retained null rows, absent versus empty statistics, undetermined scan predictions, explicit-family fresh-process repair, separate native qualification and tampered packet rejection."
+    },
+    {
+      "gate": "source-shape-and-whitespace",
+      "outcome": "PASS",
+      "reason": "Python syntax, workflow YAML, report JSON Schema parsing and git diff --check pass. The original correct and malformed carrier SHA-256 values remain a7f10154e07c25b80e92ec5fcc50e8bf7d8c9b18e6d721f13df9e52bb15da430 and 77b53dfd1f3f9ad61e4ddc00355fa5b7c66b0146d9feeec1162189c2c25c14c0."
+    },
+    {
+      "gate": "native-successor-execution",
+      "outcome": "SKIPPED",
+      "reason": "This authoring receipt precedes GitHub CI. Local native command streams used by tests are synthetic; they do not establish GDAL behavior. The actual pinned workflow must retain all 40 commands and independently qualify both rebuild arms."
+    }
+  ],
+  "policy_decisions": [
+    "docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md"
+  ],
+  "citations": [
+    {
+      "id": "verified-v2-native-predecessor",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/actions/runs/46434112924"
+    }
+  ],
+  "human_review": {
+    "state": "pending",
+    "reviewer_ids": [],
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-11-30T21:43:32.444136+00:00",
+  "emitter": "Codex interactive existing-work follow-up",
+  "links": {
+    "pr_number": null,
+    "adr_link": "docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md",
+    "drift_register_entry": null
+  },
+  "notes": "Successor authoring receipt for v3 at the existing false-bounds paths. Adds a distinct all-null-first fixture and twenty native reads while preserving the original carrier bytes and failures. Only the nonempty second group is corrupted, and a full-read rebuild must preserve both null rows and exact control bytes. Empty native bounds do not establish scan behavior. Prior receipts remain bound to their historical commits, including registration at ce92623. GeoParquet 1.1 stays the default; projected/Geography malformed bounds, other null layouts, wider/empty shapes, other engines, producer/CRS failures and independent review remain open."
+}
