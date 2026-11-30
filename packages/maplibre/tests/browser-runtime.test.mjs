@@ -668,9 +668,11 @@ test("pmtiles_vector_tile_loading: byte ranges decode real MVT features and reco
     assert.deepEqual(record.native.dropped, noDrops);
     assert.deepEqual(record.native.rendererErrors, expectedErrors);
     assert.ok(record.native.sourceEvents.some(event => event.event === "sourcedataloading"));
-    const loadedTiles = record.native.sourceEvents.filter(event => event.event === "sourcedata" && event.loaded && event.tile);
-    assert.ok(loadedTiles.length > 0);
-    const tileKeys = new Set(loadedTiles.map(event => `${event.tile.z}/${event.tile.x}/${event.tile.y}`));
+    // isSourceLoaded can be false while sibling tiles are still arriving; the
+    // settled snapshots above separately require the complete source to load.
+    const tileEvents = record.native.sourceEvents.filter(event => event.event === "sourcedata" && event.tile);
+    assert.ok(tileEvents.length > 0);
+    const tileKeys = new Set(tileEvents.map(event => `${event.tile.z}/${event.tile.x}/${event.tile.y}`));
     assert.deepEqual([...tileKeys].sort(), ["3/3/3", "3/3/4", "3/4/3", "3/4/4"], "native overzoomed coverage matches the two declared camera views");
     for (const phase of ["initial", "camera", "camera-reset", "replacement", "empty", "base"]) {
       assert.ok(record.native.renderFrames.some(frame => frame.phase === phase), `${phase}: native render frame observed`);

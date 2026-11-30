@@ -34,7 +34,7 @@
     "packages/maplibre/tests/browser-fixture/pmtiles-replacement.pmtiles": "sha256:96ed0e6fac735c45458df9a916f8070699bb4565f5cc5bb7787ecdd1d3955fe9",
     "packages/maplibre/tests/browser-fixture/pmtiles.html": "sha256:b699ad8fdaed1bcb2187a64618341649aa5d1dbb9527b0e77290bcdc28103343",
     "packages/maplibre/tests/browser-fixture/pmtiles.ts": "sha256:d4aebfe9af04d5ff96399b31815369a3080f6518d8725261f165b276f19abf09",
-    "packages/maplibre/tests/browser-runtime.test.mjs": "sha256:d82d1679f79a3ce9723c5f9989977499bc44f82ed0dd867e1e4194d0b9b48ae1",
+    "packages/maplibre/tests/browser-runtime.test.mjs": "sha256:3e74c9e8953152a16bdc54f3a5c3bc4359e3803c6552d39160a76e3239a4e3f9",
     "packages/maplibre/tests/pmtiles-fixtures.test.ts": "sha256:2f16a17474838bb1763abba79f86492ea951c17bdf4b936b1161a5f960d1c2ee",
     "packages/maplibre/tests/pmtiles-range.mjs": "sha256:ad3bee86b45b2fc3e0ffeb606e970ad61f457d52eadd9cd9ec7e6345bb274f79",
     "pnpm-lock.yaml": "sha256:ffce633bca3cbb5328a6f895c50fea8ca31b3ac62f92c53804a7a9caf22e05a1"
