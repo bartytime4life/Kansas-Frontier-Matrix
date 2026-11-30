@@ -35,6 +35,15 @@ or Chat panel. The page handler now checks that Layers is open before giving
 Source status priority. Focused tests execute the actual handler for hidden and
 visible status, Chat, handled keys, and header popovers.
 
+Related navigation checks also guard a welcome-to-tool focus race. Opening Farm
+planning from Layers can unmount its opener before an older welcome callback
+runs. Both welcome handoffs now share the tool navigation generation: a newer
+tool request cancels those stale callbacks, so they cannot move focus back to
+Edit topics or the welcome trigger. A deliberate visitor focus choice still
+wins. Regression tests execute the actual callbacks with the intervening
+unmount; the existing navigation browser suite exercises Farm planning at
+desktop and mobile sizes.
+
 ## Run and inspect
 
 Build with Node 22.23.3 and the committed npm lock, start the production server

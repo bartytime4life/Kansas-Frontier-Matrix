@@ -82,6 +82,7 @@ test('guide Layers and Time enter committed destinations after dismissal, even w
     });
     const close=evaluate(callbacks.get('closeExplorerGuide'),{
       setGuideOpen:v=>state.open=v,setWelcomeSourcesOpen:v=>state.sources=v,writeExplorerGuideDismissed:()=>{},
+      categoryToolFocusRequestRef:{current:0},
       document,window:{requestAnimationFrame:fn=>frames.push(fn)},
     });
     assert.ok(guideActionClick,'the graphical welcome owns the action and dismissal callback');

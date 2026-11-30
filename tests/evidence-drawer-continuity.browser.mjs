@@ -47,7 +47,7 @@ export async function evidenceDrawerContinuity(t, { browser, pageSession, leaveC
       'app/trail-place-record.ts', 'package.json', 'package-lock.json', 'scripts/build-identity.mjs',
       'scripts/prepare-maplibre-assets.mjs', 'tests/explorer-startup.browser.mjs', 'tests/browser-network.mjs',
       'tests/browser-interception.mjs', 'tests/render-performance-browser-fixtures.mjs',
-      'tests/inspection-escape.test.mjs',
+      'tests/inspection-escape.test.mjs', 'tests/welcome-dismissal.test.mjs', 'tests/workspace-help-navigation.test.mjs',
       'tests/evidence-drawer-continuity.browser.mjs', '.github/workflows/evidence-drawer-continuity.yml']) {
       const bytes = await readFile(path);
       report.inputs.push({ path, bytes: bytes.length, sha256: sha256(bytes) });
