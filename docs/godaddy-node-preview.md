@@ -180,6 +180,10 @@ build/start dependencies in `dependencies`, and listens on the assigned
 `PORT` on `0.0.0.0`. It builds without the Cloudflare Vite plugin.
 Run `npm ci`, `npm run build`, then `npm start`.
 
+The build applies the [pinned MapLibre DEM retry correction](hosted-dem-retry.md)
+before bundling. Unknown dependency bytes fail the build; the native regression
+and removal procedure are documented there.
+
 Sites identity headers are untrusted outside Sites. They cannot sign in or
 grant a staff role here. Identity, staff assignments and D1/R2-compatible
 storage migration require configured server adapters. Existing private and
