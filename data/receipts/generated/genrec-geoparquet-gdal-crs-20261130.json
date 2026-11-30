@@ -15,7 +15,7 @@
     "tools/validators/release/validate_geoparquet_gdal_producer_observation.py"
   ],
   "artifact_hashes": {
-    ".github/workflows/geoparquet-gdal-producer-probe.yml": "sha256:584d4481d92ef552b7e0eed1ee59b01425018a795febc6686082f8c7045a4fe6",
+    ".github/workflows/geoparquet-gdal-producer-probe.yml": "sha256:bcc3723e2d7392dfecd6eb41e1ad866689170f242c04b6324f0dc1960f13ab70",
     "contracts/release/geoparquet_gdal_crs_observation.md": "sha256:3959532a7ab4aa83fe7578a4171db02c3f4cb39a046aaee353842bea2018c9d5",
     "contracts/release/geoparquet_gdal_producer_observation.md": "sha256:c89f1ebc3f3458b0ae5ae50228c43a7eacad46197a00459adef0e1d934f56580",
     "docs/standards/GEOPARQUET.md": "sha256:ddb4adb6c88e9a9756c46df1cb7375b8fe77d4252d905a6913d5ff9e938c3d9b",
@@ -102,6 +102,11 @@
       "gate": "native-crs-execution",
       "outcome": "SKIPPED",
       "reason": "This authoring receipt precedes native CRS execution. CI uses the authenticated GDAL image; no projected, conflicting, unknown CRS or Geography reader result is claimed here."
+    },
+    {
+      "gate": "initial-crs-workflow-prerequisite",
+      "outcome": "FAIL",
+      "reason": "At d03087f702345dfa7369b28bde31b8ffe6750412, run 46391819688 failed three installer migration tests because checkout omitted ancestor Git objects. All other 78 focused tests and 88 subtests passed. Native GDAL producer and CRS execution did not start. Set checkout fetch-depth to 0 so the existing ancestry checks can run without weakening them; the corrected candidate requires its own native run."
     }
   ],
   "policy_decisions": [
