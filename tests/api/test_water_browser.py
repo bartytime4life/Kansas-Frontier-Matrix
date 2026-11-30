@@ -23,7 +23,7 @@ from wsgiref.simple_server import WSGIRequestHandler, make_server
 import pytest
 
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(__file__).resolve().parents[2]
 SENTINEL = "KFM_SYNTHETIC_PRIVATE_WATER_SENTINEL_20261130"
 STATIONS = ["USGS-06892518", "USGS-07156900"]
 
@@ -57,7 +57,7 @@ def source_inputs():
         "pipelines/domains/hydrology/validate.py",
         "tests/domains/hydrology/test_usgs_water_normalizer.py",
         "tests/packages/release/test_water_snapshot.py",
-        "apps/governed-api/tests/test_water_browser.py",
+        "tests/api/test_water_browser.py",
         ".github/workflows/water-pilot.yml",
         "tools/ci/install_python_ci.py",
         "tools/ci/python-test.lock",
@@ -71,6 +71,7 @@ def source_inputs():
 @pytest.mark.skipif(os.environ.get("KFM_WATER_BROWSER_TESTS") != "1",
                     reason="Opt in with KFM_WATER_BROWSER_TESTS=1 and provision sandboxed Chrome")
 def test_native_browser_water_serving_and_private_store_boundary(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT / "apps/governed-api/src"))
     from playwright.sync_api import sync_playwright
     from connectors_core.captured_json import canonical_bytes
     from governed_api import main
