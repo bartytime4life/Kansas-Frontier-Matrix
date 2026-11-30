@@ -1314,8 +1314,20 @@ including failure observations when available, with a 14-day artifact retention.
 The JSON records the Git commit/tree and clean-checkout flag, source and lock
 hashes, built asset hashes, actual Node/browser versions, installed renderer/Vite
 versions (including the resolved style-spec), runner details and per-scenario
-outcomes. Logs also contain a `KFM_MAPLIBRE_OBSERVATIONS` JSON line with the report
-and its SHA-256, so the observations remain inspectable through the job log.
+outcomes. Logs also contain a `KFM_MAPLIBRE_OBSERVATIONS` diagnostic with the
+report and its SHA-256. Node's TAP reporter escapes backslashes/hash characters
+and can split large reports across diagnostic lines. The extraction helper joins
+those chunks before decoding, verifies the digest, and rejects truncated,
+ambiguous or altered packets:
+
+```sh
+node packages/maplibre/tests/browser-report.mjs /path/to/job.log /path/to/browser-observations.json
+```
+
+An existing output must already match; the helper will not overwrite different
+bytes. This verifies report reconstruction, not CI provenance or acceptance.
+CI retains the raw TAP log and checks that its reconstructed report is
+byte-identical to the directly saved JSON artifact.
 A dirty local run remains
 labelled dirty. Record artifact identities with the exact tested commit when
 reviewing a candidate; an expired CI artifact is not retained evidence.

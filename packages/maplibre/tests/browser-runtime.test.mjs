@@ -54,6 +54,7 @@ before(async () => {
     "configs/dependency-patches/picomatch-4.0.7.patch", "packages/maplibre/package.json",
     ".github/workflows/maplibre-browser-runtime.yml", "tools/ci/corepack/package-lock.json",
     "packages/maplibre/tests/browser-runtime.test.mjs", "packages/maplibre/tests/browser-support.mjs",
+    "packages/maplibre/tests/browser-report.mjs",
   ];
   for (const folder of [join(packageRoot, "src"), fixture]) {
     for (const name of await readdir(folder)) inputs.push(relative(repository, join(folder, name)));
