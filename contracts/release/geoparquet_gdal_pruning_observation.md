@@ -121,8 +121,8 @@ Existing observations are never overwritten.
 | Qualification FAIL | Results, counts or diagnostics contradict the tested expectations |
 | Qualification/validation ERROR | Execution or evidence integrity failed |
 
-Observation capture may succeed while qualification is FAIL or HOLD. The three
-workflow packets report their own scope independently; reason codes in the
+Observation capture may succeed while qualification is FAIL or HOLD. Each
+workflow packet reports its own scope independently; reason codes in the
 producer and CRS packets do not aggregate the pruning packet.
 
 ## Placement and recovery

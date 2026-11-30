@@ -479,6 +479,14 @@ using geographic/projected Geometry carriers with and without actual spatial
 statistics. It separates observed selection counts from predicted group IDs;
 missing diagnostics remain explicit and cannot be replaced by correct results.
 
+The [false spatial bounds profile](../../contracts/release/geoparquet_gdal_false_bounds_observation.md)
+preserves every data-page byte while substituting a footer whose first-group
+bounds exclude the actual Points. Fifteen native reads compare correct,
+missing-statistics and false-bounds carriers with an independent full scan.
+Its fixture preflight rejects the inconsistent bounds; native observation
+distinguishes correct fallback, unexplained refusal and silently missing
+features. This is malformed-input evidence, not a claim about conforming data.
+
 Version recognition is not support evidence. A source tag is not package-integrity proof. The declared packet keeps tool artifacts, transitive dependencies, probe results, and evidence identities distinct.
 
 ### 7.2 Finite outcomes

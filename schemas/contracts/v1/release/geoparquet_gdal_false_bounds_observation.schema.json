@@ -1,0 +1,371 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kansasfrontiermatrix.org/schemas/contracts/v1/release/geoparquet_gdal_false_bounds_observation.schema.json",
+  "$defs": {
+    "query": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "expected",
+        "command",
+        "observed_selection_counts",
+        "checks",
+        "behavior",
+        "selection_vs_declared_bounds"
+      ],
+      "properties": {
+        "expected": {
+          "type": "object"
+        },
+        "command": {
+          "type": "object"
+        },
+        "observed_selection_counts": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "checks": {
+          "type": "object",
+          "additionalProperties": {
+            "enum": [
+              "PASS",
+              "FAIL",
+              "ERROR",
+              "NOT_PROVED",
+              "NOT_EXPOSED"
+            ]
+          }
+        },
+        "behavior": {
+          "enum": [
+            "CORRECT_RESULTS",
+            "INCORRECT_RESULTS",
+            "REFUSAL_UNCLASSIFIED",
+            "EXECUTION_ERROR"
+          ]
+        },
+        "selection_vs_declared_bounds": {
+          "enum": [
+            "MATCHES",
+            "DIFFERS",
+            "NOT_EXPOSED"
+          ]
+        }
+      }
+    }
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "profile",
+    "declared_default",
+    "candidate_version",
+    "revision",
+    "source_root",
+    "source_manifest_sha256",
+    "consumer_manifest_sha256",
+    "toolchain",
+    "tolerance_degrees",
+    "qualification",
+    "governance",
+    "carriers",
+    "queries",
+    "mutation"
+  ],
+  "properties": {
+    "profile": {
+      "const": "kfm.geoparquet-gdal-false-bounds-observation.v1"
+    },
+    "declared_default": {
+      "const": "1.1.0"
+    },
+    "candidate_version": {
+      "const": "2.0.0-rc.1"
+    },
+    "revision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "commit",
+        "tree",
+        "clean",
+        "inputs"
+      ],
+      "properties": {
+        "commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "tree": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "clean": {
+          "const": true
+        },
+        "inputs": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          },
+          "minProperties": 28,
+          "required": [
+            ".github/workflows/geoparquet-gdal-producer-probe.yml",
+            "contracts/release/geoparquet_gdal_producer_observation.md",
+            "schemas/contracts/v1/release/geoparquet_gdal_producer_observation.schema.json",
+            "tools/experiments/geoparquet/generate_pyarrow_25_carriers.py",
+            "tools/experiments/geoparquet/run_gdal_3_13_2_consumer_probe.py",
+            "tools/experiments/geoparquet/run_gdal_3_13_2_producer_probe.py",
+            "tools/validators/release/validate_geoparquet_2_rc_pyarrow_carriers.py",
+            "tools/validators/release/validate_geoparquet_2_rc_gdal_consumer_probe.py",
+            "tools/validators/release/validate_geoparquet_gdal_producer_observation.py",
+            "tests/release/test_geoparquet_gdal_producer_observation.py",
+            "tests/ci/test_install_python_ci.py",
+            "tools/ci/geoparquet-pyarrow-25.lock",
+            "tools/ci/install_python_ci.py",
+            "tools/experiments/geoparquet/run_gdal_crs_probe.py",
+            "tools/validators/release/validate_geoparquet_gdal_crs_observation.py",
+            "schemas/contracts/v1/release/geoparquet_gdal_crs_observation.schema.json",
+            "contracts/release/geoparquet_gdal_crs_observation.md",
+            "tests/release/test_geoparquet_gdal_crs_observation.py",
+            "tools/experiments/geoparquet/run_gdal_pruning_probe.py",
+            "tools/validators/release/validate_geoparquet_gdal_pruning_observation.py",
+            "schemas/contracts/v1/release/geoparquet_gdal_pruning_observation.schema.json",
+            "contracts/release/geoparquet_gdal_pruning_observation.md",
+            "tests/release/test_geoparquet_gdal_pruning_observation.py",
+            "tools/experiments/geoparquet/run_gdal_false_bounds_probe.py",
+            "tools/validators/release/validate_geoparquet_gdal_false_bounds_observation.py",
+            "schemas/contracts/v1/release/geoparquet_gdal_false_bounds_observation.schema.json",
+            "contracts/release/geoparquet_gdal_false_bounds_observation.md",
+            "tests/release/test_geoparquet_gdal_false_bounds_observation.py"
+          ],
+          "maxProperties": 28
+        }
+      }
+    },
+    "source_root": {
+      "type": "string"
+    },
+    "source_manifest_sha256": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "consumer_manifest_sha256": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "toolchain": {
+      "type": "object"
+    },
+    "tolerance_degrees": {
+      "const": 1e-09
+    },
+    "qualification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "outcome",
+        "failed_checks",
+        "reason_codes",
+        "unproved_queries"
+      ],
+      "properties": {
+        "outcome": {
+          "enum": [
+            "PARTIAL",
+            "FAIL",
+            "ERROR",
+            "HOLD"
+          ]
+        },
+        "failed_checks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "reason_codes": {
+          "const": [
+            "OTHER_STATISTICS_CORRUPTION_NOT_RUN",
+            "PROJECTED_AND_GEOGRAPHY_FALSE_BOUNDS_NOT_RUN",
+            "WIDER_GEOMETRIES_AND_ALL_NULL_GROUPS_NOT_RUN",
+            "OTHER_ENGINES_NOT_RUN",
+            "PHYSICAL_SCAN_COUNTS_AND_SELECTED_GROUP_IDS_NOT_EXPOSED",
+            "PRODUCER_AND_CRS_CONFLICT_GAPS_REMAIN"
+          ]
+        },
+        "unproved_queries": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "governance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "default_changed",
+        "adoption_authorized",
+        "migration_authorized",
+        "release_authorized",
+        "deployment_authorized",
+        "publication_authorized"
+      ],
+      "properties": {
+        "default_changed": {
+          "const": false
+        },
+        "adoption_authorized": {
+          "const": false
+        },
+        "migration_authorized": {
+          "const": false
+        },
+        "release_authorized": {
+          "const": false
+        },
+        "deployment_authorized": {
+          "const": false
+        },
+        "publication_authorized": {
+          "const": false
+        }
+      }
+    },
+    "carriers": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "correct-bounds",
+        "no-statistics",
+        "false-bounds",
+        "translated-donor"
+      ],
+      "properties": {
+        "correct-bounds": {
+          "type": "object"
+        },
+        "no-statistics": {
+          "type": "object"
+        },
+        "false-bounds": {
+          "type": "object"
+        },
+        "translated-donor": {
+          "type": "object"
+        }
+      }
+    },
+    "queries": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "correct-bounds--full-read",
+        "correct-bounds--original-group",
+        "correct-bounds--unchanged-group",
+        "correct-bounds--all-features",
+        "correct-bounds--donor-window",
+        "no-statistics--full-read",
+        "no-statistics--original-group",
+        "no-statistics--unchanged-group",
+        "no-statistics--all-features",
+        "no-statistics--donor-window",
+        "false-bounds--full-read",
+        "false-bounds--original-group",
+        "false-bounds--unchanged-group",
+        "false-bounds--all-features",
+        "false-bounds--donor-window"
+      ],
+      "properties": {
+        "correct-bounds--full-read": {
+          "$ref": "#/$defs/query"
+        },
+        "correct-bounds--original-group": {
+          "$ref": "#/$defs/query"
+        },
+        "correct-bounds--unchanged-group": {
+          "$ref": "#/$defs/query"
+        },
+        "correct-bounds--all-features": {
+          "$ref": "#/$defs/query"
+        },
+        "correct-bounds--donor-window": {
+          "$ref": "#/$defs/query"
+        },
+        "no-statistics--full-read": {
+          "$ref": "#/$defs/query"
+        },
+        "no-statistics--original-group": {
+          "$ref": "#/$defs/query"
+        },
+        "no-statistics--unchanged-group": {
+          "$ref": "#/$defs/query"
+        },
+        "no-statistics--all-features": {
+          "$ref": "#/$defs/query"
+        },
+        "no-statistics--donor-window": {
+          "$ref": "#/$defs/query"
+        },
+        "false-bounds--full-read": {
+          "$ref": "#/$defs/query"
+        },
+        "false-bounds--original-group": {
+          "$ref": "#/$defs/query"
+        },
+        "false-bounds--unchanged-group": {
+          "$ref": "#/$defs/query"
+        },
+        "false-bounds--all-features": {
+          "$ref": "#/$defs/query"
+        },
+        "false-bounds--donor-window": {
+          "$ref": "#/$defs/query"
+        }
+      }
+    },
+    "mutation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "data_region_unchanged",
+        "non_geospatial_footer_equal",
+        "donor_footer_used",
+        "changed_footer_bytes",
+        "affected_row_groups"
+      ],
+      "properties": {
+        "data_region_unchanged": {
+          "const": true
+        },
+        "non_geospatial_footer_equal": {
+          "const": true
+        },
+        "donor_footer_used": {
+          "const": true
+        },
+        "changed_footer_bytes": {
+          "const": 8
+        },
+        "affected_row_groups": {
+          "const": [
+            0
+          ]
+        }
+      }
+    }
+  }
+}
