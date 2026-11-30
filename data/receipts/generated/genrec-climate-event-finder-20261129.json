@@ -1,0 +1,169 @@
+{
+  "receipt_id": "genrec-climate-event-finder-20261129",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "apps/site/source/app/labs/heat-and-rain/climate-events.mjs",
+    "apps/site/source/app/labs/heat-and-rain/heat-and-rain.jsx",
+    "apps/site/source/app/labs/heat-and-rain/heat-and-rain.module.css",
+    "apps/site/source/tests/climate-events.test.mjs",
+    "apps/site/source/tests/heat-and-rain-ui.test.mjs",
+    "apps/site/source/docs/heat-and-rain-lab.md",
+    "tools/qa/site_mirror.py",
+    "data/receipts/generated/site-v268-climate-events-overlay-20261129.json"
+  ],
+  "artifact_hashes": {
+    "apps/site/source/app/labs/heat-and-rain/climate-events.mjs": "sha256:bf5469680f8e9cc060d4f8b422b64aa579ce3a3dd5e8618b575ef81a70b3fee1",
+    "apps/site/source/app/labs/heat-and-rain/heat-and-rain.jsx": "sha256:2bb52f9bda61c858a1ccd9e84367f213f37deccf78d54bddc98a5e240095bcac",
+    "apps/site/source/app/labs/heat-and-rain/heat-and-rain.module.css": "sha256:0c48c018ee8c5dc2d8adcc151054cbc707ab8f93ea76f446eaeb839692362e18",
+    "apps/site/source/tests/climate-events.test.mjs": "sha256:c26aec6ab3fe99029a3510938bc29a5887ff4861acc46b6c78df8ea2a9639d72",
+    "apps/site/source/tests/heat-and-rain-ui.test.mjs": "sha256:8024733430341cd8d062ca6ff585c9c6d500a273e9121a72f9130b4f5eb8f8d3",
+    "apps/site/source/docs/heat-and-rain-lab.md": "sha256:e05c1774a6ba0e92e16c9a693abeb5807bc9c2b382ac18d2085bf0d5c16ce115",
+    "tools/qa/site_mirror.py": "sha256:ca16c16b7e67fb11ab56d91e2f4ff31113105588a08bad9eb70aa07a63bb0edb",
+    "data/receipts/generated/site-v268-climate-events-overlay-20261129.json": "sha256:36dfba3157d3d6efde3fa5c7bff868f0d6e1813a98c97d77e4a517d954670742"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "Codex (GPT-6)",
+    "version": "Exact backend revision not exposed in this session"
+  },
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null,
+    "max_tokens": null,
+    "tools_enabled": [
+      "repository inspection",
+      "isolated worktree implementation",
+      "frontend-design skill implementation and evaluation agents",
+      "locked local build and tests",
+      "CUA browser attachment attempt",
+      "GitHub PR readback"
+    ]
+  },
+  "inputs": {
+    "evidence_hashes": [
+      "sha256:8a84674fd56b1518e9c36c9b1d66a318be56e436dae8611b212c8c1b73fc336c",
+      "sha256:fd46dff0e92bc2d9d160dce79c1a277c2e31e00fb83c1e410bc87cc46198abc0",
+      "sha256:0b6e1ad45d719742fd442064ab8c7cc6b35487c4abe795acc5e010bcec899c7b",
+      "sha256:2da57c46c5cee3d3158974a946f67f7c64891d20dfa19da72d7176742791d33a",
+      "sha256:7ddcc32632aa2fad1dd8900ab32a0dbc891806e55dd7e5ba4018c042f89e0e9b",
+      "sha256:4fc2d0472707467ed813bcd098cf30d7430581243ae03af742eaf40cd9997ca9",
+      "sha256:021923ead4556707501069703d65f090b2e9cd8026819bda77b6df49f3dae96e"
+    ],
+    "attached_docs": [],
+    "evidence_refs": [
+      "github://bartytime4life/Kansas-Frontier-Matrix/blob/1ba4e0df008c18422f3b5c3364d0fb23e5f49ce4/apps/site/source/app/labs/heat-and-rain/snapshot-manifest.json",
+      "github://bartytime4life/Kansas-Frontier-Matrix/blob/1ba4e0df008c18422f3b5c3364d0fb23e5f49ce4/apps/site/source/app/labs/heat-and-rain/climate-model.mjs",
+      "github://bartytime4life/Kansas-Frontier-Matrix/blob/1ba4e0df008c18422f3b5c3364d0fb23e5f49ce4/apps/site/source/AGENTS.md",
+      "github://bartytime4life/Kansas-Frontier-Matrix/blob/1ba4e0df008c18422f3b5c3364d0fb23e5f49ce4/apps/site/source/docs/SITE_PRESERVATION.md",
+      "github://bartytime4life/Kansas-Frontier-Matrix/blob/1ba4e0df008c18422f3b5c3364d0fb23e5f49ce4/CONTRIBUTING.md",
+      "github://bartytime4life/Kansas-Frontier-Matrix/blob/1ba4e0df008c18422f3b5c3364d0fb23e5f49ce4/docs/adr/ADR-0048-external-mirror-names-are-externally-fixed.md",
+      "github://bartytime4life/Kansas-Frontier-Matrix/blob/1ba4e0df008c18422f3b5c3364d0fb23e5f49ce4/data/receipts/generated/site-v268-merged-mesonet-link-test-overlay-20261128.json"
+    ]
+  },
+  "truth_labels": {
+    "apps/site/source/app/labs/heat-and-rain/climate-events.mjs": "CONFIRMED",
+    "apps/site/source/app/labs/heat-and-rain/heat-and-rain.jsx": "CONFIRMED",
+    "apps/site/source/app/labs/heat-and-rain/heat-and-rain.module.css": "CONFIRMED",
+    "apps/site/source/tests/climate-events.test.mjs": "CONFIRMED",
+    "apps/site/source/tests/heat-and-rain-ui.test.mjs": "CONFIRMED",
+    "apps/site/source/docs/heat-and-rain-lab.md": "CONFIRMED",
+    "tools/qa/site_mirror.py": "CONFIRMED",
+    "data/receipts/generated/site-v268-climate-events-overlay-20261129.json": "CONFIRMED"
+  },
+  "validation_gates": [
+    {
+      "gate": "exact-lock-install",
+      "outcome": "PASS",
+      "reason": "Site install:ci completed one integrity-verified npm ci with 517 packages; lockfile and dependencies unchanged."
+    },
+    {
+      "gate": "final-site-build",
+      "outcome": "PASS",
+      "reason": "Complete vinext production build passed after review corrections; containment checks passed before and after build."
+    },
+    {
+      "gate": "final-site-tests",
+      "outcome": "PASS",
+      "reason": "2257 individual Node tests pass, no skipped or failed tests; includes every shipped station and year, event boundaries, trace/partial/withheld exclusions, leap-day calendar, source identity, exports, URL controls and React render/handler checks."
+    },
+    {
+      "gate": "mirror-regressions",
+      "outcome": "PASS",
+      "reason": "146 pytest cases pass."
+    },
+    {
+      "gate": "mirror-content-parity",
+      "outcome": "PASS",
+      "reason": "1111 recorded Site files match; 262 withheld paths remain absent. Review and hosted equivalence are not evaluated by parity."
+    },
+    {
+      "gate": "directory-topology",
+      "outcome": "PASS",
+      "reason": "15701 staged paths before this authoring receipt; zero invariant/new drift, 83 baselined warnings and zero stale baseline entries."
+    },
+    {
+      "gate": "gap-and-scaffold",
+      "outcome": "PASS",
+      "reason": "Zero structured parse errors, package shadows and broken links. Unchanged 700 scaffold findings in625files; 7 Markdown and5unratcheted placeholders remain visible."
+    },
+    {
+      "gate": "changed-doc-metadata-links",
+      "outcome": "PASS",
+      "reason": "Updated methods metadata passes. Local link check passes; four pre-existing external references classified but not fetched."
+    },
+    {
+      "gate": "focused-lint-whitespace",
+      "outcome": "PASS",
+      "reason": "Model/test and UI focused ESLint and whitespace checks pass."
+    },
+    {
+      "gate": "independent-source-ssr-review",
+      "outcome": "PASS",
+      "reason": "Independent same-provider evaluator first requested corrections for false-zero tiny wet totals and ambiguous exclusions/boundaries. Implementer added a failing-before-fix regression. Attempt2 passes source/SSR review and25focused tests; this is not browser or human acceptance. Different-provider evaluator unavailable."
+    },
+    {
+      "gate": "local-route-snapshot",
+      "outcome": "PASS",
+      "reason": "Cloudflare-aware loopback preview returned the Heat & Rain route and served the exact Wichita snapshot:195390bytes, SHA256b945aa52a206ad3f462aea239f75ed0b81c4d574ca0628089023e9aa82dcc1f8. This does not establish browser hydration/interaction."
+    },
+    {
+      "gate": "browser-visual-interaction",
+      "outcome": "SKIPPED",
+      "reason": "CUA browser attachment requires a network policy and updated desktop app. No desktop/mobile screenshot or integrated interaction acceptance claimed. No bypass attempted."
+    },
+    {
+      "gate": "plain-node-production-preview",
+      "outcome": "FAIL",
+      "reason": "vinext start cannot load the existing cloudflare: dependency through plain Node ESM. Cloudflare-aware Vite preview works. No production-host acceptance claimed or unrelated startup change made."
+    },
+    {
+      "gate": "hosted-ci-review-publication",
+      "outcome": "SKIPPED",
+      "reason": "Exact-head CI and authorized human review are pending. No original Site save, GoDaddy branch integration, source admission, release or publication performed."
+    }
+  ],
+  "policy_decisions": [
+    "docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md",
+    "docs/adr/ADR-0048-external-mirror-names-are-externally-fixed.md"
+  ],
+  "citations": [
+    {
+      "id": "existing-station-manifest",
+      "validated": true,
+      "evidence_ref": "github://bartytime4life/Kansas-Frontier-Matrix/blob/1ba4e0df008c18422f3b5c3364d0fb23e5f49ce4/apps/site/source/app/labs/heat-and-rain/snapshot-manifest.json"
+    }
+  ],
+  "human_review": {
+    "state": "pending"
+  },
+  "created_at": "2026-11-30T05:28:50.234115Z",
+  "emitter": "Codex; qualified climate event finder and repository-only Site overlay",
+  "links": {
+    "pr_number": null,
+    "adr_link": "docs/adr/ADR-0048-external-mirror-names-are-externally-fixed.md",
+    "drift_register_entry": null
+  },
+  "notes": "Additive implementation from main@1ba4e0df008c18422f3b5c3364d0fb23e5f49ce4, preserving the dirty primary checkout. Existing NOAA display bytes, flags, provider provenance and loader admission boundary are unchanged. Event run duration counts only confirmed matching station days; selections and unavailable neighbors may clip meteorological continuation. These are descriptive threshold runs, not formal heatwave, frost damage, storm, drought, hazard or forecast classifications. Event CSV uses canonical C/mm units with support-only rows when no run matches; JSON includes method, thresholds, support, boundaries and source/snapshot identity. Prior mirror receipts remain byte-identical and the new successor records only six repository overlay paths; predecessor Site identity is historical declaration only, not a fresh source/save/deployment readback. Baselines, withheld content, storage bindings and audience are unchanged. No hidden prompts, reasoning, credentials or private source payloads are recorded."
+}
