@@ -342,7 +342,8 @@ jobs:
           # The compatibility lane checks fresh/offline installs and production exclusion.
           reviewed_vitest = "5.1.1"
           reviewed_vite = "8.3.3"
-          if dev_dependencies != {"vitest": reviewed_vitest, "vite": reviewed_vite}:
+          reviewed_pmtiles = "4.5.0"
+          if dev_dependencies != {"vitest": reviewed_vitest, "vite": reviewed_vite, "pmtiles": reviewed_pmtiles}:
               raise SystemExit(
                   "The reviewed @kfm/maplibre development dependency boundary changed. "
                   "Reconcile package tests and install behavior before changing CI."
@@ -392,6 +393,11 @@ jobs:
           )
           importer_pattern = (
               re.escape(importer_marker)
+              + re.escape(
+                  "      pmtiles:\n"
+                  f"        specifier: {reviewed_pmtiles}\n"
+                  f"        version: {reviewed_pmtiles}\n"
+              )
               + re.escape(
                   "      vite:\n"
                   f"        specifier: {reviewed_vite}\n"
