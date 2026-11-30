@@ -153,6 +153,13 @@ export async function evidenceDrawerContinuity(t, { browser, pageSession, leaveC
       await enter('.layer-source-switch > button:last-child');
       await p.wait(`!!document.querySelector('#map-source-status')`, 'source status opens');
     };
+    const closeSourceStatus = async () => {
+      await enter('[aria-label="Close Explorer navigation"]');
+      // A user-opened Layers panel returns to its opener. The startup-only
+      // helper above instead returns to the map because it has no opener.
+      await p.wait(`document.querySelector('.layer-panel')?.getAttribute('aria-hidden')==='true'
+        && document.activeElement===document.querySelector('.map-dock-actions > button:nth-child(2)')`, 'closing source status restores its visible Layers opener');
+    };
     const refresh = async nextMode => {
       mode = nextMode;
       const before = report.responses.length;
@@ -215,7 +222,7 @@ export async function evidenceDrawerContinuity(t, { browser, pageSession, leaveC
 
     await sourceStatus();
     await refresh('refreshed');
-    await leaveCompactLayers(p);
+    await closeSourceStatus();
     await assertHistory('refreshed');
     const refreshed = await snapshot('reordered-source-refresh');
     assert.equal(refreshed.selected, initial.selected);
@@ -238,7 +245,7 @@ export async function evidenceDrawerContinuity(t, { browser, pageSession, leaveC
     await enter(`.source-quality-row[data-source-id="${feed}"] > button`);
     await p.wait(`document.querySelector('.source-quality-row[data-source-id="${feed}"]')?.dataset.state==='ready'`, 'visible Retry layer recovers the same source');
     assert.ok(report.responses.length > beforeRetry);
-    await leaveCompactLayers(p);
+    await closeSourceStatus();
     await ready();
     const recovered = await snapshot('recovery-before-reselection');
     assert.equal(recovered.open, false, 'recovery cannot silently reopen an obsolete selection');
