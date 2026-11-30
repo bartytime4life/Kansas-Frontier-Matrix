@@ -7,10 +7,14 @@ import { join } from "node:path";
 
 export const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-export async function launchBrowser(t, extraArgs = []) {
+export async function launchBrowser(t, extraArgs = [], { headless = true, viewport } = {}) {
+  if (typeof headless !== "boolean") throw new Error("Chrome mode must be an explicit boolean");
+  if (!headless && process.platform === "linux" && !process.env.DISPLAY) {
+    throw new Error("Headed Chrome requires an X display; run the suite under xvfb-run on Linux");
+  }
   const profile = await mkdtemp(join(tmpdir(), "kfm-maplibre-browser-"));
   const args = [
-    "--headless=new", "--remote-debugging-pipe", `--user-data-dir=${profile}`,
+    ...(headless ? ["--headless=new"] : []), "--remote-debugging-pipe", "--enable-automation", `--user-data-dir=${profile}`,
     "--no-first-run", "--no-default-browser-check", "--disable-background-networking",
     "--disable-dev-shm-usage", "--enable-unsafe-swiftshader", "--use-angle=swiftshader",
     "--window-size=900,700", ...extraArgs, "about:blank",
@@ -74,6 +78,17 @@ export async function launchBrowser(t, extraArgs = []) {
     await rm(profile, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 });
   });
   const version = await call("Browser.getVersion");
+  const { arguments: actualArgs } = await call("Browser.getBrowserCommandLine");
+  const observedHeadless = actualArgs.some(arg => /^--headless(?:=|$)/.test(arg));
+  if (observedHeadless !== headless) throw new Error("Chrome command line does not match the requested rendering mode");
+  const sandboxRelaxationFlags = actualArgs.filter(arg => /^--(?:no-sandbox|disable-setuid-sandbox|disable-gpu-sandbox)(?:=|$)/.test(arg));
+  if (sandboxRelaxationFlags.length) throw new Error("Browser observations require Chrome without sandbox-relaxation flags");
+  const launch = {
+    headless: observedHeadless, sandboxRelaxationFlags,
+    // Retain only mode/rendering flags, not profile paths or arbitrary arguments.
+    renderingFlags: actualArgs.filter(arg => /^--(?:headless|use-angle|enable-unsafe-swiftshader|disable-webgl|window-size)(?:=|$)/.test(arg)),
+    viewportOverride: viewport ?? null,
+  };
   const { targetId } = await call("Target.createTarget", { url: "about:blank" });
   const { sessionId } = await call("Target.attachToTarget", { targetId, flatten: true });
   const pageErrors = [], requests = [];
@@ -85,13 +100,17 @@ export async function launchBrowser(t, extraArgs = []) {
   await call("Runtime.enable", {}, sessionId);
   await call("Network.enable", {}, sessionId);
   await call("Page.enable", {}, sessionId);
+  if (viewport) await call("Emulation.setDeviceMetricsOverride", {
+    ...viewport, mobile: false, screenWidth: viewport.width, screenHeight: viewport.height,
+  }, sessionId);
+  await call("Page.bringToFront", {}, sessionId);
   const evaluate = async expression => {
     const result = await call("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }, sessionId);
     if (result.exceptionDetails) throw new Error(JSON.stringify(result.exceptionDetails));
     return result.result.value;
   };
   return {
-    version, pageErrors, requests, evaluate,
+    version, launch, pageErrors, requests, evaluate,
     navigate: url => call("Page.navigate", { url }, sessionId),
     screenshot: async () => Buffer.from((await call("Page.captureScreenshot", { format: "png" }, sessionId)).data, "base64"),
   };

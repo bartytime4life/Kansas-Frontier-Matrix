@@ -21,7 +21,7 @@ export async function renderUpdate(map: MapLibreMap, operation: () => unknown) {
   finally { idle.cancel(); }
 }
 
-export function canvasPixels(map: MapLibreMap, coordinates: [number, number][]) {
+function readCanvas<T>(map: MapLibreMap, read: (gl: WebGL2RenderingContext, canvas: HTMLCanvasElement) => T) {
   const canvas = map.getCanvas();
   const gl = canvas.getContext("webgl2");
   if (!gl || gl.isContextLost()) throw new Error("Pixel reads require a live WebGL2 context");
@@ -30,6 +30,15 @@ export function canvasPixels(map: MapLibreMap, coordinates: [number, number][]) 
   // Read the presented canvas without changing the renderer's draw framebuffer.
   gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
   try {
+    const result = read(gl, canvas);
+    return { ...result, contextAttributes: gl.getContextAttributes(), glError: gl.getError() };
+  } finally {
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, previous);
+  }
+}
+
+export function canvasPixels(map: MapLibreMap, coordinates: [number, number][]) {
+  return readCanvas(map, (gl, canvas) => {
     const samples = coordinates.map(coordinate => {
       const point = map.project(coordinate);
       const x = Math.floor(point.x * canvas.width / canvas.clientWidth);
@@ -39,8 +48,20 @@ export function canvasPixels(map: MapLibreMap, coordinates: [number, number][]) 
       gl.readPixels(x, y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, rgba);
       return { coordinate, pixel: [x, y], rgba: [...rgba] };
     });
-    return { samples, contextAttributes: gl.getContextAttributes(), glError: gl.getError() };
-  } finally {
-    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, previous);
-  }
+    return { samples };
+  });
+}
+
+export function canvasFrame(map: MapLibreMap) {
+  return readCanvas(map, (gl, canvas) => {
+    const width = canvas.width, height = canvas.height;
+    if (width < 1 || height < 1 || width * height > 1_048_576) throw new Error("Canvas frame exceeds its bounded pixel budget");
+    const rgba = new Uint8Array(width * height * 4);
+    gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, rgba);
+    let binary = "";
+    for (let offset = 0; offset < rgba.length; offset += 32_768) {
+      binary += String.fromCharCode(...rgba.subarray(offset, offset + 32_768));
+    }
+    return { width, height, format: "RGBA8-bottom-left", rgbaBase64: btoa(binary) };
+  });
 }

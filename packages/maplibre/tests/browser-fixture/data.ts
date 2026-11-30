@@ -3,7 +3,7 @@
 import { Map as MapLibreMap, setWorkerUrl, type CircleLayerSpecification, type GeoJSONSource, type GeoJSONSourceSpecification, type MapGeoJSONFeature, type QueryRenderedFeaturesOptions } from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { webglDetails } from "./webgl";
-import { canvasPixels, rendererEvent, renderUpdate } from "./renderer-observations";
+import { canvasFrame, canvasPixels, rendererEvent, renderUpdate } from "./renderer-observations";
 import "./style.css";
 
 setWorkerUrl(workerUrl);
@@ -75,6 +75,10 @@ const settled = (async () => {
 Object.assign(window, {
   kfmDataProbe: {
     settled, policyViolations, pixels,
+    frame() {
+      if (!paintProbe) throw new Error("Full-frame reads require the paint-probe fixture");
+      return canvasFrame(map);
+    },
     async paint(value: NonNullable<CircleLayerSpecification["paint"]>["circle-color"]) {
       await renderUpdate(map, () => {
         map.setPaintProperty("points", "circle-color", value);

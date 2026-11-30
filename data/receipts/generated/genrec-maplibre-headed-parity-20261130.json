@@ -1,0 +1,98 @@
+{
+  "receipt_id": "genrec-maplibre-headed-parity-20261130",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    ".github/workflows/maplibre-browser-runtime.yml",
+    "packages/maplibre/README.md",
+    "packages/maplibre/tests/browser-fixture/data.ts",
+    "packages/maplibre/tests/browser-fixture/renderer-observations.ts",
+    "packages/maplibre/tests/browser-runtime.test.mjs",
+    "packages/maplibre/tests/browser-support.mjs"
+  ],
+  "artifact_hashes": {
+    ".github/workflows/maplibre-browser-runtime.yml": "sha256:0db8be35c91078fa578846bf453b9628e9e970f8942194556caced5725d8629b",
+    "packages/maplibre/README.md": "sha256:fc66f096932b888b1bd66a9b10013010df0a59356efa246647c8f02917df210e",
+    "packages/maplibre/tests/browser-fixture/data.ts": "sha256:86a50c69dcd5a8fcfc16dc18121ab43b87a6cca330c9f367df8f17bae48b0160",
+    "packages/maplibre/tests/browser-fixture/renderer-observations.ts": "sha256:f15d2b9039c8d511fb04577ab9cd2f68741ae036b4ddeb3d0fd3b99ec2e51d16",
+    "packages/maplibre/tests/browser-runtime.test.mjs": "sha256:49edad859efcd4ef0c2336beba0e4bc1c25458754eec959e6543b7528c58e6ea",
+    "packages/maplibre/tests/browser-support.mjs": "sha256:4be98e9547b03060acb55881f4ab82ac2c336c6884e070ad8b63e98348eada4c"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "Codex (GPT-6)",
+    "version": "Runtime build identifier not exposed"
+  },
+  "prompt_or_contract": "sha256:52bbfecfffb680df3b6eccd04db04c73081a1caea8ace5c28fbbcbc00e2356aa",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null
+  },
+  "inputs": {
+    "evidence_refs": [
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/2e059270c442c3915d5d4cfe66f011255e353322",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/2906",
+      "https://github.com/actions/runner-images/blob/ubuntu24%2F20261122.23/images/ubuntu/Ubuntu2404-Readme.md"
+    ],
+    "attached_docs": [
+      "docs/architecture/map-master/RENDERER_BOUNDARY.md",
+      "packages/maplibre/README.md"
+    ]
+  },
+  "truth_labels": {
+    ".github/workflows/maplibre-browser-runtime.yml": "NEEDS VERIFICATION",
+    "packages/maplibre/README.md": "NEEDS VERIFICATION",
+    "packages/maplibre/tests/browser-fixture/data.ts": "NEEDS VERIFICATION",
+    "packages/maplibre/tests/browser-fixture/renderer-observations.ts": "NEEDS VERIFICATION",
+    "packages/maplibre/tests/browser-runtime.test.mjs": "NEEDS VERIFICATION",
+    "packages/maplibre/tests/browser-support.mjs": "NEEDS VERIFICATION"
+  },
+  "validation_gates": [
+    {
+      "gate": "package-prerequisites",
+      "outcome": "PASS",
+      "reason": "98 existing package tests pass."
+    },
+    {
+      "gate": "boundary-readiness-exports",
+      "outcome": "PASS",
+      "reason": "90 tests and 53 subtests pass. Acquisition v16 is structural HOLD over 933 files with no outside-seam finding; readiness v5 remains HOLD with all twelve statuses NOT_RUN."
+    },
+    {
+      "gate": "type-build-syntax",
+      "outcome": "PASS",
+      "reason": "Strict TypeScript 5.9.3, four-entry Vite fixture build, Node syntax, workflow YAML and diff whitespace checks pass."
+    },
+    {
+      "gate": "dependency-integrity",
+      "outcome": "PASS",
+      "reason": "Frozen workspace installation reused 74 packages and the permitted registry verification passed all 124 supply-chain policy entries. No manifest, lockfile or workspace graph changed."
+    },
+    {
+      "gate": "real-browser-execution",
+      "outcome": "SKIPPED",
+      "reason": "Pending exact-candidate CI for real headed and headless Chrome. Local Chrome sandbox cannot start in this environment; no relaxation or local-browser PASS is claimed."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "tested-parent",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/2e059270c442c3915d5d4cfe66f011255e353322"
+    },
+    {
+      "id": "runner-image-xvfb",
+      "validated": true,
+      "evidence_ref": "https://github.com/actions/runner-images/blob/ubuntu24%2F20261122.23/images/ubuntu/Ubuntu2404-Readme.md"
+    }
+  ],
+  "human_review": {
+    "reviewer_ids": [],
+    "state": "pending",
+    "timestamp": null
+  },
+  "created_at": "2026-11-30T03:27:19Z",
+  "emitter": "Codex package browser-probe authoring session",
+  "notes": "Synthetic renderer qualification only; no production code or dependency changes. Compare eight complete 640x360 RGBA canvas frames and normalized query identities between actual headed Chrome under Xvfb and actual headless Chrome using the same viewport/DPR and observed software renderer. Strict byte equality, expected IDs, nonblank foreground and required frame changes bound the comparison. Retain raw frames and hashes. No approved golden baseline, application UI parity, physical-display/GPU, source-admission, readiness, release or publication acceptance. Native command-line mode is verified; sandbox relaxation is rejected. All twelve readiness slots remain NOT_RUN and no readiness-results record is written."
+}

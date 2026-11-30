@@ -19,14 +19,18 @@ const hash = bytes => createHash("sha256").update(bytes).digest("hex");
 const git = args => execFileSync("git", args, { cwd: repository, encoding: "utf8" }).trim();
 const observations = {
   profile: "kfm.maplibre.browser-runtime-observations.v1",
-  scope: "Eight synthetic headless scenarios across seven probe families: adapter startup, direct renderer data/queries/style expressions, bounded multi-tile query churn and image-source texture lifecycle. No application-flow, full readiness, visual parity, physical-GPU memory, long-session, source-admission or release claim.",
+  scope: "Nine synthetic scenarios across eight probe families: headless startup/data/query/style/churn/image-source checks and exact headed/headless canvas parity under Xvfb. No application-flow, approved visual baseline, full readiness, physical-GPU memory, long-session, source-admission or release claim.",
   startedAt: new Date().toISOString(),
   source: { commit: git(["rev-parse", "HEAD"]), tree: git(["rev-parse", "HEAD^{tree}"]), clean: git(["status", "--porcelain"]) === "", files: {} },
   toolchain: {
     node: process.version, platform: process.platform, architecture: process.arch, kernel: release(),
     pnpm: process.env.npm_config_user_agent?.match(/\bpnpm\/([^ ]+)/)?.[1] ?? null,
     runnerImage: process.env.ImageOS ?? null, runnerImageVersion: process.env.ImageVersion ?? null,
-    rendering: "Headless Chrome, ANGLE SwiftShader; WebGL disabled explicitly in the failure scenario.",
+    rendering: "Chrome with ANGLE SwiftShader; headless cases plus a headed/headless canvas comparison. WebGL is disabled explicitly in the failure scenario.",
+    uid: process.getuid?.() ?? null,
+    display: process.env.DISPLAY ?? null,
+    xvfbVersion: process.env.KFM_TEST_XVFB_VERSION ?? null,
+    xvfbScreen: process.env.KFM_TEST_XVFB_SCREEN ?? null,
   },
   builtAssets: {},
   cases: [],
@@ -107,7 +111,7 @@ before(async () => {
 
 after(async () => {
   observations.finishedAt = new Date().toISOString();
-  observations.allScenariosPassed = observations.cases.length === 8 && observations.cases.every(c => c.outcome === "PASS");
+  observations.allScenariosPassed = observations.cases.length === 9 && observations.cases.every(c => c.outcome === "PASS");
   const report = JSON.stringify(observations, null, 2) + "\n";
   // Keep machine-readable observations in logs as well as expiring artifacts.
   console.log("KFM_MAPLIBRE_OBSERVATIONS " + JSON.stringify({ sha256: hash(report), report: observations }));
@@ -140,6 +144,7 @@ async function scenario(t, name, path, args, verify, probe = "kfmStartupProbe") 
   try {
     browser = await launchBrowser(t, args);
     record.browser = browser.version;
+    record.launch = browser.launch;
     await browser.navigate(origin + path);
     await waitFor(browser, `Boolean(window.${probe})`);
     record.environment = await browser.evaluate(`({
@@ -376,6 +381,139 @@ test("query_rendered_features_tile_churn: queries retain valid generations durin
       distinctTiles: [...tiles].sort(), tileZooms: [...tileZooms].sort((a, b) => a - b),
       fullLongSessionQualified: false, evidenceDrawerExercised: false };
   }, "kfmChurnProbe");
+});
+
+test("headless_render_parity: headed and headless Chrome produce identical complete canvas frames and query identities", { timeout: 180_000 }, async t => {
+  const record = {
+    name: "headed-headless-canvas-parity", profileKey: "headless_render_parity", fixturePath: "/data?paintProbe=1",
+    startedAt: new Date().toISOString(), outcome: "FAIL", runs: [], comparisons: [],
+  };
+  observations.cases.push(record);
+  const started = performance.now();
+  const viewport = { width: 900, height: 700, deviceScaleFactor: 1 };
+  const stages = [
+    { name: "initial", ids: [101, 202] },
+    { name: "moved", expression: 'window.kfmDataProbe.replace("moved")', ids: [101, 202] },
+    { name: "replaced", expression: 'window.kfmDataProbe.replace("replaced")', ids: [202, 303] },
+    { name: "cleared", expression: 'window.kfmDataProbe.replace("empty")', ids: [], blank: true },
+    { name: "restored", expression: 'window.kfmDataProbe.replace("original")', ids: [101, 202] },
+    { name: "paint", expression: 'window.kfmDataProbe.paint(["case", ["==", ["get", "category"], "selected"], "#ff0000", "#00ff00"])', ids: [101, 202] },
+    { name: "camera-away", expression: "window.kfmDataProbe.camera([80, 30])", ids: [], blank: true },
+    { name: "camera-return", expression: "window.kfmDataProbe.camera([0, 0])", ids: [101, 202] },
+  ];
+  const referenceFrames = [];
+  let activeBrowser;
+  try {
+    for (const headless of [true, false]) {
+      const mode = headless ? "headless" : "headed";
+      const run = { mode, checkpoints: [] };
+      record.runs.push(run);
+      const requestStart = served.length;
+      const browser = await launchBrowser(t, [], { headless, viewport });
+      activeBrowser = browser;
+      run.browser = browser.version;
+      run.launch = browser.launch;
+      assert.equal(browser.launch.headless, headless, "native Chrome command line verifies the distinct mode");
+      assert.equal(browser.version.userAgent.includes("HeadlessChrome/"), headless, "native browser user agent agrees with the mode");
+      assert.deepEqual(browser.launch.sandboxRelaxationFlags, []);
+      await browser.navigate(origin + record.fixturePath);
+      await waitFor(browser, "Boolean(window.kfmDataProbe)");
+      run.environment = await browser.evaluate(`({
+        width: innerWidth, height: innerHeight, devicePixelRatio,
+        language: navigator.language, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        userAgent: navigator.userAgent, visibilityState: document.visibilityState
+      })`);
+      assert.equal(run.environment.width, viewport.width);
+      assert.equal(run.environment.height, viewport.height);
+      assert.equal(run.environment.devicePixelRatio, viewport.deviceScaleFactor);
+      assert.equal(run.environment.visibilityState, "visible");
+      run.result = await browser.evaluate("window.kfmDataProbe.settled");
+      dataReady(run.result, served.slice(requestStart));
+      assert.equal(run.result.fixture.paintProbe, true);
+      if (!headless) {
+        const reference = record.runs[0];
+        assert.equal(run.browser.product, reference.browser.product);
+        assert.equal(run.browser.revision, reference.browser.revision);
+        assert.equal(run.environment.language, reference.environment.language);
+        assert.equal(run.environment.timezone, reference.environment.timezone);
+        assert.deepEqual(run.result.webgl, reference.result.webgl, "both modes use the same observed WebGL renderer");
+      }
+      for (const [index, stage] of stages.entries()) {
+        const observed = stage.expression ? await browser.evaluate(stage.expression) : run.result.initial;
+        assert.equal(observed.loaded, true);
+        assert.deepEqual(observed.rendererErrors, []);
+        assert.deepEqual(featureIds(observed.visible), stage.ids);
+        const { rgbaBase64, ...frame } = await browser.evaluate("window.kfmDataProbe.frame()");
+        const rgba = Buffer.from(rgbaBase64, "base64");
+        assert.equal(frame.width, 640);
+        assert.equal(frame.height, 360);
+        assert.equal(frame.format, "RGBA8-bottom-left");
+        assert.equal(frame.glError, 0);
+        assert.equal(frame.contextAttributes.preserveDrawingBuffer, true);
+        assert.equal(rgba.length, frame.width * frame.height * 4);
+        let backgroundPixels = 0, nonOpaquePixels = 0;
+        for (let offset = 0; offset < rgba.length; offset += 4) {
+          if (rgba[offset + 3] !== 255) nonOpaquePixels++;
+          if (rgba[offset] === 220 && rgba[offset + 1] === 229 && rgba[offset + 2] === 238 && rgba[offset + 3] === 255) backgroundPixels++;
+        }
+        const foregroundPixels = frame.width * frame.height - backgroundPixels;
+        assert.equal(nonOpaquePixels, 0, "the fixture fills the complete canvas with opaque pixels");
+        if (stage.blank) assert.equal(foregroundPixels, 0, "clear/away frames contain only the declared background");
+        else assert.ok(foregroundPixels > 200 && foregroundPixels < 5_000, "nonempty stages actually draw the bounded circle fixture");
+        const checkpoint = { name: stage.name, observed, frame: {
+          ...frame, byteLength: rgba.length, sha256: hash(rgba), backgroundPixels, foregroundPixels,
+        } };
+        run.checkpoints.push(checkpoint);
+        if (artifacts) {
+          await mkdir(artifacts, { recursive: true });
+          const stem = `parity-${mode}-${stage.name}`;
+          await writeFile(join(artifacts, `${stem}.rgba`), rgba);
+          await writeFile(join(artifacts, `${stem}.png`), await browser.screenshot());
+          checkpoint.artifacts = { canvasRgba: `${stem}.rgba`, contextScreenshot: `${stem}.png` };
+        }
+        if (headless) referenceFrames.push(rgba);
+        else {
+          const reference = record.runs[0].checkpoints[index];
+          const byIdentity = features => [...features].sort((a, b) => Number(a.id) - Number(b.id));
+          assert.deepEqual(byIdentity(observed.visible), byIdentity(reference.observed.visible), "rendered-query identities/properties/geometry agree without assuming within-layer enumeration order");
+          assert.deepEqual(frame.contextAttributes, reference.frame.contextAttributes);
+          const equal = rgba.equals(referenceFrames[index]);
+          record.comparisons.push({ name: stage.name, pixels: frame.width * frame.height,
+            channelTolerance: 0, headlessSha256: reference.frame.sha256, headedSha256: checkpoint.frame.sha256, equal });
+          assert.equal(equal, true, `${stage.name}: every RGBA byte must match across actual Chrome modes`);
+        }
+      }
+      const frameHash = name => run.checkpoints.find(point => point.name === name).frame.sha256;
+      assert.notEqual(frameHash("initial"), frameHash("moved"), "moving data changes the canvas");
+      assert.equal(frameHash("initial"), frameHash("replaced"), "same geometry/paint can render identically despite different feature IDs");
+      assert.equal(frameHash("initial"), frameHash("restored"), "restoring data reproduces the initial frame");
+      assert.notEqual(frameHash("paint"), frameHash("restored"), "paint changes are observed");
+      assert.equal(frameHash("camera-away"), frameHash("cleared"));
+      assert.equal(frameHash("camera-return"), frameHash("paint"));
+      assert.deepEqual(browser.pageErrors, []);
+      assert.ok(browser.requests.every(url => new URL(url).origin === origin));
+      run.requests = served.slice(requestStart);
+      run.policyViolations = await browser.evaluate("window.kfmDataProbe.policyViolations");
+      assert.deepEqual(run.policyViolations, []);
+      run.disposal = await browser.evaluate("window.kfmDataProbe.dispose()");
+      assert.equal(run.disposal.removed, true);
+      assert.equal(run.disposal.canvases, 0);
+      assert.deepEqual(run.disposal.rendererErrors, []);
+    }
+    record.summary = { matchedFrames: record.comparisons.length, pixelsPerFrame: 640 * 360,
+      pairedPixelsCompared: record.comparisons.reduce((sum, entry) => sum + entry.pixels, 0),
+      channelTolerance: 0, approvedGoldenBaseline: false, applicationFlowExercised: false, physicalDisplayExercised: false };
+    record.outcome = "PASS";
+  } catch (error) {
+    record.error = String(error.message ?? error);
+    if (artifacts && activeBrowser) {
+      try { await writeFile(join(artifacts, "parity-failure.png"), await activeBrowser.screenshot()); } catch { /* Preserve the original failure. */ }
+    }
+    throw error;
+  } finally {
+    record.finishedAt = new Date().toISOString();
+    record.durationMs = Math.round(performance.now() - started);
+  }
 });
 
 test("style_spec_v25 (legacy key): selected expressions paint, reject invalid input and recover", { timeout: 60_000 }, async t => {
