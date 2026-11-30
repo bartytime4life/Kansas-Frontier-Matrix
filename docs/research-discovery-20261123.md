@@ -97,3 +97,52 @@ application-input parity, not deployed Git, build-byte or release identity.
 The new change's input digest is
 `sha256:d3a8be869a7b8aac8d52bd5196441c5596a052e98e2d62516845250c4b70a03a`.
 Its publication and hosted CI remain separate from the completed local checks.
+
+
+## Catalogue navigation and reference clarity — 2026-11-29
+
+This follow-up starts at public source `1fe81efcfe35966237f3403f119587c3bd0c07df`.
+The owner-merged Science/Data Library work in #6199 and newer basemap diagnostics
+are retained. It changes the existing Research implementation, tests and guide.
+
+Selecting a source after Show more preserves the expanded catalogue and the
+control's keyboard ownership. A sticky selection tray names the selected
+sources and offers Review comparison and Clear selection. The three-source
+limit remains explicit; source cards retain all provider, data-access and reuse
+links. Phone navigation keeps Science & Labs and All subjects available.
+
+Search text is prepared once per source list, then reused across filter and
+selection updates. The regression counts 59 source-title reads at preparation
+and no additional reads for four filter changes plus a selection. This is
+avoided repeated work, not a measured latency or FPS improvement. Search also
+matches accent-normalized registry text and missing-data wording.
+
+Filter edits preserve unrelated URL parameters, the current fragment and router
+history state. History failure leaves controls usable; Back restores query,
+filters and comparison. Empty recovery returns focus to search and retains the
+comparison. Guided investigations have real query-bearing links for copy,
+modified-click and no-JavaScript navigation. Ordinary activation scrolls and
+focuses the comparison after the restored catalogue has committed. Removing or
+clearing comparison sources returns focus to the persistent comparison heading.
+
+Single-source comparisons fit the page width. Multiple sources retain an
+explicitly labelled horizontal-scroll region, keyboard instructions. Source selection does not qualify compatibility,
+source availability, admission or causation.
+
+The existing two PubMed references were checked through NCBI Entrez and their
+indexed titles and citation details are shown directly. See
+[PMID 41943985](https://pubmed.ncbi.nlm.nih.gov/41943985/) and
+[PMID 21328008](https://pubmed.ncbi.nlm.nih.gov/21328008/). The two existing
+BioStudies records now expose their catalogue titles, array-assay type and
+catalogue release dates separately from Konza study years:
+[E-GEOD-16418](https://www.ebi.ac.uk/biostudies/studies/E-GEOD-16418) and
+[E-GEOD-35492](https://www.ebi.ac.uk/biostudies/studies/E-GEOD-35492).
+These are bibliographic and study-metadata checks, not independent replication
+or new dataset import. The NEON link retains its earlier check date and all
+source/rights/sensitivity/review boundaries remain.
+
+Validation for this follow-up is recorded in its delivery report and PR.
+An initial rendered check caught a scroll-before-layout race in the candidate;
+its regression and screenshot are preserved. No browser deadlines, failure
+assertions or source holds were weakened. Publishing remains a separate step.
+Rollback is a focused revert; no migration or store operation is required.

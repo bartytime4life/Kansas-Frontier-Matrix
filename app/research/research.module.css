@@ -170,3 +170,46 @@
 .caseStudyBody .pilotShowcase h3 { font: 28px/1.2 Georgia, serif; margin: 0; }
 .referenceHeading { font: 25px/1.3 Georgia, serif; margin-top: 32px; }
 @media (max-width: 720px) { .caseStudy > summary { padding: 18px; font-size: 18px; } .caseStudyBody { padding: 0 18px 18px; } .caseStudyBody .pilotShowcase { padding: 20px 16px; } }
+
+/* Keep selection visible while browsing long catalogues, within this page's scroll owner. */
+.page :is(a, button, input, select, summary, [tabindex]):focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
+.withSelection .source :is(button, a, summary) { scroll-margin-top: 190px; }
+.source { scroll-margin-top: 200px; }
+.sourceSelected { border-color: var(--gold); box-shadow: inset 3px 0 0 var(--gold); }
+.sourceTop button { min-height: 44px; font-size: 11px; }
+.selectionTray { position: sticky; top: 0; z-index: 3; margin: 0 0 20px; padding: 14px 18px; border: 1px solid var(--gold); border-radius: 8px; background: var(--panel); box-shadow: 0 8px 24px #0005; }
+.selectionTray > div { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.selectionTray strong { margin-right: auto; color: var(--gold-soft); font-size: 12px; }
+.selectionTray .primary { padding: 10px 16px; }
+.selectionTray button { font-size: 11px; }
+.selectionTray p { color: var(--muted); font-size: 11px; margin: 8px 0 0; overflow-wrap: anywhere; }
+.selectionTray .selectionHint { color: var(--gold-soft); }
+.scrollHint { color: var(--muted); font-size: 12px; line-height: 1.6; margin: 16px 0 8px; }
+.tableWrap { margin-top: 8px; overscroll-behavior-x: contain; }
+.tableWrap[data-source-count="3"] table { min-width: 860px; }
+.tableWrap[data-source-count="1"] table { min-width: 0; }
+.studyMetadata { font-size: 12px; }
+.studyMetadata dt { color: var(--gold-soft); margin-top: 14px; }
+.studyMetadata dd { margin: 4px 0 0; line-height: 1.6; overflow-wrap: anywhere; }
+.reading > p { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.reading a { display: inline-block; line-height: 1.7; }
+@media (max-width: 720px) {
+  .nav { flex-wrap: wrap; gap: 12px; }
+  .nav > div { width: 100%; justify-content: space-between; gap: 8px; }
+  .nav > div > a:not(.mapLink) { display: inline-flex; align-items: center; min-height: 44px; }
+  .selectionTray { padding: 12px; }
+  .selectionTray strong { flex-basis: 100%; }
+  .selectionTray > div { gap: 8px; }
+  .selectionTray .primary { flex: 1; justify-content: center; gap: 10px; }
+  .selectionTray p { font-size: 10px; line-height: 1.5; }
+  .tableWrap th:first-child { width: 120px; }
+  .tableWrap th, .tableWrap td { padding: 12px; }
+  .tableWrap thead th:not(:first-child) { font-size: 18px; }
+  .tableWrap[data-source-count="1"] th:first-child { width: 110px; }
+}
+
+@media (max-width: 720px) {
+  .nav .mapLink { display: inline-flex; align-items: center; min-height: 44px; }
+  .heroActions { flex-direction: column; align-items: stretch; gap: 10px; }
+  .heroActions > a { display: inline-flex; align-items: center; min-height: 44px; }
+}

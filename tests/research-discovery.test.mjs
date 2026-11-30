@@ -120,3 +120,107 @@ test("credit parsing rejects unsafe destinations and leaves unsupported markup i
     assert.deepEqual(discovery.discoveryAttribution(text), [{ text, href: null }]);
   }
 });
+
+// Exercise the real component handlers, including URL and keyboard ownership.
+const { componentHarness, findNode } = await import('./component-harness.mjs');
+const styles = new Proxy({}, { get: (_target, key) => String(key) });
+const text = node => typeof node === 'string' || typeof node === 'number' ? String(node) : [node?.props?.children].flat(Infinity).map(child => child ? text(child) : '').join('');
+const button = (tree, label) => findNode(tree, node => node.type === 'button' && (node.props['aria-label'] === label || text(node) === label));
+async function researchHarness(t, search = '', catalogue = sources) {
+  const window = new EventTarget(), writes = [];
+  window.location = { pathname: '/research', search, hash: '#source-catalog' };
+  window.history = { state: { router: 'retain' }, replaceState(state, _title, href) {
+    writes.push({ state, href });
+    const url = new URL(href, 'https://example.test');
+    Object.assign(window.location, { pathname: url.pathname, search: url.search, hash: url.hash });
+  } };
+  const h = await componentHarness('app/research/workspace.tsx', {
+    'next/link': { default: 'a' }, '../science-events': { SCIENCE_SUPPORT_LABELS: {} },
+    './discovery': discovery, './pathway-browser': { ResearchPathways: 'pathways' }, './research.module.css': { default: styles },
+  }, { window, URLSearchParams });
+  t.after(() => h.dispose());
+  const props = { sources: catalogue, instruments: [], initialState: discovery.readDiscoveryState(new URLSearchParams(search), catalogue) };
+  return { window, writes, render() { const tree = h.render(h.exports.default, props); h.commit(); return tree; } };
+}
+
+test('selecting a later result retains expanded catalogue and keyboard ownership', async t => {
+  const view = await researchHarness(t);
+  let tree = view.render();
+  button(tree, 'Show more sources (50 remaining)').props.onClick(); tree = view.render();
+  const label = `Compare ${sources[12].shortTitle}`;
+  const control = button(tree, label);
+  assert.ok(control, 'a later result is rendered after expansion');
+  control.props.onClick(); tree = view.render();
+  assert.ok(button(tree, `Remove ${sources[12].shortTitle}`), 'selection must not collapse the page containing its control');
+  assert.ok(findNode(tree, n => n.type === 'a' && text(n).includes('Review comparison')), 'comparison is reachable beside the catalogue');
+});
+
+test('research edits retain unrelated URL state, tolerate history failure and restore Back state', async t => {
+  const view = await researchHarness(t, '?retained=1&retained=2&q=radar');
+  let tree = view.render();
+  const query = () => findNode(tree, n => n.type === 'input' && n.props.type === 'search');
+  query().props.onChange({ target: { value: 'groundwater' } }); tree = view.render();
+  assert.deepEqual(new URLSearchParams(view.window.location.search).getAll('retained'), ['1', '2']);
+  assert.equal(view.window.location.hash, '#source-catalog');
+  assert.equal(view.writes.at(-1).state, view.window.history.state);
+  view.window.location.search = '?q=USGS&compare=usgs-streamflow';
+  view.window.dispatchEvent(new Event('popstate')); tree = view.render();
+  assert.equal(query().props.value, 'USGS');
+  assert.ok(button(tree, 'Remove River Pulse'));
+  view.window.history.replaceState = () => { throw new Error('History unavailable'); };
+  query().props.onChange({ target: { value: 'no-match-1723' } }); tree = view.render();
+  assert.equal(query().props.value, 'no-match-1723');
+  assert.match(text(tree), /No sources match/);
+});
+
+test('empty recovery returns focus to search without clearing the selected comparison', async t => {
+  const view = await researchHarness(t, '?q=no-match-1723&compare=usgs-streamflow');
+  let tree = view.render(), focused = 0;
+  findNode(tree, n => n.type === 'input').props.ref.current = { focus() { focused++; } };
+  button(tree, 'Show all sources').props.onClick(); tree = view.render();
+  assert.equal(focused, 1);
+  assert.equal(findNode(tree, n => n.type === 'input').props.value, '');
+  assert.ok(button(tree, 'Remove River Pulse from comparison'));
+});
+
+test('guided comparisons have real deep links and keep modified clicks native', async t => {
+  const view = await researchHarness(t);
+  let tree = view.render();
+  const guided = findNode(tree, n => n.type === 'a' && text(n).startsWith('Compare these sources'));
+  const href = new URL(guided.props.href, 'https://example.test/research');
+  assert.deepEqual(href.searchParams.get('compare')?.split(','), [...discovery.INVESTIGATIONS[0].ids]);
+  assert.equal(href.hash, '#comparison');
+  const modified = { button: 0, ctrlKey: true, preventDefault() { throw new Error('modified navigation must be native'); } };
+  guided.props.onClick(modified); tree = view.render();
+  assert.equal(button(tree, 'Clear comparison'), undefined);
+});
+
+
+test('catalogue search prepares source text once across filters and comparison edits', async t => {
+  let titleReads = 0;
+  const catalogue = sources.map(source => ({ ...source, get title() { titleReads++; return source.title; } }));
+  const view = await researchHarness(t, '', catalogue);
+  let tree = view.render();
+  const firstReads = titleReads;
+  assert.equal(firstReads, sources.length);
+  for (const value of ['USGS', 'water', 'radar', '']) {
+    findNode(tree, n => n.type === 'input').props.onChange({ target: { value } }); tree = view.render();
+  }
+  button(tree, `Compare ${sources[0].shortTitle}`).props.onClick(); view.render();
+  assert.equal(titleReads, firstReads, 'filter and selection updates reuse the prepared registry text');
+  assert.ok(discovery.searchDiscoveryIndex(discovery.discoveryIndex(sources), { ...empty, query: 'FÉMA' }).some(source => source.shortTitle === 'FEMA flood zones'));
+});
+
+test('guided comparisons scroll and focus only after the restored catalogue commits', async t => {
+  const view = await researchHarness(t, '?q=no-match-1723');
+  let tree = view.render(), committed = false, jumps = 0, focuses = 0;
+  findNode(tree, n => n.props?.id === 'comparison-title').props.ref.current = {
+    scrollIntoView() { assert.equal(committed, true, 'layout must contain restored source cards before calculating the destination'); jumps++; },
+    focus() { focuses++; },
+  };
+  findNode(tree, n => n.type === 'a' && text(n).startsWith('Compare these sources')).props.onClick({ button: 0, preventDefault() {} });
+  assert.equal(jumps, 0, 'no scroll against the old empty layout');
+  committed = true; tree = view.render();
+  assert.equal(jumps, 1); assert.equal(focuses, 1);
+  assert.ok(findNode(tree, n => n.props?.['aria-label'] === 'Selected source comparison'));
+});
