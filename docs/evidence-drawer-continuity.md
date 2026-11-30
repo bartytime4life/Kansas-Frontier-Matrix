@@ -54,6 +54,11 @@ logs. The report records source-file hashes, installed package/browser versions,
 the built and test-instrumented renderer hashes, response hashes, native query
 results, selection geometry, camera/focus states, source events, and completion
 or failure. The complete JSON and its SHA-256 also appear in the job log.
+Original source coordinates must remain exact. The selection halo must match
+the clicked native query geometry exactly; the rendered point must stay within
+one CSS pixel of its source coordinate. This separates GeoJSON tile quantization
+from selection drift instead of requiring rounded tile coordinates to equal the
+unquantized input.
 Screenshots are inspection material marked `NOT_REVIEWED`, not golden baselines.
 
 ## Acceptance boundary

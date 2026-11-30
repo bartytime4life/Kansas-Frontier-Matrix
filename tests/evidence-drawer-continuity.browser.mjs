@@ -39,7 +39,7 @@ export async function evidenceDrawerContinuity(t, { browser, pageSession, leaveC
     boundary: 'Synthetic GeoJSON provider context in the standalone hosted application. Not governed EvidenceBundle/API acceptance, PMTiles parity, an approved visual baseline, or real-device acceptance.',
     sourceCommit: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
     environment: { node: process.version, platform: platform(), release: release(), uid: process.getuid?.() },
-    inputs: [], served: [], responses: [], phases: [], screenshots: [] };
+    inputs: [], served: [], responses: [], clicks: [], phases: [], screenshots: [] };
   let p, mode = 'initial';
   const diagnostics = renderPerformanceFixtures(origin);
   try {
@@ -130,13 +130,22 @@ export async function evidenceDrawerContinuity(t, { browser, pageSession, leaveC
     const clickRecord = async () => {
       await ready();
       await p.wait(`(() => { const m=${mapExpression}; return m.queryRenderedFeatures(m.project([-98,38.5]), {layers:[${JSON.stringify(layer)}]}).some(f=>f.properties.featureId===${JSON.stringify(selectedId)}); })()`, 'record A is natively hit-testable');
-      const point = await p.evaluate(`(() => { const m=${mapExpression}, p=m.project([-98,38.5]), r=m.getCanvas().getBoundingClientRect();
-        return {x:p.x+r.left,y:p.y+r.top}; })()`);
+      const hit = await p.evaluate(`(async () => { const m=${mapExpression}, p=m.project([-98,38.5]), r=m.getCanvas().getBoundingClientRect();
+        const feature=m.queryRenderedFeatures(p,{layers:[${JSON.stringify(layer)}]}).find(f=>f.properties.featureId===${JSON.stringify(selectedId)});
+        const original=(await m.getSource(${JSON.stringify(source)}).getData()).features.find(f=>f.properties.featureId===${JSON.stringify(selectedId)});
+        const rendered=m.project(feature.geometry.coordinates);
+        return {point:{x:p.x+r.left,y:p.y+r.top},id:feature.properties.featureId,geometry:feature.geometry,
+          sourceGeometry:original.geometry,screenDisplacement:Math.hypot(rendered.x-p.x,rendered.y-p.y)}; })()`);
+      report.clicks.push(hit);
+      assert.deepEqual(hit.sourceGeometry, { type: 'Point', coordinates: [-98, 38.5] }, 'original source coordinates remain exact');
+      assert.ok(hit.screenDisplacement <= 1, 'native tile quantization stays within one CSS pixel of the source point');
+      const point = hit.point;
       await p.call('Input.dispatchMouseEvent', { type: 'mousePressed', ...point, button: 'left', clickCount: 1 });
       await p.call('Input.dispatchMouseEvent', { type: 'mouseReleased', ...point, button: 'left', clickCount: 1 });
       await p.wait(`document.querySelector('.evidence-drawer')?.getAttribute('aria-hidden')==='false' && document.querySelector('.drawer-heading h2')?.textContent===${JSON.stringify(title)}
         && new URLSearchParams(history.state?.kfmExplorerView).get('f')?.endsWith(${JSON.stringify(':' + selectedId)})`, 'native map click opens the actual selected record');
       await ready();
+      return hit;
     };
     const sourceStatus = async () => {
       await enter('.map-dock-actions > button:nth-child(2)');
@@ -166,11 +175,13 @@ export async function evidenceDrawerContinuity(t, { browser, pageSession, leaveC
     await p.evaluate(`(() => { const m=${mapExpression}; window.__drawerSourceEvents=[];
       m.on('sourcedata',e=>{if(e.sourceId===${JSON.stringify(source)} && window.__drawerSourceEvents.length<256)
         window.__drawerSourceEvents.push({type:e.sourceDataType,loaded:e.isSourceLoaded,tile:e.coord?.canonical ? {z:e.coord.canonical.z,x:e.coord.canonical.x,y:e.coord.canonical.y}:null});}); })()`);
-    await clickRecord();
+    const initialHit = await clickRecord();
     await assertHistory('initial');
     const initial = await snapshot('native-selection');
     assert.match(initial.selected, /^official-context:/);
-    assert.deepEqual(initial.halo, [{ type: 'Point', coordinates: [-98, 38.5] }]);
+    // Native query geometry has passed through GeoJSON tile quantization. The
+    // Drawer captures that geometry, not the original unquantized source point.
+    assert.deepEqual(initial.halo, [initialHit.geometry], 'halo exactly matches the feature returned by the native click query');
     assert.match(initial.boundary, /No KFM EvidenceBundle attached/);
     await screenshot('selected-record');
 
