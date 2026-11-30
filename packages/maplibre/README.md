@@ -1444,13 +1444,17 @@ package tests cover partial reads, EOF clamping and rejected range forms.
 
 | Archive state | Required result |
 | --- | --- |
-| Base | Visible IDs `101, 202`; off-screen ID `909` remains queryable from the loaded source. Blue markers appear. |
-| Replacement | Visible IDs `202, 303`; off-screen ID `919`; new geometry/properties and orange markers replace the prior archive. |
+| Base | Rendered/source IDs `101, 202`; blue markers appear. The distant sentinel `909` is outside the loaded overzoomed tiles. |
+| Replacement | Rendered/source IDs `202, 303`; new geometry/properties and orange markers replace the prior archive. Sentinel `919` is outside the loaded tiles. |
 | Empty directory | No tile-byte request, no features, no renderer error and a completely background-colored canvas. |
 | Malformed magic / HTTP 503 | Exact finite source error; any retained features are diagnostic and cannot represent successful loading. |
 | Recovery | The same `VectorTileSource` returns the original features and identical base canvas after each error. |
 
-Native rendered/source queries must agree with the declared IDs, properties and
+MapLibre 6.9 slices the z0 vector archive into the four z3 tiles covering these
+camera views. Native tile events must identify that exact coverage; a source
+query describes loaded tiles, not every feature in the archive. The independent
+parser tests verify all three features in each nonempty archive, including the
+distant sentinels. Native rendered/source queries must agree with the declared IDs, properties and
 quantized MVT coordinates within `1e-9` degrees. Eight full canvas frames, bounded
 native source/tile/frame observations and exact range responses are retained.
 The case uses public `setUrl`, then removes the map and calls `removeProtocol`

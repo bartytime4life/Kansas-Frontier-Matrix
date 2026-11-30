@@ -159,6 +159,7 @@ async function scenario(t, name, path, args, verify, probe = "kfmStartupProbe") 
     record.requests = served.slice(start);
     if (!browser) return;
     record.policyViolations = await browser.evaluate(`window.${probe}?.policyViolations ?? []`);
+    if (probe === "kfmPmtilesProbe") record.native = await browser.evaluate("window.kfmPmtilesProbe.observations()");
     if (artifacts) {
       await mkdir(artifacts, { recursive: true });
       await writeFile(join(artifacts, `${name}.png`), await browser.screenshot());
@@ -591,7 +592,9 @@ test("pmtiles_vector_tile_loading: byte ranges decode real MVT features and reco
       assert.deepEqual(sample.rendererErrors, expectedErrors);
       assert.deepEqual(sample.dropped, noDrops);
       assert.deepEqual(featureIds(sample.visible), expected.visibleIds);
-      assert.deepEqual(featureIds(sample.sourceFeatures), expected.features.map(row => row.id));
+      // MapLibre 6.9 slices z0 vector content into loaded z3 tiles. The distant
+      // sentinel is outside those tiles, so a source query is not an archive scan.
+      assert.deepEqual(featureIds(sample.sourceFeatures), expected.visibleIds);
       for (const row of [...sample.visible, ...sample.sourceFeatures]) {
         const reference = expected.features.find(feature => feature.id === row.id);
         assert.deepEqual(row.properties, reference.properties);
@@ -665,7 +668,10 @@ test("pmtiles_vector_tile_loading: byte ranges decode real MVT features and reco
     assert.deepEqual(record.native.dropped, noDrops);
     assert.deepEqual(record.native.rendererErrors, expectedErrors);
     assert.ok(record.native.sourceEvents.some(event => event.event === "sourcedataloading"));
-    assert.ok(record.native.sourceEvents.some(event => event.event === "sourcedata" && event.loaded && event.tile?.z === 0 && event.tile.x === 0 && event.tile.y === 0));
+    const loadedTiles = record.native.sourceEvents.filter(event => event.event === "sourcedata" && event.loaded && event.tile);
+    assert.ok(loadedTiles.length > 0);
+    const tileKeys = new Set(loadedTiles.map(event => `${event.tile.z}/${event.tile.x}/${event.tile.y}`));
+    assert.deepEqual([...tileKeys].sort(), ["3/3/3", "3/3/4", "3/4/3", "3/4/4"], "native overzoomed coverage matches the two declared camera views");
     for (const phase of ["initial", "camera", "camera-reset", "replacement", "empty", "base"]) {
       assert.ok(record.native.renderFrames.some(frame => frame.phase === phase), `${phase}: native render frame observed`);
     }
@@ -700,7 +706,8 @@ test("pmtiles_vector_tile_loading: byte ranges decode real MVT features and reco
     record.expectedRendererErrors = expectedErrors;
     record.summary = { geometryComparisons, coordinateToleranceDegrees: 1e-9, archives: 4,
       rangeResponses: record.rangeRequests.length, retainedFrames: record.frames.length,
-      intentionalErrors: expectedErrors.length, sameSourceRecovery: true, realSourceAdmission: false };
+      nativeTiles: [...tileKeys].sort(), intentionalErrors: expectedErrors.length,
+      sameSourceRecovery: true, realSourceAdmission: false };
     return disposal => assert.equal(disposal.protocolCleanup, "removeProtocol called");
   }, "kfmPmtilesProbe");
 });
