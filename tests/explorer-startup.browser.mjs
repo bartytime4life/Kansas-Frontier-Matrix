@@ -15,6 +15,7 @@ import { welcomeScientificBrowserFixtures } from './welcome-scientific-browser-f
 import { renderPerformanceFixtures } from './render-performance-browser-fixtures.mjs';
 import { evidenceDrawerContinuity } from './evidence-drawer-continuity.browser.mjs';
 import { reviewedWaterBrowser } from './reviewed-water.browser.mjs';
+import { unconfiguredWaterBrowser } from './unconfigured-water.browser.mjs';
 import { hostedTerrainRetry } from './terrain-retry.browser.mjs';
 import { welcomeAttributionBrowserFixtures } from './welcome-attribution-browser-fixtures.mjs';
 import { droughtBrowserFixtures } from './drought-browser-fixtures.mjs';
@@ -3853,6 +3854,10 @@ test('actual Evidence Drawer continuity through camera source refresh failure an
 test('actual Reviewed water controls preserve release identity and cancel stale exports', {
   timeout: 180000, skip: process.env.KFM_REVIEWED_WATER_BROWSER !== '1',
 }, t => reviewedWaterBrowser(t, { browser, pageSession, origin }));
+
+test('unconfigured Reviewed water controls settle unavailable and allow native retry', {
+  timeout: 120000, skip: process.env.KFM_UNCONFIGURED_WATER_BROWSER !== '1',
+}, t => unconfiguredWaterBrowser(t, { browser, pageSession, origin }));
 
 test('trail site markers open complete histories and validated record links in the hydrated drawer', { timeout: 120000 }, async t => {
   // Synthetic public-context records exercise the real map click and React
