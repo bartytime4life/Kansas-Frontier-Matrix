@@ -74,8 +74,10 @@ The producer uses that exact image reference. PyArrow's existing hash-locked
 Every container runs without network, capabilities or privilege escalation,
 with a read-only filesystem and source mount. Writes use one dedicated output
 mount owned by the unprivileged runner UID; no permission relaxation is needed.
-Each command uses the existing bounded subprocess timeout. Only image transport
-acquisition has the existing bounded retry; writes and reads are never retried.
+Producer writes and readbacks have a 60-second subprocess deadline. A timeout
+retains partial stdout/stderr and fails that command without retry. The reused
+consumer bootstrap retains its existing image-acquisition timeouts and the
+20-minute workflow limit. Only image transport acquisition is retried.
 
 The packet binds the clean Git commit/tree and thirteen workflow, contract,
 schema, runner, validator, test and installer inputs. CI retains actual binary
@@ -114,7 +116,13 @@ relax the sandbox; the dedicated GitHub workflow provides the native lane.
 
 ## Still open
 
-Projected/conflicting CRS execution, GEOGRAPHY, malformed-carrier matrices,
+The separate [CRS and spherical Geography reader profile](geoparquet_gdal_crs_observation.md)
+in the same workflow records projected/native CRS authority, conflict rejection,
+unknown-CRS transformation refusal and spherical edge metadata. Its results are
+separate from this six-write packet and must be bound to the same tested head.
+
+Wider projected/conflicting CRS coverage, geodesic calculations, other GEOGRAPHY
+algorithms, malformed-carrier matrices,
 geospatial pruning, DuckDB, SedonaSpark and SedonaDB remain unexecuted by this
 profile. Provenance restoration or rejection during migration needs an explicit
 design; this probe does not invent that policy. Issue #2907 and the wider #3374

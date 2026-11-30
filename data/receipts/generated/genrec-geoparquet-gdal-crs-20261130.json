@@ -1,0 +1,141 @@
+{
+  "receipt_id": "genrec-geoparquet-gdal-crs-20261130",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    ".github/workflows/geoparquet-gdal-producer-probe.yml",
+    "contracts/release/geoparquet_gdal_crs_observation.md",
+    "contracts/release/geoparquet_gdal_producer_observation.md",
+    "docs/standards/GEOPARQUET.md",
+    "schemas/contracts/v1/release/geoparquet_gdal_crs_observation.schema.json",
+    "tests/release/test_geoparquet_gdal_crs_observation.py",
+    "tests/release/test_geoparquet_gdal_producer_observation.py",
+    "tools/experiments/geoparquet/run_gdal_3_13_2_producer_probe.py",
+    "tools/experiments/geoparquet/run_gdal_crs_probe.py",
+    "tools/validators/release/validate_geoparquet_gdal_crs_observation.py",
+    "tools/validators/release/validate_geoparquet_gdal_producer_observation.py"
+  ],
+  "artifact_hashes": {
+    ".github/workflows/geoparquet-gdal-producer-probe.yml": "sha256:584d4481d92ef552b7e0eed1ee59b01425018a795febc6686082f8c7045a4fe6",
+    "contracts/release/geoparquet_gdal_crs_observation.md": "sha256:3959532a7ab4aa83fe7578a4171db02c3f4cb39a046aaee353842bea2018c9d5",
+    "contracts/release/geoparquet_gdal_producer_observation.md": "sha256:c89f1ebc3f3458b0ae5ae50228c43a7eacad46197a00459adef0e1d934f56580",
+    "docs/standards/GEOPARQUET.md": "sha256:ddb4adb6c88e9a9756c46df1cb7375b8fe77d4252d905a6913d5ff9e938c3d9b",
+    "schemas/contracts/v1/release/geoparquet_gdal_crs_observation.schema.json": "sha256:b9173a75d888d8e3e1fe13a626aef7358708338ff5fa3c725b8ca0c59bca3bcd",
+    "tests/release/test_geoparquet_gdal_crs_observation.py": "sha256:8d03c96a8f1702deff132e3dd5a44885c7194d5622a717c2efb3f736b6732f50",
+    "tests/release/test_geoparquet_gdal_producer_observation.py": "sha256:3854d9b49977650f2e8649dcfead4c833b30c174c7174ac450bb9e114387ea55",
+    "tools/experiments/geoparquet/run_gdal_3_13_2_producer_probe.py": "sha256:87988c0de23958ab9c0c3aa19ab3e729d8e19c7560652f1813e90645469ea2a0",
+    "tools/experiments/geoparquet/run_gdal_crs_probe.py": "sha256:a9ea36d3450d7d81fa8a3e9aaad339ad66dfdba8bf53f5a4a06fbc1ce424ca21",
+    "tools/validators/release/validate_geoparquet_gdal_crs_observation.py": "sha256:62a01b3955bbdc11969c14854224acf1305077d6d675452d88a51214e91bf22e",
+    "tools/validators/release/validate_geoparquet_gdal_producer_observation.py": "sha256:3ba44be2be4bb75387a195dd578cad00cb0e926cd050b8514b1051a37ae47b18"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "GPT-6 / Codex",
+    "version": "Exact runtime revision not exposed"
+  },
+  "prompt_or_contract": "sha256:3959532a7ab4aa83fe7578a4171db02c3f4cb39a046aaee353842bea2018c9d5",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null,
+    "max_tokens": null,
+    "tools_enabled": [
+      "pinned GitHub specification and GDAL source inspection",
+      "hash-locked PyArrow 25.0.0 carrier generation and footer inspection",
+      "synthetic CRS, timeout and evidence replay tests"
+    ]
+  },
+  "inputs": {
+    "evidence_hashes": [
+      "sha256:8cdd6077c6c3a70aba8be8c1c02924d0265c732471b50cba1f6139ea7f00d7eb",
+      "sha256:609cc8c70a9b67cdd44c9f20a3d2e190ef9b6792a7f1cfb8a85aa32d0627f8dd",
+      "sha256:960d06296caba5dc4167bdfb86f1d197ac7e7418591bf40bb015b5d93f5f7ad6",
+      "sha256:aada63ef832d3e6d0d4c3bf53be0bc170300fa859fcc44dbcc2b27aa2b440817"
+    ],
+    "attached_docs": [
+      "docs/doctrine/directory-rules.md",
+      "docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md",
+      "contracts/release/geoparquet_gdal_producer_observation.md"
+    ],
+    "evidence_refs": [
+      "repo:main@9e5a8d1415b3620598d69e47cb39f7441262d79b",
+      "repo:producer-observation@d58d34a908a99012e07e841f43146a438e6f648c",
+      "https://github.com/OSGeo/gdal/blob/b40672525acf3f5c4f29d8541aa7dcff1e18eb92/ogr/ogrsf_frmts/parquet/ogrparquetlayer.cpp",
+      "https://github.com/apache/parquet-format/blob/apache-parquet-format-2.12.0/Geospatial.md",
+      "https://github.com/opengeospatial/geoparquet/blob/0c7fab74cf1177e2fe61df8eb7fcd1813b73e4aa/format-specs/geoparquet.md"
+    ]
+  },
+  "truth_labels": {
+    ".github/workflows/geoparquet-gdal-producer-probe.yml": "PROPOSED",
+    "contracts/release/geoparquet_gdal_crs_observation.md": "PROPOSED",
+    "contracts/release/geoparquet_gdal_producer_observation.md": "PROPOSED",
+    "docs/standards/GEOPARQUET.md": "PROPOSED",
+    "schemas/contracts/v1/release/geoparquet_gdal_crs_observation.schema.json": "PROPOSED",
+    "tests/release/test_geoparquet_gdal_crs_observation.py": "PROPOSED",
+    "tests/release/test_geoparquet_gdal_producer_observation.py": "PROPOSED",
+    "tools/experiments/geoparquet/run_gdal_3_13_2_producer_probe.py": "PROPOSED",
+    "tools/experiments/geoparquet/run_gdal_crs_probe.py": "PROPOSED",
+    "tools/validators/release/validate_geoparquet_gdal_crs_observation.py": "PROPOSED",
+    "tools/validators/release/validate_geoparquet_gdal_producer_observation.py": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "focused-source-and-evidence-tests",
+      "outcome": "PASS",
+      "reason": "81 tests and 88 subtests pass with Python 3.12.14 and hash-locked PyArrow 25.0.0. Actual six-case footers, independent Web Mercator numeric expectations, rejection diagnostics, nulls, stream tampering, Boolean-for-number report forgery and explicit command deadlines are checked. Native command responses in unit tests are synthetic."
+    },
+    {
+      "gate": "deadline-regression",
+      "outcome": "PASS",
+      "reason": "Isolated loading of the previous producer module at d58d34a908a99012e07e841f43146a438e6f648c proves it omitted the per-command timeout argument. Current tests require a 60-second deadline and preserve partial streams on timeout without retry."
+    },
+    {
+      "gate": "syntax-schema-workflow",
+      "outcome": "PASS",
+      "reason": "Seven Python files parse, both Draft202012 observation schemas validate, workflow YAML parses and diff whitespace checks pass."
+    },
+    {
+      "gate": "historical-native-producer",
+      "outcome": "PASS",
+      "reason": "Run 46383188979 at d58d34a908a99012e07e841f43146a438e6f648c retains 62 files bound to 13 source inputs. Observation replay passes; compatibility remains FAIL for format/version and provenance preservation. All 61 executed workflows at that candidate passed. The original receipt and packet remain historical."
+    },
+    {
+      "gate": "native-crs-execution",
+      "outcome": "SKIPPED",
+      "reason": "This authoring receipt precedes native CRS execution. CI uses the authenticated GDAL image; no projected, conflicting, unknown CRS or Geography reader result is claimed here."
+    }
+  ],
+  "policy_decisions": [
+    "docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md"
+  ],
+  "citations": [
+    {
+      "id": "pinned-gdal-native-crs-reader",
+      "validated": true,
+      "evidence_ref": "https://github.com/OSGeo/gdal/blob/b40672525acf3f5c4f29d8541aa7dcff1e18eb92/ogr/ogrsf_frmts/parquet/ogrparquetlayer.cpp"
+    },
+    {
+      "id": "parquet-geospatial-crs-and-algorithms",
+      "validated": true,
+      "evidence_ref": "https://github.com/apache/parquet-format/blob/apache-parquet-format-2.12.0/Geospatial.md"
+    },
+    {
+      "id": "pinned-geoparquet-inline-crs-rules",
+      "validated": true,
+      "evidence_ref": "https://github.com/opengeospatial/geoparquet/blob/0c7fab74cf1177e2fe61df8eb7fcd1813b73e4aa/format-specs/geoparquet.md"
+    }
+  ],
+  "human_review": {
+    "state": "pending",
+    "reviewer_ids": [],
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-11-30T09:33:54.885466+00:00",
+  "emitter": "Codex interactive existing-work follow-up",
+  "links": {
+    "pr_number": 6226,
+    "adr_link": "docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md",
+    "drift_register_entry": null
+  },
+  "notes": "Successor authoring receipt for additive six-case CRS/Geography observations and producer command deadlines. The previous producer receipt is unchanged and replays against d58d34a908a99012e07e841f43146a438e6f648c. Native output packets remain separate from authoring claims. GeoParquet 1.1 remains the default. No migration, source admission, adoption, release, deployment, publication or merge is authorized. ADR-0029 covers placement only. Independent review remains pending."
+}

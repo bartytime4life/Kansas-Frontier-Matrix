@@ -467,6 +467,12 @@ Its workflow validates observations, including compatibility failures; a green
 observation job is not an interoperability or migration approval. Exact native
 execution packets remain separate from this profile declaration.
 
+The companion [CRS and spherical Geography reader profile](../../contracts/release/geoparquet_gdal_crs_observation.md)
+measures native authority/PROJJSON projection, conflicting inline declarations,
+unknown-CRS transformation refusal and spherical edge metadata. It keeps numeric
+correctness, conflict rejection and evidence validation separate; it does not
+claim geodesic operations or the full malformed-carrier matrix.
+
 Version recognition is not support evidence. A source tag is not package-integrity proof. The declared packet keeps tool artifacts, transitive dependencies, probe results, and evidence identities distinct.
 
 ### 7.2 Finite outcomes

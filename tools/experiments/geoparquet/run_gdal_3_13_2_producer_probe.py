@@ -28,6 +28,7 @@ SOURCE_KEYS = ("geoparquet_1_1", "geoparquet_2_rc_geometry")
 MODES = ("NO", "YES", "ONLY")
 CASES = {f"{key}-{mode}": (key, mode) for key, mode in itertools.product(SOURCE_KEYS, MODES)}
 MAX_CARRIER_BYTES = 1_000_000
+COMMAND_TIMEOUT_SECONDS = 60
 SOURCE_PATHS = (
     ".github/workflows/geoparquet-gdal-producer-probe.yml",
     "contracts/release/geoparquet_gdal_producer_observation.md",
@@ -69,13 +70,13 @@ def write_json(path: Path, value: Any) -> None:
     path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 
-def identity() -> dict[str, Any]:
+def identity(paths: tuple[str, ...] = SOURCE_PATHS) -> dict[str, Any]:
     def git(*args: str) -> str:
         return subprocess.check_output(["git", *args], cwd=ROOT, text=True, timeout=10).strip()
     return {
         "commit": git("rev-parse", "HEAD"), "tree": git("rev-parse", "HEAD^{tree}"),
         "clean": not git("status", "--porcelain"),
-        "inputs": {name: digest(ROOT / name) for name in SOURCE_PATHS},
+        "inputs": {name: digest(ROOT / name) for name in paths},
     }
 
 
@@ -186,22 +187,35 @@ def reader_command(output: Path, name: str) -> list[str]:
             "-t_srs", "OGC:CRS84", "-lco", "RFC7946=YES", "/vsistdout/", f"/probe/{name}.parquet"]
 
 
-def execute(output: Path, name: str, command: list[str]) -> dict[str, Any]:
-    result = consumer._run(command)
+def capture(output: Path, name: str, command: list[str]) -> dict[str, Any]:
+    """Retain a single bounded invocation, including expected negative fixtures."""
+    try:
+        result = consumer._run(command, timeout=COMMAND_TIMEOUT_SECONDS)
+    except subprocess.TimeoutExpired as error:
+        result = subprocess.CompletedProcess(command, 124,
+            consumer._timeout_text(error.stdout), consumer._timeout_text(error.stderr)
+            + f"\nCommand exceeded {COMMAND_TIMEOUT_SECONDS}-second deadline.\n")
     for stream in ("stdout", "stderr"):
         (output / f"{name}.{stream}.txt").write_text(getattr(result, stream), encoding="utf-8")
     record = {"command": command, "returncode": result.returncode,
+              "timeout_seconds": COMMAND_TIMEOUT_SECONDS,
               "stdout_sha256": digest(output / f"{name}.stdout.txt"),
               "stderr_sha256": digest(output / f"{name}.stderr.txt")}
     write_json(output / f"{name}.command.json", record)
-    if result.returncode:
+    return record
+
+
+def execute(output: Path, name: str, command: list[str]) -> dict[str, Any]:
+    record = capture(output, name, command)
+    if record["returncode"]:
         raise RuntimeError(f"{name} failed; retained command and streams describe the failure")
     return record
 
 
 def readback(output: Path, name: str, command: list[str]) -> dict[str, Any]:
     record = json.loads((output / f"{name}-read.command.json").read_text())
-    if record["command"] != command or record["returncode"] != 0:
+    if (record["command"] != command or record["returncode"] != 0
+            or record.get("timeout_seconds") != COMMAND_TIMEOUT_SECONDS):
         raise ValueError("readback command identity mismatch")
     streams = {}
     for stream in ("stdout", "stderr"):

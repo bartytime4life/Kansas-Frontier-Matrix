@@ -154,7 +154,7 @@ class ProducerObservationTests(unittest.TestCase):
             reader = probe.reader_command(self.output, name)
             records = {}
             for step, command, stdout in (("write", writer, ""), ("read", reader, self.geojson)):
-                records[step] = {"command": command, "returncode": 0}
+                records[step] = {"command": command, "returncode": 0, "timeout_seconds": probe.COMMAND_TIMEOUT_SECONDS}
                 for stream, content in (("stdout", stdout), ("stderr", "")):
                     file = self.output / f"{name}-{step}.{stream}.txt"
                     file.write_text(content)
@@ -192,6 +192,7 @@ class ProducerObservationTests(unittest.TestCase):
             lambda p: p["qualification"].update(outcome="HOLD", failed_checks=[]),
             lambda p: p["cases"]["geoparquet_1_1-NO"]["inspection"]["checks"].update(unknown_metadata_preservation="PASS"),
             lambda p: p["cases"]["geoparquet_1_1-NO"].update(mode="YES"),
+            lambda p: p["cases"]["geoparquet_1_1-NO"]["readback"]["coordinates"][0].__setitem__(0, False),
             lambda p: p.update(source_manifest_sha256="sha256:" + "0" * 64),
             lambda p: p["cases"].pop("geoparquet_1_1-NO"),
             lambda p: p["governance"].update(adoption_authorized=True),
@@ -215,3 +216,21 @@ class ProducerObservationTests(unittest.TestCase):
         (self.output / "geoparquet_1_1-NO-read.stdout.txt").write_text("{}")
         with patch.object(probe, "identity", return_value=revision):
             self.assertEqual(validate(self.source, self.output)["validation"], "ERROR")
+
+    def test_native_timeout_retains_partial_streams_without_retry(self) -> None:
+        command = ["docker", "fixture-only"]
+        error = subprocess.TimeoutExpired(command, 60, output=b"partial", stderr=b"diagnostic")
+        with patch.object(probe.consumer, "_run", side_effect=error) as invoke:
+            record = probe.capture(self.output, "timeout", command)
+        invoke.assert_called_once_with(command, timeout=60)
+        self.assertEqual(record["returncode"], 124)
+        self.assertEqual(record["timeout_seconds"], 60)
+        self.assertEqual((self.output / "timeout.stdout.txt").read_text(), "partial")
+        self.assertIn("deadline", (self.output / "timeout.stderr.txt").read_text())
+
+    def test_producer_command_has_an_explicit_deadline(self) -> None:
+        command = ["docker", "fixture-only"]
+        completed = subprocess.CompletedProcess(command, 0, "", "")
+        with patch.object(probe.consumer, "_run", return_value=completed) as invoke:
+            probe.execute(self.output, "bounded", command)
+        invoke.assert_called_once_with(command, timeout=60)

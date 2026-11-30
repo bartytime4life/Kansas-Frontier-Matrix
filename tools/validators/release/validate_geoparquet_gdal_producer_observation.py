@@ -63,7 +63,8 @@ def validate(source: Path, output: Path) -> dict[str, Any]:
             command = probe.writer_command(original_source, original_output, source_name, name, mode,
                                            execution["uid"], execution["gid"])
             writer = _json(output / f"{name}-write.command.json")
-            if writer["command"] != command or writer["returncode"] != 0:
+            if (writer["command"] != command or writer["returncode"] != 0
+                    or writer.get("timeout_seconds") != probe.COMMAND_TIMEOUT_SECONDS):
                 raise ValueError("writer command identity mismatch")
             for stream in ("stdout", "stderr"):
                 path = output / f"{name}-write.{stream}.txt"
@@ -77,7 +78,8 @@ def validate(source: Path, output: Path) -> dict[str, Any]:
                                                      source / source_name, mode),
                 "readback": probe.readback(output, name, probe.reader_command(original_output, name)),
             }
-        if packet["cases"] != actual_cases:
+        # JSON booleans must not compare equal to numeric observations (False == 0 in Python).
+        if json.dumps(packet["cases"], sort_keys=True) != json.dumps(actual_cases, sort_keys=True):
             raise ValueError("declared case differs from actual retained bytes")
         if packet["qualification"] != probe.qualification(actual_cases):
             raise ValueError("declared qualification differs from actual observations")
@@ -87,7 +89,7 @@ def validate(source: Path, output: Path) -> dict[str, Any]:
         return {"validation": "ERROR", "reason": f"{type(error).__name__}: {error}"}
 
 
-def emit_bundle(source: Path, output: Path) -> None:
+def emit_bundle(source: Path, output: Path, *, marker: str = "KFM_GDAL_PRODUCER") -> None:
     """Retain binary carriers alongside the report in checksum-bound CI log chunks."""
     files = {}
     for label, root in (("source", source), ("producer", output)):
@@ -103,9 +105,9 @@ def emit_bundle(source: Path, output: Path) -> None:
     compressed = gzip.compress(payload, mtime=0)
     encoded = base64.b64encode(compressed).decode()
     chunks = [encoded[i:i + 5000] for i in range(0, len(encoded), 5000)]
-    print(f"KFM_GDAL_PRODUCER_SHA256 {hashlib.sha256(compressed).hexdigest()} {len(compressed)}")
+    print(f"{marker}_SHA256 {hashlib.sha256(compressed).hexdigest()} {len(compressed)}")
     for number, chunk in enumerate(chunks, 1):
-        print(f"KFM_GDAL_PRODUCER_BASE64 {number}/{len(chunks)} {chunk}")
+        print(f"{marker}_BASE64 {number}/{len(chunks)} {chunk}")
 
 
 def main() -> int:
