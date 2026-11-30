@@ -35,7 +35,7 @@ test("Konza references stay unique, held and outside automatic capture and map a
     const source = candidate(id);
     assert.equal(catalog.SOURCE_ADMISSION_BY_ID[id], "held");
     assert.match(source.sourceRole, /not connected or admitted/);
-    assert.equal(source.checkedAt, "2026-10-28");
+    assert.equal(source.checkedAt, id === microbiomeId ? "2026-11-30" : "2026-10-28");
     assert.equal(source.layerId, undefined);
     assert.equal(source.featureId, undefined);
     assert.equal(source.discoveryPath, undefined);
