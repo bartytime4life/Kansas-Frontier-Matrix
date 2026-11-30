@@ -56,7 +56,7 @@ test("archive readiness only reads the worker status and distinguishes rejection
    assert.equal(options.method, undefined);
    assert.equal(options.redirect, "error");
    assert.equal(options.headers.Authorization, `Bearer ${worker}`);
-   return Response.json({ day: "2026-11-27", entries: [], storage: { paused, internal: "private fixture" } });
+   return Response.json({ day: "2026-11-27", entries: [], storage: { paused, used:0, budget:2_000_000_000, internal: "private fixture" } });
   }, worker);
   assert.deepEqual(result, { outcome: paused ? "paused" : "ready" });
  }
