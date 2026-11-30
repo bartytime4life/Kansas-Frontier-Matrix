@@ -13,6 +13,7 @@ import { terrainBrowserFixtures } from './terrain-detail-browser-fixtures.mjs';
 import { nativeLidarBrowserFixtures } from './native-lidar-browser-fixtures.mjs';
 import { welcomeScientificBrowserFixtures } from './welcome-scientific-browser-fixtures.mjs';
 import { renderPerformanceFixtures } from './render-performance-browser-fixtures.mjs';
+import { evidenceDrawerContinuity } from './evidence-drawer-continuity.browser.mjs';
 import { welcomeAttributionBrowserFixtures } from './welcome-attribution-browser-fixtures.mjs';
 import { droughtBrowserFixtures } from './drought-browser-fixtures.mjs';
 import ts from 'typescript';
@@ -3838,6 +3839,10 @@ for (const [width,height] of [[1280,800],[390,844]]) {
   });
 }
 
+
+test('actual Evidence Drawer continuity through camera source refresh failure and recovery', {
+  timeout: 120000, skip: process.env.KFM_DRAWER_CONTINUITY !== '1',
+}, t => evidenceDrawerContinuity(t, { browser, pageSession, leaveCompactLayers, origin }));
 
 test('trail site markers open complete histories and validated record links in the hydrated drawer', { timeout: 120000 }, async t => {
   // Synthetic public-context records exercise the real map click and React
