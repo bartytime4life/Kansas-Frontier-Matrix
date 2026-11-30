@@ -69,7 +69,9 @@ export async function hostedTerrainRetry(t, { browser, pageSession, origin }) {
     });
     report.browser = await p.call('Browser.getVersion');
     await p.open('/?base=midnight&scene=elevation-3d&c=-98,38.5&z=10.5&p=58&motion=off&panel=scene');
-    const ready = `document.querySelector('.terrain-mode-source')?.textContent.includes('Mapzen · DEM ready') && !document.querySelector('.runtime-degraded-banner') && window.__terrainAcceptanceMap?.isSourceLoaded('${sourceId}')`;
+    // A renderer can call a retained DEM source loaded while replacement tiles
+    // still have old data. Require completed native decoding, not the label alone.
+    const ready = `document.querySelector('.terrain-mode-source')?.textContent.includes('Mapzen · DEM ready') && !document.querySelector('.runtime-degraded-banner') && window.__terrainAcceptanceMap?.isSourceLoaded('${sourceId}') && (()=>{const tiles=window.__terrainAcceptanceMap.style.tileManagers['${sourceId}']?._inViewTiles.getAllTiles();return tiles?.length>0&&tiles.every(t=>t.state==='loaded'&&t.actor&&t.dem);})()`;
     await p.wait(ready, 'initial real terrain is ready');
     await p.evaluate(`(()=>{const m=window.__terrainAcceptanceMap;window.__retryOriginalSource=m.getSource('${sourceId}');
       const o=window.__terrainRetryObservations={frames:0,events:[],errors:[],dropped:0};
