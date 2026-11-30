@@ -1,0 +1,129 @@
+{
+  "receipt_id": "genrec-drought-time-precision-20261130",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    ".github/workflows/western-kansas-observation-assessment.yml",
+    "contracts/domains/hydrology/western_kansas_observation_assessment.md",
+    "tests/validators/README.md",
+    "tests/validators/test_western_kansas_observation_assessment_registry.py",
+    "tests/validators/test_western_kansas_timestamp_precision.py",
+    "tools/validators/evidence/validate_western_kansas_observation_assessment.py",
+    "tools/validators/validator_registry.json"
+  ],
+  "artifact_hashes": {
+    ".github/workflows/western-kansas-observation-assessment.yml": "sha256:00ece474e8b52f565a8432f8176db52de1ee63541ab0f9d1b7e543eaad63023c",
+    "contracts/domains/hydrology/western_kansas_observation_assessment.md": "sha256:fc8d150705b305867bd58a10b2c3de7e7de2769a2771dc3dafbe9a96296464a5",
+    "tests/validators/README.md": "sha256:7fcd745a3e3965d1d98333845732d49458845e081863c9de380025eb876df5e7",
+    "tests/validators/test_western_kansas_observation_assessment_registry.py": "sha256:5efcb4c911f826ce09dcc06369accee468c369695a3fe3d077df8fcb0df75077",
+    "tests/validators/test_western_kansas_timestamp_precision.py": "sha256:5bcbf0798c89ae71688194eabf569102b20a5beef9bd8ab6c1e248642654d605",
+    "tools/validators/evidence/validate_western_kansas_observation_assessment.py": "sha256:4dc080609b604a2ada660b88bc70d3f4a73d5ee7f387b3b8d09112556e3a978c",
+    "tools/validators/validator_registry.json": "sha256:3050b74225759b68159437e3d53ad9ecea72d5fa15f6bcf28bbbd41f0f8e78f4"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "Codex",
+    "version": "Exact serving build not exposed in this session"
+  },
+  "prompt_or_contract": "sha256:feb99029b5f772786bc9b6ebeaeb3f3215a570fad0fbd378be705ca3a44ae995",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null,
+    "max_tokens": null,
+    "tools_enabled": [
+      "local source and Git inspection",
+      "GitHub issue and PR readback",
+      "local guarded Python checks"
+    ]
+  },
+  "inputs": {
+    "evidence_hashes": [
+      "sha256:fb708355e17f0c4f459f2add9103f39246b6a231234a71ca0522a860c91df292",
+      "sha256:44f7e94344cb42b630008eb0bc03a13fcb97dbdfba6f3e56579693a272571e6e",
+      "sha256:feb99029b5f772786bc9b6ebeaeb3f3215a570fad0fbd378be705ca3a44ae995",
+      "sha256:1a2c3c8695f719473cc404105f6402a1f4354bba234d8e2cacb532ad5786ce80",
+      "sha256:b30da2962637780acd4d2b786944f706194f6fe68fc1dd5fcd0624b49a5bb951",
+      "sha256:4a67a5dd445ef5d3473a3353d2a20bd207acde9f8baf27f8ae7bd0c4e80ae4cf"
+    ],
+    "evidence_refs": [
+      "repo:main@db978aa2e97ccdaab701736f1bd3f33681bb84e4",
+      "repo:pre-fix@90e1cd40733b40680f34806d4de1119e008fc845",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/2899",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/3391",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/3394"
+    ]
+  },
+  "truth_labels": {
+    ".github/workflows/western-kansas-observation-assessment.yml": "CONFIRMED",
+    "contracts/domains/hydrology/western_kansas_observation_assessment.md": "PROPOSED",
+    "tests/validators/README.md": "PROPOSED",
+    "tests/validators/test_western_kansas_observation_assessment_registry.py": "CONFIRMED",
+    "tests/validators/test_western_kansas_timestamp_precision.py": "CONFIRMED",
+    "tools/validators/evidence/validate_western_kansas_observation_assessment.py": "CONFIRMED",
+    "tools/validators/validator_registry.json": "CONFIRMED"
+  },
+  "validation_gates": [
+    {
+      "gate": "pre_fix_regressions",
+      "outcome": "FAIL",
+      "reason": "The final 57-case regression file reproduces 32 failures and 25 passing controls against unchanged main inputs. Distinct submicrosecond clocks collapse, just-stale observations can remain fresh, and Python-specific timestamp spellings can bypass the date-time form."
+    },
+    {
+      "gate": "guarded_focused_validation",
+      "outcome": "PASS",
+      "reason": "179 tests / 26 subtests pass. The 57 new cases cover every ordering edge, validity inversion, 0/1/3650-day freshness boundaries, 6/7/9/40-digit fractions under low Decimal precision, offsets and lowercase t/z, finite invalid/overflow errors, disposition precedence and CLI exits with unchanged bytes."
+    },
+    {
+      "gate": "existing_fixture_polarity",
+      "outcome": "PASS",
+      "reason": "All 16 original observation cases and all 27 multi-clock rehearsal outcomes retain their exact polarity. Seven source families, predecessor bytes and false authority flags remain intact. The schema, original cases and all four historical receipt files remain byte-identical."
+    },
+    {
+      "gate": "documentation_registry_and_workflow",
+      "outcome": "PASS",
+      "reason": "Registry selection, workflow-security tests/static ratchet, whitespace and 17 local documentation targets pass. Two metadata warnings are byte-identical to the base check (diagnostic digest c93891431265696b1c5443c35dfcb64ea3f4a1373cb3b2f52fdf0f8bda2495aa); one external documentation link was not requested."
+    },
+    {
+      "gate": "hosted_current_head",
+      "outcome": "SKIPPED",
+      "reason": "Not observed at authoring; verify the published draft candidate and retain actual logs separately."
+    },
+    {
+      "gate": "compatibility_and_live_acceptance",
+      "outcome": "SKIPPED",
+      "reason": "Exact declared-clock comparisons do not prove cross-source spatial/temporal compatibility, resolve unknown validity, authenticate clocks or lineage, quantify uncertainty, admit a source, qualify a real consumer or provide independent acceptance."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "issue-2899",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/2899"
+    },
+    {
+      "id": "issue-3391",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/3391"
+    },
+    {
+      "id": "issue-3394",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/3394"
+    }
+  ],
+  "human_review": {
+    "reviewer_ids": [],
+    "state": "pending",
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-11-30T22:24:46.850440Z",
+  "emitter": "OpenAI Codex",
+  "links": {
+    "pr_number": null,
+    "adr_link": null,
+    "drift_register_entry": null
+  },
+  "notes": "Bounded repair of ordering and freshness in the existing PROPOSED_INACTIVE profile. Whole UTC seconds and exact decimal fractions are compared separately, without datetime truncation or floating-point age. Existing finite reason codes, JSON shape, source bytes, unknown validity and authority flags remain. The schema date-time syntax is enforced; Python-specific ISO variants are rejected. No source admission, lineage/compatibility acceptance, policy, settings, private Site, release, deployment or production mutation. Four historical authoring receipts replay at their original commits."
+}
