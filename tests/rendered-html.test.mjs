@@ -1144,7 +1144,12 @@ test("the built official-context adapter joins dated Census population and bound
 
 test("reviews and redacts public-safe exports before download", async () => {
   const ts = await import("typescript");
-  const source = await readFile(new URL("../app/export-center.ts", import.meta.url), "utf8");
+  const validator = ts.transpileModule(await readFile(new URL("../app/research-context.ts", import.meta.url), "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  const validatorUrl = `data:text/javascript;base64,${Buffer.from(validator).toString("base64")}`;
+  const source = (await readFile(new URL("../app/export-center.ts", import.meta.url), "utf8"))
+    .replace('from "./research-context";', `from "${validatorUrl}";`);
   const javascript = ts.transpileModule(source, {
     compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
     fileName: "export-center.ts",
