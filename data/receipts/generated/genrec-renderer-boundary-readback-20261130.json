@@ -1,0 +1,96 @@
+{
+  "receipt_id": "genrec-renderer-boundary-readback-20261130",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "docs/architecture/map-master/RENDERER_BOUNDARY.md"
+  ],
+  "artifact_hashes": {
+    "docs/architecture/map-master/RENDERER_BOUNDARY.md": "sha256:5bb0b4974a6701bbe769a1b416918eaad252356fe370d294323cee3758a7edf0"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "Codex (GPT-6)",
+    "version": "Runtime build identifier not exposed"
+  },
+  "prompt_or_contract": "sha256:52bbfecfffb680df3b6eccd04db04c73081a1caea8ace5c28fbbcbc00e2356aa",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null
+  },
+  "inputs": {
+    "evidence_refs": [
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/0d0f38cbff799dd2fdcbb79b4c866f48891b5a4e",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/actions/runs/46333145463",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/actions/runs/46337320471"
+    ],
+    "attached_docs": [
+      "docs/adr/ADR-0006-maplibre-boundary--only-maplibreadapter-imports-maplibre.md",
+      "docs/adr/ADR-0007 — MapLibre GL JS Is the Sole Browser-Side Renderer.md",
+      "docs/adr/ADR-0050-bounded-site-subsurface-three-scenes.md"
+    ],
+    "evidence_hashes": [
+      "sha256:8191ed38fd8612bbe49d2fa947742986e37439a145c93c10e879e7debdd0d68b",
+      "sha256:40fd61d380a99614b1ef2d0b6e63e1928a3a05923d65c4fc2ec65202478edae2"
+    ]
+  },
+  "truth_labels": {
+    "docs/architecture/map-master/RENDERER_BOUNDARY.md": "NEEDS VERIFICATION"
+  },
+  "validation_gates": [
+    {
+      "gate": "local-link-closure",
+      "outcome": "PASS",
+      "reason": "70 local targets; external URL availability is outside the no-network check."
+    },
+    {
+      "gate": "metadata",
+      "outcome": "PASS",
+      "reason": "Valid metadata with zero failures; two inherited registry warnings remain. Nested source pins moved to a collapsible appendix."
+    },
+    {
+      "gate": "critical-structure-document-graph-freshness",
+      "outcome": "PASS",
+      "reason": "Bounded checks pass for the edited document; freshness as of 2026-11-30."
+    },
+    {
+      "gate": "authoring-and-source-pins",
+      "outcome": "PASS",
+      "reason": "YAML, one H1, 20 unique explicit anchors, fences/details, table widths, whitespace, final newline, 16 current blob pins, exact prior snapshot preservation and unchanged seven-authority table checked."
+    },
+    {
+      "gate": "current-validator-readback",
+      "outcome": "PASS",
+      "reason": "Acquisition v16 returns structural HOLD over 931 files; readiness v5 returns HOLD with twelve NOT_RUN slots. This confirms documented finite results, not readiness acceptance."
+    },
+    {
+      "gate": "browser-execution-for-this-docs-edit",
+      "outcome": "SKIPPED",
+      "reason": "No runtime inputs changed. Existing checksum-bound CI evidence is cited; it was not rerun for this edit."
+    },
+    {
+      "gate": "hosted-pr-checks",
+      "outcome": "SKIPPED",
+      "reason": "Pending PR creation; subsequent exact-head CI is recorded in GitHub."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "pinned-main",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/0d0f38cbff799dd2fdcbb79b4c866f48891b5a4e"
+    }
+  ],
+  "human_review": {
+    "reviewer_ids": [],
+    "state": "pending",
+    "timestamp": null
+  },
+  "created_at": "2026-11-30T02:28:54Z",
+  "emitter": "Codex repository documentation authoring session",
+  "links": {
+    "adr_link": "docs/adr/ADR-0006-maplibre-boundary--only-maplibreadapter-imports-maplibre.md"
+  },
+  "notes": "Source reconciliation only. Current main, retired Explorer fixtures, bounded package browser evidence and separate hosted-branch capture retain distinct scopes. Accepted ADR decisions are unchanged, ADR-0050 remains proposed, #2906 full qualification and #5779 earlier warning cause remain open. No dependency, runtime, deployment, data-admission or publication change. Human review remains pending; no fabricated approval or authority."
+}

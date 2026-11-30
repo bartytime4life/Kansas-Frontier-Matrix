@@ -2,81 +2,19 @@
 doc_id: kfm://doc/architecture-map-master-renderer-boundary
 title: Map Master — Renderer Boundary
 type: architecture-reference
-version: v2.6-draft
+version: v2.7-draft
 status: draft; repository-grounded; mixed-maturity; renderer-neutral-bounded-slices; production-runtime-hold; non-authoritative; non-publication
 owners:
-  - "@bartytime4life — current CODEOWNERS review route"
-  - "NEEDS VERIFICATION — independent map-runtime, security, evidence, policy, review, release, correction, rollback, accessibility, and operations stewardship"
+  - '@bartytime4life — current CODEOWNERS review route'
+  - NEEDS VERIFICATION — independent map-runtime, security, evidence, policy, review, release, correction, rollback, accessibility, and operations stewardship
 created: 2026-05-24
-updated: 2026-08-29
+updated: 2026-11-30
 policy_label: public; architecture; map-master; renderer-boundary; trust-membrane; evidence-bound; fail-closed; non-publication
 owning_root: docs/
 current_path: docs/architecture/map-master/RENDERER_BOUNDARY.md
-responsibility: >-
-  Explain the seven negative authorities at KFM's browser-renderer boundary,
-  reconcile them with current repository evidence, identify the bounded
-  enforcement that exists, and keep production activation, source/layer
-  admission, broader runtime proof, release, and publication claims on HOLD
-  until their owning decisions and evidence close.
-truth_posture: >-
-  CONFIRMED current tracked path, accepted Directory Rules placement, the
-  renderer-neutral selection-to-Evidence-Drawer bridge, fixture-only
-  LayerManifest admission and release-scoped PMTiles cache decisions, bounded
-  acquisition inventory, exact 6.6.0 package dependency, package-owned
-  MapLibreAdapter and Vite worker seam, deterministic browser fixture, retired
-  legacy harness, both Explorer NullMapRuntime compositions, and acquisition
-  profile v14 structural HOLD / PROPOSED full Sites renderer capability migration, live
-  governed transport, plugin and protocol admission, broader browser evidence,
-  and production activation / UNKNOWN deployed renderer, public layer serving, production
-  policy and evidence resolution, operational invalidation, and public parity /
-  NEEDS VERIFICATION independent reviewers, complete acquisition enforcement,
-  authenticated browser probes, release coupling, correction propagation, and
-  rollback execution.
-evidence_snapshot:
-  repository: bartytime4life/Kansas-Frontier-Matrix
-  base_ref: main
-  base_commit: c7ef0eaa9170aec6def180261c560b1bfa7f91c8
-  authoring_base_commit: c7ef0eaa9170aec6def180261c560b1bfa7f91c8
-  target_prior_blob: 1622e9fabe2b63fd1e07d6222a2f4546c7366945
-  lane_readme_blob: e26f81e3452b812b70ef25b4b7f791be72e88154
-  map_shell_blob: b0ae23f2399c019a737a27c6aaaf0d34323b1fb7
-  maplibre_master_blob: b53ecbf447afb0a9828b10ae0c1910d683dbff5b
-  directory_rules_blob: fd49a0b83e55cef52c1124281f093e263526898d
-  directory_rules_adr_blob: a4de0d7a96b78da59cfc499d1025e1508afd8dd9
-  codeowners_blob: dd2a84aa514d8ecd9208bc347f90f9a2ed37dd61
-  adr_0006_blob: 4bf4292dc05a85fd4cd829c491808b13894bc223
-  adr_0007_blob: 2482eea382fd97e68544bb04bc2e2ea1e1cedebe
-  maplibre_package_manifest_blob: f6d450af19c33011e159e123c8a07ca2bca6dfd3
-  maplibre_package_entry_blob: 08a48ac008665317833a9476b21cd35b1679c595
-  maplibre_port_blob: 2f267f0f5e542f64131bbf43b5af1dbbfc3d4348
-  maplibre_null_runtime_blob: f67d5f90fe58ce49b5e6496cd4398688e35b6399
-  maplibre_adapter_blob: f198c5b5d1ffb1b88cd795e1fd35cbdcd5f733d7
-  maplibre_vite_adapter_blob: e9cf66060d34780df53d04fb1284edd921d3a6a0
-  explorer_adapter_blob: 663ba0f7a05498948f67d644387c73ab19d5c16c
-  explorer_site_readme_blob: 3f2821cf221bb3b44e8e1236fe409edb34174787
-  map_selection_bridge_blob: 18d61ea0ef2fbe2fc2f3cc9d42291c101003037f
-  map_selection_test_blob: 953bf536f1d3062c194a09855ed3dde4bc9fa311
-  layer_admission_blob: 895100728c9eb676b9e2aef84680073142694b27
-  pmtiles_cache_blob: 9e52c7c186ce72d56e2728c8c1a35737fe5f1540
-  acquisition_inventory_blob: 2c6d2b709e2cf4a519b32c2274820008a18ad0f4
-  acquisition_workflow_blob: 3cba141b59aba19a02759a0f8e1c74e893fe9a93
-  readiness_validator_blob: 2e79257aa64890ff7e2fca4d8b793970baa27f89
-  original_explorer_composition_blob: 5049930e8b9fb0b6e5724a83b4ea018f65395bd3
-  direct_explorer_manifest_blob: 6a1554ecaa12894b518921deb6eb46560b111fe9
-  direct_explorer_runtime_blob: 579375ad1844a3c272bd363644e6d1882d6c8c86
-  legacy_adapter_test_blob: 97d44069b0a5ab4a82b1e1fc48665e905c08a287
-  two_d_three_d_parity_blob: 0c56d7a27a1d26d34779b4a40f576e06d79a6c6a
-  layer_lifecycle_blob: 630557b79421e70033a9a2d906c3c472be714ecb
-inspection_boundary: >-
-  Current-session inspection covered the complete prior target, its parent lane
-  README, the current map-shell and MapLibre master references, accepted
-  Directory Rules and CODEOWNERS, accepted ADR-0006 and ADR-0007, package and
-  app manifests, the renderer-neutral port and null runtime, the package-owned
-  concrete and Vite adapters, both Explorer applications, the acquisition
-  inventory and workflow, and the 6.6.0 readiness validator. No authenticated
-  full browser-probe packet, governed public source, production deployment,
-  release application, publication, correction propagation, or production
-  rollback was exercised.
+responsibility: Explain the seven negative authorities at KFM's browser-renderer boundary, reconcile them with current repository evidence, identify the bounded enforcement that exists, and keep production activation, source/layer admission, broader runtime proof, release, and publication claims on HOLD until their owning decisions and evidence close.
+truth_posture: CONFIRMED accepted ADR-0006 package seam and exact Site exception, accepted ADR-0007 renderer family, exact MapLibre 6.9.0 manifests, concrete package adapter and Vite worker, seven synthetic browser cases across six bounded probe families, acquisition v16 structural HOLD and readiness v5 HOLD / CONFIRMED historical retirement of Explorer selection, admission and cache fixtures / PROPOSED broader runtime qualification and ADR-0050 Three.js exception / NEEDS VERIFICATION accepted twelve-probe evidence, deployed identity, independent review, live evidence authentication, correction and rollback.
+inspection_boundary: November 30 source review covers accepted ADRs, package and Site seams, package browser tests, and fresh acquisition/readiness scans at the pinned main base. Browser execution is the separately linked CI run and report; it was not rerun for this documentation edit. Hosted public capture belongs to a separate branch and is not main-package qualification. August fixture claims below are historical, not current executable coverage. This edit changes no runtime, dependency, source admission, release or deployment.
 related:
   - README.md
   - ../map-shell.md
@@ -101,16 +39,27 @@ related:
   - ../../../tools/validators/maplibre/assess_acquisition_inventory.py
   - ../../../tools/validators/maplibre/validate_v6_readiness.py
   - ../../../.github/workflows/maplibre-acquisition-inventory.yml
-tags: [kfm, architecture, map-master, renderer, maplibre, boundary, evidence, policy, review, release, correction, rollback, runtime-hold]
+tags:
+  - kfm
+  - architecture
+  - map-master
+  - renderer
+  - maplibre
+  - boundary
+  - evidence
+  - policy
+  - review
+  - release
+  - correction
+  - rollback
+  - runtime-hold
 notes:
-  - "v2.0-draft is a same-path repository-grounded modernization; placement outcome PLACE."
-  - "The seven negative authorities remain the stable architecture spine, but the authority homes and implementation claims are corrected and bounded."
-  - "data/published/ is a released public-safe carrier lane, not the canonical truth store."
-  - "ADR-0006 and ADR-0007 are accepted in their architecture scopes; this document does not expand those scopes or grant runtime, release, deployment, source, or publication authority."
-  - "The exact package-owned maplibre-gl 6.6.0 dependency, renderer-neutral port/null runtime, initial concrete adapter, CSS import, and Vite worker seam are implemented; Explorer production activation and the broader authenticated probe packet remain held."
-  - "The newer Explorer app now imports the package root and initializes NullMapRuntime; profile v14 returns structural HOLD while full renderer capability migration remains held."
-  - "Current executable evidence includes renderer-neutral, fixture-only, and initial concrete adapter slices; none creates evidence, policy, review, release, publication, cache, registry, or MapLibre-source authority."
-  - "The branch was reconciled with the same-day 2D/3D parity and layer-lifecycle modernizations; no target overlap occurred, and their repository-grounded HOLD posture is reflected here."
+  - v2.7 reconciles November 30 implementation and browser evidence. The complete August snapshot pins remain in section 15.5 under historical_snapshot_2026_08_29; prior prose remains in immutable Git history.
+  - The seven negative authorities and accepted architecture decisions are preserved. Historical Explorer fixtures do not prove current Site behavior.
+  - All twelve readiness classifier slots remain NOT_RUN; seven passing synthetic cases across six families do not constitute accepted full qualification.
+  - The Site exception is scoped to ADR-0006 section 2.6. ADR-0050 remains proposed; the acquisition inventory is not a complete peer-renderer conformance check.
+  - data/published/ is a released public-safe carrier lane, not the canonical truth store. This documentation creates no operational authority.
+evidence_snapshot: main@0d0f38cbff799dd2fdcbb79b4c866f48891b5a4e; current and historical blob pins preserved in section 15.5.
 [/KFM_META_BLOCK_V2] -->
 
 <a id="top"></a>
@@ -122,18 +71,18 @@ notes:
 [![Status: repository-grounded draft](https://img.shields.io/badge/status-repository--grounded%20draft-d4a72c?style=flat-square)](#status-and-authority)
 [![Path: confirmed](https://img.shields.io/badge/path-confirmed-2da44e?style=flat-square)](#directory-rules-basis)
 [![Boundary: seven negative authorities](https://img.shields.io/badge/boundary-seven%20negative%20authorities-0969da?style=flat-square)](#2-the-seven-negative-authorities)
-[![Current bridge: renderer neutral](https://img.shields.io/badge/current%20bridge-renderer%20neutral-8250df?style=flat-square)](#current-repository-evidence)
-[![Concrete MapLibre: held](https://img.shields.io/badge/concrete%20MapLibre-HOLD-b42318?style=flat-square)](#current-repository-evidence)
+[![Browser cases: seven bounded](https://img.shields.io/badge/browser%20cases-seven%20bounded-8250df?style=flat-square)](#current-repository-evidence)
+[![Full qualification: held](https://img.shields.io/badge/full%20qualification-HOLD-b42318?style=flat-square)](#113-twelve-runtime-probes-still-required)
 [![Publication: none](https://img.shields.io/badge/publication-none-6e7781?style=flat-square)](#non-effects)
 
 > [!IMPORTANT]
 > **The boundary is independent of renderer-family selection.** ADR-0007 selects MapLibre GL JS as the sole normal production browser renderer family, but that accepted family—and any later scoped exception or successor—remains a projection and interaction surface, not the source of truth or permission.
 
-> [!CAUTION]
-> **Current executable evidence is meaningful but bounded.** The accepted package seam now owns exact MapLibre 6.6.0, a renderer-neutral port and null runtime, a first concrete lifecycle/camera adapter, CSS, Vite worker configuration, and a deterministic browser fixture. Original Explorer production still composes `NullMapRuntime`; no governed public source, live evidence transport, release transition, deployment decision, or publication is established by those slices.
+> [!NOTE]
+> **November 30 checkpoint.** Both current manifests pin MapLibre 6.9.0. The package has a concrete adapter and seven passing synthetic Chrome cases across six probe families. The separately built Site uses its accepted acquisition exception. Both older Explorer app paths are retired; their null-runtime and trust fixtures below are historical.
 
 > [!WARNING]
-> **Architecture acceptance and bounded implementation are not production authority.** ADR-0006 and ADR-0007 are accepted, the package-owned dependency and initial adapter slices exist, and both Explorer compositions now use `NullMapRuntime`. Profile v14 returns structural `HOLD` with raw acquisition confined to the accepted package seam. Neither the accepted decisions nor either implementation path proves production readiness, source admission, release, deployment, or publication.
+> **Full qualification remains on HOLD.** All twelve readiness classifier slots remain `NOT_RUN` until an accepted probe-results record is supplied. Bounded browser results, a permitted import seam and a successful public capture have different scopes; none grants source, release or publication authority.
 
 **Quick navigation:** [Status](#status-and-authority) · [Directory Rules](#directory-rules-basis) · [Current evidence](#current-repository-evidence) · [Scope](#1-scope) · [Seven authorities](#2-the-seven-negative-authorities) · [Truth store](#3-authority-1--not-the-canonical-truth-store) · [Source registry](#4-authority-2--not-the-source-registry) · [Policy](#5-authority-3--not-the-policy-engine) · [Citation](#6-authority-4--not-the-citation-authority) · [Review](#7-authority-5--not-the-review-authority) · [Publication](#8-authority-6--not-the-publication-authority) · [AI](#9-authority-7--not-the-ai-authority) · [Contract](#10-renderer-as-downstream-contract) · [Enforcement](#11-boundary-enforcement) · [Anti-patterns](#12-anti-patterns) · [Open work](#13-open-questions-and-adr-triggers) · [Related](#14-related-docs) · [Appendix](#15-appendix)
 
@@ -149,17 +98,18 @@ notes:
 | **Document identity** | `kfm://doc/architecture-map-master-renderer-boundary` |
 | **Owning root** | `docs/` — human-readable architecture and boundary explanation |
 | **Placement** | **CONFIRMED / PLACE** under accepted ADR-0029 and Directory Rules v2 |
-| **Repository evidence base** | `main@c7ef0eaa9170aec6def180261c560b1bfa7f91c8` |
-| **Prior target blob** | `1622e9fabe2b63fd1e07d6222a2f4546c7366945` |
+| **Repository evidence base** | `main@0d0f38cbff799dd2fdcbb79b4c866f48891b5a4e` — November 30, 2026 |
+| **Historical evidence** | [August snapshot and retired fixtures](#historical-explorer-evidence); original blob pins retained in section 15.5 |
 | **Review route** | `@bartytime4life` through current CODEOWNERS |
 | **Independent specialist review** | **NEEDS VERIFICATION** |
 | **ADR-0006 adapter/acquisition decision** | **ACCEPTED architecture** |
 | **ADR-0007 sole/default browser-renderer decision** | **ACCEPTED architecture** |
-| **Current Explorer compositions** | **NULL RUNTIME / HOLD** — both shells use `NullMapRuntime`; full Sites renderer capability migration remains held |
-| **Current map interaction bridge** | **CONFIRMED / renderer-neutral / fixture-driven transport** |
-| **Concrete MapLibre runtime** | **IMPLEMENTED initial package slice / production activation HOLD** |
-| **Deployed public behavior** | **UNKNOWN / not established here** |
+| **Current Site composition** | **IMPLEMENTED / SEPARATE BUILD** — `apps/site/source/`, with the ADR-0006 §2.6 exception |
+| **Package runtime** | **IMPLEMENTED / BOUNDED** — concrete adapter, renderer-neutral port, null implementation and Vite worker helper |
+| **Browser qualification** | Seven synthetic cases across six families; full twelve-profile acceptance **HOLD** |
+| **Deployed public behavior** | Separate hosted-branch evidence; not inferred from this main snapshot |
 | **Release, deployment, publication effect** | None |
+
 
 This file is explanatory architecture. Semantic meaning belongs to contracts; machine shape to schemas; admissibility to policy and accountable review; release decisions to `release/`; process memory to receipts; evidence and proof to their own families; public-safe carriers to `data/published/`; and executable behavior to apps, packages, validators, tests, workflows, and runtime evidence.
 
@@ -193,7 +143,7 @@ It creates no new root, child lane, contract, schema, policy, source registry, r
 | Architecture explanation | `docs/architecture/` | Explain and reconcile current evidence |
 | Renderer-family or adapter decision | Accepted ADR | Record status and remaining gates; never accept implicitly |
 | Reusable renderer implementation | `packages/` after a reviewed child-home decision | Link and report maturity |
-| Explorer composition | `apps/explorer-web/` | Explain the browser boundary |
+| Site composition | `apps/site/source/` under ADR-0006 §2.6 | Explain the separate build and exact import exception |
 | Object meaning | `contracts/` | Consume accepted semantics |
 | Machine shape | `schemas/` | Link validated profiles |
 | Admissibility and restrictions | `policy/` plus decision records | State obligations, not decide |
@@ -212,65 +162,87 @@ It creates no new root, child lane, contract, schema, policy, source registry, r
 
 ## Current repository evidence
 
-The current repository has accepted the renderer architecture and implemented a bounded package-owned renderer slice. Production activation and broader browser proof remain held, while a second Explorer currently violates the accepted acquisition seam.
+Current source observations are pinned to the main commit above. The architecture decision,
+implementation, browser results and deployed application each need their own evidence.
 
-| Surface | CONFIRMED evidence | Safe conclusion |
+| Surface | Current observation | Limit |
 |---|---|---|
-| Explorer composition | Merged PR #3070 installs a real map-first, trust-visible site shell | Browser composition exists; it is not a concrete map runtime |
-| Map stage | Decorative Kansas SVG plus keyboard-operable synthetic selection controls | Explicitly synthetic; no basemap, tile source, camera, or MapLibre boot |
-| Selection bridge | Strict selection parser, injected resolver, evidence-subset check, finite drawer outcomes | Bounded renderer-neutral click-to-evidence proof |
-| Selection tests | Positive, missing-evidence, policy-denial, scope-mismatch, resolver-error, and no-leak cases | Deterministic fixture behavior; no live evidence authentication |
-| Layer admission | Fixture-only `PASS / HOLD / DENY / ERROR`; always `registryMutated: false` and `maplibreSourceCreated: false` | Eligibility decision only; no source registration or rendering |
-| PMTiles cache | Fixture-only release/digest/policy-scoped cache decision; always `cacheMutated: false` and `networkRequested: false` | Cache policy can be tested without cache or network effects |
-| Package manifest | Private `@kfm/maplibre` version `0.0.0` with exact `maplibre-gl@6.6.0` and explicit root, adapter, and Vite-adapter exports | Dependency and export closure exists only at the accepted package seam; package remains private |
-| Package root facade | Exports the renderer-neutral `MapRuntimePort` and deterministic `NullMapRuntime` | Consumer seam is implemented without raw renderer types |
-| Concrete package adapter | Imports MapLibre CSS and named `Map`, constructs an inline-empty-style map, synchronizes camera state, emits finite failures, and tears down | Initial lifecycle/camera slice only; no governed source/layer loader or production activation |
-| Vite worker seam | Imports the v6 ESM worker with Vite `?worker&url` and calls `setWorkerUrl` before adapter construction | Package-owned bundler binding; broader CSP/browser proof remains pending |
-| Original Explorer production composition | Imports `@kfm/maplibre` and constructs `NullMapRuntime` | Production shell remains renderer-neutral and performs no renderer/network work |
-| Package browser fixture | Imports `@kfm/maplibre/vite-adapter` and exercises deterministic construction/failure behavior | Bounded browser evidence, not the complete authenticated probe packet |
-| Newer Explorer app | Package-root import and `NullMapRuntime`; no direct renderer, dynamic/global, CSS, or worker acquisition | **STRUCTURALLY CONFORMING / CAPABILITY HOLD**; visibility is not renderer activation or publication |
-| Acquisition inventory | Bounded deterministic scan of manifests/imports/require/CDN/globals/workers/protocol registration | Structural evidence; `PASS` or `HOLD` creates no authority |
-| Acquisition workflow | Read-only, no-network, pinned-action workflow; accepts structural `PASS` or `HOLD` | Orchestration only; not dependency or architecture approval |
-| Readiness classifier | Exact `6.6.0` candidate, upstream tag binding, ESM/ES2022/import checks, twelve probe slots | Review-readiness classifier; not runtime proof |
-| Current readiness inputs | Exact 6.6.0 dependency resolves; all twelve broader probes remain `NOT_RUN` | `RUNTIME_PROBES_PENDING`; outcome remains `HOLD` |
-| Legacy adapter path | App-side file remains a boundary comment and does not acquire MapLibre | Historical placeholder, not a second adapter authority |
-| Governance packet | ADR-0006/0007 accepted; issue #2906 remains the broader browser/runtime evidence gate | Architecture is decided; runtime evidence and production activation remain unresolved |
+| Private package | [`@kfm/maplibre`](../../../packages/maplibre/package.json) pins `maplibre-gl@6.9.0`; root, adapter and Vite-adapter exports remain explicit | Manifest and lock resolution are source facts, not dependency admission |
+| Package runtime | `MapRuntimePort`, `NullMapRuntime`, concrete lifecycle/camera adapter and bounded rendered-feature selection projection | Inline styles reject external resource locators; no governed released-layer loader is established here |
+| Vite helper | Package-owned worker URL setup precedes adapter construction | The browser fixture measures local CSP allow/deny paths only |
+| Current Site | [`apps/site/source/`](../../../apps/site/source/) is separately built and also pins 6.9.0 | ADR-0006 §2.6 permits exactly its manifest, `app/maplibre-seam.ts` and `app/maplibre-seam.css`; it does not require the Site to consume the package port |
+| Site protocol registration | The seam also owns `installMapProtocol` and the lazy `kfm-basemap` loader | Structural placement does not admit a protocol or its data |
+| Retired apps | `apps/explorer-web/` and `apps/kansas-frontier-matrix-explorer/` are absent | Their null-runtime, selection, layer-admission and cache fixtures are historical |
+| Acquisition scan | Profile `kfm-maplibre-acquisition-inventory-v16`: 931 files, `HOLD / RENDERER_ACQUISITION_PRESENT`, no outside-seam finding | Bounded structural scan; not whole-system policy or peer-renderer approval |
+| Readiness scan | Profile `kfm-maplibre-v6-9-readiness-v5`: exact 6.9.0, ESM/ES2022, `HOLD / RUNTIME_PROBES_PENDING` | All twelve classifier slots remain `NOT_RUN` |
+| Three.js scenes | Accepted ADR-0006/0007 November reviews identify the Site scenes; [ADR-0050](../../adr/ADR-0050-bounded-site-subsurface-three-scenes.md) remains proposed | The MapLibre Site exception does not resolve the separate renderer-family question |
+
+### Browser evidence checkpoint — November 30
+
+The [seven-case suite](../../../packages/maplibre/tests/browser-runtime.test.mjs)
+passed in [run 46333145463](https://github.com/bartytime4life/Kansas-Frontier-Matrix/actions/runs/46333145463)
+at candidate `ee0a3e0c7ed7d9f25362202db935411c6ca00335`. Its tree matches the pinned
+main merge. Report SHA-256 is
+`8191ed38fd8612bbe49d2fa947742986e37439a145c93c10e879e7debdd0d68b`.
+The report binds 28 source files; the CI extractor compares the reconstructed
+log report with the artifact bytes. [Artifact 15338652736](https://github.com/bartytime4life/Kansas-Frontier-Matrix/actions/runs/46333145463/artifacts/15338652736)
+expires December 14 at 01:12:34 UTC. The source fixture and linked CI evidence
+remain the references after artifact expiry; retention is not permanent.
+
+| Observed family | Bounded result | Still unproved |
+|---|---|---|
+| Worker/CSP and WebGL2 | Worker allowed, worker denied and WebGL disabled settle into expected finite states | Deployed CSP, hardware/browser matrix and broader failure modes |
+| GeoJSON updates | Move, replace, clear and restore yield expected visible identities | Sustained or tile-churn behavior |
+| Rendered queries | Spatial/layer/property filters, visibility, ordering and camera changes | Evidence Drawer flow and tile transitions |
+| Selected style expressions | Seven checkpoints and 28 exact RGBA assertions, including invalid-input rejection and recovery | Full style-spec conformance or screenshot parity; legacy key `style_spec_v25` runs against style-spec 26.4.4 |
+| Image-source lifecycle | Three warm-ups and 36 measured cycles; all 117 observed textures deleted and all 39 bitmaps closed | Physical GPU memory, long sessions, CanvasSource and VideoSource |
+
+These are synthetic, loopback-served, headless software-rendered cases. See
+[the twelve-profile register](#113-twelve-runtime-probes-still-required) for the
+six families without a case and the acceptance work still required for all twelve.
+
+### Main package and hosted application are separate evidence scopes
+
+The Node-hosted composition lives on `a0-hosted-ai-web-20261017`, not at this main
+source layout. [PR #6206](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6206)
+merged as `1fe81efcfe35966237f3403f119587c3bd0c07df` with a tree identical to its
+tested candidate. Its [public capture](https://github.com/bartytime4life/Kansas-Frontier-Matrix/actions/runs/46337320471)
+completed the aircraft selection, Follow/Orbit, wheel, resize and Midnight sequence
+with matching application-input identity. No basemap warning was observed in that
+run; separate catalog HTTP 503s were recorded. [Issue #5779](https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/5779)
+remains open because the earlier warning's cause is unresolved. This capture does
+not qualify the main package or establish full artifact/recovery identity.
 
 ### Current boundary diagram
 
 ```mermaid
-flowchart LR
-  subgraph Current["CONFIRMED current bounded code"]
-    S["Synthetic map selection"]
-    P["Strict renderer-neutral parser"]
-    R["Injected governed resolver seam"]
-    D["Evidence Drawer finite outcome"]
-    A["Fixture-only LayerManifest admission"]
-    C["Fixture-only PMTiles cache decision"]
-    S --> P --> R --> D
-  end
-
-  subgraph Implemented["CONFIRMED package-owned initial slice"]
-    MR["MapRuntimePort + NullMapRuntime"]
-    MLA["Concrete MapLibreAdapter"]
-    DEP["Exact 6.6.0 dependency + lock"]
-    VITE["CSS + Vite worker seam"]
-    MR --> MLA --> DEP --> VITE
-  end
-
-  subgraph Held["PRODUCTION / GOVERNED CAPABILITIES HOLD"]
-    BP["Authenticated 6.6.0 browser probes"]
-    LOAD["Released-layer loader"]
-  end
-
-  A -. eligible only .-> LOAD
-  C -. policy only .-> LOAD
-  VITE -. requires broader proof .-> BP
-  BP -. still not publication .-> LOAD
-
-  Current -. consumes null runtime .-> MR
-  Current -. creates no publication authority .-> Held
+flowchart TB
+  ADR["Accepted ADR-0006 and ADR-0007"]
+  ADR --> PKG["Reusable package: MapRuntimePort and adapter<br/>MapLibre 6.9.0 + Vite worker"]
+  ADR --> SITE["Separate Site build: exact three-path exception<br/>MapLibre 6.9.0"]
+  PKG --> CASES["Seven synthetic Chrome cases<br/>Six bounded families"]
+  CASES -. "partial evidence" .-> GATE["Twelve-profile acceptance: HOLD"]
+  SITE -. "separate deployed identity required" .-> HOST["Hosted branch public capture"]
+  TRUST["Source, evidence, policy and release decisions"] --> VIEW["Renderer projects permitted inputs"]
+  VIEW --> SELECT["Bounded interaction context"]
+  SELECT --> RESOLVE["Governed evidence resolution"]
 ```
+
+<a id="historical-explorer-evidence"></a>
+
+### Historical Explorer evidence — August 29
+
+The [prior document at this base](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/0d0f38cbff799dd2fdcbb79b4c866f48891b5a4e/docs/architecture/map-master/RENDERER_BOUNDARY.md)
+retains the earlier prose, and [the historical snapshot in section 15.5](#155-source-pins) retains every prior
+blob pin. Its original evidence base was `c7ef0eaa9170aec6def180261c560b1bfa7f91c8`.
+
+That snapshot described synthetic selection controls, a strict selection-to-drawer
+bridge, injected fixture resolution, non-mutating LayerManifest admission and
+release-scoped PMTiles cache decisions, MapLibre 6.6.0 and two null-runtime shells.
+The app paths have since been retired. Those examples remain useful boundary
+design evidence, but they are neither runnable current tests nor proof that the
+present Site implements the same trust behavior. Sections 3–9 and clauses C-1–C-7
+explicitly identify these historical examples below.
 
 ### Non-effects
 
@@ -280,7 +252,7 @@ This document and the inspected bounded slices do not:
 - change the selected MapLibre dependency, package exports, adapter, worker binding, or consumer composition;
 - admit a plugin, protocol, worker, CDN, source, layer, style, tile archive, or terrain asset;
 - authenticate evidence, policy, reviewers, release authority, or signatures;
-- create a registry entry, cache entry, MapLibre source, release record, correction, rollback, deployment, or publication;
+- admit a registry entry, cache, renderer source, release record, correction, rollback, deployment, or publication; synthetic browser fixtures do create and remove local renderer sources;
 - prove deployed CSP, CORS, authentication, public hosting, telemetry, cache invalidation, or runtime parity.
 
 [Back to top](#top)
@@ -291,14 +263,14 @@ This document and the inspected bounded slices do not:
 
 ## 1. Scope
 
-This document defines the **negative-authority boundary** for KFM browser renderers. It explains what a renderer must never become, the current repository evidence that already exercises parts of the boundary, the gaps that keep concrete MapLibre integration on hold, and the review evidence required to graduate.
+This document defines the **negative-authority boundary** for KFM browser renderers. It explains what a renderer must never become, the current repository evidence that already exercises parts of the boundary, the gaps that keep full browser qualification and governed operational acceptance on hold, and the review evidence required to graduate.
 
 **In scope:**
 
 - the seven negative authorities;
 - the trust direction between released carriers, browser interaction, governed services, and evidence surfaces;
-- current renderer-neutral selection and finite-outcome behavior;
-- fixture-only layer admission and cache-decision behavior;
+- current package/Site seams and historical renderer-neutral selection examples;
+- historical fixture-only layer admission and cache-decision behavior;
 - structural acquisition and readiness validation;
 - production activation, broader browser, source/layer, review, correction, and rollback holds;
 - anti-patterns, validation, ADR triggers, and rollback of this documentation change.
@@ -358,7 +330,7 @@ flowchart TB
   G --> ED["Evidence Drawer / finite outcome"]
 ```
 
-The current renderer-neutral click bridge proves part of the lower interaction path. It does not establish the authority services, production transport, concrete renderer, or public release path shown in the diagram.
+The retired Explorer click bridge exercised part of the lower interaction path. That historical fixture proof does not establish current Site authority services, production transport or a public release path.
 
 [Back to top](#top)
 
@@ -374,7 +346,7 @@ The renderer holds a transient projection of already governed inputs. Browser me
 
 `data/published/` is the logical lane for released public-safe carriers. It is **not** the canonical truth store, and a carrier's presence there does not replace evidence, semantic records, release decisions, or correction lineage.
 
-### Current repository evidence
+### Historical fixture evidence — retired Explorer
 
 | Evidence | What it proves | What it does not prove |
 |---|---|---|
@@ -382,7 +354,7 @@ The renderer holds a transient projection of already governed inputs. Browser me
 | Evidence-subset enforcement | Returned drawer evidence cannot silently exceed the selection's declared scope | Upstream evidence is true or authorized |
 | Release-scoped PMTiles cache decision | Future cache identity can bind release, artifact, and policy digests | CacheStorage behavior, network behavior, or operational invalidation |
 | `cacheMutated: false`, `networkRequested: false` | Fixture evaluation is side-effect free | A production cache implementation exists |
-| Map stage labeled synthetic | Current composition does not impersonate a real map | A concrete renderer is ready |
+| Map stage labeled synthetic | The historical synthetic composition did not impersonate a real map | A concrete renderer is ready |
 
 ### Required posture
 
@@ -403,9 +375,9 @@ The renderer holds a transient projection of already governed inputs. Browser me
 
 The renderer consumes source and artifact identities that were admitted upstream. It does not infer source authority from a host, URL, TileJSON response, source-layer name, attribution string, browser plugin, or protocol handler.
 
-### Current repository evidence
+### Historical fixture evidence — retired Explorer
 
-The fixture-only LayerManifest admission decision requires a declared `source_url_class` of `GOVERNED_API` and always returns:
+The historical fixture-only LayerManifest admission decision required a declared `source_url_class` of `GOVERNED_API` and always returned:
 
 ```text
 authority: NONE
@@ -415,7 +387,7 @@ maplibreSourceCreated: false
 
 A `PASS` means only that a closed synthetic projection is **registration eligible for a later governed loader**. It does not admit the underlying source, update a source registry, or call `addSource`.
 
-The acquisition inventory scans renderer dependencies and runtime-acquisition paths. It caps the number of candidate files, each candidate input at 1 MiB, the logical scan at 16 MiB, and the two-pass descriptor work at 32 MiB of physical reads. Both the classified read and its digest-verification read count against that physical budget. Symlink entries under scanned roots are denied without reading their targets, and every regular input must resolve within the repository root. Reads then traverse from a pinned repository directory descriptor with no-follow protection on every component and require the opened descriptor to retain the pre-open device, inode, and file type. Missing descriptor safeguards, an input replacement, or insufficient physical-read budget returns `ERROR` without classifying the diagnostic as renderer acquisition. It is **not** a source registry, a package allowlist, or source admission.
+The current acquisition inventory, separately from that retired fixture, scans renderer dependencies and runtime-acquisition paths. It caps the number of candidate files, each candidate input at 1 MiB, the logical scan at 16 MiB, and the two-pass descriptor work at 32 MiB of physical reads. Both the classified read and its digest-verification read count against that physical budget. Symlink entries under scanned roots are denied without reading their targets, and every regular input must resolve within the repository root. Reads then traverse from a pinned repository directory descriptor with no-follow protection on every component and require the opened descriptor to retain the pre-open device, inode, and file type. Missing descriptor safeguards, an input replacement, or insufficient physical-read budget returns `ERROR` without classifying the diagnostic as renderer acquisition. It is **not** a source registry, a package allowlist, or source admission.
 
 ### Required posture
 
@@ -440,7 +412,7 @@ Client code may **render** an upstream finite policy outcome. It must not calcul
 > [!WARNING]
 > **Style-only hiding is not access control.** A style filter can hide a feature while the underlying geometry or attributes remain in delivered bytes. Restricted precision must be removed, generalized, aggregated, staged, or denied before public delivery.
 
-### Current repository evidence
+### Historical fixture evidence — retired Explorer
 
 | Surface | Bounded behavior | Authority limit |
 |---|---|---|
@@ -468,9 +440,9 @@ Client code may **render** an upstream finite policy outcome. It must not calcul
 
 A rendered feature is a **selection candidate**, not a claim and not evidence. Feature properties, popup copy, legend labels, style metadata, and hit-test results may scope a governed request; they cannot establish support.
 
-### Current repository evidence
+### Historical fixture evidence — retired Explorer
 
-The implemented renderer-neutral bridge:
+The historical renderer-neutral bridge:
 
 1. strictly parses `selection_id`, `layer_id`, `feature_id`, and unique bounded `evidence_refs`;
 2. rejects unknown fields, unsafe identifiers, and duplicate evidence references;
@@ -481,7 +453,7 @@ The implemented renderer-neutral bridge:
 7. converts resolver exceptions into fixed no-leak `ERROR` copy; and
 8. contains no direct fetch, renderer import, model-runtime call, or lifecycle-store literal.
 
-This is a **bounded selection-to-projection proof**. The resolver is injected, current positive cases are fixtures, and no live `EvidenceRef → EvidenceBundle` authentication is established by the bridge.
+This is a **bounded selection-to-projection proof**. The resolver is injected, its positive cases used fixtures, and no live `EvidenceRef → EvidenceBundle` authentication is established by the bridge.
 
 ### Required posture
 
@@ -511,10 +483,10 @@ A browser renderer and ordinary Explorer surface do not approve evidence, policy
 ### Current repository evidence
 
 - CODEOWNERS routes repository review to `@bartytime4life`; it explicitly does not prove review, actor authority, or separation of duties.
-- The current Explorer bridge consumes projection data; it does not write `ReviewRecord`.
-- Layer admission consumes `review_approved` as a declaration inside a synthetic packet while all authority and mutation fields remain false.
+- The historical Explorer bridge consumed projection data without writing `ReviewRecord`; current Site equivalence needs its own proof.
+- Historical layer admission consumed `review_approved` inside a synthetic packet while all authority and mutation fields remained false.
 - ADR-0006 and ADR-0007 carry synchronized accepted source/index status in their stated architecture scopes.
-- Separate dependency, consumer-migration, browser-evidence, release, deployment, and publication transitions remain review-gated.
+- Separate dependency, browser-evidence, release, deployment, and publication transitions remain review-gated.
 
 ### Required posture
 
@@ -537,16 +509,16 @@ Loading, displaying, caching, exporting, deploying, or making a route reachable 
 
 ### Current repository evidence
 
-| Current surface | Finite result | Non-effect |
+| Surface and date scope | Finite result | Non-effect |
 |---|---|---|
-| LayerManifest admission | `PASS / HOLD / DENY / ERROR` | `PASS` is registration eligibility only |
-| Admission result | `registryMutated: false` | No layer registry change |
-| Admission result | `maplibreSourceCreated: false` | No renderer source |
-| PMTiles cache decision | `PASS / HOLD / DENY / ERROR` | No cache or network mutation |
+| Historical LayerManifest admission | `PASS / HOLD / DENY / ERROR` | `PASS` is registration eligibility only |
+| Historical admission result | `registryMutated: false` | No layer registry change |
+| Historical admission result | `maplibreSourceCreated: false` | No renderer source |
+| Historical PMTiles cache decision | `PASS / HOLD / DENY / ERROR` | No cache or network mutation |
 | Acquisition workflow | `PASS` or structural `HOLD` may make the job green | No dependency, renderer, release, deployment, or publication authority |
 | Readiness classifier | `READY / HOLD / ERROR` | `READY` would be review eligibility only |
-| Current readiness scan | exact 6.6.0 resolved; twelve broader probes pending | Production readiness remains `HOLD` |
-| Current acquisition scan | raw acquisition confined to the package seam | structural `HOLD`; no authority is created |
+| Current readiness scan | Exact 6.9.0; all twelve classifier slots `NOT_RUN` | Full qualification remains `HOLD` despite the bounded browser cases |
+| Current acquisition scan | Raw acquisition stays within the package and exact Site exception | Structural `HOLD`; no authority is created |
 
 The `transition`, `release`, `correction`, `withdrawal`, `supersession`, and rollback records remain distinct from the renderer and from each other.
 
@@ -578,11 +550,9 @@ The browser renderer does not call Ollama, OpenAI, another model provider, a vec
 
 ### Current repository evidence
 
-- The renderer-neutral bridge source has no model-runtime call.
-- Its test asserts the absence of `ollama` and model-runtime markers.
-- The current Explorer site declares that it does not call a model provider or local model runtime.
-- Current Focus Mode and AI architecture remain separately governed concerns.
-- The package adapter and newer Explorer contain concrete MapLibre code, but the bounded scan found no renderer-to-model acquisition; production egress still requires independent verification.
+- The retired renderer-neutral bridge and its tests excluded model-runtime calls; the old Explorer README made a matching declaration.
+- These historical checks do not establish present Site or hosted application egress.
+- Current Focus Mode and AI architecture remain separately governed concerns. The MapLibre acquisition scan is not an AI-egress validator.
 
 ### Required posture
 
@@ -606,11 +576,11 @@ The renderer may display the returned finite result. It may not change the outco
 
 ## 10. Renderer-as-downstream contract
 
-The current repository supports three different maturity levels that must remain explicit: renderer-neutral trust slices, the package-owned initial adapter, and still-held governed production capabilities.
+Keep the retired trust fixtures, current package/Site implementation, bounded browser results and still-held operational qualification distinct.
 
-### 10.1 CONFIRMED bounded clauses
+### 10.1 Bounded clauses and their evidence age
 
-| Clause | Current implemented behavior | Limit |
+| Clause | Historical Explorer behavior (C-1–C-7); current validators (C-8–C-9) | Limit |
 |---|---|---|
 | **C-1 — Selection is not evidence** | Strict renderer-neutral selection envelope | Synthetic/fixture-driven input |
 | **C-2 — Resolve through an injected seam** | Resolver is supplied by composition, not hard-coded | No live governed transport established |
@@ -627,8 +597,8 @@ The current repository supports three different maturity levels that must remain
 | Clause | Current implemented behavior | Limit |
 |---|---|---|
 | **C-10 — KFM-owned port** | `MapRuntimePort` and serializable KFM-owned values are exported from `@kfm/maplibre` | Initial surface; future expansion remains compatibility-governed |
-| **C-11 — One concrete acquisition seam** | `packages/maplibre/` owns the accepted adapter implementation and dependency | Both Explorers use the renderer-neutral facade; inventory returns structural `HOLD` |
-| **C-12 — Exact dependency ownership** | Package manifest and lock resolve exact `maplibre-gl@6.6.0` | No plugin, protocol, source, release, deployment, or publication authority |
+| **C-11 — Reusable seam and scoped exception** | `packages/maplibre/` is the reusable home; ADR-0006 §2.6 lists exactly three Site acquisition paths | Structural inventory returns `HOLD`; Three.js conformance is separately unresolved |
+| **C-12 — Exact dependency ownership** | Package and Site manifests pin exact `maplibre-gl@6.9.0` | No plugin, protocol, source, release, deployment, or publication authority |
 
 ### 10.3 PROPOSED / HOLD clauses
 
@@ -637,7 +607,7 @@ The current repository supports three different maturity levels that must remain
 | **C-13 — Released-layer loader** | Loader resolves release, policy, evidence, integrity, correction, and rollback state before renderer registration | No concrete loader |
 | **C-14 — Authenticated browser proof** | All twelve required probes bind exact source, package, browser, fixtures, environment, results, and review | Issue #2906 remains open |
 | **C-15 — Consumer correction/rollback** | Current release pointer, caches, selections, drawers, exports, and downstream projections invalidate or supersede visibly | No operational integration proof |
-| **C-16 — Public runtime controls** | CSP, worker, egress, authentication, telemetry, and error posture are measured in the deployment profile | Deployment is UNKNOWN |
+| **C-16 — Public runtime controls** | CSP, worker, egress, authentication, telemetry, and error posture are measured in the deployment profile | The hosted capture is bounded; broader deployment controls are not established here |
 
 ### 10.4 Graduation sequence
 
@@ -645,10 +615,10 @@ The current repository supports three different maturity levels that must remain
 accepted architecture decision (complete)
   -> one physical package / adapter home (complete)
   -> exact dependency + lock + initial port/adapter (complete)
-  -> preserve package-only raw acquisition (complete / structural HOLD)
-  -> complete Sites capability migration and supply-chain enforcement
+  -> enforce package seam and accepted Site exception (structural HOLD)
+  -> resolve separate peer-renderer and supply-chain questions
   -> released public-safe fixture loader
-  -> authenticated browser and long-session probes
+  -> accepted browser and long-session evidence (six families have bounded cases)
   -> correction / withdrawal / rollback rehearsal
   -> independent review
   -> separately governed release and deployment decisions
@@ -668,14 +638,12 @@ No step may be inferred from a later-looking file, a successful fixture, or a gr
 
 | Surface | Scope | Finite behavior | Current limit |
 |---|---|---|---|
-| `assess_acquisition_inventory.py` | Bounded manifests and executable/package/test/example/runtime/public-web roots | `PASS / HOLD / FAIL / ERROR` | Allows raw acquisition only in the accepted package seam; does not admit runtime activation |
-| `maplibre-acquisition-inventory.yml` | Read-only no-network orchestration | Allows structural `PASS` or `HOLD`; fails `FAIL`/`ERROR` | Path-scoped; docs target does not itself trigger it |
-| `validate_v6_readiness.py` | Exact `6.6.0`, ESM/ES2022, import/internal-access checks, twelve probe slots | `READY / HOLD / ERROR` | Candidate readiness only |
-| `test_explorer_web_adapter_boundary.py` | Explorer source imports and internal-store literals | Fails direct imports outside `adapters/` | Allows any adapter module and Cesium; incomplete for ADR-0006 |
-| `map-evidence-drawer.test.ts` | Renderer-neutral selection and drawer bridge | Positive and fail-closed finite cases | Fixtures and injected resolver |
-| LayerManifest admission evaluator | Closed synthetic packet | `PASS / HOLD / DENY / ERROR` | No registry or renderer mutation |
-| PMTiles cache evaluator | Closed synthetic cache packet | `PASS / HOLD / DENY / ERROR` | No network or cache mutation |
-| Code review | Human comparison against this boundary and ADRs | Review outcome | Authority and independence require verification |
+| `assess_acquisition_inventory.py` | Bounded manifests and executable/package/test/example/runtime/public-web roots | `PASS / HOLD / FAIL / ERROR` | Permits package acquisition and exactly three Site paths; no operational admission |
+| `maplibre-acquisition-inventory.yml` | Read-only no-network orchestration | Allows structural `PASS` or `HOLD`; fails `FAIL`/`ERROR` | Path-scoped; this docs edit does not itself trigger it |
+| `validate_v6_readiness.py` | Exact `6.9.0`, ESM/ES2022, Site seam/import checks and twelve slots | `READY / HOLD / ERROR` | Review eligibility only; current `HOLD` |
+| Package browser suite and report extractor | Seven synthetic Chrome cases; source/environment/report binding | Test result and exact reconstructed-report comparison | Six bounded families; not full readiness or deployed acceptance |
+| Retired Explorer policy, drawer, admission and cache tests | Historical app paths only | Historical fixture outcomes | Absent from current tree; no current Site coverage claim |
+| Code review | Comparison against this boundary and accepted ADRs | Review outcome | Authority and independence require verification |
 
 ### 11.2 Current acquisition findings
 
@@ -707,35 +675,46 @@ quoted or `<pre>` example of an import is data, not acquisition. If that lexer m
 an unterminated literal it falls back to the comment-masked view, which can only
 over-report. Profile `kfm-maplibre-acquisition-inventory-v16` carries this change.
 
-It treats only `packages/maplibre/**` as the accepted raw-renderer seam. Acquisition confined to that package yields structural `HOLD` while production runtime activation remains unresolved. Acquisition elsewhere produces `ACQUISITION_OUTSIDE_CANDIDATE_SEAM` and fails closed; parallel active package homes also fail closed. Documentation links, CSS class assertions, and package-local imports whose filenames contain `maplibre` are not renderer acquisition.
+It treats `packages/maplibre/**` and the exact three paths in ADR-0006 §2.6 as
+the permitted acquisition seams. Lookalike or nested Site seam names are not
+exceptions. Acquisition elsewhere produces `ACQUISITION_OUTSIDE_CANDIDATE_SEAM`;
+parallel active package homes also fail closed. Documentation links, CSS class
+assertions and package-local filenames alone are not renderer acquisition.
 
-After the Sites fail-closed repair, profile `kfm-maplibre-acquisition-inventory-v14`
-finds only the accepted package manifest and two package-owned imports. The
-Sites app's direct manifest, TypeScript/static and dynamic imports,
-browser-global marker, stylesheet import, and worker preparation were removed.
-The finite result is structural `HOLD` with `RENDERER_ACQUISITION_PRESENT` and
-no `ACQUISITION_OUTSIDE_CANDIDATE_SEAM`. That result establishes package-seam
-conformance only; it does not activate the app, release its data, or prove a
-deployed public runtime.
+The November 30 scan returned `HOLD / RENDERER_ACQUISITION_PRESENT`, with 931
+files scanned and no outside-seam finding. It found two manifest dependencies,
+five static imports, one re-export, one dynamic import, one CSS import and one
+protocol registration. The older v14 package-only finding belongs to the August
+snapshot. Neither result approves dependencies, protocol data or deployment.
+The finite renderer-name patterns also do not resolve the Three.js question
+recorded in proposed ADR-0050.
 
 The former standalone performance harness is retired and exits with a finite `WORKFLOW_HOLD` before acquiring a renderer or network endpoint. That retirement and a clean outside-seam inventory do not establish that the concrete Explorer runtime is activated, released, deployed, or published.
 
 ### 11.3 Twelve runtime probes still required
 
-1. `webgl2_failure_handling`
-2. `worker_csp_loading`
-3. `style_spec_v25`
-4. `geojson_set_data`
-5. `query_rendered_features`
-6. `visual_pixel_diff`
-7. `image_source_texture_reclamation`
-8. `query_rendered_features_tile_churn`
-9. `pmtiles_vector_tile_loading`
-10. `terrain_dem_regression`
-11. `evidence_drawer_selection_stability`
-12. `headless_render_parity`
+Every classifier slot is currently **`NOT_RUN`**. The table records separate
+CI observations; it does not change those machine statuses or declare a probe accepted.
 
-Each probe must be authenticated, exact-version, fixture-bound, finite, reviewable, and reproducible enough for its stated claim. `NOT_RUN`, timeout, crash, stale result, missing artifact, version mismatch, or unauthenticated evidence keeps readiness on `HOLD`.
+| Required profile | November 30 bounded observation | Remaining acceptance |
+|---|---|---|
+| `webgl2_failure_handling` | WebGL-disabled finite failure | Broader environment/support review |
+| `worker_csp_loading` | Allowed and denied local worker cases | Deployed worker/CSP combinations |
+| `style_spec_v25` | Selected expressions; actual style-spec 26.4.4 | Full intended style behavior and legacy-key reconciliation |
+| `geojson_set_data` | Move/replace/clear/restore | Broader data and sustained-update coverage |
+| `query_rendered_features` | Filters, ordering, visibility and camera | Broader rendered-query behavior |
+| `visual_pixel_diff` | No qualifying case | Visual comparison and review |
+| `image_source_texture_reclamation` | Bounded texture API balance | Longer sessions, hardware/memory and source variants |
+| `query_rendered_features_tile_churn` | No qualifying case | Multi-tile churn and stale-selection checks |
+| `pmtiles_vector_tile_loading` | No qualifying case | PMTiles loading and finite failures |
+| `terrain_dem_regression` | No qualifying case | DEM/terrain regression evidence |
+| `evidence_drawer_selection_stability` | No current application-flow case | Real drawer stability through renderer changes |
+| `headless_render_parity` | No qualifying parity case | Headless/interactive comparison |
+
+All twelve need exact source/version, browser, fixture, environment, result and
+review bindings appropriate to their claim. Missing, stale or unauthenticated
+evidence keeps readiness on `HOLD`. [Issue #2906](https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/2906)
+tracks the remaining qualification; the six observed families are partial progress.
 
 ### 11.4 Validation for this documentation change
 
@@ -776,7 +755,7 @@ Repository-native and hosted checks remain separate execution evidence.
 | Green structural `HOLD` described as operational readiness | 6 | Report the exact bounded result and preserve the HOLD |
 | Browser calls model/vector/graph runtime directly | 7 | Deny egress; route through governed API/AI adapter |
 | Generated language embedded in feature properties as truth | 7 | Remove or label as unadmitted interpretation; cite or abstain |
-| `maplibre-gl` added before package-home, ADR, supply-chain, and probe decisions close | C-10–C-14 | Stop implementation; resolve #2957 and #2906 in order |
+| New renderer acquisition treated as authorized by an existing manifest or fixture | C-10–C-14 | Recheck the accepted seam, dependency review and #2906 evidence scope |
 | Parallel `packages/maplibre*` homes | C-11 | Fail closed; adopt one migration/survivor decision |
 | Documentation says the seam is accepted because a placeholder path exists | All | Correct the document; path presence is not decision authority |
 | 2D and 3D views diverge in evidence, policy, time, release, or correction state | All | Hold the view; require parity and a reality-boundary note where synthetic |
@@ -796,9 +775,9 @@ Repository-native and hosted checks remain separate execution evidence.
 | Keep `packages/maplibre/` as the sole reusable home | **ACCEPTED / IMPLEMENTED initial slice** | ADR-0006; changes require an amendment or successor |
 | Preserve `MapRuntimePort` and one package-owned concrete adapter seam | **ACCEPTED / IMPLEMENTED initial slice** | ADR-0006 and package tests |
 | Keep MapLibre as the sole normal browser renderer family | **ACCEPTED architecture** | ADR-0007; peer renderers require a scoped accepted exception |
-| Complete renderer capabilities in `apps/kansas-frontier-matrix-explorer/` through `MapRuntimePort` | **HOLD** | Consumer-owned dependency-closed migration and focused browser evidence |
+| Keep the current Site inside ADR-0006 §2.6 and resolve the Three.js exception | **SCOPED MAPLIBRE EXCEPTION / THREE.JS UNRESOLVED** | ADR-0006; proposed ADR-0050 and accepted ADR-0007 |
 | Complete license/provenance, broader CSP, browser, and supply-chain review | **HOLD / NEEDS VERIFICATION** | Exact dependency exists; broader review evidence remains separate |
-| Execute all twelve exact `6.6.0` browser/long-session probes | **HOLD** | Issue [#2906](https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/2906) |
+| Complete exact `6.9.0` browser/long-session qualification | **HOLD — six families have bounded cases, all twelve classifier slots NOT_RUN** | Issue [#2906](https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/2906) |
 | Implement a released public-safe layer loader | **PROPOSED** | After consumer-boundary, source, policy, evidence, release, and browser gates close |
 | Authenticate live evidence, policy, review, release, and correction transport | **UNKNOWN** | Governed API/runtime integration |
 | Prove alias, cache, tile, drawer, search, export, AI, and graph invalidation | **NEEDS VERIFICATION** | Correction/rollback rehearsal |
@@ -831,25 +810,25 @@ An accepted ADR or amendment is required before:
 | Reference | Current role | Reading posture |
 |---|---|---|
 | [`README.md`](README.md) | Map Master lane entry point and direct-child map | Repository-present but stale on ADR, package, dependency, adapter, and current-app facts |
-| [`../map-shell.md`](../map-shell.md) | Current Explorer composition and implementation boundary | Repository-grounded current companion |
+| [`../map-shell.md`](../map-shell.md) | Explorer composition and implementation lineage | Reverify dated app-path claims against the current tree |
 | [`../maplibre-master.md`](../maplibre-master.md) | MapLibre component/function/feature and graduation register | Repository-grounded lineage; reverify decision and implementation claims against current package evidence |
 | [`../ui/MAP_RUNTIME_BOUNDARY.md`](../ui/MAP_RUNTIME_BOUNDARY.md) | Detailed proposed port/adapter lineage | Proposal-era and partially stale; useful design input |
 | [`VIEWER_VERIFICATION.md`](VIEWER_VERIFICATION.md) | Verification-before-render guidance | Draft; browser enforcement requires current evidence |
 | [`LAYER_LIFECYCLE.md`](LAYER_LIFECYCLE.md) | Layer, manifest, runtime-admission, release, correction, and rollback boundaries | Repository-grounded; fixture-first and operational loader/release held |
-| [`EVIDENCE_DRAWER.md`](EVIDENCE_DRAWER.md) | Click-to-evidence presentation boundary | Draft guidance; current Explorer has a bounded implementation slice |
+| [`EVIDENCE_DRAWER.md`](EVIDENCE_DRAWER.md) | Click-to-evidence presentation boundary | Draft guidance; historical fixture proof does not qualify the current Site |
 | [`TILE_ARTIFACTS.md`](TILE_ARTIFACTS.md) | Tile carrier and integrity concepts | Draft guidance |
 | [`2D_3D_PARITY.md`](2D_3D_PARITY.md) | Renderer-neutral trust parity across 2D, 2.5D, globe, and 3D candidates | Repository-grounded; candidate admission is fixture-first and renderer/runtime release remains held |
 | [`../../adr/ADR-0006-maplibre-boundary--only-maplibreadapter-imports-maplibre.md`](../../adr/ADR-0006-maplibre-boundary--only-maplibreadapter-imports-maplibre.md) | Adapter/acquisition decision | Accepted architecture |
 | [`ADR-0007`](<../../adr/ADR-0007 — MapLibre GL JS Is the Sole Browser-Side Renderer.md>) | Renderer-family decision | Accepted architecture |
 | [`../../adr/ADR-0029-adopt-directory-governance-standard-v2.md`](../../adr/ADR-0029-adopt-directory-governance-standard-v2.md) | Placement authority | Accepted |
-| `../../../apps/explorer-web/src/features/map_runtime/index.tsx` (retired) | Renderer-neutral selection bridge | Bounded executable |
-| `../../../apps/explorer-web/src/features/map_runtime/layer_manifest_admission.ts` (retired) | Fixture-only registration eligibility | Bounded executable / no mutation |
-| `../../../apps/explorer-web/src/features/map_runtime/pmtiles_release_cache.ts` (retired) | Fixture-only release-scoped cache decision | Bounded executable / no mutation |
-| [`../../../tools/validators/maplibre/assess_acquisition_inventory.py`](../../../tools/validators/maplibre/assess_acquisition_inventory.py) | Structural acquisition inventory | Bounded executable / non-authoritative |
-| [`../../../tools/validators/maplibre/validate_v6_readiness.py`](../../../tools/validators/maplibre/validate_v6_readiness.py) | Exact `6.6.0` readiness classifier | Bounded executable / current HOLD |
-| [`../../../packages/maplibre/`](../../../packages/maplibre/) | Accepted reusable package home | Exact dependency, port/null runtime, initial adapter, CSS, Vite worker, and focused tests |
-| `../../../apps/explorer-web/src/adapters/MapLibreAdapter.ts` (retired) | Historical app-side boundary marker | Comment-only; not a runtime importer |
-| `../../../apps/kansas-frontier-matrix-explorer/` (retired) | Renderer-neutral Sites consumer | NullMapRuntime shell; full renderer capabilities held |
+| [Historical Explorer evidence](#historical-explorer-evidence) | Retired selection, layer-admission and PMTiles cache fixtures | Historical source/test evidence only |
+| [`Acquisition inventory`](../../../tools/validators/maplibre/assess_acquisition_inventory.py) | Structural package and Site seam checks | Bounded executable / current structural HOLD |
+| [`Readiness classifier`](../../../tools/validators/maplibre/validate_v6_readiness.py) | Exact `6.9.0` and twelve required profiles | Bounded executable / current HOLD |
+| [`packages/maplibre/`](../../../packages/maplibre/) | Accepted reusable package home | Use current source and the dated browser subsection; older README claims also need source verification |
+| [`Browser suite`](../../../packages/maplibre/tests/browser-runtime.test.mjs) | Seven synthetic cases across six families | Not full qualification |
+| [`Site seam`](../../../apps/site/source/app/maplibre-seam.ts) | Current separate-build exception | Exact scope in ADR-0006 §2.6 |
+| [`ADR-0050`](../../adr/ADR-0050-bounded-site-subsurface-three-scenes.md) | Proposed Site Three.js exception | Not accepted |
+
 
 [Back to top](#top)
 
@@ -888,35 +867,15 @@ THE BROWSER RENDERER IS NOT:
 
 ### 15.2 Current maturity card
 
-```text
-CONFIRMED:
-- existing architecture path and accepted docs/ placement
-- real Explorer composition with synthetic map stage
-- strict renderer-neutral selection -> Evidence Drawer bridge
-- fixture-only, non-mutating layer admission and PMTiles cache decisions
-- bounded acquisition inventory and read-only workflow
-- exact MapLibre 6.6.0 readiness classifier with twelve probe slots
-- accepted ADR-0006 package-owned seam and ADR-0007 renderer-family decision
-- exact package-owned maplibre-gl 6.6.0 dependency and lock closure
-- renderer-neutral MapRuntimePort and deterministic NullMapRuntime
-- initial package-owned MapLibreAdapter lifecycle/camera implementation
-- package-owned CSS and Vite worker configuration
-- bounded package and browser-fixture tests
-- original Explorer production composition remains on NullMapRuntime
-- acquisition inventory returns structural HOLD with raw acquisition confined to the accepted package seam
-
-PROPOSED / HOLD:
-- full newer-Explorer renderer capability migration through the accepted package seam
-- plugins, protocols, governed sources/layers, and broader CSP profile
-- released-layer loader and live governed transport
-- authenticated browser and long-session probe packet
-- correction propagation, invalidation, rollback, deployment, public runtime
-
-UNKNOWN:
-- deployed renderer behavior and public parity
-- production policy/evidence/review authentication
-- live cache, CDN, tile, telemetry, and operational recovery
-```
+| Evidence level | November 30 status |
+|---|---|
+| Architecture | ADR-0006/0007 accepted; Site MapLibre exception explicit; ADR-0050 proposed |
+| Implementation | Package adapter/port/worker and separate Site seam present; both manifests 6.9.0 |
+| Structural checks | Acquisition v16 HOLD; readiness v5 HOLD with twelve NOT_RUN slots |
+| Browser execution | Seven synthetic headless cases across six bounded families; six families without a qualifying case |
+| Historical examples | Retired Explorer selection, admission, cache and null-runtime descriptions remain dated design evidence |
+| Public readback | Separate hosted branch capture completed; earlier basemap failure cause unresolved |
+| Acceptance still open | Full qualification, live trust coupling, independent review, correction, rollback and operational identity |
 
 ### 15.3 No-loss modernization ledger
 
@@ -929,7 +888,10 @@ UNKNOWN:
 | `path-PROPOSED` / `OPEN-DR-12` claim | Removed as stale after accepted ADR-0029 |
 | `data/published/` as canonical truth store | Corrected: released public-safe carrier lane |
 | Gate-letter and authority-home certainty | Replaced with current object-family and decision boundaries |
-| `MapLibreAdapter` as current enforced sole importer | Corrected to the accepted package seam, implemented initial adapter, and package-root NullMapRuntime Sites consumer |
+| `MapLibreAdapter` as literal sole importer | Corrected to the reusable package seam and exact ADR-0006 Site exception |
+| August implementation/version/pin claims | Complete prior blob pins retained as historical; immutable prior document linked |
+| Retired Explorer fixtures described as current | Relabeled historical; current Site equivalence requires separate proof |
+| Browser execution versus accepted qualification | Seven passing cases recorded without changing the twelve NOT_RUN statuses |
 | Browser routes, CSP, runtime, release, and cache behavior implied as current | Bounded as PROPOSED, HOLD, UNKNOWN, or fixture-only |
 | Cesium peer-renderer assumption | Corrected in the repository-grounded 2D/3D companion to renderer-neutral trust parity; ADR-0007 now prohibits peer renderers by default without an accepted scoped exception |
 | Truth-label legend with `INFERRED` replacing a core label | Replaced with the core four labels |
@@ -942,10 +904,78 @@ UNKNOWN:
 
 **Rollback of this documentation change:** revert the documentation commit. No dependency, lockfile, runtime, registry, cache, source, release record, deployment, or public carrier is changed by this page.
 
+### 15.5 Source pins
+
+<details>
+<summary>Current source hashes and preserved August evidence snapshot</summary>
+
+The November source pins describe the inspected main base. The August block is
+historical and does not assert that its retired paths still exist.
+
+```yaml
+evidence_snapshot:
+  repository: bartytime4life/Kansas-Frontier-Matrix
+  base_ref: main
+  base_commit: 0d0f38cbff799dd2fdcbb79b4c866f48891b5a4e
+  target_prior_blob: a42b846750e7ed97fe4f8a5624defa183a0cf310
+  adr_0006_blob: 62a8fa14b832ad1dfcadc22e75181cb841483f64
+  adr_0007_blob: 48f701762dc95866641cc9cae0a1eaff99e45f87
+  adr_0050_blob: 7adf6d2eb6958dea4ea544088622994aea08f819
+  package_manifest_blob: 0714a01534efc74d4b19392b8f6805e09facce32
+  lockfile_blob: 4e485794b817f51d58f3fc3beac6d2cfeaf5aa08
+  port_blob: 5a033319649d5fa55fabbab4d077e29d5235980c
+  adapter_blob: 42a4cecb7f955c66b6018d312075b43bac22430f
+  vite_adapter_blob: f8380f0f9155419001dbcbd2fb9c8cad96c01b29
+  site_manifest_blob: 7e5e984dd15948f1a5372e430fca1eee881952dc
+  site_seam_blob: 95662ba88cfd0028651a2a111aeecf86c5f6314f
+  site_stylesheet_blob: d7e6b70f15e229336d63ec47feb6c6458eda6220
+  browser_test_blob: ebdfd2f9962c5ef5eae2dcb033fae97f420241f9
+  browser_report_blob: 719c2fa343654477d8c52b4c451357ac206fca9e
+  acquisition_inventory_blob: dfade5cdf8f3a1f7f8294f7e62830c45d66b50a4
+  readiness_validator_blob: be26ef1f7089f3d4ce6d0ffcf191b56c078fc104
+historical_snapshot_2026_08_29:
+  repository: bartytime4life/Kansas-Frontier-Matrix
+  base_ref: main
+  base_commit: c7ef0eaa9170aec6def180261c560b1bfa7f91c8
+  authoring_base_commit: c7ef0eaa9170aec6def180261c560b1bfa7f91c8
+  target_prior_blob: 1622e9fabe2b63fd1e07d6222a2f4546c7366945
+  lane_readme_blob: e26f81e3452b812b70ef25b4b7f791be72e88154
+  map_shell_blob: b0ae23f2399c019a737a27c6aaaf0d34323b1fb7
+  maplibre_master_blob: b53ecbf447afb0a9828b10ae0c1910d683dbff5b
+  directory_rules_blob: fd49a0b83e55cef52c1124281f093e263526898d
+  directory_rules_adr_blob: a4de0d7a96b78da59cfc499d1025e1508afd8dd9
+  codeowners_blob: dd2a84aa514d8ecd9208bc347f90f9a2ed37dd61
+  adr_0006_blob: 4bf4292dc05a85fd4cd829c491808b13894bc223
+  adr_0007_blob: 2482eea382fd97e68544bb04bc2e2ea1e1cedebe
+  maplibre_package_manifest_blob: f6d450af19c33011e159e123c8a07ca2bca6dfd3
+  maplibre_package_entry_blob: 08a48ac008665317833a9476b21cd35b1679c595
+  maplibre_port_blob: 2f267f0f5e542f64131bbf43b5af1dbbfc3d4348
+  maplibre_null_runtime_blob: f67d5f90fe58ce49b5e6496cd4398688e35b6399
+  maplibre_adapter_blob: f198c5b5d1ffb1b88cd795e1fd35cbdcd5f733d7
+  maplibre_vite_adapter_blob: e9cf66060d34780df53d04fb1284edd921d3a6a0
+  explorer_adapter_blob: 663ba0f7a05498948f67d644387c73ab19d5c16c
+  explorer_site_readme_blob: 3f2821cf221bb3b44e8e1236fe409edb34174787
+  map_selection_bridge_blob: 18d61ea0ef2fbe2fc2f3cc9d42291c101003037f
+  map_selection_test_blob: 953bf536f1d3062c194a09855ed3dde4bc9fa311
+  layer_admission_blob: 895100728c9eb676b9e2aef84680073142694b27
+  pmtiles_cache_blob: 9e52c7c186ce72d56e2728c8c1a35737fe5f1540
+  acquisition_inventory_blob: 2c6d2b709e2cf4a519b32c2274820008a18ad0f4
+  acquisition_workflow_blob: 3cba141b59aba19a02759a0f8e1c74e893fe9a93
+  readiness_validator_blob: 2e79257aa64890ff7e2fca4d8b793970baa27f89
+  original_explorer_composition_blob: 5049930e8b9fb0b6e5724a83b4ea018f65395bd3
+  direct_explorer_manifest_blob: 6a1554ecaa12894b518921deb6eb46560b111fe9
+  direct_explorer_runtime_blob: 579375ad1844a3c272bd363644e6d1882d6c8c86
+  legacy_adapter_test_blob: 97d44069b0a5ab4a82b1e1fc48665e905c08a287
+  two_d_three_d_parity_blob: 0c56d7a27a1d26d34779b4a40f576e06d79a6c6a
+  layer_lifecycle_blob: 630557b79421e70033a9a2d906c3c472be714ecb
+```
+
+</details>
+
 ---
 
 **Related (mini)** · [`README.md`](README.md) · [`../map-shell.md`](../map-shell.md) · [`../maplibre-master.md`](../maplibre-master.md) · [`VIEWER_VERIFICATION.md`](VIEWER_VERIFICATION.md) · [`EVIDENCE_DRAWER.md`](EVIDENCE_DRAWER.md) · [`2D_3D_PARITY.md`](2D_3D_PARITY.md)
 
-**Last updated:** 2026-08-28 · **Doc version:** v2.5-draft · **Doc status:** repository-grounded draft · **Package adapter:** implemented initial slice · **Production activation:** HOLD · **Publication effect:** none
+**Last updated:** 2026-11-30 · **Doc version:** v2.7-draft · **Doc status:** repository-grounded draft · **Browser evidence:** seven bounded cases · **Full qualification:** HOLD · **Publication effect:** none
 
 [Back to top](#top)
