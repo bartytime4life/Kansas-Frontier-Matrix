@@ -29,7 +29,8 @@ export async function hostedTerrainRetry(t, { browser, pageSession, origin }) {
   try {
     for (const path of ['app/page.tsx', 'app/map-runtime.ts', 'app/3dep-dem-tiles.ts', 'package.json', 'package-lock.json',
       'scripts/build-identity.mjs', 'scripts/prepare-maplibre-assets.mjs', 'scripts/apply-maplibre-dem-retry.mjs',
-      'scripts/maplibre-dem-retry.patch.json', 'scripts/build-verified.sh', 'tests/maplibre-dem-patch.test.mjs', 'tests/explorer-startup.browser.mjs',
+      'scripts/maplibre-dem-retry.patch.json', 'scripts/build-verified.sh', 'tests/maplibre-dem-patch.test.mjs',
+      'tests/build-identity.test.mjs', 'tests/explorer-startup.browser.mjs',
       'tests/terrain-detail-browser-fixtures.mjs', 'tests/terrain-retry.browser.mjs', 'tests/browser-interception.mjs',
       'tests/browser-network.mjs', '.github/workflows/hosted-terrain-retry.yml']) {
       const bytes = await readFile(path); report.inputs.push({ path, bytes: bytes.length, sha256: sha256(bytes) });

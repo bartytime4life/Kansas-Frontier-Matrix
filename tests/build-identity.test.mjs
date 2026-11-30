@@ -15,8 +15,9 @@ test('the normal hot-reload command creates identity before Vite on a fresh sour
   await writeFile(join(root, 'package.json'), JSON.stringify({ type: 'module', scripts: pkg.scripts }));
   await mkdir(join(root, 'scripts'));
   await writeFile(join(root, 'scripts/build-identity.mjs'), await readFile('scripts/build-identity.mjs'));
-  // Asset preparation is independent of the prerequisite being exercised here.
-  for (const name of ['prepare-maplibre-assets.mjs', 'prepare-lightning-reader.mjs']) {
+  // Dependency/asset preparation has separate tests; this fixture checks that
+  // the real development command creates identity before handing off to Vite.
+  for (const name of ['apply-maplibre-dem-retry.mjs', 'prepare-maplibre-assets.mjs', 'prepare-lightning-reader.mjs']) {
     await writeFile(join(root, 'scripts', name), '');
   }
   await mkdir(join(root, 'node_modules/.bin'), { recursive: true });
