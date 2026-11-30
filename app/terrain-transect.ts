@@ -52,4 +52,19 @@ export function transectGeometry(profile:TerrainTransect){const values=profile.s
  profile.stations.forEach((s,i)=>{const p=points[i],joins=previous&&previous.tile===s.tile&&previous.requestKey===s.requestKey&&previous.row!==null&&s.row!==null&&previous.column!==null&&s.column!==null&&Math.abs(previous.row-s.row)<=1&&Math.abs(previous.column-s.column)<=1;
   if(!p||!joins){if(path)paths.push(path);path='';}if(p)path+=(path?'L':'M')+p.x.toFixed(2)+' '+p.y.toFixed(2);previous=p?s:null;
  });if(path)paths.push(path);return {points,paths,low,high};}
+/** Reading summaries describe the bounded stations, never area coverage or a
+ * harmonized height surface. Duplicate station visits count a source cell once. */
+export function transectSummary(profile:TerrainTransect):{low:{index:number;value:number}|null;high:{index:number;value:number}|null;uniqueCells:number;missingStations:number;runs:{start:number;end:number;supported:boolean}[]}{
+ const cells=new Set<string>(),runs:{start:number;end:number;supported:boolean}[]=[];
+ let low:{index:number;value:number}|null=null,high:{index:number;value:number}|null=null,missingStations=0;
+ profile.stations.forEach((s,index)=>{
+  const supported=finite(s.value),start=index?(profile.stations[index-1].distance+s.distance)/2:0,end=index+1<profile.stations.length?(s.distance+profile.stations[index+1].distance)/2:profile.length;
+  const previous=runs.at(-1);if(previous?.supported===supported)previous.end=end;else runs.push({start,end,supported});
+  if(!supported){missingStations++;return;}
+  const value=s.value!;
+  if(!low||value<low.value)low={index,value};if(!high||value>high.value)high={index,value};
+  if(s.tile!==null&&s.requestKey!==null&&s.index!==null)cells.add(JSON.stringify([s.tile,s.requestKey,s.index]));
+ });
+ return {low,high,uniqueCells:cells.size,missingStations,runs};
+}
 export function transectJSON(profile:TerrainTransect){return JSON.stringify({format:'kfm-terrain-transect-v1',mode:profile.mode,units:{height:'source metres, unscaled',distance:'approximate ground metres'},method:TRANSECT_METHOD,review:{scientificAccuracyVerified:false,sourceAdmitted:false,released:false},line:profile.line,lengthM:profile.length,supportedStations:profile.supported,sources:profile.sources,stations:profile.stations},null,2);}

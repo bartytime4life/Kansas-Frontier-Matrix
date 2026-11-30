@@ -153,3 +153,11 @@ focus, source metadata and scientific limits. The selected source-cell height,
 camera and source-request counts remain unchanged by disclosure input. These
 synthetic checks are separate from physical-device, full accessibility, provider
 accuracy or deployed acceptance. Publication remains on hold.
+
+## Profile inspection and direct station export — 2026-11-29
+
+Adjoining tile progress keeps the selected profile station only while the exact immutable source grid remains current at that station. Replacing the grid (even under the same request key), changing the line, or changing the quantity retires its previous probe. Pausing for navigation does not rebind a reading to a different source.
+
+A bounded station summary offers the lowest/highest raw reading and counts distinct source cells separately from repeated line stations. The support strip describes station support along the line, not area coverage or continuous surveyed coverage. Missing heights remain gaps; source references are not harmonized. Independent graph axes are explicit beside the chart.
+
+The profile instrument now provides a free station CSV directly beside JSON and report creation. It reuses the existing validated report snapshot and spreadsheet-safe CSV serializer, preserving exact heights, blanks, source coordinates, request keys, hashes, acquisition/reference metadata and pending tile count. Location privacy and paused/unsupported profiles block CSV capture. No extra data acquisition, worker job, persistent cache, service, setting or dependency is introduced.
