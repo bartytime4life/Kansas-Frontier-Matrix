@@ -19,7 +19,7 @@ const hash = bytes => createHash("sha256").update(bytes).digest("hex");
 const git = args => execFileSync("git", args, { cwd: repository, encoding: "utf8" }).trim();
 const observations = {
   profile: "kfm.maplibre.browser-runtime-observations.v1",
-  scope: "Five synthetic headless scenarios across four probe families: adapter startup, direct renderer GeoJSON updates and rendered queries. No application-flow, full readiness, physical-device, long-session, source-admission or release claim.",
+  scope: "Six synthetic headless scenarios across five probe families: adapter startup, direct renderer GeoJSON updates, rendered queries and selected style expressions. No application-flow, full readiness, visual parity, physical-device, long-session, source-admission or release claim.",
   startedAt: new Date().toISOString(),
   source: { commit: git(["rev-parse", "HEAD"]), tree: git(["rev-parse", "HEAD^{tree}"]), clean: git(["status", "--porcelain"]) === "", files: {} },
   toolchain: {
@@ -106,7 +106,7 @@ before(async () => {
 
 after(async () => {
   observations.finishedAt = new Date().toISOString();
-  observations.allScenariosPassed = observations.cases.length === 5 && observations.cases.every(c => c.outcome === "PASS");
+  observations.allScenariosPassed = observations.cases.length === 6 && observations.cases.every(c => c.outcome === "PASS");
   const report = JSON.stringify(observations, null, 2) + "\n";
   // Keep machine-readable observations in logs as well as expiring artifacts.
   console.log("KFM_MAPLIBRE_OBSERVATIONS " + JSON.stringify({ sha256: hash(report), report: observations }));
@@ -122,7 +122,7 @@ after(async () => {
 });
 
 async function scenario(t, name, path, args, verify, probe = "kfmStartupProbe") {
-  const record = { name, probe, outcome: "FAIL", startedAt: new Date().toISOString(), extraBrowserArgs: args, checkpoints: [] };
+  const record = { name, probe, fixturePath: path, outcome: "FAIL", startedAt: new Date().toISOString(), extraBrowserArgs: args, checkpoints: [] };
   const started = performance.now();
   observations.cases.push(record);
   const start = served.length;
@@ -156,8 +156,8 @@ async function scenario(t, name, path, args, verify, probe = "kfmStartupProbe") 
     if (probe === "kfmStartupProbe") assert.equal(record.disposal.snapshot.state, "DISPOSED");
     else {
       assert.equal(record.disposal.removed, true, "the renderer emitted its remove event");
-      assert.deepEqual(record.disposal.rendererErrors, [], "no renderer error during data/query operations");
-      assert.deepEqual(record.policyViolations, [], "data/query fixture stays within its CSP");
+      assert.deepEqual(record.disposal.rendererErrors, record.expectedRendererErrors ?? [], "only explicitly checked renderer errors are allowed");
+      assert.deepEqual(record.policyViolations, [], "direct-renderer fixture stays within its CSP");
     }
     assert.equal(record.disposal.canvases, 0, "disposal removes the renderer canvas");
     record.outcome = "PASS";
@@ -278,5 +278,54 @@ test("query_rendered_features: spatial, layer and property filters follow render
     assert.deepEqual(featureIds(filtered.visible), [202]);
     const filteredQuery = await checkpoint(browser, record, "style-filter-query", `window.kfmDataProbe.at([-8, 6])`);
     assert.deepEqual(filteredQuery.features, [], "style-filtered and hidden features do not leak into selection queries");
+  }, "kfmDataProbe");
+});
+
+test("style_spec_v25 (legacy key): selected expressions paint, reject invalid input and recover", { timeout: 60_000 }, async t => {
+  await scenario(t, "style-expressions", "/data?paintProbe=1", [], async (browser, result, requests, record) => {
+    dataReady(result, requests);
+    assert.equal(result.fixture.paintProbe, true);
+    record.profileKey = "style_spec_v25";
+    record.styleSpecVersion = observations.toolchain.styleSpec;
+    record.pixelComparison = { rgbTolerance: 2, alpha: 255, scope: "Four center/background samples per checkpoint; no full-image parity" };
+    const background = [220, 229, 238], blue = [18, 104, 161];
+    const red = [224, 79, 95], secondaryBlue = [70, 116, 224];
+    const green = [51, 204, 102], amber = [240, 180, 90];
+    async function paintCheckpoint(name, operation, colors, expectedErrors = []) {
+      const observed = await checkpoint(browser, record, name, `(async () => ({
+        update: await ${operation},
+        pixels: window.kfmDataProbe.pixels([[-8, 6], [8, 6], [8, -6], [0, 0]])
+      }))()`);
+      const expected = colors.map(rgb => [...rgb, 255]);
+      record.checkpoints.at(-1).expectedPixels = expected;
+      assert.equal(observed.update.loaded, true);
+      if (expectedErrors !== null) assert.deepEqual(observed.update.rendererErrors, expectedErrors);
+      assert.equal(observed.pixels.contextAttributes.preserveDrawingBuffer, true);
+      assert.equal(observed.pixels.glError, 0, "pixel reads do not produce WebGL errors");
+      assert.equal(observed.pixels.samples.length, expected.length);
+      observed.pixels.samples.forEach((sample, i) => {
+        assert.equal(sample.rgba[3], 255, `${name}: sample ${i} is opaque`);
+        for (let channel = 0; channel < 3; channel++) {
+          assert.ok(Math.abs(sample.rgba[channel] - expected[i][channel]) <= record.pixelComparison.rgbTolerance,
+            `${name}: sample ${i} channel ${channel}, actual ${sample.rgba}, expected ${expected[i]}`);
+        }
+      });
+      return observed;
+    }
+    await paintCheckpoint("baseline", `window.kfmDataProbe.visibility("none")`, [blue, background, blue, background]);
+    const match = ["match", ["get", "category"], "selected", "#e04f5f", "secondary", "#4674e0", "#000000"];
+    await paintCheckpoint("category-match", `window.kfmDataProbe.paint(${JSON.stringify(match)})`, [red, background, secondaryBlue, background]);
+    await paintCheckpoint("missing-property-fallback", `window.kfmDataProbe.paint(["coalesce", ["get", "missingColor"], "#33cc66"])`, [green, background, green, background]);
+    const revision = ["case", [">", ["get", "revision"], 0], "#33cc66", "#1268a1"];
+    await paintCheckpoint("revision-before", `window.kfmDataProbe.paint(${JSON.stringify(revision)})`, [blue, background, blue, background]);
+    await paintCheckpoint("revision-after", `window.kfmDataProbe.replace("moved")`, [background, green, blue, background]);
+    const invalid = await paintCheckpoint("invalid-rejected", `window.kfmDataProbe.paint(["coalesce", ["kfm-invalid-expression"], "#33cc66"])`, [background, green, blue, background], null);
+    assert.equal(invalid.update.rendererErrors.length, 1, "one finite validation error");
+    assert.match(invalid.update.rendererErrors[0], /circle-color/);
+    assert.match(invalid.update.rendererErrors[0], /kfm-invalid-expression/);
+    assert.deepEqual(invalid.update.paint, revision, "rejected input preserves the last valid expression");
+    record.expectedRendererErrors = invalid.update.rendererErrors;
+    const recovery = await paintCheckpoint("valid-recovery", `window.kfmDataProbe.paint("#f0b45a")`, [background, amber, amber, background], record.expectedRendererErrors);
+    assert.equal(recovery.update.paint, "#f0b45a");
   }, "kfmDataProbe");
 });
