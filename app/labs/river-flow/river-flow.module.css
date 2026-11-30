@@ -101,6 +101,9 @@
 .page .thresholdResult { display: grid; gap: .35rem; }
 .thresholdResult strong { color: var(--ink); }
 
+.exports { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; max-width: 26rem; }
+.page .exportNote { margin-top: .8rem; max-width: 53rem; font-size: .88rem; }
+
 .siteLinks { grid-template-columns: repeat(2, minmax(0, 1fr)); list-style: none; padding: 0; margin-bottom: 1.1rem; }
 .siteLinks li { padding: .75rem .9rem; border: 1px solid var(--line); border-radius: .35rem; }
 .siteLinks li div { display: flex; flex-wrap: wrap; gap: 0 .9rem; font-size: .89rem; }
@@ -128,5 +131,6 @@
 @media (max-width: 34rem) {
   .selects, .frequency, .siteLinks { grid-template-columns: minmax(0, 1fr); }
   .chartIntro { flex-wrap: wrap; align-items: flex-start; }
+  .exports { justify-content: flex-start; }
   .values > div { padding: .65rem; }
 }

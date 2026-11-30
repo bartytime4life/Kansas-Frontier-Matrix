@@ -5108,3 +5108,76 @@ for (const [width, height] of [[1440, 900], [390, 844], [568, 320]]) {
     }
   });
 }
+
+for (const [width, height] of [[1440, 900], [390, 844]]) {
+  test(`river investigation: native settings and both exports retain the real USGS comparison at ${width}x${height}`, { timeout: 90000 }, async t => {
+    const manifest = PUBLIC_LAB_SNAPSHOTS['river-memory'], bytes = await readFile('public' + manifest.path);
+    assert.equal(createHash('sha256').update(bytes).digest('hex'), manifest.sha256);
+    const bundle = JSON.parse(bytes);
+    const { p, enter, fill, select, capture, downloaded } = await scienceFollowup(t, width, height);
+    const field = label => `[...document.querySelectorAll('main select')].find(node=>node.labels?.[0]?.textContent.trim().startsWith(${JSON.stringify(label)}))`;
+    const button = label => `[...document.querySelectorAll('main button')].find(node=>node.textContent.trim()===${JSON.stringify(label)})`;
+    try {
+      await p.call('Page.navigate', { url: new URL('/labs/river-flow?period=2025&frequency=10', origin).href });
+      await p.wait(`!!document.querySelector('#frequency')&&!(${button('Download analysis receipt')}).disabled`, 'the real USGS snapshot is ready before exporting');
+      await select(field('First gauge'), '06887000'); await select(field('Second gauge'), '06892350');
+      await select(field('Period'), '2026'); await select(field('Chart scale'), 'linear');
+      await enter(`[...document.querySelectorAll('[aria-label="Common frequencies"] button')].find(node=>node.textContent.startsWith('90%'))`);
+      await fill(`document.querySelector('input[name="threshold"]')`, '37.5'); await enter(button('Count days'));
+      await p.wait(`new URLSearchParams(location.search).get('threshold')==='37.5'&&document.querySelector('#frequency').value==='90'`, 'native controls commit the selected frequency and threshold');
+      await fill(`document.querySelector('input[name="threshold"]')`, '999999');
+      await enter(button('Download analysis receipt'));
+      const stem = 'kansas-river-flow-2026-06887000-06892350';
+      const receipt = JSON.parse(await downloaded(stem + '-receipt.json'));
+      assert.deepEqual(receipt.selection, { first: '06887000', second: '06892350', period: '2026', frequency: 90, threshold: 37.5, scale: 'linear', from: '2026-01-01', to: '2026-11-15', unit: 'ft3/s' });
+      assert.equal(receipt.coverage.calendarDays, 319); assert.equal(receipt.coverage.matchedDays, 307);
+      assert.equal(receipt.publicSnapshot.sha256, manifest.sha256); assert.deepEqual(receipt.sourceSnapshot, bundle.data.sourceSnapshot);
+      await enter(button('Download daily CSV'));
+      const rows = scienceFollowupCsv(await downloaded(stem + '.csv'));
+      assert.equal(rows.length, 319); assert.equal(rows.filter(row => row.included_in_comparison === 'true').length, 307);
+      assert.ok(rows.some(row => row['06887000_daily_mean_cfs'] === '' || row['06892350_daily_mean_cfs'] === ''));
+      for (const [index, code] of ['06887000', '06892350'].entries()) {
+        const raw = new Map(bundle.data.records.filter(row => row.siteCode === code).map(row => [row.date, row]));
+        for (const row of rows) {
+          const reading = raw.get(row.date);
+          assert.equal(row[code + '_daily_mean_cfs'], reading?.discharge == null ? '' : String(reading.discharge));
+          assert.equal(row[code + '_USGS_qualifiers'], reading?.qualifiers || '');
+          assert.equal(row.public_snapshot_sha256, manifest.sha256); assert.equal(row.raw_source_sha256, bundle.data.sourceSnapshot.rawSha256);
+          assert.equal(row.threshold_cfs, '37.5'); assert.equal(row.frequency_percent, '90');
+        }
+        const values = rows.filter(row => row.included_in_comparison === 'true').map(row => Number(row[code + '_daily_mean_cfs'])).sort((a, b) => b - a);
+        const flow = values[Math.ceil(.9 * values.length) - 1];
+        assert.equal(receipt.results[index].frequency.dischargeCfs, flow);
+        assert.equal(receipt.results[index].frequency.reachedDays, values.filter(value => value >= flow).length);
+        assert.equal(receipt.results[index].threshold.atOrAboveDays, values.filter(value => value >= 37.5).length);
+      }
+      await p.wait(`document.querySelector('main [role="alert"]')===null`, 'both native downloads finish without an error');
+      assert.equal(await p.evaluate('document.documentElement.scrollWidth>innerWidth+1'), false);
+      await capture('river-investigation-exports', '[aria-labelledby="evidence-title"]');
+    } catch (error) { await capture('river-investigation-failure').catch(() => {}); throw error; }
+  });
+}
+
+test('river investigation: clearing source filters retains a scientist’s relationship setup on 390x844', { timeout: 90000 }, async t => {
+  const { encodeLabView } = await import('../app/labs/view-state.mjs');
+  const controls = { metric: 'netMigration', view: 'relationships', xMetric: 'births', yMetric: 'deaths', showFit: true,
+    rankDirection: 'asc', summaryGroup: 'name', compareMode: 'category', compareA: 'Allen County', compareB: 'Anderson County',
+    category: 'Allen County', query: 'not a matching county', maxValue: 0 };
+  const token = encodeLabView({ story: 'census-mosaic', snapshotSha256: PUBLIC_LAB_SNAPSHOTS['census-mosaic'].sha256, controls, time: 2021 });
+  const { p, enter, capture } = await scienceFollowup(t, 390, 844);
+  const selection = label => `[...document.querySelectorAll('.record-lab select')].find(node=>node.labels?.[0]?.textContent.trim().startsWith(${JSON.stringify(label)}))`;
+  try {
+    await p.call('Page.navigate', { url: new URL('/labs?story=census-mosaic&view=' + token, origin).href });
+    await p.wait(`document.querySelector('.record-selection-count strong')?.textContent==='0'&&(${selection('Measure')})?.value==='netMigration'&&!!document.querySelector('.record-relationships')`, 'the exact source-bound scientific view is restored');
+    await enter(`document.querySelector('.record-clear')`);
+    await p.wait(`document.querySelector('.record-selection-count strong')?.textContent==='105'`, 'clearing filters restores one current estimate for each county');
+    for (const [label, expected] of [['Measure', 'netMigration'], ['X axis', 'births'], ['Y axis', 'deaths'], ['Rank order', 'asc'], ['Category A', 'Allen County'], ['Category B', 'Anderson County']]) {
+      assert.equal(await p.evaluate(`(${selection(label)}).value`), expected, `${label} survives clearing only the source filters`);
+    }
+    assert.equal(await p.evaluate(`document.querySelector('.record-relationship-controls input[type="checkbox"]').checked`), true);
+    assert.equal(await p.evaluate(`document.querySelector('.record-controls input[type="search"]').value`), '');
+    assert.equal(await p.evaluate(`document.querySelector('[aria-label="Summary group"]').value`), 'name');
+    assert.equal(await p.evaluate('document.documentElement.scrollWidth>innerWidth+1'), false);
+    await capture('river-investigation-clear-filters', '.record-relationships');
+  } catch (error) { await capture('river-investigation-clear-failure').catch(() => {}); throw error; }
+});
