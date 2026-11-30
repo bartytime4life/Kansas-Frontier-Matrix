@@ -73,8 +73,10 @@ and unchanged inputs. The same workflow collects them; changed-area routing
 selects the observation validator for this suite and its authoring receipt.
 The resampling cases also reject blank transformation references, distinguish
 derived context from direct observations, and retain source-disposition
-precedence. Historical authoring receipts are replayed at their pinned commits;
-the resampling successor binds the current contribution bytes.
+precedence. Correction/supersession and tuple-evidence cases reject blank
+references, retain exact opaque identity matching, and exercise unchanged-input
+CLI failures. Historical authoring receipts are replayed at their pinned commits;
+the reference-integrity successor binds the current contribution bytes.
 Passing these checks does not establish actual spatial overlap, rights,
 sensitivity, uncertainty or release acceptance.
 

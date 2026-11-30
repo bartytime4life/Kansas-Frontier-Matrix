@@ -173,6 +173,29 @@ The exact synthetic matrix proves fail-closed handling for:
 `CORRECTED` observations require both a correction reference and the superseded
 observation reference. `SUPERSEDED` observations cannot support a current claim.
 
+### Reference presence and exact evidence coverage
+
+Required correction and supersession references must contain non-whitespace
+text. Null, empty and whitespace-only values cannot stand in for a lineage
+link. Each source's `evidence_ref` and every supplied `tuple_evidence_refs`
+entry must also be nonblank; matching two blank strings does not establish
+evidence coverage, and complete source coverage does not excuse extra blank
+entries.
+
+| Declaration | Assessment |
+| --- | --- |
+| `CORRECTED` with a blank correction or predecessor reference | `ERROR` / `CORRECTION_LINK_REQUIRED`. |
+| `SUPERSEDED` with a blank predecessor reference | `ERROR` / `SUPERSESSION_LINK_REQUIRED`; `SOURCE_SUPERSEDED` remains visible. |
+| Blank source evidence, blank tuple evidence, or a source reference absent from the tuple list | `ERROR` / `TUPLE_EVIDENCE_INCOMPLETE`. |
+| Valid corrected source, valid superseded source, or ordinary source with optional null lineage fields | Existing disposition remains: eligible for `OBSERVED`, `ABSTAIN`, or `OBSERVED`, respectively, after the other checks. |
+
+Presence checking does not trim, rewrite, resolve or authenticate a reference.
+Evidence coverage still compares the exact opaque strings: `evidence:x` and
+` evidence:x ` are different identities. This is not a canonical identifier
+parser, a lineage resolver or proof of predecessor existence, direction,
+acyclicity, correction authority or evidence admissibility. Source and claim
+bytes stay unchanged; actual lineage and consumer replay remain acceptance work.
+
 A packet records prior and current claim digests. The declared material-change
 flag must equal whether the digests differ. This prevents a source revision from
 silently rewriting a prior briefing conclusion.
