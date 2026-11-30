@@ -2,12 +2,12 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { FeatureCollection } from "geojson";
-import { DAILY_FEEDS, archiveDay, type ArchiveCatalog, type ArchiveEntry, type ArchivePayload, type DailyFeed } from "../daily-archive";
+import { DAILY_FEEDS, archiveDay, sameArchiveCapture, validateArchiveCatalog, validateStoredArchiveCapture, type ArchiveCatalog, type ArchiveEntry, type ArchivePayload, type ArchiveStoredCapture, type DailyFeed } from "../daily-archive";
 import { loadMapLibre, type Map as MapLibreMap } from "../maplibre-seam";
 import styles from "./archive.module.css";
 import { applyArchiveMapData } from "../daily-archive-map";
 
-type Stored = { entry: ArchiveEntry; payload: ArchivePayload; reviews: {state: string; note: string; reviewed_at: string}[] };
+type Stored = ArchiveStoredCapture;
 type CatalogRead = { day: string; access: string; revision: number; catalog: ArchiveCatalog | null; error: string | null };
 const empty: FeatureCollection = { type: "FeatureCollection", features: [] };
 const today = () => new Date().toISOString().slice(0, 10);
@@ -31,8 +31,9 @@ async function archiveRequest(path: string, options?: RequestInit, access = "") 
 }
 async function archiveApi(path: string, options?: RequestInit, access = "") {
   const response = await archiveRequest(path, options, access);
-  const body = await response.json();
-  if (!response.ok) throw new ArchiveRequestError(body.error || `Archive returned HTTP ${response.status}.`,response.status);
+  const body = await response.json().catch(() => null);
+  if (!response.ok) throw new ArchiveRequestError(typeof body?.error === "string" ? body.error : `Archive returned HTTP ${response.status}.`,response.status);
+  if (body === null) throw new ArchiveRequestError("Archive reply could not be verified.",response.status);
   return body;
 }
 
@@ -74,7 +75,7 @@ export default function DailyArchive() {
   const write = (query: string, body?: unknown) => api(query, { method: "POST", headers: { "X-KFM-Archive-Writer": "daily-v1", "Content-Type": "application/json" }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
   const [day,setDay]=useState(today);const [feed,setFeed]=useState<DailyFeed>("usgs-streamflow");const [id,setId]=useState("");
   const [catalogRead,setCatalogRead]=useState<CatalogRead|null>(null);
-  const [storedRead,setStored]=useState<{api:typeof api;value:Stored}|null>(null);const [countyRead,setCounties]=useState<{day:string;api:typeof api;entryId:string;data:FeatureCollection}|null>(null);
+  const [storedRead,setStored]=useState<{api:typeof api;value:Stored}|null>(null);const [countyRead,setCounties]=useState<{day:string;api:typeof api;entry:ArchiveEntry;data:FeatureCollection}|null>(null);
   const [heldCaptureIds,setHeldCaptureIds]=useState<ReadonlySet<string>>(()=>new Set());const heldCaptureIdsRef=useRef<ReadonlySet<string>>(new Set());
   const [message,setMessage]=useState("");const [busy,setBusy]=useState(false);const [budget,setBudget]=useState("2000000000");const [paused,setPaused]=useState(false);const [note,setNote]=useState("");const [review,setReview]=useState("reviewed");
   const [revision,setRevision]=useState(0);
@@ -91,9 +92,9 @@ export default function DailyArchive() {
     let active=true,timedOut=false,cancelDeadline=()=>{};
     const deadline=new Promise<never>((_resolve,reject)=>{cancelDeadline=()=>reject(controller.signal.reason);controller.signal.addEventListener("abort",cancelDeadline,{once:true});});
     const timer=setTimeout(()=>{timedOut=true;controller.abort();},15_000);
-    void Promise.race([api(`?day=${day}`,{signal:controller.signal}),deadline]).then((result:ArchiveCatalog)=>{
+    void Promise.race([api(`?day=${day}`,{signal:controller.signal}),deadline]).then(value=>{
       if(!active||controller.signal.aborted)return;
-      if(!result||result.day!==day||!Array.isArray(result.entries)||!Array.isArray(result.days)||typeof result.storage?.paused!=="boolean"||!Number.isSafeInteger(result.storage.used)||!Number.isSafeInteger(result.storage.budget))throw new Error("Archive status could not be verified. Retry the archive check.");
+      const result=validateArchiveCatalog(value,day);
       setCatalogRead({day,access,revision,catalog:result,error:null});setBudget(String(result.storage.budget));setPaused(result.storage.paused);setMessage(result.entries.length?"":"No captures for this day. Live data is never substituted.");
     }).catch(error=>{
       if(!active||controller.signal.aborted&&!timedOut)return;
@@ -107,17 +108,17 @@ export default function DailyArchive() {
   const selectedId=selected?.id;
   const selectedHeld=Boolean(selected&&(selected.review==="held"||heldCaptureIds.has(selected.id)));
   const selectedEligible=Boolean(selected&&["ready","empty","partial"].includes(selected.status)&&!selectedHeld);
-  const stored=selectedEligible&&storedRead?.api===api&&storedRead.value.entry.id===selectedId?storedRead.value:null;
+  const stored=selected&&selectedEligible&&storedRead?.api===api&&sameArchiveCapture(storedRead.value.entry,selected)?storedRead.value:null;
   const countyEntry=catalog?.entries.find(entry=>entry.feed==="census-counties"&&["ready","partial"].includes(entry.status)&&entry.review!=="held"&&!heldCaptureIds.has(entry.id));
-  const counties=countyEntry&&countyRead?.day===day&&countyRead.api===api&&countyRead.entryId===countyEntry.id?countyRead.data:null;
+  const counties=countyEntry&&countyRead?.day===day&&countyRead.api===api&&sameArchiveCapture(countyRead.entry,countyEntry)?countyRead.data:null;
   useEffect(()=>{
     const controller=new AbortController();
-    if(selectedId&&selectedEligible) void api(`?id=${selectedId}`,{signal:controller.signal}).then(result=>{if(!controller.signal.aborted&&!heldCaptureIdsRef.current.has(selectedId))setStored({api,value:result});}).catch(error=>{if(!controller.signal.aborted)setMessage(error.message);});
+    if(selected&&selectedId&&selectedEligible) void api(`?id=${selectedId}`,{signal:controller.signal}).then(result=>{if(!controller.signal.aborted&&!heldCaptureIdsRef.current.has(selectedId))setStored({api,value:validateStoredArchiveCapture(result,selected)});}).catch(()=>{if(!controller.signal.aborted){setStored(null);setMessage("Stored capture could not be verified. Retry the archive check.");}});
     return ()=>controller.abort();
   },[selectedId,selected,selectedEligible,revision,api]);
   useEffect(()=>{
     const controller=new AbortController();
-    if(countyEntry) void api(`?id=${countyEntry.id}`,{signal:controller.signal}).then(result=>{if(!controller.signal.aborted&&!heldCaptureIdsRef.current.has(countyEntry.id))setCounties({day,api,entryId:countyEntry.id,data:result.payload.data});}).catch(()=>{});
+    if(countyEntry) void api(`?id=${countyEntry.id}`,{signal:controller.signal}).then(result=>{if(!controller.signal.aborted&&!heldCaptureIdsRef.current.has(countyEntry.id))setCounties({day,api,entry:countyEntry,data:validateStoredArchiveCapture(result,countyEntry).payload.data});}).catch(()=>{if(!controller.signal.aborted){setCounties(null);setMessage("County reference could not be verified. Retry the archive check.");}});
     return ()=>controller.abort();
   },[countyEntry,day,api]);
   async function download(entry:ArchiveEntry) {
@@ -147,7 +148,7 @@ export default function DailyArchive() {
       setCatalogRead(previous=>previous?.catalog?{...previous,catalog:{...previous.catalog,entries:previous.catalog.entries.map(entry=>entry.id===reviewedId?{...entry,review:decision as ArchiveEntry["review"],review_note:acknowledgedNote}:entry)}}:previous);
       if(decision==="held"){
         setStored(previous=>previous?.value.entry.id===reviewedId?null:previous);
-        setCounties(previous=>previous?.entryId===reviewedId?null:previous);
+        setCounties(previous=>previous?.entry.id===reviewedId?null:previous);
       }
       refresh();setMessage("Review recorded. Earlier decisions and source bytes are preserved.");
     }catch(error){setMessage((error as Error).message);}finally{setBusy(false);}
