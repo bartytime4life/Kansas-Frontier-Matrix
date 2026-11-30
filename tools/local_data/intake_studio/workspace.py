@@ -1,17 +1,50 @@
 """Mount the established Working Data and immutable Library desks in Studio."""
 from pathlib import Path
+import hashlib
 import json
 import re
 import sqlite3
 from urllib.parse import urlsplit
 
 from tools.local_data import intake, intake_service
+from tools.local_data.file_io import read_regular
 from tools.local_data.intake_studio import handoff
+from tools.local_data.manage import relative_path, safe_text, timestamp, unique_object
 
 APP = Path(__file__).resolve().parent
 DESK = APP.parent / "intake_desk"
 VIEWS = {"working": ("/working-data", "Working Data", "working-nav"),
          "library": ("/library", "Data Library", "library-nav")}
+
+
+def matched_source_receipt(root, item):
+    """Project the receipt bound to the indexed raw file, without exposing its URL."""
+    if item.get("present") != 1 or item.get("lane") != "raw":
+        return None
+    try:
+        original = relative_path(item.get("store_path"))
+        lane = Path(original).relative_to("data/raw/sql-feeds")
+        if len(lane.parts) < 2 or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", lane.parts[0]):
+            return None
+        path = Path("data/receipts/ingest/sql-feeds") / lane.with_name(lane.name + ".json")
+        raw = read_regular(root / path, 256 << 10)
+        record = json.loads(raw, object_pairs_hook=unique_object)
+        if (record["format"] != "kfm-sql-feed-receipt-v1" or record["feed"] != lane.parts[0]
+                or record["path"] != original or record["sha256"] != item.get("sha256")
+                or not re.fullmatch(r"[a-f0-9]{64}", record["sha256"])
+                or type(record["bytes"]) is not int or record["bytes"] != item.get("size_bytes")):
+            return None
+        if not safe_text(record["source_url"], 8192):
+            return None
+        source = urlsplit(record["source_url"])
+        if (source.scheme not in {"http", "https"} or source.username is not None or source.password is not None
+                or not safe_text(source.hostname, 253)):
+            return None
+        timestamp(record["retrieved_at"])
+        return {"feed": record["feed"], "providerHost": source.hostname, "retrievedAt": record["retrieved_at"],
+                "path": path.as_posix(), "sha256": hashlib.sha256(raw).hexdigest()}
+    except (OSError, ValueError, TypeError, KeyError):
+        return None
 
 
 class Workspace:
@@ -35,7 +68,8 @@ class Workspace:
         for name, desk in self.desks.items():
             desk.token = token
             origin = (lambda item: handoff.studio_origin(self.store, item)) if name == "working" else None
-            self.handlers[name] = intake_service.handler(desk, port=port, studio_origin=origin)
+            receipt = matched_source_receipt if name == "working" else None
+            self.handlers[name] = intake_service.handler(desk, port=port, studio_origin=origin, source_receipt=receipt)
         self.ai = None
         if "working" in self.desks and store.qwen_model:
             from tools.local_data.ai_acceptance import Manager, Qwen
