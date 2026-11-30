@@ -11479,13 +11479,15 @@ export default function Home() {
   }, [styleReady]);
   const closeExplorerGuide = (rememberDismissal: boolean) => {
     const returnFocus = Boolean(document.activeElement?.closest(".explorer-guide"));
+    const focusRequest = categoryToolFocusRequestRef.current;
     setGuideOpen(false);
     setWelcomeSourcesOpen(false);
     writeExplorerGuideDismissed(rememberDismissal);
     // The header remains inert until React commits dismissal. Wait for that
     // commit, and preserve focus if a destination action already claimed it.
     if (returnFocus) window.requestAnimationFrame(() => {
-      if (!document.querySelector(".living-welcome") && (document.activeElement === document.body || document.activeElement?.closest(".explorer-guide"))) {
+      if (focusRequest === categoryToolFocusRequestRef.current
+        && !document.querySelector(".living-welcome") && (document.activeElement === document.body || document.activeElement?.closest(".explorer-guide"))) {
         document.querySelector<HTMLButtonElement>(".guide-trigger")?.focus({ preventScroll: true });
       }
     });
@@ -11652,6 +11654,7 @@ export default function Home() {
   const runWelcomeMaps = (values: readonly TopicId[]) => {
     const topics = normalizeCategoryTopics(values);
     if (!topics.length) return;
+    const focusRequest = ++categoryToolFocusRequestRef.current;
     const focusOrigin = document.activeElement;
     openCategoryMap(topics[0], topics);
     setPrimaryWorkspace("map");
@@ -11666,9 +11669,11 @@ export default function Home() {
     commitTemporalFrame(OFFICIAL_CONTEXT_PRESENT_FRAME);
     dismissMapUtilityWithoutFocus();
     // Share dismissal's first committed frame so its fallback can observe this
-    // destination. A later keyboard choice owns focus, including Layers or a form.
+    // destination. Newer tool navigation invalidates both welcome handoffs even
+    // if its unmounted opener temporarily leaves focus on the body.
     window.requestAnimationFrame(() => {
-      if (document.querySelector(".living-welcome")
+      if (focusRequest !== categoryToolFocusRequestRef.current
+        || document.querySelector(".living-welcome")
         || (document.activeElement !== focusOrigin && document.activeElement !== document.body)) return;
       Array.from(document.querySelectorAll<HTMLButtonElement>(".map-topic-edit, .map-topics-button")).find(button => button.getClientRects().length > 0)?.focus({ preventScroll: true });
     });

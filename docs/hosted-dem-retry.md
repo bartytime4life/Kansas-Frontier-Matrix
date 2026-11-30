@@ -59,6 +59,28 @@ failure in [#5779](https://github.com/bartytime4life/Kansas-Frontier-Matrix/issu
 It does not establish production deployment, real-device behavior or governed
 elevation evidence.
 
+## Verify both repairs together
+
+This candidate also carries the [welcome-focus repair from #6224](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6224).
+When Layers opens Farm planning during welcome dismissal, newer tool navigation
+owns focus even if the old Layers control unmounts. Deliberate visitor focus
+changes still take precedence. The actual-callback regression exercises this
+handoff alongside the terrain patch tests.
+
+| Journey | Required result | Evidence |
+| --- | --- | --- |
+| Welcome → Layers → Farm planning | The newly opened tool receives focus on desktop and mobile. | Core navigation cases and welcome callback tests. |
+| Temporary DEM outage → automatic retry | Previously errored tiles decode at 450 m, using the same source and camera. | Hosted terrain retry report. |
+| Map selection → refresh → failure → reselection | Identity, tabs and focus follow the actual Drawer lifecycle. | [Evidence Drawer continuity report](evidence-drawer-continuity.md). |
+| Complete hosted composition | Build, types, Node, HTTP/database and the browser matrix pass together. | Core CI jobs. |
+
+Run all three workflows at one commit. The terrain and Drawer reports must name
+the same clean source commit and application-input digest; the installed patch
+and runtime asset hashes remain separately verifiable. Earlier separate reports
+retain their original scope and do not establish this combined result. Passing
+this bounded comparison still leaves independent accessibility, longer sessions,
+governed data and release/rollback acceptance to their existing trackers.
+
 ## Updating or removing the patch
 
 For a dependency update, first reproduce this lifecycle against the proposed

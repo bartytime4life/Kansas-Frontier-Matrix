@@ -6,6 +6,12 @@ application's MapLibre worker, native pointer and keyboard events, and the
 existing React Evidence Drawer. Two synthetic trail records exercise identity
 without making a claim about an actual historic site.
 
+This candidate combines the welcome-focus repair with the hosted DEM-retry
+correction. Use the [combined verification matrix](hosted-dem-retry.md#verify-both-repairs-together)
+to bind this journey, automatic terrain recovery and core navigation checks to
+one clean commit and application-input digest. The original separate focus and
+terrain reports remain historical evidence for their own revisions.
+
 ```mermaid
 flowchart LR
     A[Native click on record A] --> B[Actual Evidence Drawer]
@@ -34,6 +40,15 @@ inside closed Layers must not consume Escape before the visible Evidence Drawer
 or Chat panel. The page handler now checks that Layers is open before giving
 Source status priority. Focused tests execute the actual handler for hidden and
 visible status, Chat, handled keys, and header popovers.
+
+Related navigation checks also guard a welcome-to-tool focus race. Opening Farm
+planning from Layers can unmount its opener before an older welcome callback
+runs. Both welcome handoffs now share the tool navigation generation: a newer
+tool request cancels those stale callbacks, so they cannot move focus back to
+Edit topics or the welcome trigger. A deliberate visitor focus choice still
+wins. Regression tests execute the actual callbacks with the intervening
+unmount; the existing navigation browser suite exercises Farm planning at
+desktop and mobile sizes.
 
 ## Run and inspect
 
