@@ -458,6 +458,15 @@ The inactive `GeoParquet 2.0 RC Compatibility Assessment` records whether an exa
 | SedonaDB | `0.4.0` | Separate single-node read/write probes | Declaration only |
 | PyArrow producer/inspector | `25.0.0` | Synthetic carrier generation plus footer logical-type, metadata, identity, WKB, null, digest, and row-group-shape inspection | **PARTIAL / FIXTURE_ONLY** for the retained two-carrier pair |
 
+The additive [GDAL producer observation profile](../../contracts/release/geoparquet_gdal_producer_observation.md)
+checks both carriers through `USE_PARQUET_GEO_TYPES=NO`, `YES` and `ONLY` and
+retains the actual outputs. The pinned writer declares GeoParquet 1.1 metadata
+or no `geo` metadata; neither alone establishes a 2.0 RC writer. Native geometry,
+format-version preservation and custom provenance are checked separately.
+Its workflow validates observations, including compatibility failures; a green
+observation job is not an interoperability or migration approval. Exact native
+execution packets remain separate from this profile declaration.
+
 Version recognition is not support evidence. A source tag is not package-integrity proof. The declared packet keeps tool artifacts, transitive dependencies, probe results, and evidence identities distinct.
 
 ### 7.2 Finite outcomes

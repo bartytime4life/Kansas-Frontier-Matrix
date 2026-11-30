@@ -1,0 +1,115 @@
+name: GeoParquet GDAL producer observations
+
+"on":
+  pull_request:
+    paths:
+      - ".github/workflows/geoparquet-gdal-producer-probe.yml"
+      - "tools/experiments/geoparquet/**"
+      - "tools/validators/release/*geoparquet*"
+      - "tests/release/*geoparquet*"
+      - "schemas/contracts/v1/release/*geoparquet*"
+      - "contracts/release/*geoparquet*"
+      - "docs/standards/GEOPARQUET.md"
+      - "tools/ci/geoparquet-pyarrow-25.lock"
+      - "tools/ci/install_python_ci.py"
+      - "data/receipts/generated/genrec-geoparquet-gdal-producer-*.json"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/geoparquet-gdal-producer-probe.yml"
+      - "tools/experiments/geoparquet/**"
+      - "tools/validators/release/*geoparquet*"
+      - "tests/release/*geoparquet*"
+      - "schemas/contracts/v1/release/*geoparquet*"
+      - "contracts/release/*geoparquet*"
+      - "docs/standards/GEOPARQUET.md"
+      - "tools/ci/geoparquet-pyarrow-25.lock"
+      - "tools/ci/install_python_ci.py"
+      - "data/receipts/generated/genrec-geoparquet-gdal-producer-*.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: geoparquet-gdal-producer-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  observe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONHASHSEED: "0"
+      PYTHONUNBUFFERED: "1"
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+      PIP_NO_INPUT: "1"
+      TZ: UTC
+      KFM_GDAL_OBSERVATIONS: ${{ runner.temp }}/geoparquet-gdal-producer
+    steps:
+      - name: Check out the exact candidate without stored credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Set up Python for the pinned wheel
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install hash-locked test and PyArrow profiles
+        run: |
+          set -euo pipefail
+          python tools/ci/install_python_ci.py project-test
+          python tools/ci/install_python_ci.py geoparquet-pyarrow-25
+          python -c 'import pyarrow; assert pyarrow.__version__ == "25.0.0"'
+      - name: Check footer interpretation and tampered packet rejection
+        run: |
+          python -m pytest -q tests/release/test_geoparquet_gdal_producer_observation.py \
+            tests/release/test_geoparquet_2_rc_pyarrow_carriers.py \
+            tests/release/test_geoparquet_2_rc_gdal_consumer_probe.py
+      - name: Generate and validate both synthetic input carriers
+        run: |
+          set -euo pipefail
+          python -m tools.experiments.geoparquet.generate_pyarrow_25_carriers \
+            --output "$KFM_GDAL_OBSERVATIONS/source"
+          python -m tools.validators.release.validate_geoparquet_2_rc_pyarrow_carriers \
+            --root "$KFM_GDAL_OBSERVATIONS/source" --manifest "$KFM_GDAL_OBSERVATIONS/source/manifest.json"
+      - name: Observe six writes with authenticated GDAL and native readback
+        run: |
+          python -m tools.experiments.geoparquet.run_gdal_3_13_2_producer_probe \
+            --source "$KFM_GDAL_OBSERVATIONS/source" --output "$KFM_GDAL_OBSERVATIONS/producer"
+      - name: Replay actual bytes and retain checksum-bound log packet
+        if: always()
+        run: |
+          set -euo pipefail
+          if [[ -f "$KFM_GDAL_OBSERVATIONS/producer/manifest.json" ]]; then
+            python -m tools.validators.release.validate_geoparquet_gdal_producer_observation \
+              --source "$KFM_GDAL_OBSERVATIONS/source" --output "$KFM_GDAL_OBSERVATIONS/producer" --emit-log
+          else
+            echo "No complete producer observation; earlier failure and available artifacts remain diagnostic only."
+            exit 1
+          fi
+      - name: Retain carriers, image authentication, commands and observations
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: geoparquet-gdal-producer-${{ github.run_id }}
+          path: ${{ runner.temp }}/geoparquet-gdal-producer/
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Distinguish valid observations from compatibility qualification
+        if: always()
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          path = Path(os.environ["KFM_GDAL_OBSERVATIONS"]) / "producer/manifest.json"
+          result = json.loads(path.read_text())["qualification"] if path.is_file() else {"outcome": "UNAVAILABLE"}
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+              summary.write("### Pinned GDAL producer observations\n\n")
+              summary.write(f"Compatibility qualification: **{result['outcome']}**.\n\n")
+              summary.write("Workflow success means the recorded observations replay correctly. A retained downgrade or metadata loss remains FAIL.\n\n")
+              summary.write("GeoParquet 1.1 remains the default; this fixture does not authorize adoption, release or deployment.\n")
+              summary.write("```json\n" + json.dumps(result, indent=2) + "\n```\n")
+          PY

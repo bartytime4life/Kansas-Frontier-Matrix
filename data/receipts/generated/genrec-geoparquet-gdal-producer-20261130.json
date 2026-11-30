@@ -1,0 +1,114 @@
+{
+  "receipt_id": "genrec-geoparquet-gdal-producer-20261130",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    ".github/workflows/geoparquet-gdal-producer-probe.yml",
+    "contracts/release/geoparquet_gdal_producer_observation.md",
+    "docs/standards/GEOPARQUET.md",
+    "schemas/contracts/v1/release/geoparquet_gdal_producer_observation.schema.json",
+    "tests/release/test_geoparquet_gdal_producer_observation.py",
+    "tools/experiments/geoparquet/run_gdal_3_13_2_producer_probe.py",
+    "tools/validators/release/validate_geoparquet_gdal_producer_observation.py"
+  ],
+  "artifact_hashes": {
+    ".github/workflows/geoparquet-gdal-producer-probe.yml": "sha256:d4ab3ce2a8661f1c6896afcdbae5a63251fdf20e1ac8755a5ab13ab1310b4cb5",
+    "contracts/release/geoparquet_gdal_producer_observation.md": "sha256:e5b63f18207c0ddae45aa1baaef22500f669b8128f69a6ec937c221c88f45ba0",
+    "docs/standards/GEOPARQUET.md": "sha256:89fa1439b68fffdccc1f119fd61fd52a6726a55d41347b1f7c3b979d6303df3e",
+    "schemas/contracts/v1/release/geoparquet_gdal_producer_observation.schema.json": "sha256:6a3e5ed66b54d9fbc83bac0d0c5edd5a98fa6bfc2e7c83e2b7053a1fb0236e54",
+    "tests/release/test_geoparquet_gdal_producer_observation.py": "sha256:6fe6a4d523ffe9f315a68db5557d1a1a836f3ed29bf6e1c99a764a92a58c33e2",
+    "tools/experiments/geoparquet/run_gdal_3_13_2_producer_probe.py": "sha256:24477d10f3b6c88ba6e15d62bf691471fcd7ef8b1845dce617cd39d1ebb843d3",
+    "tools/validators/release/validate_geoparquet_gdal_producer_observation.py": "sha256:d4dc2ae8ea711d24de3039fac8a2798cf13217f6c143c3c6e7e1ad41b04766e5"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "GPT-6 / Codex",
+    "version": "Exact runtime revision not exposed"
+  },
+  "prompt_or_contract": "sha256:e5b63f18207c0ddae45aa1baaef22500f669b8128f69a6ec937c221c88f45ba0",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null,
+    "max_tokens": null,
+    "tools_enabled": [
+      "pinned GitHub source/specification inspection",
+      "hash-locked PyArrow 25.0.0 fixture generation and footer inspection",
+      "synthetic command and packet replay tests"
+    ]
+  },
+  "inputs": {
+    "evidence_hashes": [
+      "sha256:44f7e94344cb42b630008eb0bc03a13fcb97dbdfba6f3e56579693a272571e6e",
+      "sha256:fb708355e17f0c4f459f2add9103f39246b6a231234a71ca0522a860c91df292",
+      "sha256:42d808b361e6b5f624d9955a1adabaf06e7a5e03c8c68d39a319eb0871d06349",
+      "sha256:cccfdee0a526d1eb188fbc203b235e133c520cb95d6ad4a3ca6acc541af11d55",
+      "sha256:1c902e150d5e09bf39261600f6458d8c2d4a97c4111e08bee1ef099586e66814",
+      "sha256:960d06296caba5dc4167bdfb86f1d197ac7e7418591bf40bb015b5d93f5f7ad6"
+    ],
+    "attached_docs": [
+      "docs/doctrine/directory-rules.md",
+      "docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md",
+      "contracts/release/geoparquet_2_rc_gdal_consumer_probe.md"
+    ],
+    "evidence_refs": [
+      "repo:main@9e5a8d1415b3620598d69e47cb39f7441262d79b",
+      "https://github.com/OSGeo/gdal/blob/b40672525acf3f5c4f29d8541aa7dcff1e18eb92/ogr/ogrsf_frmts/parquet/ogrparquetwriterlayer.cpp",
+      "https://github.com/opengeospatial/geoparquet/blob/0c7fab74cf1177e2fe61df8eb7fcd1813b73e4aa/format-specs/geoparquet.md"
+    ]
+  },
+  "truth_labels": {
+    ".github/workflows/geoparquet-gdal-producer-probe.yml": "PROPOSED",
+    "contracts/release/geoparquet_gdal_producer_observation.md": "PROPOSED",
+    "docs/standards/GEOPARQUET.md": "PROPOSED",
+    "schemas/contracts/v1/release/geoparquet_gdal_producer_observation.schema.json": "PROPOSED",
+    "tests/release/test_geoparquet_gdal_producer_observation.py": "PROPOSED",
+    "tools/experiments/geoparquet/run_gdal_3_13_2_producer_probe.py": "PROPOSED",
+    "tools/validators/release/validate_geoparquet_gdal_producer_observation.py": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "synthetic-footer-and-packet-tests",
+      "outcome": "PASS",
+      "reason": "37 focused tests and 10 subtests pass under Python 3.12.14 with the existing hash-locked PyArrow25.0.0 wheel. Tests include actual binary footers, metadata loss, version downgrade, native CRS conflict, mode mismatch, unprivileged command bounds and packet/binary/stream tampering."
+    },
+    {
+      "gate": "schema-and-workflow-shape",
+      "outcome": "PASS",
+      "reason": "Draft202012 schema and workflow YAML parse; diff whitespace check passes."
+    },
+    {
+      "gate": "native-gdal-producer-execution",
+      "outcome": "SKIPPED",
+      "reason": "Local Docker daemon access is unavailable. A dedicated exact-head CI lane is authored; no native producer execution or compatibility success is claimed by this authoring receipt."
+    }
+  ],
+  "policy_decisions": [
+    "docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md"
+  ],
+  "citations": [
+    {
+      "id": "pinned-gdal-writer-metadata",
+      "validated": true,
+      "evidence_ref": "https://github.com/OSGeo/gdal/blob/b40672525acf3f5c4f29d8541aa7dcff1e18eb92/ogr/ogrsf_frmts/parquet/ogrparquetwriterlayer.cpp"
+    },
+    {
+      "id": "pinned-geoparquet-required-geo-metadata",
+      "validated": true,
+      "evidence_ref": "https://github.com/opengeospatial/geoparquet/blob/0c7fab74cf1177e2fe61df8eb7fcd1813b73e4aa/format-specs/geoparquet.md"
+    }
+  ],
+  "human_review": {
+    "state": "pending",
+    "reviewer_ids": [],
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-11-30T08:25:54.181468+00:00",
+  "emitter": "Codex interactive existing-work follow-up",
+  "links": {
+    "pr_number": null,
+    "adr_link": "docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md",
+    "drift_register_entry": null
+  },
+  "notes": "Additive fixture-only producer observation and independent byte replay. Observation validation can PASS while measured compatibility remains FAIL. No metadata override or restoration, version relabeling, default switch, readiness transition, merge, deployment, source admission or publication. Original receipts and prior consumer profiles remain unchanged; native CI evidence is separate. The accepted ADR-0029 reference covers placement only, not adoption or release approval."
+}
