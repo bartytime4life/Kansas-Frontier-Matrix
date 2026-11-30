@@ -1,6 +1,6 @@
 // Direct renderer probes live inside the owning package's test fixture.
 // They do not add source mutation or raw renderer access to MapRuntimePort.
-import { Map as MapLibreMap, setWorkerUrl, type GeoJSONSource, type GeoJSONSourceSpecification, type MapGeoJSONFeature, type QueryRenderedFeaturesOptions } from "maplibre-gl";
+import { Map as MapLibreMap, setWorkerUrl, type CircleLayerSpecification, type GeoJSONSource, type GeoJSONSourceSpecification, type MapGeoJSONFeature, type QueryRenderedFeaturesOptions } from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { webglDetails } from "./webgl";
 import "./style.css";
@@ -22,10 +22,13 @@ window.addEventListener("securitypolicyviolation", event => {
 });
 const rendererErrors: string[] = [];
 const webgl = webglDetails();
+// Only the color probe retains the drawing buffer for bounded pixel reads.
+const paintProbe = new URLSearchParams(location.search).get("paintProbe") === "1";
 const map = new MapLibreMap({
   container: "kfm-map-root", center: [0, 0], zoom: 3,
   interactive: false, attributionControl: false, maplibreLogo: false,
   renderWorldCopies: false, fadeDuration: 0,
+  canvasContextAttributes: { preserveDrawingBuffer: paintProbe },
   style: {
     version: 8,
     transition: { duration: 0, delay: 0 },
@@ -78,15 +81,47 @@ function sample(label: string) {
   return { label, loaded: map.loaded(), visible, rendererErrors: [...rendererErrors] };
 }
 
+function pixels(coordinates: [number, number][]) {
+  if (!paintProbe) throw new Error("Pixel reads require the paint-probe fixture");
+  const canvas = map.getCanvas();
+  const gl = canvas.getContext("webgl2");
+  if (!gl || gl.isContextLost()) throw new Error("Pixel reads require a live WebGL2 context");
+  const previous = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING) as WebGLFramebuffer | null;
+  // Read the presented canvas without changing the renderer's draw framebuffer.
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
+  try {
+    const samples = coordinates.map(coordinate => {
+      const point = map.project(coordinate);
+      const x = Math.floor(point.x * canvas.width / canvas.clientWidth);
+      const y = canvas.height - 1 - Math.floor(point.y * canvas.height / canvas.clientHeight);
+      if (x < 0 || y < 0 || x >= canvas.width || y >= canvas.height) throw new Error("Pixel sample is outside the canvas");
+      const rgba = new Uint8Array(4);
+      gl.readPixels(x, y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, rgba);
+      return { coordinate, pixel: [x, y], rgba: [...rgba] };
+    });
+    return { samples, contextAttributes: gl.getContextAttributes(), glError: gl.getError() };
+  } finally {
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, previous);
+  }
+}
+
 const settled = (async () => {
   const load = eventWithin("load");
   try { await load.promise; } finally { load.cancel(); }
-  return { webgl, rendererLoaded: map.loaded(), canvasesBeforeDispose: document.querySelectorAll(".maplibregl-canvas").length, initial: sample("original") };
+  return { webgl, fixture: { paintProbe }, rendererLoaded: map.loaded(), canvasesBeforeDispose: document.querySelectorAll(".maplibregl-canvas").length, initial: sample("original") };
 })();
 
 Object.assign(window, {
   kfmDataProbe: {
-    settled, policyViolations,
+    settled, policyViolations, pixels,
+    async paint(value: NonNullable<CircleLayerSpecification["paint"]>["circle-color"]) {
+      await rendered(() => {
+        map.setPaintProperty("points", "circle-color", value);
+        // A rejected value must still get a frame and a bounded idle observation.
+        map.triggerRepaint();
+      });
+      return { ...sample("paint update"), paint: map.getPaintProperty("points", "circle-color") };
+    },
     async replace(name: string) {
       if (!Object.hasOwn(datasets, name)) throw new Error("Unknown synthetic dataset");
       await rendered(() => (map.getSource("fixture") as GeoJSONSource).setData(structuredClone(datasets[name])));
