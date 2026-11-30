@@ -86,6 +86,18 @@ def test_binds_exact_bytes_and_keeps_negative_scan_outcome(packet, outcome):
         assert hashlib.sha256((evidence / name).read_bytes()).hexdigest() == expected
 
 
+@pytest.mark.parametrize("present,value", [(False, None), (True, None), (True, [])],
+                         ids=["absent", "null", "empty"])
+def test_inventory_accepts_empty_optional_vulnerability_field(packet, present, value):
+    root, evidence, inspection, env = packet
+    path = evidence / "sbom.cdx.json"
+    sbom = json.loads(path.read_text())
+    if present:
+        sbom["vulnerabilities"] = value
+    path.write_text(json.dumps(sbom))
+    assert MODULE.collect(root, evidence, inspection, "success", env)["sbom"]["components"] == 1
+
+
 @pytest.mark.parametrize("mutation", [
     "other_inspected_image", "multiple_images", "other_sbom_subject", "duplicate_subject",
     "missing_subject", "wrong_tool", "empty_inventory", "vulnerability_report",
@@ -112,7 +124,7 @@ def test_rejects_mismatched_or_incomplete_packet_before_writing(packet, mutation
     elif mutation == "empty_inventory":
         sbom["components"] = []
     elif mutation == "vulnerability_report":
-        sbom["vulnerabilities"] = []
+        sbom["vulnerabilities"] = [{"id": "CVE-SYNTHETIC"}]
     elif mutation == "changed_source":
         (root / "infra/docker/Dockerfile.governed-api").write_text("changed after checkout\n")
     elif mutation == "wrong_commit":

@@ -111,7 +111,8 @@ def collect(root: Path, evidence: Path, inspect_path: Path, scan_outcome: str,
     if not isinstance(components, list) or not components:
         raise EvidenceError("SBOM package inventory is empty")
     # This lane retains inventory only. Scanner findings stay in their owning job.
-    if "vulnerabilities" in sbom:
+    # CycloneDX writers may serialize an unused optional field as null or [].
+    if sbom.get("vulnerabilities") not in (None, []):
         raise EvidenceError("expected inventory-only SBOM, not a vulnerability report")
 
     if Path(git(root, "rev-parse", "--show-toplevel").decode().strip()) != root:
