@@ -1,11 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { downloadCSV, KANSAS_OUTLINE_CREDIT } from '../../living-welcome/stories/story-kit.mjs';
 import { useStoryBundle } from '../../living-welcome/stories/useStoryBundle.js';
 import EpicenterMap from './EpicenterMap.jsx';
-import { catalogCsv, catalogWindow, compareCatalog, PERIODS } from './catalog-model.mjs';
+import { catalogCsv, catalogLink, catalogSettings, catalogWindow, compareCatalog, PERIODS } from './catalog-model.mjs';
 import styles from './earthquake.module.css';
 
 const amount = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
@@ -14,6 +14,14 @@ const countLabel = (count, unit) => `${amount.format(count)} ${unit}${count === 
 const pageSize = 10;
 const usgsDocs = 'https://www.usgs.gov/programs/earthquake-hazards/anss-comprehensive-earthquake-catalog-comcat-documentation';
 const explorer = '/?topic=geology&ctx=usgs-earthquakes,usgs-3dep-hillshade&c=-98.6,38.3&z=6&panel=layers&motion=off';
+const LOCATION_EVENT = 'kfm-earthquake-view';
+function subscribeLocation(callback) {
+  window.addEventListener('popstate', callback);
+  window.addEventListener(LOCATION_EVENT, callback);
+  return () => { window.removeEventListener('popstate', callback); window.removeEventListener(LOCATION_EVENT, callback); };
+}
+const locationSearch = () => window.location.search;
+const serverSearch = () => null;
 
 function PeriodChoice({ label, value, other, onChange }) {
   return <label>{label}
@@ -95,33 +103,49 @@ function Records({ comparison, onLocate }) {
 }
 
 export default function EarthquakeLab({ initial }) {
-  const [settings, setSettings] = useState(initial);
-  const [layer, setLayer] = useState('both');
-  const [selected, setSelected] = useState(null);
+  const search = useSyncExternalStore(subscribeLocation, locationSearch, serverSearch);
+  const settings = useMemo(() => search === null ? initial : catalogSettings(Object.fromEntries(new URLSearchParams(search))), [search, initial]);
+  const [share, setShare] = useState(null);
+  const shareId = useRef(0);
+  const selectionKey = JSON.stringify(settings);
   const mapHeading = useRef(null);
   const { bundle, state } = useStoryBundle('shaking-ground');
   const source = bundle?.data.sourceSnapshot;
   const coverage = useMemo(() => catalogWindow(source?.url), [source?.url]);
-  const { first, second, mag: threshold } = settings;
+  const { first, second, mag: threshold, layer } = settings;
   const comparison = useMemo(() => bundle ? compareCatalog(
     bundle.data.records, [PERIODS.find(period => period.id === first), PERIODS.find(period => period.id === second)],
     threshold, coverage,
   ) : null, [bundle, first, second, threshold, coverage]);
-  const ready = comparison?.every(Boolean);
+  const ready = state === 'ready' && comparison?.every(Boolean);
+  const selected = ready ? comparison.flatMap((result, index) => layer === 'both' || layer === String(index) ? result.selected : [])
+    .find(row => row.id === settings.event) ?? null : null;
+  const currentShare = share?.key === selectionKey ? share : null;
 
   function update(change) {
-    const next = { ...settings, ...change };
-    setSettings(next);
-    setSelected(null);
-    const url = new URL(window.location.href);
-    for (const [key, value] of Object.entries(next)) url.searchParams.set(key, String(value));
-    window.history.replaceState(window.history.state, '', url);
+    const href = catalogLink(window.location.href, { ...settings, event: '', ...change });
+    if (href === window.location.href) return;
+    shareId.current += 1; setShare(null);
+    window.history.pushState(window.history.state, '', href);
+    window.dispatchEvent(new Event(LOCATION_EVENT));
   }
 
   function locate(row, periodIndex) {
-    setSelected(row);
-    if (layer !== 'both') setLayer(String(periodIndex));
+    update({ event: row.id, layer: layer === 'both' ? 'both' : String(periodIndex) });
     mapHeading.current?.focus();
+  }
+
+  async function copyLink() {
+    if (!ready) return;
+    const href = catalogLink(window.location.href, { ...settings, event: selected?.id ?? '' });
+    const id = ++shareId.current;
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
+      await navigator.clipboard.writeText(href);
+      if (id === shareId.current) setShare({ key: selectionKey, status: 'View link copied.', fallback: '' });
+    } catch {
+      if (id === shareId.current) setShare({ key: selectionKey, status: 'Select and copy the view link below.', fallback: href });
+    }
   }
 
   return <main className={styles.page}>
@@ -135,7 +159,11 @@ export default function EarthquakeLab({ initial }) {
         <p>Compare recorded earthquakes around Kansas. Raise the minimum magnitude to see how the difference between two periods changes.</p>
       </header>
       <section className={styles.card} aria-labelledby="compare-title">
-        <h2 id="compare-title">Compare two four-year periods</h2>
+        <div className={styles.sectionIntro}><h2 id="compare-title">Compare two four-year periods</h2>
+          <button type="button" disabled={!ready} onClick={copyLink}>Copy view link</button></div>
+        <p className={styles.caption}>Share the comparison, map layer and highlighted event.</p>
+        {currentShare && <div className={styles.share}><p role="status">{currentShare.status}</p>
+          {currentShare.fallback && <label>View link<input aria-label="Earthquake view link" type="text" readOnly value={currentShare.fallback} onFocus={event => event.target.select()}/></label>}</div>}
         <div className={styles.setup}>
           <PeriodChoice label="First period" value={first} other={second} onChange={value => update({ first: value })}/>
           <PeriodChoice label="Second period" value={second} other={first} onChange={value => update({ second: value })}/>
@@ -158,7 +186,7 @@ export default function EarthquakeLab({ initial }) {
               <h2 id="catalog-map" ref={mapHeading} tabIndex={-1}>Where did the records cluster?</h2>
               <p>One symbol per catalog epicenter at M {mag(threshold)} or above. Symbols can overlap.</p>
             </div>
-            <label>Map layer<select value={layer} onChange={event => { setLayer(event.target.value); setSelected(null); }}>
+            <label>Map layer<select value={layer} onChange={event => update({ layer: event.target.value })}>
               <option value="both">Both periods</option>
               {comparison.map(({ period }, index) => <option key={period.id} value={String(index)}>{period.label}</option>)}
             </select></label>
@@ -170,7 +198,10 @@ export default function EarthquakeLab({ initial }) {
               <li><i data-period="boundary" aria-hidden="true"/>Catalog search box</li>
             </ul>
             <EpicenterMap comparison={comparison} layer={layer} selected={selected}/>
-            {selected && <p className={styles.located} role="status">Highlighted <a href={selected.url}>{selected.name} ↗</a> · {selected.date.slice(0, 10)} UTC · M {amount.format(selected.magnitude)}</p>}
+            {selected && <div className={styles.located}><p role="status">Highlighted <a href={selected.url}>{selected.name} ↗</a> · {selected.date.slice(0, 10)} UTC · M {amount.format(selected.magnitude)}</p>
+              <button type="button" onClick={() => update({ event: '' })}>Clear highlighted event</button></div>}
+            {settings.event && !selected && <div className={styles.located}><p role="status">The linked event is outside this view or absent from the source snapshot. Check the periods, minimum magnitude and map layer.</p>
+              <button type="button" onClick={() => update({ event: '' })}>Clear highlighted event</button></div>}
           </div>
           <p className={styles.caption}>{KANSAS_OUTLINE_CREDIT} The search box extends into neighboring states. <Link href={explorer} prefetch={false}>Open recent USGS earthquakes and shaded relief in Explorer ↗</Link></p>
         </section>

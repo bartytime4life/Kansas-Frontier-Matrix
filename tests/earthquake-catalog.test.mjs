@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { PUBLIC_LAB_SNAPSHOTS } from '../app/labs/public-snapshots.mjs';
-import { catalogCsv, catalogSettings, catalogWindow, compareCatalog, PERIODS } from '../app/labs/earthquakes/catalog-model.mjs';
+import { catalogCsv, catalogLink, catalogSettings, catalogWindow, compareCatalog, PERIODS } from '../app/labs/earthquakes/catalog-model.mjs';
 
 const snapshot = PUBLIC_LAB_SNAPSHOTS['shaking-ground'];
 const { data: { records, sourceSnapshot } } = JSON.parse(readFileSync(new URL(`../public${snapshot.path}`, import.meta.url)));
@@ -48,9 +48,20 @@ test('partial source coverage is not a rate and a zero depth remains a value', (
 });
 
 test('shared comparisons fall back to distinct valid periods and bounded thresholds', () => {
-  assert.deepEqual(catalogSettings(), { first: '2014', second: '2022', mag: 2.5 });
-  assert.deepEqual(catalogSettings({ first: '2022', second: '2022', mag: '-1' }), { first: '2022', second: '2018', mag: 2.5 });
-  assert.deepEqual(catalogSettings({ first: '2018', second: '2010', mag: '3.333' }), { first: '2018', second: '2010', mag: 3.3 });
+  assert.deepEqual(catalogSettings(), { first: '2014', second: '2022', mag: 2.5, layer: 'both', event: '' });
+  assert.deepEqual(catalogSettings({ first: '2022', second: '2022', mag: '-1' }), { first: '2022', second: '2018', mag: 2.5, layer: 'both', event: '' });
+  assert.deepEqual(catalogSettings({ first: '2018', second: '2010', mag: '3.333' }), { first: '2018', second: '2010', mag: 3.3, layer: 'both', event: '' });
   assert.equal(catalogWindow('unknown'), null);
   assert.deepEqual(window, { start: '2010-01-01', end: '2026-11-16' });
+});
+
+test('event links round-trip bounded selections and remove unrelated or malformed parameters', () => {
+  const settings = catalogSettings({ first: '2018', second: '2010', mag: '3.333', layer: '1', event: 'us7000la9a' });
+  const url = new URL(catalogLink('https://kansasfrontiermatrix.com/labs/earthquakes?irrelevant=old&event=stale#old', settings));
+  assert.deepEqual(catalogSettings(Object.fromEntries(url.searchParams)), settings);
+  assert.equal(url.searchParams.has('irrelevant'), false); assert.equal(url.hash, '#catalog-map');
+  for (const event of ['<script>', 'a'.repeat(121), ['us7000la9a'], null]) assert.equal(catalogSettings({ event }).event, '');
+  assert.equal(catalogSettings({ layer: '__proto__' }).layer, 'both');
+  const cleared = new URL(catalogLink(url.href, { ...settings, layer: 'both', event: '' }));
+  assert.equal(cleared.hash, ''); assert.equal(cleared.searchParams.has('event'), false); assert.equal(cleared.searchParams.has('layer'), false);
 });

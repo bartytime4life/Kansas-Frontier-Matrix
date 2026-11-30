@@ -21,7 +21,19 @@ export function catalogSettings(query = {}) {
     first: first.id,
     second: second.id,
     mag: Number.isFinite(magnitude) && magnitude >= 1 && magnitude <= 5 ? Math.round(magnitude * 10) / 10 : 2.5,
+    layer: query.layer === '0' || query.layer === '1' ? query.layer : 'both',
+    event: typeof query.event === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,119}$/.test(query.event) ? query.event : '',
   };
+}
+
+export function catalogLink(href, settings) {
+  const url = new URL(href);
+  const normalized = catalogSettings({ ...settings, mag: String(settings.mag) });
+  url.search = ''; url.hash = '';
+  for (const key of ['first', 'second', 'mag']) url.searchParams.set(key, String(normalized[key]));
+  if (normalized.layer !== 'both') url.searchParams.set('layer', normalized.layer);
+  if (normalized.event) { url.searchParams.set('event', normalized.event); url.hash = 'catalog-map'; }
+  return url.href;
 }
 
 export function catalogWindow(sourceUrl) {
