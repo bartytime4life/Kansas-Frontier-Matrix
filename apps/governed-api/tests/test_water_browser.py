@@ -130,7 +130,10 @@ def test_native_browser_water_serving_and_private_store_boundary(tmp_path, monke
             try:
                 with sync_playwright() as playwright:
                     executable = os.environ["KFM_WATER_TEST_CHROMIUM"]
-                    with playwright.chromium.launch(executable_path=executable, chromium_sandbox=True) as browser:
+                    # Current Playwright omits this flag by default; Chrome requires
+                    # it for the command-line readback that verifies our sandbox.
+                    with playwright.chromium.launch(executable_path=executable, chromium_sandbox=True,
+                                                    args=["--enable-automation"]) as browser:
                         cdp = browser.new_browser_cdp_session()
                         report["browser"] = cdp.send("Browser.getVersion")
                         args = cdp.send("Browser.getBrowserCommandLine")["arguments"]
