@@ -2,7 +2,7 @@
 doc_id: kfm://doc/tools-ci-readme
 title: CI Tools README
 type: tool-readme
-version: v0.4.6
+version: v0.4.7
 status: draft; ci-tooling-lane; verified-dependency-bootstrap; bounded-python-no-network-startup-guard; mixed-implementation-status
 owners:
   - OWNER_TBD - Tooling steward
@@ -127,6 +127,7 @@ CI helpers make governance signals readable and repeatable. They do not invent g
 | `install_full_local_test` | Compose the existing fixed installers for repository-wide Python collection and execution in a Linux x86_64 CPython 3.12 virtual environment; `--plan` validates inputs without installing. | Implemented with focused positive/negative tests; `python-dependency-lock.yml` collects the suite in `collect-full-local`. Execution runs in `full-python-suite.yml`'s `test-full-local` job. |
 | `python-dependency-lock-migration.json` | Bind each historical workflow hash to exactly one reviewed locked-install transition. | VERIFIED by the installer and generated-receipt suites; one-time migration only. |
 | `kfm_no_network/sitecustomize.py` | Fail closed on named IPv4/IPv6 connection, socket-send, resolver, and URL-open APIs for explicitly guarded Python processes. | VERIFIED by the Hydrology subprocess negative proof; not runner-wide, non-Python, or non-named API isolation. |
+| [`collect_review_image_evidence`](collect_review_image_evidence.py) | Bind one review-image ID, CycloneDX inventory, checkout identity and source hashes into an allowlisted temporary diagnostic packet. | Implemented with synthetic mismatch and failure-path tests; native execution belongs to `security.yml`. Unsigned diagnostics, not license, signature or release acceptance. |
 | `render_validation_summary` | Convert validator/test output into reviewer-readable Markdown or JSON. | PROPOSED. |
 | `render_ui_validation_summary` | Render UI trust-state validation summaries. | PROPOSED in parent README. |
 | `normalize_test_report` | Normalize JUnit/coverage/QA reports for downstream checks. | PROPOSED. |
@@ -144,6 +145,7 @@ tools/ci/
 |-- install_python_ci.py
 |-- install_full_local_test.py
 |-- install_kfm_cli.py
+|-- collect_review_image_evidence.py
 |-- kfm_no_network/
 |   |-- README.md
 |   `-- sitecustomize.py
@@ -171,6 +173,13 @@ the `test-full-local` job in [`full-python-suite.yml`](../../.github/workflows/f
 runs the suite after this installer on every pull request.
 Its regressions live in
 [`tests/ci/test_install_full_local_test.py`](../../tests/ci/test_install_full_local_test.py).
+
+The review-image collector uses only the Python standard library and local Git.
+It writes a new manifest/checksum pair outside the checkout and refuses existing
+or unexpected packet files. Its [image evidence guide](../../infra/docker/README.md#retained-image-inventory)
+defines the four retained files, failure behavior and exact scope. Raw image
+configuration and secret findings are not copied into the packet; license
+clearance and authenticated provenance remain separate work.
 
 ---
 

@@ -2,7 +2,7 @@
 doc_id: kfm://doc/ci-gate-coverage
 title: CI coverage at a known revision
 type: quality-guide
-version: v0.1
+version: v0.2
 status: proposed; repository-grounded; human-review-pending; documentation-only
 owners: ["OWNER_TBD - CI and supply-chain acceptance steward"]
 created: 2026-11-30
@@ -30,7 +30,8 @@ corrects the older synthetic-release test gap tracked in
 **Source snapshot:** `main@9e5a8d1415b3620598d69e47cb39f7441262d79b`, tree
 `75d418785f108808eed810b31b5266004cc182ab`, inspected November 30, 2026.
 [Immutable workflow tree](https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/9e5a8d1415b3620598d69e47cb39f7441262d79b/.github/workflows).
-Linked source files describe that snapshot; refresh this guide when they change.
+File links identify each lane; the immutable workflow tree supplies the exact
+baseline bytes. The proposed image-evidence follow-up is described separately below.
 Required-check settings, credentials and independent acceptance were not inspected.
 
 ## Read configuration, execution and acceptance separately
@@ -142,6 +143,20 @@ another route, with its own result and skip boundaries.
 The earlier gap is resolved; its historical failure record remains valid for
 its original revision. This does not close the broader release, policy or
 supply-chain acceptance work.
+
+## Proposed follow-up: one review image with retained inventory
+
+The current draft extends `security.yml` to scan the exact built-image ID and
+retain a [four-file image/SBOM/source packet](../../infra/docker/README.md#retained-image-inventory).
+It preserves the existing vulnerability threshold and failed scan outcome.
+The subject is the payload-free Governed API review placeholder, not a running
+application. Synthetic negative tests and native hosted execution have separate
+results; consult the draft's exact-head checks before claiming the latter.
+
+This is a bounded first artifact binding for #3366. It does not make the
+baseline's absent SBOM evidence present retrospectively, clear licenses, verify
+signatures, or bind other workflows to an application release. The table above
+continues to describe its dated baseline.
 
 ## Refresh and review
 

@@ -1,0 +1,128 @@
+{
+  "receipt_id": "genrec-governed-api-scan-evidence-20261130",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    ".github/workflows/security.yml",
+    "docs/quality/ci-gate-coverage.md",
+    "infra/docker/Dockerfile.governed-api",
+    "infra/docker/README.md",
+    "tests/ci/README.md",
+    "tests/ci/test_review_image_evidence.py",
+    "tools/ci/README.md",
+    "tools/ci/collect_review_image_evidence.py"
+  ],
+  "artifact_hashes": {
+    ".github/workflows/security.yml": "sha256:942a196cb3181583bf809c10c4b3c009f3db896b6047faeaaf152d8982609e1b",
+    "docs/quality/ci-gate-coverage.md": "sha256:6fe8206850b0d4757bc3342c9a5e5712ca7bbde50993481dc56b3a20907cbdf2",
+    "infra/docker/Dockerfile.governed-api": "sha256:0474b798fc81c6b6ee7f1b966d4525eaf00bdee71ef205991c78422cb5a2406d",
+    "infra/docker/README.md": "sha256:02f3b9cd2bd3fdcf6c2f213e1af61b93d636335e6f0f6940728ede9bd1757c21",
+    "tests/ci/README.md": "sha256:438707d6909d8818342291be2c0a81b1e4a1666420986fbc54380bc4b5afc6bb",
+    "tests/ci/test_review_image_evidence.py": "sha256:03ca762eaa1aa54929d37932ba41b928626069d15dbc7904260317b528ad5bb1",
+    "tools/ci/README.md": "sha256:cbe287f2be8842cf411a5becec096ed485c181d3572c7739eec1f706f73645c2",
+    "tools/ci/collect_review_image_evidence.py": "sha256:bbdb3592ed3bfe05395138bd1f54d45a0026bee926bb2f6fd4ce3207d2ef38d4"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "GPT-6 / Codex",
+    "version": "Exact runtime revision not exposed"
+  },
+  "prompt_or_contract": "sha256:02f3b9cd2bd3fdcf6c2f213e1af61b93d636335e6f0f6940728ede9bd1757c21",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null,
+    "max_tokens": null,
+    "tools_enabled": [
+      "repository source review",
+      "synthetic Python and fake-Docker shell regressions",
+      "read-only GitHub workflow and upstream Trivy source inspection",
+      "GitHub Git-data draft delivery"
+    ]
+  },
+  "inputs": {
+    "evidence_hashes": [
+      "sha256:44f7e94344cb42b630008eb0bc03a13fcb97dbdfba6f3e56579693a272571e6e",
+      "sha256:c3cc09c5daa296bc02a1651f6ad1205c6839ac9f0f317ffb204bd5e641a57d73",
+      "sha256:6ac137146e013a71932fc07c56d4c1ff7641a6af4436ecf435f3afc256d30553",
+      "sha256:caf853583a4613fa8a1ff7e4c67fd26a4367c0bd4ad5a00b928130dfffe396e2"
+    ],
+    "attached_docs": [
+      "docs/doctrine/directory-rules.md",
+      "docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md",
+      "infra/docker/README.md"
+    ],
+    "evidence_refs": [
+      "repo:main@9e5a8d1415b3620598d69e47cb39f7441262d79b",
+      "repo:ci-inventory-predecessor@b7aec0e48185e323b10b5e8b81593897e666096c",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/actions/runs/46443093652",
+      "https://github.com/aquasecurity/trivy-action/blob/ed142fd0673e97e23eac54620cfb913e5ce36c25/action.yaml",
+      "https://github.com/aquasecurity/trivy/blob/v0.73.0/docs/guide/supply-chain/sbom.md"
+    ]
+  },
+  "truth_labels": {
+    ".github/workflows/security.yml": "PROPOSED",
+    "docs/quality/ci-gate-coverage.md": "PROPOSED",
+    "infra/docker/Dockerfile.governed-api": "CONFIRMED",
+    "infra/docker/README.md": "PROPOSED",
+    "tests/ci/README.md": "PROPOSED",
+    "tests/ci/test_review_image_evidence.py": "PROPOSED",
+    "tools/ci/README.md": "PROPOSED",
+    "tools/ci/collect_review_image_evidence.py": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "synthetic-image-evidence-and-static-infrastructure",
+      "outcome": "PASS",
+      "reason": "31 focused tests pass: 28 image-evidence/actual-shell cases plus three existing static Compose cases. Negative cases reject subject/source/version mismatches, ambiguity, empty inventory, redirected input and unsupported packet contents. Scan failure/cancellation/skips remain distinct, and the actual aggregate shell rejects negative container results. A fake Docker executable tests build failure propagation; no local container or scanner ran."
+    },
+    {
+      "gate": "workflow-security-source-scan",
+      "outcome": "PASS",
+      "reason": "All 510 workflows pass the existing 20-rule scanner with zero findings or baseline waivers. Existing thresholds, ignore-unfixed scope, required job identities, read-only permission and failure aggregation are preserved."
+    },
+    {
+      "gate": "documentation-integrity",
+      "outcome": "PASS",
+      "reason": "Local links and whitespace pass. Present-profile metadata checks find three valid blocks, one existing metadata-free infra README, zero failures and four stated registry warnings. No warning was suppressed."
+    },
+    {
+      "gate": "predecessor-native-regression",
+      "outcome": "PASS",
+      "reason": "At b7aec0e48185e323b10b5e8b81593897e666096c, all 62 executed workflows pass; APIsec is skipped. Full Python 3.12 passes 10936 tests / 7635 subtests with 44 skips and two existing warnings; 3.15 passes 10930 / 7635 with 45 skips. This does not prove execution of the new image-evidence code."
+    },
+    {
+      "gate": "native-image-evidence-successor",
+      "outcome": "SKIPPED",
+      "reason": "NOT_RUN at authoring time. A native GitHub CI build and both Trivy steps must prove the successor behavior; local synthetic checks do not substitute. Human review and broader #3366 artifact, license and signature acceptance remain pending."
+    }
+  ],
+  "policy_decisions": [
+    "docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md"
+  ],
+  "citations": [
+    {
+      "id": "pinned-trivy-action-inputs",
+      "validated": true,
+      "evidence_ref": "https://github.com/aquasecurity/trivy-action/blob/ed142fd0673e97e23eac54620cfb913e5ce36c25/action.yaml"
+    },
+    {
+      "id": "trivy-cyclonedx-inventory-behavior",
+      "validated": true,
+      "evidence_ref": "https://github.com/aquasecurity/trivy/blob/v0.73.0/docs/guide/supply-chain/sbom.md"
+    }
+  ],
+  "human_review": {
+    "state": "pending",
+    "reviewer_ids": [],
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-11-30T15:11:06.277151+00:00",
+  "emitter": "Codex existing-goal review-image evidence follow-up",
+  "links": {
+    "pr_number": 6229,
+    "adr_link": "docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md",
+    "drift_register_entry": null
+  },
+  "notes": "Extends draft #6229 with one bounded image/SBOM/source evidence path. The unchanged Dockerfile is included solely to satisfy the existing governed-api-image-receipt binding alongside its changed README; no image payload or base/lock change is authored here. Preserve the preceding documentation receipt and replay its artifacts at b7aec0e48185e323b10b5e8b81593897e666096c. The new packet is unsigned diagnostic output outside the checkout, not a new semantic contract, release receipt, authenticated attestation or license decision. No container is pushed or application deployed. Raw Docker configuration and secret findings are excluded from the retained packet."
+}
