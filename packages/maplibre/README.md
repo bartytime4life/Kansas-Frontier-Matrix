@@ -2,7 +2,7 @@
 doc_id: kfm://doc/packages-maplibre-readme
 title: packages/maplibre/ — MapLibre Package, Adapter, Distribution, and Compatibility Boundary
 type: readme
-version: v1.12
+version: v1.13
 status: draft
 owners: OWNER_TBD — Package steward · MapLibre adapter steward · Map-runtime steward · UI steward · Governed API steward · Contract steward · Schema steward · Policy steward · Security steward · Privacy/sensitivity reviewer · Dependency steward · Supply-chain steward · Validation steward · Release steward · Migration steward · CI steward · Docs steward
 created: 2026-08-23
@@ -71,7 +71,7 @@ notes:
 > Private npm workspace package at KFM's accepted renderer-adapter seam. Exact `maplibre-gl@6.9.0`, the first package-owned lifecycle/camera adapter, the Vite worker seam, and a bounded real-browser fixture are implemented while Explorer production activation, broader browser readiness, source/layer admission, distribution, release, deployment, and publication remain on hold.
 
 ![status](https://img.shields.io/badge/status-draft-yellow)
-![version](https://img.shields.io/badge/version-v1.12-informational)
+![version](https://img.shields.io/badge/version-v1.13-informational)
 ![maturity](https://img.shields.io/badge/maturity-initial__adapter-blue)
 ![package](https://img.shields.io/badge/package-%40kfm%2Fmaplibre-blue)
 ![distribution](https://img.shields.io/badge/distribution-private__not__authorized-critical)
@@ -1188,10 +1188,10 @@ The package README records these remaining boundaries without treating the workf
 ### Bounded real-browser probes — 2026-11-30
 
 The [browser workflow](../../.github/workflows/maplibre-browser-runtime.yml) runs
-seven real-browser scenarios across six of #2906's required probe families. It
-builds the package-owned Vite adapter plus direct-renderer data/query/style and
-image-source fixtures, serves their assets over loopback, and runs headless Chrome
-with ANGLE SwiftShader. Startup and data fixtures load the real emitted worker;
+eight real-browser scenarios across seven of #2906's required probe families. It
+builds the package-owned Vite adapter plus direct-renderer data/query/style,
+query-churn and image-source fixtures, serves their assets over loopback, and runs headless Chrome
+with ANGLE SwiftShader. Startup, data and churn fixtures load the real emitted worker;
 the image fixture generates decoded synthetic images in the browser.
 Chrome's sandbox remains enabled. A missing or unusable browser fails the run.
 Vite 8.3.3 is an exact development dependency drawn from the existing workspace
@@ -1221,6 +1221,7 @@ flowchart TD
 | `queryRenderedFeatures` | Point/box, layer and property filters agree with rendered visibility; hidden, style-filtered and out-of-view features are excluded. |
 | Style expressions | `match`, missing-property `coalesce` and revision-driven `case` produce expected center colors; invalid input preserves the previous expression and pixels; a subsequent valid color renders. |
 | Image-source lifecycle | ImageData, canvas and bitmap inputs render through repeated image-source updates; measured cycles balance observed texture creation/deletion and return to the warm-up baseline after removal. |
+| Multi-tile query churn | Thirty concurrent source-replacement and pan/zoom phases record native frames and source/tile events; transition queries contain only declared previous/current generations and settled queries contain exactly the independently expected new identities. |
 
 Every scenario checks for uncaught page exceptions and verifies disposal removes
 the renderer canvas. Startup cases import the adapter seam. Direct-renderer
@@ -1299,6 +1300,27 @@ API lifetime observations**, not physical GPU memory measurements. Dedicated
 `CanvasSource`/`VideoSource` lifecycles, longer sessions and hardware/device
 coverage remain open; the canvas input here passes through an image source.
 
+The **multi-tile query churn** case uses a 357-point synthetic GeoJSON grid,
+five repetitions of six fixed camera targets at zooms 3–5, and a new feature
+generation for each of 30 source replacements. Source replacement and a
+180 ms camera animation begin together. Queries are sampled immediately and
+on real renderer frames until idle; only the declared previous/current
+generations may appear during that transition. After idle, an independent
+Mercator calculation in the Node test determines the exact feature identities
+inside a centered query box and the point selected at its center. Retired
+generations must be absent. Duplicate tile copies are recorded, while identity
+comparisons use unique IDs, consistent with rendered-query tile semantics.
+
+Native `sourcedata`/`sourcedataloading` events must establish at least eight
+distinct tiles across at least three tile zooms. The report retains their public
+tile coordinates, all sampled query identities, actual frame counts, elapsed
+time and settled expectations. Each phase has an eight-second idle deadline,
+a 96-frame budget and a 256-source-event budget; any dropped observation fails
+the case. Five cycle-end screenshots are optional artifact context. This is
+bounded synthetic GeoJSON tile churn, not remote vector/PMTiles loading,
+hours-long sessions, a performance threshold or an application Evidence Drawer
+stability claim. The readiness classifier remains unchanged.
+
 From the repository root, using the supported Node 22 toolchain and the pinned
 pnpm version:
 
@@ -1332,7 +1354,7 @@ A dirty local run remains
 labelled dirty. Record artifact identities with the exact tested commit when
 reviewing a candidate; an expired CI artifact is not retained evidence.
 
-These observations cover **headless software-rendered startup, synthetic data/query/style behavior and bounded image-source texture API lifetime**. They do not
+These observations cover **headless software-rendered startup, synthetic data/query/style behavior, bounded multi-tile query churn and image-source texture API lifetime**. They do not
 qualify physical devices, all worker/CSP combinations, pixel parity, long-session
 resource reclamation, physical GPU memory, PMTiles, terrain or the Evidence Drawer. The harness writes
 no `configs/maplibre/v6-probe-results.json` and does not turn declared readiness

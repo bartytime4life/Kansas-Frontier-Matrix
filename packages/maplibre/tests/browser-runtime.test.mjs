@@ -19,7 +19,7 @@ const hash = bytes => createHash("sha256").update(bytes).digest("hex");
 const git = args => execFileSync("git", args, { cwd: repository, encoding: "utf8" }).trim();
 const observations = {
   profile: "kfm.maplibre.browser-runtime-observations.v1",
-  scope: "Seven synthetic headless scenarios across six probe families: adapter startup, direct renderer data/queries/style expressions and bounded image-source texture lifecycle. No application-flow, full readiness, visual parity, physical-GPU memory, long-session, source-admission or release claim.",
+  scope: "Eight synthetic headless scenarios across seven probe families: adapter startup, direct renderer data/queries/style expressions, bounded multi-tile query churn and image-source texture lifecycle. No application-flow, full readiness, visual parity, physical-GPU memory, long-session, source-admission or release claim.",
   startedAt: new Date().toISOString(),
   source: { commit: git(["rev-parse", "HEAD"]), tree: git(["rev-parse", "HEAD^{tree}"]), clean: git(["status", "--porcelain"]) === "", files: {} },
   toolchain: {
@@ -64,7 +64,7 @@ before(async () => {
   buildRoot = await mkdtemp(join(tmpdir(), "kfm-maplibre-browser-build-"));
   await build({ root: fixture, configFile: false, logLevel: "warn", build: {
     outDir: buildRoot, emptyOutDir: true, target: "es2022",
-    rolldownOptions: { input: { startup: join(fixture, "index.html"), data: join(fixture, "data.html"), images: join(fixture, "images.html") } },
+    rolldownOptions: { input: { startup: join(fixture, "index.html"), data: join(fixture, "data.html"), images: join(fixture, "images.html"), churn: join(fixture, "churn.html") } },
   } });
   const assets = new Map();
   async function collect(folder) {
@@ -84,7 +84,7 @@ before(async () => {
   server = createServer((request, response) => {
     const requested = new URL(request.url, "http://127.0.0.1").pathname;
     const page = requested === "/allowed" || requested === "/denied";
-    const key = requested === "/data" ? "/data.html" : requested === "/images" ? "/images.html" : page ? "/index.html" : requested;
+    const key = requested === "/data" ? "/data.html" : requested === "/images" ? "/images.html" : requested === "/churn" ? "/churn.html" : page ? "/index.html" : requested;
     const bytes = assets.get(key);
     served.push({ path: requested, status: bytes ? 200 : 404 });
     response.setHeader("Content-Security-Policy", [
@@ -107,7 +107,7 @@ before(async () => {
 
 after(async () => {
   observations.finishedAt = new Date().toISOString();
-  observations.allScenariosPassed = observations.cases.length === 7 && observations.cases.every(c => c.outcome === "PASS");
+  observations.allScenariosPassed = observations.cases.length === 8 && observations.cases.every(c => c.outcome === "PASS");
   const report = JSON.stringify(observations, null, 2) + "\n";
   // Keep machine-readable observations in logs as well as expiring artifacts.
   console.log("KFM_MAPLIBRE_OBSERVATIONS " + JSON.stringify({ sha256: hash(report), report: observations }));
@@ -281,6 +281,101 @@ test("query_rendered_features: spatial, layer and property filters follow render
     const filteredQuery = await checkpoint(browser, record, "style-filter-query", `window.kfmDataProbe.at([-8, 6])`);
     assert.deepEqual(filteredQuery.features, [], "style-filtered and hidden features do not leak into selection queries");
   }, "kfmDataProbe");
+});
+
+test("query_rendered_features_tile_churn: queries retain valid generations during pan/zoom and source replacement", { timeout: 180_000 }, async t => {
+  await scenario(t, "query-tile-churn", "/churn", [], async (browser, result, requests, record) => {
+    record.profileKey = "query_rendered_features_tile_churn";
+    assert.equal(result.webgl.available, true);
+    assert.equal(result.rendererLoaded, true);
+    assert.equal(result.canvasesBeforeDispose, 1);
+    assert.equal(result.fixture.gridPoints, 357);
+    assert.equal(result.fixture.circleRadius, 5);
+    assert.ok(requests.some(r => /maplibre-gl-worker.*\.js$/.test(r.path) && r.status === 200));
+    const uniqueIds = rows => [...new Set(rows.map(row => row[0]))].sort((a, b) => a - b);
+    function validRows(rows, allowedGenerations) {
+      for (const [id, generation, index] of rows) {
+        assert.ok(Number.isInteger(index) && index >= 1 && index <= 357, "query references a declared synthetic point");
+        assert.ok(allowedGenerations.includes(generation), "only this phase's previous/current generations may appear");
+        assert.equal(id, generation * 10_000 + index, "ID and generation properties agree");
+      }
+    }
+    // Independent of map.project, the page's dataset builder and query output.
+    // A fixed centered query box avoids fixture circles touching its boundary.
+    const mercatorY = latitude => (1 - Math.log(Math.tan(Math.PI / 4 + latitude * Math.PI / 360)) / Math.PI) / 2;
+    function settledRows(observed, generation, center, zoom) {
+      assert.equal(observed.zoom, zoom);
+      observed.center.forEach((value, i) => assert.ok(Math.abs(value - center[i]) < 1e-9));
+      assert.ok(observed.canvas.width > 380 && observed.canvas.height > 260);
+      assert.deepEqual(observed.queryHalfSize, [190, 130]);
+      assert.equal(observed.moving, false);
+      assert.equal(observed.loaded, true);
+      assert.equal(observed.sourceLoaded, true);
+      assert.equal(observed.tilesLoaded, true);
+      assert.deepEqual(observed.rendererErrors, []);
+      const expected = [];
+      let selected;
+      const scale = 512 * 2 ** zoom;
+      for (let row = 0; row < 17; row++) for (let column = 0; column < 21; column++) {
+        const longitude = -60 + column * 6, latitude = -40 + row * 5;
+        const index = row * 21 + column + 1;
+        const dx = (longitude - center[0]) / 360 * scale;
+        const dy = (mercatorY(latitude) - mercatorY(center[1])) * scale;
+        const touchesEdge = (Math.abs(Math.abs(dx) - 190) <= 6 && Math.abs(dy) <= 136)
+          || (Math.abs(Math.abs(dy) - 130) <= 6 && Math.abs(dx) <= 196);
+        assert.equal(touchesEdge, false, "expected-set fixture keeps circle bounds away from query edges");
+        if (Math.abs(dx) < 190 && Math.abs(dy) < 130) expected.push(generation * 10_000 + index);
+        if (longitude === center[0] && latitude === center[1]) selected = generation * 10_000 + index;
+      }
+      assert.ok(expected.length > 0 && selected !== undefined);
+      validRows(observed.features, [generation]);
+      validRows(observed.selected, [generation]);
+      assert.deepEqual(uniqueIds(observed.features), expected.sort((a, b) => a - b), "settled query has exactly the independently expected new identities");
+      assert.deepEqual(uniqueIds(observed.selected), [selected], "center selection no longer references a retired generation");
+      return { expectedIds: expected, selectedId: selected };
+    }
+    record.initialExpectation = settledRows(result.initial, 0, [0, 0], 4);
+    const cameras = [[[-36, -15], 4], [[36, 15], 5], [[-36, 15], 3], [[36, -15], 4], [[0, 0], 5], [[0, 0], 3]];
+    const tiles = new Set(), tileZooms = new Set();
+    let frames = 0, movingFrames = 0, durationMs = 0;
+    for (let phaseIndex = 0; phaseIndex < 30; phaseIndex++) {
+      const [center, zoom] = cameras[phaseIndex % cameras.length];
+      const generation = phaseIndex + 1;
+      const observed = await checkpoint(browser, record, `generation-${generation}`,
+        `window.kfmChurnProbe.cycle(${JSON.stringify(center)}, ${zoom})`, generation % 6 === 0);
+      assert.equal(observed.outcome, "PASS", observed.error);
+      assert.equal(observed.generation, generation);
+      assert.equal(observed.droppedFrames, 0, "transition history is complete within its finite budget");
+      assert.equal(observed.droppedSourceEvents, 0);
+      assert.ok(observed.frames.length > 0, "actual renderer frames were sampled during the change");
+      validRows(observed.before.features, [generation - 1]);
+      for (const sample of [observed.issued, ...observed.frames]) {
+        validRows(sample.features, [generation - 1, generation]);
+        validRows(sample.selected, [generation - 1, generation]);
+      }
+      movingFrames += observed.frames.filter(sample => sample.moving).length;
+      frames += observed.frames.length;
+      assert.ok(Number.isFinite(observed.durationMs) && observed.durationMs > 0);
+      durationMs += observed.durationMs;
+      assert.ok(observed.sourceEvents.some(e => e.event === "sourcedata" && e.kind === "content"), "source replacement emitted native content data");
+      for (const event of observed.sourceEvents) {
+        if (event.tile) {
+          const { z, x, y, wrap } = event.tile;
+          assert.ok([z, x, y, wrap].every(Number.isInteger));
+          assert.equal(wrap, 0);
+          tiles.add(`${z}/${x}/${y}`);
+          tileZooms.add(z);
+        }
+      }
+      record.checkpoints.at(-1).expectation = settledRows(observed.settled, generation, center, zoom);
+    }
+    assert.ok(movingFrames > 0, "queries sampled actual camera movement, not only idle snapshots");
+    assert.ok(tiles.size >= 8, "native source events establish multi-tile activity");
+    assert.ok(tileZooms.size >= 3, "native tiles span multiple zoom levels");
+    record.summary = { phases: 30, renderFrames: frames, movingSamples: movingFrames, durationMs,
+      distinctTiles: [...tiles].sort(), tileZooms: [...tileZooms].sort((a, b) => a - b),
+      fullLongSessionQualified: false, evidenceDrawerExercised: false };
+  }, "kfmChurnProbe");
 });
 
 test("style_spec_v25 (legacy key): selected expressions paint, reject invalid input and recover", { timeout: 60_000 }, async t => {

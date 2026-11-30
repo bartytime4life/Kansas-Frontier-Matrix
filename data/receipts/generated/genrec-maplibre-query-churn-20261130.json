@@ -1,0 +1,89 @@
+{
+  "receipt_id": "genrec-maplibre-query-churn-20261130",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    ".github/workflows/maplibre-browser-runtime.yml",
+    "packages/maplibre/README.md",
+    "packages/maplibre/tests/browser-runtime.test.mjs",
+    "packages/maplibre/tests/browser-fixture/churn.html",
+    "packages/maplibre/tests/browser-fixture/churn.ts"
+  ],
+  "artifact_hashes": {
+    ".github/workflows/maplibre-browser-runtime.yml": "sha256:5463962d38e31ac3f0ac28b12c06b54e7a7235243d6436b7eab5d2d51a31b6c4",
+    "packages/maplibre/README.md": "sha256:ecc2b4ac74948a6b02611c941339a7b3361b07661f1a62b0ffb7915bcf69a04c",
+    "packages/maplibre/tests/browser-runtime.test.mjs": "sha256:79fbccdb090296bdbf37802a0e19ff8c2e3f445332629117369efebd4fb403c7",
+    "packages/maplibre/tests/browser-fixture/churn.html": "sha256:d83151e8032e4449048bfd69df68bcb88afaa477e574888608f32c76c2a3431d",
+    "packages/maplibre/tests/browser-fixture/churn.ts": "sha256:67a52506c3f18c0211401afc1cceafb15245fc327028a551e75bc7d56b1f4008"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "Codex (GPT-6)",
+    "version": "Runtime build identifier not exposed"
+  },
+  "prompt_or_contract": "sha256:52bbfecfffb680df3b6eccd04db04c73081a1caea8ace5c28fbbcbc00e2356aa",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null
+  },
+  "inputs": {
+    "evidence_refs": [
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/1808a40f31fafcebdbd8cb34124b220c46c11377",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/2906"
+    ],
+    "attached_docs": [
+      "docs/architecture/map-master/RENDERER_BOUNDARY.md",
+      "packages/maplibre/README.md"
+    ]
+  },
+  "truth_labels": {
+    ".github/workflows/maplibre-browser-runtime.yml": "NEEDS VERIFICATION",
+    "packages/maplibre/README.md": "NEEDS VERIFICATION",
+    "packages/maplibre/tests/browser-runtime.test.mjs": "NEEDS VERIFICATION",
+    "packages/maplibre/tests/browser-fixture/churn.html": "NEEDS VERIFICATION",
+    "packages/maplibre/tests/browser-fixture/churn.ts": "NEEDS VERIFICATION"
+  },
+  "validation_gates": [
+    {
+      "gate": "package-prerequisites",
+      "outcome": "PASS",
+      "reason": "98 existing package tests pass."
+    },
+    {
+      "gate": "boundary-readiness-exports",
+      "outcome": "PASS",
+      "reason": "90 tests and 53 subtests pass. Acquisition v16 is structural HOLD over 933 files with no outside-seam finding; readiness v5 remains HOLD with all twelve statuses NOT_RUN."
+    },
+    {
+      "gate": "type-build-syntax",
+      "outcome": "PASS",
+      "reason": "Strict TypeScript 5.9.3, four-entry Vite fixture build, Node syntax, workflow YAML and diff whitespace checks pass. Fixed camera targets were independently checked for query-edge clearance."
+    },
+    {
+      "gate": "dependency-integrity",
+      "outcome": "PASS",
+      "reason": "Frozen workspace installation reused 74 packages and the permitted registry verification passed all 124 supply-chain policy entries. No manifest, lockfile or workspace graph changed."
+    },
+    {
+      "gate": "real-browser-execution",
+      "outcome": "SKIPPED",
+      "reason": "Pending exact-candidate CI. Local Chrome sandbox cannot start in this environment; no relaxation or local-browser PASS is claimed."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "main-base",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/1808a40f31fafcebdbd8cb34124b220c46c11377"
+    }
+  ],
+  "human_review": {
+    "reviewer_ids": [],
+    "state": "pending",
+    "timestamp": null
+  },
+  "created_at": "2026-11-30T02:47:41Z",
+  "emitter": "Codex package browser-probe authoring session",
+  "notes": "Synthetic renderer qualification only: no production code or dependency changes. Thirty GeoJSON replacements with concurrent pan/zoom bind native frames/tile events and independent settled identity expectations. This is not remote vector/PMTiles, hours-long performance, physical-GPU, application Evidence Drawer, source-admission, release or publication acceptance. Observation budget overflow fails. Existing browser report hashing/extraction and sandbox stay in place; no readiness-results record is written."
+}

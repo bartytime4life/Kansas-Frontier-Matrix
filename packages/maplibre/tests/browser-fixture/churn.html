@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MapLibre synthetic multi-tile query churn</title>
+    <script type="module" src="./churn.ts"></script>
+  </head>
+  <body>
+    <h1>Queries during tile and source changes</h1>
+    <p>Synthetic grid only. Bounded renderer queries; no application Evidence Drawer or live source.</p>
+    <output id="outcome" aria-live="polite">Starting…</output>
+    <div id="kfm-map-root" aria-label="Synthetic query churn fixture"></div>
+  </body>
+</html>
