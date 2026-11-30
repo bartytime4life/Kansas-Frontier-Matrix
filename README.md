@@ -1,3 +1,5 @@
+> **Konza source review — 2026-11-30:** The held microbiome candidate now carries its dataset, paper and acknowledgement correction together. [Reference chain, study limits and remaining checks](docs/konza-source-review.md). This source change does not admit the dataset or establish a deployment.
+
 > **Topic discovery candidate — 2026-11-10:** Search topics in any word order, keep the preview aligned with matching results, and clear filters without losing combined-map choices. Keyboard dismissal and phone empty-result recovery are improved. [Behavior and local verification](docs/explorer-topic-finder.md). Not deployed.
 
 > **Kansas Sky flight candidate — 2026-11-08:** Explore retained aircraft journeys in the existing Aviation layer with Follow/Orbit, source-backed briefs, guarded motion, cinematic paths and projection-aware framing. [Usage, mathematics and validation](docs/kansas-sky.md) distinguish local evidence from GitHub review, deployment and hosted archive activation.
