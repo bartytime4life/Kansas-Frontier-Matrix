@@ -1,0 +1,48 @@
+name: Hosted terrain retry
+on:
+  pull_request:
+  push:
+    branches: [a0-hosted-ai-web-20261017]
+permissions:
+  contents: read
+jobs:
+  automatic-retry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22.23.3'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Observe same-source DEM failure and automatic retry
+        shell: bash
+        env:
+          KFM_TERRAIN_RETRY: '1'
+          KFM_TERRAIN_RETRY_ARTIFACTS: ${{ runner.temp }}/terrain-retry
+          KFM_NODE_TEST_ORIGIN: http://127.0.0.1:5182
+        run: |
+          set -euo pipefail
+          mkdir -p "$KFM_TERRAIN_RETRY_ARTIFACTS"
+          NODE_ENV=production PORT=5182 node server/start.mjs > "$KFM_TERRAIN_RETRY_ARTIFACTS/runtime.log" 2>&1 &
+          site_pid=$!
+          trap 'kill "$site_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:5182/api/build > "$KFM_TERRAIN_RETRY_ARTIFACTS/build-identity.json"; then break; fi
+            sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:5182/api/build > /dev/null
+          node --test --test-name-pattern='^hosted terrain automatic retry' tests/explorer-startup.browser.mjs | tee "$KFM_TERRAIN_RETRY_ARTIFACTS/test.log"
+      - name: Retain reproduction evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hosted-terrain-retry
+          path: ${{ runner.temp }}/terrain-retry
+          if-no-files-found: warn
+          retention-days: 14

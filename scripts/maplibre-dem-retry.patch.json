@@ -1,0 +1,46 @@
+{
+  "version": "6.9.0",
+  "files": [
+    {
+      "path": "src/source/raster_dem_tile_source.ts",
+      "before": "2e087ea0c759bc223eb068d839a576dcadef0471f5456032023f0430d5a52e75",
+      "after": "0189e660aa9b4a8dd6dcd3a1fd96b87552c66dcbab469c7d3e1efbb44a15f1ff",
+      "replacements": [
+        {
+          "from": "                if (tile.actor && tile.state !== 'expired' && tile.state !== 'reloading') {",
+          "to": "                // A failed tile can retain its actor when a source update retries it as loading.\n                if (tile.actor && tile.state !== 'expired' && tile.state !== 'reloading' && tile.state !== 'loading') {"
+        }
+      ]
+    },
+    {
+      "path": "dist/maplibre-gl.mjs",
+      "before": "0197eee4c6e8fd5d8b68f5f94a23e1c77e0c8fd054c377a280bcd08117aadfc4",
+      "after": "1c259f7275baebc00fe4d75f235af656a6ccca3bdd61c59a961a39f26daf4ea3",
+      "replacements": [
+        {
+          "from": "if(e.actor&&e.state!==`expired`&&e.state!==`reloading`)return;",
+          "to": "if(e.actor&&e.state!==`expired`&&e.state!==`reloading`&&e.state!==`loading`)return;"
+        },
+        {
+          "from": "//# sourceMappingURL=maplibre-gl.mjs.map",
+          "to": ""
+        }
+      ]
+    },
+    {
+      "path": "dist/maplibre-gl-dev.mjs",
+      "before": "4f3abf162fb4021e45c9654d30463c4b7c17da9bb11113fa877ff8c015e25cf6",
+      "after": "f29c25803e024f4bae1c8ae72b091c6e703c0ad8f93cfca571b51ec60c10629e",
+      "replacements": [
+        {
+          "from": "if (tile.actor && tile.state !== \"expired\" && tile.state !== \"reloading\") return;",
+          "to": "if (tile.actor && tile.state !== \"expired\" && tile.state !== \"reloading\" && tile.state !== \"loading\") return;"
+        },
+        {
+          "from": "//# sourceMappingURL=maplibre-gl-dev.mjs.map",
+          "to": ""
+        }
+      ]
+    }
+  ]
+}
