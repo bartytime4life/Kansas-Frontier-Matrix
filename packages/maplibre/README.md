@@ -2,7 +2,7 @@
 doc_id: kfm://doc/packages-maplibre-readme
 title: packages/maplibre/ — MapLibre Package, Adapter, Distribution, and Compatibility Boundary
 type: readme
-version: v1.9
+version: v1.10
 status: draft
 owners: OWNER_TBD — Package steward · MapLibre adapter steward · Map-runtime steward · UI steward · Governed API steward · Contract steward · Schema steward · Policy steward · Security steward · Privacy/sensitivity reviewer · Dependency steward · Supply-chain steward · Validation steward · Release steward · Migration steward · CI steward · Docs steward
 created: 2026-08-23
@@ -71,7 +71,7 @@ notes:
 > Private npm workspace package at KFM's accepted renderer-adapter seam. Exact `maplibre-gl@6.9.0`, the first package-owned lifecycle/camera adapter, the Vite worker seam, and a bounded real-browser fixture are implemented while Explorer production activation, broader browser readiness, source/layer admission, distribution, release, deployment, and publication remain on hold.
 
 ![status](https://img.shields.io/badge/status-draft-yellow)
-![version](https://img.shields.io/badge/version-v1.9-informational)
+![version](https://img.shields.io/badge/version-v1.10-informational)
 ![maturity](https://img.shields.io/badge/maturity-initial__adapter-blue)
 ![package](https://img.shields.io/badge/package-%40kfm%2Fmaplibre-blue)
 ![distribution](https://img.shields.io/badge/distribution-private__not__authorized-critical)
@@ -1185,12 +1185,13 @@ The package README records these remaining boundaries without treating the workf
 
 ## Testing, build, and CI
 
-### Bounded real-browser startup — 2026-11-29
+### Bounded real-browser probes — 2026-11-29
 
-The [startup workflow](../../.github/workflows/maplibre-browser-startup.yml) adds
-three real-browser scenarios for two of #2906's required probe families. It builds
-the package-owned Vite adapter and its emitted worker, serves a synthetic inline
-GeoJSON point over loopback, and runs headless Chrome with ANGLE SwiftShader.
+The [browser workflow](../../.github/workflows/maplibre-browser-runtime.yml) runs
+five real-browser scenarios across four of #2906's required probe families. It
+builds the package-owned Vite adapter plus a direct-renderer data/query fixture,
+serves their synthetic inline GeoJSON over loopback, and runs headless Chrome
+with ANGLE SwiftShader. Both fixtures load the real emitted worker.
 Chrome's sandbox remains enabled. A missing or unusable browser fails the run.
 Vite 8.3.3 is an exact development dependency drawn from the existing workspace
 lock graph. The governance lane checks that pin alongside Vitest; the package
@@ -1215,11 +1216,29 @@ flowchart TD
 | Same-origin worker | WebGL2 exists; the emitted worker is served; the inline source loads; the adapter becomes `READY`. |
 | Browser WebGL disabled | The browser reports no WebGL2; initialization rejects with a finite adapter error; no renderer worker starts. |
 | `worker-src 'none'` | WebGL2 still exists; the browser records an actual worker CSP violation; initialization settles into `ERROR`. |
+| GeoJSON `setData` | Moving, replacing, clearing and restoring data updates visible IDs, locations and properties without stale results. |
+| `queryRenderedFeatures` | Point/box, layer and property filters agree with rendered visibility; hidden, style-filtered and out-of-view features are excluded. |
 
 Every scenario checks for uncaught page exceptions and verifies disposal removes
-the renderer canvas. The fixture imports the adapter seam; it does not acquire a
-renderer through an app, a CDN or a global facade. Its only point is the explicitly
-synthetic coordinate `(0, 0)`; no provider or released data is requested.
+the renderer canvas. Startup cases import the adapter seam. The data/query
+fixture uses the renderer's public APIs inside the owning package's tests; the
+application runtime port gains no source-mutation or raw-renderer interface.
+All coordinates and properties are synthetic; no provider or released data is
+requested. Updates wait for both the source promise and the renderer's `idle`
+event, with a bounded deadline, before checking what is visible.
+
+```mermaid
+flowchart LR
+    A[Original: IDs 101 and 202] --> B[Move 101 and change its revision]
+    B --> C[Replace 101 with 303]
+    C --> D[Clear: no rendered features]
+    D --> E[Restore: original IDs and properties]
+```
+
+The query case also checks topmost-layer ordering, camera departure/return and
+style-filter changes. Each checkpoint retains its actual query results and a
+screenshot. It is a short deterministic journey, not a long-session tile-churn
+test or an Evidence Drawer integration test.
 
 From the repository root, using the supported Node 22 toolchain and the pinned
 pnpm version:
@@ -1231,20 +1250,26 @@ KFM_TEST_CHROME=google-chrome pnpm --filter @kfm/maplibre test:browser
 ```
 
 Set `KFM_MAPLIBRE_BROWSER_ARTIFACTS` to a directory outside the checkout to retain
-`startup-observations.json` and screenshots. The workflow does this automatically,
+`browser-observations.json` and screenshots. The workflow does this automatically,
 including failure observations when available, with a 14-day artifact retention.
 The JSON records the Git commit/tree and clean-checkout flag, source and lock
 hashes, built asset hashes, actual Node/browser versions, installed renderer/Vite
-versions, runner details and per-scenario outcomes. A dirty local run remains
+versions (including the resolved style-spec), runner details and per-scenario
+outcomes. Logs also contain a `KFM_MAPLIBRE_OBSERVATIONS` JSON line with the report
+and its SHA-256, so the observations remain inspectable through the job log.
+A dirty local run remains
 labelled dirty. Record artifact identities with the exact tested commit when
 reviewing a candidate; an expired CI artifact is not retained evidence.
 
-These observations cover **headless software-rendered startup**. They do not
+These observations cover **headless software-rendered startup and synthetic data/query behavior**. They do not
 qualify physical devices, all worker/CSP combinations, pixel parity, long-session
 resource reclamation, PMTiles, terrain or the Evidence Drawer. The harness writes
 no `configs/maplibre/v6-probe-results.json` and does not turn declared readiness
 flags into authenticated acceptance. Keep the broader matrix and its review in
 #2906. This fixture also does not restore the retired performance/proof builders.
+The inherited `style_spec_v25` probe key requires separate behavior/version
+reconciliation: the current renderer resolves style-spec 26.4.4. Using style
+filters in these cases does not complete that probe or rename its profile key.
 
 ### Required package test families
 

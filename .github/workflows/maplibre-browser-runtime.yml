@@ -1,11 +1,11 @@
-# Real browser observations for two startup probe families in #2906.
+# Real browser observations for four bounded probe families in #2906.
 # Synthetic inline data, a loopback fixture, no provider or release authority.
-name: MapLibre browser startup
+name: MapLibre browser runtime
 
 "on":
   pull_request:
     paths:
-      - ".github/workflows/maplibre-browser-startup.yml"
+      - ".github/workflows/maplibre-browser-runtime.yml"
       - "packages/maplibre/**"
       - "package.json"
       - "pnpm-lock.yaml"
@@ -15,7 +15,7 @@ name: MapLibre browser startup
   push:
     branches: [main]
     paths:
-      - ".github/workflows/maplibre-browser-startup.yml"
+      - ".github/workflows/maplibre-browser-runtime.yml"
       - "packages/maplibre/**"
       - "package.json"
       - "pnpm-lock.yaml"
@@ -28,11 +28,11 @@ permissions:
   contents: read
 
 concurrency:
-  group: maplibre-browser-startup-${{ github.ref }}
+  group: maplibre-browser-runtime-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  startup:
+  runtime:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
@@ -68,16 +68,16 @@ jobs:
           git diff --exit-code -- package.json pnpm-lock.yaml pnpm-workspace.yaml packages/maplibre/package.json
       - name: Run the existing synthetic package prerequisites
         run: pnpm --filter @kfm/maplibre test
-      - name: Exercise the real Vite worker and WebGL2 failure boundary
+      - name: Exercise startup, GeoJSON updates and rendered queries
         env:
-          KFM_MAPLIBRE_BROWSER_ARTIFACTS: ${{ runner.temp }}/maplibre-browser-startup
+          KFM_MAPLIBRE_BROWSER_ARTIFACTS: ${{ runner.temp }}/maplibre-browser-runtime
         run: pnpm --filter @kfm/maplibre test:browser
-      - name: Retain startup observations and screenshots
+      - name: Retain browser observations and checkpoint screenshots
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: maplibre-browser-startup-${{ github.run_id }}
-          path: ${{ runner.temp }}/maplibre-browser-startup
+          name: maplibre-browser-runtime-${{ github.run_id }}
+          path: ${{ runner.temp }}/maplibre-browser-runtime
           if-no-files-found: warn
           retention-days: 14
       - name: Record qualification limits
@@ -85,10 +85,10 @@ jobs:
         shell: bash
         run: |
           {
-            echo '### MapLibre browser startup'
-            echo '- Job result: ${{ job.status }}; exact checkout and input hashes are in startup-observations.json.'
-            echo '- Three real-browser scenarios: same-origin worker allowed, WebGL disabled, worker denied by CSP.'
-            echo '- Browser version/revision, source hashes, built asset hashes and scenario outcomes are retained.'
+            echo '### MapLibre browser runtime'
+            echo '- Job result: ${{ job.status }}; exact checkout and input hashes are in browser-observations.json.'
+            echo '- Five real-browser scenarios: worker allowed/denied, WebGL disabled, GeoJSON updates and rendered queries.'
+            echo '- Browser/style-spec versions, source and asset hashes, checkpoints and outcomes are retained in artifacts and logs.'
             echo '- Headless SwiftShader only; no physical-device, full CSP matrix, long-session, PMTiles, terrain or Drawer qualification.'
             echo '- No v6-probe-results.json, admission, readiness approval, deployment or publication is written.'
           } >> "$GITHUB_STEP_SUMMARY"

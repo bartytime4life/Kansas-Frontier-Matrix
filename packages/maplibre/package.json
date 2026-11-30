@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "test": "vitest run tests/*.test.ts",
-    "test:browser": "node --test --test-concurrency=1 tests/browser-startup.test.mjs"
+    "test:browser": "node --test --test-concurrency=1 tests/browser-runtime.test.mjs"
   },
   "types": "./src/index.ts",
   "exports": {
