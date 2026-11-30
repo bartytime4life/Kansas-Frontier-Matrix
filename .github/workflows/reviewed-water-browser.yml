@@ -1,0 +1,57 @@
+name: Reviewed water browser
+on:
+  pull_request:
+  push:
+    branches: [a0-hosted-ai-web-20261017]
+permissions:
+  contents: read
+jobs:
+  actual-water:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      pipeline-mysql:
+        image: mysql:8.4.13
+        env:
+          MYSQL_ROOT_PASSWORD: kfm-disposable-test-only
+          MYSQL_ROOT_HOST: "%"
+        ports:
+          - "127.0.0.1:13317:3306"
+        options: >-
+          --health-cmd="mysqladmin ping --host=127.0.0.1 --password=kfm-disposable-test-only"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22.23.3'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Exercise actual controls, Node reads and disposable MySQL
+        shell: bash
+        env:
+          KFM_REVIEWED_WATER_BROWSER: '1'
+          KFM_WATER_UI_ARTIFACTS: ${{ runner.temp }}/reviewed-water
+          KFM_NODE_TEST_ORIGIN: http://127.0.0.1:5182
+          KFM_WATER_BROWSER_MYSQL_CONTAINER: ${{ job.services.pipeline-mysql.id }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$KFM_WATER_UI_ARTIFACTS"
+          export KFM_WATER_BROWSER_MYSQL_HOST="$(docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$KFM_WATER_BROWSER_MYSQL_CONTAINER")"
+          node --test --test-name-pattern='^actual Reviewed water controls' tests/explorer-startup.browser.mjs | tee "$KFM_WATER_UI_ARTIFACTS/test.log"
+      - name: Retain bounded browser and store evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: reviewed-water-browser
+          path: ${{ runner.temp }}/reviewed-water
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Confirm the candidate checkout is unchanged
+        run: git diff --exit-code && test -z "$(git status --porcelain --untracked-files=all)"
