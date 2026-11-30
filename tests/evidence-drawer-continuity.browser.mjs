@@ -39,7 +39,7 @@ export async function evidenceDrawerContinuity(t, { browser, pageSession, leaveC
     boundary: 'Synthetic GeoJSON provider context in the standalone hosted application. Not governed EvidenceBundle/API acceptance, PMTiles parity, an approved visual baseline, or real-device acceptance.',
     sourceCommit: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
     environment: { node: process.version, platform: platform(), release: release(), uid: process.getuid?.() },
-    inputs: [], served: [], responses: [], clicks: [], phases: [], screenshots: [] };
+    inputs: [], served: [], responses: [], clicks: [], phases: [], focusHandoffs: [], screenshots: [] };
   let p, mode = 'initial';
   const diagnostics = renderPerformanceFixtures(origin);
   try {
@@ -48,7 +48,7 @@ export async function evidenceDrawerContinuity(t, { browser, pageSession, leaveC
       'scripts/prepare-maplibre-assets.mjs', 'tests/explorer-startup.browser.mjs', 'tests/browser-network.mjs',
       'tests/browser-interception.mjs', 'tests/render-performance-browser-fixtures.mjs',
       'tests/inspection-escape.test.mjs', 'tests/welcome-dismissal.test.mjs', 'tests/workspace-help-navigation.test.mjs',
-      'tests/evidence-drawer-continuity.browser.mjs', '.github/workflows/evidence-drawer-continuity.yml']) {
+      'tests/evidence-drawer-continuity.browser.mjs', 'tests/evidence-drawer-focus-handoff.test.mjs', '.github/workflows/evidence-drawer-continuity.yml']) {
       const bytes = await readFile(path);
       report.inputs.push({ path, bytes: bytes.length, sha256: sha256(bytes) });
     }
@@ -152,7 +152,11 @@ export async function evidenceDrawerContinuity(t, { browser, pageSession, leaveC
       await enter('.map-dock-actions > button:nth-child(2)');
       await p.wait(`document.querySelector('.layer-panel')?.getAttribute('aria-hidden')==='false'`, 'Layers opens');
       await enter('.layer-source-switch > button:last-child');
-      await p.wait(`!!document.querySelector('#map-source-status')`, 'source status opens');
+      // Opening status schedules a frame that focuses Back to layers. DOM
+      // presence alone can let that frame steal the next Refresh interaction.
+      await p.wait(`(() => { const target=document.querySelector('#map-source-status')?.querySelector('[aria-label="Back to layers"]');
+        return !!target && document.activeElement===target; })()`, 'source status opens and its initial focus handoff settles');
+      report.focusHandoffs.push(await p.evaluate(`({ target:document.activeElement?.getAttribute('aria-label'), panel:'map-source-status' })`));
     };
     const closeSourceStatus = async () => {
       await enter('[aria-label="Close Explorer navigation"]');
@@ -281,6 +285,10 @@ export async function evidenceDrawerContinuity(t, { browser, pageSession, leaveC
     report.diagnostics.expectedBlockedBasemapErrors = report.diagnostics.rendererErrors.filter(message => blockedBasemap.test(message));
     report.diagnostics.unexpectedRendererErrors = report.diagnostics.rendererErrors.filter(message => !blockedBasemap.test(message));
     assert.deepEqual(report.diagnostics.unexpectedRendererErrors, [], 'no renderer errors beyond the explicitly blocked basemap transports');
+    assert.deepEqual(report.focusHandoffs, [
+      { target: 'Back to layers', panel: 'map-source-status' },
+      { target: 'Back to layers', panel: 'map-source-status' },
+    ], 'both source-status openings finish their intended focus handoff');
     report.completed = true;
   } catch (error) {
     report.error = String(error.stack ?? error);

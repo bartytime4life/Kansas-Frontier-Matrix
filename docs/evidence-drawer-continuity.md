@@ -50,6 +50,42 @@ wins. Regression tests execute the actual callbacks with the intervening
 unmount; the existing navigation browser suite exercises Farm planning at
 desktop and mobile sizes.
 
+## Source-status focus handoff
+
+Opening Source status mounts its panel, then moves keyboard focus to **Back to
+layers** on the next animation frame. The native journey waits for that actual
+focus target before preparing Refresh. Waiting only for the panel's DOM presence
+allowed the pending frame to take focus away from Refresh, causing an intermittent
+reachability failure. The application callback and all existing native keyboard,
+visibility and hit-testing assertions remain unchanged.
+
+```mermaid
+sequenceDiagram
+    participant T as Native journey
+    participant P as Explorer page
+    T->>P: Open Source status
+    P->>P: Mount panel and schedule focus
+    Note over T,P: Panel existence does not complete the handoff
+    P->>P: Next frame focuses Back to layers
+    T->>P: Observe the intended focus target
+    T->>P: Focus Refresh and send native Enter
+```
+
+The deterministic regression executes the committed page callback and browser
+helper under a controlled frame scheduler. It covers delayed and already-complete
+handoffs, a missing return control and focus diverted elsewhere. The native report
+separately records both completed handoffs and the full nine-phase journey.
+No sleep, repeated activation, forced refocus or product timing change is used
+to make the check pass.
+
+```sh
+node --test tests/evidence-drawer-focus-handoff.test.mjs
+```
+
+The original failed #6235 run and its unchanged successful retry remain historical
+observations. The deterministic scheduler check is not rendered-browser proof;
+review the native report at the new commit before accepting the correction.
+
 ## Run and inspect
 
 Build with Node 22.23.3 and the committed npm lock, start the production server
