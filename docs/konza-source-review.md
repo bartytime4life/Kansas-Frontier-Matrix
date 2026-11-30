@@ -16,7 +16,8 @@ flowchart LR
     D[USDA dataset] -->|described by| P[2023 paper]
     P -->|acknowledgement update| C[2023 correction]
     D -->|cites| B[BioProject reference]
-    B --> U[Sample crosswalk unverified]
+    B --> E[ENA accession metadata checked]
+    E -.-> U[Spreadsheet crosswalk unverified]
 ```
 
 | Reference | Identity and date | What it establishes |
@@ -26,9 +27,69 @@ flowchart LR
 | [Acknowledgement correction](https://doi.org/10.1186/s40793-023-00468-y) | Published **2023-02-28** | Adds omitted credit for assistance identifying the study sites. It does **not** revise the reported experimental results. |
 
 The shared BioProject identifier connects the catalog and paper at the reference
-level. It does not verify sample accessions, sequence contents or the spreadsheet
-to sample crosswalk. The candidate's **2026-11-30** review date is separate from
-observation, publication and catalog-modification dates.
+level. The archive metadata below adds observed accession relationships; it does
+not verify sequence contents or the spreadsheet-to-sample crosswalk. The
+candidate's **2026-11-30** review date is separate from observation, publication
+and catalog-modification dates.
+
+## Published file identity and the remaining byte check
+
+The [publisher API](https://api.figshare.com/v2/articles/25234225), read on
+November 30, reports the following distribution. These are publisher-reported
+values, not an independently downloaded-file receipt.
+
+| Field | Publisher-reported value |
+| --- | --- |
+| Article / version | `25234225` / `1` |
+| File ID | `44576209` |
+| Filename | `Metadata for NCBI Accession PRJNA862140.xlsx` |
+| Size | 12,990 bytes |
+| Supplied and computed MD5 | Both `89e15f1380f943431ccb0e829236e4b3` |
+| Download | [Published spreadsheet](https://ndownloader.figshare.com/files/44576209) |
+
+The spreadsheet bytes were not retrieved in this review. The publisher's two
+matching MD5 fields do not replace an independent size/hash check, and no local
+SHA-256 is claimed. Worksheet contents, chemistry units, missing values and
+duplicate rows remain unverified. The published version identifies the intended
+file for the next check; it does not establish that check's completion.
+
+## Keep sequencing runs separate from soil samples
+
+The [ENA run report][ena-runs] returns **44 rows** for `PRJNA862140`; the separate
+[ENA count endpoint][ena-count] also reports **44** on November 30. The observed
+metadata has this shape:
+
+| Metadata check | Observed result |
+| --- | --- |
+| Project membership | All 44 rows identify `PRJNA862140`. |
+| Run, experiment, sample-accession and sample-alias values | 44 distinct values in each column. |
+| Blank values | None in the five returned columns. |
+| Alias suffixes | 22 end in `.16S`; 22 end in `.18S`. |
+| Prefixes after removing only that final suffix | 22 distinct prefixes; each has exactly one `.16S` and one `.18S` alias. |
+
+```mermaid
+flowchart LR
+    P[PRJNA862140] --> R[44 sequencing-run records]
+    R --> A[44 archive sample accessions]
+    R --> L[22 .16S and 22 .18S aliases]
+    L -. lexical grouping only .-> G[22 alias prefixes]
+    X[Published metadata spreadsheet] -. row join unverified .-> G
+```
+
+**Neither count establishes the number of independent soil samples.** Removing
+an alias suffix is a string grouping, not proof that two records describe the
+same physical specimen or independent experimental units. The spreadsheet and
+original sample records must establish those identities before joining soil
+chemistry, midge presence or study groups. Treating 44 sequencing runs as 44
+independent soil observations could double-count an underlying specimen.
+
+This check covers archive metadata exposed by ENA. Direct NCBI BioSample record
+review, the spreadsheet join and sequence-byte verification remain open. No
+sequence files, soil measurements or sampling locations were retrieved or
+imported into Explorer.
+
+[ena-runs]: https://www.ebi.ac.uk/ena/portal/api/filereport?accession=PRJNA862140&result=read_run&fields=study_accession,sample_accession,experiment_accession,run_accession,sample_alias&format=tsv
+[ena-count]: https://www.ebi.ac.uk/ena/portal/api/count?result=read_run&query=study_accession%3D%22PRJNA862140%22&format=json
 
 ## Interpret the study within its limits
 
@@ -46,11 +107,13 @@ is a different study and correction.
 
 ## Remaining verification
 
-1. Pin the exact spreadsheet bytes, version and hash. The catalog identifies
-   `Metadata for NCBI Accession PRJNA862140.xlsx`; its bytes were not retrieved
-   in this review.
+1. Retrieve and independently hash the exact spreadsheet identified above.
+   Confirm its observed byte size and publisher MD5, record a local SHA-256,
+   and retain the retrieved bytes/version before claiming a verified pin.
 2. Check sheets, sample identifiers, accession crosswalks, units, missing values
-   and duplicates against the original records. NCBI records remain unverified.
+   and duplicates against the original records. Use the observed ENA accessions
+   as lookup evidence; direct NCBI records and physical sample identities remain
+   unverified.
 3. Review attribution, item-level rights and sampling-location sensitivity.
 4. Bind the reviewed record to an EvidenceBundle and obtain independent
    admission/release decisions before any activation.
@@ -72,12 +135,19 @@ identities, held state, capture rejection, absent map bindings and study limits:
 node --test tests/konza-source-candidates.test.mjs
 ```
 
-The November 30 readback used TinyFish to inspect the publisher and USDA pages;
-the earlier [October 28 review](experience-review-2026-10-28.md) remains historical.
+The November 30 readback used TinyFish to inspect USDA/publisher metadata and
+the ENA run/count endpoints. The publisher reports the file's size and MD5;
+the workspace download was refused by its network proxy, and the connected
+fetch could not retrieve the file. A direct BioSample read reached a browser
+challenge. These access observations leave those checks open; they are not
+evidence that the source records are absent or invalid. The earlier
+[October 28 review](experience-review-2026-10-28.md) remains historical.
 Source URLs and extracted text do not substitute for immutable dataset bytes.
 
-This change starts from the hosted composition at
-`0dbe4fb92a7e59aa7d7a415291756628ee1b2958`. Follow its [editing instructions](../AGENTS.md)
+The reference-linkage change started from the hosted composition at
+`0dbe4fb92a7e59aa7d7a415291756628ee1b2958`; this documentation-only metadata
+follow-up starts from `7075a4ce1dfbe7ec3b724b889d5ba106783b0442`.
+Follow its [editing instructions](../AGENTS.md)
 and keep the separate Sites source and data bindings distinct. Revert the
 bounded metadata/documentation change to restore the earlier review text;
 no dataset or production-state rollback is needed.
