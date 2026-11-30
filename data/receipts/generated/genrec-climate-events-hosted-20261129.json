@@ -1,0 +1,140 @@
+{
+  "receipt_id": "genrec-climate-events-hosted-20261129",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "app/labs/heat-and-rain/climate-events.mjs",
+    "app/labs/heat-and-rain/heat-and-rain.jsx",
+    "app/labs/heat-and-rain/heat-and-rain.module.css",
+    "tests/climate-events.test.mjs",
+    "tests/heat-and-rain-ui.test.mjs",
+    "docs/heat-and-rain-lab.md"
+  ],
+  "artifact_hashes": {
+    "app/labs/heat-and-rain/climate-events.mjs": "sha256:bf5469680f8e9cc060d4f8b422b64aa579ce3a3dd5e8618b575ef81a70b3fee1",
+    "app/labs/heat-and-rain/heat-and-rain.jsx": "sha256:d7cc52827117f384945fd10bc0d504abd1a75b3c4f38dbd40315c05ef533b568",
+    "app/labs/heat-and-rain/heat-and-rain.module.css": "sha256:45706d8e734c7cefe8bb2071e99f4e0cf6bce579f6b1899db44aba0cfb636ec4",
+    "tests/climate-events.test.mjs": "sha256:c26aec6ab3fe99029a3510938bc29a5887ff4861acc46b6c78df8ea2a9639d72",
+    "tests/heat-and-rain-ui.test.mjs": "sha256:d2c0fe663a49501b6492cfa0bdca1113a58950eb3f49cdef27b4ab0979cd3454",
+    "docs/heat-and-rain-lab.md": "sha256:7643b8cc112611b33fb3702e27fd36154c7ba953692c6b91a533b60abccd7ba4"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "Codex (GPT-6)",
+    "version": "Exact backend revision not exposed in this session"
+  },
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null,
+    "max_tokens": null,
+    "tools_enabled": [
+      "repository inspection",
+      "isolated worktree implementation",
+      "frontend-design skill implementation and evaluation agents",
+      "locked local build and tests",
+      "CUA browser attachment attempt",
+      "GitHub PR readback"
+    ]
+  },
+  "inputs": {
+    "attached_docs": [],
+    "evidence_hashes": [
+      "sha256:48c535b877b79403673b25f82dafffeb57ad79e4e50c27ee23724552aaa05dcb",
+      "sha256:5556d5aedc3069f31750803c0c9717a8f2c19dec2445731d7f7d39b5594ad51d",
+      "sha256:8a84674fd56b1518e9c36c9b1d66a318be56e436dae8611b212c8c1b73fc336c",
+      "sha256:f324b189c333bc1035b6516b6e1bc3e5594a8b00ebce236a3dc5377fa4e246e2",
+      "sha256:648313d1484e061656fa8be7f5a6c94a36ac94824998e0efdd3a7d71d3c40f2e",
+      "sha256:ab49cc9412c1d545271ff91bf6d669ef297da6be2ab5ab2e00b05f723dab3219"
+    ],
+    "evidence_refs": [
+      "github://bartytime4life/Kansas-Frontier-Matrix/blob/45b18a7a3804fea55fb427309d87d82a05d7332f/AGENTS.md",
+      "github://bartytime4life/Kansas-Frontier-Matrix/blob/45b18a7a3804fea55fb427309d87d82a05d7332f/app/labs/heat-and-rain/climate-model.mjs",
+      "github://bartytime4life/Kansas-Frontier-Matrix/blob/45b18a7a3804fea55fb427309d87d82a05d7332f/app/labs/heat-and-rain/snapshot-manifest.json",
+      "github://bartytime4life/Kansas-Frontier-Matrix/blob/45b18a7a3804fea55fb427309d87d82a05d7332f/package-lock.json",
+      "github://bartytime4life/Kansas-Frontier-Matrix/blob/45b18a7a3804fea55fb427309d87d82a05d7332f/docs/godaddy-node-preview.md",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6213"
+    ]
+  },
+  "truth_labels": {
+    "app/labs/heat-and-rain/climate-events.mjs": "CONFIRMED",
+    "app/labs/heat-and-rain/heat-and-rain.jsx": "CONFIRMED",
+    "app/labs/heat-and-rain/heat-and-rain.module.css": "CONFIRMED",
+    "tests/climate-events.test.mjs": "CONFIRMED",
+    "tests/heat-and-rain-ui.test.mjs": "CONFIRMED",
+    "docs/heat-and-rain-lab.md": "CONFIRMED"
+  },
+  "validation_gates": [
+    {
+      "gate": "exact-lock-install",
+      "outcome": "PASS",
+      "reason": "npm ci installed 503 packages with unchanged package/lock files."
+    },
+    {
+      "gate": "hosted-build",
+      "outcome": "PASS",
+      "reason": "Complete vinext production build, lab-data validation and staged compressed public assets passed."
+    },
+    {
+      "gate": "hosted-full-tests-node24",
+      "outcome": "PASS",
+      "reason": "Installed Node24.11.1 full suite: 4093 pass, 25 intentional skips, zero failures out of 4118 tests. Skips do not establish Worker/browser acceptance."
+    },
+    {
+      "gate": "hosted-typecheck",
+      "outcome": "PASS",
+      "reason": "TypeScript --noEmit exited0 with no diagnostics."
+    },
+    {
+      "gate": "independent-focused-replay-review",
+      "outcome": "PASS",
+      "reason": "41 individual event/UI/existing-climate tests passed in independent same-provider source/SSR review. Date/view URL replay, validClimateDate checks, no-op selection guard, climateReceipt uiContext and body scrolling retained. No browser visual acceptance claimed."
+    },
+    {
+      "gate": "focused-eslint-whitespace",
+      "outcome": "PASS",
+      "reason": "Hosted UI and event model/test lint plus whitespace pass."
+    },
+    {
+      "gate": "initial-full-tests-node22",
+      "outcome": "FAIL",
+      "reason": "Node22.13.1 full run:4074 passed,19 failed,25 skipped. All19 failures trace to missing native SQLite RTree/FTS5 extensions in unchanged local-data test surfaces. Node22 compile option ENABLE_RTREE=0; installed Node24 supports RTree and FTS5 and passes the complete suite. No test skipped or relaxed to hide the failures."
+    },
+    {
+      "gate": "canonical-companion",
+      "outcome": "PASS",
+      "reason": "PR6213 contains the identical new event model and model tests, with2257 Site tests and146 mirror QA tests passing. Canonical/hosted source differences are preserved rather than overwritten."
+    },
+    {
+      "gate": "browser-visual-integrated",
+      "outcome": "SKIPPED",
+      "reason": "CUA browser attachment requires a network policy/app update. Source/SSR and handler tests are separate from rendered-browser acceptance."
+    },
+    {
+      "gate": "exact-head-ci-human-review-publication",
+      "outcome": "SKIPPED",
+      "reason": "Draft PR checks and authorized human review pending. No merge, GoDaddy Update Preview/Publish to Live, original Site save, source admission or publication."
+    }
+  ],
+  "policy_decisions": [
+    "github://bartytime4life/Kansas-Frontier-Matrix/blob/1ba4e0df008c18422f3b5c3364d0fb23e5f49ce4/docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md"
+  ],
+  "citations": [
+    {
+      "id": "hosted-existing-station-manifest",
+      "validated": true,
+      "evidence_ref": "github://bartytime4life/Kansas-Frontier-Matrix/blob/45b18a7a3804fea55fb427309d87d82a05d7332f/app/labs/heat-and-rain/snapshot-manifest.json"
+    }
+  ],
+  "human_review": {
+    "state": "pending"
+  },
+  "created_at": "2026-11-30T05:38:08.406899Z",
+  "emitter": "Codex; focused climate event finder integration into the separate GoDaddy Node composition",
+  "links": {
+    "pr_number": null,
+    "adr_link": null,
+    "drift_register_entry": null
+  },
+  "notes": "Focused port from canonical candidate151d80310f4bd1a11bd674e1cfeb2c494bbfd9dc / PR6213 onto hosted source45b18a7a3804fea55fb427309d87d82a05d7332f. The existing hosted climate-model.mjs is not replaced: its newer date/view validation and analysis receipt UI context survive. The new event model and model test bytes are identical to the canonical companion; UI/test/docs deltas are integrated against hosted source, not bulk copied. Existing provider snapshot bytes, capture dates, flags, quality rules, public/free access, storage and audience are unchanged. No original private Sites project mutation, hosted publication, database use or external request is added. Runs count confirmed station-day threshold matches, with unknown continuation at unavailable neighbors/selection boundaries; they are not formal heatwave/frost-damage/storm/hazard/drought/forecast classifications. All evidence exports remain free. Human review pending. Source provenance only, not acceptance or release authority."
+}
