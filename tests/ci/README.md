@@ -3,18 +3,19 @@ doc_id: kfm://doc/tests-ci-readme
 title: CI Helper and Workflow Contract Tests
 type: README
 version: NEEDS VERIFICATION
-status: implemented; repository-test-evidence; workflow-binding-partial
+status: implemented; repository-test-evidence; full-suite-collection-wired; opt-in-gates-separate
 owners: OWNER_TBD
 created: 2026-04-13
-updated: 2026-10-19
+updated: 2026-11-30
 policy_label: public-doc; tests; ci; no-network
 owning_root: tests/
 responsibility: Document the focused repository tests under tests/ci/ without treating passing tests as workflow, policy, release, deployment, or publication authority.
-truth_posture: CONFIRMED selected repository-local test modules and bounded source assertions; UNKNOWN complete hosted collection and required-check status; passing tests do not establish review, release, deployment, publication, or source authority
+truth_posture: CONFIRMED selected repository-local modules and full-suite collection wiring; opt-in execution is separate and required-check settings remain UNKNOWN; passing tests do not establish review, release, deployment, publication, or source authority
 related:
   - ../README.md
   - ../../tools/ci/README.md
-  - ../../.github/workflows/accessibility.yml
+  - ../../.github/workflows/full-python-suite.yml
+  - ../../docs/quality/ci-gate-coverage.md
   - ../../tools/docs/wiki/README.md
 [/KFM_META_BLOCK_V2] -->
 
@@ -33,13 +34,15 @@ evidence.
 
 ## Selected contract inventory
 
-Use the current directory listing for the complete module inventory. This
-2026-09-11 addition covers root-distribution configuration and an opt-in artifact gate; it does not
-re-execute or re-audit the other modules summarized below.
+Use the current directory listing for the complete module inventory. The
+2026-09-11 packaging evidence below retains its original scope. The November 30
+documentation refresh removes a command for the absent
+`test_accessibility_workflow.py` and its absent `accessibility.yml` workflow;
+their historical description is not current execution evidence.
 
 | Test module | Surface under test | Confirmed assertions | Boundary |
 |---|---|---|---|
-| `test_accessibility_workflow.py` (not present) | `.github/workflows/accessibility.yml` (not present) | Preserves the `accessibility` name, the held `axe` job, the active `keyboard-navigation` job, the exact eight public-safe Explorer browser specifications, read-only permissions, `KFM_NO_NETWORK=1`, a 15-minute timeout, immutable action pins, and the absence of named write/secret/upload surfaces. | Parses committed YAML and checks referenced files. It does not run Playwright, prove accessibility conformance, or prove runner-level network isolation. |
+| [`test_review_image_evidence.py`](test_review_image_evidence.py) | [`collect_review_image_evidence.py`](../../tools/ci/collect_review_image_evidence.py) and [`security.yml`](../../.github/workflows/security.yml) | Rejects image/SBOM/source mismatches, empty or ambiguous inventory, wrong scanner version and redirected inputs; verifies packet checksums, log replay, immutable scan routing and retention of failed scan outcomes. | Synthetic files, disposable Git repositories and a fake Docker executable; real container/Trivy execution remains a hosted CI check. |
 | [`test_install_python_ci.py`](test_install_python_ci.py) | [`tools/ci/install_python_ci.py`](../../tools/ci/install_python_ci.py), committed lockfiles, the migration manifest, and workflow callers | Checks the exact finite profile set, hash-required installs, pinned direct dependencies, the migration schema/ID/387-entry ledger, rejection of unhashed or remote requirements, shell-free argument-vector execution, absence of direct `python -m pip install` in workflow YAML, and known-profile use by migrated workflows. | Uses mocks for installation and synthetic failures, plus read-only local Git for exact-commit migration tests; no package is installed by this suite. Tests reject unsupported installer invocation prefixes, trailing tokens, unknown profiles, and noncanonical logging paths. Local history must include the migration manifest base. Workflow counts and targeted historical fixtures do not prove every hosted job or the complete migration ledger. |
 | [`test_render_runtime_proof_summary.py`](test_render_runtime_proof_summary.py) | [`tools/ci/render_runtime_proof_summary.py`](../../tools/ci/render_runtime_proof_summary.py) | Checks deterministic reviewer Markdown for a synthetic soil-moisture report, visible expected/actual mismatch reporting, rejection of a contradictory `matched` flag, optional file output, and no mutation of the input object. | Uses synthetic JSON in a temporary directory. A rendered summary is reviewer aid, not proof, policy, source truth, or release authority. |
 | [`test_sync_kfm_github_wiki_contract.py`](test_sync_kfm_github_wiki_contract.py) | [`tools/docs/wiki/sync_kfm_github_wiki.ps1`](../../tools/docs/wiki/sync_kfm_github_wiki.ps1) | Checks dry-run-by-default behavior, the exact immutable source commit, the exact 16-page allowlist, exclusion of `README.md`, rejection of unexpected changed/staged paths, absence of named force/reset/clean operations, and remote-commit readback after an explicit publish path. | Reads PowerShell as text. It does not execute PowerShell, clone repositories, authenticate, push, or prove that the native wiki matches the source packet. |
@@ -79,8 +82,7 @@ Passing tests do not authorize consumer cutover, review, promotion, or publicati
 ### Existing test commands
 
 Use Python 3.11 or later from the repository root. The project test extra
-provides `pytest`; the root dependencies include PyYAML for the accessibility
-workflow parser.
+provides `pytest`; the root dependencies include PyYAML for workflow parsers.
 
 Run the complete directory:
 
@@ -91,9 +93,8 @@ python -m pytest -q -p no:cacheprovider tests/ci
 Run one contract while changing its corresponding surface:
 
 ```bash
-python -m pytest -q -p no:cacheprovider \
-  tests/ci/test_accessibility_workflow.py
 python -m unittest tests/ci/test_install_python_ci.py -v
+python -m pytest -q -p no:cacheprovider tests/ci/test_review_image_evidence.py
 python -m pytest -q -p no:cacheprovider \
   tests/ci/test_render_runtime_proof_summary.py
 python -m pytest -q -p no:cacheprovider \
@@ -199,17 +200,21 @@ promotion, or publication transition occurred.
 
 ## Workflow binding
 
-The Python dependency-installer test is explicitly documented by
-[`tools/ci/README.md`](../../tools/ci/README.md). The accessibility contract test
-is also referenced by accessibility documentation. These are navigation
-references, not current proof of hosted collection. Re-read the exact workflow
-and aggregate commands before claiming that they collect this directory or
-any of its modules.
+At `main@9e5a8d1415b3620598d69e47cb39f7441262d79b`,
+[`full-python-suite.yml`](../../.github/workflows/full-python-suite.yml)
+invokes `python -m pytest -q -p no:cacheprovider -rs tests` on every pull
+request and main push, without a path filter. This includes `tests/ci/` through
+normal pytest collection. Python 3.12 uses the complete locked dependency
+bundle; 3.15 uses its supported profiles. An opt-in test can still skip, so this
+command does not establish that every artifact gate executed. The full suite
+does not inject the Python startup network guard because serving tests require
+loopback; subprocess guard tests exercise that separate boundary.
 
-For modules other than the root-distribution and installer tests explicitly
-bound below, treat direct hosted binding as **UNKNOWN** unless an exact workflow
-or aggregate command proves it. A broad command may still collect them; do not
-infer that relationship from a workflow name alone.
+The [dated CI coverage guide](../../docs/quality/ci-gate-coverage.md) links the
+observed runs, lock-collection lane and exclusions. Dedicated module binding
+still requires its own command, and required-check settings remain unverified.
+The Python dependency-installer test is also documented by
+[`tools/ci/README.md`](../../tools/ci/README.md).
 
 The focused [root-python-distribution workflow](../../.github/workflows/root-python-distribution.yml)
 explicitly collects this module on Python 3.11 and 3.12. It has read-only

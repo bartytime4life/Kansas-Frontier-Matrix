@@ -108,22 +108,31 @@ jobs:
           persist-credentials: false
 
       - name: Build the review image
+        id: build-image
         env:
           DOCKERFILE: ${{ matrix.dockerfile }}
           IMAGE: ${{ matrix.image }}
         run: |
           set -euo pipefail
+          mkdir "${RUNNER_TEMP}/kfm-review-image"
           docker build \
             --file "${DOCKERFILE}" \
             --tag "${IMAGE}" \
+            --iidfile "${RUNNER_TEMP}/kfm-review-image/image-id.txt" \
             infra/docker
+          image_id=$(cat "${RUNNER_TEMP}/kfm-review-image/image-id.txt")
+          [[ "$image_id" =~ ^sha256:[0-9a-f]{64}$ ]]
+          printf 'image_id=%s\n' "$image_id" >> "$GITHUB_OUTPUT"
 
       - name: Scan the review image
+        id: scan-image
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # 0.36.0
+        env:
+          TRIVY_IMAGE_SRC: docker
         with:
           version: v0.73.0
           scan-type: image
-          image-ref: ${{ matrix.image }}
+          image-ref: ${{ steps.build-image.outputs.image_id }}
           scanners: vuln,secret
           vuln-type: os,library
           severity: HIGH,CRITICAL
@@ -132,6 +141,52 @@ jobs:
           format: table
           timeout: 15m
           cache: true
+
+      - name: Inventory the same review image
+        id: image-sbom
+        if: ${{ !cancelled() && steps.build-image.outcome == 'success' }}
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # 0.36.0
+        env:
+          TRIVY_IMAGE_SRC: docker
+        with:
+          version: v0.73.0
+          scan-type: image
+          image-ref: ${{ steps.build-image.outputs.image_id }}
+          # CycloneDX without an explicit scanner produces inventory only.
+          format: cyclonedx
+          output: ${{ runner.temp }}/kfm-review-image/sbom.cdx.json
+          timeout: 5m
+          cache: true
+
+      - name: Bind image inventory to the checked-out source
+        id: image-evidence
+        if: ${{ !cancelled() && steps.image-sbom.outcome == 'success' }}
+        env:
+          IMAGE_ID: ${{ steps.build-image.outputs.image_id }}
+          SCAN_OUTCOME: ${{ steps.scan-image.outcome }}
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: |
+          set -euo pipefail
+          docker image inspect "$IMAGE_ID" > "${RUNNER_TEMP}/kfm-review-image.inspect.json"
+          python3 tools/ci/collect_review_image_evidence.py \
+            --repo-root . \
+            --evidence-dir "${RUNNER_TEMP}/kfm-review-image" \
+            --image-inspect "${RUNNER_TEMP}/kfm-review-image.inspect.json" \
+            --scan-outcome "$SCAN_OUTCOME" \
+            --emit-log-bundle
+
+      - name: Retain bounded image diagnostics
+        if: ${{ !cancelled() && steps.image-evidence.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: review-image-${{ matrix.component }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/kfm-review-image/image-id.txt
+            ${{ runner.temp }}/kfm-review-image/sbom.cdx.json
+            ${{ runner.temp }}/kfm-review-image/image-evidence.json
+            ${{ runner.temp }}/kfm-review-image/SHA256SUMS
+          retention-days: 14
+          if-no-files-found: error
 
   scorecard:
     name: scorecard
