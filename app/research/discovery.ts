@@ -71,19 +71,38 @@ export function readDiscoveryState(params: URLSearchParams, sources: readonly Di
   };
 }
 
-export function discoverySearch(sources: readonly DiscoverySource[], state: DiscoveryState): DiscoverySource[] {
-  const terms = state.query.toLocaleLowerCase("en-US").trim().split(/\s+/).filter(Boolean);
-  return sources.filter(source => (!state.domain || source.domain === state.domain) && (!state.kind || source.kind === state.kind)
-    && terms.every(term => [source.id, source.title, source.shortTitle, source.organization, source.domain, source.cadence, source.freshness, source.boundary, source.attribution, REPRESENTATIONS[source.kind]].join(" ").toLocaleLowerCase("en-US").includes(term)));
+function searchText(value: string): string {
+  return value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("en-US");
 }
 
-export function discoveryParams(state: DiscoveryState): URLSearchParams {
-  const params = new URLSearchParams();
-  if (state.query) params.set("q", state.query);
-  if (state.domain) params.set("domain", state.domain);
-  if (state.kind) params.set("kind", state.kind);
-  if (state.compare.length) params.set("compare", state.compare.join(","));
+/** Prepare immutable registry text once; selection changes do not rebuild the index. */
+export function discoveryIndex(sources: readonly DiscoverySource[]) {
+  return sources.map(source => ({ source, text: searchText([
+    source.id, source.title, source.shortTitle, source.organization, source.domain,
+    source.cadence, source.freshness, source.boundary, source.fallback, source.attribution, REPRESENTATIONS[source.kind],
+  ].join(" ")) }));
+}
+
+export function searchDiscoveryIndex(index: ReturnType<typeof discoveryIndex>, state: Pick<DiscoveryState, "query" | "domain" | "kind">): DiscoverySource[] {
+  const terms = searchText(state.query).trim().split(/\s+/).filter(Boolean);
+  return index.filter(({ source, text }) => (!state.domain || source.domain === state.domain)
+    && (!state.kind || source.kind === state.kind) && terms.every(term => text.includes(term))).map(entry => entry.source);
+}
+
+export function discoverySearch(sources: readonly DiscoverySource[], state: DiscoveryState): DiscoverySource[] {
+  return searchDiscoveryIndex(discoveryIndex(sources), state);
+}
+
+export function discoveryParams(state: DiscoveryState, existing = ""): URLSearchParams {
+  const params = new URLSearchParams(existing);
+  for (const [key, value] of [["q", state.query], ["domain", state.domain], ["kind", state.kind], ["compare", state.compare.join(",")]]) {
+    if (value) params.set(key, value); else params.delete(key);
+  }
   return params;
+}
+
+export function investigationHref(ids: readonly string[]): string {
+  return `/research?${new URLSearchParams({ compare: ids.join(",") })}#comparison`;
 }
 
 export const INVESTIGATIONS = [
@@ -96,11 +115,11 @@ export const INVESTIGATIONS = [
 /** Verified bibliographic/discovery references, never source admission or a joined dataset. */
 export const RESEARCH_FRONTIER = [
   { id: "neon-konz", title: "Prairie observations, from soil to canopy", publisher: "NSF NEON · KONZ", scale: "Field site", href: "https://www.neonscience.org/field-sites/konz", description: "Konza Prairie offers soil sensors, meteorology, ecological sampling and airborne remote sensing. Start with the site’s named data products and their sampling design.", gate: "Review product availability, quality flags, release version, reuse terms and location sensitivity before a KFM import.", checked: "2026-11-23" },
-  { id: "E-GEOD-16418", title: "Bluestem transcription profiles", publisher: "EMBL-EBI BioStudies / ArrayExpress", scale: "Study · Konza 2005", href: "https://www.ebi.ac.uk/biostudies/studies/E-GEOD-16418", description: "A study catalogue entry for bluestem transcription profiles at Konza. Follow the accession to inspect experiment design, sample metadata and original files.", gate: "Assay results require platform annotation, treatment and replicate review. They cannot be mapped as species abundance or statewide drought response.", checked: "2026-11-23" },
-  { id: "E-GEOD-35492", title: "Bluestem & Indiangrass transcription", publisher: "EMBL-EBI BioStudies / ArrayExpress", scale: "Study · Konza 2006", href: "https://www.ebi.ac.uk/biostudies/studies/E-GEOD-35492", description: "A second Konza study linking grass species to transcriptional profiles. Compare its experimental design with the 2005 study before considering a combined analysis.", gate: "Shared place or species does not establish compatible assays, treatments or temporal support. Review source rights and analysis methods first.", checked: "2026-11-23" },
+  { id: "E-GEOD-16418", recordTitle: "Bluestem transcription profiles - Konza 2005", catalogueRelease: "2010-05-18", studyType: "Transcription profiling by array", title: "Bluestem transcription profiles", publisher: "EMBL-EBI BioStudies / ArrayExpress", scale: "Study · Konza 2005", href: "https://www.ebi.ac.uk/biostudies/studies/E-GEOD-16418", description: "A study catalogue entry for bluestem transcription profiles at Konza. Follow the accession to inspect experiment design, sample metadata and original files.", gate: "Assay results require platform annotation, treatment and replicate review. They cannot be mapped as species abundance or statewide drought response.", checked: "2026-11-29" },
+  { id: "E-GEOD-35492", recordTitle: "The transcriptional profiles of bluestem and Indian grass - Konza 2006 [Zea mays; Andropogon gerardii; Sorghastrum nutans]", catalogueRelease: "2012-05-11", studyType: "Transcription profiling by array", title: "Bluestem & Indiangrass transcription", publisher: "EMBL-EBI BioStudies / ArrayExpress", scale: "Study · Konza 2006", href: "https://www.ebi.ac.uk/biostudies/studies/E-GEOD-35492", description: "A second Konza study linking grass species to transcriptional profiles. Compare its experimental design with the 2005 study before considering a combined analysis.", gate: "Shared place or species does not establish compatible assays, treatments or temporal support. Review source rights and analysis methods first.", checked: "2026-11-29" },
 ] as const;
 
 export const RESEARCH_READING = [
-  { id: "41943985", title: "Grassland resistance and resilience to extreme climate events", publisher: "Ecology Letters · 2026", href: "https://pubmed.ncbi.nlm.nih.gov/41943985/" },
-  { id: "21328008", title: "Plant species loss and tallgrass prairie ecosystem function", publisher: "Oecologia · 2011", href: "https://pubmed.ncbi.nlm.nih.gov/21328008/" },
+  { id: "41943985", title: "Multiple Community Properties Drive Ecosystem Resistance and Resilience to Extreme Climate Events Across Mesic Grasslands", publisher: "Ajowele et al. · Ecology Letters 29(4): e70380 · 2026", checked: "2026-11-29", href: "https://pubmed.ncbi.nlm.nih.gov/41943985/" },
+  { id: "21328008", title: "Functional consequences of climate change-induced plant species loss in a tallgrass prairie", publisher: "Craine et al. · Oecologia 165(4): 1109–1117 · 2011", checked: "2026-11-29", href: "https://pubmed.ncbi.nlm.nih.gov/21328008/" },
 ] as const;
