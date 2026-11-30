@@ -5,11 +5,16 @@ import Link from "next/link";
 import ScienceNav from "../../science/science-nav";
 import { loadClimateSnapshot } from "./snapshot-loader.mjs";
 import { analyseClimate, analyseCornHeat, climateCsv, climateReceipt, cornHeatCsv, CORN_HEAT_METHOD, readingLabel, validClimateDate, validCornWindow } from "./climate-model.mjs";
+import { analyseClimateEvents, climateEventCsv, climateEventReceipt } from "./climate-events.mjs";
 import styles from "./heat-and-rain.module.css";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const LOCATION_EVENT = "kfm-climate-selection";
 const PAGE_SIZE = 14;
+const EVENT_PAGE_SIZE = 6;
+const EVENT_KINDS = ["heat", "frost", "wet"];
+const validEventKind = (value) => EVENT_KINDS.includes(value);
+const validEventDays = (value) => Number.isInteger(value) && value >= 1 && value <= 366;
 const PLOT = { width: 900, height: 330, left: 58, right: 20, top: 22, bottom: 62 };
 const number = (value, digits = 0) => Number.isFinite(value) ? value.toLocaleString("en-US", { maximumFractionDigits: digits }) : "—";
 const temperature = (value, units) => units === "imperial" ? value * 9 / 5 + 32 : value;
@@ -28,6 +33,8 @@ export function climateSelection(manifest, search = "") {
   const year = validNumber(query.get("year"), 2020, 2025, 2025, true);
   const month = validNumber(query.get("month"), 0, 12, 0, true);
   const cornFrom = query.get("cornFrom"), cornTo = query.get("cornTo");
+  const event = query.get("event");
+  const eventDays = validNumber(query.get("eventDays"), 1, 366, null, true);
   return {
     station: manifest.stations.some((station) => station.id === query.get("station")) ? query.get("station") : defaultStation.id,
     year,
@@ -38,6 +45,8 @@ export function climateSelection(manifest, search = "") {
     date: validClimateDate(year, month, query.get("date")) ? query.get("date") : `${year}-${String(month || 1).padStart(2, "0")}-01`,
     view: ["heat", "frost", "rain"].includes(query.get("view")) ? query.get("view") : "heat",
     ...(validCornWindow(year, cornFrom, cornTo) ? { cornFrom, cornTo } : {}),
+    ...(validEventKind(event) ? { event } : {}),
+    ...(validEventDays(eventDays) ? { eventDays } : {}),
   };
 }
 
@@ -52,6 +61,8 @@ export function climateLink(href, selection) {
     url.searchParams.set("cornFrom", selection.cornFrom);
     url.searchParams.set("cornTo", selection.cornTo);
   }
+  if (validEventKind(selection.event)) url.searchParams.set("event", selection.event);
+  if (validEventDays(selection.eventDays)) url.searchParams.set("eventDays", String(selection.eventDays));
   return url.toString();
 }
 
@@ -255,6 +266,60 @@ export function ClimateDayInspector({ days, selectedIndex, units, onSelectDate }
   </div>;
 }
 
+export function ClimateEventPanel({ analysis, units, onApply, onInspect, onDownload, downloadError, page = 0, onPage }) {
+  const { selection, support, events, period } = analysis;
+  const kind = selection.kind;
+  const wet = kind === "wet";
+  const rule = wet
+    ? `Quantified precipitation ≥ ${number(rain(selection.wetMm, units), 6)} ${rainUnit(units)}`
+    : `Daily ${kind === "frost" ? "minimum ≤" : "maximum ≥"} ${number(temperature(kind === "frost" ? 0 : selection.heatC, units), 6)} ${tempUnit(units)}`;
+  const pageCount = Math.ceil(events.length / EVENT_PAGE_SIZE);
+  const currentPage = Math.max(0, Math.min(page, Math.max(0, pageCount - 1)));
+  const visibleEvents = events.slice(currentPage * EVENT_PAGE_SIZE, (currentPage + 1) * EVENT_PAGE_SIZE);
+  const durations = [...new Set([1, 2, 3, 5, 7, selection.minimumDays])].sort((a, b) => a - b);
+  const boundary = (value) => value === "selection-edge" ? "selection edge · continuation unknown" : value === "unavailable-day" ? "unavailable day · continuation unknown" : "nonmatching day";
+  const precipitationTotal = (millimeters) => {
+    const value = rain(millimeters, units);
+    const digits = units === "imperial" ? value > 0 && value < 0.01 ? 6 : 2 : 1;
+    return `${number(value, digits)} ${rainUnit(units)}`;
+  };
+  return <section className={styles.events} data-kind={kind} aria-labelledby="climate-events-heading">
+    <div className={styles.sectionHeader}><div>
+      <span className={styles.eyebrow}>Consecutive observations</span>
+      <h3 id="climate-events-heading">Find a run of weather.</h3>
+      <p>When did heat, freezing minimums or wet days persist at this station?</p>
+    </div><span className={styles.eventPeriod}>{dateLabel(period.from, true)} – {dateLabel(period.to, true)}, {selection.year}</span></div>
+    <div className={styles.eventControls}>
+      <label>Look for<select value={kind} onChange={(event) => { if (validEventKind(event.target.value)) onApply?.({ event: event.target.value }); }}><option value="heat">Hot days · daily maximum</option><option value="frost">Freezing days · daily minimum</option><option value="wet">Wet days · quantified precipitation</option></select></label>
+      <label>Minimum run<select value={selection.minimumDays} onChange={(event) => { const value = Number(event.target.value); if (validEventDays(value)) onApply?.({ eventDays: value }); }}>{durations.map((duration) => <option key={duration} value={duration}>{duration} {duration === 1 ? "day" : "days"}</option>)}</select></label>
+      <p className={styles.eventRule}>{rule}<span>Change heat and wet-day thresholds above.</span></p>
+    </div>
+    <dl className={styles.eventSupport} aria-label="Event observation coverage">
+      <div><dt>Eligible days</dt><dd>{support.validDays}<span> / {support.expectedDays}</span></dd></div>
+      <div><dt>Unavailable days</dt><dd>{support.unavailableDays}</dd></div>
+      <div><dt>Matching days</dt><dd>{support.matchingDays}</dd></div>
+      <div><dt>Runs returned</dt><dd>{events.length}</dd></div>
+    </dl>
+    <p className={styles.coverageNote}>Coverage counts apply to all selected dates, regardless of minimum run length. {wet ? "Only qualified, quantified daily precipitation extends these runs; traces, partial-period amounts, missing, withheld and unqualified precipitation are excluded." : `Only qualified daily ${kind === "frost" ? "minimum" : "maximum"} temperatures extend these runs; precipitation flags do not affect them. Missing, withheld, inconsistent and unqualified temperatures are excluded.`}</p>
+    {!events.length ? <div className={styles.eventEmpty} role="status"><strong>{support.validDays === 0 ? "No eligible daily readings." : `No runs reach ${selection.minimumDays} confirmed ${selection.minimumDays === 1 ? "day" : "days"}.`}</strong><p>{support.validDays === 0 ? "These dates have no eligible readings for this event type. Choose another event, month or year; unavailable weather is not counted as zero." : `${support.matchingDays} eligible ${support.matchingDays === 1 ? "day meets" : "days meet"} the threshold. Try a shorter run, adjust the threshold, or choose another time window.`}</p></div> : <>
+      <div className={styles.tableScroll} role="region" aria-label="Weather event runs, horizontally scrollable" tabIndex={0}><table className={styles.eventTable}>
+        <caption>Longest runs first; equal lengths start earliest. {analysis.station.name} · {selection.year}</caption>
+        <thead><tr><th scope="col">Run / rank</th><th scope="col">Observation dates & boundaries</th><th scope="col">{wet ? "Quantified precipitation" : kind === "frost" ? "Coldest minimum" : "Hottest maximum"}</th><th scope="col">Source readings</th></tr></thead>
+        <tbody>{visibleEvents.map((event, index) => <tr key={`${event.from}:${event.to}`}>
+          <th scope="row"><span className={styles.eventDuration}>{number(event.days)} <span>{event.days === 1 ? "day" : "days"}</span></span><span className={styles.eventRank}>#{currentPage * EVENT_PAGE_SIZE + index + 1}</span></th>
+          <td><span className={styles.eventDates}><time dateTime={event.from}>{dateLabel(event.from, true)}</time>{event.to !== event.from && <> – <time dateTime={event.to}>{dateLabel(event.to, true)}</time></>}</span><small>Before: {boundary(event.startBoundary)} · After: {boundary(event.endBoundary)}</small></td>
+          <td className={styles.eventExtreme}>{wet ? precipitationTotal(event.totalMm) : `${number(temperature(event.peakC, units), 1)} ${tempUnit(units)}`}</td>
+          <td><button type="button" onClick={() => onInspect?.(event.from, kind)} aria-label={`Inspect ${event.from} ${kind === "wet" ? "precipitation" : kind === "frost" ? "minimum temperature" : "maximum temperature"} readings`}>Inspect start ↗</button></td>
+        </tr>)}</tbody>
+      </table></div>
+      {pageCount > 1 && <div className={styles.pagination}><button type="button" disabled={currentPage === 0} onClick={() => onPage?.(currentPage - 1)}>← Previous runs</button><span role="status">{currentPage * EVENT_PAGE_SIZE + 1}–{Math.min((currentPage + 1) * EVENT_PAGE_SIZE, events.length)} of {events.length} runs</span><button type="button" disabled={currentPage + 1 >= pageCount} onClick={() => onPage?.(currentPage + 1)}>Next runs →</button></div>}
+    </>}
+    <p className={styles.coverageNote}>Duration counts confirmed consecutive observation days. Selection edges can clip a run. Unavailable days stop confirmation; weather may continue across an unavailable neighbor or outside the selection. A qualified nonmatching day is an observed threshold failure. These descriptive runs are not formal heatwave, frost-damage, hazard, drought, crop-loss or forecast classifications. A freezing daily minimum does not establish whether frost formed.</p>
+    <div className={styles.eventDownloads}><button type="button" onClick={() => onDownload?.("events-csv")}>Download events CSV ↓</button><button type="button" onClick={() => onDownload?.("events-json")}>Download events JSON ↓</button><span>Coverage, thresholds and source context · export units: °C and mm.</span></div>
+    {downloadError && <p className={styles.errorText} role="alert">{downloadError}</p>}
+  </section>;
+}
+
 export function CornHeatPanel({ analysis, units, onApply, onDownload, downloadError }) {
   const [error, setError] = useState("");
   const { year, from, to, expected, paired, degreeDaysC, monthly } = analysis;
@@ -312,6 +377,8 @@ export default function HeatAndRain({ manifest }) {
   const [result, setResult] = useState(null);
   const [retry, setRetry] = useState(0);
   const requestId = useRef(0);
+  const inspectorRef = useRef(null);
+  const [eventsPage, setEventsPage] = useState({ key: "", page: 0 });
   const [recordsPage, setRecordsPage] = useState({ key: "", page: 0 });
   const [shareStatus, setShareStatus] = useState("");
   const [shareFallback, setShareFallback] = useState("");
@@ -332,6 +399,10 @@ export default function HeatAndRain({ manifest }) {
   const currentResult = result?.stationId === selection.station ? result : null;
   const snapshot = currentResult?.snapshot ?? null;
   const analysis = useMemo(() => snapshot ? analyseClimate(snapshot, { year: selection.year, month: selection.month, heatC: selection.heat, wetMm: selection.wet }) : null, [snapshot, selection.year, selection.month, selection.heat, selection.wet]);
+  const eventKind = selection.event ?? "heat";
+  const eventDays = selection.eventDays ?? 2;
+  const climateEvents = useMemo(() => analysis ? analyseClimateEvents(analysis, { kind: eventKind, minimumDays: eventDays }) : null, [analysis, eventKind, eventDays]);
+  const eventKey = `${selection.station}:${selection.year}:${selection.month}:${selection.heat}:${selection.wet}:${eventKind}:${eventDays}`;
   const cornFrom = selection.cornFrom ?? `${selection.year}-04-01`;
   const cornTo = selection.cornTo ?? `${selection.year}-10-31`;
   const cornHeat = useMemo(() => snapshot ? analyseCornHeat(snapshot, { year: selection.year, from: cornFrom, to: cornTo }) : null, [snapshot, selection.year, cornFrom, cornTo]);
@@ -370,12 +441,22 @@ export default function HeatAndRain({ manifest }) {
     }
   }
 
+  function inspectEvent(date, kind) {
+    if (!days.some((day) => day.date === date) || !validEventKind(kind)) return;
+    updateSelection({ date, view: kind === "wet" ? "rain" : kind });
+    const inspector = inspectorRef.current;
+    inspector?.querySelector("input")?.focus({ preventScroll: true });
+    inspector?.scrollIntoView({ behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ? "auto" : "smooth", block: "center" });
+  }
+
   function exportAnalysis(kind) {
-    if (!analysis || !snapshot || !days.length || (kind === "corn" && !cornHeat)) return;
+    if (!analysis || !snapshot || !days.length || (kind === "corn" && !cornHeat) || (kind.startsWith("events-") && !climateEvents)) return;
     try {
       const filename = `kfm-${selection.station}-${selection.year}${selection.month ? `-${String(selection.month).padStart(2, "0")}` : ""}`;
       if (kind === "csv") downloadText(climateCsv(analysis, selection.units), "text/csv;charset=utf-8", `${filename}.csv`);
       else if (kind === "corn") downloadText(cornHeatCsv(cornHeat, descriptor), "text/csv;charset=utf-8", `kfm-${selection.station}-corn-gdd-${cornFrom}-to-${cornTo}.csv`);
+      else if (kind === "events-csv") downloadText(climateEventCsv(climateEvents, descriptor), "text/csv;charset=utf-8", `${filename}-${eventKind}-${eventDays}day-events.csv`);
+      else if (kind === "events-json") downloadText(`${JSON.stringify(climateEventReceipt(climateEvents, descriptor), null, 2)}\n`, "application/json", `${filename}-${eventKind}-${eventDays}day-events.json`);
       else downloadText(`${JSON.stringify(climateReceipt(analysis, descriptor, selection.units, { inspectedDate: selection.date, view, cornWindow: { from: cornFrom, to: cornTo } }), null, 2)}\n`, "application/json", `${filename}-receipt.json`);
       setExportError(null);
     } catch {
@@ -414,9 +495,10 @@ export default function HeatAndRain({ manifest }) {
           {!days.length ? <div className={styles.loadState} role="status"><div><h3>No daily records in this selection.</h3><p>Choose another month or year to inspect observations. Empty dates are never filled with estimated weather.</p></div></div> : <>
             <div className={styles.plotIntro}><div><h3>{view === "rain" ? "When did precipitation arrive?" : view === "frost" ? "When did minimum temperatures reach freezing?" : "How did the heat build?"}</h3><p>{view === "rain" ? "Compare quantified amounts, recorded zeroes, traces and missing readings." : "Read the daily extremes, then inspect any observation date below."}</p></div><div className={styles.viewButtons} role="group" aria-label="Observation view">{[["heat", "Heat", "TMAX"], ["frost", "Freezing", "TMIN"], ["rain", "Precipitation", "PRCP"]].map(([value, label, element]) => <button type="button" key={value} aria-pressed={view === value} onClick={() => updateSelection({ view: value })}>{label}<span>{element}</span></button>)}</div></div>
             <ClimatePlot analysis={analysis} units={selection.units} view={view} selectedIndex={selectedIndex} />
-            <ClimateDayInspector days={days} selectedIndex={selectedIndex} units={selection.units} onSelectDate={(date) => updateSelection({ date })} />
+            <div ref={inspectorRef} className={styles.inspectorTarget}><ClimateDayInspector days={days} selectedIndex={selectedIndex} units={selection.units} onSelectDate={(date) => updateSelection({ date })} /></div>
           </>}
 
+          {climateEvents && <ClimateEventPanel analysis={climateEvents} units={selection.units} onApply={updateSelection} onInspect={inspectEvent} onDownload={exportAnalysis} downloadError={exportError?.kind.startsWith("events-") ? exportError.text : null} page={eventsPage.key === eventKey ? eventsPage.page : 0} onPage={(page) => setEventsPage({ key: eventKey, page })} />}
           {cornHeat && <CornHeatPanel analysis={cornHeat} units={selection.units} onApply={updateSelection} onDownload={() => exportAnalysis("corn")} downloadError={exportError?.kind === "corn" ? exportError.text : null} />}
           <section className={styles.monthly} aria-labelledby="climate-monthly-heading"><div className={styles.sectionHeader}><div><h3 id="climate-monthly-heading">The year, month by month.</h3><p>Select a month to focus the plot and headline readings.</p></div>{selection.month !== 0 && <button type="button" onClick={() => updateSelection({ month: 0 })}>Show full year</button>}</div>
             <div className={styles.tableScroll} role="region" aria-label="Monthly climate summary, horizontally scrollable" tabIndex={0}><table className={styles.monthTable}><caption>{descriptor.name} · {selection.year}. Support beneath each value is valid days / expected days for that measurement.</caption><thead><tr><th scope="col">Month</th><th scope="col">Hot days</th><th scope="col">Days at or below freezing</th><th scope="col">Wet days</th><th scope="col">Quantified precipitation ({rainUnit(selection.units)})</th></tr></thead><tbody>{analysis.monthly.map((month) => <tr key={month.month} data-selected={selection.month === month.month}><th scope="row"><button type="button" aria-pressed={selection.month === month.month} onClick={() => updateSelection({ month: month.month })}>{MONTHS[month.month - 1]}<span aria-hidden="true">↗</span></button></th><td>{month.valid.tmax ? number(month.hotDays) : "—"}<small>{month.valid.tmax}/{month.expected} valid</small></td><td>{month.valid.tmin ? number(month.frostDays) : "—"}<small>{month.valid.tmin}/{month.expected} valid</small></td><td>{month.valid.prcp ? number(month.wetDays) : "—"}<small>{month.valid.prcp}/{month.expected} quantified</small></td><td>{month.rainMm === null ? "—" : number(rain(month.rainMm, selection.units), selection.units === "imperial" ? 2 : 1)}<small>{month.valid.prcp}/{month.expected} quantified · {month.traceDays} trace</small></td></tr>)}</tbody></table></div>
@@ -429,7 +511,7 @@ export default function HeatAndRain({ manifest }) {
       <section className={styles.evidence} id="climate-evidence" aria-labelledby="climate-evidence-heading">
         <div className={styles.sectionHeader}><div><span className={styles.eyebrow}>03 / Take the evidence with you</span><h2 id="climate-evidence-heading">Useful science keeps its source.</h2></div><span className={styles.evidenceTag}>Provider context</span></div>
         <div className={styles.downloads}><button type="button" disabled={!analysis || !days.length} onClick={() => exportAnalysis("csv")}>Download daily CSV ↓</button><button type="button" disabled={!analysis || !days.length} onClick={() => exportAnalysis("receipt")}>Download analysis receipt ↓</button><a href={descriptor.source.url} target="_blank" rel="noreferrer">Original NOAA source ↗</a></div><p className={styles.downloadNote}>The provider’s source file may update. Your receipt identifies the version captured for this snapshot.</p>
-        {exportError && exportError.kind !== "corn" && <p className={styles.errorText} role="alert">{exportError.text}</p>}
+        {exportError && ["csv", "receipt"].includes(exportError.kind) && <p className={styles.errorText} role="alert">{exportError.text}</p>}
         <div className={styles.evidenceGrid}><div><h3>A station record, in its place.</h3><dl className={styles.sourceFacts}><div><dt>Station</dt><dd>{descriptor.name} · {descriptor.id}</dd></div><div><dt>Coordinates</dt><dd>{number(descriptor.latitude, 4)}°, {number(descriptor.longitude, 4)}° · elevation {number(descriptor.elevationM, 1)} m</dd></div><div><dt>Provider</dt><dd>{manifest.provider}</dd></div><div><dt>Source captured</dt><dd><time dateTime={descriptor.source.capturedAt}>{captureLabel(descriptor.source.capturedAt)}</time></dd></div><div><dt>Snapshot scope</dt><dd>{manifest.period.from} through {manifest.period.to}</dd></div></dl></div><div className={styles.limitations}><h3>Read the boundaries.</h3><p>These are observations at individual stations. They are not county averages, gridded estimates, forecasts or a complete picture of conditions between stations.</p><p>Six years support exploration of these observations; they do not establish a climate normal or a climate trend. This snapshot is provider context and has not been admitted as a KFM dataset.</p><p>Dates follow NOAA’s observation-day convention. A reported day may differ from a midnight-to-midnight local calendar day; observation time is not inferred here.</p></div></div>
         <details className={styles.methods}><summary>Measurement rules, flags & file integrity</summary><div className={styles.methodsBody}><p>NOAA stores TMAX and TMIN in tenths of °C and PRCP in tenths of mm. Values shown here are converted to your selected units. A nonblank quality flag withholds a value from analysis. Missing values stay missing. A trace flag means precipitation was observed without a quantified amount, so traces are counted separately.</p><p>Hot days use TMAX at or above your heat threshold. Days at or below freezing use TMIN at or below 0 °C. The daily minimum alone cannot tell when it occurred or whether frost formed. Wet days use quantified PRCP at or above your wet threshold. Each measurement has its own valid-day denominator. Partial PRCP periods flagged A, C or E are visible in source records and excluded from daily totals and counts.</p><p>The CSV carries daily values, raw flags, source hash and analysis settings. The JSON receipt records the selection, settings, coverage and provenance for this analysis.</p><a href={manifest.documentation} target="_blank" rel="noreferrer">Read NOAA’s GHCN-Daily documentation ↗</a><dl className={styles.hashes}><div><dt>Station snapshot SHA-256</dt><dd><code>{descriptor.sha256}</code></dd></div><div><dt>Captured original source SHA-256</dt><dd><code>{descriptor.source.sha256}</code></dd></div></dl><p>These SHA-256 values were calculated for the captured files; they are not provider-issued checksums. The selected snapshot is checked before observations are shown.</p></div></details>
         <footer className={styles.footer}><span>Kansas Frontier Matrix · Science tools</span><Link href="/observatory/sources">Keep exploring the sources ↗</Link></footer>

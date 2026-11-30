@@ -1199,6 +1199,36 @@ const buildBasemapContext = (candidate: BasemapFeatureCandidate, longitude: numb
   };
 };
 
+// Export provenance is independent of the display year used by map consumers.
+// Only declared registry years and these source-specific metadata contracts
+// establish a year; prose, retrieval times and source ranges never do.
+const exportSelectionProvenance = (selection: SelectedContext) => {
+  const sourceId = officialContextIdForSelection(selection);
+  const source = sourceId === CIVIC_ID
+    ? civicSourceForRecord(selection.civicRecord)
+    : OFFICIAL_CONTEXT_SOURCES.find((item) => item.id === sourceId);
+  let sourceYear: number | null = null;
+  if (selection.kind === "registry") {
+    sourceYear = Number.isInteger(selection.properties.year) ? selection.properties.year : null;
+  } else if (sourceId === "census-counties") {
+    sourceYear = 2020; // The connected TIGERweb Census2020 county edition.
+  } else if (sourceId === CIVIC_ID) {
+    const day = selection.civicRecord?.sourceDay ?? selection.civicRecord?.termStart;
+    if (day && civicRecordMatchesDay(selection.civicRecord, day)) sourceYear = Number(day.slice(0, 4));
+  }
+  return {
+    sourceYear,
+    sourceOrganization: selection.properties.sourceOrganization,
+    sourceUrl: researchSourceUrl(selection.kind === "registry"
+      ? SOURCE_CANDIDATES.find((candidate) => candidate.layerId === selection.layerId)?.sourceUrl
+      : source?.sourceUrl),
+    attribution: selection.layer.attribution,
+    rights: selection.properties.rights,
+    limitations: [selection.properties.generalizationNote, selection.properties.uncertainty, selection.layer.sensitivityNote, source?.boundary]
+      .filter((value): value is string => typeof value === "string" && value.trim().length > 0),
+  };
+};
+
 // Reconstruct only a checked civic record for the restored day. Never use a
 // district from another Congress or copy geometry out of browser history.
 const civicInspectionContext = (featureId: string, day: string | null, payload: OfficialContextPayload | undefined): SelectedContext | null => {
@@ -3033,7 +3063,7 @@ export default function Home() {
       evidenceState: selected.properties.evidenceState,
       evidenceReference: selected.properties.citation,
       temporalScope: selected.properties.temporalScope,
-      sourceYear: selected.properties.year,
+      ...exportSelectionProvenance(selected),
       temporalMode: selected.layer.temporal?.mode ?? "untimed",
       sourceTime: selected.layer.sourceTime,
       releaseTime: selected.layer.releaseTime,
@@ -11264,7 +11294,7 @@ export default function Home() {
     const review = buildExportReview(new Date().toISOString());
     setExportGeneratedAt(review.payload.exportedAt);
     if (!review.downloadAllowed) {
-      announce("Export is blocked until every visible layer carries attribution");
+      announce("Export is blocked until each exported catalog layer and selected public source carries attribution");
       return;
     }
     const url = URL.createObjectURL(new Blob([JSON.stringify(review.payload, null, 2)], { type: "application/json" }));
@@ -13304,7 +13334,7 @@ export default function Home() {
               </section>}
 
               {mapUtilityView === "export" && <section id="map-utility-view-export" role="region" aria-labelledby="map-utility-title" className="map-utility-section export-review-section">
-                <div className="map-utility-section-heading"><span>EXPORT REVIEW</span><h3>Preview trust before download</h3><p>The outward artifact carries workspace, map context, separate temporal fields, visible layers, attribution, evidence posture, release/correction state, and redaction results.</p></div>
+                <div className="map-utility-section-heading"><span>EXPORT REVIEW</span><h3>Preview trust before download</h3><p>The outward artifact carries workspace, map context, separate temporal fields, exported catalog layers, selected-source attribution, evidence posture, release/correction state, and redaction results.</p></div>
                 <div className="export-review-summary" aria-label="Export review summary">
                   <article><span>FORMAT</span><strong>PUBLIC SAFE V2</strong><small>External context</small></article>
                   <article><span>LAYERS</span><strong>{activeLayers.length}</strong><small>Each keeps attribution</small></article>
@@ -13316,14 +13346,14 @@ export default function Home() {
                 </div>
                 <div className="map-control-group temporal-axis-inspector"><header><strong>Temporal-axis inspector</strong><span>Axes stay separate</span></header><dl>
                   <div><dt>Active map time</dt><dd>{temporalScopeLabel}</dd></div>
-                  <div><dt>Feature / source year</dt><dd>{selected?.properties.year ?? "NO SELECTION"}</dd></div>
+                  <div><dt>Feature / source year</dt><dd>{exportReview.payload.selection ? exportReview.payload.temporalQuery.featureOrSourceYear ?? (exportReview.payload.selection.sourceMetadataRedactionReason ? "WITHHELD" : "UNKNOWN") : "NO SELECTION"}</dd></div>
                   <div><dt>Sweep query</dt><dd>{temporalMode.replaceAll("-", " ")} · {temporalStepRule.replaceAll("-", " ")} · interpolation off</dd></div>
-                  <div><dt>Layer temporal rule</dt><dd>{selected?.layer.temporal?.mode ?? "layer-specific / untimed"}</dd></div>
-                  <div><dt>Source time</dt><dd>{selected?.layer.sourceTime ?? "NO SELECTION"}</dd></div>
-                  <div><dt>Last update</dt><dd>{selected?.properties.lastUpdate ?? "NO SELECTION"}</dd></div>
-                  <div><dt>Release time</dt><dd>{selected?.layer.releaseTime ?? "NO SELECTION"}</dd></div>
-                  <div><dt>Review posture</dt><dd>{selected?.properties.reviewState ?? "NO SELECTION"}</dd></div>
-                  <div><dt>Correction time/state</dt><dd>{selected?.properties.correctionState ?? "NO SELECTION"} · time not modeled</dd></div>
+                  <div><dt>Layer temporal rule</dt><dd>{exportReview.payload.selection ? exportReview.payload.temporalQuery.layerMode : "NO SELECTION"}</dd></div>
+                  <div><dt>Source time</dt><dd>{exportReview.payload.selection ? exportReview.payload.temporalQuery.sourceTime : "NO SELECTION"}</dd></div>
+                  <div><dt>Last update</dt><dd>{exportReview.payload.selection ? exportReview.payload.temporalQuery.lastUpdate : "NO SELECTION"}</dd></div>
+                  <div><dt>Release time</dt><dd>{exportReview.payload.selection ? exportReview.payload.temporalQuery.releaseTime : "NO SELECTION"}</dd></div>
+                  <div><dt>Review posture</dt><dd>{exportReview.payload.selection?.reviewState ?? "NO SELECTION"}</dd></div>
+                  <div><dt>Correction time/state</dt><dd>{exportReview.payload.selection?.correctionState ?? "NO SELECTION"} · time not modeled</dd></div>
                 </dl><p>External sources have separate observation, publication, and retrieval times. Missing timestamps remain missing in exports.</p></div>
                 <article className="export-manifest-preview"><header><span>MANIFEST PREVIEW</span><strong>{exportReview.downloadAllowed ? "READY TO DOWNLOAD" : "BLOCKED"}</strong></header><pre>{JSON.stringify({ format: exportReview.payload.format, authority: exportReview.payload.authority, workspace: currentWorkspace, exportedAt: exportGeneratedAt, publicEffect: exportReview.payload.publicEffect, redaction: exportReview.payload.trust, effects: "NONE" }, null, 2)}</pre></article>
                 <div className="map-utility-actions export-actions"><button type="button" onClick={() => void copyExportManifest()}>Copy reviewed manifest</button><button type="button" disabled={!exportReview.downloadAllowed} onClick={downloadPublicSafeExport}>Download public-safe JSON</button></div>
