@@ -20,6 +20,19 @@ export function seasonSettings(query = {}) {
   };
 }
 
+export function seasonQuery(settings, params = new URLSearchParams()) {
+  params.set('period', settings.period);
+  for (const [key, value] of Object.entries({ month: settings.month, year: settings.year, layer: settings.layer === 'lines' ? 'lines' : '' })) {
+    if (value) params.set(key, value);
+    else params.delete(key);
+  }
+  return params;
+}
+
+export function seasonRows(months, year) {
+  return months.flatMap(month => month.rows).filter(row => !year || row.year === year);
+}
+
 export function summarizeSeason(records, period) {
   const months = MONTHS.map((name, index) => ({ name, month: index + 1, rows: [], dates: new Map() }));
   for (const row of records) {

@@ -2,10 +2,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { PUBLIC_LAB_SNAPSHOTS } from '../app/labs/public-snapshots.mjs';
+import { createSeasonReceipt } from '../app/labs/tornado-season/season-receipt.mjs';
 import { busiestDate, displayRating, mapCoverage, PERIODS, seasonCsv, seasonSettings, summarizeSeason, summarizeYears } from '../app/labs/tornado-season/season-model.mjs';
 
 const snapshot = PUBLIC_LAB_SNAPSHOTS['tornado-tracks'];
-const { data: { records } } = JSON.parse(readFileSync(new URL(`../public${snapshot.path}`, import.meta.url)));
+const bundle = JSON.parse(readFileSync(new URL(`../public${snapshot.path}`, import.meta.url)));
+const { records } = bundle.data;
+const publicOrigin = 'https://kansasfrontiermatrix.com';
 
 test('monthly shares count tracks and distinct reported dates with separate denominators', () => {
   const recent = summarizeSeason(records, PERIODS[0]);
@@ -70,4 +73,33 @@ test('shared period, month and year settings are bounded and an empty selection 
   assert.deepEqual(seasonSettings({ period: 'historical', month: '5', year: '2019' }), { period: 'historical', month: 5, year: 0, layer: 'starts' });
   assert.deepEqual(seasonSettings({ period: 'forecast', month: '13', year: ['2025', '2024'], layer: 'unsupported' }), { period: 'recent', month: 0, year: 0, layer: 'starts' });
   assert.equal(busiestDate(summarizeSeason([], PERIODS[0]).months), null);
+});
+
+test('the investigation receipt replays its filters and preserves both analysis scopes and snapshot identity', () => {
+  const settings = seasonSettings({ period: 'recent', month: '5', year: '2019', layer: 'lines' });
+  const receipt = createSeasonReceipt(bundle, settings, publicOrigin);
+  const replay = new URL(receipt.replayUrl);
+  assert.equal(replay.origin, publicOrigin);
+  assert.equal(replay.pathname, '/labs/tornado-season');
+  assert.deepEqual(seasonSettings(Object.fromEntries(replay.searchParams)), settings);
+  assert.equal(receipt.results.tracks, 54);
+  assert.equal(receipt.results.days, 11);
+  assert.deepEqual(receipt.results.busiestDate, { date: '2019-05-05', tracks: 13 });
+  assert.equal(receipt.annualComparison.years.length, 18);
+  assert.equal(receipt.annualComparison.tracks.median, 28);
+  assert.equal(receipt.annualComparison.days.median, 5);
+  assert.equal(receipt.periodTotals.tracks, 1306);
+  assert.equal(receipt.publicSnapshot.sha256, snapshot.sha256);
+  assert.equal(receipt.sourceSnapshot.rawSha256, bundle.data.sourceSnapshot.rawSha256);
+  assert.deepEqual(receipt.sourceLimits, bundle.data.limits);
+});
+
+test('a verified zero-record view is exportable and missing provenance or unapplied filters are rejected', () => {
+  const settings = seasonSettings({ month: '12', year: '2019' });
+  const result = createSeasonReceipt(bundle, settings, publicOrigin);
+  assert.deepEqual(result.results, { tracks: 0, days: 0, busiestDate: null, map: { starts: 0, endpointPaths: 0 } });
+  const missingSource = { ...bundle, data: { ...bundle.data, sourceSnapshot: null } };
+  assert.throws(() => createSeasonReceipt(missingSource, settings, publicOrigin), /snapshot and source receipt/);
+  assert.throws(() => createSeasonReceipt(null, settings, publicOrigin), /snapshot and source receipt/);
+  assert.throws(() => createSeasonReceipt(bundle, { ...settings, period: 'historical' }, publicOrigin), /applied season settings/);
 });

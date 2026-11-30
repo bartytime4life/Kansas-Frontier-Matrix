@@ -5,7 +5,8 @@ import { useMemo, useState } from 'react';
 import { downloadCSV, KANSAS_OUTLINE_CREDIT } from '../../living-welcome/stories/story-kit.mjs';
 import { useStoryBundle } from '../../living-welcome/stories/useStoryBundle.js';
 import SeasonMap from './SeasonMap.jsx';
-import { busiestDate, displayRating, mapCoverage, MONTHS, PERIODS, seasonCsv, seasonSettings, summarizeSeason, summarizeYears } from './season-model.mjs';
+import { busiestDate, displayRating, mapCoverage, MONTHS, PERIODS, seasonCsv, seasonQuery, seasonRows, seasonSettings, summarizeSeason, summarizeYears } from './season-model.mjs';
+import { createSeasonReceipt } from './season-receipt.mjs';
 import styles from './tornado-season.module.css';
 
 const number = new Intl.NumberFormat('en-US');
@@ -103,16 +104,16 @@ function Records({ rows }) {
   </>;
 }
 
-export default function TornadoSeason({ initial }) {
+export default function TornadoSeason({ initial, publicOrigin }) {
   const [settings, setSettings] = useState(initial);
+  const [receiptError, setReceiptError] = useState('');
   const { state, bundle } = useStoryBundle('tornado-tracks');
   const { period: periodId, month, year, layer } = settings;
   const period = PERIODS.find(option => option.id === periodId);
   const summary = useMemo(() => bundle ? summarizeSeason(bundle.data.records, period) : null, [bundle, period]);
   const selected = useMemo(() => summary ? (month ? [summary.months[month - 1]] : summary.months) : [], [summary, month]);
   const annual = useMemo(() => summarizeYears(selected, period), [selected, period]);
-  const rows = useMemo(() => selected.flatMap(entry => entry.rows)
-    .filter(row => !year || row.year === year)
+  const rows = useMemo(() => seasonRows(selected, year)
     .sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id)), [selected, year]);
   const coverage = useMemo(() => mapCoverage(rows), [rows]);
   const peak = busiestDate(selected, year);
@@ -125,15 +126,30 @@ export default function TornadoSeason({ initial }) {
     const requested = { ...settings, ...change };
     const next = seasonSettings({ ...requested, month: String(requested.month), year: String(requested.year) });
     setSettings(next);
+    setReceiptError('');
     const url = new URL(window.location.href);
-    url.searchParams.set('period', next.period);
-    if (next.month) url.searchParams.set('month', next.month);
-    else url.searchParams.delete('month');
-    if (next.year) url.searchParams.set('year', next.year);
-    else url.searchParams.delete('year');
-    if (next.layer === 'lines') url.searchParams.set('layer', 'lines');
-    else url.searchParams.delete('layer');
+    seasonQuery(next, url.searchParams);
     window.history.replaceState(window.history.state, '', url);
+  }
+
+  function downloadReceipt() {
+    try {
+      const receipt = createSeasonReceipt(bundle, settings, publicOrigin);
+      const link = document.createElement('a');
+      const url = URL.createObjectURL(new Blob([JSON.stringify(receipt, null, 2) + '\n'], { type: 'application/json' }));
+      try {
+        link.href = url;
+        link.download = csvName.replace(/\.csv$/, '-receipt.json');
+        document.body.append(link);
+        link.click();
+      } finally {
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+      setReceiptError('');
+    } catch {
+      setReceiptError('The investigation receipt could not be downloaded. Try again after the archive loads.');
+    }
   }
 
   return <main className={styles.page}>
@@ -192,8 +208,12 @@ export default function TornadoSeason({ initial }) {
               <p>{monthLabel} · {yearLabel} · {number.format(rows.length)} records</p>
               {peak && <p>Most tracks on one reported date in this selection · <strong>{number.format(peak.tracks)}</strong> on {dayLabel.format(new Date(peak.date))}.</p>}
             </div>
-            <button type="button" disabled={!rows.length} onClick={() => downloadCSV(csvName, seasonCsv(rows))}>Download selected records</button>
+            <div className={styles.exportActions}>
+              <button type="button" disabled={!rows.length} onClick={() => downloadCSV(csvName, seasonCsv(rows))}>Download selected records</button>
+              <button type="button" onClick={downloadReceipt}>Download investigation receipt</button>
+            </div>
           </div>
+          {receiptError && <p className={styles.notice} role="alert">{receiptError}</p>}
           <Records key={`${periodId}-${month}-${year}`} rows={rows}/>
         </section>
       </>}
