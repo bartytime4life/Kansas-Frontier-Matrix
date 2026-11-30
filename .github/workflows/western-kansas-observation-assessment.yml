@@ -17,6 +17,7 @@ name: western-kansas-observation-assessment
       - "tests/validators/test_western_kansas_observation_assessment.py"
       - "tests/validators/test_western_kansas_join_integrity.py"
       - "data/receipts/generated/genrec-drought-join-integrity-20261130.json"
+      - "data/receipts/generated/genrec-drought-resampling-integrity-20261130.json"
       - "tests/validators/test_western_kansas_observation_assessment_registry.py"
       - "data/receipts/generated/genrec-western-kansas-observation-assessment-current-binding-20260815.json"
       - "data/receipts/generated/genrec-issue-2899-invalid-timestamp-boundary-20260906.json"
@@ -37,6 +38,7 @@ name: western-kansas-observation-assessment
       - "tests/validators/test_western_kansas_observation_assessment.py"
       - "tests/validators/test_western_kansas_join_integrity.py"
       - "data/receipts/generated/genrec-drought-join-integrity-20261130.json"
+      - "data/receipts/generated/genrec-drought-resampling-integrity-20261130.json"
       - "tests/validators/test_western_kansas_observation_assessment_registry.py"
       - "data/receipts/generated/genrec-western-kansas-observation-assessment-current-binding-20260815.json"
       - "data/receipts/generated/genrec-issue-2899-invalid-timestamp-boundary-20260906.json"
@@ -113,6 +115,10 @@ jobs:
             --artifact-git-ref fbea5cf1560500f13902c34263827acf26639c8c
           python tools/validators/validate_generated_receipt.py \
             data/receipts/generated/genrec-drought-join-integrity-20261130.json \
+            --repo-root . \
+            --artifact-git-ref 41411a995276898617c81d7dd14668d0a681b11e
+          python tools/validators/validate_generated_receipt.py \
+            data/receipts/generated/genrec-drought-resampling-integrity-20261130.json \
             --repo-root .
       - name: Record trust boundary
         if: always()

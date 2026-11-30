@@ -55,6 +55,8 @@ def test_lost_support_is_an_error_even_without_resampling(drought_flow, resample
     candidate = case("observed_streamflow") if kind == "observed" else drought_flow
     candidate["claim"].update(source_support_preserved=False, resampled=resampled,
                               source_conflict=kind == "conflict")
+    if resampled:
+        candidate["claim"]["transformation_ref"] = "transform:synthetic:resampling"
     candidate["outcome"] = "ERROR"
     assert validator.assess(candidate) == validator.Assessment(
         "ERROR", ("SOURCE_SUPPORT_ERASURE_DENIED",)
@@ -141,5 +143,103 @@ def test_cli_rejects_both_gaps_without_mutating_input_files(drought_flow, tmp_pa
     assert [(r["file"], r["outcome"], r["reason_codes"]) for r in reports] == [
         ("lost.json", "ERROR", ["SOURCE_SUPPORT_ERASURE_DENIED"]),
         ("single.json", "ERROR", ["CROSS_SOURCE_INPUTS_REQUIRED"]),
+    ]
+    assert before == [hashlib.sha256(path.read_bytes()).hexdigest() for path in paths]
+
+
+@pytest.fixture
+def resampled_flow():
+    candidate = case("observed_streamflow")
+    candidate["claim"].update(
+        resampled=True, support_kind="GRID_CELL", support_id="synthetic:target-grid",
+        transformation_ref="transform:synthetic:resampling",
+    )
+    candidate["outcome"] = "DERIVED"
+    return candidate
+
+
+@pytest.mark.parametrize("kind", ["resampled", "cross_source"])
+@pytest.mark.parametrize("reference", [None, "", " \t\n", "\u00a0"])
+def test_derivation_requires_a_nonblank_reference(resampled_flow, kind, reference):
+    candidate = case("derived_cross_source_stress") if kind == "cross_source" else resampled_flow
+    candidate["claim"]["transformation_ref"] = reference
+    candidate["outcome"] = "ERROR"
+    assert validator.assess(candidate) == validator.Assessment(
+        "ERROR", ("DERIVATION_REFERENCE_REQUIRED",)
+    )
+
+
+@pytest.mark.parametrize("changed_support", [False, True])
+def test_resampling_is_derived_and_preserves_its_source(resampled_flow, changed_support):
+    source = resampled_flow["sources"][0]
+    if not changed_support:
+        resampled_flow["claim"].update(
+            support_kind=source["support_kind"], support_id=source["support_id"],
+        )
+    original = copy.deepcopy(resampled_flow)
+    assert source == case("observed_streamflow")["sources"][0]
+    for _ in range(2):
+        assert validator.assess(resampled_flow) == validator.Assessment("DERIVED", ())
+        assert resampled_flow == original
+    assert all(value is False for value in resampled_flow["governance"].values())
+
+
+def test_resampled_source_cannot_be_declared_observed(resampled_flow):
+    resampled_flow["outcome"] = "OBSERVED"
+    assert validator.assess(resampled_flow) == validator.Assessment(
+        "ERROR", ("DECLARED_OUTCOME_MISMATCH",)
+    )
+
+
+@pytest.mark.parametrize("state,outcome,reason", [
+    ("missing", "ABSTAIN", "MISSING_OBSERVATION"),
+    ("superseded", "ABSTAIN", "SOURCE_SUPERSEDED"),
+    ("stale", "STALE", "OBSERVATION_STALE"),
+    ("conflict", "CONFLICT", "SOURCE_CONFLICT"),
+])
+def test_resampling_cannot_override_source_dispositions(resampled_flow, state, outcome, reason):
+    source = resampled_flow["sources"][0]
+    if state == "missing":
+        source["observation_status"] = "MISSING"
+    elif state == "superseded":
+        source.update(revision_status="SUPERSEDED", supersedes_ref="source:synthetic:predecessor")
+    elif state == "stale":
+        resampled_flow["max_age_days"] = 0
+    else:
+        resampled_flow["claim"]["source_conflict"] = True
+    resampled_flow["outcome"] = outcome
+    assert validator.assess(resampled_flow) == validator.Assessment(outcome, (reason,))
+
+
+def test_cli_distinguishes_resampling_from_observation_without_rewriting_inputs(resampled_flow, tmp_path):
+    missing = copy.deepcopy(resampled_flow)
+    missing["claim"]["transformation_ref"] = " \t"
+    missing["outcome"] = "ERROR"
+    mislabeled = copy.deepcopy(resampled_flow)
+    mislabeled["outcome"] = "OBSERVED"
+    paths = []
+    for name, candidate in (("a-derived.json", resampled_flow),
+                            ("b-missing-reference.json", missing),
+                            ("c-observed.json", mislabeled)):
+        path = tmp_path / name
+        path.write_text(json.dumps(candidate), encoding="utf-8")
+        paths.append(path)
+    before = [hashlib.sha256(path.read_bytes()).hexdigest() for path in paths]
+    root = validator.REPO_ROOT
+    env = {**os.environ, "KFM_NO_NETWORK": "1", "PYTHONDONTWRITEBYTECODE": "1",
+           "PYTHONPATH": os.pathsep.join([str(root / "tools/ci/kfm_no_network"), str(root)])}
+    command = [sys.executable, str(Path(validator.__file__))]
+    valid = subprocess.run(command + [str(paths[0])], cwd=root, env=env,
+                           capture_output=True, text=True, timeout=30)
+    assert valid.returncode == 0 and valid.stderr == ""
+    assert json.loads(valid.stdout)["outcome"] == "DERIVED"
+    result = subprocess.run(command + list(map(str, paths)), cwd=root, env=env,
+                            capture_output=True, text=True, timeout=30)
+    assert result.returncode == 1 and result.stderr == ""
+    reports = [json.loads(line) for line in result.stdout.splitlines()]
+    assert [(r["file"], r["outcome"], r["reason_codes"]) for r in reports] == [
+        ("a-derived.json", "DERIVED", []),
+        ("b-missing-reference.json", "ERROR", ["DERIVATION_REFERENCE_REQUIRED"]),
+        ("c-observed.json", "ERROR", ["DECLARED_OUTCOME_MISMATCH"]),
     ]
     assert before == [hashlib.sha256(path.read_bytes()).hexdigest() for path in paths]
