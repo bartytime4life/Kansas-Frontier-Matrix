@@ -120,7 +120,7 @@ test("no capture for a missing day and no fabricated empty map payload",async()=
 test("runner rejects credential redirection and stops paused runs before writes",async()=>{
  for(const origin of ["https://evil.test","http://localhost:4173","http://127.0.0.1:4173/path"])await assert.rejects(captureDaily(origin),/UNSUPPORTED/);
  await assert.rejects(captureDaily("http://127.0.0.1:4173","secret"),/DO_NOT_SEND/);
- let calls=0;const result=await captureDaily("http://127.0.0.1:4173",null,async(url,options)=>{calls++;assert.match(url,/action=status/);assert.equal(options.headers.Authorization,`Bearer ${"w".repeat(43)}`);return Response.json({storage:{paused:true}});},"w".repeat(43));assert.equal(result.outcome,"paused");assert.equal(calls,1);
+ let calls=0;const result=await captureDaily("http://127.0.0.1:4173",null,async(url,options)=>{calls++;assert.match(url,/action=status/);assert.equal(options.headers.Authorization,`Bearer ${"w".repeat(43)}`);return Response.json({day:"2026-11-29",entries:[],storage:{paused:true,used:0,budget:2_000_000_000}});},"w".repeat(43));assert.equal(result.outcome,"paused");assert.equal(calls,1);
 });
 
 test("hosted runner preserves service-access-only stdin through a distinct derived archive capability",async()=>{
@@ -130,7 +130,7 @@ test("hosted runner preserves service-access-only stdin through a distinct deriv
  assert.equal(hostedArchiveWorkerToken(siteToken),expected);assert.notEqual(expected,siteToken);
  let calls=0;
  const result=await captureDaily("https://kansas-frontier-matrix-explorer.blackbart-55.chatgpt.site",siteToken,async(url,options)=>{
-  calls++;assert.match(url,/action=status/);assert.equal(options.headers.Authorization,`Bearer ${expected}`);assert.equal(options.headers["OAI-Sites-Authorization"],`Bearer ${siteToken}`);assert.equal(options.redirect,"error");return Response.json({storage:{paused:true}});
+  calls++;assert.match(url,/action=status/);assert.equal(options.headers.Authorization,`Bearer ${expected}`);assert.equal(options.headers["OAI-Sites-Authorization"],`Bearer ${siteToken}`);assert.equal(options.redirect,"error");return Response.json({day:"2026-11-29",entries:[],storage:{paused:true,used:0,budget:2_000_000_000}});
  });
  assert.equal(result.outcome,"paused");assert.equal(calls,1);
 });
@@ -159,9 +159,9 @@ test("runner verifies separate capture days when a run crosses midnight",async()
  const records=[];let index=0;const requestedDays=[];
  const request=async(url,options)=>{
   const parsed=new URL(url);
-  if(options.method==="POST"){const feed=parsed.searchParams.get("feed");const row={id:`row-${index}`,feed,status:"ready",day:index++===0?"2026-10-09":"2026-10-10"};records.push(row);return Response.json({outcome:"captured",id:row.id,day:row.day,status:row.status});}
+  if(options.method==="POST"){const feed=parsed.searchParams.get("feed");const row={id:`00000000-0000-4000-8000-${String(index+1).padStart(12,"0")}`,feed,status:"ready",day:index++===0?"2026-10-09":"2026-10-10"};records.push(row);return Response.json({outcome:"captured",id:row.id,feed:row.feed,day:row.day,status:row.status});}
   const day=parsed.searchParams.get("day")??"2026-10-10";requestedDays.push(day);
-  return Response.json({day,storage:{paused:false},entries:records.filter(row=>row.day===day)});
+  return Response.json({day,storage:{paused:false,used:0,budget:2_000_000_000},entries:records.filter(row=>row.day===day)});
  };
  const result=await captureDaily("http://127.0.0.1:4173",null,request,"w".repeat(43));assert.equal(result.outcome,"complete");assert.equal(result.results.length,9);assert.ok(requestedDays.includes("2026-10-09"));
 });
@@ -193,4 +193,23 @@ test("daily catalog excludes shared API rows from entries, days and span while r
  assert.doesNotThrow(()=>model.validateArchiveCatalog(result,day));
  const saved=await store.readArchiveCapture(db,bucket,capture.id);
  assert.doesNotThrow(()=>model.validateStoredArchiveCapture({...saved,reviews:[]},result.entries[0]));
+});
+
+
+test("runner accepts actual persisted archive receipts and restart-safe idempotent readback",async()=>{
+ await reset();let acquired=0;
+ const request=async(url,options)=>{
+  const query=new URL(url).searchParams;
+  if(options.method==="POST"){
+   const selectedFeed=query.get("feed");
+   return Response.json(await store.captureArchive(db,bucket,selectedFeed,async()=>{acquired++;return Response.json(fixture({feed:selectedFeed}));}));
+  }
+  const catalog=await store.archiveCatalog(db,query.get("day")??new Date().toISOString().slice(0,10));
+  return Response.json({day:catalog.day,storage:catalog.storage,entries:catalog.entries.map(({id,status})=>({id,status}))});
+ };
+ const first=await captureDaily("http://127.0.0.1:4173",null,request,"w".repeat(43));
+ assert.equal(first.outcome,"complete");assert.equal(acquired,9);assert.equal(new Set(first.results.map(row=>row.id)).size,9);
+ const resumed=await captureDaily("http://127.0.0.1:4173",null,request,"w".repeat(43));
+ assert.equal(resumed.outcome,"complete");assert.equal(acquired,9,"resuming must not acquire another copy of already captured feeds");
+ assert.ok(resumed.results.every(row=>row.outcome==="already-captured"));assert.deepEqual(resumed.results.map(row=>row.id),first.results.map(row=>row.id));
 });

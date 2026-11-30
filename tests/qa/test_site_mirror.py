@@ -3730,3 +3730,19 @@ def test_daily_archive_read_contract_successor_preserves_source_holds_and_shared
         {'app/daily-archive-store.ts', 'app/daily-archive/workspace.tsx', 'tests/daily-archive.test.mjs', 'app/daily-archive.ts', 'tests/daily-archive-recovery.test.mjs'},
         '1ba4e0df008c18422f3b5c3364d0fb23e5f49ce4',
     )
+
+
+def test_daily_archive_runner_receipts_successor_preserves_parent_and_all_source_holds():
+    _assert_transport_successor(
+        "site-v268-daily-archive-runner-receipts-overlay-20261129.json",
+        "site-v268-daily-archive-read-contract-overlay-20261129.json",
+        "28cebf6870654255e2f3cd3f6281eaa45e31c654df9afc6488c20bb070979c56",
+        {
+            "docs/daily-archive.md",
+            "scripts/capture-daily-archive.mjs",
+            "tests/archive-access.test.mjs",
+            "tests/daily-archive-runner.test.mjs",
+            "tests/daily-archive.test.mjs",
+        },
+        "e5e9d7c431b7617147737b88afa750cc435c3b25",
+    )

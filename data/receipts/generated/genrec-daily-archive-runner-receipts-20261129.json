@@ -1,0 +1,117 @@
+{
+  "artifact_hashes": {
+    "apps/site/source/docs/daily-archive.md": "sha256:8b32d879f2ea6908f1d2213919edc5c4921b9bf57cb125e351f3743e2ca70a51",
+    "apps/site/source/scripts/capture-daily-archive.mjs": "sha256:78bee37ded39862cddfb44e678295656d40563905c8d80a30cad976d343fe51b",
+    "apps/site/source/tests/archive-access.test.mjs": "sha256:efc835a80cd01f6d603f2396dc2d5a905cea90fb0343cda05ecea741fdde9c03",
+    "apps/site/source/tests/daily-archive-runner.test.mjs": "sha256:0475de1799acb8d04627fddd8aa9f292b97c6851189e24f12757e0cd1703cfde",
+    "apps/site/source/tests/daily-archive.test.mjs": "sha256:6f1381369ff42cfabce2fae5ca650a2c48841a7d413203be5a9314dcb859bd03",
+    "data/receipts/generated/site-v268-daily-archive-runner-receipts-overlay-20261129.json": "sha256:160992bd79eb1293f4b410cc5b536022494aa6354084b7dfa386c391776dcdbc",
+    "tests/qa/test_site_mirror.py": "sha256:7b9fec24704011f49e82ef233790e831fc9cb335fc345d8e428a060c6e4372b1",
+    "tools/qa/site_mirror.py": "sha256:dac02fd4082aba690aefa182060452dee9f7550e147608b10f600f99d1b5ec26"
+  },
+  "artifact_paths": [
+    "apps/site/source/scripts/capture-daily-archive.mjs",
+    "apps/site/source/tests/daily-archive-runner.test.mjs",
+    "apps/site/source/tests/daily-archive.test.mjs",
+    "apps/site/source/tests/archive-access.test.mjs",
+    "apps/site/source/docs/daily-archive.md",
+    "tests/qa/test_site_mirror.py",
+    "tools/qa/site_mirror.py",
+    "data/receipts/generated/site-v268-daily-archive-runner-receipts-overlay-20261129.json"
+  ],
+  "citations": [
+    {
+      "evidence_ref": "apps/site/source/scripts/capture-daily-archive.mjs",
+      "id": "runner-completion-contract",
+      "validated": true
+    }
+  ],
+  "contract_version": "3.0.0",
+  "created_at": "2026-11-30T05:52:27.321550+00:00",
+  "emitter": "OpenAI Codex",
+  "human_review": {
+    "reviewer_ids": [],
+    "state": "pending"
+  },
+  "inputs": {
+    "evidence_refs": [
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6217 at e5e9d7c431b7617147737b88afa750cc435c3b25",
+      "apps/site/source/AGENTS.md",
+      "docs/doctrine/retention.md",
+      "data/receipts/generated/site-v268-daily-archive-read-contract-overlay-20261129.json",
+      "data/receipts/generated/genrec-daily-archive-read-contract-20261129.json",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/4416"
+    ]
+  },
+  "links": {
+    "adr_link": null,
+    "drift_register_entry": null,
+    "pr_number": null
+  },
+  "model_identity": {
+    "model": "GPT-6 Codex",
+    "provider": "OpenAI",
+    "version": "unspecified"
+  },
+  "notes": "Stacked follow-up to PR #6217, preserving its UI/store repair. Validate runner worker status and per-feed acknowledgements; reject duplicate IDs, verify each capture against its own UTC day, and keep contradictory partial/readback states incomplete. Retain native request timeouts, single capture request per feed, local/hosted credential boundaries and existing server idempotency. Historical receipts and original dirty checkout are preserved. Local bounded evidence only; broader #4416 and hosted/scheduler acceptance remain separate.",
+  "override_record": null,
+  "parameters": {
+    "tools_enabled": [
+      "Git readback",
+      "Node transport and D1/R2 regression tests",
+      "npm production build",
+      "ESLint",
+      "Python validators"
+    ]
+  },
+  "policy_decisions": [],
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "receipt_id": "genrec-daily-archive-runner-receipts-20261129",
+  "truth_labels": {
+    "apps/site/source/docs/daily-archive.md": "CONFIRMED",
+    "apps/site/source/scripts/capture-daily-archive.mjs": "CONFIRMED",
+    "apps/site/source/tests/archive-access.test.mjs": "CONFIRMED",
+    "apps/site/source/tests/daily-archive-runner.test.mjs": "CONFIRMED",
+    "apps/site/source/tests/daily-archive.test.mjs": "CONFIRMED",
+    "data/receipts/generated/site-v268-daily-archive-runner-receipts-overlay-20261129.json": "CONFIRMED",
+    "tests/qa/test_site_mirror.py": "CONFIRMED",
+    "tools/qa/site_mirror.py": "CONFIRMED"
+  },
+  "validation_gates": [
+    {
+      "gate": "negative_controls",
+      "outcome": "PASS",
+      "reason": "Nine new runner regressions failed against parent commit e5e9d7c431b7617147737b88afa750cc435c3b25, including duplicate IDs, day mixing, malformed acknowledgements, partial-status contradictions and arbitrary error-body logging."
+    },
+    {
+      "gate": "focused_tests",
+      "outcome": "PASS",
+      "reason": "34 runner/archive/access tests passed, including actual ephemeral D1/R2 receipt and idempotent second-run verification."
+    },
+    {
+      "gate": "production_build_and_site_tests",
+      "outcome": "PASS",
+      "reason": "npm test completed the production build and 2262 passing tests. A final full Node test rerun after HTTP-body cleanup also passed all 2262 tests with zero failures, cancellations or skips."
+    },
+    {
+      "gate": "changed_file_lint",
+      "outcome": "PASS",
+      "reason": "Local ESLint passed on the runner and all three changed/new JavaScript test files."
+    },
+    {
+      "gate": "site_mirror",
+      "outcome": "PASS",
+      "reason": "148 QA preservation tests and site_mirror.py --check passed after staging the new test file. All 262 withheld paths and parent receipt bytes are preserved."
+    },
+    {
+      "gate": "gap_and_scaffold_ratchets",
+      "outcome": "PASS",
+      "reason": "No structured parse errors, broken local links or new scaffold findings; 700 inherited scaffold findings remain."
+    },
+    {
+      "gate": "hosted_scheduler_and_owner_acceptance",
+      "outcome": "SKIPPED",
+      "reason": "No actual scheduler/service execution, fresh hosted/provider readback, source admission, deployment, independent or owner acceptance, release or publication was performed."
+    }
+  ]
+}
