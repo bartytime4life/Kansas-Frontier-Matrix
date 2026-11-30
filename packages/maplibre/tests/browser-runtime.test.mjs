@@ -14,12 +14,13 @@ import { launchBrowser, waitFor } from "./browser-support.mjs";
 const repository = fileURLToPath(new URL("../../../", import.meta.url));
 const packageRoot = fileURLToPath(new URL("../", import.meta.url));
 const fixture = fileURLToPath(new URL("./browser-fixture/", import.meta.url));
+const rendererPatch = "configs/dependency-patches/maplibre-gl-6.9.0.patch";
 const artifacts = process.env.KFM_MAPLIBRE_BROWSER_ARTIFACTS;
 const hash = bytes => createHash("sha256").update(bytes).digest("hex");
 const git = args => execFileSync("git", args, { cwd: repository, encoding: "utf8" }).trim();
 const observations = {
   profile: "kfm.maplibre.browser-runtime-observations.v1",
-  scope: "Nine synthetic scenarios across eight probe families: headless startup/data/query/style/churn/image-source checks and exact headed/headless canvas parity under Xvfb. No application-flow, approved visual baseline, full readiness, physical-GPU memory, long-session, source-admission or release claim.",
+  scope: "Ten synthetic scenarios across nine probe families: startup/data/query/style/churn/image-source checks, headed/headless canvas parity and a bounded synthetic DEM lifecycle. No application-flow, approved visual baseline, full readiness, physical-GPU memory, long-session, source-admission or release claim.",
   startedAt: new Date().toISOString(),
   source: { commit: git(["rev-parse", "HEAD"]), tree: git(["rev-parse", "HEAD^{tree}"]), clean: git(["status", "--porcelain"]) === "", files: {} },
   toolchain: {
@@ -55,7 +56,7 @@ before(async () => {
   observations.toolchain.declaredPackageManager = workspace.packageManager;
   const inputs = [
     "package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml",
-    "configs/dependency-patches/picomatch-4.0.7.patch", "packages/maplibre/package.json",
+    "configs/dependency-patches/picomatch-4.0.7.patch", rendererPatch, "packages/maplibre/package.json",
     ".github/workflows/maplibre-browser-runtime.yml", "tools/ci/corepack/package-lock.json",
     "packages/maplibre/tests/browser-runtime.test.mjs", "packages/maplibre/tests/browser-support.mjs",
     "packages/maplibre/tests/browser-report.mjs",
@@ -64,11 +65,19 @@ before(async () => {
     for (const name of await readdir(folder)) inputs.push(relative(repository, join(folder, name)));
   }
   for (const path of inputs.sort()) observations.source.files[path] = hash(await readFile(join(repository, path)));
+  observations.toolchain.mapLibrePatch = {
+    path: rendererPatch,
+    sha256: observations.source.files[rendererPatch],
+    installedFiles: {},
+  };
+  for (const path of ["src/source/raster_dem_tile_source.ts", "dist/maplibre-gl.mjs", "dist/maplibre-gl-dev.mjs"]) {
+    observations.toolchain.mapLibrePatch.installedFiles[path] = hash(await readFile(join(packageRoot, "node_modules/maplibre-gl", path)));
+  }
 
   buildRoot = await mkdtemp(join(tmpdir(), "kfm-maplibre-browser-build-"));
   await build({ root: fixture, configFile: false, logLevel: "warn", build: {
-    outDir: buildRoot, emptyOutDir: true, target: "es2022",
-    rolldownOptions: { input: { startup: join(fixture, "index.html"), data: join(fixture, "data.html"), images: join(fixture, "images.html"), churn: join(fixture, "churn.html") } },
+    outDir: buildRoot, emptyOutDir: true, target: "es2022", assetsInlineLimit: 0,
+    rolldownOptions: { input: { startup: join(fixture, "index.html"), data: join(fixture, "data.html"), images: join(fixture, "images.html"), churn: join(fixture, "churn.html"), terrain: join(fixture, "terrain.html") } },
   } });
   const assets = new Map();
   async function collect(folder) {
@@ -88,9 +97,11 @@ before(async () => {
   server = createServer((request, response) => {
     const requested = new URL(request.url, "http://127.0.0.1").pathname;
     const page = requested === "/allowed" || requested === "/denied";
-    const key = requested === "/data" ? "/data.html" : requested === "/images" ? "/images.html" : requested === "/churn" ? "/churn.html" : page ? "/index.html" : requested;
+    const key = requested === "/data" ? "/data.html" : requested === "/images" ? "/images.html" : requested === "/churn" ? "/churn.html" : requested === "/terrain" ? "/terrain.html" : page ? "/index.html" : requested;
     const bytes = assets.get(key);
-    served.push({ path: requested, status: bytes ? 200 : 404 });
+    const intentionalDemFailure = requested === "/terrain-unavailable.png";
+    const status = intentionalDemFailure ? 503 : bytes ? 200 : 404;
+    served.push({ path: requested, status, ...(bytes && key.endsWith(".png") ? { sha256: hash(bytes), bytes: bytes.length } : {}) });
     response.setHeader("Content-Security-Policy", [
       "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data:", "connect-src 'self'", "object-src 'none'", "base-uri 'none'",
@@ -98,9 +109,9 @@ before(async () => {
     ].join("; "));
     response.setHeader("Cache-Control", "no-store");
     response.setHeader("X-Content-Type-Options", "nosniff");
-    const contentType = key.endsWith(".html") ? "text/html" : key.endsWith(".css") ? "text/css" : "text/javascript";
-    response.writeHead(bytes ? 200 : 404, { "Content-Type": contentType });
-    response.end(bytes ?? "Not found");
+    const contentType = key.endsWith(".html") ? "text/html" : key.endsWith(".css") ? "text/css" : key.endsWith(".png") && bytes ? "image/png" : "text/javascript";
+    response.writeHead(status, { "Content-Type": intentionalDemFailure ? "text/plain" : contentType });
+    response.end(intentionalDemFailure ? "Intentional synthetic DEM tile failure" : bytes ?? "Not found");
   });
   await new Promise((resolve, reject) => {
     server.once("error", reject);
@@ -111,7 +122,7 @@ before(async () => {
 
 after(async () => {
   observations.finishedAt = new Date().toISOString();
-  observations.allScenariosPassed = observations.cases.length === 9 && observations.cases.every(c => c.outcome === "PASS");
+  observations.allScenariosPassed = observations.cases.length === 10 && observations.cases.every(c => c.outcome === "PASS");
   const report = JSON.stringify(observations, null, 2) + "\n";
   // Keep machine-readable observations in logs as well as expiring artifacts.
   console.log("KFM_MAPLIBRE_OBSERVATIONS " + JSON.stringify({ sha256: hash(report), report: observations }));
@@ -381,6 +392,167 @@ test("query_rendered_features_tile_churn: queries retain valid generations durin
       distinctTiles: [...tiles].sort(), tileZooms: [...tileZooms].sort((a, b) => a - b),
       fullLongSessionQualified: false, evidenceDrawerExercised: false };
   }, "kfmChurnProbe");
+});
+
+test("terrain_dem_regression: fixed DEM tiles load, exaggerate, replace, fail, recover and release the renderer", { timeout: 120_000 }, async t => {
+  await scenario(t, "terrain-dem-lifecycle", "/terrain", [], async (browser, result, requests, record) => {
+    record.profileKey = "terrain_dem_regression";
+    record.tileFixtures = JSON.parse(await readFile(join(fixture, "terrain-tiles.json")));
+    for (const tile of record.tileFixtures.fixtures) {
+      const bytes = await readFile(join(fixture, tile.file));
+      assert.equal(hash(bytes), tile.sha256, "committed PNG bytes match the declared fixture");
+      assert.equal(bytes.length, tile.pngBytes);
+    }
+    assert.equal(result.webgl.available, true);
+    assert.equal(result.rendererLoaded, true);
+    assert.equal(result.canvasesBeforeDispose, 1);
+    assert.ok(requests.some(r => /maplibre-gl-worker.*\.js$/.test(r.path) && r.status === 200));
+    assert.equal(result.fixtures.synthetic, true);
+    assert.equal(result.fixtures.encoding, "terrarium");
+    assert.equal(result.fixtures.tileSize, 256);
+    assert.equal(result.fixtures.maxzoom, 0);
+    const basePath = new URL(result.fixtures.baseUrl).pathname;
+    const replacementPath = new URL(result.fixtures.replacementUrl).pathname;
+    assert.equal(new URL(result.fixtures.baseUrl).origin, origin, "PNG fixtures must be emitted HTTP assets, not inlined data URLs");
+    assert.equal(new URL(result.fixtures.replacementUrl).origin, origin);
+    assert.notEqual(basePath, replacementPath);
+    const noDrops = { sourceEvents: 0, renderFrames: 0, terrainEvents: 0, errors: 0 };
+    let numericalComparisons = 0, nullComparisons = 0, maxElevationError = 0;
+    const check = (sample, heights, exaggeration, expectedErrors = []) => {
+      assert.equal(sample.loaded, true);
+      assert.equal(sample.tilesLoaded, true);
+      assert.deepEqual(sample.visibleIds, [1, 2, 3, 4]);
+      assert.deepEqual(sample.rendererErrors, expectedErrors);
+      assert.deepEqual(sample.dropped, noDrops);
+      assert.equal(sample.textures.contextLost, false);
+      assert.equal(sample.textures.nullCreates, 0);
+      assert.equal(sample.textures.deleteStillLive, 0);
+      assert.deepEqual(sample.elevations.map(point => point.coordinate), [[-12, 6], [-12, -6], [12, 6], [12, -6]]);
+      if (heights === null) {
+        assert.equal(sample.terrain, null);
+        assert.equal(sample.sourcePresent, false);
+        assert.equal(sample.sourceLoaded, null);
+        assert.deepEqual(sample.elevations.map(point => point.displayElevation), [null, null, null, null]);
+        nullComparisons += 4;
+      } else {
+        assert.equal(sample.sourcePresent, true);
+        assert.equal(sample.sourceLoaded, true);
+        assert.deepEqual(sample.terrain, { source: "dem", exaggeration });
+        for (const [index, point] of sample.elevations.entries()) {
+          const expected = heights[index < 2 ? 0 : 1] * exaggeration;
+          assert.ok(Number.isFinite(point.displayElevation), "loaded synthetic terrain provides finite display elevation");
+          const error = Math.abs(point.displayElevation - expected);
+          maxElevationError = Math.max(maxElevationError, error);
+          assert.ok(error <= 0.01, `${sample.label}: ${point.coordinate} expected display height ${expected}, got ${point.displayElevation}`);
+          numericalComparisons++;
+        }
+      }
+    };
+    record.frames = [];
+    const frame = async (name, markerColor) => {
+      const { rgbaBase64, ...metadata } = await browser.evaluate("window.kfmTerrainProbe.frame()");
+      const rgba = Buffer.from(rgbaBase64, "base64");
+      assert.equal(metadata.width, 640);
+      assert.equal(metadata.height, 360);
+      assert.equal(metadata.format, "RGBA8-bottom-left");
+      assert.equal(metadata.glError, 0);
+      assert.equal(rgba.length, 640 * 360 * 4);
+      let opaquePixels = 0, markerPixels = 0;
+      for (let offset = 0; offset < rgba.length; offset += 4) {
+        if (rgba[offset + 3] === 255) {
+          opaquePixels++;
+          if (rgba[offset] === markerColor[0] && rgba[offset + 1] === markerColor[1] && rgba[offset + 2] === markerColor[2]) markerPixels++;
+        }
+      }
+      assert.ok(opaquePixels > 1_000);
+      assert.ok(markerPixels > 40 && markerPixels < 5_000, "the frame actually draws the synthetic markers");
+      const observed = { name, ...metadata, byteLength: rgba.length, sha256: hash(rgba), opaquePixels, markerPixels };
+      record.frames.push(observed);
+      if (artifacts) {
+        await mkdir(artifacts, { recursive: true });
+        await writeFile(join(artifacts, `terrain-${name}.rgba`), rgba);
+        await writeFile(join(artifacts, `terrain-${name}.png`), await browser.screenshot());
+      }
+      return observed;
+    };
+    const step = (name, method) => checkpoint(browser, record, name, `window.kfmTerrainProbe.${method}()`, false);
+    const blue = [18, 104, 161], yellow = [241, 204, 85];
+    check(result.initial, null, null);
+    await frame("flat", blue);
+    const enabled = await step("enabled", "enable");
+    check(enabled, [1_000, 4_000], 1);
+    assert.ok(enabled.textures.created > 0, "terrain allocates actual observed textures");
+    await frame("enabled", blue);
+    check(await step("exaggerated", "exaggerate"), [1_000, 4_000], 2);
+    const exaggeratedFrame = await frame("exaggerated", blue);
+    const camera = await step("camera", "camera");
+    check(camera, [1_000, 4_000], 2);
+    for (const [actual, expected] of [[camera.camera.center[0], 2], [camera.camera.center[1], 2], [camera.camera.zoom, 3], [camera.camera.pitch, 45], [camera.camera.bearing, 15]]) {
+      assert.ok(Math.abs(actual - expected) <= 1e-8, "the camera reaches its declared target");
+    }
+    const cameraFrame = await frame("camera", blue);
+    assert.notEqual(cameraFrame.sha256, exaggeratedFrame.sha256, "camera movement changes the rendered frame");
+    check(await step("replaced", "replace"), [2_000, 6_000], 2);
+    const replacedFrame = await frame("replaced", blue);
+    check(await step("style-switched", "switchStyle"), [2_000, 6_000], 1);
+    const switchedFrame = await frame("style-switched", yellow);
+    assert.notEqual(switchedFrame.sha256, replacedFrame.sha256, "style replacement changes the representation");
+    const failure = await checkpoint(browser, record, "failed", "window.kfmTerrainProbe.fail()");
+    assert.ok(failure.errorEvents.length > 0, "an actual tile error is required");
+    const validateErrors = events => {
+      assert.ok(events.length > 0 && events.length <= 16);
+      for (const error of events) {
+        assert.equal(error.sourceId, "dem");
+        assert.equal(error.status, 503);
+        assert.equal(error.url, result.fixtures.unavailableUrl);
+        assert.match(error.message, /503/);
+      }
+    };
+    validateErrors(failure.errorEvents);
+    // A numeric renderer fallback during failure is retained as an observation,
+    // never checked or reported as an accepted source height.
+    record.failedHeightAcceptance = false;
+    const recovered = await step("recovered", "recover");
+    const afterRecovery = await browser.evaluate("window.kfmTerrainProbe.observations()");
+    validateErrors(afterRecovery.errorEvents);
+    const expectedErrors = afterRecovery.errorEvents.map(event => event.message);
+    check(recovered, [1_000, 4_000], 1, expectedErrors);
+    await frame("recovered", yellow);
+    check(await step("disabled", "disable"), null, null, expectedErrors);
+    await frame("disabled", yellow);
+    check(await step("re-enabled", "reenable"), [1_000, 4_000], 1, expectedErrors);
+    await frame("re-enabled", yellow);
+    record.native = await browser.evaluate("window.kfmTerrainProbe.observations()");
+    assert.deepEqual(record.native.dropped, noDrops);
+    assert.deepEqual(record.native.rendererErrors, expectedErrors, "recovery and re-enablement introduce no new error");
+    assert.ok(record.native.sourceEvents.some(event => event.event === "sourcedataloading"));
+    assert.ok(record.native.sourceEvents.some(event => event.event === "sourcedata" && event.loaded && event.tile?.z === 0 && event.tile.x === 0 && event.tile.y === 0));
+    assert.ok(record.native.terrainEvents.some(event => event.terrain?.exaggeration === 2));
+    assert.ok(record.native.terrainEvents.some(event => event.terrain === null));
+    for (const phase of ["enabled", "exaggerated", "camera", "replaced", "style-switched", "recovered", "disabled", "re-enabled"]) {
+      assert.ok(record.native.renderFrames.some(frame => frame.phase === phase), `${phase}: a native frame must render`);
+    }
+    record.expectedRendererErrors = expectedErrors;
+    for (const [path, definition] of [[basePath, record.tileFixtures.fixtures[0]], [replacementPath, record.tileFixtures.fixtures[1]]]) {
+      assert.ok(served.some(request => request.path === path && request.status === 200 && request.sha256 === definition.sha256 && request.bytes === definition.pngBytes), "native raster requests receive the exact committed PNG");
+    }
+    assert.ok(served.some(request => request.path === "/terrain-unavailable.png" && request.status === 503));
+    assert.equal(numericalComparisons, 28);
+    assert.equal(nullComparisons, 8);
+    assert.equal(record.frames.length, 9);
+    record.summary = { numericalComparisons, nullComparisons, maxElevationError, elevationToleranceMetres: 0.01,
+      retainedFrames: record.frames.length, renderFrames: record.native.renderFrames.length,
+      sourceEvents: record.native.sourceEvents.length, intentionalErrors: expectedErrors.length,
+      sourceElevationEvidence: false, performanceAcceptance: false, physicalGpuMemoryMeasured: false };
+    return disposal => {
+      assert.deepEqual(disposal.dropped, noDrops);
+      assert.equal(disposal.observationMethodsRestored, true);
+      assert.equal(disposal.textures.live, 0);
+      assert.ok(disposal.textures.contextLost || disposal.textures.active === 0);
+      assert.equal(disposal.textures.nullCreates, 0);
+      assert.equal(disposal.textures.deleteStillLive, 0);
+    };
+  }, "kfmTerrainProbe");
 });
 
 test("headless_render_parity: headed and headless Chrome produce identical complete canvas frames and query identities", { timeout: 180_000 }, async t => {

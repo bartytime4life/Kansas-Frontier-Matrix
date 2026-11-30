@@ -21,4 +21,5 @@ allowBuilds:
 # only locked version. The audit classifier accepts the advisory only through
 # configs/dependency-patches/audit-exceptions.json, bound to this patch's hash.
 patchedDependencies:
+  maplibre-gl@6.9.0: configs/dependency-patches/maplibre-gl-6.9.0.patch
   "picomatch@4.0.7": "configs/dependency-patches/picomatch-4.0.7.patch"

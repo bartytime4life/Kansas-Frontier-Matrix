@@ -1,0 +1,62 @@
+{
+  "profile": "kfm.synthetic-terrain-tiles.v1",
+  "synthetic": true,
+  "encoding": "terrarium",
+  "formula": "R * 256 + G + B / 256 - 32768",
+  "pixelFormat": "RGBA8-top-left",
+  "alpha": 255,
+  "pngChunks": [
+    "IHDR",
+    "IDAT",
+    "IEND"
+  ],
+  "tile": {
+    "z": 0,
+    "x": 0,
+    "y": 0,
+    "scheme": "xyz"
+  },
+  "sampleCoordinates": [
+    [
+      -12,
+      6
+    ],
+    [
+      -12,
+      -6
+    ],
+    [
+      12,
+      6
+    ],
+    [
+      12,
+      -6
+    ]
+  ],
+  "sourceHeightsAreRealWorldEvidence": false,
+  "fixtures": [
+    {
+      "name": "base",
+      "file": "terrain-base.png",
+      "width": 256,
+      "height": 256,
+      "pngBytes": 990,
+      "sha256": "cbf13a6bc79a336caf25873c2947de150c158903f9db2877fa559e4b2a0c29dc",
+      "rgbaSha256": "139a8d13646374d330ff7a2548dbcc8192a135e662efbf7e0ab635f92324e2b2",
+      "columns0to127": 1000,
+      "columns128to255": 4000
+    },
+    {
+      "name": "replacement",
+      "file": "terrain-replacement.png",
+      "width": 256,
+      "height": 256,
+      "pngBytes": 990,
+      "sha256": "d59aedf89b15b09d9a3b8c7196785435a5564f3ba0575b909b11ceecb496e537",
+      "rgbaSha256": "72d05685f39f6ec9d0f1f8059bbcad06f62a96585b3c4e5128a3405a449dc783",
+      "columns0to127": 2000,
+      "columns128to255": 6000
+    }
+  ]
+}

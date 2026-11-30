@@ -11,6 +11,7 @@ overrides:
   vite: 8.3.3
 
 patchedDependencies:
+  maplibre-gl@6.9.0: 17b0fc9bc1fb1b5db292a20ca5d0df7137752faecc52adc2421dd4228da122c2
   picomatch@4.0.7: 324f9e493727b0dfecf26d0471726ba56295e4cfb2a3a074d4c261bf08cf77ae
 
 importers:
@@ -23,7 +24,7 @@ importers:
     dependencies:
       maplibre-gl:
         specifier: 6.9.0
-        version: 6.9.0
+        version: 6.9.0(patch_hash=17b0fc9bc1fb1b5db292a20ca5d0df7137752faecc52adc2421dd4228da122c2)
     devDependencies:
       vite:
         specifier: 8.3.3
@@ -1044,7 +1045,7 @@ snapshots:
     dependencies:
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  maplibre-gl@6.9.0:
+  maplibre-gl@6.9.0(patch_hash=17b0fc9bc1fb1b5db292a20ca5d0df7137752faecc52adc2421dd4228da122c2):
     dependencies:
       '@mapbox/point-geometry': 1.1.0
       '@mapbox/tiny-sdf': 2.3.0
