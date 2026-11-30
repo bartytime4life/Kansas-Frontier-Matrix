@@ -2,7 +2,7 @@
 doc_id: kfm://doc/packages-maplibre-readme
 title: packages/maplibre/ — MapLibre Package, Adapter, Distribution, and Compatibility Boundary
 type: readme
-version: v1.14
+version: v1.15
 status: draft
 owners: OWNER_TBD — Package steward · MapLibre adapter steward · Map-runtime steward · UI steward · Governed API steward · Contract steward · Schema steward · Policy steward · Security steward · Privacy/sensitivity reviewer · Dependency steward · Supply-chain steward · Validation steward · Release steward · Migration steward · CI steward · Docs steward
 created: 2026-08-23
@@ -71,7 +71,7 @@ notes:
 > Private npm workspace package at KFM's accepted renderer-adapter seam. Exact `maplibre-gl@6.9.0`, the first package-owned lifecycle/camera adapter, the Vite worker seam, and a bounded real-browser fixture are implemented while Explorer production activation, broader browser readiness, source/layer admission, distribution, release, deployment, and publication remain on hold.
 
 ![status](https://img.shields.io/badge/status-draft-yellow)
-![version](https://img.shields.io/badge/version-v1.14-informational)
+![version](https://img.shields.io/badge/version-v1.15-informational)
 ![maturity](https://img.shields.io/badge/maturity-initial__adapter-blue)
 ![package](https://img.shields.io/badge/package-%40kfm%2Fmaplibre-blue)
 ![distribution](https://img.shields.io/badge/distribution-private__not__authorized-critical)
@@ -1188,9 +1188,9 @@ The package README records these remaining boundaries without treating the workf
 ### Bounded real-browser probes — 2026-11-30
 
 The [browser workflow](../../.github/workflows/maplibre-browser-runtime.yml) runs
-nine real-browser scenarios across eight of #2906's required probe families. It
+ten real-browser scenarios across nine of #2906's required probe families. It
 builds the package-owned Vite adapter plus direct-renderer data/query/style,
-query-churn and image-source fixtures and serves their assets over loopback. Most
+query-churn, image-source and synthetic terrain fixtures and serves their assets over loopback. Most
 cases use headless Chrome; the parity case also runs headed Chrome under Xvfb,
 with ANGLE SwiftShader in both modes. Startup, data and churn fixtures load the real emitted worker;
 the image fixture generates decoded synthetic images in the browser.
@@ -1224,6 +1224,7 @@ flowchart TD
 | Image-source lifecycle | ImageData, canvas and bitmap inputs render through repeated image-source updates; measured cycles balance observed texture creation/deletion and return to the warm-up baseline after removal. |
 | Multi-tile query churn | Thirty concurrent source-replacement and pan/zoom phases record native frames and source/tile events; transition queries contain only declared previous/current generations and settled queries contain exactly the independently expected new identities. |
 | Headed/headless canvas parity | Two actual Chrome modes produce identical complete RGBA canvas frames and rendered-query identities at eight controlled checkpoints; native launch flags and user agents verify that the modes differ. |
+| Terrain/DEM lifecycle | Two fixed synthetic Terrarium PNGs drive elevation/exaggeration, camera/source/style changes, an actual tile-load error, recovery, disable/re-enable and disposal. |
 
 Every scenario checks for uncaught page exceptions and verifies disposal removes
 the renderer canvas. Startup cases import the adapter seam. Direct-renderer
@@ -1360,6 +1361,59 @@ DOM/widget comparison, physical-display check, manual interaction journey or
 complete `visual_pixel_diff` qualification. All twelve readiness slots remain
 separate from these execution observations.
 
+The **terrain/DEM lifecycle** case uses two committed 256×256 PNGs, described and
+hashed in [terrain-tiles.json](./tests/browser-fixture/terrain-tiles.json). They
+are synthetic z=0 XYZ tiles: columns 0–127 and 128–255 have different constant
+test heights. Terrarium decoding is `R × 256 + G + B / 256 − 32768`; alpha is
+255, and the files contain only IHDR, IDAT and IEND chunks. They represent no
+real location, vertical datum or source observation. Vite emits them as separate
+assets; native HTTP responses must match the committed PNG hashes.
+
+```mermaid
+flowchart LR
+    A["Fixed synthetic PNGs<br/>declared heights + digests"] --> B["Native DEM loading<br/>1× and 2× display height"]
+    B --> C["Camera, tile replacement<br/>and style replacement"]
+    C --> D["Intentional HTTP 503<br/>record finite tile error"]
+    D --> E["Restore valid tiles<br/>disable and re-enable"]
+    E --> F["Remove map<br/>inspect texture lifetime"]
+```
+
+Four query coordinates sit safely inside the two constant-height regions, away
+from their boundary. The sequence asserts these **synthetic display heights**:
+
+| Checkpoint | Left / right height | Meaning |
+| --- | --- | --- |
+| Initial flat map | `null` / `null` | Terrain is absent. |
+| Base tile, 1× | 1,000 / 4,000 | Declared test heights load. |
+| Base tile, 2×; camera change | 2,000 / 8,000 | `queryTerrainElevation` includes display exaggeration. |
+| Replacement tile, 2× | 4,000 / 12,000 | Cached base heights must be replaced. |
+| Replacement style, 1× | 2,000 / 6,000 | Style replacement restores its declared terrain configuration. |
+| Failed tile request | No accepted height | HTTP 503 and the native DEM error are required; any fallback number is diagnostic only. |
+| Recovery; later re-enable | 1,000 / 4,000 | Valid base data renders again. |
+| Disabled terrain/source | `null` / `null` | Removed terrain cannot supply a display height. |
+
+There are 28 numeric comparisons at 0.01 metre tolerance and eight required
+`null` results. These renderer values are distinct from the package's separate
+fixture-only source-elevation decoder, which deliberately excludes display
+exaggeration. Neither test authenticates a real-world elevation claim.
+
+Healthy checkpoints require loaded tiles, the four expected marker IDs, actual
+colored marker pixels, no unexpected renderer errors and a live WebGL2 context.
+Nine full canvas frames, hashes and context screenshots are retained; camera
+and style changes must change the frame. This is not an approved terrain-shape
+or color-management baseline. Native source/tile/terrain events and frame times
+are bounded to 256/32 events and 512 frames, with at most 16 intentional errors;
+overflow fails. Only the declared 503 is allowed, and recovery must introduce no
+new error.
+
+Texture observation starts on the actual context before DEM activation. Counts
+are retained at each checkpoint; after map disposal no observed handle may
+remain live, and the observation methods must be restored. Native deletion and
+context invalidation are distinguished. This is a finite WebGL API-lifetime
+check, not physical GPU memory reclamation or a frame-rate threshold. Broader
+encodings, nodata/void behavior, terrain shapes, long sessions and device
+coverage remain separate qualification work.
+
 From the repository root, using the supported Node 22 toolchain and the pinned
 pnpm version, run the browser suite under Xvfb on Linux:
 
@@ -1395,9 +1449,9 @@ A dirty local run remains
 labelled dirty. Record artifact identities with the exact tested commit when
 reviewing a candidate; an expired CI artifact is not retained evidence.
 
-These observations cover **software-rendered startup, synthetic data/query/style behavior, bounded multi-tile query churn, image-source texture API lifetime and controlled headed/headless canvas parity**. They do not
+These observations cover **software-rendered startup, synthetic data/query/style behavior, bounded multi-tile query churn, image-source texture API lifetime, controlled headed/headless canvas parity and a synthetic DEM lifecycle**. They do not
 qualify physical devices, all worker/CSP combinations, approved visual baselines or application UI parity, long-session
-resource reclamation, physical GPU memory, PMTiles, terrain or the Evidence Drawer. The harness writes
+resource reclamation, physical GPU memory, PMTiles, the full terrain/device matrix or the Evidence Drawer. The harness writes
 no `configs/maplibre/v6-probe-results.json` and does not turn declared readiness
 flags into authenticated acceptance. Keep the broader matrix and its review in
 #2906. This fixture also does not restore the retired performance/proof builders.

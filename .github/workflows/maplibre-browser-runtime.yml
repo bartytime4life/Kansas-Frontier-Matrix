@@ -68,7 +68,7 @@ jobs:
           git diff --exit-code -- package.json pnpm-lock.yaml pnpm-workspace.yaml packages/maplibre/package.json
       - name: Run the existing synthetic package prerequisites
         run: pnpm --filter @kfm/maplibre test
-      - name: Exercise renderer cases and headed/headless canvas parity
+      - name: Exercise renderer lifecycle, DEM recovery and canvas parity
         env:
           KFM_MAPLIBRE_BROWSER_ARTIFACTS: ${{ runner.temp }}/maplibre-browser-runtime
         run: |
@@ -100,13 +100,14 @@ jobs:
           {
             echo '### MapLibre browser runtime'
             echo '- Job result: ${{ job.status }}; exact checkout and input hashes are in browser-observations.json.'
-            echo '- Nine real-browser scenarios: worker allowed/denied, WebGL disabled, GeoJSON updates, rendered queries, style expressions, multi-tile query churn, image-source lifecycle and headed/headless canvas parity.'
+            echo '- Ten real-browser scenarios: worker allowed/denied, WebGL disabled, GeoJSON updates, rendered queries, style expressions, multi-tile query churn, image-source lifecycle, headed/headless canvas parity and synthetic terrain/DEM lifecycle.'
             echo '- Style checks sample four opaque center/background pixels per checkpoint with RGB tolerance 2; no full-image parity claim.'
             echo '- Image-source checks: three warm-ups, 36 measured cycles, at least 36 seconds of live-image holds, color and texture API observations.'
             echo '- Query churn: 30 source replacements with pan/zoom, native frame/tile observations, declared transition generations and independently computed settled identities.'
             echo '- Parity: eight complete 640x360 RGBA frames and rendered-query identities compared between actual headed and headless Chrome at the same viewport/DPR; exact bytes, no tolerance.'
             echo '- Raw canvas frames and context screenshots are retained; this is not an approved golden-image baseline or an application UI comparison.'
+            echo '- DEM: two committed Terrarium PNGs; declared heights/exaggeration, camera/source/style changes, an actual 503 tile error, recovery, disable/re-enable and renderer disposal. Failed-height values never count as source evidence.'
             echo '- Browser/style-spec versions, source and asset hashes, checkpoints and outcomes are retained in artifacts and logs.'
-            echo '- SwiftShader with Xvfb for headed rendering; no physical-display/device/GPU-memory, full CSP matrix, complete long-session, PMTiles, terrain or Drawer qualification.'
+            echo '- SwiftShader with Xvfb for headed rendering; no physical-display/device/GPU-memory, full CSP matrix, complete long-session, PMTiles, full terrain/device matrix or Drawer qualification.'
             echo '- No v6-probe-results.json, admission, readiness approval, deployment or publication is written.'
           } >> "$GITHUB_STEP_SUMMARY"
