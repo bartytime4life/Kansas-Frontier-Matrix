@@ -14,6 +14,7 @@ import { launchBrowser, waitFor } from "./browser-support.mjs";
 const repository = fileURLToPath(new URL("../../../", import.meta.url));
 const packageRoot = fileURLToPath(new URL("../", import.meta.url));
 const fixture = fileURLToPath(new URL("./browser-fixture/", import.meta.url));
+const rendererPatch = "configs/dependency-patches/maplibre-gl@6.9.0.patch";
 const artifacts = process.env.KFM_MAPLIBRE_BROWSER_ARTIFACTS;
 const hash = bytes => createHash("sha256").update(bytes).digest("hex");
 const git = args => execFileSync("git", args, { cwd: repository, encoding: "utf8" }).trim();
@@ -55,7 +56,7 @@ before(async () => {
   observations.toolchain.declaredPackageManager = workspace.packageManager;
   const inputs = [
     "package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml",
-    "configs/dependency-patches/picomatch-4.0.7.patch", "packages/maplibre/package.json",
+    "configs/dependency-patches/picomatch-4.0.7.patch", rendererPatch, "packages/maplibre/package.json",
     ".github/workflows/maplibre-browser-runtime.yml", "tools/ci/corepack/package-lock.json",
     "packages/maplibre/tests/browser-runtime.test.mjs", "packages/maplibre/tests/browser-support.mjs",
     "packages/maplibre/tests/browser-report.mjs",
@@ -64,6 +65,14 @@ before(async () => {
     for (const name of await readdir(folder)) inputs.push(relative(repository, join(folder, name)));
   }
   for (const path of inputs.sort()) observations.source.files[path] = hash(await readFile(join(repository, path)));
+  observations.toolchain.mapLibrePatch = {
+    path: rendererPatch,
+    sha256: observations.source.files[rendererPatch],
+    installedFiles: {},
+  };
+  for (const path of ["src/source/raster_dem_tile_source.ts", "dist/maplibre-gl.mjs", "dist/maplibre-gl-dev.mjs"]) {
+    observations.toolchain.mapLibrePatch.installedFiles[path] = hash(await readFile(join(packageRoot, "node_modules/maplibre-gl", path)));
+  }
 
   buildRoot = await mkdtemp(join(tmpdir(), "kfm-maplibre-browser-build-"));
   await build({ root: fixture, configFile: false, logLevel: "warn", build: {

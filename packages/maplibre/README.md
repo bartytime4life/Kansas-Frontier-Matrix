@@ -68,7 +68,7 @@ notes:
 
 `packages/maplibre/`
 
-> Private npm workspace package at KFM's accepted renderer-adapter seam. Exact `maplibre-gl@6.9.0`, the first package-owned lifecycle/camera adapter, the Vite worker seam, and a bounded real-browser fixture are implemented while Explorer production activation, broader browser readiness, source/layer admission, distribution, release, deployment, and publication remain on hold.
+> Private npm workspace package at KFM's accepted renderer-adapter seam. Exact `maplibre-gl@6.9.0` with a pinned DEM retry patch, the first package-owned lifecycle/camera adapter, the Vite worker seam, and a bounded real-browser fixture are implemented while Explorer production activation, broader browser readiness, source/layer admission, distribution, release, deployment, and publication remain on hold.
 
 ![status](https://img.shields.io/badge/status-draft-yellow)
 ![version](https://img.shields.io/badge/version-v1.15-informational)
@@ -594,7 +594,7 @@ The current root `lint`, `test`, and `build` scripts are placeholders. Package m
 
 ## Dependency and supply-chain boundary
 
-This bounded package slice declares exact `maplibre-gl@6.9.0` in the accepted package manifest and records its lockfile integrity closure. The Sites-derived Explorer now depends on the renderer-neutral package root and does not create a second raw renderer authority. Human dependency-admission review still requires:
+This bounded package slice declares exact `maplibre-gl@6.9.0` in the accepted package manifest and records its lockfile integrity closure. A [pinned dependency patch](../../configs/dependency-patches/README.md#maplibre-gl-js-690-dem-recovery-stalls-after-a-failed-tile) repairs DEM retries after tile errors; the workspace and lockfile identify the patched package. Reports include the patch and installed-file hashes, so these observations describe patched 6.9.0. The patch documentation records the upstream comparison, source-map limitation and removal procedure. The Sites-derived Explorer now depends on the renderer-neutral package root and does not create a second raw renderer authority. Human dependency-admission review still requires:
 
 1. accepted adapter/runtime ownership;
 2. dependency purpose and import location;
@@ -1404,7 +1404,10 @@ and style changes must change the frame. This is not an approved terrain-shape
 or color-management baseline. Native source/tile/terrain events and frame times
 are bounded to 256/32 events and 512 frames, with at most 16 intentional errors;
 overflow fails. Only the declared 503 is allowed, and recovery must introduce no
-new error.
+new error. The original case failed on upstream 6.9.0: after the 503, a valid
+HTTP 200 was fetched but an existing worker actor caused the DEM decode to be
+skipped. The pinned retry patch lets that tile leave `loading` and restores the
+base heights on the same source. The recovery assertions are unchanged.
 
 Texture observation starts on the actual context before DEM activation. Counts
 are retained at each checkpoint; after map disposal no observed handle may
@@ -1929,6 +1932,6 @@ Deprecation requires:
 | Truth/policy/release authority | NONE |
 | Operational health | UNKNOWN |
 
-> **Current safe description:** `packages/maplibre/` is the private accepted MapLibre seam. Exact `maplibre-gl@6.9.0`, the package-owned lifecycle/camera adapter, Vite worker configuration, and a bounded browser fixture are implemented. Profile v14 reports structural `HOLD` with raw acquisition confined to this seam; the Sites-derived Explorer runs the package-owned `NullMapRuntime`, and its full renderer capability migration remains held. The legacy CDN/global performance harness is retired; replacement performance execution remains `NOT_RUN`. #2906 broader browser readiness, source/layer/plugin/protocol admission, distribution, release, deployment, and publication remain held or unauthorized.
+> **Current safe description:** `packages/maplibre/` is the private accepted MapLibre seam. Exact `maplibre-gl@6.9.0` with the pinned DEM retry patch, the package-owned lifecycle/camera adapter, Vite worker configuration, and a bounded browser fixture are implemented. Profile v14 reports structural `HOLD` with raw acquisition confined to this seam; the Sites-derived Explorer runs the package-owned `NullMapRuntime`, and its full renderer capability migration remains held. The legacy CDN/global performance harness is retired; replacement performance execution remains `NOT_RUN`. #2906 broader browser readiness, source/layer/plugin/protocol admission, distribution, release, deployment, and publication remain held or unauthorized.
 
 [Back to top](#top)

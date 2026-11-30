@@ -5,6 +5,46 @@ This directory holds patches that pnpm applies to locked third-party packages
 audit exceptions bound to those patches (`audit-exceptions.json`). Use a patch
 only when no fixed upstream release exists. Remove it as soon as one does.
 
+## MapLibre GL JS 6.9.0: DEM recovery stalls after a failed tile
+
+A loaded DEM tile can keep its worker actor after a replacement tile returns
+HTTP 503. A subsequent `RasterDEMTileSource.setTiles()` retries that tile in the
+`loading` state, but the DEM loader skips decoding when an actor already exists
+unless the state is `expired` or `reloading`. Even a successful HTTP 200 then
+leaves the tile in `loading`, so the map cannot settle or show the recovered
+elevation.
+
+The [terrain browser regression](../../packages/maplibre/tests/browser-runtime.test.mjs)
+reproduced this on unpatched 6.9.0 in
+[run 46351793462](https://github.com/bartytime4life/Kansas-Frontier-Matrix/actions/runs/46351793462).
+On 2026-11-30, the latest stable upstream release was 6.20.0. Its
+[DEM loader](https://github.com/maplibre/maplibre-gl-js/blob/v6.20.0/src/source/raster_dem_tile_source.ts)
+still has the same guard, and its
+[tile manager](https://github.com/maplibre/maplibre-gl-js/blob/v6.20.0/src/tile/tile_manager.ts)
+still retries errored tiles as `loading`. This source inspection found no fixed
+release; it is not a browser qualification of 6.20.0.
+
+`maplibre-gl@6.9.0.patch` allows that `loading` retry to reach the existing worker
+decode and loaded-state transition. It changes the TypeScript source and both
+published ESM distributions (`dist/maplibre-gl.mjs` and
+`dist/maplibre-gl-dev.mjs`). The production bundle is minified, so its diff is
+large even though its executable change is one additional state comparison.
+The upstream source maps no longer match those edited bundles: the patch removes
+their automatic `sourceMappingURL` references, leaves the map files untouched,
+and does not claim usable patched-bundle source maps. Worker code, package
+version, public API and license are unchanged.
+
+The workspace and lockfile bind this patch to exact 6.9.0. Browser reports record
+the patch digest and hashes of all three installed modified files. The regression
+keeps the failed request and recovery on the same source, requires the restored
+1,000/4,000 metre synthetic display heights, and also checks disable/re-enable
+and teardown. It does not accept a stale fallback height as recovery.
+
+When upstream fixes this transition, upgrade to that release and run the same
+browser regression. Remove this patch, its workspace mapping, lockfile patch
+identity and browser-report patch metadata together. This renderer bug requires
+no security advisory exception.
+
 ## picomatch 4.0.7: ReDoS through repeated extglobs (GHSA-fc5q-39xc-vjpf)
 
 | Field | Value |
