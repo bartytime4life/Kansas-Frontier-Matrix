@@ -474,7 +474,7 @@ for (const [width, height] of [[1440, 900], [390, 844], [568, 320]]) {
       const point = await p.evaluate(`(()=>{const e=document.querySelector(${JSON.stringify(card)}),r=e.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2,hit:e.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))};})()`);
       assert.equal(point.hit, true, 'the real lab card is unobscured');
       for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await p.call('Input.dispatchMouseEvent', { type, x: point.x, y: point.y, ...(type === 'mouseMoved' ? {} : { button: 'left', clickCount: 1 }) });
-      await p.wait(`location.pathname==='/labs/river-flow'&&document.querySelector('main h1')?.textContent==='River Flow Lab'&&[...document.querySelectorAll('main button')].some(e=>e.textContent==='Download daily CSV')`, 'the actual River Flow source comparison is ready');
+      await p.wait(`location.pathname==='/labs/river-flow'&&document.querySelector('main h1')?.textContent==='River Flow Lab'&&[...document.querySelectorAll('main button')].some(e=>e.textContent==='Download daily CSV'&&!e.disabled)`, 'the actual River Flow source comparison is ready');
       const state = labsScrollState();
       const initial = await p.evaluate(state); states.push({ phase: 'initial', ...initial });
       assert.ok(initial.max > height / 2, 'real River Flow content extends beyond the viewport');
