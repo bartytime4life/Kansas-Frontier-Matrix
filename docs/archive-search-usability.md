@@ -63,6 +63,11 @@ count, leaving unseen hits between pages.
    the result region has a name and busy state. Empty pages retain Previous
    where applicable and never announce an inverted range such as “Showing 1–0.”
 
+**Search newspaper and archive text** is a keyboard-accessible jump to the form
+heading. The shortcut moves focus and scroll position without submitting a query.
+A stale relay response displays a cached-results notice next to its query heading.
+The notice stays attached to the retained results through an unsuccessful refresh.
+
 The library scrolls from the catalog through the text results independently of
 the map's viewport. At the end of the collection list, the next wheel or touch
 gesture can continue down the page. A shared text-search link opens at the form.

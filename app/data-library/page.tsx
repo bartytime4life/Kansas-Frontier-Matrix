@@ -136,7 +136,7 @@ export default function DataLibrary(){
    <span>{RECOVERED_COLLECTIONS.filter(c=>c.geometry).length} can be mapped</span>
    <span role="status">{checkingCatalog?'Checking archive connection…':!fresh?'Archive connection status unavailable':fresh.online?'Archive relay connected':'Archive relay offline'}</span>
    {fresh?.at&&<span>{fresh.state==='stale'||!fresh.online?'Last known load dates':'Load dates checked'} <time dateTime={fresh.at}>{fresh.at.slice(0,16).replace('T',' ')} UTC</time></span>}
-   <a href="#archive-text-search">Search newspaper and archive text ↓</a>
+   <a className={styles.searchJump} href="#archive-search-title">Search newspaper and archive text ↓</a>
   </div>
   {selected.length>0&&<aside className={`${styles.tray} ${browserStyles.selectionTray}`} aria-label="Selected archive map collections"><div><strong>{selected.length} {selected.length===1?'collection':'collections'} selected</strong><small>Map their first record pages; load further pages in Layers.</small></div><Link href={recoveredMapUrl(selected)}>Open together on map →</Link><button type="button" onClick={()=>setSelected([])}>Clear</button></aside>}
   <div className={styles.layout}>

@@ -240,3 +240,19 @@ test('reusable search links retain the accepted title and safely encode the quer
   assert.equal(u.searchParams.get('find'),'climate');
  }finally{f.h.dispose();}
 });
+
+test('a stale relay response stays visibly marked through a failed refresh',async()=>{
+ const f=await fixture();
+ try{
+  f.change('Words or phrase','barton county');f.submit();
+  const cached=()=>findNode(f.tree,n=>n.props?.id==='archive-results-cached');
+  await f.answer({...response(),cache:{state:'stale',at:'2026-11-10T00:00:00Z'}});
+  assert.equal(cached()?.props.children,'Showing cached results. The archive could not refresh this page.');
+  assert.equal(findNode(f.tree,n=>n.props?.['aria-labelledby']==='archive-results-title').props['aria-describedby'],'archive-results-cached');
+  f.submit();await f.fail();
+  assert.ok(cached(),'the retained result keeps its own cache status');
+  f.click('Retry last search');
+  await f.answer({...response(),cache:{state:'fresh',at:'2026-11-10T00:02:00Z'}});
+  assert.equal(cached(),undefined);
+ }finally{f.h.dispose();}
+});

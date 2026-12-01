@@ -766,15 +766,24 @@ for (const [width, height] of [[1280, 720], [390, 844]]) {
           format:'kfm-local-data-v1', dataset:'archive-search', count:1, total:1,
           rows:[texts?{id:'fixture-text',source:'texts',title:'Synthetic archive text',snippet:'Synthetic text fixture',year:1890,identifier:'Prairie.1900',itemUrl:'https://archive.org/details/synthetic'}:{id:'fixture-1', source:'newspapers', title:'Synthetic Gazette', snippet:'OCR fixture not in the AI draft', pageUrl:'https://www.loc.gov/'}],
           source:{notes:'Synthetic browser fixture'}, generatedAt:'2026-11-27T00:00:00Z',
+          cache:{state:searchRequests.length===1?'stale':'fresh',at:'2026-11-27T00:00:00Z'},
         };
         await call('Fetch.fulfillRequest', {requestId, responseCode:200, responseHeaders:[{name:'Content-Type', value:'application/json'}], body:Buffer.from(JSON.stringify(response)).toString('base64')});
         return true;
       },
     });
-    await p.call('Page.navigate', {url:new URL('/data-library?q=barton%20county&source=newspapers#archive-text-search', origin).href});
     const words = 'document.querySelector("#archive-text-search input[type=search]")';
     const library = 'document.querySelector("main[aria-labelledby=data-library-heading]")';
+    await p.call('Page.navigate', {url:new URL('/data-library', origin).href});
+    await p.wait(`document.querySelector('a[href="#archive-search-title"]')`, 'the archive search shortcut is present');
+    await p.evaluate(`document.querySelector('a[href="#archive-search-title"]').focus()`);
+    await p.key('Enter','Enter',13);
+    await p.wait(`document.activeElement?.id==='archive-search-title' && ${words}.getBoundingClientRect().top>=0 && ${words}.getBoundingClientRect().bottom<=innerHeight`, 'the shortcut gives keyboard focus to the search heading and exposes the form');
+    assert.deepEqual(queries,[],'the shortcut does not submit a query');
+    await p.call('Page.navigate', {url:new URL('/data-library?q=barton%20county&source=newspapers#archive-text-search', origin).href});
     await p.wait(`document.querySelector('#archive-results-title') && ${words}.value==='barton county'`, 'linked query hydrates');
+    assert.equal(await p.evaluate(`document.querySelector("#archive-results-cached")?.textContent`),
+      'Showing cached results. The archive could not refresh this page.');
     const rect = await p.evaluate(`${words}.getBoundingClientRect().toJSON()`);
     assert.ok(rect.top >= 0 && rect.bottom <= height, 'the shared link exposes the search field');
     assert.equal(await p.evaluate(`${library}.scrollWidth > ${library}.clientWidth+1`), false);
@@ -786,6 +795,7 @@ for (const [width, height] of [[1280, 720], [390, 844]]) {
     await activate('Match exact phrase');
     await p.wait(`new URL(location.href).searchParams.get('q')==='"barton county"' && document.activeElement?.id==='archive-results-title'`, 'the refined results are focused and shareable');
     assert.deepEqual(queries, ['barton county','"barton county"']);
+    assert.equal(await p.evaluate(`!!document.querySelector('#archive-results-cached')`),false,'fresh results clear the cached notice');
     await activate('Edit search');
     await p.wait(`document.activeElement===${words}`, 'editing returns focus to the query');
     await activate('Ask KFM for search terms');
