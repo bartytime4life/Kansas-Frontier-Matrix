@@ -1,4 +1,4 @@
-import { SCIENCE_TOOLS, SCIENCE_YEARS, scienceToolPath } from './science-handoff.mjs';
+import { SCIENCE_TOOLS, SCIENCE_YEARS, scienceToolPath, safeScienceContext, scienceContextHandoff } from './science-handoff.mjs';
 
 const period = ({ from, to }) => `${from.slice(0, 4)}–${to.slice(0, 4)}`;
 const count = new Intl.NumberFormat('en-US');
@@ -40,25 +40,30 @@ export function filterScienceDirectory(entries, query, topic) {
   });
 }
 
-export function directoryEntryPath(entry, selectedYear) {
+export function directoryEntryPath(entry, selectedYear, context = '') {
+  if (entry.native && safeScienceContext(context)) return scienceContextHandoff(context, entry.id, selectedYear ?? undefined).href;
   return entry.native && selectedYear !== null ? scienceToolPath(entry.id, selectedYear) : entry.href;
 }
 
 /** Only directory controls are restored. Unknown values never become tool selections. */
 export function readDirectorySelection(search, topics) {
   const params = new URLSearchParams(search);
+  const contexts = params.getAll('context'), context = contexts.length === 1 ? safeScienceContext(contexts[0]) : null;
   return {
     query: (params.get('q') ?? '').slice(0, 120),
     topic: topics.includes(params.get('topic')) ? params.get('topic') : '',
     year: SCIENCE_YEARS.some(year => String(year) === params.get('year')) ? params.get('year') : '',
+    ...(context ? { context } : {}),
   };
 }
 
-export function directoryLocation(search, hash, { query, topic, year }) {
+export function directoryLocation(search, hash, { query, topic, year, context }) {
   const params = new URLSearchParams(search);
   for (const [key, value] of [['q', query.trim()], ['topic', topic], ['year', year]]) {
     if (value) params.set(key, value); else params.delete(key);
   }
+  const safe = safeScienceContext(context);
+  if (safe) params.set('context', safe); else params.delete('context');
   const suffix = params.toString();
   return '/science' + (suffix ? '?' + suffix : '') + hash;
 }
