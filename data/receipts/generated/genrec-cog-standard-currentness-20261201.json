@@ -1,0 +1,92 @@
+{
+  "receipt_id": "genrec-cog-standard-currentness-20261201",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "docs/standards/COG.md"
+  ],
+  "artifact_hashes": {
+    "docs/standards/COG.md": "sha256:f10f7880e758a7a86460be6e68ef217dabb314a999c1b27c4b4876b40cd9dba5"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "GPT-6 (Codex)",
+    "version": "runtime revision not exposed"
+  },
+  "prompt_or_contract": "sha256:7094091cf792148eacac5fe95f025f4c918efb285db22b2a4bffdf3618d16a7a",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null,
+    "max_tokens": null,
+    "tools_enabled": [
+      "GitHub connector",
+      "Python and Git in isolated workspace"
+    ]
+  },
+  "inputs": {
+    "attached_docs": [],
+    "evidence_refs": [
+      "github:repo:bartytime4life/Kansas-Frontier-Matrix@8b3ac351c0053450b6c5f89278e6ebc8c49fd226",
+      "repo:docs/standards/COG.md@8b3ac351c0053450b6c5f89278e6ebc8c49fd226",
+      "repo:docs/standards/README.md@8b3ac351c0053450b6c5f89278e6ebc8c49fd226",
+      "repo:docs/doctrine/directory-rules.md@8b3ac351c0053450b6c5f89278e6ebc8c49fd226",
+      "repo:docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md@8b3ac351c0053450b6c5f89278e6ebc8c49fd226",
+      "repo:tools/experiments/cog/README.md@06139c3552087081e6d4fc612207a1c1d1ab275b",
+      "repo:tools/experiments/cog/http-serving.md@f80aaaa0eab51d43c443c884fd55fc3f5a2a8990",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/actions/runs/46750633201",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/actions/runs/46761484612"
+    ]
+  },
+  "truth_labels": {
+    "docs/standards/COG.md": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "focused-documentation-qa",
+      "outcome": "PASS",
+      "reason": "Required metadata passes with no warnings. All 56 local targets pass. All 88 prior anchors are retained, with 92 current anchors; code fences, visible headings and comments are balanced. The historical snapshot, stable document identity and August upstream-currentness statement are preserved. Twenty external links are classified but not network-validated by the local checker."
+    },
+    {
+      "gate": "pinned-observation-readback",
+      "outcome": "PASS",
+      "reason": "The two prior sealed packet manifests and selected reports are checksum-verified. Six native file cases, 21 actual tile extents, format-versus-raster negative findings, 50 HTTP cases, 65 requests, 12 GDAL partial GETs, seven response faults and exact-file replay are supported. Source bindings match the candidate trees and GitHub test-merge records. This is evidence readback, not a new experiment or independent review."
+    },
+    {
+      "gate": "proportionate-scope",
+      "outcome": "PASS",
+      "reason": "Only the existing standards page and this authoring receipt change. The experiment map distinguishes merged native code from the tested HTTP draft. No executable, schema, profile, workflow, test, fixture or production data changes. The PR template expressly permits focused validation for routine documentation."
+    },
+    {
+      "gate": "candidate-ci-and-human-review",
+      "outcome": "SKIPPED",
+      "reason": "This authoring receipt precedes candidate CI. Full repository tests are not rerun locally for documentation-only scope. Automatic CI is tracked separately. Human review, complete conformance mapping, other engines and production serving remain unestablished."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "cog-standard",
+      "validated": true,
+      "evidence_ref": "repo:docs/standards/COG.md"
+    },
+    {
+      "id": "native-experiment",
+      "validated": true,
+      "evidence_ref": "repo:tools/experiments/cog/README.md@06139c3552087081e6d4fc612207a1c1d1ab275b"
+    },
+    {
+      "id": "http-candidate",
+      "validated": true,
+      "evidence_ref": "repo:tools/experiments/cog/http-serving.md@f80aaaa0eab51d43c443c884fd55fc3f5a2a8990"
+    }
+  ],
+  "human_review": {
+    "reviewer_ids": [],
+    "state": "pending",
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-12-01T23:12:13.863309Z",
+  "emitter": "Codex",
+  "notes": "Same-path standards navigation and currentness refresh. Existing upstream review date remains historical. Synthetic observations retain PARTIAL acceptance; this documentation creates no source, policy, profile, release or deployment authority. Prior immutable receipts are unchanged."
+}
