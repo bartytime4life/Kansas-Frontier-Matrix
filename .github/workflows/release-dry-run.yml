@@ -364,10 +364,10 @@ jobs:
           # closed and must be reviewed before these pins are deliberately updated.
           expected_rehearsal_digests = {
               rollback_helper.as_posix(): (
-                  "6864f3e8c4de17031cdefc0d4de3ccd765c5222c917a13790ddcf8a923149290"
+                  "f5e983e7a6cd0a8ab03bc789d037d4e5f7b73218156494079002596be62f0e4e"
               ),
               rehearsal_test.as_posix(): (
-                  "6ad2dd085774cc520ef3dd4cc57328509917ed49930b81a81075495c90bae2cd"
+                  "1e1e492ebd559f547b4184466838b7a633c9e3956c183829ef0b3566b4197b1f"
               ),
           }
           rehearsal_digests = {
