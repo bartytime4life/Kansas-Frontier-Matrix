@@ -2,6 +2,23 @@ import { buildCountyModel } from './county-model.mjs';
 import { validKansasFips } from './county-csv.mjs';
 import { HISTORY_METRICS } from './county-investigations.mjs';
 import { PUBLIC_LAB_SNAPSHOTS } from './public-snapshots.mjs';
+import { NATIVE_INVESTIGATION_WORKSPACES, nativeInvestigationWorkspace, nativeSourceBindings, validateNativeInvestigationState } from './native-investigations.mjs';
+
+export const INVESTIGATION_WORKSPACES = Object.freeze([
+  {id:'county',label:'County Observatory',path:'/labs/observatory'}, {id:'signal',label:'Signal Studio',path:'/labs/signals'},
+  ...NATIVE_INVESTIGATION_WORKSPACES,
+]);
+export const investigationWorkspace = id => INVESTIGATION_WORKSPACES.find(item => item.id === id);
+export function investigationSourceBindings(entry) {
+  try { return currentSourceBindings(entry.workspace,entry.state); } catch { return {}; }
+}
+export function investigationPath(entry) {
+  const tool=investigationWorkspace(entry.workspace);
+  if (!tool || typeof entry.id !== 'string' || !/^[a-zA-Z0-9-]{1,80}$/.test(entry.id)) throw new Error('Invalid saved investigation.');
+  validateInvestigationState(entry.workspace,entry.state,{privateData:entry.privateData});
+  currentSourceBindings(entry.workspace,entry.state);
+  return `${tool.path}?investigation=${encodeURIComponent(entry.id)}`;
+}
 
 const SOURCE_IDS = { county: ['census-mosaic', 'county-conditions', 'built-kansas', 'air-and-health'], signal: ['climate-stripes', 'energy-shift', 'river-memory', 'tornado-tracks', 'shaking-ground'] };
 const countyMetrics = new Set(buildCountyModel().metrics.map(item => item.key));
@@ -12,12 +29,17 @@ export const SUPPORTED_SIGNAL_IDS = Object.freeze([
   ...['count', 'fatalities', 'injuries', 'maxLength'].map(key => `tornado:${key}`), ...['count', 'count3', 'maxMagnitude'].map(key => `quake:${key}`),
 ]);
 const signals = new Set(SUPPORTED_SIGNAL_IDS);
-export function currentSourceBindings(workspace) {
+export function currentSourceBindings(workspace, state) {
+  if (nativeInvestigationWorkspace(workspace)) return nativeSourceBindings(workspace,state);
   if (!SOURCE_IDS[workspace]) throw new Error('Unknown investigation workspace.');
   return Object.fromEntries(SOURCE_IDS[workspace].map(id => [id, PUBLIC_LAB_SNAPSHOTS[id].sha256]));
 }
 const integer = (value, min, max) => Number.isInteger(value) && value >= min && value <= max;
 export function validateInvestigationState(workspace, state, { privateData } = {}) {
+  if (nativeInvestigationWorkspace(workspace)) {
+    if (privateData) throw new Error('Native science investigations cannot contain private county attachments.');
+    return validateNativeInvestigationState(workspace,state);
+  }
   if (!SOURCE_IDS[workspace] || !state || typeof state !== 'object' || Array.isArray(state) || Object.getPrototypeOf(state) !== Object.prototype || Object.keys(state).length > 40) throw new Error('Invalid investigation settings.');
   if (workspace === 'signal' && privateData) throw new Error('Signal investigations cannot contain private county attachments.');
   const privateKeys = new Set(privateData?.columns?.map(item => item.key) || []);

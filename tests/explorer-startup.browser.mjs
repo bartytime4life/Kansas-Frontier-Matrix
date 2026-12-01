@@ -19,6 +19,7 @@ import { unconfiguredWaterBrowser } from './unconfigured-water.browser.mjs';
 import { hostedTerrainRetry } from './terrain-retry.browser.mjs';
 import { labsSnapshotRecovery } from './labs-load-recovery.browser.mjs';
 import { scienceContextHandoffBrowser } from './science-context-handoff.browser.mjs';
+import { nativeScienceNotebookBrowser } from './native-science-notebook.browser.mjs';
 import { welcomeAttributionBrowserFixtures } from './welcome-attribution-browser-fixtures.mjs';
 import { droughtBrowserFixtures } from './drought-browser-fixtures.mjs';
 import ts from 'typescript';
@@ -4885,7 +4886,12 @@ async function scienceFollowup(t, width, height) {
     }
     assert.fail(`The native download did not finish: ${filename}`);
   };
-  return { p, focus, enter, fill, select, capture, downloaded };
+  return { p, focus, enter, fill, select, capture, downloaded, downloadPath: downloads };
+}
+
+for (const [width,height] of [[1440,900],[390,844]]) {
+  test(`native science notebook: six tools, notes, source-bound reopen and portable import at ${width}x${height}`, {timeout:180000}, t =>
+    nativeScienceNotebookBrowser(t,{scienceFollowup,origin,width,height}));
 }
 
 function scienceFollowupCsv(text) {

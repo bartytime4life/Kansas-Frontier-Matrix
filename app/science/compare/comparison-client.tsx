@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
 import ScienceNav from "../science-nav";
+import NativeScienceNotebook from "../../labs/NativeScienceNotebook.jsx";
 import { buildScienceComparison } from "./comparison-model.mjs";
 import { COMPARISON_PLACES } from "./comparison-places.mjs";
 import { comparisonCsv, comparisonExportFilename, comparisonJson } from "./comparison-report.mjs";
@@ -148,6 +149,7 @@ export default function ScienceComparison({ children }: { children?: ReactNode }
       {failed && <div className={styles.status} role="alert"><p>The comparison could not verify its four sources for this area. Retry, choose another area, or open an individual lab below.</p><button type="button" onClick={retry}>Retry comparison</button></div>}
       {report && <ComparisonView report={report} />}
     </div>
+    <NativeScienceNotebook workspace="comparison" selection={{year,compareYear,place}} ready={Boolean(report)} verifiedBindings={inputs ? { [`weather-${inputs.evidence?.climate?.id?.toLowerCase()}`]:inputs.evidence?.climate?.sha256, "county-drought":inputs.evidence?.drought?.snapshot?.sha256, "daily-air-quality":inputs.evidence?.air?.snapshot?.sha256, [`sunlight-${inputs.evidence?.sunlight?.id}`]:inputs.evidence?.sunlight?.sha256 } : {}} title={`${COMPARISON_PLACES.find(item=>item.id===place)?.name} · ${year} & ${compareYear}`} />
     <section className={styles.reading} aria-labelledby="comparison-interpretation">
       <h2 id="comparison-interpretation">Read the results</h2>
       <ul>
