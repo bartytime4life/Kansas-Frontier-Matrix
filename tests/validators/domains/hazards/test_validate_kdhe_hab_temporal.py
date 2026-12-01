@@ -5,13 +5,17 @@ import copy
 import io
 import json
 import socket
+import subprocess
+import sys
 import tempfile
 import unittest
 import urllib.request
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
+from decimal import localcontext
 from pathlib import Path
 from unittest import mock
 
+from tools.validators.domains.hazards import validate_kdhe_hab_temporal as MODULE
 from tools.validators.domains.hazards.validate_kdhe_hab_temporal import (
     FIXTURES,
     ROOT,
@@ -330,6 +334,132 @@ class KdheHabTemporalValidatorTests(unittest.TestCase):
         invalid_budget = self._candidate()
         invalid_budget["freshness_budget_hours"] = 10**1000
         self.assertEqual(validate_document(invalid_budget).outcome, "DENY")
+
+    def _clock_candidate(self, zone="Z"):
+        candidate = self._candidate()
+        candidate.update(source_updated_at="2026-08-07T00:00:00" + zone,
+                         first_observed_at="2026-08-07T00:00:00" + zone,
+                         last_observed_at="2026-08-07T00:00:00" + zone,
+                         retrieved_at="2026-08-07T00:00:01" + zone, freshness_budget_hours=1)
+        return candidate
+
+    def _stamp(self, digits, rank, zone="Z", hours=0):
+        clock = (datetime(2026, 8, 7) + timedelta(hours=hours)).isoformat(timespec="seconds")
+        return clock + "." + "0" * (digits - 1) + str(rank) + zone
+
+    def _assert_findings(self, candidate, findings, *, as_of=None, outcome=None):
+        original = copy.deepcopy(candidate)
+        result = validate_document(candidate, as_of=as_of)
+        self.assertEqual(outcome or ("DENY" if findings else "PASS"), result.outcome)
+        self.assertEqual(sorted(findings), [(f.code, f.path) for f in result.findings])
+        self.assertEqual(original, candidate)
+
+    def test_exact_observation_and_source_order_across_rfc3339_spellings(self):
+        for group in ("first", "last", "source"):
+            for digits in (6, 7, 9, 40):
+                for zone in ("Z", "z", "+00:00", "+01:00"):
+                    for rank in (1, 2, 3):
+                        with self.subTest(group=group, digits=digits, zone=zone, rank=rank), localcontext() as context:
+                            context.prec = 6
+                            candidate = self._clock_candidate(zone)
+                            left, right = self._stamp(digits, 2, zone), self._stamp(digits, rank, zone)
+                            findings = []
+                            if group == "first":
+                                candidate.update(first_observed_at=right, last_observed_at=left)
+                                if rank > 2:
+                                    findings = [("KDHE_HAB_OBSERVATION_TIME_ORDER_INVALID", "/first_observed_at")]
+                            elif group == "last":
+                                candidate.update(last_observed_at=left, retrieved_at=right)
+                                if rank < 2:
+                                    findings = [("KDHE_HAB_OBSERVATION_TIME_ORDER_INVALID", "/last_observed_at")]
+                            else:
+                                candidate.update(source_updated_at=left, retrieved_at=right)
+                                if rank < 2:
+                                    findings = [("KDHE_HAB_SOURCE_TIME_AFTER_RETRIEVAL", "/source_updated_at")]
+                            self._assert_findings(candidate, findings)
+
+    def test_exact_freshness_budget_includes_the_deadline(self):
+        for budget in (1, 24, 48):
+            for digits in (6, 7, 9, 40):
+                for zone in ("Z", "z", "+00:00", "+01:00"):
+                    for rank in (1, 2, 3):
+                        with self.subTest(budget=budget, digits=digits, zone=zone, rank=rank), localcontext() as context:
+                            context.prec = 6
+                            candidate = self._clock_candidate(zone)
+                            candidate.update(source_updated_at=self._stamp(digits, 2, zone),
+                                retrieved_at=self._stamp(digits, rank, zone, budget), freshness_budget_hours=budget)
+                            findings = [("KDHE_HAB_FRESHNESS_BUDGET_EXCEEDED", "/freshness_status")] if rank > 2 else []
+                            self._assert_findings(candidate, findings)
+
+    def test_whole_second_evaluation_cannot_precede_fractional_retrieval(self):
+        for digits in (6, 7, 9, 40):
+            for zone in ("Z", "z", "+00:00", "+01:00"):
+                for rank in (0, 1):
+                    with self.subTest(digits=digits, zone=zone, rank=rank):
+                        candidate = self._clock_candidate(zone)
+                        candidate["retrieved_at"] = self._stamp(digits, rank, zone)
+                        as_of = datetime.fromisoformat("2026-08-07T00:00:00" + ("+01:00" if zone == "+01:00" else "+00:00"))
+                        findings = [("KDHE_HAB_EVALUATION_TIME_BEFORE_RETRIEVAL", "/retrieved_at")] if rank else []
+                        self._assert_findings(candidate, findings, as_of=as_of)
+
+    def test_invalid_clock_shapes_are_denied_without_optional_checkers(self):
+        invalid = ("not-a-time", "2026-08-07T00:00:00", "2026-08-07 00:00:00Z",
+                   "2026-08-07T24:00:00Z", "9999-12-31T24:00:00Z", "2026-08-07T23:59:60Z",
+                   "2026-02-29T00:00:00Z", "0000-01-01T00:00:00Z", "2026-08-07T00:00:00+24:00",
+                   "2026-08-07T00:00:00+00:60", "2026-08-07T00:00:00,0Z", "2026-W32-5T00:00:00Z",
+                   "2026-08-07T00:00Z", "2026-08-07T00:00:00Z\n")
+        for optional in (True, False):
+            checkers = MODULE.FormatChecker.checkers.copy() if optional else {}
+            with mock.patch.dict(MODULE.FormatChecker.checkers, checkers, clear=True):
+                for field in MODULE.TEMPORAL_FIELDS:
+                    for value in invalid:
+                        with self.subTest(optional=optional, field=field, value=value):
+                            candidate = self._clock_candidate()
+                            candidate[field] = value
+                            self._assert_findings(candidate, [("KDHE_HAB_SCHEMA_INVALID", "/" + field)])
+
+    def test_utc_conversion_overflow_is_finite_for_api_and_cli(self):
+        self.path.write_text(json.dumps(self._candidate()))
+        original = self.path.read_bytes()
+        for value in ("0001-01-01T00:00:00+23:59", "9999-12-31T23:59:59-23:59"):
+            with self.subTest(value=value):
+                self._assert_findings(self._candidate(), [("KDHE_HAB_EVALUATION_TIME_INVALID", "/")],
+                                      as_of=datetime.fromisoformat(value), outcome="ERROR")
+                result = subprocess.run([sys.executable, str(Path(MODULE.__file__)), "--as-of", value, str(self.path)],
+                                        capture_output=True, text=True, timeout=15)
+                self.assertEqual(2, result.returncode)
+                self.assertEqual("", result.stdout)
+                self.assertIn("representable in UTC", result.stderr)
+                self.assertNotIn("Traceback", result.stderr)
+                self.assertNotIn(value, result.stderr)
+                self.assertEqual(original, self.path.read_bytes())
+
+    def test_programmatic_offsets_keep_whole_second_utc_semantics(self):
+        for offset in (timedelta(seconds=1), timedelta(microseconds=500000)):
+            with self.subTest(offset=offset):
+                as_of = datetime(2026, 7, 24, 16, tzinfo=timezone(offset)) + offset
+                self._assert_findings(self._candidate(), [], as_of=as_of)
+
+    def test_snapshot_calendar_edges_and_raw_spelling_remain_valid(self):
+        for value in ("0001-01-01T00:00:00.0000001+23:59", "9999-12-31T23:59:59.0000001-23:59",
+                      "2026-08-07t00:00:00.1000000000000000000000000000000000000000z"):
+            with self.subTest(value=value):
+                candidate = self._clock_candidate()
+                for field in MODULE.TEMPORAL_FIELDS:
+                    candidate[field] = value
+                self._assert_findings(candidate, [])
+        candidate = self._clock_candidate()
+        candidate.update(source_updated_at="2026-08-07T00:00:00.1Z", first_observed_at="2026-08-07T00:00:00.1Z",
+                         last_observed_at="2026-08-07T01:00:00.1000000000000000000000+01:00",
+                         retrieved_at="2026-08-07T00:00:00.1Z")
+        self._assert_findings(candidate, [])
+
+    def test_unknown_offset_does_not_hide_independent_exact_order_findings(self):
+        candidate = self._clock_candidate()
+        candidate.update(source_updated_at=self._stamp(40, 3, "-00:00"),
+                         last_observed_at=self._stamp(40, 2), retrieved_at=self._stamp(40, 1))
+        self._assert_findings(candidate, [("KDHE_HAB_TIMESTAMP_UNKNOWN_OFFSET", "/source_updated_at"),
+                                          ("KDHE_HAB_OBSERVATION_TIME_ORDER_INVALID", "/last_observed_at")])
 
 
 if __name__ == "__main__":

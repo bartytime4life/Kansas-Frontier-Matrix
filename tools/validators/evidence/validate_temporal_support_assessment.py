@@ -6,8 +6,10 @@ import argparse
 import copy
 import hashlib
 import json
+import re
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime
+from decimal import Decimal
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
@@ -17,6 +19,11 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 SCHEMA = REPO_ROOT / "schemas/contracts/v1/evidence/temporal_support_assessment.schema.json"
 FIXTURES = REPO_ROOT / "fixtures/contracts/v1/evidence/temporal_support_assessment"
 MAX_BYTES = 2 * 1024 * 1024
+RFC3339 = re.compile(
+    r"[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt](?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]"
+    r"(?:\.([0-9]+))?(?:[Zz]|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])"
+)
+Instant = tuple[int, Decimal]
 
 
 class DuplicateKeyError(ValueError):
@@ -81,21 +88,42 @@ def canonical_hash(value: Mapping[str, Any]) -> str:
     return "sha256:" + hashlib.sha256(encoded).hexdigest()
 
 
-def _time(value: Any) -> datetime | None:
+def _parse_time(value: str) -> Instant:
+    match = RFC3339.fullmatch(value)
+    if match is None:
+        raise ValueError("Expected a timezone-aware RFC 3339 date-time")
+    normalized = value[:-1] + "+00:00" if value.endswith(("Z", "z")) else value
+    parsed = datetime.fromisoformat(normalized)
+    offset = parsed.utcoffset()
+    assert offset is not None
+    seconds = (parsed.toordinal() * 86400 + parsed.hour * 3600
+               + parsed.minute * 60 + parsed.second - int(offset.total_seconds()))
+    return seconds, Decimal("0." + (match[1] or "0"))
+
+
+def _time(value: Any) -> Instant | None:
     if not isinstance(value, str) or not value.endswith("Z"):
         return None
     try:
-        return datetime.fromisoformat(value[:-1] + "+00:00").astimezone(timezone.utc)
+        return _parse_time(value)
     except ValueError:
         return None
 
 
 def schema_findings(value: Mapping[str, Any]) -> list[Finding]:
+    checker = FormatChecker()
+
+    @checker.checks("date-time", raises=ValueError)
+    def aware_datetime(value: object) -> bool:
+        if isinstance(value, str):
+            _parse_time(value)
+        return True
+
     try:
         schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
         Draft202012Validator.check_schema(schema)
         errors = sorted(
-            Draft202012Validator(schema, format_checker=FormatChecker()).iter_errors(value),
+            Draft202012Validator(schema, format_checker=checker).iter_errors(value),
             key=lambda item: (_pointer(item.absolute_path), str(item.validator)),
         )
     except (OSError, UnicodeError, json.JSONDecodeError, ValueError, RecursionError):
@@ -138,7 +166,8 @@ def semantic_findings(value: Mapping[str, Any]) -> list[Finding]:
     basis_complete = support.get("temporal_basis_complete") is True
     out_of_scope = q_start < v_start or q_end > v_end or release.get("status") == "WITHDRAWN"
     ttl = support.get("freshness_ttl_seconds")
-    stale = isinstance(ttl, int) and (evaluated - updated).total_seconds() > ttl
+    # Move the integer deadline; never round fractional digits through timedelta or float.
+    stale = isinstance(ttl, int) and evaluated > (updated[0] + ttl, updated[1])
     if isinstance(conflicts, list) and conflicts:
         derived = "CONFLICTED"
     elif not basis_complete:
