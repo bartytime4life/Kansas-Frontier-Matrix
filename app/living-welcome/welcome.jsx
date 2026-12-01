@@ -1,5 +1,5 @@
 'use client';
-import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { TOPIC_GROUPS, TOPIC_STRUCTURE } from '../layer-workspaces';
 import { CATEGORY_MAPS, categorySceneLabel, combineCategoryMaps, normalizeCategoryTopics } from '../category-maps';
@@ -206,10 +206,14 @@ export default function LivingWelcome({onClose,onAction,onMore,onSearch,onTopic,
     const updateWide=()=>setDesktop(wide.matches);wide.addEventListener('change',updateWide);
     return()=>{media.removeEventListener('change',update);wide.removeEventListener('change',updateWide);clearTimeout(carouselTimer.current);};
   },[]);
-  useLayoutEffect(()=>{
-    if(!carousel||fullscreen)return;
+  // Layout changes use the current selection. Settling a scroll or updating a
+  // preview must not restart that scroll or replace a smooth move with a jump.
+  const recenterCarousel=useEffectEvent(()=>{
     const id=filteredTopics.some(t=>t.id===centered)?centered:filteredTopics[0]?.id;
     if(id)centerTopic(id,'instant');
+  });
+  useLayoutEffect(()=>{
+    if(carousel&&!fullscreen)recenterCarousel();
   },[carousel,topicQuery,topicGroup,fullscreen]);
 
   useEffect(()=>{

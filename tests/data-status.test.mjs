@@ -52,7 +52,9 @@ test('local reports stay in memory, retain their dates and holds, and cannot arr
   input().props.onChange({ target: { files: [{ size: 100, text: () => new Promise(resolve => { finish = resolve; }) }], value: 'report' } });
   findNode(f.render(), n => n.type === 'button' && text(n) === 'Clear local report').props.onClick();
   finish(JSON.stringify(local())); await settle(); assert.match(text(f.render()), /unknown until a report is opened/);
+  input().props.onChange({ target: { files: [{ size: 100, text: () => new Promise(resolve => { finish = resolve; }) }], value: 'report' } });
   f.h.dispose(); assert.equal(f.calls[0].options.signal.aborted, true);
+  finish(JSON.stringify(local())); await settle(); assert.match(text(f.render()), /unknown until a report is opened/);
 });
 
 test('replacement capacity reads own their loading state and late failures cannot replace the latest measurement', async t => {

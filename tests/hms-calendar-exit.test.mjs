@@ -89,6 +89,14 @@ for (const exit of ['Present', 'annual', 'current']) test(`held HMS request cann
   assert.equal(r.context.officialPayloadsRef.current.unrelated.id, 'retained');
   assert.equal(r.context.officialVisibilityRef.current[feed], true);
 });
+test('unmount retires a pending HMS publication before it can reach the map', async t => {
+  const r = await harness(); t.after(() => r.h.dispose());
+  r.start(); await r.fetched.promise;
+  const prior = r.context.officialPayloadsRef.current[feed], writes = r.writes.length;
+  r.h.dispose(); r.response.resolve(); await new Promise(resolve => setImmediate(resolve)); await settle();
+  assert.equal(r.context.officialPayloadsRef.current[feed], prior);
+  assert.equal(r.writes.length, writes, 'a retired response cannot upload a new frame');
+});
 test('Present invalidates a pending recent-smoke search before it reserves any date', async t => {
   const r = await harness({ search: true }); t.after(() => r.h.dispose());
   r.start(); await r.fetched.promise; r.parent.commitTemporalFrame(2026);

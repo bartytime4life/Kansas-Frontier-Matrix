@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import {useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
+import {useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import {RECOVERED_COLLECTIONS,recoveredCollection,recoveredMapUrl,recoveredTopics} from '../recovered-collections';
 import {fetchArchive,rowLabel,textValue,type ArchiveAnswer} from '../archive-layer-data';
 import ArchiveSearch from './search';
@@ -45,6 +45,7 @@ export default function DataLibrary(){
  // When the PC last loaded each collection, from the public catalog; absent until the PC has answered.
  const [fresh,setFresh]=useState<CatalogFreshness|null>(null),[checkingCatalog,setCheckingCatalog]=useState(true);
  const request=useRef<AbortController|null>(null),generation=useRef(0);
+ const cancelPendingRead=useCallback(()=>{generation.current++;const controller=request.current;request.current=null;controller?.abort();},[]);
  const requestCursor=useRef('');
  const finder=useRef<HTMLInputElement>(null),collectionHeading=useRef<HTMLHeadingElement>(null);
  const libraryScroll=useRef<HTMLElement>(null),collectionScroll=useRef<HTMLDivElement>(null);
@@ -62,8 +63,8 @@ export default function DataLibrary(){
  useLayoutEffect(()=>{if(selectionVisit>0){collectionHeading.current?.focus();collectionHeading.current?.scrollIntoView({block:'start',behavior:'auto'});}},[selectionVisit]);
  useEffect(()=>{
   const token=setTimeout(()=>{const params=new URLSearchParams(location.search),value=params.get('collection'),find=(params.get('find')??'').slice(0,80);if(value&&recoveredCollection(value))setId(value);if(find.trim())setSearch(find);setMappedOnly(params.get('mapped')==='1');},0);
-  return()=>{clearTimeout(token);generation.current++;request.current?.abort();};
- },[]);
+  return()=>{clearTimeout(token);cancelPendingRead();};
+ },[cancelPendingRead]);
  useEffect(()=>{
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
   let active=true;
@@ -76,7 +77,7 @@ export default function DataLibrary(){
  const collectionFreshness=(collectionId:string)=>fresh?.collections.get(collectionId)??null;
  function choose(next:string){
   if(!recoveredCollection(next))return;
-  request.current?.abort();request.current=null;generation.current++;setSelectionVisit(n=>n+1);setId(next);setAnswer(null);setPage(1);setBusy(false);setRetryAfter(null);setRetainedPage(false);setStatus('Ready to read this collection.');
+  cancelPendingRead();setSelectionVisit(n=>n+1);setId(next);setAnswer(null);setPage(1);setBusy(false);setRetryAfter(null);setRetainedPage(false);setStatus('Ready to read this collection.');
   syncLocation(next);
  }
  async function read(after?:string){
@@ -86,7 +87,7 @@ export default function DataLibrary(){
   setBusy(true);setRetryAfter(null);setRetainedPage(Boolean(answer));setStatus('Reading archive records…');
   const timer=setTimeout(()=>{
    if(version!==generation.current)return;
-   generation.current++;request.current=null;controller.abort();setBusy(false);setRetryAfter(after??'');
+   cancelPendingRead();setBusy(false);setRetryAfter(after??'');
    setStatus('The archive did not respond in time. Retry when the PC is available.');
   },25000);
   try{
@@ -98,7 +99,7 @@ export default function DataLibrary(){
  }
  function cancelRead(){
   if(!request.current)return;
-  generation.current++;request.current.abort();request.current=null;setBusy(false);setRetryAfter(requestCursor.current);setStatus('Read cancelled. Retry when you are ready.');
+  cancelPendingRead();setBusy(false);setRetryAfter(requestCursor.current);setStatus('Read cancelled. Retry when you are ready.');
  }
  function pin(row:ArchiveAnswer['rows'][number]){
   if(!collection||!answer)return;
