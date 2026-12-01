@@ -11,7 +11,9 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 from datetime import datetime, timezone
+from decimal import Decimal
 from pathlib import Path
 from typing import Mapping, Sequence
 
@@ -23,9 +25,10 @@ FIXTURE_ROOT = REPO_ROOT / "fixtures/contracts/v1/evidence/evidence_temporal_pos
 
 
 TIME_FIELDS = ("valid_from", "valid_to", "source_updated_at", "retrieved_at", "released_at", "corrected_at")
+Instant = tuple[int, Decimal]
 
 
-def _dt(value: object) -> datetime | None:
+def _dt(value: object) -> Instant | None:
     if value is None:
         return None
     if not isinstance(value, str):
@@ -37,12 +40,44 @@ def _dt(value: object) -> datetime | None:
         raise ValueError(f"is not a parseable date-time: {value!r}") from None
     if parsed.tzinfo is None:
         raise ValueError(f"has no UTC offset: {value!r}")
-    return parsed
+    match = re.fullmatch(
+        r"[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}"
+        r"(?:\.([0-9]+))?(?:[Zz]|[+-][0-9]{2}:[0-5][0-9])", value)
+    if match is None:
+        raise ValueError(f"is not a parseable date-time: {value!r}")
+    offset = parsed.utcoffset()
+    assert offset is not None
+    seconds = (parsed.toordinal() * 86400 + parsed.hour * 3600
+               + parsed.minute * 60 + parsed.second - offset.days * 86400 - offset.seconds)
+    # Separate integer seconds and an exact fraction avoid float conversion,
+    # datetime's six-digit truncation, Decimal context rounding and UTC overflow.
+    return seconds, Decimal("0." + (match.group(1) or "0"))
 
 
-def _validation_now(explicit: datetime | None = None) -> datetime:
+def _datetime_instant(value: datetime) -> Instant:
+    offset = value.utcoffset()
+    if offset is None:
+        raise ValueError("now must be a timezone-aware datetime or RFC 3339 string")
+    # Preserve the existing datetime API, including offsets with microseconds.
+    micros = ((value.toordinal() * 86400 + value.hour * 3600 + value.minute * 60
+               + value.second - offset.days * 86400 - offset.seconds) * 1000000
+              + value.microsecond - offset.microseconds)
+    seconds, fraction = divmod(micros, 1000000)
+    return seconds, Decimal(f"0.{fraction:06d}")
+
+
+def _validation_now(explicit: datetime | str | None = None) -> Instant:
     if explicit is not None:
-        return explicit
+        if isinstance(explicit, datetime):
+            return _datetime_instant(explicit)
+        if not isinstance(explicit, str):
+            raise ValueError("now must be a timezone-aware datetime or RFC 3339 string")
+        try:
+            parsed = _dt(explicit)
+        except ValueError as exc:
+            raise ValueError(f"now {exc}") from None
+        assert parsed is not None
+        return parsed
     configured = os.environ.get("KFM_VALIDATION_NOW")
     if configured:
         try:
@@ -51,14 +86,14 @@ def _validation_now(explicit: datetime | None = None) -> datetime:
             raise ValueError(f"KFM_VALIDATION_NOW {exc}") from None
         assert parsed is not None
         return parsed
-    return datetime.now(timezone.utc)
+    return _datetime_instant(datetime.now(timezone.utc))
 
 
 def validate_doc(
     doc: Mapping[str, object],
     *,
     schema_path: Path = CANONICAL_SCHEMA,
-    now: datetime | None = None,
+    now: datetime | str | None = None,
 ) -> list[str]:
     schema = json.loads(schema_path.read_text(encoding="utf-8"))
     errors = [
@@ -73,7 +108,7 @@ def validate_doc(
 
     times = doc["times"]
     assert isinstance(times, Mapping)
-    parsed: dict[str, datetime | None] = {}
+    parsed: dict[str, Instant | None] = {}
     for field, value in (*((key, times[key]) for key in TIME_FIELDS), ("freshness_deadline", doc["freshness_deadline"])):
         try:
             parsed[field] = _dt(value)
@@ -107,7 +142,7 @@ def validate_doc(
     return errors
 
 
-def validate_file(path: Path, *, now: datetime | None = None) -> list[str]:
+def validate_file(path: Path, *, now: datetime | str | None = None) -> list[str]:
     try:
         value = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeError, ValueError):

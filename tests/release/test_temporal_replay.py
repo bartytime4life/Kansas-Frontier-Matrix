@@ -348,3 +348,44 @@ def test_cli_exact_asof_boundary_has_finite_outcomes(fixture, monkeypatch, capsy
     else:
         assert report["outcome"] == "PASS"
     assert replay.tree_bytes(fixture) == before
+
+
+@pytest.mark.parametrize("digits", [6, 7, 9, 40])
+@pytest.mark.parametrize("relation,last", [("before", "1"), ("equal", "2"), ("after", "3")])
+def test_exact_evaluation_rejects_expired_records_before_recovery(fixture, monkeypatch, digits, relation, last):
+    prefix = "2026-08-08T00:20:00." + "0" * (digits - 1)
+    mutate(fixture, "case.json", lambda value: value.update(evaluated_at=prefix + last + "Z"))
+    for name, binding in (("legacy.json", "predecessor"), ("successor.json", "successor")):
+        mutate(fixture, name, lambda value: value.update(freshness_deadline=prefix + "2Z"))
+        digest = replay.rollback.digest_bytes((fixture / name).read_bytes())
+        mutate(fixture, "successor-receipt.json", lambda value: value[binding].update(sha256=digest))
+    before = replay.tree_bytes(fixture)
+    if relation == "after":
+        monkeypatch.setattr(replay, "install_workspace", lambda *_: pytest.fail("expired record reached recovery"))
+        with pytest.raises(replay.ReplayError, match="^EVIDENCE_REPLAY_INVALID$"):
+            replay.replay(fixture)
+    else:
+        report = replay.replay(fixture)
+        assert report["outcome"] == "PASS"
+        assert report["evaluated_at"] == prefix + last + "Z"
+        assert all(branch["history_byte_identical"] and branch["plan_read_only"]
+                   for branch in report["branches"].values())
+        assert report["consumer_inventory"]["legacy_removal"] == "HOLD_EXTERNAL_INVENTORY_REQUIRED"
+        assert not any(report["authority"].values())
+    assert replay.tree_bytes(fixture) == before
+
+
+def test_exact_evaluation_reaches_both_legacy_rollback_readbacks(fixture, monkeypatch):
+    evaluated_at = "2026-08-07t18:20:00.000000123456789-06:00"
+    mutate(fixture, "case.json", lambda value: value.update(evaluated_at=evaluated_at))
+    seen = []
+    for module in (replay.legacy, replay.evidence):
+        original = module.validate_file
+
+        def inspect(path, *, now=None, original=original):
+            seen.append(now)
+            return original(path, now=now)
+
+        monkeypatch.setattr(module, "validate_file", inspect)
+    assert replay.replay(fixture)["outcome"] == "PASS"
+    assert seen == [evaluated_at, evaluated_at]
