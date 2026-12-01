@@ -2,11 +2,11 @@
 doc_id: kfm://doc/tools-validators-domains-hazards-readme
 title: tools/validators/domains/hazards/ — Hazards Validator Index
 type: readme
-version: v0.19
+version: v0.20
 status: draft; repository-grounded; mixed-maturity; non-semantic; non-policy; non-release; non-publication
 owner: NEEDS VERIFICATION — CODEOWNERS routes /tools/validators/ to @bartytime4life; no independently verified Hazards validation steward or required-review control was established
 created: 2026-07-07
-updated: 2026-09-01
+updated: 2026-12-01
 policy_label: repository-facing; validators; hazards; deterministic; no-network; cite-or-abstain; not-for-life-safety; release-gated
 current_path: tools/validators/domains/hazards/README.md
 owning_root: tools/
@@ -33,6 +33,7 @@ related:
   - ../../../../docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md
   - ../../../../docs/doctrine/directory-rules.md
 notes:
+  - "v0.20 retains exact fractional ordering and freshness boundaries, checks RFC3339 clock syntax without optional packages, and returns finite errors for evaluation instants that cannot be represented in canonical UTC. The earlier inventory base remains a historical reference."
   - "v0.19 denies every repository-local symlink path component before resolving or reading a snapshot, preventing an ancestor alias from bypassing the declared input path."
   - "v0.18 converts ancestor symlink-resolution loops into the finite symlink-denied error instead of allowing a RuntimeError to escape the validator."
   - "v0.17 reports repository-relative targets and redacts external host paths, preventing local usernames or mount structure from leaking through the result envelope."
@@ -168,7 +169,27 @@ The `domain-hazards` proof and release-dry-run jobs intentionally emit explicit 
 
 Individual validators own their finite result grammar. This index does not normalize materially different findings into a shared approval state.
 
-KDHE HAB file validation admits only paths that resolve within the repository root and denies every repository-local symlink path component before resolving or reading the snapshot. This prevents a repository-local ancestor alias from redirecting the caller's declared input path. External paths return a finite error before reading. Result envelopes report admitted inputs as repository-relative paths and replace external or unresolvable host paths with `<outside-repository>`, so local usernames and mount structure are not exposed. Output identifies whether validation was retrieval-relative or used an explicit caller-supplied evaluation instant. Snapshot timestamps and the CLI evaluation instant must carry a known offset; RFC3339's unknown-local-offset marker (`-00:00`) is denied rather than collapsed to UTC or used for derived ordering, freshness, or expiration findings. Observation-order findings bind first-after-last to `/first_observed_at` and last-after-retrieval to `/last_observed_at`, preserving an actionable field path without assigning causal authority. The CLI otherwise accepts only timezone-aware RFC3339 whole-second instants with a valid offset, and the programmatic interface rejects evaluation instants whose normalized UTC value has subsecond precision. Accepted instants are normalized to UTC in the result, while retrieval-relative output uses a null evaluation time. An instant before retrieval yields the pre-retrieval finding and does not also assert explicit-time expiration for a carrier that did not yet exist. This canonical binding supports deterministic replay but does not create a runtime DecisionEnvelope, EvidenceBundle, approval, alert, or current-condition claim.
+### KDHE HAB temporal boundaries
+
+KDHE HAB file validation admits only paths that resolve within the repository root and denies every repository-local symlink path component before resolving or reading a snapshot. An ancestor alias cannot bypass the declared input path. External paths return a finite error before reading. Result envelopes report admitted inputs as repository-relative paths and replace external or unresolvable host paths with `<outside-repository>`.
+
+Snapshot comparisons retain every fractional digit and account for valid known UTC offsets, including lowercase RFC3339 `t`/`z` spellings. For example, first observation `2026-08-07T00:00:00.0000002Z` followed by last observation `2026-08-07T00:00:00.0000001Z` is reversed; truncation cannot make the two observations simultaneous.
+
+| Boundary | Result when violated |
+|---|---|
+| First observation ≤ last observation ≤ retrieval | `DENY / KDHE_HAB_OBSERVATION_TIME_ORDER_INVALID`, bound to `/first_observed_at` or `/last_observed_at`. |
+| Source update ≤ retrieval | `DENY / KDHE_HAB_SOURCE_TIME_AFTER_RETRIEVAL`. |
+| Current snapshot: retrieval ≤ source update + freshness budget | `DENY / KDHE_HAB_FRESHNESS_BUDGET_EXCEEDED`. Equality remains within budget. |
+| Explicit evaluation ≥ retrieval | `DENY / KDHE_HAB_EVALUATION_TIME_BEFORE_RETRIEVAL`; do not also claim expiration before retrieval. |
+| Current snapshot evaluated at or after retrieval: evaluation ≤ source update + budget | `DENY / KDHE_HAB_EXPIRED_AT_EVALUATION_TIME`. |
+| Known timestamp offset | `-00:00` yields `KDHE_HAB_TIMESTAMP_UNKNOWN_OFFSET`; that timestamp does not participate in derived arithmetic. |
+| Valid timezone-aware RFC3339 clock and calendar syntax | `KDHE_HAB_SCHEMA_INVALID`, even without optional format packages. |
+
+These checks preserve raw snapshot strings and carrier identity fields. They are temporal-profile checks, not complete carrier identity validation or evidence of current hazard conditions. Independent findings remain visible.
+
+Output distinguishes retrieval-relative validation from an explicit caller-supplied evaluation instant. The CLI accepts known-offset RFC3339 whole seconds that can be represented in canonical UTC. Programmatic evaluation retains aware datetimes whose normalized UTC value has whole-second precision. Values such as `0001-01-01T00:00:00+23:59` cannot be rendered in canonical UTC: programmatic validation returns `ERROR / KDHE_HAB_EVALUATION_TIME_INVALID`; the CLI rejects the argument with exit 2 and no traceback. Snapshot timestamps may still be compared at finite calendar edges without conversion through an overflowing UTC datetime.
+
+Accepted evaluation instants are normalized to UTC in the result; retrieval-relative output uses a null evaluation time. This binding supports deterministic replay without creating a runtime DecisionEnvelope, EvidenceBundle, approval, alert, or current-condition claim.
 
 ## Inputs and outputs
 
