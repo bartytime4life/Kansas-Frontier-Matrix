@@ -14,7 +14,7 @@ owning_root: docs/
 current_path: docs/standards/COG.md
 responsibility: "Explain the boundary between the OGC Cloud Optimized GeoTIFF standard, KFM raster-carrier guidance, current repository validation surfaces, and governed release without becoming a machine schema, policy decision, conformance certificate, artifact store, release decision, or publication proof."
 truth_posture: "CONFIRMED inactive metadata/range profiles, merged synthetic native-TIFF observations and separately tested HTTP candidate / PARTIAL fixed-fixture format, raster and loopback checks in one GDAL engine family / PROPOSED production, catalog, serving, cryptographic and release profiles / UNKNOWN production COG inventory, current consumers, deployed Range/CORS behavior, signer trust and release state / NEEDS VERIFICATION full OGC mapping, independent review, other engines and operational correction/rollback. Upstream currentness retains its dated August 18 review."
-evidence_snapshot: "2026-12-01: main@8b3ac351c0053450b6c5f89278e6ebc8c49fd226 includes native probe #6277, tested candidate 06139c3552087081e6d4fc612207a1c1d1ab275b; HTTP #6280 at f80aaaa0eab51d43c443c884fd55fc3f5a2a8990 remains a separate draft candidate. Both test packets and source bindings were checked. The August historical_evidence_snapshot below is lineage, not the current repository observation."
+evidence_snapshot: "2026-12-01: main@8b3ac351c0053450b6c5f89278e6ebc8c49fd226 includes native probe #6277, tested candidate 06139c3552087081e6d4fc612207a1c1d1ab275b; HTTP #6280 at f80aaaa0eab51d43c443c884fd55fc3f5a2a8990 is a separately tested revision; consult the PR for current integration status. Both test packets and source bindings were checked. The August historical_evidence_snapshot below is lineage, not the current repository observation."
 historical_evidence_snapshot: "main@7ac9f151aacc03b03fd486a64b348743b7325a51; prior target 2b81264c46c5ac5d3e14f9b9c6efc887fea5687f; standards README a8cbe5d183448d5f0de37f8a4eacd6fcaca0d71b; Directory Rules fd49a0b83e55cef52c1124281f093e263526898d; CODEOWNERS dd2a84aa514d8ecd9208bc347f90f9a2ed37dd61; carrier-readiness contract/schema/validator/tests/workflow 17055a680b83a4f83834735e88aeb0569322845b/b6ebec77a6e09c50b89594c4032bd40ec238f6be/63e4cfac4838d0095b7f05fc6a3507ebe180fd8b/49b8ff390aee4b0d3381ec2d087238ce0c725ccc/f5791e0988166dbcdd5d781c690073e8d3b10389; byte-range contract/schema/validator/tests/workflow 6469d1ec57666233bd111c55fc7b0a6d6f2cb11b/a8af408bb19640517fa228568447b9d981e0244b/62fb6750adcc5da12ab6528536d3b51e98fe1945/e15874b03ba6e873d3d51be04e9c8a5b2cb45ebc/0619d6731b1150c076288abcdc6a255c8164b42e; KFMGeoManifest c7993b8bf8fbcbf01f0947a99a14d81509e89370; MapReleaseManifest e2a70bdd659cf432901ee9d5544b8e1418c23e60; ADR-0023 93576e7419e5723b5d7556cb811dc740dfc40a04."
 external_currentness: "Checked 2026-08-18 against OGC Cloud Optimized GeoTIFF Standard 1.0 (OGC 21-026), GDAL COG driver documentation, and rio-cogeo creation/validation documentation."
 related:
@@ -133,7 +133,7 @@ notes:
 The December 1 repository observation is pinned separately from the August 18
 upstream review and historical evidence snapshot in the metadata block. The
 statements below distinguish path presence, machine shape, measured behavior,
-and release authority. Results from a draft candidate do not imply integration.
+and release authority. Results from a tested candidate do not imply integration.
 
 | Surface | CONFIRMED current state | What it does **not** establish |
 |---|---|---|
@@ -144,7 +144,7 @@ and release authority. Results from a draft candidate do not imply integration.
 | `contracts/evidence/kfm_geo_manifest.md` and companions | Fixture-first geospatial-candidate metadata and optional exact local byte binding | Carrier-format conformance, evidence closure, rights, policy, signing, or release |
 | `contracts/release/map_release_manifest.md` and companions | Fixture-first map-release closure declarations, including COG Range/CORS declarations | Live artifact fetch, header verification, authenticated review, cache mutation, or release |
 | [Native TIFF probe](../../tools/experiments/cog/README.md) | Merged experiment; six actual file cases, full GDAL format checks and independent sample/mask/overview/extent observations | Complete OGC mapping, arbitrary-file safety, other raster profiles/engines or independent acceptance |
-| [HTTP candidate #6280](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6280) | Separately tested draft at `f80aaaa0`; 50 actual loopback scenarios and GDAL HTTP reads | Integration into this base, browser enforcement, shared-cache behavior, public serving or withdrawal |
+| [HTTP candidate #6280](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6280) | Separately tested revision `f80aaaa0`; 50 actual loopback scenarios and GDAL HTTP reads | Current integration (see PR), browser enforcement, shared-cache behavior, public serving or withdrawal |
 | ADR-0023 | Proposed design for signed PMTiles/COG release binding | Accepted decision, signer profile, trust root, or release gate |
 | OGC COG 1.0 | External baseline last checked against the issuer on 2026-08-18 | New upstream currentness, automatic KFM adoption or implementation |
 
@@ -221,9 +221,10 @@ No row substitutes for another.
 **December 1, 2026 checkpoint.** Main `8b3ac351` includes the native experiment
 from [#6277](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6277).
 Its tested candidate is `06139c3552087081e6d4fc612207a1c1d1ab275b`.
-The companion HTTP experiment is still a separate draft, #6280 at
-`f80aaaa0eab51d43c443c884fd55fc3f5a2a8990`; its guide and workflow links below
-point to that exact revision, not to files assumed present on this base.
+The companion HTTP observations come from #6280 at
+`f80aaaa0eab51d43c443c884fd55fc3f5a2a8990`. Its guide and workflow links below
+point to that exact revision. Consult the linked PR for current review and
+integration status; those platform states can change after this observation.
 
 ```mermaid
 flowchart LR
@@ -239,7 +240,7 @@ flowchart LR
 | Experiment | Measured result | Remaining boundary |
 |---|---|---|
 | [Native file guide](../../tools/experiments/cog/README.md) · [pinned run](https://github.com/bartytime4life/Kansas-Frontier-Matrix/actions/runs/46750633201) | GDAL 3.13.2 passes six file cases and 14 tests; samples, masks, overviews, CRS/grid and 21 actual tile extents are checked separately from format findings | One uncompressed, one-band classic-TIFF fixture and one raster engine family; complete OGC mapping, other profiles and independent review remain open |
-| [HTTP candidate guide](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/f80aaaa0eab51d43c443c884fd55fc3f5a2a8990/tools/experiments/cog/http-serving.md) · [pinned run](https://github.com/bartytime4life/Kansas-Frontier-Matrix/actions/runs/46761484612) | GDAL 3.13.2 passes 50 actual HTTP scenarios and 14 tests; 65 requests include 12 GDAL partial GETs; seven faulty responses are detected and original reads recover | Draft candidate; declared CORS/cache headers do not prove browser enforcement, shared-cache behavior, deployed serving or correction/withdrawal |
+| [HTTP candidate guide](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/f80aaaa0eab51d43c443c884fd55fc3f5a2a8990/tools/experiments/cog/http-serving.md) · [pinned run](https://github.com/bartytime4life/Kansas-Frontier-Matrix/actions/runs/46761484612) | GDAL 3.13.2 passes 50 actual HTTP scenarios and 14 tests; 65 requests include 12 GDAL partial GETs; seven faulty responses are detected and original reads recover | Fixed candidate; declared CORS/cache headers do not prove browser enforcement, shared-cache behavior, deployed serving or correction/withdrawal |
 
 The file controls show why the checks stay separate: a changed pixel and a
 truncated tile can pass the upstream format CLI while failing raster equality
@@ -528,7 +529,7 @@ flowchart LR
 
 - The lifecycle, trust, and release separations are **CONFIRMED doctrine**.
 - Metadata readiness and synthetic range integrity are **CONFIRMED checked in but inactive**.
-- Synthetic file-format and raster-parity checks are **PARTIAL observed experiments**; the HTTP observation is a separate draft candidate.
+- Synthetic file-format and raster-parity checks are **PARTIAL observed experiments**; the HTTP observation is pinned to a separately tested candidate.
 - Complete conformance mapping, product semantics, authenticated closure, deployed serving and operational correction/rollback are **NEEDS VERIFICATION or NEEDS IMPLEMENTATION**.
 - The diagram does not assert that one current pipeline wires every node together.
 
@@ -1146,7 +1147,7 @@ Deleting or overwriting the prior COG is not rollback.
 ### Current executable-profile surfaces
 
 - [Native synthetic TIFF guide](../../tools/experiments/cog/README.md), [tool](../../tools/experiments/cog/native_probe.py), [tests](../../tests/release/test_cog_native_probe.py) and [workflow](../../.github/workflows/cog-native-probe.yml) — merged experimental QA.
-- [HTTP guide at candidate `f80aaaa0`](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/f80aaaa0eab51d43c443c884fd55fc3f5a2a8990/tools/experiments/cog/http-serving.md) — separately tested draft, not part of this documentation base.
+- [HTTP guide at candidate `f80aaaa0`](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/f80aaaa0eab51d43c443c884fd55fc3f5a2a8990/tools/experiments/cog/http-serving.md) — separately tested revision; use #6280 for current integration status.
 - [`contracts/release/geospatial_carrier_readiness.md`](../../contracts/release/geospatial_carrier_readiness.md)
 - [`schemas/contracts/v1/release/geospatial_carrier_readiness.schema.json`](../../schemas/contracts/v1/release/geospatial_carrier_readiness.schema.json)
 - [`tools/validators/release/validate_geospatial_carrier_readiness.py`](../../tools/validators/release/validate_geospatial_carrier_readiness.py)
@@ -1301,9 +1302,8 @@ These examples are external-tool entry points. A KFM adapter must pin versions, 
 ### B.4 Tested HTTP candidate and remaining serving work
 
 The [HTTP guide at `f80aaaa0`](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/f80aaaa0eab51d43c443c884fd55fc3f5a2a8990/tools/experiments/cog/http-serving.md)
-contains the implemented command and response matrix for draft #6280. Follow
-it from that candidate revision with loopback-socket permission; its tool is
-not added to this base by the standards-page update. The fixture measures
+contains the implemented command and response matrix for candidate #6280.
+Follow it from that exact revision with loopback-socket permission. The fixture measures
 actual `206`, `Content-Range`, bytes, media type, conditional/cache declarations,
 CORS declarations, invalid ranges and recovery. Browser enforcement, shared
 caches, live serving and withdrawal remain separate work.
