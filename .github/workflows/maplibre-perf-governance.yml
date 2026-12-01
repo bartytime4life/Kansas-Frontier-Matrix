@@ -340,8 +340,8 @@ jobs:
               )
           # Exact test and fixture-build tools, matched in the manifest and importer.
           # The compatibility lane checks fresh/offline installs and production exclusion.
-          reviewed_vitest = "5.1.1"
-          reviewed_vite = "8.3.3"
+          reviewed_vitest = "5.1.2"
+          reviewed_vite = "8.3.8"
           reviewed_pmtiles = "4.5.0"
           if dev_dependencies != {"vitest": reviewed_vitest, "vite": reviewed_vite, "pmtiles": reviewed_pmtiles}:
               raise SystemExit(
