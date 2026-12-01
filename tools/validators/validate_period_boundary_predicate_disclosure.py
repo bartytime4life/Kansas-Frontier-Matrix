@@ -14,8 +14,10 @@ import copy
 import hashlib
 import json
 import math
+import re
 from dataclasses import dataclass
 from datetime import datetime
+from decimal import Decimal
 from pathlib import Path
 from typing import Mapping, Sequence
 
@@ -25,6 +27,11 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 SCHEMA_PATH = REPO_ROOT / "schemas/contracts/v1/common/period_boundary_predicate_disclosure.schema.json"
 FIXTURE_PATH = REPO_ROOT / "fixtures/contracts/v1/common/period_boundary_predicate_disclosure/cases.json"
 MAX_FILE_BYTES = 1_048_576
+RFC3339 = re.compile(
+    r"[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt](?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]"
+    r"(?:\.([0-9]+))?(?:[Zz]|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])"
+)
+Instant = tuple[int, Decimal]
 ABSTAIN_CODES = {"CLAIM_SCOPE_UNRESOLVED", "WINDOW_REFERENCE_UNRESOLVED"}
 PREDICATES = {
     "BEFORE",
@@ -134,7 +141,15 @@ def _load_schema() -> dict[str, object]:
 
 
 def _schema_findings(candidate: object) -> list[Finding]:
-    validator = Draft202012Validator(_load_schema(), format_checker=FormatChecker())
+    checker = FormatChecker()
+
+    @checker.checks("date-time", raises=ValueError)
+    def aware_datetime(value: object) -> bool:
+        if isinstance(value, str):
+            _instant(value)
+        return True
+
+    validator = Draft202012Validator(_load_schema(), format_checker=checker)
     errors = sorted(
         validator.iter_errors(candidate),
         key=lambda error: (tuple(str(part) for part in error.absolute_path), str(error.validator)),
@@ -152,18 +167,28 @@ def _is_utc(value: object) -> bool:
     if not isinstance(value, str) or not value.endswith("Z"):
         return False
     try:
-        datetime.fromisoformat(value[:-1] + "+00:00")
+        _instant(value)
     except ValueError:
         return False
     return True
 
 
-def _instant(value: object) -> datetime:
+def _instant(value: object) -> Instant:
     assert isinstance(value, str)
-    return datetime.fromisoformat(value.replace("Z", "+00:00"))
+    match = RFC3339.fullmatch(value)
+    if match is None:
+        raise ValueError("Expected a timezone-aware RFC 3339 date-time")
+    normalized = value[:-1] + "+00:00" if value.endswith(("Z", "z")) else value
+    parsed = datetime.fromisoformat(normalized)
+    offset = parsed.utcoffset()
+    assert offset is not None
+    # Compare exact fractions separately; never round or rewrite identity inputs.
+    seconds = (parsed.toordinal() * 86400 + parsed.hour * 3600
+               + parsed.minute * 60 + parsed.second - int(offset.total_seconds()))
+    return seconds, Decimal("0." + (match[1] or "0"))
 
 
-def _interval(window: Mapping[str, object]) -> tuple[datetime, datetime]:
+def _interval(window: Mapping[str, object]) -> tuple[Instant, Instant]:
     return _instant(window["start"]), _instant(window["end"])
 
 
@@ -199,7 +224,7 @@ def compute_predicate(
     raise ValueError("proper finite intervals must have one supported relation")
 
 
-def _contains(window: Mapping[str, object], instant: datetime) -> bool:
+def _contains(window: Mapping[str, object], instant: Instant) -> bool:
     start, end = _interval(window)
     if instant == start:
         return bool(window["start_inclusive"])
@@ -268,9 +293,14 @@ def _semantic_findings(candidate: Mapping[str, object]) -> list[Finding]:
     for name, window in (("left_window", left), ("right_window", right)):
         if window["resolution"] == "UNRESOLVED":
             findings.add(Finding("WINDOW_REFERENCE_UNRESOLVED", f"/{name}/resolution"))
+        window_valid = True
         for endpoint in ("start", "end"):
             if not _is_utc(window[endpoint]):
+                window_valid = False
                 findings.add(Finding("UTC_TIMESTAMP_REQUIRED", f"/{name}/{endpoint}"))
+        if not window_valid:
+            intervals_valid = False
+            continue
         start, end = _interval(window)
         if start >= end:
             intervals_valid = False

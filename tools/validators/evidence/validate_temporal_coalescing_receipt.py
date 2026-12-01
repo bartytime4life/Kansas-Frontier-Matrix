@@ -12,8 +12,10 @@ import argparse
 import copy
 import hashlib
 import json
+import re
 from dataclasses import dataclass
 from datetime import datetime
+from decimal import Decimal
 from pathlib import Path
 from typing import Mapping, Sequence
 
@@ -28,6 +30,11 @@ FIXTURE_PATH = (
     REPO_ROOT
     / "fixtures/contracts/v1/evidence/temporal_coalescing_receipt/cases.json"
 )
+RFC3339 = re.compile(
+    r"[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt](?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]"
+    r"(?:\.([0-9]+))?(?:[Zz]|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])"
+)
+Instant = tuple[int, Decimal]
 
 
 @dataclass(frozen=True, order=True)
@@ -72,8 +79,16 @@ def _load_schema() -> dict[str, object]:
 
 
 def _schema_findings(candidate: object) -> list[Finding]:
+    checker = FormatChecker()
+
+    @checker.checks("date-time", raises=ValueError)
+    def aware_datetime(value: object) -> bool:
+        if isinstance(value, str):
+            _instant(value)
+        return True
+
     validator = Draft202012Validator(
-        _load_schema(), format_checker=FormatChecker()
+        _load_schema(), format_checker=checker
     )
     errors = sorted(
         validator.iter_errors(candidate),
@@ -88,14 +103,27 @@ def _schema_findings(candidate: object) -> list[Finding]:
     ]
 
 
-def _parse_utc(value: object) -> datetime | None:
+def _instant(value: str) -> Instant:
+    match = RFC3339.fullmatch(value)
+    if match is None:
+        raise ValueError("Expected a timezone-aware RFC 3339 date-time")
+    normalized = value[:-1] + "+00:00" if value.endswith(("Z", "z")) else value
+    parsed = datetime.fromisoformat(normalized)
+    offset = parsed.utcoffset()
+    assert offset is not None
+    # Compare exact fractions separately; never round or rewrite identity inputs.
+    seconds = (parsed.toordinal() * 86400 + parsed.hour * 3600
+               + parsed.minute * 60 + parsed.second - int(offset.total_seconds()))
+    return seconds, Decimal("0." + (match[1] or "0"))
+
+
+def _parse_utc(value: object) -> Instant | None:
     if not isinstance(value, str) or not value.endswith("Z"):
         return None
     try:
-        parsed = datetime.fromisoformat(value[:-1] + "+00:00")
+        return _instant(value)
     except ValueError:
         return None
-    return parsed
 
 
 def _interval_sort_key(interval: Mapping[str, object]) -> tuple[object, ...]:
@@ -147,8 +175,8 @@ def _inspect_intervals(
 
 def _coverage(
     intervals: Sequence[Mapping[str, object]], *, merge_adjacency: bool
-) -> dict[str, tuple[tuple[datetime, datetime], ...]]:
-    grouped: dict[str, list[tuple[datetime, datetime]]] = {}
+) -> dict[str, tuple[tuple[Instant, Instant], ...]]:
+    grouped: dict[str, list[tuple[Instant, Instant]]] = {}
     for interval in intervals:
         fact_key = interval["fact_key"]
         start = _parse_utc(interval["valid_from"])
@@ -156,9 +184,9 @@ def _coverage(
         assert isinstance(fact_key, str) and start is not None and end is not None
         grouped.setdefault(fact_key, []).append((start, end))
 
-    result: dict[str, tuple[tuple[datetime, datetime], ...]] = {}
+    result: dict[str, tuple[tuple[Instant, Instant], ...]] = {}
     for fact_key, spans in grouped.items():
-        merged: list[list[datetime]] = []
+        merged: list[list[Instant]] = []
         for start, end in sorted(spans):
             if not merged:
                 merged.append([start, end])
@@ -176,7 +204,7 @@ def _coverage(
 
 
 def _has_output_overlap(intervals: Sequence[Mapping[str, object]]) -> bool:
-    grouped: dict[str, list[tuple[datetime, datetime]]] = {}
+    grouped: dict[str, list[tuple[Instant, Instant]]] = {}
     for interval in intervals:
         start = _parse_utc(interval["valid_from"])
         end = _parse_utc(interval["valid_to"])
@@ -318,8 +346,10 @@ def _semantic_findings(candidate: Mapping[str, object]) -> list[Finding]:
                 findings.append(
                     Finding("COALESCE_NOT_REDUCING", "/output_set/intervals")
                 )
-            canonical_count = sum(len(spans) for spans in input_coverage.values())
-            if len(outputs) != canonical_count:
+            canonical = _coverage(inputs, merge_adjacency=policy["adjacency"] == "COALESCE")
+            canonical_count = sum(len(spans) for spans in canonical.values())
+            # Equal union and count alone can hide moved or overlapping boundaries.
+            if len(outputs) != canonical_count or _coverage(outputs, merge_adjacency=False) != canonical:
                 findings.append(
                     Finding(
                         "COALESCE_OUTPUT_NOT_CANONICAL", "/output_set/intervals"
