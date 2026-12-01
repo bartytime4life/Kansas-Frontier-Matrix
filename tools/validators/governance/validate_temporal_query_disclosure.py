@@ -38,7 +38,6 @@ def _load_builder():
 
 BUILDER = _load_builder()
 SCHEMA = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
-SCHEMA_VALIDATOR = Draft202012Validator(SCHEMA, format_checker=FormatChecker())
 
 
 @dataclass(frozen=True, order=True)
@@ -54,8 +53,21 @@ class ValidationResult:
 
 
 def _schema_findings(value: object) -> set[Finding]:
+    checker = FormatChecker()
+
+    @checker.checks("date-time", raises=ValueError)
+    def aware_datetime(value: object) -> bool:
+        if not isinstance(value, str):
+            return True
+        if BUILDER.RFC3339.fullmatch(value) is None:
+            return False
+        normalized = value[:-1] + "+00:00" if value.endswith(("Z", "z")) else value
+        datetime.fromisoformat(normalized)
+        return True
+
+    validator = Draft202012Validator(SCHEMA, format_checker=checker)
     findings: set[Finding] = set()
-    for error in SCHEMA_VALIDATOR.iter_errors(value):
+    for error in validator.iter_errors(value):
         path = "$" + "".join(
             f"[{part}]" if isinstance(part, int) else f".{part}"
             for part in error.absolute_path
@@ -67,11 +79,14 @@ def _schema_findings(value: object) -> set[Finding]:
 def _utc_second(value: object) -> datetime | None:
     if not isinstance(value, str) or not value.endswith("Z"):
         return None
+    match = BUILDER.RFC3339.fullmatch(value)
+    if match is None or (match[1] or "").strip("0"):
+        return None
     try:
         parsed = datetime.fromisoformat(value[:-1] + "+00:00")
     except ValueError:
         return None
-    if parsed.microsecond or parsed.utcoffset() != timedelta(0):
+    if parsed.utcoffset() != timedelta(0):
         return None
     return parsed
 
