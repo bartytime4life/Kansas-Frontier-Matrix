@@ -27,11 +27,11 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 LEGACY_SCHEMA = REPO_ROOT / "schemas/contracts/v1/evidence/temporal_authority_envelope.schema.json"
 
 
-def validate_doc(doc: Mapping[str, object], *, now: datetime | None = None) -> list[str]:
+def validate_doc(doc: Mapping[str, object], *, now: datetime | str | None = None) -> list[str]:
     return _validate_assessment(doc, schema_path=LEGACY_SCHEMA, now=now)
 
 
-def validate_file(path: Path, *, now: datetime | None = None) -> list[str]:
+def validate_file(path: Path, *, now: datetime | str | None = None) -> list[str]:
     try:
         value = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeError, ValueError):

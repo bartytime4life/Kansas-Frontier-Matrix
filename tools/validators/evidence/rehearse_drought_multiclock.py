@@ -15,6 +15,7 @@ import math
 import re
 import sys
 from datetime import datetime
+from decimal import Decimal
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -75,14 +76,26 @@ def finite_float(value):
 
 
 def instant(value):
-    require(isinstance(value, str) and re.fullmatch(
-        r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})", value),
-        "EXPLICIT_TIME_REQUIRED")
+    """Preserve declared precision for both chronology and distinct-clock sets."""
+    require(isinstance(value, str), "EXPLICIT_TIME_REQUIRED")
+    match = re.fullmatch(
+        r"(?P<whole>[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2})"
+        r"(?:\.(?P<fraction>[0-9]+))?"
+        r"(?P<offset>Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])", value)
+    require(match is not None, "EXPLICIT_TIME_REQUIRED")
     try:
-        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        parsed = datetime.fromisoformat(match["whole"] + match["offset"].replace("Z", "+00:00"))
     except ValueError:
         raise RehearsalError("EXPLICIT_TIME_REQUIRED") from None
-    return parsed
+    offset = parsed.utcoffset()
+    require(offset is not None, "EXPLICIT_TIME_REQUIRED")
+    # Integer UTC seconds avoid overflow at datetime's year boundaries. Keep
+    # the exact fraction separate: arithmetic precision must not round clocks
+    # before ordering, equality or hashing for the distinct-clock requirements.
+    seconds = (parsed.toordinal() * 86400 + parsed.hour * 3600
+               + parsed.minute * 60 + parsed.second
+               - offset.days * 86400 - offset.seconds)
+    return seconds, Decimal("0." + (match["fraction"] or "0"))
 
 
 def load_inputs(root):

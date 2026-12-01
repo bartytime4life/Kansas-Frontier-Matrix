@@ -32,10 +32,14 @@ REPRESENTATIVE_PATHS = (
     "tests/validators/test_western_kansas_observation_assessment.py",
     "tests/validators/test_western_kansas_join_integrity.py",
     "tests/validators/test_western_kansas_timestamp_precision.py",
+    "tests/validators/test_drought_multiclock_replay.py",
+    "tests/validators/test_drought_rehearsal_timestamp_precision.py",
+    "tools/validators/evidence/rehearse_drought_multiclock.py",
     "data/receipts/generated/genrec-drought-join-integrity-20261130.json",
     "data/receipts/generated/genrec-drought-resampling-integrity-20261130.json",
     "data/receipts/generated/genrec-drought-reference-integrity-20261130.json",
     "data/receipts/generated/genrec-drought-time-precision-20261130.json",
+    "data/receipts/generated/genrec-drought-rehearsal-precision-20261130.json",
     VALIDATOR_SCRIPT,
 )
 
