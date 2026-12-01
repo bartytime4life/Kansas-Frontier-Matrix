@@ -2,7 +2,7 @@
 doc_id: kfm://doc/fixtures-release-temporal-replay
 title: Synthetic temporal replay and recovery fixture
 type: fixture-family-readme
-version: v0.2.0
+version: v0.3.0
 status: proposed; synthetic-only; no-network; non-authoritative
 owner: "@bartytime4life via CODEOWNERS; temporal and compatibility acceptance pending"
 created: 2026-11-17
@@ -70,9 +70,27 @@ The evaluation clock uses an explicit RFC 3339 date, time and UTC offset:
 `YYYY-MM-DDThh:mm:ss[.fraction]Z` or an offset of `+hh:mm` / `-hh:mm`.
 Lowercase `t` / `z` are accepted. Unparseable dates, absent offsets and
 Python-only variants such as comma fractions or offset seconds return
-`FAIL / EXPLICIT_TIME_REQUIRED` before recovery. The exact cutoff belongs to
-this rehearsal; existing family validators keep their own chronology and
-freshness interfaces.
+`FAIL / EXPLICIT_TIME_REQUIRED` before recovery. The cutoff belongs to this
+rehearsal; evidence and common families retain their separate meanings.
+
+## Freshness during recovery
+
+The original `evaluated_at` string reaches both evidence validators during
+fixture validation and restored-legacy readback. It is never rounded through a
+datetime adapter. The canonical evidence validator and its legacy alias compare
+all chronology edges and CURRENT freshness deadlines at full precision.
+
+| CURRENT record deadline | Recovery behavior |
+|---|---|
+| Before evaluation, even after the sixth fractional digit | `FAIL / EVIDENCE_REPLAY_INVALID` before recovery starts |
+| Equal to or after evaluation | Freshness passes; all remaining fixture, receipt and recovery checks apply |
+| Unknown | Remains unknown; no freshness deadline is inferred |
+
+For example, records expiring at `00:20:00.0000001Z` cannot be recovered as
+CURRENT at `00:20:00.0000002Z` on the same day. Original record bytes and their
+successor-receipt bindings remain intact. See the
+[evidence comparison rules](../../../contracts/evidence/evidence_temporal_posture_assessment.md#compatibility-boundary)
+for explicit string/datetime evaluation and legacy diagnostic compatibility.
 
 ## Run and inspect
 
