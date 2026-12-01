@@ -93,6 +93,8 @@ are absent; the dedicated workflow must execute them with the pinned image.
 
 The workflow retains the six TIFFs, observations, image identity and immutable
 source hashes as a 14-day artifact and as a bounded compressed log packet.
+Generated QA files live in the runner's temporary directory, outside the source
+checkout. An explicit gate records Git status and fails if the checkout changes.
 The packet checksum covers the compressed bytes; its internal index covers
 each retained file and binds the checkout commit/tree and source files.
 The original bytes remain available for independent decoding and replay.

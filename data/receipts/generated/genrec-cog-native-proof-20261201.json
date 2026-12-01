@@ -9,9 +9,9 @@
   ],
   "artifact_hashes": {
     "tools/experiments/cog/native_probe.py": "sha256:58582d40645a943d4bcc6739b7b91d947113e1766d4206ac9ba635e0647ee430",
-    "tools/experiments/cog/README.md": "sha256:66d060f383c05f670f8447e42a3020e627c11cb5100683e843943591d3ca6347",
+    "tools/experiments/cog/README.md": "sha256:b2839c4abb4a3ef57d1587b91784fdfa60d557051f8782bcad55a09bfe9ac920",
     "tests/release/test_cog_native_probe.py": "sha256:8547e62943758d57e81dc2aa585f5b5129ba12f66ca482ed5e364e3400045e52",
-    ".github/workflows/cog-native-probe.yml": "sha256:d3b1c38b7cbd2d241394ae3a079568ed34392c15f7c29b6cc42eb6a53b5963e2"
+    ".github/workflows/cog-native-probe.yml": "sha256:7a4b69e1cca67f3674e0f65136e3438131f38d582e3dd3a5ddfd740eb6fb9568"
   },
   "model_identity": {
     "provider": "OpenAI",
@@ -68,9 +68,14 @@
       "reason": "Metadata passes with zero findings; three local links resolve. The external GDAL reference was inspected separately. One H1, heading order, fences, HTML comments outside code blocks and final newline pass. Mermaid and a six-case table explain limits."
     },
     {
+      "gate": "first-native-candidate-checkout-isolation",
+      "outcome": "FAIL",
+      "reason": "Prior candidate 4bceec246cd4e6a095e5d37c0e1b5788ee99784b passed the GDAL 3.13.2 six-case API/CLI probe and 14 tests in run 46749700605, job 143009063317. Packet verification held its dirty checkout: generated artifacts were not ignored. The workflow now writes outside the checkout and explicitly gates clean Git status. Revised native execution is pending; original evidence is retained."
+    },
+    {
       "gate": "native-ci-and-independent-review",
       "outcome": "SKIPPED",
-      "reason": "This authoring receipt precedes candidate CI. GDAL 3.13.2 API/CLI execution and hosted checks remain pending. Independent-engine review, complete OGC mapping, HTTP serving, production acceptance and release are not established."
+      "reason": "This authoring receipt precedes revised candidate CI. Native GDAL 3.13.2 execution and clean-checkout gating must be repeated for the changed workflow. Independent-engine review, complete OGC mapping, HTTP serving, production acceptance and release remain unestablished."
     }
   ],
   "policy_decisions": [],
