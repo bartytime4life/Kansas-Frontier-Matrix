@@ -1,11 +1,69 @@
 # Collection browser: discovery, context and focus
 
-This candidate improves the Explorer's existing data-library collection browser
-on `a0-hosted-ai-web-20261017`, integration base
-`b2ac5ef80e644c1b95650da5e815c45c01090f16` (merged archive-search PR #5800).
-It retains the existing catalog, record reader and map-layer handoff.
+This source change improves the Explorer's existing data-library collection
+browser on `a0-hosted-ai-web-20261017`. The December 1 long-field reader builds
+on archive-history draft #6281 at
+`763756fc655a81145eebbd0e8895cfd0c0a7f7a9`. The catalog, record page, comparison
+desk and map-layer handoff retain their separate source identities.
 
 ## Observable changes
+
+### Read long fields as source-bound parts — December 1, 2026
+
+**Open full field** starts the original text at its first bounded part. The
+reader retains one part at a time, with Previous part and Next part for its
+original character offsets. Cancel field read releases the controls immediately;
+Retry part repeats the exact failed or cancelled offset. The unchanged
+25-second deadline also releases retry before an uncooperative transport settles.
+The previous successful part remains labelled while another read is pending or
+fails. It is never presented as the newly requested part.
+
+A refreshed record page starts a new field-reading visit even if the record ID,
+preview and retrieval timestamp are unchanged. Changing collection, database,
+record, field or preview also retires the earlier visit. Its text disappears,
+pending transport/timer is cancelled, and late responses, errors and held actions
+cannot alter the current field, including a later return to the same identity.
+Ordinary zero, null and empty fields retain their original display rules.
+
+The client accepts a full-text part only when its dataset, collection, exact
+record tuple, field, start, Unicode character count and next offset agree. A
+missing or shortened source remains a current response; the reader refuses an
+empty out-of-range part and keeps any earlier successful part explicitly labelled.
+Read the record page again to inspect its current fields. Source identity does
+not establish a frozen snapshot: text and its length can change between requests.
+
+Each displayed part keeps its own provider, retrieval time and cache status.
+Retrieval is not observation time. Full text has a named keyboard-scrollable
+region; a paging action whose button disappears returns lost focus there, while
+another reading region keeps its focus. Long-field controls and source context
+stay outside that text scroller; the ordinary field container's height cap is
+removed only for long-field readers. Record-page downloads and pinned
+comparisons continue to contain their original preview marker, not an implicit
+replacement with separately fetched text. No additional content is silently
+fetched or exported.
+
+Initial validation: seven controlled regressions fail on the exact parent.
+The resulting affected selection passes 120 cases on Node 22.13.1 and Node
+24.11.1 with no skips. Actual disposable SQLite producer/client tests reconstruct
+360,000 Unicode characters across eleven parts without gaps or overlaps and
+exercise explicit missing/shortened records. This is synthetic local evidence;
+no real provider or retained store was read. The first version of those two
+producer fixtures omitted the gateway count field; the corrected envelope keeps
+the original text/identity assertions. Those fixture failures are retained.
+
+The established Explorer browser runner now defines 1280×720 and 390×844 journeys
+for field paging, failed-part retry, same-ID/same-preview record refresh and
+comparison preview preservation. Their execution remains separate; local rendered
+acceptance is unrun under the known supported Chrome attachment limit. No
+alternative control route, installation, audit/scan, manual CI dispatch, store
+operation, source admission or publication follows from this change.
+
+Final local validation: the production build, TypeScript, scoped lint with zero
+warnings, browser-definition syntax and whitespace checks pass. The final ordinary
+Node 24 suite records 4,350 cases: 4,323 pass, 27 existing skips, no failures or
+cancellations. The affected selection remains 120/120 on Node 22 and Node 24,
+with no skips. Browser CI on the new exact head must be assessed separately;
+these results do not establish deployed or rendered acceptance.
 
 ### Back, Forward and early edits — December 1, 2026
 
@@ -90,7 +148,11 @@ Implementation stays in the existing `app/data-library/`, `tests/` and
 `docs/` owners. Revert this change together; no persistent data changes or
 migration are involved. Publication and real-provider acceptance remain separate.
 
-## Local validation
+## Historical validation of the original collection browser
+
+The results below belong to the earlier integration at
+`b2ac5ef80e644c1b95650da5e815c45c01090f16` (merged archive-search #5800),
+not the December 1 field-reader change.
 
 ```bash
 npm ci

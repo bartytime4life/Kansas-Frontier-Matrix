@@ -110,6 +110,26 @@ function acquireRead(signal: AbortSignal): Promise<()=>void> {
     else {waitingReads.push(start);signal.addEventListener('abort',cancel,{once:true});}
   });
 }
+/** A field part belongs to one requested record and one coherent character range. */
+function validFieldPart(value:ArchiveRow,rows:ArchiveRow[],query:Record<string,string>):boolean{
+  const chunk=value.fieldChunk,start=Number(query.start??0);
+  if(!record(chunk)||chunk.field!==query.field||chunk.start!==start||!Number.isSafeInteger(start)||start<0||start>999999999||
+    !Number.isSafeInteger(chunk.characters)||Number(chunk.characters)<0||value.hasMore!==false||value.nextCursor!==null||rows.length>1)return false;
+  const characters=Number(chunk.characters),next=start+32768<characters?start+32768:null;
+  if(chunk.nextStart!==next)return false;
+  if(!rows.length)return characters===0;
+  const row=rows[0],values=row.values;
+  if(!record(values)||!Object.hasOwn(values,query.field)||typeof values[query.field]!=='string')return false;
+  try{
+    const asked=JSON.parse(query.record);
+    if(query.record.length>2500||!Array.isArray(asked)||!asked.length||asked.some(key=>!(typeof key==='string'&&key.length<=512||typeof key==='number'&&Number.isSafeInteger(key)))||
+      typeof row.id!=='string'||JSON.stringify(JSON.parse(row.id))!==JSON.stringify(asked))return false;
+  }
+  catch{return false;}
+  const text=values[query.field] as string,expected=Math.min(32768,Math.max(0,characters-start));
+  // SQLite substr/length count Unicode characters, not UTF-16 code units.
+  return text.length<=65536&&Array.from(text).length===expected;
+}
 export async function fetchArchive(dataset: string, query: Record<string,string>, signal: AbortSignal, fetcher = fetch): Promise<ArchiveAnswer> {
   if (!/^[a-z][a-z0-9-]+$/.test(dataset)) throw new Error('Unknown dataset.');
   const release=await acquireRead(signal);
@@ -136,8 +156,8 @@ export async function fetchArchive(dataset: string, query: Record<string,string>
   if((recovered||spatial)&&value.collection!==query.collection)throw new Error('Unexpected archive collection.');
   const validCap=typeof value.totalCapped==='boolean'||(!spatial&&value.totalCapped===undefined);
   const validTotal=recovered ? value.total===null && value.collection===query.collection && typeof value.hasMore==='boolean' && (value.hasMore?typeof value.nextCursor==='string'&&value.nextCursor.length<=2500:value.nextCursor===null) : Number.isSafeInteger(value.total)&&Number(value.total)>= (Array.isArray(rows)?rows.length:0);
-  if(query.field && (!record(value.fieldChunk)||value.fieldChunk.field!==query.field||value.fieldChunk.start!==Number(query.start??0)||!Number.isSafeInteger(value.fieldChunk.characters)||(value.fieldChunk.nextStart!==null&&value.fieldChunk.nextStart!==Number(query.start??0)+32768)))throw new Error('Incomplete field response.');
   if (!Array.isArray(rows) || rows.length > 2000 || !rows.every(record) || value.count !== rows.length || !validTotal || !validCap || !record(value.source)) throw new Error('Incomplete archive response.');
+  if(query.field&&!validFieldPart(value,rows,query))throw new Error('Incomplete field response.');
   return {...value,rows} as unknown as ArchiveAnswer;
 }
 
