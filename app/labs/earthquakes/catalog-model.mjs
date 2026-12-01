@@ -11,6 +11,13 @@ export const PERIODS = STARTS.map(start => ({
 
 export const MAGNITUDE_STEPS = [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5];
 export const CATALOG_BOUNDS = [-102.1, 36.8, -94.5, 40.1];
+const DEPTH_BANDS = [
+  { label: '0 or less', contains: depth => depth <= 0 },
+  { label: 'Over 0, under 5', contains: depth => depth > 0 && depth < 5 },
+  { label: '5 to under 10', contains: depth => depth >= 5 && depth < 10 },
+  { label: '10 to under 15', contains: depth => depth >= 10 && depth < 15 },
+  { label: '15 or more', contains: depth => depth >= 15 },
+];
 
 export function catalogSettings(query = {}) {
   const first = PERIODS.find(period => period.id === query.first) ?? PERIODS[1];
@@ -74,6 +81,10 @@ export function compareCatalog(records, periods, threshold, window) {
     const depths = selected.map(row => row.depth).filter(Number.isFinite).sort((a, b) => a - b);
     const mid = Math.floor(depths.length / 2);
     const medianDepth = !depths.length ? null : depths.length % 2 ? depths[mid] : (depths[mid - 1] + depths[mid]) / 2;
+    const depthBands = DEPTH_BANDS.map(({ label, contains }) => {
+      const count = depths.filter(contains).length;
+      return { label, count, share: depths.length ? count / depths.length : null };
+    });
     return {
       period,
       years,
@@ -82,6 +93,7 @@ export function compareCatalog(records, periods, threshold, window) {
       perYear: selected.length / YEARS_PER_PERIOD,
       medianDepth,
       depthCount: depths.length,
+      depthBands,
     };
   });
 }

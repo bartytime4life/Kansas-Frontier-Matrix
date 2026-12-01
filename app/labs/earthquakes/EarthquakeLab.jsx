@@ -9,6 +9,7 @@ import { catalogCsv, catalogLink, catalogSettings, catalogWindow, compareCatalog
 import styles from './earthquake.module.css';
 
 const amount = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
+const percent = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 2 });
 const mag = value => value.toFixed(1);
 const countLabel = (count, unit) => `${amount.format(count)} ${unit}${count === 1 ? '' : 's'}`;
 const pageSize = 10;
@@ -65,6 +66,32 @@ function ThresholdChart({ comparison, threshold, onSelect }) {
       ))}</tbody>
     </table>
     <p className={styles.caption}>Values are catalog records per year. Bar lengths use log(1 + rate) to keep small counts visible. Zero has no bar.</p>
+  </section>;
+}
+
+function DepthChart({ comparison, threshold }) {
+  return <section className={styles.card} aria-labelledby="depth-chart">
+    <h2 id="depth-chart">How do reported depths compare?</h2>
+    <p id="depth-chart-method">For M {mag(threshold)} and above, each row shows the count and share of records with a reported depth. Bars share a 0–100% scale.</p>
+    <table className={`${styles.chart} ${styles.depthChart}`} aria-labelledby="depth-chart" aria-describedby="depth-chart-method">
+      <thead><tr><th scope="col">Depth (km)</th>{comparison.map(result =>
+        <th scope="col" key={result.period.id}>{result.period.label}
+          <small>{amount.format(result.depthCount)} of {amount.format(result.selected.length)} with depth</small>
+        </th>)}</tr></thead>
+      <tbody>{comparison[0].depthBands.map(({ label }, index) => <tr key={label}>
+        <th scope="row">{label}</th>
+        {comparison.map((result, period) => {
+          const { count, share } = result.depthBands[index];
+          return <td key={result.period.id}>
+            {share === null ? '—' : <>
+              <span className={styles.barTrack} data-period={period} aria-hidden="true"><i style={{ width: `${share * 100}%` }}/></span>
+              <span>{amount.format(count)} · {percent.format(share)}</span>
+            </>}
+          </td>;
+        })}
+      </tr>)}</tbody>
+    </table>
+    <p className={styles.caption}>A dash indicates no reported depths. Depth estimates can be uncertain, and networks sometimes assign a fixed depth when observations are limited. <a href="https://www.usgs.gov/faqs/why-do-so-many-earthquakes-occur-a-depth-10km">USGS guide to fixed depths</a></p>
   </section>;
 }
 
@@ -205,6 +232,7 @@ export default function EarthquakeLab({ initial }) {
           </div>
           <p className={styles.caption}>{KANSAS_OUTLINE_CREDIT} The search box extends into neighboring states. <Link href={explorer} prefetch={false}>Open recent USGS earthquakes and shaded relief in Explorer ↗</Link></p>
         </section>
+        <DepthChart comparison={comparison} threshold={threshold}/>
         <section className={styles.card} aria-labelledby="catalog-evidence">
           <div className={styles.sectionIntro}>
             <div><h2 id="catalog-evidence">Inspect the records</h2><p>Open an event in USGS or locate it on the historical map.</p></div>

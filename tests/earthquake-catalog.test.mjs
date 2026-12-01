@@ -16,6 +16,10 @@ test('earthquake rates use an inclusive threshold and four full UTC calendar yea
   assert.equal(second.perYear, 39.5);
   assert.equal(first.selected.length, 1593);
   assert.equal(second.selected.length, 158);
+  assert.deepEqual(first.depthBands.map(band => band.count), [1, 575, 988, 27, 2]);
+  assert.deepEqual(second.depthBands.map(band => band.count), [0, 11, 130, 17, 0]);
+  assert.equal(first.depthBands[2].share, 988 / 1593);
+  assert.equal(second.depthBands[2].share, 130 / 158);
   assert.ok(first.selected.some(row => row.magnitude === 2.5));
   for (const { curve, selected, medianDepth } of [first, second]) {
     assert.equal(medianDepth, 5);
@@ -45,6 +49,20 @@ test('partial source coverage is not a rate and a zero depth remains a value', (
   const [empty] = compareCatalog([zero, noDepth], [early], 5, window);
   assert.equal(empty.perYear, 0);
   assert.equal(empty.medianDepth, null);
+});
+
+test('depth bands assign each reported value once and exclude missing values from shares', () => {
+  const early = PERIODS[0];
+  const event = { magnitude: 2, year: 2012, longitude: -98, latitude: 38 };
+  const inputs = [-0.1, 0, 0.1, 4.99, 5, 9.99, 10, 14.99, 15, null].map(depth => ({ ...event, depth }));
+  const [result] = compareCatalog(inputs, [early], 2, window);
+  assert.equal(result.selected.length, 10);
+  assert.equal(result.depthCount, 9);
+  assert.deepEqual(result.depthBands.map(band => band.count), [2, 2, 2, 2, 1]);
+  assert.deepEqual(result.depthBands.map(band => band.share), [2 / 9, 2 / 9, 2 / 9, 2 / 9, 1 / 9]);
+  const [noReportedDepth] = compareCatalog([{ ...event, depth: null }], [early], 2, window);
+  assert.equal(noReportedDepth.selected.length, 1);
+  assert.ok(noReportedDepth.depthBands.every(band => band.count === 0 && band.share === null));
 });
 
 test('shared comparisons fall back to distinct valid periods and bounded thresholds', () => {
