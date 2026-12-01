@@ -47,6 +47,7 @@ ABSTAIN_CODES = {
     "SIDECAR_FRESHNESS_UNKNOWN",
 }
 ERROR_CODES = {
+    "MANIFEST_CANONICALIZATION_INVALID",
     "PAYLOAD_TOO_LARGE",
     "PAYLOAD_UNREADABLE",
 }
@@ -368,7 +369,13 @@ def _governance_findings(governance: Mapping[str, object]) -> list[Finding]:
 
 def _semantic_findings(candidate: Mapping[str, object]) -> list[Finding]:
     findings: set[Finding] = set()
-    if candidate.get("manifest_spec_hash") != compute_manifest_spec_hash(candidate):
+    try:
+        expected_hash = compute_manifest_spec_hash(candidate)
+    except UnicodeEncodeError:
+        # JSON escapes can carry lone surrogates through the schema. They
+        # cannot form the UTF-8 bytes required by this manifest hash profile.
+        return [Finding("MANIFEST_CANONICALIZATION_INVALID", "/manifest_spec_hash")]
+    if candidate.get("manifest_spec_hash") != expected_hash:
         findings.add(
             Finding("MANIFEST_SPEC_HASH_MISMATCH", "/manifest_spec_hash")
         )

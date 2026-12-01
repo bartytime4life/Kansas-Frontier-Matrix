@@ -1,0 +1,104 @@
+{
+  "receipt_id": "genrec-cog-finite-unicode-20261201",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "tools/validators/evidence/validate_cog_byte_range_integrity_manifest.py",
+    "tests/validators/evidence/test_validate_cog_byte_range_integrity_manifest.py",
+    "contracts/evidence/cog_byte_range_integrity_manifest.md"
+  ],
+  "artifact_hashes": {
+    "tools/validators/evidence/validate_cog_byte_range_integrity_manifest.py": "sha256:8f6e99406aab9bf65136aeef23e757c38ea4c41b65659e5bf90666c59d59059f",
+    "tests/validators/evidence/test_validate_cog_byte_range_integrity_manifest.py": "sha256:428df5d6a217a92e7c85aa49d41b650428be770a455ee7bd605906bdd11ccccd",
+    "contracts/evidence/cog_byte_range_integrity_manifest.md": "sha256:e6c88fbdc2d06b27f3276e2115fdca3af493a8feafc15591e7714cfadaf2c98b"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "GPT-6 (Codex)",
+    "version": "runtime revision not exposed"
+  },
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null,
+    "max_tokens": null,
+    "tools_enabled": [
+      "GitHub connector",
+      "Python and Git in isolated workspace"
+    ]
+  },
+  "inputs": {
+    "attached_docs": [],
+    "evidence_refs": [
+      "github:repo:bartytime4life/Kansas-Frontier-Matrix@aa760dac947c74dad0597251362b8b50af2c517a",
+      "github:issue:bartytime4life/Kansas-Frontier-Matrix#3374",
+      "github:issue:bartytime4life/Kansas-Frontier-Matrix#4416",
+      "repo:.github/workflows/cog-byte-range-integrity-manifest.yml@aa760dac947c74dad0597251362b8b50af2c517a",
+      "repo:docs/doctrine/directory-rules.md@aa760dac947c74dad0597251362b8b50af2c517a"
+    ]
+  },
+  "truth_labels": {
+    "tools/validators/evidence/validate_cog_byte_range_integrity_manifest.py": "PROPOSED",
+    "tests/validators/evidence/test_validate_cog_byte_range_integrity_manifest.py": "PROPOSED",
+    "contracts/evidence/cog_byte_range_integrity_manifest.md": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "original-validator-reproduction",
+      "outcome": "PASS",
+      "reason": "Final regression nodes reproduce 48 failing subtests on the unchanged original validator: four surrogate boundary values in each of six schema-accepted reference positions, through API and real escaped JSON CLI input. Valid Unicode and process-control cases retain their outcomes."
+    },
+    {
+      "gate": "focused-cog-tests",
+      "outcome": "PASS",
+      "reason": "15 tests and 70 subtests pass on both Python 3.12.14 and Python 3.15.0rc2. Covers finite error shape, no value/path/traceback echo, unchanged inputs and payload, valid Unicode, four unchanged canonical hash vectors, same-process recovery, and propagation of unexpected runtime/process-control errors."
+    },
+    {
+      "gate": "evidence-validator-regressions",
+      "outcome": "PASS",
+      "reason": "All tests/validators/evidence modules: 336 tests and 562 subtests pass on Python 3.12.14. An initial sparse-checkout collection failure was resolved by restoring tracked dependencies; no gates were weakened."
+    },
+    {
+      "gate": "fixture-preservation",
+      "outcome": "PASS",
+      "reason": "All 30 existing fixture outcomes match expectations. Original and candidate CLI fixture output is byte-identical (8435 bytes, SHA-256 76fbb758784d3f0966d601ec55d68c9b5029b42e2bd1471a864e2522166cdd8f). Schema, case manifest, synthetic payload and workflow match the base blobs."
+    },
+    {
+      "gate": "documentation-qa",
+      "outcome": "PASS",
+      "reason": "Valid metadata block with zero errors/warnings, one resolved local link, one H1, balanced fences/comments, valid heading hierarchy, final newline and git diff --check. Added a recovery table and Mermaid flow while retaining the fixture-only proposed boundary."
+    },
+    {
+      "gate": "repository-validation",
+      "outcome": "PASS",
+      "reason": "make validate passes: all 29 registered validators plus 516 schema/contract tests and 53 subtests. Initial missing-input failures in the sparse checkout were resolved by restoring exact tracked HEAD files; validator and test logic were not weakened."
+    },
+    {
+      "gate": "native-ci-and-independent-review",
+      "outcome": "SKIPPED",
+      "reason": "This authoring receipt precedes native candidate CI. Hosted candidate execution and independent review remain pending. No real TIFF/COG conformance, HTTP Range proof, cross-engine adoption or release is established."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "cog-integrity-contract",
+      "validated": true,
+      "evidence_ref": "repo:contracts/evidence/cog_byte_range_integrity_manifest.md"
+    },
+    {
+      "id": "unicode-regressions",
+      "validated": true,
+      "evidence_ref": "repo:tests/validators/evidence/test_validate_cog_byte_range_integrity_manifest.py"
+    }
+  ],
+  "human_review": {
+    "reviewer_ids": [],
+    "state": "pending",
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-12-01T20:26:59.227398Z",
+  "emitter": "Codex",
+  "notes": "Ordinary validator correctness repair for the existing synthetic COG integrity profile. Only UnicodeEncodeError at manifest hash computation becomes MANIFEST_CANONICALIZATION_INVALID. Hash encoding and schema are unchanged. Receipt records authorship, not approval or acceptance."
+}
