@@ -199,6 +199,50 @@ for (const [width, height] of [[320, 568], [390, 844], [568, 320], [760, 700], [
   });
 }
 
+for (const [width, height] of [[681, 468], [390, 844]]) {
+  test(`category notice clears the mobile map actions at ${width}x${height}`, { timeout: 90000 }, async t => {
+    const b = await browser(t), p = await pageSession(b, width, height);
+    await p.open('/?motion=off');
+    await readyWelcome(p);
+    const topic = '.topic-engineering';
+    await revealControl(p, topic);
+
+    // Measure the real notice when it commits, before its timer can clear it.
+    await p.evaluate(`(() => {
+      const notice = document.querySelector('.toast');
+      const sample = new MutationObserver(() => {
+        if (notice.dataset.visible !== 'true' || !notice.textContent.startsWith('Structures in relief opened')) return;
+        const actions = document.querySelector('[aria-label="Mobile map actions"]');
+        const style = getComputedStyle(notice);
+        window.__kfmCategoryNoticeGeometry = {
+          viewport: { width: innerWidth, height: innerHeight },
+          notice: notice.getBoundingClientRect().toJSON(),
+          actions: actions.getBoundingClientRect().toJSON(),
+          actionsVisible: getComputedStyle(actions).visibility === 'visible',
+          welcomeClosed: !document.querySelector('.living-welcome'),
+          opacity: Number(style.opacity),
+          pointerEvents: style.pointerEvents,
+          role: notice.getAttribute('role'),
+        };
+        sample.disconnect();
+      });
+      sample.observe(notice, { attributes: true, attributeFilter: ['data-visible'], childList: true, characterData: true, subtree: true });
+      document.querySelector(${JSON.stringify(topic)}).focus({ preventScroll: true });
+    })()`);
+    await p.key('Enter', 'Enter', 13);
+    await p.wait('!!window.__kfmCategoryNoticeGeometry', 'the real category notice was measured while visible');
+    const geometry = await p.evaluate('window.__kfmCategoryNoticeGeometry');
+    t.diagnostic(JSON.stringify(geometry));
+    assert.deepEqual(geometry.viewport, { width, height });
+    assert.ok(geometry.welcomeClosed && geometry.actionsVisible && geometry.actions.height > 0, 'category entry reveals the mobile actions');
+    assert.equal(geometry.role, 'status');
+    assert.equal(geometry.opacity, 1, 'the notice is immediately readable');
+    assert.equal(geometry.pointerEvents, 'none', 'the notice leaves pointer input available');
+    assert.ok(geometry.notice.top >= 0 && geometry.notice.height > 0, 'the notice is within the viewport');
+    assert.ok(geometry.notice.bottom <= geometry.actions.top, 'the notice leaves the mobile action row unobscured');
+  });
+}
+
 // A timed notice must not wait for compositor frames to become legible. Use
 // the real SSR element and production CSS, committing its visible state and
 // reading the result in one task before any animation frame can run.
@@ -885,8 +929,9 @@ for (const { width, height, input } of [
 }
 
 // Regression for the viewport-fixed chosen-map panel. The ordinary chooser
-// tests wheel over the right gutter; every gesture below must hit the panel.
-for (const [width,height] of [[1280,800],[1363,936]]) {
+// tests wheel over the right gutter. Also probe the panel edge and the
+// chooser immediately beside and beneath it, where the reported dead zone was.
+for (const [width,height] of [[1280,800],[1363,936],[1440,720]]) {
   test('welcome categories scroll through the chosen-map panel at '+width+'x'+height, {timeout:90000}, async t=>{
     const b=await browser(t),p=await pageSession(b,width,height);
     await p.open('/?motion=off');await readyWelcome(p);
@@ -894,8 +939,25 @@ for (const [width,height] of [[1280,800],[1363,936]]) {
     const read=()=>p.evaluate('('+(()=>{
       const host=document.querySelector('.living-welcome'),panel=host.querySelector('.welcome-focus');
       const rect=node=>{const r=node.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};};
-      const box=rect(panel),point={x:box.left+box.width/2,y:box.top+box.height/2};
-      return {layout:host.dataset.layout,host:{top:host.scrollTop,max:host.scrollHeight-host.clientHeight,rect:rect(host)},panel:{top:panel.scrollTop,max:panel.scrollHeight-panel.clientHeight,rect:box},point,hit:panel.contains(document.elementFromPoint(point.x,point.y)),viewport:{width:innerWidth,height:innerHeight},page:{x:scrollX,y:scrollY,top:document.scrollingElement.scrollTop,left:document.scrollingElement.scrollLeft,overflow:document.documentElement.scrollWidth>innerWidth+1}};
+      const box=rect(panel),hostBox=rect(host),point={x:box.left+box.width/2,y:box.top+box.height/2};
+      const targetAt=(x,y)=>{
+        const hit=document.elementFromPoint(x,y);
+        return {x,y,inChooser:host.contains(hit),inPanel:panel.contains(hit),target:hit?.tagName};
+      };
+      const nearby={
+        'panel edge':targetAt(box.left+3,point.y),
+        'adjacent gap':targetAt(box.left-8,point.y),
+        'below panel':targetAt(point.x,(box.bottom+hostBox.bottom)/2),
+      };
+      return {
+        layout:host.dataset.layout, topic:panel.dataset.topic,
+        description:panel.querySelector('summary')?.textContent, expanded:panel.querySelector('details')?.open,
+        host:{top:host.scrollTop,max:host.scrollHeight-host.clientHeight,rect:hostBox},
+        panel:{top:panel.scrollTop,max:panel.scrollHeight-panel.clientHeight,rect:box},
+        point, hit:targetAt(point.x,point.y).inPanel, nearby,
+        viewport:{width:innerWidth,height:innerHeight},
+        page:{x:scrollX,y:scrollY,top:document.scrollingElement.scrollTop,left:document.scrollingElement.scrollLeft,overflow:document.documentElement.scrollWidth>innerWidth+1},
+      };
     }).toString()+')()');
     const geometry=state=>{
       assert.equal(state.layout,'atlas');assert.ok(state.hit,'wheel point belongs to the actual panel, not its gutter');
@@ -909,6 +971,9 @@ for (const [width,height] of [[1280,800],[1363,936]]) {
     };
     const pinned=(before,after)=>{
       geometry(after);
+      assert.equal(after.topic,before.topic,'the same chosen map remains selected');
+      assert.match(after.description,/About this map & its records/);
+      assert.equal(after.expanded,before.expanded,'scrolling preserves the disclosure state');
       for(const key of ['left','right','top','bottom'])assert.ok(Math.abs(after.panel.rect[key]-before.panel.rect[key])<=1,'panel remains pinned: '+key);
     };
     const centerOuter=()=>p.evaluate('('+(()=>{const host=document.querySelector('.living-welcome');host.scrollTo({top:(host.scrollHeight-host.clientHeight)/2,behavior:'instant'});}).toString()+')()');
@@ -927,7 +992,7 @@ for (const [width,height] of [[1280,800],[1363,936]]) {
     let phase='real-layout';
     try {
       // These use real, unmodified panel geometry: the expanded explanation
-      // naturally overflows at 1280x800 but fits at 1363x936.
+      // naturally overflows at 1280x800 and 1440x720 but fits at 1363x936.
       for(const expanded of [false,true]){
         phase=expanded?'real-expanded-layout':'real-closed-layout';
         if(expanded){
@@ -938,10 +1003,10 @@ for (const [width,height] of [[1280,800],[1363,936]]) {
         await centerOuter();
         let state=await read();geometry(state);
         assert.ok(state.host.max>400,'the real chooser has enough range in both directions');
-        const expectsOverflow=expanded&&width===1280;
+        const expectsOverflow=expanded&&height<=800;
         t.diagnostic(JSON.stringify({case:'native-layout',expanded,expectsOverflow,state}));
         if(expectsOverflow){
-          assert.ok(state.panel.max>1,'real expanded explanation naturally overflows at 1280x800');
+          assert.ok(state.panel.max>1,'real expanded explanation naturally overflows in the shorter viewport');
           // Keep the real height. Small native deltas fit even a short range;
           // each direction starts in the middle, before its boundary handoff.
           const delta=Math.min(40,Math.max(1,Math.floor(state.panel.max/4)));
@@ -969,6 +1034,30 @@ for (const [width,height] of [[1280,800],[1363,936]]) {
           await pause(200);const after=await read();pinned(before,after);
           assert.ok(Math.abs(after.panel.top-before.panel.top)<=1,'outer handoff leaves the real explanation scroll position unchanged');
           t.diagnostic(JSON.stringify({case:expectsOverflow?'native-expanded-boundary-handoff':'native-no-overflow',expanded,direction,before,after}));
+        }
+        if (width===1440) {
+          phase=expanded?'expanded-near-panel':'closed-near-panel';
+          for (const zone of ['panel edge','adjacent gap','below panel']) {
+            await centerOuter();
+            for (const direction of [1,-1]) {
+              if (expectsOverflow && zone==='panel edge') {
+                await p.evaluate('document.querySelector(".welcome-focus").scrollTop='+(direction>0?'document.querySelector(".welcome-focus").scrollHeight':'0'));
+              }
+              const before=await read();
+              geometry(before);
+              const point=before.nearby[zone];
+              assert.ok(point.inChooser, zone+' targets the chooser: '+JSON.stringify(point));
+              assert.equal(point.inPanel, zone==='panel edge', 'input reaches the intended surface');
+              await p.call('Input.dispatchMouseEvent',{type:'mouseMoved',x:point.x,y:point.y});
+              await p.call('Input.dispatchMouseEvent',{type:'mouseWheel',x:point.x,y:point.y,deltaX:0,deltaY:direction*120});
+              await p.wait('document.querySelector(".living-welcome").scrollTop '+(direction>0?'>':'<')+' '+(before.host.top+direction*20), 'native wheel scrolls at '+zone);
+              await pause(200);
+              const after=await read();
+              pinned(before,after);
+              assert.ok(Math.abs(after.panel.top-before.panel.top)<=1, 'wheel does not shift the explanation contents at '+zone);
+              t.diagnostic(JSON.stringify({zone,expanded,direction,point,before:before.host.top,after:after.host.top,panel:after.panel}));
+            }
+          }
         }
         await capture(expanded?'native-expanded':'native-closed');
       }

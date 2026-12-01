@@ -12,6 +12,41 @@ compare the public application inputs with a clean checkout of the tested hosted
 then complete the separate live and recovery checks. The guide includes a decision diagram
 and explains the public checkout-change counters.
 
+## Verify SQLite support in the exact Node runtime
+
+The standalone suite exercises the pipeline PC's spatial queries and archive
+text search along with hosted application code. The three affected suites are
+`tests/local-data-datasets.test.mjs`, `tests/local-data-near.test.mjs` and
+`tests/local-data-texts.test.mjs`. [PR #6264](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6264)
+records the same 19 missing-module failures on Node 22.13.1 before and after
+the Labs fix. The package engine range admits that version. Hosted CI selects
+Node 22.23.3, so record the actual executable's capabilities for each environment.
+
+From a checkout containing this helper, invoke it with the Node binary used
+by the service or job being checked:
+
+```sh
+node scripts/check-sqlite-runtime.mjs
+```
+
+The JSON result records Node and SQLite versions, OS/architecture, and
+independent results for `node:sqlite`, an RTree spatial lookup and an
+external-content FTS5 phrase query. The probe uses a disposable in-memory
+database, needs no npm dependencies and exits 1 on failure. Retain the
+result and exit code with the service, environment, source SHA and timestamp.
+For the PC relay, run it under the service's Node executable and flags. For
+GoDaddy, use a provider-supported execution path in the same app runtime if
+available. If only the selected Node version is observable, record that
+version and leave SQLite capabilities unverified. A local or GitHub result
+does not verify either installed service. Public Explorer identity requires
+the served-input comparison described above.
+
+Treat missing RTree or FTS5 as a failed capability check wherever those
+features are required. Require the relevant positive and refusal checks
+before accepting spatial or archive service behavior. Do not change
+package engines, hosting settings, configuration or source approvals on the
+strength of this result alone.
+
 # Local SQL data relay — 2026-11-01
 
 Pipeline data stays on the PC; the hosting SQL database is not used for it. The
