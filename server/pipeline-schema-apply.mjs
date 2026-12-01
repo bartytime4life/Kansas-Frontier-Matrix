@@ -22,7 +22,9 @@ export async function applyPipelineSchema({
     const sql = await readSql(); result.schemaSha256 = sha(sql);
     if (environment.KFM_PIPELINE_SCHEMA_APPLY_SHA256 !== result.schemaSha256) return { ...result, state: 'held', reason: 'SCHEMA_DIGEST_MISMATCH' };
     // Same transport rule as pipeline writes: verified TLS, or the owner-approved private network.
-    const { connectionLimit, queueLimit, ...options } = await poolOptions(environment);
+    const options = { ...await poolOptions(environment) };
+    delete options.connectionLimit;
+    delete options.queueLimit;
     connection = await connect(options);
     const tables = async () => (await connection.query(TABLES))[0].map(row => String(row.name ?? row.NAME ?? row.TABLE_NAME));
     const before = await tables();

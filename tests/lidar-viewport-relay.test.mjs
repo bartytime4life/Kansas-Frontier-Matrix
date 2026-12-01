@@ -4,7 +4,7 @@ import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,chmodSync,readdirSync,r
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
-import {normalizeLidarView,lidarViewKey,parseLidarViewSearch,validLidarView,validNativeViewManifest,validNativeViewChunk,validLidarGrid} from '../scripts/local-data/lidar-view-model.mjs';
+import {normalizeLidarView,lidarViewKey,parseLidarViewSearch,validLidarView,validNativeViewManifest,validNativeViewChunk} from '../scripts/local-data/lidar-view-model.mjs';
 import {loadLidarDiscovery,selectViewProjects,initialLidarView,requestLidarView,loadLidarViewReceipt,loadLidarViewArtifact} from '../scripts/local-data/lidar-view.mjs';
 import {nodeBounds,discoverViewNodes,createSourceReader,prepareLidarView,PREPARE_LIMITS} from '../scripts/local-data/lidar-view-worker.mjs';
 import {LOCAL_DATA_ROUTES,LOCAL_DATA_LIMITS} from '../scripts/local-data/protocol.mjs';
