@@ -163,7 +163,7 @@ jobs:
       - name: Verify Node SQLite spatial and text capabilities
         run: node scripts/check-sqlite-runtime.mjs
       - name: Lint hosted application and tests
-        run: npm run lint -- --max-warnings=14
+        run: npm run lint -- --max-warnings=9
       - run: npm run build
       - run: npx tsc --noEmit
       - name: Complete standalone Node suite

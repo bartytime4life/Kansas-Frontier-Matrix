@@ -958,22 +958,29 @@ test('opening a primary card replaces the combined choice with that category alo
 
 test('mobile carousel previews the settled center, supports arrows, and does not navigate on a swipe',async()=>{
  const clock=intentClock(),h=await welcome(false,{...clock,window:{matchMedia:query=>({matches:query.includes('max-width'),addEventListener(){},removeEventListener(){}})}});
- let left=0;
+ let left=0;const scrolls=[];
  const cards=['engineering','transport','aviation'].map((id,index)=>({dataset:{carouselTopic:id},getBoundingClientRect:()=>({left:39+index*324-left,width:312}),focus(){}}));
- const list={get scrollLeft(){return left;},set scrollLeft(value){left=value;},scrollWidth:1038,clientWidth:390,getBoundingClientRect:()=>({left:0,width:390}),querySelectorAll:()=>cards,querySelector:selector=>cards.find(c=>selector.includes(c.dataset.carouselTopic)),scrollTo:options=>{left=options.left;}};
+ const list={get scrollLeft(){return left;},set scrollLeft(value){left=value;},scrollWidth:1038,clientWidth:390,getBoundingClientRect:()=>({left:0,width:390}),querySelectorAll:()=>cards,querySelector:selector=>cards.find(c=>selector.includes(c.dataset.carouselTopic)),scrollTo:options=>{left=options.left;scrolls.push(options);}};
  const track=tree=>findNode(tree,n=>n.props?.className==='discovery-field discovery-field--grouped');
  try{
   let tree=h.render();track(tree).props.ref.current=list;tree=h.render();
   assert.equal(rootOf(tree).props['data-carousel'],true);
   assert.equal(findNode(tree,n=>n.type==='domain-stage').props.topic,'engineering');
   assert.equal(findNode(tree,n=>n.props?.['aria-label']==='Previous map preview').props.disabled,true);
+  const initialScrolls=scrolls.length;
   left=324;track(tree).props.onScroll();tree=h.render();
   assert.equal(findNode(tree,n=>n.type==='domain-stage').props.topic,'engineering','a moving track does not cycle providers');
   clock.fire(120);tree=h.render();
   assert.equal(findNode(tree,n=>n.type==='domain-stage').props.topic,'transport');
+  assert.equal(scrolls.length,initialScrolls,'settling the new center must not restart the scroll');
   assert.deepEqual(h.calls,[],'centering a card only previews');
   findNode(tree,n=>n.props?.['aria-label']==='Next map preview').props.onClick();tree=h.render();
   assert.equal(left,648);assert.equal(findNode(tree,n=>n.type==='domain-stage').props.topic,'aviation');
+  assert.equal(scrolls.length,initialScrolls+1);assert.equal(scrolls.at(-1).behavior,'smooth','selection renders must not replace a smooth move with an instant jump');
+  findNode(tree,n=>n.type==='domain-stage').props.onPreviewState({topic:'aviation',mapState:'ready'});tree=h.render();
+  assert.equal(scrolls.length,initialScrolls+1,'background preview updates leave the carousel in place');
+  findNode(tree,n=>n.type==='input'&&n.props['aria-describedby']==='topic-search-results').props.onChange({target:{value:'aviation'}});tree=h.render();
+  assert.equal(scrolls.length,initialScrolls+2);assert.equal(scrolls.at(-1).behavior,'instant');assert.equal(left,648,'a layout change uses the latest settled topic');
   let prevented=0;
   track(tree).props.onPointerDown({clientX:250,clientY:550});
   track(tree).props.onPointerMove({clientX:90,clientY:552});
