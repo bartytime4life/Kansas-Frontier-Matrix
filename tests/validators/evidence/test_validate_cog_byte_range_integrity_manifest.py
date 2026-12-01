@@ -4,7 +4,9 @@ import copy
 import importlib.util
 import json
 import socket
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -23,6 +25,23 @@ assert SPEC and SPEC.loader
 MODULE = importlib.util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = MODULE
 SPEC.loader.exec_module(MODULE)
+
+REFERENCE_FIELDS = (
+    ("artifact", "artifact_ref"),
+    ("artifact", "source_artifact_manifest_ref"),
+    ("format_validation", "validator_report_ref"),
+    ("governance", "evidence_refs", 0),
+    ("governance", "release_manifest_ref"),
+    ("governance", "rollback_ref"),
+)
+LONE_SURROGATES = ("\ud800", "\udbff", "\udc00", "\udfff")
+
+
+def replace_reference(candidate: dict[str, object], path: tuple, value: str) -> None:
+    target = candidate
+    for part in path[:-1]:
+        target = target[part]
+    target[path[-1]] = value
 
 
 class COGByteRangeIntegrityManifestTests(unittest.TestCase):
@@ -152,6 +171,97 @@ class COGByteRangeIntegrityManifestTests(unittest.TestCase):
             first = MODULE.validate_fixture_manifest()
             second = MODULE.validate_fixture_manifest()
         self.assertEqual(first, second)
+
+    def test_unencodable_references_return_finite_error_and_recover(self) -> None:
+        original = self._candidate("pass_complete_range_integrity_without_format_claim")
+        payload = MODULE._fixture_payload_path(original["artifact"]["artifact_ref"])[0]
+        original_bytes = payload.read_bytes()
+        for path in REFERENCE_FIELDS:
+            for surrogate in LONE_SURROGATES:
+                with self.subTest(path=path, codepoint=ord(surrogate)):
+                    candidate = copy.deepcopy(original)
+                    replace_reference(candidate, path, "kfm://fixture/private_marker" + surrogate)
+                    before = copy.deepcopy(candidate)
+                    self.assertEqual(MODULE._schema_findings(candidate), [])
+                    try:
+                        result = MODULE.validate_candidate(candidate)
+                        self.assertEqual(result.outcome, "ERROR")
+                        self.assertEqual(result.codes, ["MANIFEST_CANONICALIZATION_INVALID"])
+                        self.assertEqual(result.findings[0].field, "/manifest_spec_hash")
+                        self.assertNotIn("private_marker", repr(result))
+                    finally:
+                        self.assertEqual(candidate, before)
+                        self.assertEqual(payload.read_bytes(), original_bytes)
+                        self.assertEqual(MODULE.validate_candidate(original).outcome, "PASS")
+
+    def test_cli_rejects_unencodable_json_without_traceback_or_payload_echo(self) -> None:
+        original = self._candidate("pass_complete_range_integrity_without_format_claim")
+        with tempfile.TemporaryDirectory() as temp:
+            input_path = Path(temp) / "candidate.json"
+            for path in REFERENCE_FIELDS:
+                for surrogate in LONE_SURROGATES:
+                    with self.subTest(path=path, codepoint=ord(surrogate)):
+                        candidate = copy.deepcopy(original)
+                        replace_reference(candidate, path, "kfm://fixture/private_marker" + surrogate)
+                        # Valid UTF-8 JSON bytes can contain an escaped lone surrogate.
+                        raw = json.dumps(candidate, ensure_ascii=True).encode("utf-8")
+                        input_path.write_bytes(raw)
+                        loaded, findings = MODULE.load_json_object(input_path)
+                        self.assertEqual(findings, [])
+                        self.assertEqual(loaded, candidate)
+                        result = subprocess.run(
+                            [sys.executable, str(MODULE_PATH), "--input", str(input_path)],
+                            cwd=ROOT, capture_output=True, text=True, timeout=30, check=False,
+                        )
+                        self.assertEqual(result.returncode, 1, (result.stdout, result.stderr))
+                        self.assertEqual(result.stderr, "")
+                        self.assertEqual(json.loads(result.stdout), {
+                            "outcome": "ERROR", "codes": ["MANIFEST_CANONICALIZATION_INVALID"],
+                        })
+                        self.assertNotIn("private_marker", result.stdout)
+                        self.assertNotIn(str(input_path), result.stdout)
+                        self.assertEqual(input_path.read_bytes(), raw)
+
+    def test_valid_unicode_reference_api_and_cli_preserve_pass(self) -> None:
+        for suffix in ("café", "農業", "🌾", "e\u0301", "\ufffd"):
+            with self.subTest(suffix=suffix), tempfile.TemporaryDirectory() as temp:
+                candidate = self._candidate("pass_complete_range_integrity_without_format_claim")
+                candidate["artifact"]["source_artifact_manifest_ref"] = "kfm://fixture/" + suffix
+                candidate["manifest_spec_hash"] = MODULE.compute_manifest_spec_hash(candidate)
+                self.assertEqual(MODULE.validate_candidate(candidate).outcome, "PASS")
+                input_path = Path(temp) / "candidate.json"
+                for escaped in (False, True):
+                    with self.subTest(escaped=escaped):
+                        raw = json.dumps(candidate, ensure_ascii=escaped).encode("utf-8")
+                        input_path.write_bytes(raw)
+                        result = subprocess.run(
+                            [sys.executable, str(MODULE_PATH), "--input", str(input_path)],
+                            cwd=ROOT, capture_output=True, text=True, timeout=30, check=False,
+                        )
+                        self.assertEqual(result.returncode, 0, (result.stdout, result.stderr))
+                        self.assertEqual(result.stderr, "")
+                        self.assertEqual(json.loads(result.stdout), {"outcome": "PASS", "codes": []})
+                        self.assertEqual(input_path.read_bytes(), raw)
+
+    def test_valid_unicode_canonical_bytes_retain_existing_hashes(self) -> None:
+        vectors = (
+            ("café", "2d7fba14f0a7cffed454bc268d791c0f32d11f62946998a323087ccf5df29075"),
+            ("農業", "1edfec5ac24c75fe91d7b19458354ecc82589777992babb4aaf8aa9c18805dc8"),
+            ("🌾", "615aad8b04ec8655ba39060b4c1eb9021a0da1f55577641fd1b9fe651effddb2"),
+            ("e\u0301", "bf1c0db8e2dcab417156b09650994aeebd8c0275198748bccb42f0b97de669c2"),
+        )
+        for value, digest in vectors:
+            with self.subTest(value=value):
+                self.assertEqual(MODULE.canonical_hash({"label": value}), "sha256:" + digest)
+
+    def test_unexpected_hash_failures_and_process_control_propagate(self) -> None:
+        candidate = self._candidate("pass_complete_range_integrity_without_format_claim")
+        for error in (RuntimeError, KeyboardInterrupt, SystemExit):
+            with self.subTest(error=error.__name__), mock.patch.object(
+                MODULE, "compute_manifest_spec_hash", side_effect=error("unexpected"),
+            ):
+                with self.assertRaises(error):
+                    MODULE.validate_candidate(candidate)
 
 
 if __name__ == "__main__":
