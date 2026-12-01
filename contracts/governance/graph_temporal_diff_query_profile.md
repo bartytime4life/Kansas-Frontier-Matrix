@@ -2,11 +2,14 @@
 doc_id: kfm://contract/governance/graph-temporal-diff-query-profile
 title: GraphTemporalDiffQueryProfileCandidate - fixture-only read-only query declaration
 type: semantic-contract
-version: v0.1.0
+version: v0.2.0
 status: proposed-inactive; fixture-only; non-executing; non-release; non-publication
 owner: OWNER_TBD - graph steward; governance steward; migration steward; evidence steward; Directory Rules reviewer
 created: 2026-08-09
-updated: 2026-08-09
+updated: 2026-12-01
+owning_root: contracts/
+responsibility: Define a bounded read-only graph temporal-diff query declaration without connecting to a graph or executing queries, migrations, review, release, or publication.
+truth_posture: "CONFIRMED source-card traceability and deterministic local identity; PROPOSED inactive profile; NEEDS VERIFICATION human review and hosted CI"
 policy_label: public; proposed; governance; graph; temporal-diff; fail-closed; non-authoritative
 source_card: KFM-P30-PROG-0010
 source_spec_hash: sha256:b40876ab01dbd8f6262288674846060542ee79a7e75d0ac202cd04febb64f5ba
@@ -35,6 +38,25 @@ The profile is subordinate to the existing `GraphMigrationDeclaration`. It makes
 | `RELATIONSHIP_SCOPED_DIFF` | Relationships of one parameterized type in that migration window. | The window parameters plus `relationship_type` | Before/after counts for the declared relationship type. |
 
 Every template must begin with `MATCH`, use only declared `$parameters`, return deterministic columns, end in an `ORDER BY`, and remain free of write clauses, procedure calls, external loads, dynamic identifier interpolation, and statement chaining. These checks are a conservative fixture profile, not a complete Cypher parser or proof of runtime safety.
+
+## Exact snapshot windows
+
+The declared start must be strictly before the end, and the before/after snapshot references must differ. Fractional comparisons retain every supplied digit:
+
+```text
+start  2026-08-03T12:00:00.0000001Z
+end    2026-08-03T12:00:00.0000002Z
+       positive window; continue the query-profile checks
+```
+
+| Window declaration | Timing result |
+|---|---|
+| Start strictly before end | Continue the existing bounded query checks, even below microsecond precision. |
+| Equal or reversed instants | `FAIL` / `SNAPSHOT_WINDOW_INVALID`. |
+| Valid lowercase `t`/`z` or numeric UTC offsets | Compare the represented instants without changing the input strings. |
+| Invalid timezone-aware RFC 3339 syntax or calendar | `FAIL` / `SCHEMA_INVALID`, including without optional format packages. |
+
+Equivalent fractional or offset spellings compare as the same instant, so they cannot create a positive window from equal endpoints. Exact comparisons also retain finite calendar-edge values without converting them through an overflowing UTC datetime. The query-set, parameter-closure, read-only, canonical-reference, and authority checks still apply to every valid window.
 
 ## Identity and closure
 

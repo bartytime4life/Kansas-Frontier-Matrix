@@ -6,10 +6,15 @@ import argparse
 import copy
 import hashlib
 import json
+import re
 from datetime import datetime, timedelta, timezone
 from typing import Sequence
 
 PROFILE = "kfm.governance.temporal-query-disclosure.v1"
+RFC3339 = re.compile(
+    r"[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt](?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]"
+    r"(?:\.([0-9]+))?(?:[Zz]|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])"
+)
 EXPLANATION_CODES = {
     "CURRENT_STATE": "CURRENT_STATE_AT_EVALUATION",
     "PRIOR_STATE": "PRIOR_VALID_STATE_AS_OF",
@@ -44,10 +49,14 @@ def canonical_json(value: object) -> bytes:
 def utc_second(value: str | None) -> str | None:
     if value is None:
         return None
-    parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
-    if parsed.tzinfo is None or parsed.utcoffset() != timedelta(0) or parsed.microsecond:
+    match = RFC3339.fullmatch(value)
+    if match is None:
         raise ValueError("timestamps must use UTC second precision")
-    return parsed.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    # datetime truncates after six fractional digits; inspect the original digits.
+    if parsed.tzinfo is None or parsed.utcoffset() != timedelta(0) or (match[1] or "").strip("0"):
+        raise ValueError("timestamps must use UTC second precision")
+    return parsed.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
 def payload_without_identity(value: dict[str, object]) -> dict[str, object]:

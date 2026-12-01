@@ -2,11 +2,11 @@
 doc_id: kfm://contract/governance/temporal-retention-disposition-assessment
 title: Temporal Retention Disposition Assessment Candidate Contract
 type: semantic-contract
-version: v1.0.0
+version: v1.1.0
 status: proposed; inactive; fixture-only; review-required
 owners: OWNER_TBD — Governance steward · Temporal steward · Evidence steward · Privacy steward · Validation steward
 created: 2026-08-11
-updated: 2026-08-11
+updated: 2026-12-01
 policy_label: internal; governance; temporal; retention; archival; compaction; erasure
 owning_root: contracts/
 responsibility: Define a bounded review assessment that keeps retention, archival, compaction, and erasure distinct without deleting history, deciding policy, or executing a disposition.
@@ -67,6 +67,22 @@ Even a verified erasure obligation returns `ABSTAIN`: the handoff requires separ
 5. Evidence, correction, and release reference sets must agree with their declared dependency states.
 6. Policy and legal-basis references must agree with their declared states.
 7. Every mutation, deletion, policy, erasure, evidence, correction, release, lifecycle-write, and publication authority flag is fixed to `false`.
+
+## Exact proposal and effective times
+
+When both times are supplied, the effective instant must be at or after the proposed instant. Comparisons retain every fractional digit and account for the declared UTC offset.
+
+| Effective time relative to proposal | Timing result |
+|---|---|
+| Earlier, even by `0.0000001` seconds | `DENY` / `RETENTION_TIME_ORDER_INVALID` at `/subject/effective_at`. |
+| Exactly equal, including equivalent offset or fractional spellings | Continue the existing disposition assessment. |
+| Later | Continue the existing disposition assessment. |
+
+For example, proposal `2026-08-03T12:00:00.0000002Z` followed by effective time `2026-08-03T12:00:00.0000001Z` is reversed. It cannot become an equal-time proposal through microsecond truncation.
+
+The existing nullable-effective-time rules remain: `RETAIN` can be coherent without an effective time, while archival, compaction, and erasure require one alongside their other controls. A valid time order does not grant a passing disposition or erasure authority. Independent decision and dependency findings remain visible.
+
+Timezone-aware RFC 3339 syntax is checked even without optional format packages. The schema retains its uppercase `Z` or numeric-offset suffix rule; lowercase `t` is accepted, while lowercase `z` remains schema-invalid. Comparison preserves the original timestamp strings and the complete identity projection below.
 
 ## Deterministic identity
 

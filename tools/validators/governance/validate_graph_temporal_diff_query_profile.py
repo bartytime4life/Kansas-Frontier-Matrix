@@ -17,6 +17,7 @@ import re
 import sys
 from dataclasses import dataclass
 from datetime import datetime
+from decimal import Decimal
 from itertools import islice
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
@@ -34,6 +35,11 @@ CASES = ROOT / "fixtures/contracts/v1/governance/graph_temporal_diff_query_profi
 IDENTITY_PREFIX = "kfm:graph-temporal-diff-query-profile:"
 MAX_BYTES = 2 * 1024 * 1024
 MAX_SCHEMA_FINDINGS = 50
+RFC3339 = re.compile(
+    r"[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt](?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]"
+    r"(?:\.([0-9]+))?(?:[Zz]|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])"
+)
+Instant = tuple[int, Decimal]
 QUERY_SCOPES = {
     "LABEL_SCOPED_NODE_DIFF": "LABEL_SCOPED",
     "MIGRATION_WINDOW_NODE_DIFF": "MIGRATION_WINDOW",
@@ -165,10 +171,18 @@ def materialize_case(corpus: Mapping[str, Any], case: Mapping[str, Any]) -> dict
 
 
 def _schema_findings(candidate: Mapping[str, Any]) -> list[Finding]:
+    checker = FormatChecker()
+
+    @checker.checks("date-time", raises=ValueError)
+    def aware_datetime(value: object) -> bool:
+        if isinstance(value, str):
+            _parse_time(value)
+        return True
+
     try:
         schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
         Draft202012Validator.check_schema(schema)
-        validator = Draft202012Validator(schema, format_checker=FormatChecker())
+        validator = Draft202012Validator(schema, format_checker=checker)
         errors = list(islice(validator.iter_errors(candidate), MAX_SCHEMA_FINDINGS + 1))
     except (OSError, UnicodeError, json.JSONDecodeError, ValueError, RecursionError):
         return [Finding("SCHEMA_UNAVAILABLE", "/")]
@@ -188,8 +202,18 @@ def _canonical_strings(value: object) -> bool:
     return isinstance(value, list) and value == sorted(set(value))
 
 
-def _parse_time(value: str) -> datetime:
-    return datetime.fromisoformat(value.replace("Z", "+00:00"))
+def _parse_time(value: str) -> Instant:
+    match = RFC3339.fullmatch(value)
+    if match is None:
+        raise ValueError("Expected a timezone-aware RFC 3339 date-time")
+    normalized = value[:-1] + "+00:00" if value.endswith(("Z", "z")) else value
+    parsed = datetime.fromisoformat(normalized)
+    offset = parsed.utcoffset()
+    assert offset is not None
+    seconds = (parsed.toordinal() * 86400 + parsed.hour * 3600
+               + parsed.minute * 60 + parsed.second - int(offset.total_seconds()))
+    # Exact fraction comparison does not round or rewrite identity inputs.
+    return seconds, Decimal("0." + (match[1] or "0"))
 
 
 def _semantic_findings(candidate: Mapping[str, Any]) -> list[Finding]:
