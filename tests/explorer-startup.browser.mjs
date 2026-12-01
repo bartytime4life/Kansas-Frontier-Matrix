@@ -4182,13 +4182,18 @@ for (const [width, height] of [[1280,800],[390,844],[568,320]]) {
 // instrument dock is closed. The existing Map menu still offers the shared key.
 for (const [width, height] of [[320,568],[390,844],[568,320],[1280,800]]) {
   test(`map menu exposes crop key without instruments at ${width}x${height}`, {timeout:90000}, async t => {
-    const fixtures=await welcomeScientificBrowserFixtures(origin), pointReads=[], historyReads=[], tileYears=new Set();
+    const fixtures=await welcomeScientificBrowserFixtures(origin), pointReads=[], historyReads=[], conditionReads=[], tileYears=new Set();
     const corn={value:1,category:'Corn',color:'#ffd300'}, wheat={value:24,category:'Winter Wheat',color:'#a87000'};
     const b=await browser(t),p=await pageSession(b,width,height,{
       ...fixtures,
       intercept:async (args,call)=>{
         const url=new URL(args.request.url);
         if(url.origin===origin.origin && url.pathname==='/api/cropland/tile')tileYears.add(url.searchParams.get('year'));
+        if(url.origin===origin.origin && (url.pathname==='/api/cropland/soil'||url.pathname.startsWith('/api/farming/'))){
+          conditionReads.push(url.pathname);
+          await call('Fetch.fulfillRequest',{requestId:args.requestId,responseCode:503});
+          return true;
+        }
         if(url.origin!==origin.origin || !['/api/cropland/point','/api/cropland/history'].includes(url.pathname))return fixtures.intercept(args,call);
         const lon=Number(url.searchParams.get('lon')),lat=Number(url.searchParams.get('lat'));
         const year=Number(url.searchParams.get('year'));
@@ -4253,7 +4258,11 @@ for (const [width, height] of [[320,568],[390,844],[568,320],[1280,800]]) {
     assert.ok(fieldPoint,'an uncovered point of the field map remains tappable');
     await tapAt(fieldPoint);
     await p.wait(`document.querySelector('${pointStatus}')?.dataset.cropPointState==='ready' && document.querySelector('${pointStatus}').textContent.includes('Corn (1)')`,'map tap identifies the selected crop without instruments');
-    await p.wait(`document.querySelector('${historyPanel}')?.dataset.cropHistoryState==='ready'`,'annual history reaches the inspector');
+    assert.deepEqual(historyReads,[],'reading a crop class leaves the annual requests idle');
+    assert.deepEqual(conditionReads,[],'reading a crop class leaves soil and season idle');
+    const loadHistory=`${inspector} [data-crop-load-history]`;
+    await activate(loadHistory);
+    await p.wait(`document.querySelector('${historyPanel}')?.dataset.cropHistoryState==='ready'`,'requested annual history reaches the inspector');
     await activate(`${historyPanel} > summary`);
     await p.wait(`document.querySelector('${historyPanel}').open && document.querySelector('${historyPanel}').textContent.includes('Winter Wheat (24)') && document.querySelector('${historyPanel}').textContent.includes('Corn-dominant')`,'history shows exact classes alongside the pattern summary');
     await activate(`${historyPanel} > summary`);
@@ -4296,7 +4305,11 @@ for (const [width, height] of [[320,568],[390,844],[568,320],[1280,800]]) {
       await p.evaluate(`Array.from(document.querySelectorAll('${inspector} button')).find(button=>button.textContent==='Inspect map center').focus()`);
       await p.key('Enter','Enter',13);
       await p.wait(`document.querySelector('${pointStatus}').textContent.includes('37.980°N, 100.900°W, 2023')`,'keyboard action inspects the map center');
-      await p.wait(`document.querySelector('${compareStatus}')?.dataset.cropComparisonState==='changed'`,'comparison loads for the newly inspected point');
+      assert.equal(historyReads.length,1,'changing points does not refetch history');
+      await activate(loadHistory);
+      await p.wait(`document.querySelector('${historyPanel}')?.dataset.cropHistoryState==='ready'`,'explicit history loads at the new point');
+      if(!await p.evaluate(`document.querySelector('${comparePanel}').open`))await activate(`${comparePanel} > summary`);
+      await p.wait(`document.querySelector('${compareStatus}')?.dataset.cropComparisonState==='changed'`,'comparison uses the new point');
       assert.deepEqual(await p.evaluate(`[...document.querySelectorAll('${comparePanel} select')].map(select=>select.value)`),['2023','2024'],'the selected comparison pair follows a new point');
       await p.evaluate(`Array.from(document.querySelectorAll('${inspector} button')).find(button=>button.textContent==='Clear point').focus()`);
       await p.key('Enter','Enter',13);
@@ -4323,6 +4336,22 @@ for (const [width, height] of [[320,568],[390,844],[568,320],[1280,800]]) {
     }
     await p.key('Escape','Escape',27);await p.wait(`!document.querySelector('.map-dock-map-menu').open`,'Escape closes the menu');
     assert.equal(await p.evaluate(`document.activeElement?.matches('.map-dock-map-menu>summary')`),true,'focus returns to Map');
+    if(width===1280){
+      const pressTool=async label=>{
+        await p.wait(`[...document.querySelectorAll('.category-map-dock button')].some(button=>button.textContent===${JSON.stringify(label)})`,label+' is available');
+        await p.evaluate(`[...document.querySelectorAll('.category-map-dock button')].find(button=>button.textContent===${JSON.stringify(label)}).focus()`);
+        await p.key('Enter','Enter',13);
+      };
+      await openCategoryTool(p,'Crops, soils & growing season');
+      await pressTool('Inspect crop at map center');
+      await p.wait(`[...document.querySelectorAll('.category-map-dock-reading')].some(node=>node.textContent.includes('37.980°N, 100.900°W, 2023'))`,'the dock reads the displayed crop at the center');
+      assert.equal(historyReads.length,2,'dock point inspection does not refetch history');
+      assert.deepEqual(conditionReads,[],'opening the dock and inspecting a point leaves conditions idle');
+      await pressTool('Load soil & season');
+      await p.wait(`[...document.querySelectorAll('.category-map-dock button')].some(button=>button.textContent==='Retry soil & season')`,'condition failure can be retried at the same point');
+      assert.deepEqual(conditionReads.sort(), ['/api/cropland/soil','/api/farming/degree-days','/api/farming/frost-dates','/api/farming/rain-normal']);
+      assert.equal(historyReads.length,2,'requesting conditions does not read annual crop history');
+    }
   });
 }
 

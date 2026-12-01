@@ -4729,7 +4729,7 @@ export default function Home() {
     mapRef.current?.fitBounds(geometry.bounds, { padding: 70, maxZoom: 11, duration: motionDuration(650) });
   };
 
-  // The USDA Cropland Data Layer: a year's planted crops at 30 m, and the class of the field under the last click.
+  // USDA CDL: annual raster classifications and the mapped class at the selected point.
   cropsRef.current = cropsOn ? cropsYear : null;
   const readCropAt = useCallback((year: number, lon: number, lat: number) => {
     cropRequestRef.current?.abort();
@@ -4747,8 +4747,6 @@ export default function Home() {
       })
       .catch(() => { if (!controller.signal.aborted) setCropPoint({ lon, lat, year, state: "failed", crop: null }); });
   }, []);
-  const readCropAtRef = useRef(readCropAt);
-  readCropAtRef.current = readCropAt;
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !styleReady) return;
@@ -4760,7 +4758,7 @@ export default function Home() {
     map.on("styledata", restore);
     return () => { map.off("styledata", restore); };
   }, [cropsOn, cropsYear, styleReady]);
-  const clearCropInspection = () => {
+  const clearCropInspection = useCallback(() => {
     cropRequestRef.current?.abort();
     cropHistoryRequestRef.current?.abort();
     surveySoilRequestRef.current?.abort();
@@ -4773,12 +4771,12 @@ export default function Home() {
     setDegreeDays(null);
     setFrostDates(null);
     setSeasonRain(null);
-  };
+  }, []);
   const showCrops = (on: boolean) => {
     setCropsOn(on);
     clearCropInspection();
   };
-  // A click in Kansas reads the point's whole crop history: every CDL year, not just the one on show. Years do not change it.
+  // History is an explicit read of every available CDL year at the selected point.
   const readCropHistory = useCallback((clickLon: number, clickLat: number) => {
     // The request and the answer carry the point to five decimals; the page holds the same rounded point, so the answer matches it.
     const lon = Number(clickLon.toFixed(5)), lat = Number(clickLat.toFixed(5));
@@ -4798,8 +4796,6 @@ export default function Home() {
       })
       .catch(() => { if (!controller.signal.aborted) setCropHistory({ lon, lat, state: "failed", data: null }); });
   }, []);
-  const readCropHistoryRef = useRef(readCropHistory);
-  readCropHistoryRef.current = readCropHistory;
   // The SSURGO soil-map unit at the same point, beside its crop history.
   const readSurveySoil = useCallback((clickLon: number, clickLat: number) => {
     const lon = Number(clickLon.toFixed(5)), lat = Number(clickLat.toFixed(5));
@@ -4817,8 +4813,6 @@ export default function Home() {
       })
       .catch(() => { if (!controller.signal.aborted) setSurveySoil({ lon, lat, state: "failed", data: null }); });
   }, []);
-  const readSurveySoilRef = useRef(readSurveySoil);
-  readSurveySoilRef.current = readSurveySoil;
   // Growing degree days for the season of the crop year on show, at the same point. Changing the year needs a new click.
   const readDegreeDays = useCallback((clickLon: number, clickLat: number, year: number) => {
     const lon = Number(clickLon.toFixed(5)), lat = Number(clickLat.toFixed(5));
@@ -4836,8 +4830,6 @@ export default function Home() {
       })
       .catch(() => { if (!controller.signal.aborted) setDegreeDays({ lon, lat, year, state: "failed", data: null }); });
   }, []);
-  const readDegreeDaysRef = useRef(readDegreeDays);
-  readDegreeDaysRef.current = readDegreeDays;
   // Frost dates for the crop year on show, at the same point. Changing the year needs a new click.
   const readFrost = useCallback((clickLon: number, clickLat: number, year: number) => {
     const lon = Number(clickLon.toFixed(5)), lat = Number(clickLat.toFixed(5));
@@ -4855,8 +4847,6 @@ export default function Home() {
       })
       .catch(() => { if (!controller.signal.aborted) setFrostDates({ lon, lat, year, state: "failed", data: null }); });
   }, []);
-  const readFrostRef = useRef(readFrost);
-  readFrostRef.current = readFrost;
   // Season rain against normal for the crop year on show, at the same point. Changing the year needs a new click.
   const readSeasonRain = useCallback((clickLon: number, clickLat: number, year: number) => {
     const lon = Number(clickLon.toFixed(5)), lat = Number(clickLat.toFixed(5));
@@ -4874,19 +4864,33 @@ export default function Home() {
       })
       .catch(() => { if (!controller.signal.aborted) setSeasonRain({ lon, lat, year, state: "failed", data: null }); });
   }, []);
-  const readSeasonRainRef = useRef(readSeasonRain);
-  readSeasonRainRef.current = readSeasonRain;
+  const inspectCropPoint = useCallback((year: number, lon: number, lat: number) => {
+    clearCropInspection();
+    readCropAt(year, lon, lat);
+  }, [clearCropInspection, readCropAt]);
+  const inspectCropPointRef = useRef(inspectCropPoint);
+  inspectCropPointRef.current = inspectCropPoint;
   const inspectCropsAtMapCenter = () => {
     const center = mapRef.current?.getCenter();
-    if (!center || !cropsOn) return;
-    const { lng: lon, lat } = center;
-    readCropAt(cropsYear, lon, lat);
-    readCropHistory(lon, lat);
-    readSurveySoil(lon, lat);
-    readDegreeDays(lon, lat, cropsYear);
-    readFrost(lon, lat, cropsYear);
-    readSeasonRain(lon, lat, cropsYear);
+    if (center && cropsOn) inspectCropPoint(cropsYear, center.lng, center.lat);
   };
+  const selectedCropLocation = cropPoint && inCdlRegion(cropPoint.lon, cropPoint.lat) ? cropPoint : null;
+  const loadCropHistory = selectedCropLocation ? () => {
+    if (cropHistory?.state === "loading" || cropHistory?.state === "ready") return;
+    readCropHistory(selectedCropLocation.lon, selectedCropLocation.lat);
+  } : undefined;
+  const conditionStates = [surveySoil?.state, degreeDays?.state, frostDates?.state, seasonRain?.state];
+  const conditionsLoading = conditionStates.includes("loading");
+  const conditionsComplete = conditionStates.every(state => state === "ready" || state === "none");
+  const conditionsFailed = conditionStates.includes("failed");
+  const loadCropConditions = selectedCropLocation ? () => {
+    if (conditionsLoading || conditionsComplete) return;
+    const { lon, lat } = selectedCropLocation;
+    if (!surveySoil || surveySoil.state === "failed") readSurveySoil(lon, lat);
+    if (!degreeDays || degreeDays.state === "failed") readDegreeDays(lon, lat, cropsYear);
+    if (!frostDates || frostDates.state === "failed") readFrost(lon, lat, cropsYear);
+    if (!seasonRain || seasonRain.state === "failed") readSeasonRain(lon, lat, cropsYear);
+  } : undefined;
   const cropHistoryPattern = useMemo(() => cropHistory?.data && cropHistory.state === "ready" ? rotationPattern(cropHistory.data.years) : null, [cropHistory]);
   const cropHistoryView = useMemo(() => cropHistory && {
     state: cropHistory.state,
@@ -4899,6 +4903,12 @@ export default function Home() {
   const chooseCropsYear = (year: number) => {
     if (!CDL_YEARS.includes(year) || year === cropsYear) return;
     setCropsYear(year);
+    degreeDaysRequestRef.current?.abort();
+    frostRequestRef.current?.abort();
+    seasonRainRequestRef.current?.abort();
+    setDegreeDays(null);
+    setFrostDates(null);
+    setSeasonRain(null);
     if (!cropPoint) return;
     const { lon, lat } = cropPoint;
     const annual = cropHistory?.data;
@@ -7328,14 +7338,7 @@ export default function Home() {
           const availableLayers = interactiveLayerIds.filter((id) => map.getLayer(id));
           // With land cover shown, every click also reads the NLCD class under it; whatever the click selects still selects.
           if (landCoverOnRef.current) readLandCoverAtRef.current(event.lngLat.lng, event.lngLat.lat);
-          if (cropsRef.current !== null) {
-            readCropAtRef.current(cropsRef.current, event.lngLat.lng, event.lngLat.lat);
-            readCropHistoryRef.current(event.lngLat.lng, event.lngLat.lat);
-            readSurveySoilRef.current(event.lngLat.lng, event.lngLat.lat);
-            readDegreeDaysRef.current(event.lngLat.lng, event.lngLat.lat, cropsRef.current);
-            readFrostRef.current(event.lngLat.lng, event.lngLat.lat, cropsRef.current);
-            readSeasonRainRef.current(event.lngLat.lng, event.lngLat.lat, cropsRef.current);
-          }
+          if (cropsRef.current !== null) inspectCropPointRef.current(cropsRef.current, event.lngLat.lng, event.lngLat.lat);
           // With daylight through the year shown, a click in Kansas charts that place.
           if (sunYearOnRef.current) {
             const { lng, lat } = event.lngLat;
@@ -12448,7 +12451,7 @@ export default function Home() {
           <KansasLidarBadge controller={kansasLidar} controlsOpen={showCategoryDock} />
           {cropsOn && !showCategoryDock && !welcomeShowing && primaryWorkspace === "map" && !undergroundOpen && !measureMode && (runtime.kind === "ready" || runtime.kind === "degraded") &&
             <CropMapInspector year={cropsYear} zoom={view.zoom} point={cropPoint} history={cropHistoryView}
-              onYear={chooseCropsYear} onInspectCenter={inspectCropsAtMapCenter} onClear={clearCropInspection} />}
+              onYear={chooseCropsYear} onInspectCenter={inspectCropsAtMapCenter} onLoadHistory={loadCropHistory} onClear={clearCropInspection} />}
           {showCategoryDock && activeCategoryMap && <CategoryMapDock look={activeCategoryMap} currentMapOnly={categoryToolsOnCurrentMap || activeCategoryMap.basemap !== basemap} mode={categoryMode} depth={verticalExaggeration} azimuth={lightAzimuth} sunAvailable={categorySunAvailable}
             terrainAvailable={runtime.kind !== "unsupported" && runtime.kind !== "error" && terrainState !== "ERROR"} onMode={chooseCategoryMode} onDepth={changeTerrainDepth}
             sun={sceneEffects.sunSync ? { light: sunSceneLight(sunAt, view.center[0], view.center[1]), at: sunAt, dayFraction: intervalFractionAtInstant(sunAt, kansasLocalDayInterval(currentKansasCalendarDay(new Date(sunAt)))), live: sunStudyAt === null } : null}
@@ -12523,7 +12526,12 @@ export default function Home() {
             history={activeCategoryMap.tools?.includes("crops") ? cropHistoryView : null}
             surveySoil={activeCategoryMap.tools?.includes("crops") && surveySoil ? { state: surveySoil.state, mapUnit: surveySoil.data?.mapUnit?.name ?? null, water: soilWater(surveySoil.data?.mapUnit ?? null),
               lines: surveySoil.data?.components.map(component => ({ name: component.name, detail: soilLine(component) })) ?? [] } : null}
-            onCropCentre={inspectCropsAtMapCenter}
+            onCropCentre={inspectCropsAtMapCenter} onCropHistory={loadCropHistory}
+            cropConditions={loadCropConditions ? {
+              load: loadCropConditions,
+              label: conditionsLoading ? "Loading soil & season…" : conditionsComplete ? "Soil & season loaded" : conditionsFailed ? "Retry soil & season" : "Load soil & season",
+              disabled: conditionsLoading || conditionsComplete,
+            } : undefined}
             degreeDays={activeCategoryMap.tools?.includes("crops") && degreeDays ? { state: degreeDays.state, year: degreeDays.year, line: degreeDays.data ? degreeDaysLine(degreeDays.data) : null, rain: degreeDays.data ? rainLine(degreeDays.data) : null } : null}
             frost={activeCategoryMap.tools?.includes("crops") && frostDates ? { state: frostDates.state, year: frostDates.year, line: frostDates.data ? frostLine(frostDates.data) : null } : null}
             seasonRain={activeCategoryMap.tools?.includes("crops") && seasonRain ? { state: seasonRain.state, year: seasonRain.year, line: seasonRain.data ? rainNormalLine(seasonRain.data) : null } : null}

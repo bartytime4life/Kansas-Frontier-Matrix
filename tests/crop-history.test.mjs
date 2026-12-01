@@ -184,7 +184,7 @@ test('the dock draws the history beside the year: loading, failed, and the timel
  assert.match(JSON.stringify(h.render(h.exports.CategoryMapDock,{...base,history:{state:'failed',bars:[],pattern:null,reading:null}})),/CropScape did not answer for this point/);
  const partialBars=[...bars.slice(0,3),{year:2011,family:null,state:'failed',label:'not answered'},...bars.slice(4)];
  const partialText=JSON.stringify(h.render(h.exports.CategoryMapDock,{...base,history:{state:'partial',bars:partialBars,pattern:null,reading:null}}));
- assert.match(partialText,/\(dashed\)\./);assert.match(partialText,/No pattern is read from a partial history/);
+ assert.match(partialText,/\(dashed\)\./);assert.match(partialText,/A pattern requires complete history/);
  assert.doesNotMatch(partialText,/Corn–soybean rotation/,'no pattern from a partial history');
  assert.ok(findNode(h.render(h.exports.CategoryMapDock,{...base,history:{state:'partial',bars:partialBars,pattern:null,reading:null}}),n=>n.type===h.exports.CropHistoryTimeline),'the years that were read are still drawn');
  const tree=h.render(h.exports.CategoryMapDock,{...base,history:{state:'ready',bars,pattern,reading:ch.cropHistoryReading({lon:0,lat:0,retrievedAt:'x',years:[]},pattern)}});
@@ -196,11 +196,11 @@ test('the dock draws the history beside the year: loading, failed, and the timel
  assert.match(JSON.stringify(figure),/"fill":"#ffd300"/);
  assert.doesNotMatch(JSON.stringify(h.render(h.exports.CategoryMapDock,{...base,crops:{...base.crops,on:false},history:{state:'ready',bars,pattern,reading:'x'}})),/category-map-dock-crop-history/,'no history with crops off');
  assert.match(page,/history=\{activeCategoryMap\.tools\?\.includes\("crops"\)/);
- assert.match(page,/readCropHistoryRef\.current\(event\.lngLat\.lng, event\.lngLat\.lat\);/,'a click reads the whole history');
+ assert.match(page,/readCropHistory\(selectedCropLocation\.lon, selectedCropLocation\.lat\);/,'the history action reads the selected point');
  // The route answers with the point to five decimals; the page must hold that same point or every answer fails validation.
  assert.match(page,/const lon = Number\(clickLon\.toFixed\(5\)\), lat = Number\(clickLat\.toFixed\(5\)\);/);
 
- assert.match(page,/cropHistoryRequestRef\.current\?\.abort\(\);\s*surveySoilRequestRef\.current\?\.abort\(\);\s*degreeDaysRequestRef\.current\?\.abort\(\);\s*frostRequestRef\.current\?\.abort\(\);\s*seasonRainRequestRef\.current\?\.abort\(\);\s*setCropPoint\(null\);\s*setCropHistory\(null\);\s*setSurveySoil\(null\);\s*setDegreeDays\(null\);\s*setFrostDates\(null\);\s*setSeasonRain\(null\);\s*\};/,'turning crops off clears it');
+ assert.match(page,/cropHistoryRequestRef\.current\?\.abort\(\);\s*surveySoilRequestRef\.current\?\.abort\(\);\s*degreeDaysRequestRef\.current\?\.abort\(\);\s*frostRequestRef\.current\?\.abort\(\);\s*seasonRainRequestRef\.current\?\.abort\(\);\s*setCropPoint\(null\);\s*setCropHistory\(null\);\s*setSurveySoil\(null\);\s*setDegreeDays\(null\);\s*setFrostDates\(null\);\s*setSeasonRain\(null\);\s*\}, \[\]\);/,'turning crops off clears it');
  assert.match(page,/\.\.\.\(cropsOn && cropHistory\?\.data \? \[cropHistoryKey\(\)\] : \[\]\)/);
  assert.doesNotMatch(page,/readCropHistory\(\w+, \w+\); \/\/ years/,'years do not refetch the history');
 });

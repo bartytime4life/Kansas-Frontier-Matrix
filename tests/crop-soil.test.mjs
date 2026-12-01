@@ -112,8 +112,8 @@ test('the dock shows the soil beside the crop history: loading, failed, none, an
  assert.doesNotMatch(JSON.stringify(h.render(h.exports.CategoryMapDock,{...base,surveySoil:null})),/Soil survey at this point/,'nothing without a click');
 });
 
-test('the page reads the soil at each click with the crop history, and clears it with the crops',()=>{
- assert.match(page,/readSurveySoilRef\.current\(event\.lngLat\.lng, event\.lngLat\.lat\)/);
+test('the soil read is requested from the conditions control and clears with the crops',()=>{
+ assert.match(page,/readSurveySoil\(lon, lat\)/);
  const clearing=page.slice(page.indexOf('const clearCropInspection'),page.indexOf('const showCrops'));
  assert.match(clearing,/surveySoilRequestRef\.current\?\.abort\(\);/,'clearing a crop point cancels the soil lookup');
  assert.match(clearing,/setSurveySoil\(null\);/,'clearing a crop point removes its old soil reading');
