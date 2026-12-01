@@ -408,7 +408,7 @@ def _upsert(conn, item, info, profile, decision, run_id):
          ANALYZER_VERSION, profile.get("profiled_at") or utc_now(), run_id))
     rowid = conn.execute("SELECT rowid FROM items WHERE id=?", (item["id"],)).fetchone()[0]
     conn.execute("DELETE FROM item_extent WHERE rid=?", (rowid,))
-    bbox = profile["spatial"].get("bbox_wgs84")
+    bbox = intake_route.catalog_spatial(profile).get("bbox_wgs84")
     if bbox:
         conn.execute("INSERT INTO item_extent(rid, min_x, max_x, min_y, max_y) VALUES (?,?,?,?,?)", (rowid, bbox[0], bbox[2], bbox[1], bbox[3]))
 
@@ -438,7 +438,12 @@ def list_items(root: Path, *, status=None, domain=None, family=None, lane=None, 
             pattern = "%" + str(text)[:100].replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
             args += [pattern, pattern]
     join = ""
+    unresolved_clause = ""
+    unresolved_args = ()
     if bbox:
+        unresolved_clause = " WHERE " + " AND ".join([*where, "items.kind='geoparquet'"])
+        unresolved_args = tuple(args)
+        where.append("items.kind!='geoparquet'")
         x0, y0, x1, y1 = (float(v) for v in bbox)
         join = "JOIN item_extent ON item_extent.rid = items.rowid"
         where.append("item_extent.max_x >= ? AND item_extent.min_x <= ? AND item_extent.max_y >= ? AND item_extent.min_y <= ?")
@@ -447,6 +452,14 @@ def list_items(root: Path, *, status=None, domain=None, family=None, lane=None, 
     with open_index(root, read_only=read_only) as conn:
         if read_only and text and len(str(text)) >= 3 and not conn.execute("SELECT 1 FROM sqlite_master WHERE name='library_search' AND type='table'").fetchone():
             raise IntakeError("LIBRARY_SEARCH_INDEX_REQUIRED")
+        spatial_unverified_geoparquet = 0
+        if unresolved_clause:
+            # Keep the unresolved and matched results on the same snapshot.
+            if not conn.in_transaction:
+                conn.execute("BEGIN")
+            spatial_unverified_geoparquet = conn.execute(
+                f"SELECT COUNT(*) FROM items{unresolved_clause}", unresolved_args
+            ).fetchone()[0]
         total = conn.execute(f"SELECT COUNT(*) FROM items {join}{clause}", args).fetchone()[0]
         rows = conn.execute(f"SELECT {', '.join('items.' + c for c in ITEM_COLUMNS)} FROM items {join}{clause} "
                             "ORDER BY items.status, items.domain, items.relative_path LIMIT ? OFFSET ?", args + [limit, offset]).fetchall()
@@ -463,17 +476,18 @@ def list_items(root: Path, *, status=None, domain=None, family=None, lane=None, 
                     "requested_by":ai["attribution"]["requested_by"]}
             summaries.append(summary)
     return {"schema": "kfm-intake-list/v1", "total": total, "limit": limit, "offset": offset,
-            "items": summaries}
+            "spatial_unverified_geoparquet": spatial_unverified_geoparquet, "items": summaries}
 
 
 def _summary(item: dict) -> dict:
     profile, decision = item["profile"], item["decision"]
+    spatial = intake_route.catalog_spatial(profile)
     declared_path = (item["declared"] or {}).get("relative_path")
     return {"id": item["id"], "lane": item["lane"], "relative_path": item["relative_path"], "size_bytes": item["size_bytes"],
             "name": (declared_path or item["relative_path"]).rsplit("/", 1)[-1],
             "sha256": item["sha256"], "kind": profile["format"]["kind"], "family": profile["format"]["family"],
-            "domain": decision["domain"], "status": decision["status"], "kansas": profile["spatial"]["kansas"],
-            "bbox_wgs84": profile["spatial"]["bbox_wgs84"], "time_start": item["time_start"], "time_end": item["time_end"],
+            "domain": decision["domain"], "status": decision["status"], "kansas": spatial["kansas"],
+            "bbox_wgs84": spatial["bbox_wgs84"], "time_start": item["time_start"], "time_end": item["time_end"],
             "holds": decision["holds"], "present": item["present"],
             "declared_label": "/".join(str((item["declared"] or {}).get(k)) for k in ("source_id", "dataset_id", "version")) if item["declared"] else None}
 

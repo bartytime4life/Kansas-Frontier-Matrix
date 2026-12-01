@@ -129,6 +129,7 @@ class Desk:
                                             "label": item["name"][:120]}})
         return {"type": "FeatureCollection", "features": features, "total": listing["total"],
                 "offset": listing["offset"], "limit": listing["limit"], "scannedCount": len(listing["items"]),
+                "spatialUnverifiedGeoParquet": listing["spatial_unverified_geoparquet"],
                 "displayedCount": len(features), "nextOffset": listing["offset"] + len(listing["items"]) if listing["offset"] + len(listing["items"]) < listing["total"] else None,
                 "note": "Bounding boxes on this catalog page; file extents, not measured coverage or released map layers."}
 
