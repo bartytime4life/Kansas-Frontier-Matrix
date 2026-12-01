@@ -6,17 +6,22 @@ import { SCIENCE_YEARS, scienceContextLabel, scienceContextHandoff } from "./sci
 import { directoryEntryPath, directoryLocation, directoryPlacePath, searchScienceDirectory, readDirectorySelection, readDirectoryPlace } from "./science-directory.mjs";
 import styles from "./science.module.css";
 
-export function SciencePlaceChooser({ entry, matchedPlaces, query, year, context, rememberedPlace, onRemember }) {
-  const [choice, setChoice] = useState(null);
+export function SciencePlaceChooser({ entry, matchedPlaces, query, topic = '', year, context, rememberedPlace, navigation = 0, onRemember }) {
+  const scope = JSON.stringify([entry.id, query, topic, rememberedPlace ?? '', navigation]);
+  const [choice, setChoice] = useState({ scope, id: null });
+  // Forget the previous view before committing a new one. Returning to the
+  // same query must not resurrect a choice that was never explicitly opened.
+  const currentChoice = choice.scope === scope ? choice.id : null;
+  if (choice.scope !== scope) setChoice({ scope, id: null });
   const remembered = readDirectoryPlace(rememberedPlace);
-  const chosen = choice?.query === query ? choice.id : remembered?.toolId === entry.id ? remembered.id : matchedPlaces.length === 1 ? matchedPlaces[0].id : '';
+  const chosen = currentChoice !== null ? currentChoice : remembered?.toolId === entry.id ? remembered.id : matchedPlaces.length === 1 ? matchedPlaces[0].id : '';
   const place = entry.places.find(item => item.id === chosen);
   let href = null;
   if (place) { try { href = directoryPlacePath(entry,place.id,year,context); } catch { /* Never construct a substitute destination. */ } }
   const hint = `science-place-${entry.id}`;
   return <div className={styles.placeChooser}>
     <label>Open at a listed place<select value={place?.id ?? ''} aria-label={`Covered place for ${entry.label}`} aria-describedby={hint}
-      onChange={event => setChoice({ query, id: event.target.value })}>
+      onChange={event => setChoice({ scope, id: event.target.value })}>
       <option value="">Choose from {entry.places.length} covered places</option>
       {entry.places.map(item => <option key={item.id} value={item.id}>{item.name} · {item.id}</option>)}
     </select></label>
@@ -28,6 +33,7 @@ export function SciencePlaceChooser({ entry, matchedPlaces, query, year, context
 
 export default function ScienceLauncher({ entries }) {
   const [selection, setSelection] = useState({ query: "", topic: "", year: "" });
+  const [navigation, setNavigation] = useState(0);
   const { query, topic, year, context = "", place = "" } = selection;
   const finder = useRef(null);
   const edited = useRef(false);
@@ -35,7 +41,7 @@ export default function ScienceLauncher({ entries }) {
   const results = useMemo(() => searchScienceDirectory(entries, query, topic), [entries, query, topic]);
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const restore = () => setSelection(readDirectorySelection(window.location.search, topics));
+    const restore = () => { setSelection(readDirectorySelection(window.location.search, topics)); setNavigation(value => value + 1); };
     // Match server markup first; do not replace input typed before hydration settles.
     const timer = setTimeout(() => { if (!edited.current) restore(); }, 0);
     window.addEventListener("popstate", restore);
@@ -69,7 +75,7 @@ export default function ScienceLauncher({ entries }) {
     {context && <p className={styles.filterHint} role="status">Continuing from {scienceContextLabel(context)}. Native labs retain supported area and calendar selectors; coverage differs. Clear filters to start without this context.</p>}
     <div className={styles.resultsHeader}>
       <p id="science-results-summary" role="status" aria-atomic="true"><strong>{String(results.length)} {results.length === 1 ? "result" : "results"}</strong>{topic && " · " + topic}{year && " · Starting year " + year}</p>
-      {(query || topic || year || context) && <button type="button" onClick={clear}>Clear filters</button>}
+      {(query || topic || year || context || place) && <button type="button" onClick={clear}>Clear filters</button>}
     </div>
     {results.length ? <ul className={styles.cards}>{results.map(({entry,matchedPlaces}) => {
       const continuation = context && entry.native ? scienceContextHandoff(context, entry.id, year ? Number(year) : undefined) : null;
@@ -80,7 +86,7 @@ export default function ScienceLauncher({ entries }) {
         <p className={styles.cardQuestion}>{entry.question}</p>
         {continuation && <p className={styles.filterHint} id={`science-next-${entry.id}`}>{continuation.note}</p>}
         <dl className={styles.cardEvidence}><div><dt>Coverage</dt><dd>{entry.coverage}</dd></div><div><dt>Source</dt><dd>{entry.source}</dd></div></dl>
-        {!!entry.places?.length && <SciencePlaceChooser entry={entry} matchedPlaces={matchedPlaces} query={query} year={year ? Number(year) : null} context={context} rememberedPlace={place} onRemember={value => change({ place: value })} />}
+        {!!entry.places?.length && <SciencePlaceChooser entry={entry} matchedPlaces={matchedPlaces} query={query} topic={topic} year={year ? Number(year) : null} context={context} rememberedPlace={place} navigation={navigation} onRemember={value => change({ place: value })} />}
       </article>
     </li>; })}</ul> : <div className={styles.empty}><h3>No labs match these filters</h3><p>Try another word or change the topic. Search checks word beginnings in titles, subjects, source names and covered places. Choose a starting year with the year control.</p><div><button type="button" onClick={clear}>Show all labs</button><Link href="/research" prefetch={false}>Explore data sources →</Link><Link href="/data-library" prefetch={false}>Browse original records →</Link></div></div>}
   </section>;

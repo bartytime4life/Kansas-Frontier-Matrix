@@ -41,6 +41,13 @@ topic change or Clear removes the previous choice. Options show source IDs and l
 weather station, assessed/reporting county, soil station, modeled query point
 or the report's existing registered area association.
 
+An unopened place choice belongs to the current search and topic. Leaving that
+view discards it; typing the earlier query again does not restore an old draft.
+Back/Forward restores the URL's explicit place even after an unopened select
+edit, including navigation between equal URL values. Changing only the starting
+year retains the prepared place and updates its destination. A place-only return
+also offers Clear filters, which removes the choice and returns focus to search.
+
 Similar names remain distinct: Wichita County is not the Wichita/Sedgwick report
 association or the Wichita weather station. No city-to-county expansion, nearest
 station, coordinates or private attributes are inferred. Finney does not become
