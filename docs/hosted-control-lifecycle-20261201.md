@@ -49,6 +49,9 @@ flowchart TD
 is enabled and unredacted. Panning submits a new query to that worker. Query
 identity changes even when the visitor returns from view A to B and back to A,
 so an old completed result cannot make a new read look finished.
+When the viewport lies wholly outside Kansas, the control explains where its
+source coverage applies instead of showing a loading state without a query.
+Returning to Kansas starts a fresh read.
 
 Same-kind last-good marks remain visible during a viewport refresh and are
 explicitly qualified after a failure. Changing point kinds withholds the old
@@ -70,9 +73,9 @@ invalidate pending file reads.
 ## Verification and maintenance
 
 The [lifecycle regressions](../tests/hosted-control-lifecycle.test.mjs) exercise
-actual component handlers with controlled transports and workers. The same five
-tests against untouched parent components reproduce three failures while two
-controls pass. All five pass with the repair. The
+actual component handlers with controlled transports and workers. The same six
+tests against untouched parent components reproduce three failures while three
+controls pass. All six pass with the repair. The
 [database status tests](../tests/data-status.test.mjs) also cover superseded
 reads, loading ownership and retained measurements after unmount.
 

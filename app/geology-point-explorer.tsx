@@ -321,6 +321,9 @@ export default function GeologyPointExplorer({ map, enabled, redacted, monitorin
   }, [map, enabled, redacted, shownLocator.points, resourceRows, inspectGroup, inspectPoint]);
 
   if (!enabled || redacted || !map) return null;
+  if (!viewport) return <aside className={s.card} aria-label="Geology source points" data-mobile-expanded={mobileExpanded} data-dock-open={dockOpen}>
+    <strong>Geology source points · Kansas</strong><p role="status">Move the map over Kansas to query source locations.</p>
+  </aside>;
   const sourceFailure = (visibility.oilgas && sources.oilgas.error) || (visibility.minerals && sources.minerals.error);
   const groupCount = shownLocator.clusters.length + (visibility.oilgas ? sources.oilgas.groups.length : 0) + (visibility.minerals ? sources.minerals.groups.length : 0);
   const sourceLabel = (source: SourceState) => source.rows.length ? `${formatCount(source.rows.length)} points` : source.groups.length ? `${source.groups.length} regions` : source.error ? "unavailable" : source.complete ? "0 in this view" : "checking…";

@@ -135,3 +135,14 @@ test('same-kind geology refresh retains visible marks but remains pending throug
   assert.deepEqual(f.ids(), ['wwc5-one'], 'same-kind last-good marks remain available with an explicit failure');
   assert.match(text(failed), /Well and core locations are unavailable/);
 });
+
+test('leaving the supported Kansas viewport does not display a query that cannot run', async t => {
+  const f = await geologyFixture(t), worker = f.workers[0];
+  f.reply(worker, { total: 1, wells: 1, cores: 0, points: [well], clusters: [] }); await settle(); f.draw();
+  const before = worker.requests.length; f.move(-104.6); const outside = f.draw();
+  assert.equal(worker.requests.length, before, 'no query is issued outside Kansas');
+  assert.doesNotMatch(text(outside), /Updating this view|Updating geology points|Checking this view/, 'an unsupported viewport has no pending read');
+  f.move(-99.6); f.draw(); const returned = f.draw();
+  assert.equal(worker.requests.length, before + 1);
+  assert.match(text(returned), /Updating this view/);
+});
