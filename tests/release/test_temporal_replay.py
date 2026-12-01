@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+from decimal import localcontext
 from pathlib import Path
 import shutil
 import subprocess
@@ -231,3 +232,119 @@ def test_cli_unavailable_input_does_not_expose_raw_exception(monkeypatch, capsys
     assert output.err == ""
     assert json.loads(output.out) == {
         "profile": replay.PROFILE, "outcome": "ERROR", "reason_code": "FIXTURE_REPLAY_UNAVAILABLE"}
+
+
+def set_withdrawal_boundary(root, evaluated_at, corrected_at):
+    mutate(root, "case.json", lambda value: value.update(evaluated_at=evaluated_at))
+    mutate(root, "withdrawn.json", lambda value: value["times"].update(corrected_at=corrected_at))
+
+
+@pytest.mark.parametrize("digits", [6, 7, 9, 40])
+def test_future_withdrawal_keeps_all_fractional_digits(fixture, monkeypatch, digits):
+    zeros = "0" * (digits - 1)
+    set_withdrawal_boundary(fixture, f"2026-08-08T00:15:00.{zeros}1Z",
+                            f"2026-08-08T00:15:00.{zeros}2Z")
+    before = replay.tree_bytes(fixture)
+    monkeypatch.setattr(replay, "install_workspace", lambda *_: pytest.fail("future event reached recovery"))
+    with localcontext() as context:
+        context.prec = 2
+        with pytest.raises(replay.ReplayError, match="^REPLAY_EVENT_AFTER_AS_OF$"):
+            replay.replay(fixture)
+    assert replay.tree_bytes(fixture) == before
+
+
+@pytest.mark.parametrize("name", ["legacy.json", "successor.json", "withdrawn.json"])
+@pytest.mark.parametrize("clock", ["observed_at", "source_updated_at", "retrieved_at", "released_at", "corrected_at"])
+def test_each_recorded_event_is_checked_before_recovery(fixture, monkeypatch, name, clock):
+    evaluated_at = "2026-08-08T00:15:00.0000001Z"
+    future = "2026-08-08T00:15:00.0000002Z"
+    mutate(fixture, "case.json", lambda value: value.update(evaluated_at=evaluated_at))
+    ordered = ["source_updated_at", "retrieved_at", "released_at", "corrected_at"]
+
+    def change(value):
+        for field in ["observed_at", *ordered]:
+            value["times"][field] = "2026-08-08T00:15:00.0000000Z"
+        value["times"][clock] = future
+        if clock in ordered:
+            for field in ordered[ordered.index(clock) + 1:]:
+                value["times"][field] = future
+
+    mutate(fixture, name, change)
+    # These inputs pass the family validators; the replay cutoff must deny them
+    # before later receipt/fixture bindings or any disposable recovery writes.
+    from datetime import datetime
+    record = json.loads((fixture / name).read_bytes())
+    now = datetime.fromisoformat(evaluated_at)
+    assert not replay.legacy.validate_doc(record, now=now)
+    assert not replay.evidence.validate_doc(record, now=now)
+    before = replay.tree_bytes(fixture)
+    monkeypatch.setattr(replay, "install_workspace", lambda *_: pytest.fail("future event reached recovery"))
+    with pytest.raises(replay.ReplayError, match="^REPLAY_EVENT_AFTER_AS_OF$"):
+        replay.replay(fixture)
+    assert replay.tree_bytes(fixture) == before
+
+
+@pytest.mark.parametrize(("evaluated_at", "corrected_at"), [
+    ("2026-08-08T00:15:00.0000001Z", "2026-08-08T00:15:00.0000001Z"),
+    ("2026-08-08T00:15:00.0000001Z", "2026-08-08T00:15:00.0000001000000Z"),
+    ("2026-08-08T00:15:00.0000001Z", "2026-08-08T00:15:00.0000000Z"),
+    ("2026-08-08t00:15:00.0000001z", "2026-08-08t00:15:00.0000001z"),
+    ("2026-08-08T00:15:00.0000001Z", "2026-08-07T18:15:00.0000001-06:00"),
+    ("2026-08-07T18:15:00.0000001-06:00", "2026-08-08T00:15:00.0000001Z"),
+    ("2026-08-08T02:45:00.100000000+02:30", "2026-08-08T00:15:00.1Z"),
+    ("2026-08-08T00:15:00Z", "2026-08-07T18:14:59.999999999-06:00"),
+    ("2026-08-08T00:15:00+00:00", "2026-08-08T00:15:00.000000000-00:00"),
+    ("2026-08-08T00:15:00." + "0" * 39 + "2Z", "2026-08-08T00:15:00." + "0" * 39 + "1Z"),
+])
+def test_asof_equality_and_earlier_events_preserve_exact_inputs(fixture, evaluated_at, corrected_at):
+    set_withdrawal_boundary(fixture, evaluated_at, corrected_at)
+    before = replay.tree_bytes(fixture)
+    with localcontext() as context:
+        context.prec = 2
+        report = replay.replay(fixture)
+    assert report["outcome"] == "PASS"
+    assert report["evaluated_at"] == evaluated_at
+    assert report["input_sha256"] == {name: replay.rollback.digest_bytes(before[name]) for name in replay.FILES}
+    assert replay.tree_bytes(fixture) == before
+    assert all(branch["history_byte_identical"] and branch["plan_read_only"]
+               for branch in report["branches"].values())
+    assert not any(report["authority"].values())
+    assert report["consumer_inventory"]["legacy_removal"] == "HOLD_EXTERNAL_INVENTORY_REQUIRED"
+
+
+@pytest.mark.parametrize("instant", [
+    None, "", "2026-08-08T00:20:00ZPRIVATE_SENTINEL",
+    "2026-08-08 00:20:00Z", "20260808T002000Z", "2026-08-08T00:20Z",
+    "2026-08-08T00:20:00,1Z", "2026-08-08T00:20:00+0000",
+    "2026-08-08T00:20:00+00:60", "2026-08-08T00:20:00+24:00",
+    "2026-08-08T00:20:00+00:00:01", "2026-02-30T00:20:00Z",
+    "2026-08-08T24:20:00Z", "2026-08-08T00:20:60Z",
+])
+def test_asof_requires_explicit_rfc3339_clock_before_recovery(fixture, monkeypatch, instant):
+    mutate(fixture, "case.json", lambda value: value.update(evaluated_at=instant))
+    before = replay.tree_bytes(fixture)
+    monkeypatch.setattr(replay, "install_workspace", lambda *_: pytest.fail("invalid clock reached recovery"))
+    with pytest.raises(replay.ReplayError, match="^EXPLICIT_TIME_REQUIRED$"):
+        replay.replay(fixture)
+    assert replay.tree_bytes(fixture) == before
+
+
+@pytest.mark.parametrize(("corrected_at", "expected_exit"), [
+    ("2026-08-07T18:15:00.0000000-06:00", 0),
+    ("2026-08-07T18:15:00.0000001-06:00", 0),
+    ("2026-08-07T18:15:00.0000002-06:00", 1),
+])
+def test_cli_exact_asof_boundary_has_finite_outcomes(fixture, monkeypatch, capsys, corrected_at, expected_exit):
+    set_withdrawal_boundary(fixture, "2026-08-08T00:15:00.0000001Z", corrected_at)
+    before = replay.tree_bytes(fixture)
+    original = replay.replay
+    monkeypatch.setattr(replay, "replay", lambda: original(fixture))
+    assert replay.main(["--fixtures"]) == expected_exit
+    output = capsys.readouterr()
+    assert output.err == ""
+    report = json.loads(output.out)
+    if expected_exit:
+        assert report == {"profile": replay.PROFILE, "outcome": "FAIL", "reason_code": "REPLAY_EVENT_AFTER_AS_OF"}
+    else:
+        assert report["outcome"] == "PASS"
+    assert replay.tree_bytes(fixture) == before
