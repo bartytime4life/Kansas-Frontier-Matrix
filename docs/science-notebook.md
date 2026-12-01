@@ -29,6 +29,20 @@ A full notebook download includes saved notes and private attachments. Import
 previews records and sources before an additive commit, rejects conflicting
 identities and rechecks the current store. It never imports a release approval.
 
+Each saved entry also offers **Download entry JSON** in the hub and its tool's
+notebook. This creates `kfm-investigation.json` containing that one saved question,
+its identity, controls, original source fingerprints, saved personal notes and any
+private county CSV values attached to it. The action describes those contents;
+keep the file somewhere you trust. Unsaved edits are excluded. Public analysis
+links retain their separate privacy behavior.
+
+The download rechecks the current saved entry. If another tab changed or removed
+it, review the refreshed record before downloading. It does not substitute a newer
+entry for the one shown. One-entry files use the existing import preview and
+additive import. Legacy county/signal exports use v1 even from a mixed v2 book;
+native science exports use v2. Historical unsupported settings can still be backed
+up, while importing or reopening them continues to require a compatible client.
+
 ## Compatibility and recovery
 
 The limits remain 12 entries, 512 KiB of compact stored JSON, a 2 MiB import file

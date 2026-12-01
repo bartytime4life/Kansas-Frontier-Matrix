@@ -91,6 +91,10 @@ export async function nativeScienceNotebookBrowser(t,{scienceFollowup,origin,wid
   assert.deepEqual(displayedHashes,Object.values(first.sourceBindings),'larger source text retains every fingerprint character');
   assert.equal(await p.evaluate('document.documentElement.scrollWidth>innerWidth+1'),false,'expanded fingerprints wrap within the reading viewport');
   await capture('native-notebook-sources','#investigation-title-'+first.id);
+  await enter(`document.querySelector('[aria-label="Download saved investigation CI notebook weather as notebook JSON"]')`);
+  const single=JSON.parse(await downloaded('kfm-investigation.json'));
+  assert.equal(single.format,'kfm-science-notebook-v2');assert.deepEqual(single.entries,[edited],'one-entry backup retains only the selected saved analysis and its saved reasoning');
+  assert.equal(await p.evaluate(`(${stored}).entries.length`),6,'exporting one entry cannot change the source notebook');
   await enter(button('main','Download full notebook ↓'));
   const document=JSON.parse(await downloaded('kfm-local-investigations.json'));
   assert.equal(document.format,'kfm-science-notebook-v2');assert.equal(document.entries.length,6);assert.equal(document.entries.find(e=>e.id===first.id).notes,'PRIVATE-UPDATED-NOTE');
@@ -98,6 +102,18 @@ export async function nativeScienceNotebookBrowser(t,{scienceFollowup,origin,wid
   // file input and inspect the preview before the explicit additive commit.
   await p.evaluate(`localStorage.removeItem(${JSON.stringify(storageKey)})`);await p.call('Page.reload');
   await p.wait(`!!document.querySelector('input[aria-label="Choose science notebook JSON to preview"]')`,'the fresh notebook exposes its import control');
+  {
+   const {root}=await p.call('DOM.getDocument'),{nodeId}=await p.call('DOM.querySelector',{nodeId:root.nodeId,selector:'input[aria-label="Choose science notebook JSON to preview"]'});
+   await p.call('DOM.setFileInputFiles',{nodeId,files:[join(downloadPath,'kfm-investigation.json')]});
+   await p.wait(`!!(${button('main','Add 1 investigation to this browser')})`,'a one-entry backup uses the existing import preview');
+   assert.equal(await p.evaluate(`localStorage.getItem(${JSON.stringify(storageKey)})`),null,'single-entry preview cannot write the destination');
+   await enter(button('main','Add 1 investigation to this browser'));
+   await p.wait(`(${stored})?.entries.length===1`,'explicit import restores only the selected saved entry');
+   assert.deepEqual(await p.evaluate(`(${stored}).entries`),single.entries);
+   await capture('native-notebook-single-import','#saved-title');
+   await p.evaluate(`localStorage.removeItem(${JSON.stringify(storageKey)})`);await p.call('Page.reload');
+   await p.wait(`!!document.querySelector('input[aria-label="Choose science notebook JSON to preview"]')`,'a fresh disposable destination still accepts the original full-book backup');
+  }
   const {root}=await p.call('DOM.getDocument'),{nodeId}=await p.call('DOM.querySelector',{nodeId:root.nodeId,selector:'input[aria-label="Choose science notebook JSON to preview"]'});
   await p.call('DOM.setFileInputFiles',{nodeId,files:[join(downloadPath,'kfm-local-investigations.json')]});
   await p.wait(`!!(${button('main','Add 6 investigations to this browser')})`,'the actual downloaded v2 file previews all native entries');
