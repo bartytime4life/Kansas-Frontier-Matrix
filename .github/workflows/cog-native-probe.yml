@@ -1,0 +1,116 @@
+name: cog-native-probe
+
+"on":
+  pull_request:
+    paths:
+      - ".github/workflows/cog-native-probe.yml"
+      - "tools/experiments/cog/**"
+      - "tools/experiments/geoparquet/run_gdal_3_13_2_consumer_probe.py"
+      - "tests/release/test_cog_native_probe.py"
+      - "data/receipts/generated/genrec-cog-native-proof-*.json"
+      - "tools/ci/**"
+      - "pyproject.toml"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/cog-native-probe.yml"
+      - "tools/experiments/cog/**"
+      - "tools/experiments/geoparquet/run_gdal_3_13_2_consumer_probe.py"
+      - "tests/release/test_cog_native_probe.py"
+      - "data/receipts/generated/genrec-cog-native-proof-*.json"
+      - "tools/ci/**"
+      - "pyproject.toml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cog-native-probe-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+  PYTHONHASHSEED: "0"
+  PROJ_NETWORK: "OFF"
+  TZ: UTC
+
+jobs:
+  probe:
+    name: gdal-3.13.2-real-cog
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out tested revision without persisted credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up repository Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install declared receipt validation dependencies
+        run: python tools/ci/install_python_ci.py project-test
+
+      - name: Acquire and verify the existing immutable GDAL image
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/qa/cog-native-probe/probe artifacts/qa/cog-native-probe/toolchain
+          python - <<'PY'
+          import os
+          from tools.experiments.geoparquet.run_gdal_3_13_2_consumer_probe import IMAGE_REFERENCE, IMAGE_PLATFORM
+          with open(os.environ['GITHUB_ENV'], 'a') as target:
+              target.write('KFM_COG_IMAGE=' + IMAGE_REFERENCE + '\n')
+              target.write('KFM_COG_PLATFORM=' + IMAGE_PLATFORM + '\n')
+          PY
+          KFM_COG_IMAGE="$(python -c 'from tools.experiments.geoparquet.run_gdal_3_13_2_consumer_probe import IMAGE_REFERENCE; print(IMAGE_REFERENCE)')"
+          docker pull --platform linux/amd64 "$KFM_COG_IMAGE" | tee artifacts/qa/cog-native-probe/toolchain/image-pull.txt
+          docker image inspect "$KFM_COG_IMAGE" > artifacts/qa/cog-native-probe/toolchain/image-inspect.json
+          python - <<'PY'
+          import json, re
+          from pathlib import Path
+          from tools.experiments.geoparquet.run_gdal_3_13_2_consumer_probe import IMAGE_REFERENCE, IMAGE_INDEX_SHA256
+          image = json.loads(Path('artifacts/qa/cog-native-probe/toolchain/image-inspect.json').read_text())[0]
+          assert image['Os'] == 'linux' and image['Architecture'] == 'amd64'
+          assert re.fullmatch(r'sha256:[0-9a-f]{64}', image['Id'])
+          assert any(value.endswith('@' + IMAGE_INDEX_SHA256) for value in image['RepoDigests'])
+          Path('artifacts/qa/cog-native-probe/toolchain/image-reference.txt').write_text(IMAGE_REFERENCE + '\n')
+          PY
+
+      - name: Generate, inspect and test real synthetic COG bytes without network
+        env:
+          KFM_NO_NETWORK: "1"
+        run: |
+          set -euo pipefail
+          run_native() {
+            docker run --rm --pull=never --platform "$KFM_COG_PLATFORM" \
+              --network none --read-only --cap-drop ALL \
+              --security-opt no-new-privileges --pids-limit 128 --memory 1g --cpus 2 \
+              --user "$(id -u):$(id -g)" --workdir /repo \
+              --tmpfs /tmp:rw,noexec,nosuid,size=128m \
+              -e PYTHONDONTWRITEBYTECODE=1 -e PYTHONHASHSEED=0 \
+              -e GDAL_NUM_THREADS=1 -e OMP_NUM_THREADS=1 -e PROJ_NETWORK=OFF \
+              --mount "type=bind,src=$PWD,dst=/repo,readonly" \
+              --mount "type=bind,src=$PWD/artifacts/qa/cog-native-probe,dst=/out" \
+              "$KFM_COG_IMAGE" "$@"
+          }
+          run_native python3 tools/experiments/cog/native_probe.py \
+            --output /out/probe --require-version 3.13.2 --native-cli
+          run_native python3 -m unittest discover -s tests/release -p test_cog_native_probe.py -v
+
+      - name: Validate current authoring receipt
+        run: python tools/validators/validate_generated_receipt.py data/receipts/generated/genrec-cog-native-proof-20261201.json --repo-root .
+
+      - name: Retain bounded synthetic bytes and source bindings in logs
+        if: always()
+        run: python tools/experiments/cog/native_probe.py --output artifacts/qa/cog-native-probe --emit-packet
+
+      - name: Upload synthetic review packet
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cog-native-probe
+          path: artifacts/qa/cog-native-probe/
+          if-no-files-found: error
+          retention-days: 14
