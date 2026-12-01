@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { boundedStoryText, validStoryBundle } from './story-bundle.mjs';
+import { boundedStoryText, validStoryBundle, withStoryDeadline } from './story-bundle.mjs';
 import { loadPublicLabSnapshot } from '../../labs/snapshot-loader.mjs';
 import { PUBLIC_LAB_SNAPSHOTS } from '../../labs/public-snapshots.mjs';
 
@@ -54,39 +54,47 @@ function request(id) {
   // A remount can arrive before an aborted request's finally handler removes it.
   if (running && !running.controller.signal.aborted) { running.users += 1; return running; }
   const controller = new AbortController();
+  const entry = { controller, users: 1 };
   const promise = (Object.hasOwn(PUBLIC_LAB_SNAPSHOTS, id)
     ? loadPublicLabSnapshot(id, { signal: controller.signal })
-    : fetch(`/api/local-data/stories?story=${encodeURIComponent(id)}`, { signal: controller.signal, headers: { Accept: 'application/json' } })
-      .then(async response => {
-        if (!response.ok) return storyBundleState(response.status, null, id);
-        const text = await boundedStoryText(response);
+    : withStoryDeadline(async signal => {
+        const response = await fetch(`/api/local-data/stories?story=${encodeURIComponent(id)}`, { signal, headers: { Accept: 'application/json' } });
+        if (signal.aborted || !response.ok) {
+          void response.body?.cancel().catch(() => {});
+          signal.throwIfAborted();
+          return storyBundleState(response.status, null, id);
+        }
+        const text = await boundedStoryText(response, undefined, { signal });
         let reply = null;
         try { reply = JSON.parse(text); } catch { reply = null; }
         return storyBundleState(response.status, reply, id);
-      }))
+      }, { signal: controller.signal }))
     .then(value => {
-      known.set(id, { state: value.state, observedTo: value.bundle?.observed?.to ?? null });
-      if (value.state !== 'offline') remember(id, value, value.state === 'ready' ? new TextEncoder().encode(JSON.stringify(value.bundle)).byteLength : 0);
+      if (!controller.signal.aborted && inflight.get(id) === entry) {
+        known.set(id, { state: value.state, observedTo: value.bundle?.observed?.to ?? null });
+        if (value.state !== 'offline') remember(id, value, value.state === 'ready' ? new TextEncoder().encode(JSON.stringify(value.bundle)).byteLength : 0);
+      }
       return value;
     })
     .finally(() => { if (inflight.get(id)?.promise === promise) inflight.delete(id); });
-  const entry = { promise, controller, users: 1 };
+  entry.promise = promise;
   inflight.set(id, entry);
   return entry;
 }
 
-/** { state: 'idle' | 'loading' | 'ready' | 'waiting' | 'offline', bundle, known }. Pass id = null, or enabled: false, to stay idle. */
+/** A released bundle or a truthful load state, with explicit retry for unavailable results. Disable to stay idle. */
 export function useStoryBundle(id, { enabled = true } = {}) {
   const key = enabled ? id : null;
-  const [settled, setSettled] = useState({ key: null, value: IDLE });
+  const [settled, setSettled] = useState({ key: null, value: IDLE, attempt: 0 });
+  const attempt = settled.attempt;
   useEffect(() => {
     if (!key) return undefined;
     let live = true;
     const hit = cached(key), entry = hit ? null : request(key);
     // Keep an already-cached value in this mounted consumer too. Later LRU eviction must not strand it
     // in loading with an unchanged effect key.
-    (hit ? Promise.resolve(hit) : entry.promise).then(value => { if (live) setSettled({ key, value }); }, error => {
-      if (live && error?.name !== 'AbortError') setSettled({ key, value: OFFLINE });
+    (hit ? Promise.resolve(hit) : entry.promise).then(value => { if (live) setSettled({ key, value, attempt }); }, error => {
+      if (live && error?.name !== 'AbortError') setSettled({ key, value: OFFLINE, attempt });
     });
     return () => {
       live = false;
@@ -94,8 +102,13 @@ export function useStoryBundle(id, { enabled = true } = {}) {
       entry.users -= 1;
       if (entry.users <= 0) entry.controller.abort();
     };
-  }, [key]);
+  }, [key, attempt]);
   if (!key) return id && known.has(id) ? { ...IDLE, known: known.get(id) } : IDLE;
   // Active consumers remain usable when other instruments evict their shared cache entry.
-  return cached(key) || (settled.key === key ? settled.value : LOADING);
+  const value = cached(key) || (settled.key === key ? settled.value : LOADING);
+  return { ...value, retry: () => {
+    if (!['offline', 'waiting'].includes(value.state)) return;
+    cache.delete(key);
+    setSettled(current => ({ key, value: LOADING, attempt: current.attempt + 1 }));
+  } };
 }

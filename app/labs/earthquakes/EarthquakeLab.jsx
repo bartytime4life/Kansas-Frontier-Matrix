@@ -136,7 +136,7 @@ export default function EarthquakeLab({ initial }) {
   const shareId = useRef(0);
   const selectionKey = JSON.stringify(settings);
   const mapHeading = useRef(null);
-  const { bundle, state } = useStoryBundle('shaking-ground');
+  const { bundle, state, retry } = useStoryBundle('shaking-ground');
   const source = bundle?.data.sourceSnapshot;
   const coverage = useMemo(() => catalogWindow(source?.url), [source?.url]);
   const { first, second, mag: threshold, layer } = settings;
@@ -203,7 +203,8 @@ export default function EarthquakeLab({ initial }) {
         {ready ? <div className={styles.summaries} aria-live="polite" aria-atomic="true">
           {comparison.map((result, index) => <PeriodSummary key={result.period.id} result={result} index={index}/>)}
         </div> : <p className={styles.notice} role="status">{bundle ? 'The snapshot does not cover both complete comparison periods.' :
-          state === 'waiting' || state === 'offline' ? 'The USGS snapshot could not be loaded. Reload the page or open the USGS catalog below.' : 'Loading the USGS catalog snapshot…'}</p>}
+          state === 'waiting' || state === 'offline' ? 'The USGS snapshot could not be loaded. Retry here or open the USGS catalog below.' : 'Loading the USGS catalog snapshot…'}
+          {!bundle && <button type="button" disabled={state === 'loading'} onClick={retry}>Retry snapshot</button>}</p>}
       </section>
       {ready && <>
         <ThresholdChart comparison={comparison} threshold={threshold} onSelect={value => update({ mag: value })}/>

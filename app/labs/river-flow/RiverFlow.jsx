@@ -62,7 +62,7 @@ export default function RiverFlow({ initial }) {
   const [settings, setSettings] = useState(initial);
   const [threshold, setThreshold] = useState(String(initial.threshold));
   const [exportError, setExportError] = useState('');
-  const { state, bundle } = useStoryBundle('river-memory');
+  const { state, bundle, retry } = useStoryBundle('river-memory');
   const records = bundle?.data.records ?? EMPTY;
   const periods = useMemo(() => flowPeriods(records), [records]);
   const period = periods.find(option => option.id === settings.period) ?? periods[0];
@@ -134,8 +134,8 @@ export default function RiverFlow({ initial }) {
           <span>{displayDate(period.from)} – {displayDate(period.to)} · Both gauges must report flow for a day to count.</span>
           {comparison.missing.some(Boolean) && <span>{sites.map((site, index) => `${site.short}: ${comparison.missing[index]} missing`).join(' · ')}</span>}
         </div> : <p className={styles.load} role="status">{state === 'offline' || state === 'waiting'
-          ? 'The USGS snapshot could not be loaded. Reload this page or open the gauge links below.'
-          : 'Loading daily USGS records…'}</p>}
+          ? 'The USGS snapshot could not be loaded. Retry here or open the gauge links below.'
+          : 'Loading daily USGS records…'} <button type="button" disabled={state === 'loading'} onClick={retry}>Retry snapshot</button></p>}
       </section>
 
       {ready && <section className={styles.analysis} aria-labelledby="frequency-title">

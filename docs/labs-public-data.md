@@ -121,6 +121,16 @@ records the exact URLs, retrieval times, raw byte counts and SHA-256 hashes.
 The generated manifest binds each shipping filename, size and SHA-256. The
 browser verifies the file before accepting its data. Build validation rejects
 unexpected files in the four manifest data directories, invalid contracts and modified bytes.
+Each Lab snapshot attempt has one 15-second budget covering headers, the complete
+body and integrity verification. A stalled or failed read becomes unavailable;
+the instrument offers **Retry snapshot** without a page reload. County Observatory
+retries only its unavailable inputs through **Retry public sources**; Signal Studio
+keeps its existing missing-source retry. Verified inputs and current investigation
+settings remain in place. Retries are explicit and repeat the existing size, hash
+and contract checks. Shared story-hook consumers share in-flight work for the same story. Unmounted consumers
+release their request; abandoned completions cannot replace newer results. No
+retry changes a held source into released data or falls through from the public
+snapshot allowlist to private PC data.
 The bridge instrument has an explicit 16 MB / 40,000-record bound; other instruments
 retain the 3 MB / 10,000-record bound. No generic request can enlarge these limits.
 
