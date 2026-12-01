@@ -30,6 +30,15 @@ export async function nativeScienceNotebookBrowser(t,{scienceFollowup,origin,wid
    await p.wait(`(${save})&&!(${save}).disabled`,'selected '+workspace+' source files finish verification');
    await fill(`document.querySelector('#science-notebook input[type=text]')`,title);
    await fill(`document.querySelector('#science-notebook textarea')`,note);
+   const formMetrics=await p.evaluate(`(()=>{
+    const root=document.querySelector('#science-notebook'),label=root.querySelector('label[for="${workspace}-research-notes"]'),counter=label.nextElementSibling;
+    const action=[...root.querySelectorAll('button')].find(e=>e.textContent==='Save investigation +'),local=root.querySelector('a[href="/labs/notebook"]');
+    const size=e=>parseFloat(getComputedStyle(e).fontSize);
+    return {counter:size(counter),guidance:size(action.parentElement.querySelector('span')),local:size(local),localHeight:local.getBoundingClientRect().height};
+   })()`);
+   for(const key of ['counter','guidance','local'])assert.ok(formMetrics[key]>=12,workspace+' notebook '+key+' remains readable');
+   assert.ok(formMetrics.localHeight>=44,workspace+' saved-research navigation keeps its target');
+   if(workspace==='weather')await capture('native-notebook-form','#science-notebook');
    await enter(save);
    await p.wait(`(${stored})?.entries.some(e=>e.workspace===${JSON.stringify(workspace)}&&e.title===${JSON.stringify(title)})`,'native Save writes '+workspace);
    const entry=await p.evaluate(`(${stored}).entries.find(e=>e.workspace===${JSON.stringify(workspace)})`);
@@ -60,7 +69,28 @@ export async function nativeScienceNotebookBrowser(t,{scienceFollowup,origin,wid
   await p.wait(`(${stored}).entries.find(e=>e.id===${JSON.stringify(first.id)})?.notes==='PRIVATE-UPDATED-NOTE'`,'hub editing saves reasoning against the original analysis');
   const edited=await p.evaluate(`(${stored}).entries.find(e=>e.id===${JSON.stringify(first.id)})`);
   assert.deepEqual(edited.state,first.state);assert.deepEqual(edited.sourceBindings,first.sourceBindings);
+  await p.wait(`document.activeElement===(${edit})`,'saved-note focus return completes before composing the desk capture');
+  const deskMetrics=await p.evaluate(`(()=>{
+   const size=e=>parseFloat(getComputedStyle(e).fontSize);
+   return [...document.querySelectorAll('li[aria-labelledby^="investigation-title-"]')].map(item=>{
+    const heading=document.getElementById(item.getAttribute('aria-labelledby')),meta=heading.previousElementSibling,summary=item.querySelector('summary[aria-label^="Inspect saved sources"]');
+    return {label:size(meta.querySelector('span')),date:size(meta.querySelector('time')),sourceStatus:size(heading.nextElementSibling),summaryFont:size(summary),summaryHeight:summary.getBoundingClientRect().height,
+     actions:[...item.querySelectorAll('button,a[href]')].map(e=>({name:e.getAttribute('aria-label')||e.textContent,font:size(e),height:e.getBoundingClientRect().height}))};
+   });
+  })()`);
+  assert.equal(deskMetrics.length,6);
+  for(const item of deskMetrics){
+   for(const key of ['label','date','sourceStatus','summaryFont'])assert.ok(item[key]>=12,key+' remains readable');
+   assert.ok(item.summaryHeight>=44,'native source disclosure keeps its reading target');
+   assert.ok(item.actions.every(action=>action.height>=44&&action.font>=12),'entry actions keep readable, reachable targets');
+  }
   await capture('native-notebook-hub','#saved-title');
+  const inspect=`document.querySelector('li[aria-labelledby="investigation-title-${first.id}"] summary[aria-label^="Inspect saved sources"]')`;
+  await enter(inspect);await p.wait(`(${inspect}).parentElement.open`,'the actual saved-source disclosure opens');
+  const displayedHashes=await p.evaluate(`[...(${inspect}).parentElement.querySelectorAll('code')].map(e=>e.textContent)`);
+  assert.deepEqual(displayedHashes,Object.values(first.sourceBindings),'larger source text retains every fingerprint character');
+  assert.equal(await p.evaluate('document.documentElement.scrollWidth>innerWidth+1'),false,'expanded fingerprints wrap within the reading viewport');
+  await capture('native-notebook-sources','#investigation-title-'+first.id);
   await enter(button('main','Download full notebook ↓'));
   const document=JSON.parse(await downloaded('kfm-local-investigations.json'));
   assert.equal(document.format,'kfm-science-notebook-v2');assert.equal(document.entries.length,6);assert.equal(document.entries.find(e=>e.id===first.id).notes,'PRIVATE-UPDATED-NOTE');

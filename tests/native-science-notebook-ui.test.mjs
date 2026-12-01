@@ -136,6 +136,9 @@ test('the notebook hub exposes native labels, correct reopen routes and editable
  assert.match(text(tree),/Heat & Rain/);assert.match(text(tree),/PRIVATE-HUB-NOTE/);
  const link=findNode(tree,node=>node.props?.href?.includes('investigation='+entry.id));assert.equal(link.props.href,'/labs/heat-and-rain?investigation='+entry.id);assert.doesNotMatch(link.props.href,/PRIVATE/);
  assert.ok(findNode(tree,node=>node.type==='button'&&node.props['aria-label']==='Edit research notes for Saved heat question'));
+ const item=findNode(tree,node=>node.type==='li'&&node.props['aria-labelledby']);assert.equal(item.props['aria-labelledby'],'investigation-title-'+entry.id);
+ assert.ok(findNode(item,node=>node.type==='h3'&&node.props.id===item.props['aria-labelledby']&&node.props.children==='Saved heat question'));
+ assert.ok(findNode(item,node=>node.type==='summary'&&node.props['aria-label']==='Inspect saved sources for Saved heat question'));
 });
 
 test('all five lab components expose Save only for the file identities that actually finished verification',async t=>{

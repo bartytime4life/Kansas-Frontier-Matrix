@@ -87,6 +87,23 @@ and the public science selector contract. It does not copy observations, grant
 source rights, admit data, review science or approve activation/publication.
 The feature changes neither provider capture nor any hosted/private database.
 
+## Reading and inspecting saved research
+
+Saved-entry workspace/date labels and source status use 12 px text at both
+supported desktop and phone layouts. Source disclosures, hash labels and hashes,
+note counters, optional-note labels and save guidance also keep readable text
+sizes. The source summaries and note actions use the existing 44 px target
+convention. Repeated saved-source controls name their investigation; each saved
+list item is labelled by its own heading. Fingerprints remain complete and
+copyable as ordinary text, with wrapping rather than truncated values.
+
+These are focused readability and target-size changes, not a claim of complete
+WCAG, screen-reader, zoom, physical-device or scientific acceptance. The existing
+CI captures at `be95cf4` showed the earlier typography; the new head requires its
+own measured browser evidence. Capture composition now waits for saved-note focus
+return before scrolling to the desk heading, so a delayed focus callback cannot
+silently replace a header capture with the final entry.
+
 ## Verification boundaries
 
 Model and component checks exercise six-tool round trips, actual native parser
