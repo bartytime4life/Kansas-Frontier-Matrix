@@ -107,7 +107,7 @@ function Records({ rows }) {
 export default function TornadoSeason({ initial, publicOrigin }) {
   const [settings, setSettings] = useState(initial);
   const [receiptError, setReceiptError] = useState('');
-  const { state, bundle } = useStoryBundle('tornado-tracks');
+  const { state, bundle, retry } = useStoryBundle('tornado-tracks');
   const { period: periodId, month, year, layer } = settings;
   const period = PERIODS.find(option => option.id === periodId);
   const summary = useMemo(() => bundle ? summarizeSeason(bundle.data.records, period) : null, [bundle, period]);
@@ -179,8 +179,8 @@ export default function TornadoSeason({ initial, publicOrigin }) {
             <p>{number.format(summary.aprilJuneDays)} of {number.format(summary.days)} dates</p>
           </article>
         </div> : <p className={styles.notice} role="status">{state === 'waiting' || state === 'offline'
-          ? 'The NOAA snapshot could not be loaded. Reload this page or open the source below.'
-          : 'Loading NOAA tornado records…'}</p>}
+          ? 'The NOAA snapshot could not be loaded. Retry here or open the source below.'
+          : 'Loading NOAA tornado records…'} <button type="button" disabled={state === 'loading'} onClick={retry}>Retry snapshot</button></p>}
       </section>
 
       {summary && <>

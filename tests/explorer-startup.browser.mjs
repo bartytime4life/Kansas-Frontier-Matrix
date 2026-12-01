@@ -17,6 +17,7 @@ import { evidenceDrawerContinuity } from './evidence-drawer-continuity.browser.m
 import { reviewedWaterBrowser } from './reviewed-water.browser.mjs';
 import { unconfiguredWaterBrowser } from './unconfigured-water.browser.mjs';
 import { hostedTerrainRetry } from './terrain-retry.browser.mjs';
+import { labsSnapshotRecovery } from './labs-load-recovery.browser.mjs';
 import { welcomeAttributionBrowserFixtures } from './welcome-attribution-browser-fixtures.mjs';
 import { droughtBrowserFixtures } from './drought-browser-fixtures.mjs';
 import ts from 'typescript';
@@ -465,6 +466,11 @@ async function labsScrollEvidence(p, name, states) {
   const shot = await p.call('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
   await writeFile(join(process.env.KFM_WORKSPACE_SCREENSHOTS, name + '.png'), Buffer.from(shot.data, 'base64'));
   await writeFile(join(process.env.KFM_WORKSPACE_SCREENSHOTS, name + '.json'), JSON.stringify(states, null, 2));
+}
+
+for (const [width, height] of [[1440, 900], [390, 844]]) {
+  test(`labs snapshot recovery without reload at ${width}px`, { timeout: 90000 }, t =>
+    labsSnapshotRecovery(t, { browser, pageSession, origin, width, height }));
 }
 
 for (const [width, height] of [[1440, 900], [390, 844], [568, 320]]) {

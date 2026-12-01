@@ -13,11 +13,12 @@ import './record-lab.css';
 
 const SPEEDS = [{ id: .5, label: '½×' }, { id: 1, label: '1×' }, { id: 2, label: '2×' }];
 
-function WaitingPanel({ story, state }) {
+function WaitingPanel({ story, state, retry }) {
   const text = story.status === 'planned' ? 'This story is in the works.' : state === 'offline' ? 'The record cannot be reached right now.' : state === 'loading' ? 'Looking for the record…' : 'No released source snapshot is available here.';
   return <div className="story-waiting">
     <div className="story-waiting-sketch"><WaitingSketch story={story} held/></div>
-    <div className="story-panel"><p className="story-kicker">{story.kicker}</p><p role="status"><strong>{text}</strong></p><p>{story.summary}</p><p><strong>In the lab:</strong> {story.try}</p></div>
+    <div className="story-panel"><p className="story-kicker">{story.kicker}</p><p role="status"><strong>{text}</strong></p><p>{story.summary}</p><p><strong>In the lab:</strong> {story.try}</p>
+      {retry && story.status === 'ready' && ['offline', 'waiting', 'loading'].includes(state) && <button type="button" className="story-tool" disabled={state === 'loading'} onClick={retry}>Retry snapshot</button>}</div>
   </div>;
 }
 
@@ -55,7 +56,7 @@ function Sources({ story, bundle, controls, time, snapshotSha256 }) {
 }
 
 function LabContent({ story, paused, reduced }) {
-  const { state, bundle } = useStoryBundle(story.status === 'ready' ? story.id : null);
+  const { state, bundle, retry } = useStoryBundle(story.status === 'ready' ? story.id : null);
   const storyModule = useStoryModule(story, story.status === 'ready');
   const Visual = state === 'ready' && bundle && storyModule?.default;
   const range = Visual && storyModule.range ? storyModule.range(bundle) : null;
@@ -160,7 +161,7 @@ function LabContent({ story, paused, reduced }) {
       <StoryBoundary fallback={<WaitingPanel story={story} state="offline"/>}>
         {Visual
           ? <Visual bundle={bundle} mode="lab" paused={paused} reduced={reduced} time={shownTime} onTime={value => { setPlaying(false); setTime(value); }} controls={controls} onControls={setControls} snapshotSha256={snapshotSha256}/>
-          : <WaitingPanel story={story} state={story.status === 'planned' ? 'planned' : state}/>}
+          : <WaitingPanel story={story} state={story.status === 'planned' ? 'planned' : state} retry={retry}/>}
       </StoryBoundary>
       {story.relatedLab && <p className="story-lab-related"><Link href={story.relatedLab.href} prefetch={false}>{story.relatedLab.label}</Link></p>}
       <Sources story={story} bundle={state === 'ready' ? bundle : null} controls={controls} time={shownTime} snapshotSha256={snapshotSha256}/>
