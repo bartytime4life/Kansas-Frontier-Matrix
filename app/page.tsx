@@ -1948,6 +1948,7 @@ export default function Home() {
   const [mapContextOpen, setMapContextOpen] = useState(false);
   const [mapShare, setMapShare] = useState<MapShareRequest | null>(null);
   const closeMapShare = useCallback(() => setMapShare(null), []);
+  const headerOverflowReturnRef = useRef(0);
   const composerRef = useRef<HTMLElement>(null);
   const mapGuideRef = useRef<HTMLElement>(null);
   const composerTriggerRef = useRef<HTMLButtonElement>(null);
@@ -6279,11 +6280,14 @@ export default function Home() {
   }, []);
 
   const closeHeaderOverflow = useCallback((action: HTMLElement, restoreTriggerFocus = true) => {
+    const request = ++headerOverflowReturnRef.current;
     const menu = action.closest("details");
     const summary = menu?.querySelector<HTMLElement>("summary");
     menu?.removeAttribute("open");
     if (!restoreTriggerFocus) return;
     window.setTimeout(() => {
+      // Reopening the menu or choosing another header action owns the next input.
+      if (request !== headerOverflowReturnRef.current || !menu?.isConnected || menu.open) return;
       // A workspace or compact panel may already have taken focus after commit.
       // Restore the menu trigger only when its closing action left focus behind.
       if (document.activeElement === document.body || menu?.contains(document.activeElement)) summary?.focus({ preventScroll: true });

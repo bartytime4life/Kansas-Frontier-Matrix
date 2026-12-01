@@ -1,5 +1,40 @@
 # Public hosted AI: discussion and released evidence
 
+## Client response checks — December 1, 2026
+
+Chat checks each successful response before it can replace readiness, an accepted
+job, source links or an export. Readiness flags must be booleans and internally
+consistent. Job reads must match the requested opaque ID and use a known state;
+only completed jobs carry results. Public results remain `ABSTAIN`, `DENY` or
+`ERROR`, with no factual answer. Discussion, deterministic source summaries and
+released-record references retain their separate result channels. Text is bounded
+in UTF-8 bytes; links retain the existing public/same-origin record and KGS source
+routes, including exact same-origin Preview links without rewriting their identity.
+Unknown response properties are omitted from client state.
+
+The existing twelve-second request signal also covers streamed body reads through
+the shared bounded JSON reader, with a 128 KiB response limit before JSON parsing.
+An invalid poll retains the accepted question and checks that same job again;
+it does not submit another question. A malformed admission with a usable opaque
+ID retains the draft and requests cancellation, including after the context
+changes or the workspace closes. A malformed cancellation reply leaves server
+cancellation unconfirmed. Bounded HTTP diagnostics and retry delays remain.
+
+Legacy replies may omit optional model, check-time and release metadata. Omitted
+admission deadlines retain the existing local display fallback; a supplied invalid
+deadline is rejected. Missing metadata never creates a source-check or release
+claim. Copy, download and source inspection require a fresh response for the same
+job; the existing investigation exporter still applies its own metadata, source
+withdrawal and draft-only rules. These consumer checks grant no model, source,
+rights, deployment or publication approval.
+
+`app/assistant/` owns the consumer guard, reusing `app/bounded-json.ts`; `tests/`
+owns malformed-response, recovery and actual-handler synthetic compatibility
+checks. This follows the existing application/test/document responsibility roots
+under Directory Rules and accepted ADR-0029. Revert the guard and workspace
+integration together to roll back; no store or dependency migration is needed.
+Rendered, hosted, provider and real-model acceptance remain separate verification.
+
 ## Open conversation and selected-context repair — 2026-10-22
 
 **Implementation candidate; publication and live model acceptance NEEDS

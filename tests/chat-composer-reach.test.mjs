@@ -12,6 +12,8 @@ import {componentHarness,findNode,settle} from './component-harness.mjs';
 const source=await readFile(new URL('../app/assistant/workspace.tsx',import.meta.url),'utf8');
 const css=(await readFile(new URL('../app/assistant/workspace.module.css',import.meta.url),'utf8')).replace(/\/\*[\s\S]*?\*\//g,'').replace(/\s*([{}:;,])\s*/g,'$1').replace(/\s+/g,' ').trim();
 const investigation=await import('data:text/javascript;base64,'+Buffer.from(ts.transpileModule(await readFile(new URL('../app/assistant-investigation.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText).toString('base64'));
+const responseContract=await import('data:text/javascript;base64,'+Buffer.from(ts.transpileModule(await readFile(new URL('../app/assistant/response-contract.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText).toString('base64'));
+const boundedJson=await import('data:text/javascript;base64,'+Buffer.from(ts.transpileModule(await readFile(new URL('../app/bounded-json.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText).toString('base64'));
 const rule=selector=>{const match=css.match(new RegExp('(?:^|[}\\n])'+selector.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\{([^}]*)\\}'));assert.ok(match,'missing CSS rule '+selector);return match[1];};
 const text=node=>[node?.props?.children].flat(Infinity).map(value=>typeof value==='string'?value:typeof value==='object'?text(value):'').join('');
 const all=(node,predicate,found=[])=>{if(!node||typeof node!=='object')return found;if(predicate(node))found.push(node);for(const child of [node.props?.children].flat(Infinity))all(child,predicate,found);return found;};
@@ -21,7 +23,7 @@ const ready=()=>Response.json({configured:true,online:true,ready:true,evidenceSe
 const children=node=>[node?.props?.children].flat(Infinity).flatMap(child=>child&&typeof child==='object'?(child.type==='fragment'?children(child):[child]):[]);
 async function renderChat(fetch=async()=>ready(),props={focus,place:'Synthetic County'}){
  const classes=new Proxy({},{get:(_,key)=>key});
- const h=await componentHarness(new URL('../app/assistant/workspace.tsx',import.meta.url),{'./workspace.module.css':{default:classes},'../assistant-surfaces.mjs':surfaces,'../assistant-investigation':investigation},{fetch,Response,TextEncoder,crypto:{randomUUID},FormData:class {get(){return null;}},document:{hidden:false,addEventListener(){},removeEventListener(){}},queueMicrotask,setInterval:()=>1,clearInterval:()=>{}});
+ const h=await componentHarness(new URL('../app/assistant/workspace.tsx',import.meta.url),{'./workspace.module.css':{default:classes},'../assistant-surfaces.mjs':surfaces,'../assistant-investigation':investigation,'../bounded-json':boundedJson,'./response-contract':responseContract},{fetch,Response,TextEncoder,crypto:{randomUUID},FormData:class {get(){return null;}},document:{hidden:false,addEventListener(){},removeEventListener(){}},queueMicrotask,setInterval:()=>1,clearInterval:()=>{}});
  const render=(next=props)=>{const tree=h.render(h.exports.default,next);h.commit();return tree;};
  render();await settle();
  return {h,render};

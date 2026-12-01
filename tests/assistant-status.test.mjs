@@ -6,10 +6,12 @@ import ts from 'typescript';
 import {readFile} from 'node:fs/promises';
 import {componentHarness,findNode,settle} from './component-harness.mjs';
 const investigation=await import('data:text/javascript;base64,'+Buffer.from(ts.transpileModule(await readFile(new URL('../app/assistant-investigation.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText).toString('base64'));
+const responseContract=await import('data:text/javascript;base64,'+Buffer.from(ts.transpileModule(await readFile(new URL('../app/assistant/response-contract.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText).toString('base64'));
+const boundedJson=await import('data:text/javascript;base64,'+Buffer.from(ts.transpileModule(await readFile(new URL('../app/bounded-json.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText).toString('base64'));
 
 async function workspace(fetch,props={},fields={},extra={}){
  const polls=[];
- const h=await componentHarness(new URL('../app/assistant/workspace.tsx',import.meta.url),{'./workspace.module.css':{default:{}},'../assistant-surfaces.mjs':surfaces,'../assistant-investigation':investigation},{fetch,Response,TextEncoder,crypto:{randomUUID},FormData:class {get(name){return fields[name]??null;}},document:{hidden:false,addEventListener(){},removeEventListener(){}},queueMicrotask,setInterval:fn=>{polls.push(fn);return polls.length;},clearInterval:()=>{},...extra});
+ const h=await componentHarness(new URL('../app/assistant/workspace.tsx',import.meta.url),{'./workspace.module.css':{default:{}},'../assistant-surfaces.mjs':surfaces,'../assistant-investigation':investigation,'../bounded-json':boundedJson,'./response-contract':responseContract},{fetch,Response,TextEncoder,crypto:{randomUUID},FormData:class {get(name){return fields[name]??null;}},document:{hidden:false,addEventListener(){},removeEventListener(){}},queueMicrotask,setInterval:fn=>{polls.push(fn);return polls.length;},clearInterval:()=>{},...extra});
  const render=(next=props)=>{const tree=h.render(h.exports.default,next);h.commit();return tree;};
  render();await settle();
  return {h,polls,render};
@@ -22,6 +24,142 @@ const message=tree=>findNode(tree,node=>node.type==='textarea');
 const alert=tree=>findNode(tree,node=>node.props?.role==='alert');
 const lifecycleFocus=(record='one')=>({title:'Synthetic '+record,detail:'Synthetic source context',context:{version:1,frame:2026,view:'2D',layers:[],selection:{kind:'knowledge',recordId:record}}});
 const deferred=()=>{let resolve,reject;const promise=new Promise((done,fail)=>{resolve=done;reject=fail;});return {promise,resolve,reject};};
+
+async function contractQuestion(view,prompt='Keep this question tied to its own response.'){
+ message(view.render()).props.onChange({target:{value:prompt}});
+ await findNode(view.render(),node=>node.type==='form').props.onSubmit({preventDefault(){},currentTarget:{}});
+ view.render();await settle();await settle();return view.render();
+}
+
+test('AI response contract: malformed readiness cannot enable Send and recovery retains the draft',async()=>{
+ for(const invalid of [
+  {configured:'false',online:'true',ready:'true'},
+  {configured:false,online:false,ready:true},
+  {configured:true,online:true,ready:true,evidenceSearchAvailable:'true'},
+  {configured:true,online:true,ready:true,requiresLogin:true},
+ ]){
+  let recovered=false;
+  const view=await workspace(async()=>recovered?ready():Response.json(invalid));
+  try{
+   message(view.render()).props.onChange({target:{value:'Keep the unsent draft.'}});
+   let tree=view.render();assert.equal(alert(tree)?.props['data-ai-error'],'AI_RESPONSE_INVALID');assert.equal(send(tree).props.disabled,true);
+   recovered=true;await view.polls[0]();await settle();tree=view.render();
+   assert.equal(alert(tree),undefined);assert.equal(message(tree).props.value,'Keep the unsent draft.');assert.equal(send(tree).props.disabled,false);
+  }finally{view.h.dispose();}
+ }
+});
+
+test('AI response contract: a different job ID cannot end the accepted question or enter its history',async()=>{
+ const timers=[];let reads=0,posts=0;
+ const view=await workspace(async(url,options)=>{
+  if(url.endsWith('/status'))return ready();
+  if(url.endsWith('/cancel'))return Response.json({cancelled:true});
+  if(options.method==='POST'){posts++;return Response.json({id:'contract-owned'});}
+  return Response.json({id:++reads===1?'other-job':'contract-owned',state:'completed',deadline:0,result:{outcome:'ABSTAIN',reasonCode:'UNVERIFIED_AI_DISCUSSION',interpretation:reads===1?'WRONG_JOB_CONTENT':'OWNED_REPLY'}});
+ },{},{},{setTimeout:callback=>(timers.push(callback),timers.length),clearTimeout(){}});
+ try{
+  let tree=await contractQuestion(view);assert.match(text(tree),/accepted question is retained/i);assert.doesNotMatch(text(tree),/WRONG_JOB_CONTENT/);assert.equal(posts,1);
+  assert.equal(timers.length,1);await timers.shift()();await settle();tree=view.render();
+  assert.equal(alert(tree),undefined);assert.match(text(tree),/OWNED_REPLY/);assert.equal(posts,1);
+ }finally{view.h.dispose();}
+});
+
+test('AI response contract: unknown states, inconsistent results and malformed render fields stay out of turns',async()=>{
+ for(const patch of [
+  {state:'invented-terminal'}, {state:'running'}, {result:null},
+  {result:{outcome:'ABSTAIN',reasonCode:'UNVERIFIED_AI_DISCUSSION',interpretation:{private:'invalid'}}},
+  {result:{outcome:'ANSWER',reasonCode:'UNVERIFIED_AI_DISCUSSION',answer:'UNSUPPORTED_FACT'}},
+  {result:{outcome:'ABSTAIN',reasonCode:'NO_RELEASED_EVIDENCE',citations:[{title:'Unsafe',evidenceRef:'x',url:'javascript:alert(1)'}]}},
+ ]){
+  const view=await workspace(async(url,options)=>url.endsWith('/status')?ready():url.endsWith('/cancel')?Response.json({cancelled:true}):options.method==='POST'?Response.json({id:'contract-shape'}):Response.json({id:'contract-shape',state:'completed',deadline:0,result:{outcome:'ABSTAIN',reasonCode:'NO_RELEASED_EVIDENCE'},...patch}),{},{},{setTimeout:()=>1,clearTimeout(){}});
+  try{const tree=await contractQuestion(view);assert.match(text(tree),/accepted question is retained/i);assert.equal(findNode(tree,node=>node.type?.name==='DiscussionText'),undefined);assert.doesNotMatch(text(tree),/UNSUPPORTED_FACT/);}
+  finally{view.h.dispose();}
+ }
+});
+
+test('AI response contract: a mismatched fresh export read cannot copy another response',async()=>{
+ const copied=[];let reads=0;
+ const view=await workspace(async(url,options)=>url.endsWith('/status')?ready():url.endsWith('/cancel')?Response.json({cancelled:true}):options.method==='POST'?Response.json({id:'synthetic-export'}):Response.json(++reads===1?exportJob():{...exportJob(),id:'different-export',result:{...exportJob().result,sourceSummary:'OTHER_JOB_EXPORT'}}),{},{},{navigator:{clipboard:{async writeText(value){copied.push(value);}}}});
+ try{
+  let tree=await contractQuestion(view);await findNode(tree,node=>node.type==='button'&&node.props.children==='Copy investigation').props.onClick();await settle();tree=view.render();
+  assert.deepEqual(copied,[]);assert.match(text(tree),/could not be saved/i);assert.doesNotMatch(text(tree),/OTHER_JOB_EXPORT/);
+ }finally{view.h.dispose();}
+});
+
+test('AI response contract: a mismatched source recheck cannot inspect a different reply',async()=>{
+ let reads=0,inspected=0;
+ const view=await workspace(async(url,options)=>url.endsWith('/status')?ready():url.endsWith('/cancel')?Response.json({cancelled:true}):options.method==='POST'?Response.json({id:'synthetic-export'}):Response.json(++reads===1?exportJob():{...exportJob(),id:'different-recheck'}),{focus:lifecycleFocus(),onInspectSources(){inspected++;return true;}});
+ try{
+  let tree=await contractQuestion(view);await findNode(tree,node=>node.type==='button'&&node.props.children==='Inspect source in Evidence').props.onClick({currentTarget:{}});await settle();tree=view.render();
+  assert.equal(inspected,0);assert.match(text(tree),/could not be rechecked/i);
+ }finally{view.h.dispose();}
+});
+
+test('AI response contract: malformed cancellation never claims that the server request ended',async()=>{
+ const pending=deferred();
+ const view=await workspace(async(url,options)=>url.endsWith('/status')?ready():url.endsWith('/cancel')?Response.json({cancelled:'false'}):options.method==='POST'?Response.json({id:'cancel-shape'}):pending.promise);
+ try{
+  let tree=await contractQuestion(view);await findNode(tree,node=>node.type==='button'&&node.props.children==='Stop').props.onClick();await settle();tree=view.render();
+  assert.match(text(tree),/cancellation could not be confirmed/i);assert.doesNotMatch(text(tree),/had already ended/i);
+ }finally{pending.resolve(Response.json({id:'cancel-shape',state:'cancelled',deadline:0,result:null}));view.h.dispose();}
+});
+
+test('AI response contract: an invalid admission deadline retains the draft and cancels its known opaque ID',async()=>{
+ const cancelled=[];let reads=0;
+ const view=await workspace(async(url,options)=>{
+  if(url.endsWith('/status'))return ready();
+  if(url.endsWith('/cancel')){cancelled.push(url);return Response.json({cancelled:true});}
+  if(options.method==='POST')return Response.json({id:'invalid-deadline',deadline:'not-a-number'});
+  reads++;return Response.json({id:'invalid-deadline',state:'completed',deadline:0,result:{outcome:'ABSTAIN',reasonCode:'NO_RELEASED_EVIDENCE'}});
+ });
+ try{
+  const tree=await contractQuestion(view,'Retain this draft after an invalid admission.');
+  assert.equal(message(tree).props.value,'Retain this draft after an invalid admission.');assert.deepEqual(cancelled,['/api/ai/jobs/invalid-deadline/cancel']);assert.equal(reads,0);
+  assert.match(text(tree),/AI response could not be verified/i);
+ }finally{view.h.dispose();}
+});
+
+test('AI response contract: a malformed late admission is still cancelled after context change or unmount',async()=>{
+ for(const unmount of [false,true]){
+  const admission=deferred(),cancelled=[];let reads=0;
+  const view=await workspace(async(url,options)=>{
+   if(url.endsWith('/status'))return ready();
+   if(url.endsWith('/cancel')){cancelled.push(url);return Response.json({cancelled:true});}
+   if(options.method==='POST')return admission.promise;
+   reads++;throw Error('An invalid admission must not start polling.');
+  },{focus:lifecycleFocus()});
+  try{
+   message(view.render()).props.onChange({target:{value:'Keep this obsolete question.'}});
+   const submitted=findNode(view.render(),node=>node.type==='form').props.onSubmit({preventDefault(){},currentTarget:{}});
+   if(unmount)view.h.dispose();else view.render({focus:lifecycleFocus('two')});
+   admission.resolve(Response.json({id:'late-invalid',deadline:'invalid'}));await submitted;await settle();
+   assert.deepEqual(cancelled,['/api/ai/jobs/late-invalid/cancel']);assert.equal(reads,0);
+   if(!unmount){const tree=view.render({focus:lifecycleFocus('two')});assert.doesNotMatch(text(tree),/AI response could not be verified/i);assert.equal(message(tree).props.value,'Keep this obsolete question.');}
+  }finally{admission.resolve(ready());if(!unmount)view.h.dispose();}
+ }
+});
+
+test('AI response contract: the existing request timeout cancels an unfinished successful body',async()=>{
+ const budget=new AbortController();let cancelled=0,reads=0;
+ const body=new ReadableStream({start(controller){controller.enqueue(new TextEncoder().encode('{"configured":true,"online":true,"ready":true}'));},cancel(){cancelled++;}});
+ const view=await workspace(async()=>{reads++;return new Response(body);},{},{},{AbortSignal:{timeout(milliseconds){assert.equal(milliseconds,12000);return budget.signal;},any:signals=>AbortSignal.any(signals)}});
+ try{
+  assert.equal(reads,1);assert.equal(cancelled,0);
+  assert.equal(send(view.render()).props.disabled,true,'a complete JSON prefix without body completion is not accepted');
+  budget.abort(new DOMException('Synthetic request timeout','TimeoutError'));await settle();await settle();
+  const tree=view.render();assert.equal(alert(tree)?.props['data-ai-error'],'AI_STATUS_TIMEOUT');assert.equal(cancelled,1);assert.equal(send(tree).props.disabled,true);
+ }finally{budget.abort();view.h.dispose();}
+});
+
+test('AI response contract: oversized successful JSON is bounded before readiness can be accepted',async()=>{
+ for(const declared of [true,false]){
+  const payload=JSON.stringify({configured:true,online:true,ready:true,padding:'x'.repeat(200_000)});let cancelled=0;
+  const bytes=new TextEncoder().encode(payload),body=new ReadableStream({start(controller){for(let offset=0;offset<bytes.length;offset+=16000)controller.enqueue(bytes.subarray(offset,offset+16000));controller.close();},cancel(){cancelled++;}});
+  const view=await workspace(async()=>new Response(body,{headers:declared?{'Content-Length':String(bytes.length)}:{}}));
+  try{await settle();await settle();const tree=view.render();assert.equal(alert(tree)?.props['data-ai-error'],'AI_RESPONSE_INVALID');assert.equal(cancelled,1);assert.equal(send(tree).props.disabled,true);}
+  finally{view.h.dispose();}
+ }
+});
 
 test('place discovery does not start the AI model and returning to Find stops readiness checks',async()=>{
  const requests=[],discovery={query:'',items:[],status:'Ready',busy:false,onQuery(){},onChoose(){}};
