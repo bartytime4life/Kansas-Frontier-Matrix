@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { deleteLocalInvestigation, exportLocalInvestigations, listLocalInvestigations, sourceBindingsMatch, updateLocalInvestigationNotes, validateInvestigationNotes } from '../notebook.mjs';
+import { deleteLocalInvestigation, exportLocalInvestigation, exportLocalInvestigations, listLocalInvestigations, sourceBindingsMatch, updateLocalInvestigationNotes, validateInvestigationNotes } from '../notebook.mjs';
 import { INVESTIGATION_WORKSPACES, investigationWorkspace, investigationSourceBindings, investigationPath } from '../investigation-state.mjs';
 import NotebookTransfer from '../NotebookTransfer.jsx';
 import NotesEditor from '../NotesEditor.jsx';
@@ -17,10 +17,10 @@ function investigationLink(entry) {
     return investigationPath(entry);
   } catch { return null; }
 }
-function downloadNotebook() {
-  const text = exportLocalInvestigations(), url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-  const link = document.createElement('a'); link.href = url; link.download = 'kfm-local-investigations.json'; link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+function downloadNotebook(text, filename = 'kfm-local-investigations.json') {
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  try { const link = document.createElement('a'); link.href = url; link.download = filename; link.click(); }
+  finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
 }
 
 function DraftNotes({ draft, entry, removed = false, onChange, onSave, onCancel, onReload, onDownload }) {
@@ -112,8 +112,17 @@ export default function NotebookHub() {
     catch (error) { setStatus(error.message || 'This investigation could not be removed.'); }
   };
   const exportNotebook = () => {
-    try { downloadNotebook(); setStatus('Notebook downloaded with every saved investigation, its personal notes and any attached private county data. Unsaved note drafts are excluded. Keep the file somewhere you trust.'); }
+    try { downloadNotebook(exportLocalInvestigations()); setStatus('Notebook downloaded with every saved investigation, its personal notes and any attached private county data. Unsaved note drafts are excluded. Keep the file somewhere you trust.'); }
     catch (error) { setStatus(error.message || 'The notebook could not be downloaded.'); }
+  };
+  const exportEntry = entry => {
+    try {
+      downloadNotebook(exportLocalInvestigation(entry.id, { expectedEntry: entry }), 'kfm-investigation.json');
+      setStatus(`Downloaded “${entry.title}” as one notebook entry with its saved notes, settings and source fingerprints${entry.privateData ? ', including its private county attachment' : ''}. Unsaved edits are excluded.`);
+    } catch (error) {
+      setStatus(error.message || 'This investigation could not be downloaded.');
+      refresh();
+    }
   };
   const editNotes = entry => {
     try { const notes = validateInvestigationNotes(entry.notes ?? ''); setDrafts(current => ({ ...current, [entry.id]: { entry, value: notes, expectedNotes: notes, error: '' } })); }
@@ -171,7 +180,7 @@ export default function NotebookHub() {
             <div className={styles.entryBody}><div className={styles.entryMeta}><span>{workspaceName(entry.workspace)}</span><time dateTime={entry.createdAt}>{entry.createdAt.slice(0, 10)}</time></div><h3 id={`investigation-title-${entry.id}`}>{entry.title}</h3><p className={styles.sourceStatus} data-changed={!matched}>{matched ? 'Source fingerprints match this build' : 'Sources changed · review before reopening'}{entry.privateData && <span>Private CSV attached</span>}</p>
               {ownDraft(drafts, entry.id) ? <DraftNotes draft={ownDraft(drafts, entry.id)} entry={entry} {...draftProps(entry.id)}/> : <section className={styles.fieldNotes} aria-label={`Research notes for ${entry.title}`}><div><h4>Field notes</h4><button ref={node => { if (node) noteButtons.current.set(entry.id, node); else noteButtons.current.delete(entry.id); }} type="button" onClick={() => editNotes(entry)} aria-label={`Edit research notes for ${entry.title}`}>{entry.notes ? 'Edit notes' : 'Add notes +'}</button></div>{entry.notes ? <><p className={styles.notesExcerpt}>{entry.notes.length > 240 ? `${entry.notes.slice(0, 240)}…` : entry.notes}</p>{entry.notes.length > 240 && <details><summary>Read full research notes</summary><p tabIndex={0} className={styles.fullNotes} aria-label={`Full research notes for ${entry.title}`}>{entry.notes}</p></details>}</> : <p className={styles.noNotes}>Keep what you observed, the limits and your next check with this saved analysis.</p>}</section>}
               <details><summary aria-label={`Inspect saved sources${entry.privateData ? ' and private attachment' : ''} for ${entry.title}`}>Inspect saved sources{entry.privateData ? ' + attachment' : ''}</summary><dl className={styles.sources}>{Object.entries(entry.sourceBindings).map(([id, hash]) => <div key={id}><dt>{id}</dt><dd><code>{hash}</code></dd></div>)}</dl>{entry.privateData && <p className={styles.attachment}><strong>{entry.privateData.fileName}</strong> · {entry.privateData.rows.length} county rows · {entry.privateData.columns.length} measures<br/>Attached values are saved in this browser and included in a full notebook download. They never enter an investigation URL.</p>}</details>
-            </div><div className={styles.entryActions}>{href ? <Link ref={node => { if (node) entryLinks.current.set(entry.id, node); else entryLinks.current.delete(entry.id); }} prefetch={false} href={href} onClick={event => rememberOpen(entry.id, event)} aria-label={`Open saved investigation ${entry.title}`}>Open investigation ↗</Link> : <p>These saved settings are incompatible with this release. Keep a downloaded copy.</p>}<button type="button" onClick={() => remove(entry)} aria-label={`Remove ${entry.title} from this browser`}>Remove local copy</button></div>
+            </div><div className={styles.entryActions}>{href ? <Link ref={node => { if (node) entryLinks.current.set(entry.id, node); else entryLinks.current.delete(entry.id); }} prefetch={false} href={href} onClick={event => rememberOpen(entry.id, event)} aria-label={`Open saved investigation ${entry.title}`}>Open investigation ↗</Link> : <p>These saved settings are incompatible with this release. Keep a downloaded copy.</p>}<button type="button" aria-label={`Download saved investigation ${entry.title} as notebook JSON`} aria-describedby={`notebook-backup-${entry.id}`} onClick={() => exportEntry(entry)}>Download entry JSON ↓</button><p className={styles.backupHint} id={`notebook-backup-${entry.id}`}>One saved entry: settings, fingerprints{entry.notes ? ', personal notes' : ''}{entry.privateData ? ' and private CSV values' : ''}. Unsaved edits excluded.</p><button type="button" onClick={() => remove(entry)} aria-label={`Remove ${entry.title} from this browser`}>Remove local copy</button></div>
           </li>;
         })}</ol></> : <div className={styles.empty}><span aria-hidden="true">∴</span><h3>{entries.length ? 'No saved questions in this view.' : 'Your next visit can start here.'}</h3><p>{entries.length ? 'Try another search or include all workspaces.' : 'Explore a science tool, county comparison or pair of annual signals, then choose Save investigation in its research notebook. You can also import an earlier download below.'}</p><div>{entries.length ? <button type="button" onClick={() => changeDesk({ query: '', workspace: 'all' })}>Show all saved research</button> : <><Link prefetch={false} href="/science">Choose a science tool ↗</Link><Link prefetch={false} href="/labs/observatory">Start with a county ↗</Link><Link prefetch={false} href="/labs/signals">Follow an annual signal ↗</Link></>}</div></div>}
         <NotebookTransfer onChange={refresh}/>

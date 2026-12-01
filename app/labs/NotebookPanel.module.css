@@ -4,3 +4,4 @@
 @media print{.notebook{display:none!important}}
 
 .saveAction{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-top:18px}.saveAction>span{font-size:12px;line-height:1.8;color:#b7cdd5;max-width:70ch}.saveAction>button{background:#d9bd7b;color:#102532;font-weight:650;border-color:#d9bd7b;flex-shrink:0}.saveAction>button:hover{background:#edd39b;color:#102532;border-color:#edd39b}@media(max-width:650px){.saveAction{flex-direction:column;align-items:stretch;gap:11px}.saveAction>button{width:100%}.saveAction>span{font-size:12px}}
+.notebook .backup{margin-top:10px;max-width:100%;min-height:44px;font-size:12px;white-space:normal}.backupHint{font-size:12px;line-height:1.7;color:#b5cbd4;margin:7px 0 0;overflow-wrap:anywhere}

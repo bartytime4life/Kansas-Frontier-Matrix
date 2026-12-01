@@ -1,17 +1,17 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { deleteLocalInvestigation, exportLocalInvestigations, getLocalInvestigation, listLocalInvestigations, sameInvestigationEntry, saveLocalInvestigation, sourceBindingsMatch, validateInvestigationNotes } from './notebook.mjs';
+import { deleteLocalInvestigation, exportLocalInvestigation, exportLocalInvestigations, getLocalInvestigation, listLocalInvestigations, sameInvestigationEntry, saveLocalInvestigation, sourceBindingsMatch, validateInvestigationNotes } from './notebook.mjs';
 import { currentSourceBindings, investigationWorkspace, validateInvestigationState } from './investigation-state.mjs';
 import { nativeInvestigationWorkspace } from './native-investigations.mjs';
 import NotebookTransfer from './NotebookTransfer.jsx';
 import NotesEditor from './NotesEditor.jsx';
 import styles from './NotebookPanel.module.css';
 
-function downloadJSON(text) {
+function downloadJSON(text, filename = 'kfm-local-investigations.json') {
   const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-  const link = document.createElement('a'); link.href = url; link.download = 'kfm-local-investigations.json'; link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  try { const link = document.createElement('a'); link.href = url; link.download = filename; link.click(); }
+  finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
 }
 
 export default function NotebookPanel({ workspace, state, sourceBindings, onRestore, privateData, title: suggestedTitle, available = true }) {
@@ -77,6 +77,15 @@ export default function NotebookPanel({ workspace, state, sourceBindings, onRest
   };
   const remove = id => { try { deleteLocalInvestigation(id); refresh(); if (pending?.id === id) setPending(null); setStatus('Saved investigation removed from this browser.'); } catch (error) { setStatus(error.message); } };
   const exportNotebook = () => { try { downloadJSON(exportLocalInvestigations()); setStatus('Notebook downloaded. It includes personal notes and any private county data attached to saved investigations.'); } catch (error) { setStatus(error.message); } };
+  const exportEntry = entry => {
+    try {
+      downloadJSON(exportLocalInvestigation(entry.id, { expectedEntry: entry }), 'kfm-investigation.json');
+      setStatus(`Downloaded “${entry.title}” as one notebook entry with its saved notes, settings and source fingerprints${entry.privateData ? ', including its private county attachment' : ''}. Unsaved edits are excluded.`);
+    } catch (error) {
+      setStatus(error.message || 'This investigation could not be downloaded.');
+      try { refresh(); } catch { /* Keep the previous view and original download error. */ }
+    }
+  };
   const shown = entries.filter(entry => entry.workspace === workspace);
   let pendingBindings = {};
   if (pending) { try { pendingBindings = bindingsFor(pending); } catch { /* Unavailable source stays a visible mismatch. */ } }
@@ -88,7 +97,7 @@ export default function NotebookPanel({ workspace, state, sourceBindings, onRest
     <div className={styles.saveAction}><span>{available ? 'Keep the current controls, source fingerprints and notes together.' : 'Saving becomes available after the selected source files are verified. Your notes can be drafted now.'}</span><button type="button" disabled={!available} onClick={save}>Save investigation +</button></div>
     {status && <p ref={feedback} tabIndex={-1} className={styles.status} role="status">{status}</p>}
     {pending && <section ref={review} tabIndex={-1} className={styles.changed} aria-label="Review changed sources before reopening"><span>SOURCE CHECK</span><h3>Reopen with a changed record?</h3><p>“{pending.title}” was saved with different source fingerprints. The original snapshots are not loaded here. Current sources can change the results; this check is not a scientific release approval.</p><ul>{[...new Set([...Object.keys(pending.sourceBindings), ...Object.keys(pendingBindings)])].filter(id => pending.sourceBindings[id] !== pendingBindings[id]).map(id => <li key={id}>{id} · saved {pending.sourceBindings[id]?.slice(0, 12) || 'not included'} / current {pendingBindings[id]?.slice(0, 12) || 'not included'}</li>)}</ul><div><button type="button" onClick={() => restore(pending, true)}>Reopen with current sources</button><button type="button" onClick={() => { setPending(null); setStatus('Saved investigation kept. Current settings were not changed.'); }}>Keep current view</button></div></section>}
-    {shown.length ? <ul className={styles.entries}>{shown.map(entry => <li key={entry.id}><div><strong>{entry.title}</strong><small>{entry.createdAt?.slice(0, 10)} · {matches(entry) ? 'Source fingerprints match' : 'Sources changed since saving'}{entry.privateData ? ' · private data attached' : ''}</small></div><button type="button" onClick={() => restore(entry)}>Reopen ↗</button><button type="button" className={styles.remove} aria-label={`Delete saved investigation ${entry.title}`} onClick={() => remove(entry.id)}>×</button></li>)}</ul> : <p className={styles.empty}>Save this view to make it the beginning of your next visit.</p>}
+    {shown.length ? <ul className={styles.entries}>{shown.map(entry => <li key={entry.id}><div><strong>{entry.title}</strong><small>{entry.createdAt?.slice(0, 10)} · {matches(entry) ? 'Source fingerprints match' : 'Sources changed since saving'}{entry.privateData ? ' · private data attached' : ''}</small><button type="button" className={styles.backup} aria-label={`Download saved investigation ${entry.title} as notebook JSON`} aria-describedby={`${workspace}-backup-${entry.id}`} onClick={() => exportEntry(entry)}>Download entry JSON ↓</button><p className={styles.backupHint} id={`${workspace}-backup-${entry.id}`}>One saved entry: settings, fingerprints{entry.notes ? ', personal notes' : ''}{entry.privateData ? ' and private CSV values' : ''}. Unsaved edits excluded.</p></div><button type="button" onClick={() => restore(entry)}>Reopen ↗</button><button type="button" className={styles.remove} aria-label={`Delete saved investigation ${entry.title}`} onClick={() => remove(entry.id)}>×</button></li>)}</ul> : <p className={styles.empty}>Save this view to make it the beginning of your next visit.</p>}
     <div className={styles.foot}><span>Up to 12 investigations. Clearing browser storage removes local copies.</span><button type="button" disabled={!entries.length} onClick={exportNotebook}>Download notebook JSON ↓</button></div>
     <NotebookTransfer onChange={refresh}/>
   </section>;

@@ -65,6 +65,16 @@ export function saveLocalInvestigation(input, storage) {
 export function deleteLocalInvestigation(id, storage) { write(readStrict(storage).filter(entry => entry.id !== id), storage); }
 export function exportLocalInvestigations(storage) { const entries=readStrict(storage); return JSON.stringify({ format: formatFor(entries), exportedAt: new Date().toISOString(), entries }, null, 2); }
 
+// A portable backup keeps the saved snapshot, including older unsupported
+// controls. Import and reopening retain their separate semantic validation.
+export function exportLocalInvestigation(id, { expectedEntry, storage } = {}) {
+  if (typeof id !== 'string' || !/^[a-zA-Z0-9-]{1,80}$/.test(id)) throw new Error('Invalid investigation identifier.');
+  const entry = readStrict(storage).find(item => item.id === id);
+  if (!entry) throw new Error('That investigation is no longer saved in this browser. Refresh the notebook before downloading.');
+  if (expectedEntry !== undefined && !sameInvestigationEntry(entry, expectedEntry)) throw new Error('This saved investigation changed in another tab. Refresh and review it before downloading.');
+  return JSON.stringify({ format: formatFor([entry]), exportedAt: new Date().toISOString(), entries: [entry] }, null, 2);
+}
+
 // Update only the reasoning attached to an entry, retaining its analytical snapshot.
 export function updateLocalInvestigationNotes(id, notes, { expectedNotes, expectedEntry, storage } = {}) {
   if (typeof id !== 'string' || !/^[a-zA-Z0-9-]{1,80}$/.test(id)) throw new Error('Invalid investigation identifier.');
