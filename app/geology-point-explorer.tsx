@@ -46,11 +46,12 @@ export default function GeologyPointExplorer({ map, enabled, redacted, monitorin
   const [sourceMineTypes, setSourceMineTypes] = useState("");
   const [loadedSources, setSources] = useState<Record<ResourceKind, SourceState>>({ oilgas: emptySource(), minerals: emptySource() });
   const sources = useMemo(() => ({ oilgas: loadedSources.oilgas, minerals: sourceMineTypes === mineTypesKey ? loadedSources.minerals : emptySource() }), [loadedSources, sourceMineTypes, mineTypesKey]);
-  const [locator, setLocator] = useState<LocatorState>(emptyLocator);
-  const [locatorKindsKey, setLocatorKindsKey] = useState("11");
+  const workerSession = useMemo(() => ({ enabled, redacted }), [enabled, redacted]);
+  const [workerFailure, setWorkerFailure] = useState<typeof workerSession | null>(null);
+  const [locatorResult, setLocatorResult] = useState<{
+    session: typeof workerSession | null; query: object | null; kindsKey: string; value: LocatorState;
+  }>(() => ({ session: null, query: null, kindsKey: "11", value: emptyLocator() }));
   const [snapshot, setSnapshot] = useState<{ wells: number; cores: number; capturedAt: string } | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [workerReady, setWorkerReady] = useState(false);
   const [selected, setSelected] = useState("");
   const [detail, setDetail] = useState<BoreholeDetail | null>(null);
   const [detailError, setDetailError] = useState("");
@@ -70,19 +71,25 @@ export default function GeologyPointExplorer({ map, enabled, redacted, monitorin
   useLayoutEffect(() => { pickingRef.current = pickingEnabled; }, [pickingEnabled]);
   const requestNumber = useRef(0);
   const pointRequest = useRef(0);
-  const pointRequestKinds = useRef("11");
   const detailRequest = useRef(0);
-  const viewportKey = viewport?.join(",") ?? "";
-  const frameKey = frame?.join(",") ?? "";
   const kindsKey = `${Number(visibility.well)}${Number(visibility.core)}`;
-  const shownLocator = locatorKindsKey === kindsKey ? locator : pendingLocator;
+  const pointQuery = useMemo(() => ({ session: workerSession, map, viewport, kindsKey,
+    well: visibility.well, core: visibility.core }), [workerSession, map, viewport, kindsKey, visibility.well, visibility.core]);
+  const pointRequestQuery = useRef<typeof pointQuery | null>(null);
+  const locatorKindsKey = locatorResult.kindsKey;
+  const workerFailed = workerFailure === workerSession;
+  const shownLocator = useMemo(() => locatorResult.session === workerSession && locatorResult.kindsKey === kindsKey
+    ? { ...locatorResult.value, loading: !workerFailed && locatorResult.query !== pointQuery,
+      error: workerFailed || locatorResult.value.error }
+    : workerFailed ? { ...pendingLocator, loading: false, error: true } : pendingLocator,
+  [locatorResult, workerSession, kindsKey, workerFailed, pointQuery]);
   const resourceRows = useMemo(() => [...(visibility.oilgas ? sources.oilgas.rows : []), ...(visibility.minerals ? sources.minerals.rows : [])], [sources, visibility.oilgas, visibility.minerals]);
-  const resourceGroups = useMemo(() => map ? layoutResourceGroups(
+  const resourceGroups = useMemo(() => map && viewport ? layoutResourceGroups(
     [...(visibility.oilgas ? sources.oilgas.groups : []), ...(visibility.minerals ? sources.minerals.groups : [])],
     map.getCanvas().clientWidth,
     coordinates => map.project(coordinates),
     point => map.unproject([point.x, point.y]),
-  ) : [], [map, sources, viewportKey, visibility.oilgas, visibility.minerals]);
+  ) : [], [map, sources, viewport, visibility.oilgas, visibility.minerals]);
   const browseItems = useMemo((): BrowseItem[] => {
     if (browseCategory === "groups") return [
       ...shownLocator.clusters.map((group, index): BrowseItem => ({ type: "group", id: `locator:${index}`, label: `${formatCount(group.count)} well and core locations · ${formatCount(group.wells)} ${group.wells === 1 ? "well" : "wells"}, ${formatCount(group.cores)} ${group.cores === 1 ? "core" : "cores"}`, detailLabel: group.wells && group.cores ? "WWC5 wells and cores" : group.wells ? "WWC5 wells" : "cores", coordinates: group.coordinates, count: group.count, region: "locator group", wells: group.wells, cores: group.cores })),
@@ -92,13 +99,31 @@ export default function GeologyPointExplorer({ map, enabled, redacted, monitorin
       .map(point => ({ type: "point", id: point.id, label: `${point.kind === "well" ? "WWC5 well" : "Core"} ${point.id} · ${point.county || "Kansas"}`, point }));
     return resourceRows.filter(point => point.id.startsWith(`${browseCategory}:`) && (!viewport || (point.coordinates[0] >= viewport[0] && point.coordinates[0] <= viewport[2] && point.coordinates[1] >= viewport[1] && point.coordinates[1] <= viewport[3])))
       .map(point => ({ type: "point", id: point.id, label: `${browseCategory === "oilgas" ? "Oil and gas well" : "Mine"} · ${point.name}`, point }));
-  }, [browseCategory, shownLocator.clusters, shownLocator.points, resourceGroups, resourceRows, viewportKey]);
+  }, [browseCategory, shownLocator.clusters, shownLocator.points, resourceGroups, resourceRows, viewport]);
   const browsePageCount = Math.max(1, Math.ceil(browseItems.length / 20));
   const visibleBrowsePage = Math.min(browsePage, browsePageCount - 1);
   const visibleBrowseItems = browseItems.slice(visibleBrowsePage * 20, visibleBrowsePage * 20 + 20);
   const selectedResource = resourceRows.find(row => row.id === selected) ?? (retainedResource?.id === selected && visibility[retainedResource.id.startsWith("oilgas:") ? "oilgas" : "minerals"] && (retainedResource.id.startsWith("oilgas:") || mineVisibility[retainedResource.mineOperation ?? "unspecified"]) ? retainedResource : undefined);
   const selectedLocator = shownLocator.points.find(row => row.id === selected) ?? (retainedLocator?.id === selected && visibility[retainedLocator.kind] ? retainedLocator : undefined);
   const detailedFrame = Boolean(viewport && viewport[2] - viewport[0] <= 0.8 && viewport[3] - viewport[1] <= 0.8);
+  const resourceQuery = useMemo(() => ({ session: workerSession, viewport, frame, detailedFrame,
+    mineTypesKey, oilgas: visibility.oilgas, minerals: visibility.minerals }),
+    [workerSession, viewport, frame, detailedFrame, mineTypesKey, visibility.oilgas, visibility.minerals]);
+  const [completedResourceQuery, setCompletedResourceQuery] = useState<typeof resourceQuery | null>(null);
+  const loading = completedResourceQuery !== resourceQuery;
+  const visibilityKey = `${kindsKey}:${Number(visibility.oilgas)}${Number(visibility.minerals)}:${mineTypesKey}`;
+  const [previousVisibilityKey, setPreviousVisibilityKey] = useState(visibilityKey);
+  // Adjust related selection state before React commits children for new filters.
+  // A count refresh alone must not discard the selected source record.
+  if (previousVisibilityKey !== visibilityKey) {
+    setPreviousVisibilityKey(visibilityKey);
+    const hidden = (selected.startsWith("wwc5-") && !visibility.well) || (selected.startsWith("core-") && !visibility.core)
+      || (selected.startsWith("oilgas:") && !visibility.oilgas) || (selected.startsWith("minerals:") && !visibility.minerals);
+    if (hidden || selected.startsWith("minerals:")) { setSelected(""); setDetail(null); setCoincident([]); setInspectedGroup(null); }
+    if ((browseCategory === "wells" && !visibility.well) || (browseCategory === "cores" && !visibility.core)
+      || (browseCategory === "oilgas" && !visibility.oilgas) || (browseCategory === "minerals" && !visibility.minerals)) setBrowseCategory("groups");
+    if (inspectedGroup) setInspectedGroup(null);
+  }
 
   const inspectGroup = useCallback((group: { label: string; count: number; region: string; coordinates: Position; wells?: number; cores?: number }, fromBrowser = false) => {
     const canZoom = Boolean(map && map.getZoom() < 18);
@@ -135,54 +160,58 @@ export default function GeologyPointExplorer({ map, enabled, redacted, monitorin
   }, [map, enabled, redacted]);
 
   useEffect(() => {
-    if (!enabled || redacted) return;
+    if (!workerSession.enabled || workerSession.redacted) return;
+    let active = true;
     try {
       const worker = startSubsurfaceWorker(); workerRef.current = worker;
       worker.onmessage = (event: MessageEvent<WorkerResult>) => {
-        const result = event.data;
-        if (result.kind === "geology-points" && result.id === pointRequest.current) {
+        if (!active || workerRef.current !== worker) return;
+        const result = event.data, query = pointRequestQuery.current;
+        if (result.kind === "geology-points" && result.id === pointRequest.current && query?.session === workerSession) {
           if (result.manifest?.totals) setSnapshot({ wells: result.manifest.totals.wellCount ?? 0, cores: result.manifest.totals.coreCount ?? 0, capturedAt: result.manifest.capturedAt });
-          setLocator(previous => result.error ? { ...previous, loading: false, error: true } : {
-            total: result.total ?? 0, wells: result.wells ?? 0, cores: result.cores ?? 0,
-            points: result.points ?? [], clusters: result.clusters ?? [], loading: false, error: false,
-          });
-          setLocatorKindsKey(pointRequestKinds.current);
+          setLocatorResult(previous => ({ session: workerSession, query, kindsKey: query.kindsKey,
+            value: result.error ? {
+              ...(previous.session === workerSession && previous.kindsKey === query.kindsKey ? previous.value : emptyLocator()),
+              loading: false, error: true,
+            } : {
+              total: result.total ?? 0, wells: result.wells ?? 0, cores: result.cores ?? 0,
+              points: result.points ?? [], clusters: result.clusters ?? [], loading: false, error: false,
+            },
+          }));
         }
         if (result.kind === "geology-detail" && result.id === detailRequest.current) {
           setDetail(result.record ?? null); setDetailError(result.error ?? "");
         }
       };
-      worker.onerror = () => { setLocator(previous => ({ ...previous, loading: false, error: true })); setWorkerReady(false); };
-      setWorkerReady(true);
-      return () => { worker.onmessage = null; worker.terminate(); workerRef.current = null; setWorkerReady(false); };
-    } catch { queueMicrotask(() => setLocator(previous => ({ ...previous, loading: false, error: true }))); }
-  }, [enabled, redacted]);
+      worker.onerror = () => {
+        if (!active || workerRef.current !== worker) return;
+        setWorkerFailure(workerSession); workerRef.current = null; worker.terminate();
+      };
+      return () => {
+        active = false; worker.onmessage = null; worker.onerror = null; worker.terminate();
+        if (workerRef.current === worker) workerRef.current = null;
+      };
+    } catch {
+      queueMicrotask(() => { if (active) setWorkerFailure(workerSession); });
+      return () => { active = false; };
+    }
+  }, [workerSession]);
 
   useEffect(() => {
-    if (!workerReady || !viewport || !map) return;
-    setLocator(previous => ({ ...previous, loading: true }));
+    const { session, viewport, map, well, core } = pointQuery;
+    const worker = workerRef.current;
+    if (!session.enabled || session.redacted || !viewport || !map || !worker) return;
     const id = ++requestNumber.current; pointRequest.current = id;
-    pointRequestKinds.current = kindsKey;
-    workerRef.current?.postMessage({ id, kind: "geology-points", bounds: viewport, maxPoints: 2500, visible: { well: visibility.well, core: visibility.core },
+    pointRequestQuery.current = pointQuery;
+    worker.postMessage({ id, kind: "geology-points", bounds: viewport, maxPoints: 2500, visible: { well, core },
       columns: Math.max(8, Math.min(24, Math.round(map.getCanvas().clientWidth / 110))),
       rows: Math.max(5, Math.min(16, Math.round(map.getCanvas().clientHeight / 100))) });
-  }, [workerReady, viewportKey, map, kindsKey, visibility.well, visibility.core]);
+  }, [pointQuery]);
 
   useEffect(() => {
-    const hidden = (selected.startsWith("wwc5-") && !visibility.well) || (selected.startsWith("core-") && !visibility.core)
-      || (selected.startsWith("oilgas:") && !visibility.oilgas) || (selected.startsWith("minerals:") && !visibility.minerals);
-    if (hidden || selected.startsWith("minerals:")) { setSelected(""); setDetail(null); setCoincident([]); setInspectedGroup(null); }
-    if ((browseCategory === "wells" && !visibility.well) || (browseCategory === "cores" && !visibility.core)
-      || (browseCategory === "oilgas" && !visibility.oilgas) || (browseCategory === "minerals" && !visibility.minerals)) setBrowseCategory("groups");
-    if (inspectedGroup) setInspectedGroup(null);
-  // Selections are invalidated by a visibility change, not by a refreshed count.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visibility.well, visibility.core, visibility.oilgas, visibility.minerals, mineTypesKey]);
-
-  useEffect(() => {
+    const { session: { enabled, redacted }, viewport, frame, detailedFrame, mineTypesKey, oilgas, minerals } = resourceQuery;
     if (!enabled || redacted || !viewport || !frame) return;
     const controller = new AbortController();
-    setLoading(true);
     const count = async (kind: ResourceKind, cell: ResourceCell) => {
       const key = `${kind}:${kind === "minerals" ? mineTypesKey : "all"}:${cell.bounds.join(",")}`;
       const cached = countCache.current.get(key);
@@ -197,7 +226,7 @@ export default function GeologyPointExplorer({ map, enabled, redacted, monitorin
       return Number(value.count);
     };
     const load = async (kind: ResourceKind): Promise<SourceState> => {
-      if (!visibility[kind] || (kind === "minerals" && !mineTypesKey)) return { ...emptySource(), complete: true };
+      if (!(kind === "oilgas" ? oilgas : minerals) || (kind === "minerals" && !mineTypesKey)) return { ...emptySource(), complete: true };
       const cells = detailedFrame ? [{ id: "detail", bounds: frame, coordinates: [(frame[0] + frame[2]) / 2, (frame[1] + frame[3]) / 2] as Position }] : geologyResourceCells(viewport);
       const groups: ResourceGroup[] = [];
       let unavailable = 0, cursor = 0;
@@ -233,10 +262,10 @@ export default function GeologyPointExplorer({ map, enabled, redacted, monitorin
       return { rows: [], groups, unavailable, partial: unavailable > 0, error: unavailable > 0, complete: unavailable === 0 };
     };
     void Promise.all([load("oilgas"), load("minerals")]).then(([oilgas, minerals]) => {
-      if (!controller.signal.aborted) { setSources({ oilgas, minerals }); setSourceMineTypes(mineTypesKey); setLoading(false); }
+      if (!controller.signal.aborted) { setSources({ oilgas, minerals }); setSourceMineTypes(mineTypesKey); setCompletedResourceQuery(resourceQuery); }
     });
     return () => controller.abort();
-  }, [enabled, redacted, frameKey, viewportKey, detailedFrame, mineTypesKey, visibility.oilgas, visibility.minerals]);
+  }, [resourceQuery]);
 
   useEffect(() => {
     if (!map || !enabled || redacted) return;

@@ -54,3 +54,20 @@ test('local reports stay in memory, retain their dates and holds, and cannot arr
   finish(JSON.stringify(local())); await settle(); assert.match(text(f.render()), /unknown until a report is opened/);
   f.h.dispose(); assert.equal(f.calls[0].options.signal.aborted, true);
 });
+
+test('replacement capacity reads own their loading state and late failures cannot replace the latest measurement', async t => {
+  const f = await fixture(t);
+  assert.match(text(f.render()), /Checking database metadata/);
+  await f.reply(0, capacity());
+  const refresh = findNode(f.render(), n => n.type === 'button' && text(n).includes('Refresh database')).props.onClick;
+  refresh(); refresh();
+  assert.equal(f.calls[1].options.signal.aborted, true);
+  f.calls[1].reject(new Error('retired read')); await settle();
+  assert.match(text(f.render()), /Checking database metadata/);
+  await f.reply(2, capacity({ usedBytes: 4096 }));
+  assert.equal(findNode(f.render(), n => n.props?.label === 'Estimated hosted table and index usage').props.used, 4096);
+  assert.doesNotMatch(text(f.render()), /Current measurement unknown/);
+  refresh(); f.h.dispose(); assert.equal(f.calls[3].options.signal.aborted, true);
+  await f.reply(3, capacity({ usedBytes: 8192 }));
+  assert.equal(findNode(f.render(), n => n.props?.label === 'Estimated hosted table and index usage').props.used, 4096);
+});

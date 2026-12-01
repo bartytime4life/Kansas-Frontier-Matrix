@@ -1,3 +1,5 @@
+> **Control lifecycle candidate — 2026-12-01:** Failed geology queries preserve the selected layer boundary, retired workers cannot stop current reads, and aviation context changes retire the old availability state. The hosted CI now checks application and test lint. [Behavior, regression evidence and compatibility](docs/hosted-control-lifecycle-20261201.md). Independent review and deployment remain separate.
+
 > **Konza source review — 2026-11-30:** The held microbiome candidate now carries its dataset, paper and acknowledgement correction together. [Reference chain, study limits and remaining checks](docs/konza-source-review.md). This source change does not admit the dataset or establish a deployment.
 
 > **Topic discovery candidate — 2026-11-10:** Search topics in any word order, keep the preview aligned with matching results, and clear filters without losing combined-map choices. Keyboard dismissal and phone empty-result recovery are improved. [Behavior and local verification](docs/explorer-topic-finder.md). Not deployed.
