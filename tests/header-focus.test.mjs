@@ -15,14 +15,45 @@ assert.ok(callback, "execute the page's actual menu-close callback");
 const code = ts.transpileModule(`const close = ${callback}; return close;`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
 
 function harness() {
-  const body = {}, action = {}, heading = {}, dialogControl = {}, canvas = {};
+  const body = {}, action = {}, shareAction = {}, heading = {}, dialogControl = {}, canvas = {};
   const document = { body, activeElement: action }, timers = [];
-  const summary = { focus(options) { assert.deepEqual(options, { preventScroll: true }); document.activeElement = summary; } };
-  const menu = { open: true, removeAttribute(name) { assert.equal(name, "open"); this.open = false; }, querySelector(selector) { assert.equal(selector, "summary"); return summary; }, contains(element) { return element === action || element === summary; } };
+  const focusCalls = [];
+  const summary = { focus(options) { assert.deepEqual(options, { preventScroll: true }); focusCalls.push('summary'); document.activeElement = summary; } };
+  const menu = { open: true, isConnected: true, removeAttribute(name) { assert.equal(name, "open"); this.open = false; }, querySelector(selector) { assert.equal(selector, "summary"); return summary; }, contains(element) { return element === action || element === shareAction || element === summary; } };
   action.closest = selector => { assert.equal(selector, "details"); return menu; };
-  const close = new Function("document", "window", code)(document, { setTimeout(fn, delay) { assert.equal(delay, 0); timers.push(fn); } });
-  return { body, action, heading, dialogControl, canvas, document, summary, menu, close, flush() { timers.splice(0).forEach(fn => fn()); } };
+  shareAction.closest = action.closest;
+  const close = new Function("document", "window", "headerOverflowReturnRef", code)(document, { setTimeout(fn, delay) { assert.equal(delay, 0); timers.push(fn); } }, {current:0});
+  return { body, action, shareAction, heading, dialogControl, canvas, document, summary, menu, close, focusCalls, flushNext() { timers.shift()?.(); }, flush() { timers.splice(0).forEach(fn => fn()); } };
 }
+
+test("a delayed Reports close cannot steal the newly focused Share action after More reopens", () => {
+  const h = harness(); h.close(h.action);
+  h.menu.open = true; h.document.activeElement = h.shareAction; h.flush();
+  assert.equal(h.document.activeElement, h.shareAction, "native Enter must still reach the selected Share action");
+  assert.deepEqual(h.focusCalls, []);
+});
+
+test("an earlier close cannot move focus to More while the reopened menu is waiting for focus", () => {
+  const h = harness(); h.close(h.action);
+  h.menu.open = true; h.document.activeElement = h.body; h.flush();
+  assert.equal(h.document.activeElement, h.body); assert.deepEqual(h.focusCalls, []);
+});
+
+test("a newer panel handoff cancels the older header focus return even before its target mounts", () => {
+  const h = harness(); h.close(h.action);
+  h.menu.open = true; h.document.activeElement = h.shareAction; h.close(h.shareAction, false);
+  h.document.activeElement = h.body; h.flush();
+  assert.equal(h.document.activeElement, h.body); assert.deepEqual(h.focusCalls, []);
+  h.document.activeElement = h.dialogControl; assert.equal(h.document.activeElement, h.dialogControl);
+});
+
+test("only the latest header close may restore focus after two rapid actions", () => {
+  const h = harness(); h.close(h.action);
+  h.menu.open = true; h.document.activeElement = h.shareAction; h.close(h.shareAction);
+  h.document.activeElement = h.body; h.flushNext();
+  assert.equal(h.document.activeElement, h.body); assert.deepEqual(h.focusCalls, []);
+  h.flush(); assert.equal(h.document.activeElement, h.summary); assert.deepEqual(h.focusCalls, ['summary']);
+});
 
 test("closing More preserves a workspace heading that takes focus before the menu timer", () => {
   const h = harness(); h.close(h.action); assert.equal(h.menu.open, false);
