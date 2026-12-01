@@ -50,6 +50,21 @@ are retained and the visitor must review the latest record. A refused browser
 history update also keeps the view and notes and displays recovery guidance.
 Existing note editing retains its expected-entry/expected-notes conflict checks.
 
+The notebook desk retains a bounded search, workspace filter and last opened
+entry in the current browser history entry, alongside the router's existing
+state. Returning or reloading restores those controls and, when the visitor has
+not already chosen another control, focuses the saved investigation. A removed
+or filtered-out entry falls back to the saved-investigations heading. Early
+input wins over delayed restoration. Modified clicks keep their ordinary new-tab
+behavior. Blocked history writes do not block filtering or opening; returning
+may then start with the default view.
+
+Notebook searches can match personal notes. Their text never enters a URL,
+public link, notebook export, telemetry or a second persistent store. Browser
+history may retain this local search until that history entry is cleared.
+Navigation memory does not save unsaved note drafts. Save edited notes before
+opening another investigation; the interface keeps that limitation visible.
+
 ## Design basis and alternatives
 
 The existing `app/labs/` consumer-state and UI modules own the adapter, storage

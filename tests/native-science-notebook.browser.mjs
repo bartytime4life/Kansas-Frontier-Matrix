@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
+import { NOTEBOOK_DESK_STATE_KEY } from '../app/labs/notebook/desk-state.mjs';
 import { nativeInvestigationState, nativeInvestigationPath, nativeSourceBindings } from '../app/labs/native-investigations.mjs';
 
 // Authored for the existing isolated production-browser lane. These journeys
@@ -74,8 +75,19 @@ export async function nativeScienceNotebookBrowser(t,{scienceFollowup,origin,wid
   await enter(button('main','Add 6 investigations to this browser'));
   await p.wait(`(${stored})?.entries.length===6`,'the explicit import restores the six entries');
   assert.deepEqual(await p.evaluate(`(${stored}).entries`),document.entries);
+  await fill(`document.querySelector('input[type=search]')`,'PRIVATE-UPDATED-NOTE');
+  await enter(button('[aria-label="Filter investigations by workspace"]','Heat & Rain'));
+  await p.wait(`document.querySelectorAll('[aria-label^="Open saved investigation CI notebook "]').length===1`,'the notebook search and workspace filter select one investigation');
+  assert.equal(await p.evaluate(`history.state[${JSON.stringify(NOTEBOOK_DESK_STATE_KEY)}]?.query`),'PRIVATE-UPDATED-NOTE');
+  assert.equal(await p.evaluate('location.search'),'','private note-search text stays out of the address');
   await enter(`document.querySelector('[aria-label="Open saved investigation CI notebook weather"]')`);
   await p.wait(`document.querySelector('#science-notebook textarea')?.value==='PRIVATE-UPDATED-NOTE'`,'an imported investigation reopens with its updated reasoning');
   assert.equal(await p.evaluate('location.pathname+location.search'),nativeInvestigationPath('weather',first.state,first.id));
+  await p.evaluate('history.back()');
+  await p.wait(`location.pathname==='/labs/notebook'&&document.querySelector('input[type=search]')?.value==='PRIVATE-UPDATED-NOTE'`,'Back restores the local notebook search');
+  await p.wait(`document.activeElement?.getAttribute('aria-label')==='Open saved investigation CI notebook weather'`,'Back returns keyboard focus to the saved investigation');
+  assert.equal(await p.evaluate(`([...document.querySelectorAll('[aria-label="Filter investigations by workspace"] button')].find(e=>e.textContent==='Heat & Rain')).getAttribute('aria-pressed')`),'true');
+  assert.equal(await p.evaluate('location.search'),'');
+  assert.equal(await p.evaluate('document.documentElement.scrollWidth>innerWidth+1'),false);
  }finally{t.diagnostic(JSON.stringify({boundary:'Disposable notebook; shipped captured files; synthetic CI only. No provider, deployment, physical-device, private-store or release acceptance.',width,height,saved:saved.map(e=>({workspace:e.workspace,id:e.id,state:e.state,sourceBindings:e.sourceBindings}))}));}
 }

@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url';
 import * as notebook from '../app/labs/notebook.mjs';
 import * as stateModel from '../app/labs/investigation-state.mjs';
 import * as native from '../app/labs/native-investigations.mjs';
+import * as desk from '../app/labs/notebook/desk-state.mjs';
 import { componentHarness, findNode, settle } from './component-harness.mjs';
 
 const memory=()=>{const values=new Map();return {getItem:key=>values.get(key)??null,setItem:(key,value)=>values.set(key,value)};};
@@ -128,7 +129,7 @@ test('the actual six native readers replay every saved selector, including droug
 test('the notebook hub exposes native labels, correct reopen routes and editable notes without leaking notes into links',async t=>{
  const storage=memory(),state=native.nativeInvestigationState('weather',selection),entry=notebook.saveLocalInvestigation({workspace:'weather',title:'Saved heat question',state,sourceBindings:native.nativeSourceBindings('weather',state),notes:'PRIVATE-HUB-NOTE'},storage),view=browser();
  const h=await componentHarness('app/labs/notebook/NotebookHub.jsx',{
-  'next/link':{default:'a'},'../notebook.mjs':storeModule(storage),'../investigation-state.mjs':stateModel,
+  'next/link':{default:'a'},'../notebook.mjs':storeModule(storage),'../investigation-state.mjs':stateModel,'./desk-state.mjs':desk,
   '../NotebookTransfer.jsx':{default:'notebook-transfer'},'../NotesEditor.jsx':{default:'notes-editor'},'../StarterInvestigations.jsx':{default:'starters'},'./notebook.module.css':{default:{}},
  },{window:view.window,queueMicrotask,requestAnimationFrame:fn=>(fn(),1)});t.after(()=>h.dispose());
  const render=()=>{const tree=h.render(h.exports.default,{});h.commit();return tree;};render();await settle();const tree=render();
@@ -178,7 +179,7 @@ test('all five lab components expose Save only for the file identities that actu
 test('an empty shared notebook offers the science directory and all eight workspace filters',async t=>{
  const storage=memory(),view=browser();
  const h=await componentHarness('app/labs/notebook/NotebookHub.jsx',{
-  'next/link':{default:'a'},'../notebook.mjs':storeModule(storage),'../investigation-state.mjs':stateModel,
+  'next/link':{default:'a'},'../notebook.mjs':storeModule(storage),'../investigation-state.mjs':stateModel,'./desk-state.mjs':desk,
   '../NotebookTransfer.jsx':{default:'notebook-transfer'},'../NotesEditor.jsx':{default:'notes-editor'},'../StarterInvestigations.jsx':{default:'starters'},'./notebook.module.css':{default:{}},
  },{window:view.window,queueMicrotask,requestAnimationFrame:fn=>(fn(),1)});t.after(()=>h.dispose());
  const render=()=>{const tree=h.render(h.exports.default,{});h.commit();return tree;};render();await settle();const tree=render();
