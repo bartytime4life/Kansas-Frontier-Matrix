@@ -12,8 +12,11 @@ import sys
 import tempfile
 import unittest
 import urllib.request
+from decimal import Inexact, Rounded, localcontext
 from pathlib import Path
 from unittest import mock
+
+from jsonschema import FormatChecker
 
 from tools.validators.validate_temporal_authority_envelope import (
     FIXTURE_ROOT,
@@ -29,6 +32,15 @@ INVALID = sorted((FIXTURE_ROOT / "invalid").glob("*.json"))
 SEMANTIC_INVALID = sorted((FIXTURE_ROOT / "semantic_invalid").glob("*.json"))
 OBSERVED = FIXTURE_ROOT / "valid" / "valid_1_observed_condition.json"
 REGULATORY = FIXTURE_ROOT / "valid" / "valid_2_future_effective_regulatory.json"
+ORDERING_RULES = (
+    ("valid_from", "valid_to", "TEMPORAL_ORDER_INVALID", "valid_to"),
+    ("issued_at", "retrieved_at", "SOURCE_TIME_AFTER_RETRIEVAL", "issued_at"),
+    ("observed_at", "retrieved_at", "SOURCE_TIME_AFTER_RETRIEVAL", "observed_at"),
+    ("corrected_at", "retrieved_at", "SOURCE_TIME_AFTER_RETRIEVAL", "corrected_at"),
+    ("superseded_at", "retrieved_at", "SOURCE_TIME_AFTER_RETRIEVAL", "superseded_at"),
+    ("issued_at", "corrected_at", "CORRECTION_BEFORE_ISSUANCE", "corrected_at"),
+    ("issued_at", "superseded_at", "SUPERSESSION_BEFORE_ISSUANCE", "superseded_at"),
+)
 
 
 def _unexpected_network(*_args, **_kwargs):
@@ -126,6 +138,120 @@ class TemporalAuthorityEnvelopeTests(unittest.TestCase):
                 payload = self._fixture()
                 mutate(payload)
                 self.assertCode(self._write(payload), code)
+
+    def _with_clocks(self, **clocks: str) -> dict[str, object]:
+        payload = self._fixture()
+        payload["time"]["retrieved_at"] = "2026-08-03T12:06:00Z"
+        if "valid_from" in clocks or "valid_to" in clocks:
+            payload["time"].update(
+                valid_from="2026-08-03T12:05:00Z",
+                valid_to="2026-08-03T12:05:00Z",
+            )
+        payload["time"].update(clocks)
+        if "corrected_at" in clocks:
+            payload["lineage"]["correction_refs"] = ["correction:synthetic:precision"]
+        if "superseded_at" in clocks:
+            payload["lineage"]["superseded_by"] = ["revision:synthetic:next"]
+        return payload
+
+    def test_all_seven_ordering_rules_preserve_fractional_precision(self) -> None:
+        for digits in (6, 7, 9, 40):
+            prefix = "2026-08-03T12:05:00." + "0" * (digits - 1)
+            low, high = prefix + "1Z", prefix + "2Z"
+            for left, right, code, field in ORDERING_RULES:
+                for earlier, later, invalid in (
+                    (low, high, False), (high, high, False), (high, low, True)
+                ):
+                    with self.subTest(digits=digits, rule=code, field=field, invalid=invalid,
+                                      earlier=earlier, later=later):
+                        path = self._write(self._with_clocks(**{left: earlier, right: later}))
+                        before = path.read_bytes()
+                        result = validate_envelope(path)
+                        expected = [(code, "/time/" + field)] if invalid else []
+                        self.assertEqual([(f.code, f.field) for f in result.findings], expected)
+                        self.assertEqual(path.read_bytes(), before)
+
+    def test_offsets_equality_and_trailing_zeros_compare_as_instants(self) -> None:
+        pairs = (
+            ("2026-08-03T12:05:00.0000001Z", "2026-08-03T07:05:00.00000010-05:00"),
+            ("2026-08-03t12:05:00.123456789Z", "2026-08-03T12:05:00.1234567890+00:00"),
+            ("2026-08-03T12:05:00.0000001Z", "2026-08-04T00:05:00.0000002+12:00"),
+            ("2026-08-03T12:05:00.0000001Z", "2026-08-03T11:05:00.0000002-01:00"),
+        )
+        for earlier, later in pairs:
+            for left, right, _, _ in ORDERING_RULES:
+                with self.subTest(left=left, right=right, earlier=earlier, later=later):
+                    result = validate_envelope(self._write(self._with_clocks(**{left: earlier, right: later})))
+                    self.assertTrue(result.ok, result.findings)
+
+    def test_precision_does_not_depend_on_decimal_context(self) -> None:
+        low = "2026-08-03T12:05:00.1234567890123456789012345678901234567891Z"
+        high = "2026-08-03T12:05:00.1234567890123456789012345678901234567892Z"
+        with localcontext() as context:
+            context.prec = 2
+            context.traps[Inexact] = context.traps[Rounded] = True
+            for left, right, code, field in ORDERING_RULES:
+                with self.subTest(left=left, right=right):
+                    result = validate_envelope(self._write(self._with_clocks(**{left: high, right: low})))
+                    self.assertEqual([(f.code, f.field) for f in result.findings], [(code, "/time/" + field)])
+
+    def test_calendar_and_utc_year_boundaries_remain_finite(self) -> None:
+        pairs = (
+            ("0001-01-01T00:00:00.0000001+23:59", "0001-01-01T00:00:00.0000002+23:59"),
+            ("9999-12-31T23:59:59.9999998-23:59", "9999-12-31T23:59:59.9999999-23:59"),
+            ("2024-02-29T23:59:59.9999999Z", "2024-03-01T00:00:00Z"),
+            ("2026-08-02T23:59:59.9999999Z", "2026-08-03T00:00:00Z"),
+        )
+        for earlier, later in pairs:
+            with self.subTest(earlier=earlier, later=later):
+                result = validate_envelope(self._write(self._with_clocks(observed_at=earlier, retrieved_at=later)))
+                self.assertTrue(result.ok, result.findings)
+
+    def test_malformed_clocks_fail_without_optional_format_checkers(self) -> None:
+        malformed = (
+            "2026-08-03 12:05:00Z", "20260803T120500Z",
+            "2026-08-03T12:05:00,1Z", "2026-08-03T12:05:00+0000",
+            "2026-08-03T12:05:00+00:00:00", "2026-02-30T12:05:00Z",
+            "2026-08-03T12:05:00+00:60", "2026-08-03T12:05:60Z",
+            "2026-08-03T12:05:00z", "synthetic-invalidZ",
+        )
+        with mock.patch.dict(FormatChecker.checkers, {}, clear=True):
+            for field in self._fixture()["time"]:
+                for value in malformed:
+                    with self.subTest(field=field, value=value):
+                        path = self._write(self._with_clocks(**{field: value}))
+                        before = path.read_bytes()
+                        result = validate_envelope(path)
+                        self.assertIn(("SCHEMA", "/time/" + field), [(f.code, f.field) for f in result.findings])
+                        self.assertEqual(path.read_bytes(), before)
+
+    def test_local_format_check_preserves_nulls_future_times_and_naive_diagnostic(self) -> None:
+        with mock.patch.dict(FormatChecker.checkers, {}, clear=True):
+            for path in VALID:
+                with self.subTest(path=path.name):
+                    result = validate_envelope(path)
+                    self.assertTrue(result.ok, result.findings)
+            for value in ("2026-08-03T12:05:00", "2026-08-03T12:05:00.0000001"):
+                with self.subTest(value=value):
+                    result = validate_envelope(self._write(self._with_clocks(retrieved_at=value)))
+                    self.assertEqual({f.code for f in result.findings}, {"SCHEMA", "TEMPORAL_TIMEZONE_REQUIRED"})
+
+    def test_cli_rejects_precise_inversion_with_existing_finite_diagnostic(self) -> None:
+        path = self._write(self._with_clocks(
+            corrected_at="2026-08-03T12:05:00.0000002Z",
+            retrieved_at="2026-08-03T12:05:00.0000001Z",
+        ))
+        before = path.read_bytes()
+        completed = subprocess.run(
+            [sys.executable, str(ROOT / "tools/validators/validate_temporal_authority_envelope.py"), str(path)],
+            cwd=ROOT, capture_output=True, text=True, check=False, timeout=10,
+        )
+        self.assertEqual(completed.returncode, 1, completed.stderr)
+        report = json.loads(completed.stdout)
+        self.assertEqual(report["outcome"], "FAIL")
+        self.assertEqual(report["findings"], [{"code": "SOURCE_TIME_AFTER_RETRIEVAL", "field": "/time/corrected_at"}])
+        self.assertNotIn("0000002", completed.stdout)
+        self.assertEqual(path.read_bytes(), before)
 
     def test_duplicate_keys_nonfinite_numbers_and_nesting_are_rejected(self) -> None:
         text = OBSERVED.read_text(encoding="utf-8")
