@@ -10,9 +10,11 @@ import argparse
 import copy
 import json
 import math
+import re
 import sys
 from dataclasses import dataclass
 from datetime import datetime
+from decimal import Decimal
 from itertools import islice
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
@@ -177,16 +179,37 @@ def assign_identity(candidate: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
-def _dt(value: Any) -> datetime | None:
+def _dt(value: Any) -> tuple[int, Decimal] | None:
+    """Keep whole UTC seconds and the exact fraction separate for comparison."""
     if not isinstance(value, str):
         return None
+    match = re.fullmatch(
+        r"(?P<whole>[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2})"
+        r"(?:\.(?P<fraction>[0-9]+))?"
+        r"(?P<offset>Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])",
+        value,
+    )
+    if match is None:
+        return None
     try:
+        offset = match["offset"]
         parsed = datetime.fromisoformat(
-            value[:-1] + "+00:00" if value.endswith("Z") else value
+            match["whole"] + ("+00:00" if offset == "Z" else offset)
         )
     except ValueError:
         return None
-    return parsed if parsed.tzinfo is not None else None
+    utc_offset = parsed.utcoffset()
+    if utc_offset is None:
+        return None
+    # Integer seconds also represent an offset that crosses the datetime year
+    # boundary. Decimal construction/comparison preserves every supplied digit
+    # regardless of the active arithmetic precision; no rounding is performed.
+    whole_seconds = (
+        parsed.toordinal() * 86400
+        + parsed.hour * 3600 + parsed.minute * 60 + parsed.second
+        - (utc_offset.days * 86400 + utc_offset.seconds)
+    )
+    return whole_seconds, Decimal("0." + (match["fraction"] or "0"))
 
 
 def _canonical(values: Any) -> bool:
@@ -229,6 +252,15 @@ def _semantic_findings(candidate: Mapping[str, Any]) -> list[Finding]:
     retrieved = _dt(times.get("retrieved_at"))
     corrected = _dt(times.get("corrected_at"))
     superseded = _dt(times.get("superseded_at"))
+
+    for key, parsed in (
+        ("source_data_cutoff_at", cutoff), ("issued_at", issued),
+        ("valid_from", valid_from), ("valid_to", valid_to),
+        ("retrieved_at", retrieved), ("corrected_at", corrected),
+        ("superseded_at", superseded),
+    ):
+        if times.get(key) is not None and parsed is None:
+            findings.append(Finding("SCHEMA_INVALID", f"/times/{key}"))
 
     if cutoff and issued and cutoff > issued:
         findings.append(Finding("DATA_CUTOFF_AFTER_ISSUANCE", "/times/source_data_cutoff_at"))

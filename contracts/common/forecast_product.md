@@ -2,11 +2,11 @@
 doc_id: kfm://contract/common/forecast-product/v1
 title: ForecastProduct Contract
 type: semantic-contract
-version: v1.0.0
+version: v1.0.1
 status: draft; PROPOSED_INACTIVE; fixture-only
 owners: ["@bartytime4life"]
 created: 2026-08-08
-updated: 2026-08-08
+updated: 2026-11-30
 policy_label: internal; exploratory; no-public-authority
 owning_root: contracts/
 responsibility: Define a source-issued forecast without collapsing prediction into observation, classification, model truth, advisory action, release, or public guidance.
@@ -16,6 +16,7 @@ related:
   - ../../fixtures/contracts/v1/common/forecast_product/
   - ../../tools/validators/validate_forecast_product.py
   - ../../tests/validators/test_validate_forecast_product.py
+  - ../../tests/validators/test_forecast_timestamp_precision.py
   - ./classification_release.md
   - ./condition_relation.md
   - ./temporal_authority_envelope.md
@@ -90,6 +91,35 @@ The profile keeps distinct:
 
 The validator denies cutoff after issuance, validity before issuance, inverted
 validity, issuance after retrieval, and incoherent correction or supersession.
+
+| Required ordering | Finding when reversed |
+|---|---|
+| Data cutoff ≤ issuance | `DATA_CUTOFF_AFTER_ISSUANCE` |
+| Issuance ≤ valid start | `VALIDITY_BEFORE_ISSUANCE` |
+| Valid start ≤ valid end | `VALIDITY_INTERVAL_INVALID` |
+| Issuance ≤ retrieval | `ISSUANCE_AFTER_RETRIEVAL` |
+| Issuance ≤ correction, when supplied | `CORRECTION_BEFORE_ISSUANCE` |
+| Issuance ≤ supersession, when supplied | `SUPERSESSION_BEFORE_ISSUANCE` |
+
+Comparisons retain every declared fractional-second digit and account for UTC
+offsets. For example, issuance at `00:00:00.0000001Z` followed by retrieval at
+`00:00:00.0000000Z` is denied even though both round to the same microsecond.
+Equivalent instants with different offsets or trailing fractional zeros compare
+equally. The schema's date-time spelling remains unchanged: lowercase `t` is
+accepted, while the UTC suffix must be uppercase `Z`. A non-null clock that
+cannot be parsed is denied with `SCHEMA_INVALID` at that field.
+
+Null correction and supersession clocks keep their existing lineage obligations;
+they do not stand in for known timestamps. Comparisons preserve the submitted
+strings, so identity continues to bind the exact timestamp spelling. These rules
+order declared clocks; they do not authenticate source timing or establish
+observation/forecast compatibility.
+
+The [precision regressions](../../tests/validators/test_forecast_timestamp_precision.py)
+cover all six ordering rules, long fractions, offsets, nullable lineage clocks,
+identity and CLI outcomes. The [dedicated workflow](../../.github/workflows/forecast-product.yml)
+replays the original 18 cases and verifies both the historical authoring receipt
+at its pinned revision and the current contribution receipt.
 
 ## Method
 
