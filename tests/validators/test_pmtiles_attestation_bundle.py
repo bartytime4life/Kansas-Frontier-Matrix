@@ -160,9 +160,15 @@ def _archive_payload(
     return bytes(header) + ROOT_DIRECTORY + metadata_bytes + tile_bytes
 
 
-def _build_bundle(directory: Path, *, chunk_bytes: int = 64) -> dict[str, object]:
+def _build_bundle(
+    directory: Path, *, chunk_bytes: int = 64,
+    metadata_bytes: bytes | None = None, internal_compression: int = 1,
+) -> dict[str, object]:
     archive = directory / "tiles.pmtiles"
-    archive.write_bytes(_archive_payload(tile_bytes=b"synthetic-tile-content"))
+    archive.write_bytes(_archive_payload(
+        tile_bytes=b"synthetic-tile-content", metadata_bytes=metadata_bytes,
+        internal_compression=internal_compression,
+    ))
     archive_bytes = archive.read_bytes()
     leaves = [
         "sha256:" + hashlib.sha256(archive_bytes[start:start + chunk_bytes]).hexdigest()
@@ -217,6 +223,22 @@ def _build_bundle(directory: Path, *, chunk_bytes: int = 64) -> dict[str, object
         "index": index,
         "pmsig": pmsig,
         "receipt": receipt,
+    }
+
+
+def _invalid_gzip_metadata() -> dict[str, bytes]:
+    header = bytes.fromhex("1f8b0800000000000203")
+    trailer = b"\0" * 8
+    valid = gzip.compress(json.dumps({"spec_hash": SPEC_HASH}).encode(), mtime=0)
+    bad_crc = bytearray(valid)
+    bad_crc[-8] ^= 1
+    return {
+        "reserved-deflate-block": header + b"\x07" + trailer,
+        "stored-length-mismatch": header + b"\x01\x01\x00\x00\x00x" + trailer,
+        "distance-without-output": header + b"\x03\x02\x00" + trailer,
+        "bad-gzip-header": b"not-a-gzip-member",
+        "bad-crc": bytes(bad_crc),
+        "truncated-trailer": valid[:-1],
     }
 
 
@@ -960,6 +982,94 @@ class PMTilesAttestationBundleTests(unittest.TestCase):
             with self.assertRaises(HeaderValidationError) as caught:
                 inspect_archive(archive)
             self.assertEqual("METADATA_TOO_LARGE", caught.exception.code)
+
+    def test_invalid_gzip_metadata_has_finite_api_findings_and_recovers(self) -> None:
+        for name, encoded in _invalid_gzip_metadata().items():
+            for consumer in ("header", "bundle"):
+                with self.subTest(case=name, consumer=consumer), tempfile.TemporaryDirectory() as raw:
+                    directory = Path(raw)
+                    archive = _build_bundle(directory, metadata_bytes=encoded, internal_compression=2)["archive"]
+                    before = {p.name: p.read_bytes() for p in directory.iterdir()}
+                    if consumer == "header":
+                        with self.assertRaises(HeaderValidationError) as caught:
+                            inspect_archive(archive)
+                        self.assertEqual(caught.exception.code, "METADATA_DECOMPRESSION_INVALID")
+                    else:
+                        result = validate_bundle(archive)
+                        self.assertEqual(result.status, "DENY")
+                        self.assertEqual([f.code for f in result.findings], ["METADATA_DECOMPRESSION_INVALID"])
+                        rendered = json.loads(render_result(result))
+                        self.assertEqual(rendered["authority"], "NONE")
+                        self.assertEqual(rendered["holds"], list(HOLDS))
+                    self.assertEqual({p.name: p.read_bytes() for p in directory.iterdir()}, before)
+                    # Replace only the disposable fixture, then reuse the same API and paths.
+                    healthy = _build_bundle(directory)["archive"]
+                    self.assertEqual(inspect_archive(healthy).spec_hash, SPEC_HASH)
+                    self.assertEqual(validate_bundle(healthy).status, "STRUCTURAL_PASS")
+
+    def test_invalid_gzip_metadata_cli_denies_and_header_batch_continues(self) -> None:
+        for name, encoded in _invalid_gzip_metadata().items():
+            for consumer in ("header", "bundle"):
+                with self.subTest(case=name, consumer=consumer), tempfile.TemporaryDirectory() as raw:
+                    directory = Path(raw)
+                    archive = _build_bundle(directory, metadata_bytes=encoded, internal_compression=2)["archive"]
+                    healthy = directory / "healthy.pmtiles"
+                    healthy.write_bytes(_archive_payload())
+                    before = {p.name: p.read_bytes() for p in directory.iterdir()}
+                    script = "validate_header.py" if consumer == "header" else "validate_attestation_bundle.py"
+                    arguments = [str(archive), str(healthy)] if consumer == "header" else [str(archive)]
+                    result = subprocess.run([sys.executable, str(VALIDATOR_DIR / script), *arguments],
+                                            capture_output=True, text=True, timeout=10)
+                    self.assertEqual(result.returncode, 1, result.stderr)
+                    if consumer == "header":
+                        self.assertEqual(result.stderr, "DENY: code=METADATA_DECOMPRESSION_INVALID\n")
+                        self.assertEqual(result.stdout, "STRUCTURAL_PASS: PMTiles v3 header and metadata\n")
+                    else:
+                        self.assertEqual(result.stderr, "")
+                        rendered = json.loads(result.stdout)
+                        self.assertEqual(rendered["status"], "DENY")
+                        self.assertEqual(rendered["issues"], [{"code": "METADATA_DECOMPRESSION_INVALID"}])
+                        self.assertEqual(rendered["authority"], "NONE")
+                        self.assertEqual(rendered["holds"], list(HOLDS))
+                    self.assertNotIn(str(directory), result.stdout + result.stderr)
+                    self.assertEqual({p.name: p.read_bytes() for p in directory.iterdir()}, before)
+
+    def test_gzip_metadata_valid_variants_preserve_inspection_and_bundle_holds(self) -> None:
+        metadata = {"spec_hash": SPEC_HASH, "description": "synthetic metadata"}
+        raw_metadata = json.dumps(metadata).encode()
+        compressed = gzip.compress(raw_metadata, mtime=0)
+        split = len(raw_metadata) // 2
+        variants = {
+            "uncompressed": (1, raw_metadata),
+            "gzip": (2, compressed),
+            "concatenated-members": (2, gzip.compress(raw_metadata[:split], mtime=0)
+                                     + gzip.compress(raw_metadata[split:], mtime=0)),
+            "zero-padding": (2, compressed + b"\0" * 4),
+        }
+        for name, (compression, encoded) in variants.items():
+            with self.subTest(case=name), tempfile.TemporaryDirectory() as raw:
+                directory = Path(raw)
+                archive = _build_bundle(directory, metadata_bytes=encoded, internal_compression=compression)["archive"]
+                before = {p.name: p.read_bytes() for p in directory.iterdir()}
+                inspected = inspect_archive(archive)
+                self.assertEqual(inspected.metadata, metadata)
+                self.assertEqual(inspected.spec_hash, SPEC_HASH)
+                rendered = json.loads(render_result(validate_bundle(archive)))
+                self.assertEqual(rendered["status"], "STRUCTURAL_PASS")
+                self.assertEqual(rendered["issues"], [])
+                self.assertEqual(rendered["authority"], "NONE")
+                self.assertEqual(rendered["holds"], list(HOLDS))
+                self.assertEqual({p.name: p.read_bytes() for p in directory.iterdir()}, before)
+
+    def test_gzip_metadata_unexpected_runtime_errors_are_not_reclassified(self) -> None:
+        encoded = gzip.compress(json.dumps({"spec_hash": SPEC_HASH}).encode(), mtime=0)
+        with tempfile.TemporaryDirectory() as raw:
+            archive = _build_bundle(Path(raw), metadata_bytes=encoded, internal_compression=2)["archive"]
+            for consumer in (inspect_archive, validate_bundle):
+                with self.subTest(consumer=consumer.__name__):
+                    with mock.patch("validate_header.gzip.GzipFile", side_effect=RuntimeError("synthetic internal fault")):
+                        with self.assertRaisesRegex(RuntimeError, "synthetic internal fault"):
+                            consumer(archive)
 
     def test_metadata_rejects_conflicting_or_malformed_spec_hash_aliases(self) -> None:
         metadata_cases = (

@@ -2,11 +2,11 @@
 doc_id: kfm://doc/tools-validators-pmtiles-readme
 title: tools/validators/pmtiles README
 type: README
-version: v0.5
+version: v0.6
 status: draft
 owner: TODO-tooling-qa-owner
 created: 2026-07-08
-updated: 2026-08-09
+updated: 2026-12-01
 policy_label: repository-facing; pmtiles-validator-index; fail-closed; attestation; spec-hash; pmidx; pmsig; runreceipt; derived-artifacts-only; release-gated; public-surface-deny-by-default; non-authoritative
 owning_root: tools/
 responsibility: parent PMTiles validator routing README under tools/validators; indexes fail-closed validation helpers, fixture routing, PMTiles metadata/header checks, spec_hash reconciliation, PMIDX sidecar and Merkle checks, captured partial-read compatibility checks, PMSIG/signature posture, RunReceipt reconciliation, opt-in declared-manifest compatibility checks, and verification gaps while deferring artifact bytes, canonical schemas, policy decisions, evidence records, receipts, lifecycle data, tests, and release authority to their owning roots
@@ -151,6 +151,31 @@ The archive reader supports uncompressed and gzip-compressed metadata in this
 compatibility lane. PMTiles v3 Brotli and Zstandard metadata remain an explicit
 compatibility hold; this validator does not claim generic coverage of every v3
 compression enum.
+
+**Gzip metadata failure and recovery.** Invalid gzip headers, truncated members,
+CRC failures and malformed DEFLATE blocks return the existing
+`METADATA_DECOMPRESSION_INVALID` finding. Both encoded metadata and decoded
+metadata retain the 1 MiB limit. Valid uncompressed, gzip, concatenated-member
+and zero-padded gzip inputs keep their existing structural behavior.
+
+```mermaid
+flowchart LR
+    bytes[Read bounded metadata bytes] --> decode[Decode declared compression]
+    decode -->|Malformed gzip or DEFLATE| deny[METADATA_DECOMPRESSION_INVALID]
+    decode -->|Over 1 MiB| limit[METADATA_TOO_LARGE]
+    decode -->|Decoded bytes| json[Validate JSON and spec_hash]
+    json --> result[Structural result with authority NONE]
+```
+
+| Consumer | Malformed gzip result | Recovery behavior |
+|---|---|---|
+| `inspect_archive` API | `HeaderValidationError` with the finite code | A later valid input can be inspected in the same process |
+| Header CLI | Exit 1; one `DENY: code=...` diagnostic per bad archive | Continue checking later archive arguments |
+| Bundle API and CLI | `DENY` with the same finding; CLI exit 1 | Preserve all existing authority holds; read no network and change no input bytes |
+
+Unexpected internal errors remain distinct from malformed compressed input.
+Structural recovery does not authenticate the signature, approve the artifact,
+or satisfy broader interoperability and release acceptance.
 
 Profile bounds are WGS 84 header coordinates with the intentional KFM envelope
 `-180 <= west < east <= 180` and
