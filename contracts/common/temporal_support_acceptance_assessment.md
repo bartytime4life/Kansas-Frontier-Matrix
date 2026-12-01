@@ -2,11 +2,11 @@
 doc_id: kfm://contract/common/temporal-support-acceptance-assessment
 title: TemporalSupportAcceptanceAssessment Contract
 type: semantic-contract
-version: v1.0.0
+version: v1.1.0
 status: proposed-inactive; fixture-only; no-network; non-authoritative
 owners: OWNER_TBD — Temporal-data steward · Evidence steward · Map steward · Governed-AI steward · Validation steward
 created: 2026-08-10
-updated: 2026-08-10
+updated: 2026-12-01
 owning_root: contracts/
 policy_label: internal; common; temporal-support; cross-surface; acceptance-assessment
 responsibility: Define a fixture-only cross-surface assessment of declared temporal support without resolving referenced objects, evaluating freshness policy, or creating lifecycle, review, release, or publication authority.
@@ -21,6 +21,7 @@ related:
   - ../../docs/intake/exploratory/pass-20-temporal-support-acceptance-source-map.md
 tags: [kfm, common, temporal-support, cross-surface, fixture-only, no-network]
 notes:
+  - "v1.1.0 documents exact clock comparison and finite format validation while preserving the inactive profile, schema, hash projection, and declared criteria."
   - "Implements the smallest dependency-closed portion of Pass 20 EXP-013."
   - "The profile composes the existing TemporalSupportAssessment by reference and does not replace its query-specific semantics."
 [/KFM_META_BLOCK_V2] -->
@@ -42,6 +43,42 @@ notes:
 A released, corrected, or withdrawn subject also declares release time. Corrected or withdrawn subjects declare correction/withdrawal time. A public-surface candidate must bind a released or corrected posture plus an Evidence Drawer section and temporal caveat. Withdrawn subjects fail the bounded acceptance check.
 
 The validator checks declaration presence and internal ordering only. It does not decide whether a source cadence, freshness TTL, time interval, correction, policy, or release is substantively correct.
+
+### Exact clock comparisons
+
+All supplied fractional digits participate after timezone normalization. The
+valid interval must have positive duration; the other three ordering rules permit
+equal instants.
+
+| Declared relation | Required order | Inconsistent declaration |
+|---|---|---|
+| Valid interval | `start < end` | `INVALID_VALID_TIME_INTERVAL` |
+| Observation and retrieval | `observed_at <= retrieved_at` | `OBSERVED_AFTER_RETRIEVAL` |
+| Source update and retrieval | `source_updated_at <= retrieved_at` | `SOURCE_UPDATED_AFTER_RETRIEVAL` |
+| Release and correction | `release_time <= correction_time` | `CORRECTION_BEFORE_RELEASE` |
+
+For example, a valid interval from `12:00:00.0000001Z` to
+`12:00:00.0000002Z` on the same date has positive duration. Reversing it, or
+using equal instants such as `12:00:00.0000001Z` and
+`07:00:00.00000010-05:00`, produces `DENY` with
+`INVALID_VALID_TIME_INTERVAL`. An observation even one supplied fractional digit
+after retrieval produces `DENY` with `OBSERVED_AFTER_RETRIEVAL`.
+
+RFC 3339 `T`/`t`, `Z`/`z` and explicit `±HH:MM` offsets use the same
+comparison. Year-1 and year-9999 timestamps remain finite even when their offsets
+would place UTC outside those local calendar years. Clock hours are `00`–`23`,
+and minutes/seconds `00`–`59`. Missing timezone information, impossible dates,
+ISO-only `24:00:00`, comma fractions, compact spellings and offset seconds return
+`ERROR` with `SCHEMA_INVALID`, including without optional format-checking
+packages. This applies to every declared clock, including `as_of_time` and
+`evaluated_at`, which do not add new ordering rules.
+
+Nullable dimensions retain their existing subject-specific requirements. Exact
+comparison does not normalize stored strings or change `profile_spec_hash`:
+raw spellings remain hash inputs, while `evaluated_at` remains excluded from
+the existing projection. Equal instants with different spellings can therefore
+produce different profile hashes. The assessment's existing error and unresolved
+state precedence is unchanged; no freshness or TTL policy is added.
 
 ## Finite outcomes
 
