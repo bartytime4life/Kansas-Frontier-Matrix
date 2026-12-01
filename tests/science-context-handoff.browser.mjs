@@ -32,7 +32,38 @@ export async function scienceContextHandoffBrowser(t, { browser, pageSession, or
   };
   const open = `document.querySelector(${JSON.stringify(nav + ' a[aria-describedby="science-handoff-note"]')})`;
   try {
-    await p.call('Page.navigate', { url: new URL('/labs/heat-and-rain?station=USW00003928&year=2024&month=2&date=2024-02-29&units=imperial&event=wet&eventDays=3', origin).href });
+    const discovery = new URL('/science',origin);
+    discovery.searchParams.set('q','Wichita rain');
+    discovery.searchParams.set('context','/labs/heat-and-rain?station=USW00013996&year=2024&month=2&date=2024-02-29&units=imperial&event=wet&eventDays=3');
+    await p.call('Page.navigate', { url: discovery.href });
+    const place = `document.querySelector('select[aria-label="Covered place for Heat & Rain"]')`;
+    await p.wait(`(${place})?.value==='USW00003928'`,'the captured Wichita station is the unique place match');
+    await capture('named-place-search');
+    const finder = `document.querySelector('input[aria-describedby="science-results-summary"]')`;
+    await p.evaluate(`(${finder}).focus()`);await p.key('a','KeyA',65,2);await p.call('Input.insertText',{text:'NOAA'});
+    await p.wait(`(${place})?.value===''`,'a generic source query asks for an explicit place choice');
+    await p.evaluate(`(${place}).scrollIntoView({block:'center',behavior:'instant'});(${place}).focus()`);
+    await p.key('Home','Home',36);await p.key('ArrowDown','ArrowDown',40);await p.key('ArrowDown','ArrowDown',40);
+    await p.wait(`(${place}).value==='USW00003928'`,'native keys explicitly choose the listed Wichita station');
+    for (const query of ['rain','NOAA']) {
+      await p.evaluate(`(${finder}).focus()`);await p.key('a','KeyA',65,2);await p.call('Input.insertText',{text:query});
+      await p.wait(`(${finder}).value===${JSON.stringify(query)}&&(${place})?.value===''`,'a changed generic query cannot revive an unopened place choice');
+    }
+    await p.evaluate(`(${place}).scrollIntoView({block:'center',behavior:'instant'});(${place}).focus()`);
+    await p.key('Home','Home',36);await p.key('ArrowDown','ArrowDown',40);await p.key('ArrowDown','ArrowDown',40);
+    await p.wait(`(${place}).value==='USW00003928'`,'the visitor explicitly prepares the place again');
+    const launch = `document.querySelector('a[aria-label="Open Heat & Rain at WICHITA"]')`;
+    await p.wait(`(${launch})?.href.includes('station=USW00003928')&&(${launch})?.href.includes('date=2024-02-29')&&(${launch})?.href.includes('units=imperial')`,'the location action keeps the supported existing time and measurement controls');
+    await capture('place-discovery');await openLink(launch);
+    await p.wait(`document.querySelector('#climate-day')?.value==='2024-02-29'`,'the selected place action opens its actual native tool');
+    await p.evaluate('history.back()');
+    await p.wait(`location.pathname==='/science'&&(${finder})?.value==='NOAA'&&(${place})?.value==='USW00003928'`,'Back restores an explicitly chosen site for a generic search');
+    assert.equal(await p.evaluate(`new URLSearchParams(location.search).get('place')`),'weather:USW00003928');
+    await p.evaluate(`(${place}).scrollIntoView({block:'center',behavior:'instant'});(${place}).focus()`);await p.key('End','End',35);
+    await p.wait(`(${place}).value==='USW00013996'`,'a temporary unopened site differs from the retained URL');
+    await p.evaluate(`history.pushState(history.state,'',location.href);history.back()`);
+    await p.wait(`(${place}).value==='USW00003928'`,'Back to equal URL values restores the opened site instead of the temporary choice');
+    await capture('place-return');await openLink(launch);
     await p.wait(`document.querySelector('#climate-day')?.value==='2024-02-29' && (${setting('Weather station')})?.value==='USW00003928'`, 'the real NOAA selection and inspected leap day are loaded');
     await chooseDestination('air', 3);
     await p.wait(`(${open}).href.includes('county=20173') && (${open}).href.includes('date=2024-02-29')`, 'the actual destination carries the registered county and date');
@@ -61,6 +92,13 @@ export async function scienceContextHandoffBrowser(t, { browser, pageSession, or
     await p.evaluate('history.back()');
     await p.wait(`location.pathname==='/science' && (${search})?.value==='Sunlight' && (${sunlight})?.href.includes('primary=wichita')`, 'Back restores the directory search and its source context');
     await capture('back');
+    await p.call('Page.navigate',{url:new URL('/science?place=soil%3A03067&retained=1#find-a-lab',origin).href});
+    const clear = `[...document.querySelectorAll('button')].find(e=>e.textContent==='Clear filters')`;
+    await p.wait(`(${clear})&&document.querySelector('select[aria-label="Covered place for Soil Profile"]')?.value==='03067'`,'a place-only return exposes its Clear action');
+    await openLink(clear);
+    await p.wait(`!new URLSearchParams(location.search).has('place')&&document.activeElement===(${finder})`,'Clear removes the return place and focuses search');
+    assert.equal(await p.evaluate(`new URLSearchParams(location.search).get('retained')`),'1');
+    await capture('place-only-clear');
   } catch (error) {
     await capture('failure').catch(() => {});
     throw error;
