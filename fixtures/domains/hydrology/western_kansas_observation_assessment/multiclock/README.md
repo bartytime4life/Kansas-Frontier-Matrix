@@ -2,11 +2,11 @@
 doc_id: kfm://fixture/hydrology/drought-multiclock
 title: Synthetic drought multi-clock rehearsal
 type: readme
-version: v1.0
+version: v1.1
 status: draft; synthetic-only; non-authoritative
 owner: "@bartytime4life — review route; accountable domain acceptance pending"
 created: 2026-11-17
-updated: 2026-11-17
+updated: 2026-11-30
 policy_label: repository-facing
 owning_root: fixtures/
 responsibility: Document immutable synthetic inputs for the issue-specific drought observation, successor forecast and correction rehearsal.
@@ -83,6 +83,34 @@ The prior fixture bytes are read back unchanged. Withdrawal and rollback are
 covered separately by the existing temporal release rehearsal; no store is
 created here.
 
+### Exact ordering and distinct clocks
+
+The runner compares whole UTC seconds and the complete fractional second. It
+uses the same exact instant for ordering and for the distinct-clock sets.
+Declaring publication at `.0000001Z` and retrieval at `.0000002Z` in one second
+therefore preserves two clocks, even though both fall within one microsecond.
+
+| Clock relationship | Required result |
+|---|---|
+| Observation publication precedes retrieval by a fractional digit | Preserve both clocks and replay the expected outcomes |
+| Forecast issuance precedes retrieval by a fractional digit | Preserve prediction timing and replay the expected outcomes |
+| Corrected publication precedes retrieval by a fractional digit | Preserve the correction sequence and replay the expected outcomes |
+| Two strings describe the same instant, including equivalent offsets or trailing zeros | Keep the existing distinct-clock failure |
+| A required order is genuinely reversed | Keep the existing finite failure and validator precedence |
+
+The [precision suite](../../../../../tests/validators/test_drought_rehearsal_timestamp_precision.py)
+exercises those relationships with 6, 7, 9 and 40 fractional digits, offset
+equivalence, date boundaries and guarded CLI exits. It creates synthetic temp
+copies, rebinds their input hashes and forecast identity, and checks that all
+27 expected outcomes, source roles, unknown uncertainty and input bytes remain
+intact. The four original JSON files are unchanged.
+
+This fixed rehearsal retains uppercase `T`/`Z` and explicit minute offsets.
+Invalid calendar times or offsets return `EXPLICIT_TIME_REQUIRED`; offset
+minutes cannot be normalized from an invalid value such as `+00:60`. Original
+timestamp strings remain in the inputs and report. Exact comparison establishes
+declared order only; it does not authenticate clocks or qualify live consumers.
+
 USDM/streamflow-to-groundwater, soil/EDDI-to-crop-loss, boundary-to-condition,
 county-uniformity, causal-attribution, support-erasure and missing-tuple cases
 retain exact abstain/error outcomes. These checks do not adjudicate real
@@ -95,7 +123,8 @@ python tools/ci/install_python_ci.py project-test
 PYTHONPATH="$PWD/tools/ci/kfm_no_network:$PWD" KFM_NO_NETWORK=1 \
   python tools/validators/evidence/rehearse_drought_multiclock.py --fixtures
 PYTHONPATH="$PWD/tools/ci/kfm_no_network:$PWD" KFM_NO_NETWORK=1 \
-  python -m pytest -q tests/validators/test_drought_multiclock_replay.py
+  python -m pytest -q tests/validators/test_drought_multiclock_replay.py \
+    tests/validators/test_drought_rehearsal_timestamp_precision.py
 ```
 
 The CLI accepts only `--fixtures`. `PASS`/0 means this fixed rehearsal passed;
@@ -104,6 +133,10 @@ Output binds input, schema and consumer hashes. It is deterministic for the
 same bytes and has no network, file-write or production-store interface.
 The [dedicated workflow](../../../../../.github/workflows/western-kansas-observation-assessment.yml)
 runs the focused suites and CLI under the Python process network guard.
+Changed-area routing selects the existing observation validator for the runner,
+both rehearsal suites and the contribution receipt; the dedicated workflow
+executes the rehearsal itself. Historical authoring receipts replay at their
+pinned commits, while the new receipt binds this contribution's current bytes.
 
 Real evidence closure, live source authority/cadence/rights, quantitative
 uncertainty propagation, authenticated API/UI/AI replay and independent
