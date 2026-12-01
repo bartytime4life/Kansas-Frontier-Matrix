@@ -36,6 +36,48 @@ native stored units; inspected dates travel only where the lab already supports
 them in its URL. Navigation does not certify that a snapshot has loaded or that
 a finding has passed scientific review.
 
+### Context continuity — December 1, 2026
+
+Switching science tools carries the inspected calendar year and supported month
+or date selectors. A daily date is carried into County Drought only when it is an
+actual Tuesday assessment date; navigation never rounds it to a nearby week.
+An inspected date inside a multi-year drought window selects that date's year
+for the destination. A two-year report or drought range remains intact when
+reopening the current tool; other tools use their own native clock windows.
+
+Location handoff reuses the comparison report's three recorded area associations:
+Topeka/Shawnee, Wichita/Sedgwick, and Dodge City/Ford. County identity can also
+travel directly between drought and AQI where the target's registered coverage
+permits it. These are navigation associations between specific station, county
+and modeled-grid supports, not collocation, interchangeable measurements or
+evidence of scientific compatibility. No nearest station is inferred. Soil
+keeps its two registered sites; an unmatched handoff tells the visitor to choose
+a destination site. Only the primary location crosses tools. Measurement
+thresholds, units and secondary places remain specific to their own tool.
+
+The destination preview says what is carried and when a date or location cannot
+be carried. Reopening the same tool retains its complete normalized controls,
+including Heat & Rain's consecutive-day event kind and duration. Changing the
+starting year retains that tool's measurement controls but clears dates and
+corn windows outside the new year.
+
+The Science & Labs brand link returns through `/science` with a bounded public
+`context` selector. Search, topic and starting-year edits retain that context;
+Back/Forward restores it. An early input before hydration does not erase it.
+The directory explains which investigation is being continued. Clear filters
+deliberately removes the context as well as the filters. Only native science
+links consume it; notebooks and other workspaces retain their existing routes.
+Each native card describes its destination handoff before navigation. The year
+comparison shortcut says to choose an area when the source has no registered
+report-area association.
+Unknown, foreign, repeated and private context fields are refused by the same
+public selector allowlist used for inquiries. This adds no browser storage,
+provider acquisition or private data transfer.
+
+Existing `app/science/`, `tests/` and this guide own the change under Directory
+Rules v2 and accepted ADR-0029. Revert the handoff, directory and navigation
+change together to restore year-only switching; no data migration is involved.
+
 ## What a visitor can request
 
 `/science/services` offers three separately scoped conversations:
