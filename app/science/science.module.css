@@ -83,3 +83,9 @@
 .coverageCards dl { margin-block: .5rem; }
 .coverageCards dd + dt { margin-top: .35rem; }
 .coverageCards a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+
+.placeChooser { margin-top: .85rem; padding-top: .75rem; border-top: 1px solid var(--line); min-width: 0; }
+.placeChooser label { display: grid; gap: .35rem; font-size: .78rem; color: var(--body); min-width: 0; }
+.placeChooser select { box-sizing: border-box; width: 100%; max-width: 100%; min-width: 0; min-height: 2.75rem; padding: .4rem .5rem; border: 1px solid #66878b; border-radius: .24rem; background: #112e37; color: var(--ink); font: inherit; }
+.cards .placeChooser p { font-size: .75rem; color: var(--muted); }
+.placeChooser > a { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.75rem; margin-top: .3rem; font-size: .84rem; overflow-wrap: anywhere; }
