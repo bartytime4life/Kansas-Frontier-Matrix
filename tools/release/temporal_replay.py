@@ -101,7 +101,7 @@ def exact_instant(value: object) -> tuple[int, Decimal]:
     return seconds, Decimal("0." + (match.group(1) or "0"))
 
 
-def validate_fixture(root: Path, raw: dict, objects: dict) -> datetime:
+def validate_fixture(root: Path, raw: dict, objects: dict) -> str:
     case = objects["case.json"]
     require(set(case) == {"profile", "synthetic", "evaluated_at", "predecessor_release_id", "successor_release_id"},
             "FIXTURE_PROFILE_INVALID")
@@ -109,9 +109,9 @@ def validate_fixture(root: Path, raw: dict, objects: dict) -> datetime:
     require((case["predecessor_release_id"], case["successor_release_id"]) == (PREDECESSOR, SUCCESSOR),
             "FIXTURE_RELEASE_ID_INVALID")
     as_of = exact_instant(case["evaluated_at"])
-    # The existing family validators still take datetime; only the replay's
-    # event cutoff uses the full-precision key, never this rounded adapter.
-    now = datetime.fromisoformat(case["evaluated_at"].upper())
+    # Keep the original evaluation string for family freshness checks and the
+    # restored legacy readback; a datetime adapter would truncate its fraction.
+    now = case["evaluated_at"]
     for name in ("legacy.json", "successor.json", "withdrawn.json"):
         record = objects[name]
         require(not legacy.validate_doc(record, now=now) and not evidence.validate_doc(record, now=now),
@@ -191,7 +191,7 @@ def tree_bytes(root: Path) -> dict:
     return {path.relative_to(root).as_posix(): path.read_bytes() for path in root.rglob("*") if path.is_file()}
 
 
-def replay_branch(raw: dict, objects: dict, operation: str, now: datetime) -> dict:
+def replay_branch(raw: dict, objects: dict, operation: str, now: str) -> dict:
     case = objects["case.json"]
     with tempfile.TemporaryDirectory(prefix="kfm-temporal-replay-") as directory:
         root = Path(directory)

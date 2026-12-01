@@ -5,7 +5,8 @@ import json
 import sys
 import unittest
 from copy import deepcopy
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+from decimal import localcontext
 from pathlib import Path
 
 from jsonschema import Draft202012Validator, FormatChecker
@@ -246,6 +247,156 @@ class TemporalRuleTests(unittest.TestCase):
                             patch.dict("os.environ", environ), redirect_stdout(stdout), redirect_stderr(stderr):
                         self.assertEqual(code, module.main([str(path)]))
                     self.assertEqual((out, err), (stdout.getvalue(), stderr.getvalue()))
+
+
+class EvidenceTemporalPrecisionTests(unittest.TestCase):
+    RULES = (
+        ("valid_from", "valid_to", "00:15:00", "valid_from must not exceed valid_to"),
+        ("source_updated_at", "retrieved_at", "00:06:00", "source_updated_at must not exceed retrieved_at"),
+        ("retrieved_at", "released_at", "00:10:00", "released_at must not precede retrieved_at"),
+        ("released_at", "corrected_at", "00:12:00", "corrected_at requires and must not precede released_at"),
+    )
+    EXPIRED = "CURRENT envelope freshness_deadline is elapsed"
+
+    def candidate(self):
+        candidate = load(CANONICAL_ROOT / "valid/current_observation.json")
+        candidate["times"].update(released_at="2026-08-08T00:10:00Z", corrected_at="2026-08-08T00:12:00Z")
+        return candidate
+
+    def check_both(self, candidate, expected, *, now=NOW):
+        before = deepcopy(candidate)
+        with localcontext() as context:
+            context.prec = 2
+            canonical = CANONICAL.validate_doc(candidate, now=now)
+            legacy = LEGACY.validate_doc(candidate, now=now)
+        self.assertEqual(before, candidate)
+        self.assertEqual(canonical, legacy)
+        self.assertEqual(expected, canonical)
+
+    def test_all_ordering_edges_keep_every_fractional_digit(self):
+        for left, right, clock, diagnostic in self.RULES:
+            for digits in (6, 7, 9, 40):
+                for relation, last in (("before", "1"), ("equal", "2"), ("after", "3")):
+                    with self.subTest(left=left, digits=digits, relation=relation):
+                        candidate = self.candidate()
+                        prefix = f"2026-08-08T{clock}." + "0" * (digits - 1)
+                        candidate["times"].update({left: prefix + last + "Z", right: prefix + "2Z"})
+                        self.check_both(candidate, [diagnostic] if relation == "after" else [])
+
+    def test_offsets_and_trailing_zeros_compare_as_exact_instants(self):
+        for left, right, clock, diagnostic in self.RULES:
+            for relation, fraction in (("before", "0000001"), ("equal", "0000002000"), ("after", "0000003")):
+                with self.subTest(left=left, relation=relation):
+                    candidate = self.candidate()
+                    candidate["times"][right] = f"2026-08-08t{clock}.0000002z"
+                    candidate["times"][left] = f"2026-08-07T18{clock[2:]}.{fraction}-06:00"
+                    self.check_both(candidate, [diagnostic] if relation == "after" else [])
+
+    def test_environment_freshness_keeps_every_fractional_digit(self):
+        from unittest.mock import patch
+        for digits in (6, 7, 9, 40):
+            for relation, last in (("before", "1"), ("equal", "2"), ("after", "3")):
+                with self.subTest(digits=digits, now=relation):
+                    prefix = "2026-08-08T00:15:00." + "0" * (digits - 1)
+                    candidate = {**self.candidate(), "freshness_deadline": prefix + "2Z"}
+                    with patch.dict("os.environ", {"KFM_VALIDATION_NOW": prefix + last + "Z"}):
+                        self.check_both(candidate, [self.EXPIRED] if relation == "after" else [], now=None)
+
+    def test_explicit_string_evaluation_overrides_environment_without_rounding(self):
+        from unittest.mock import patch
+        for digits in (6, 7, 9, 40):
+            for relation, last in (("before", "1"), ("equal", "2"), ("after", "3")):
+                with self.subTest(digits=digits, now=relation):
+                    zeros = "0" * (digits - 1)
+                    candidate = {**self.candidate(), "freshness_deadline": "2026-08-08T00:15:00." + zeros + "2Z"}
+                    now = "2026-08-07t18:15:00." + zeros + last + "-06:00"
+                    with patch.dict("os.environ", {"KFM_VALIDATION_NOW": "invalid overridden value"}):
+                        self.check_both(candidate, [self.EXPIRED] if relation == "after" else [], now=now)
+
+    def test_aware_datetime_evaluation_remains_exact_and_compatible(self):
+        cases = [
+            ("2026-08-08T00:15:00.123456Z", datetime.fromisoformat("2026-08-07T18:15:00.123456-06:00"), []),
+            ("2026-08-08T00:15:00.0000009Z", datetime(2026, 8, 8, 0, 15, 0, 1, tzinfo=timezone.utc), [self.EXPIRED]),
+            ("2026-08-08T00:15:00.0000011Z", datetime(2026, 8, 8, 0, 15, 0, 1, tzinfo=timezone.utc), []),
+            ("2026-08-08T00:15:00.0000010Z", datetime(2026, 8, 8, 0, 15, 0, 2, tzinfo=timezone(timedelta(microseconds=1))), []),
+            ("2026-08-08T00:15:00.0000009Z", datetime(2026, 8, 8, 0, 15, 0, 2, tzinfo=timezone(timedelta(microseconds=1))), [self.EXPIRED]),
+            ("2026-08-08T00:15:00Z", datetime(2026, 8, 8, 0, 15, 1, tzinfo=timezone(timedelta(seconds=1))), []),
+            ("0001-01-01T00:00:00+14:00", datetime(1, 1, 1, tzinfo=timezone(timedelta(hours=14))), []),
+            ("9999-12-31T23:59:59-14:00", datetime(9999, 12, 31, 23, 59, 59, tzinfo=timezone(timedelta(hours=-14))), []),
+        ]
+        for deadline, now, expected in cases:
+            with self.subTest(deadline=deadline, now=now):
+                self.check_both({**self.candidate(), "freshness_deadline": deadline}, expected, now=now)
+
+    def test_unknown_or_inactive_freshness_does_not_invent_a_validation_clock(self):
+        from unittest.mock import patch
+        with patch.dict("os.environ", {"KFM_VALIDATION_NOW": "invalid unused value"}):
+            for posture in ("CURRENT", "STALE", "UNKNOWN"):
+                with self.subTest(posture=posture):
+                    candidate = {**self.candidate(), "temporal_posture": posture, "freshness_deadline": None}
+                    candidate["times"].update(valid_from=None, valid_to=None, source_updated_at=None,
+                                              released_at=None, corrected_at=None)
+                    self.check_both(candidate, [], now=None)
+            for posture in ("STALE", "UNKNOWN"):
+                with self.subTest(posture=posture, deadline="elapsed"):
+                    self.check_both({**self.candidate(), "temporal_posture": posture,
+                                     "freshness_deadline": "2000-01-01T00:00:00Z"}, [], now=None)
+
+    def test_runtime_clock_shape_remains_strict_without_schema_format_checks(self):
+        import tempfile
+        schema = load(CANONICAL.CANONICAL_SCHEMA)
+        schema["properties"]["freshness_deadline"].pop("format")
+        for field in schema["properties"]["times"]["properties"].values():
+            field.pop("format", None)
+        invalid = ("2026-08-08 00:06:00Z", "20260808T000600Z", "2026-08-08T00:06Z",
+                   "2026-08-08T00:06:00,1Z", "2026-08-08T00:06:00+0000",
+                   "2026-08-08T00:06:00+00:60", "2026-08-08T00:06:00+00:00:01")
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "schema.json"
+            path.write_text(json.dumps(schema), encoding="utf-8")
+            for instant in invalid:
+                with self.subTest(instant=instant):
+                    candidate = self.candidate()
+                    candidate["times"]["retrieved_at"] = instant
+                    self.assertEqual([f"retrieved_at is not a parseable date-time: {instant!r}"],
+                                     CANONICAL.validate_doc(candidate, schema_path=path, now=NOW))
+
+    def test_explicit_now_errors_are_finite(self):
+        for module in (CANONICAL, LEGACY):
+            for now in (123, True, datetime(2026, 8, 8), "garbage", "2026-08-08T00:15:00"):
+                with self.subTest(module=module.__name__, now=now):
+                    with self.assertRaisesRegex(ValueError, "^now "):
+                        module.validate_doc(self.candidate(), now=now)
+
+    def test_precision_and_clock_configuration_have_distinct_cli_exits(self):
+        import io
+        import tempfile
+        from contextlib import redirect_stderr, redirect_stdout
+        from unittest.mock import patch
+        candidate = {**self.candidate(), "freshness_deadline": "2026-08-08T00:15:00.0000002Z"}
+        cases = [("2026-08-08T00:15:00.0000001Z", 0),
+                 ("2026-08-07T18:15:00.0000002000-06:00", 0),
+                 ("2026-08-08t00:15:00.0000003z", 1),
+                 ("garbage", 2), ("2026-08-08T00:15:00+00:60", 2),
+                 ("2026-08-08 00:15:00Z", 2)]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "input.json"
+            path.write_text(json.dumps(candidate), encoding="utf-8")
+            before = path.read_bytes()
+            for module in (CANONICAL, LEGACY):
+                for now, expected in cases:
+                    with self.subTest(module=module.__name__, now=now):
+                        out, err = io.StringIO(), io.StringIO()
+                        with patch.dict("os.environ", {"KFM_VALIDATION_NOW": now}), redirect_stdout(out), redirect_stderr(err):
+                            self.assertEqual(expected, module.main([str(path)]))
+                        self.assertEqual("valid\n" if expected == 0 else "", out.getvalue())
+                        if expected == 1:
+                            self.assertEqual(self.EXPIRED + "\n", err.getvalue())
+                        elif expected == 2:
+                            self.assertTrue(err.getvalue().startswith("KFM_VALIDATION_NOW "))
+                        else:
+                            self.assertEqual("", err.getvalue())
+                        self.assertEqual(before, path.read_bytes())
 
 
 if __name__ == "__main__":
