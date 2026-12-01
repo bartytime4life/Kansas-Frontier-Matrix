@@ -7,6 +7,27 @@ It retains the existing catalog, record reader and map-layer handoff.
 
 ## Observable changes
 
+### Back, Forward and early edits — December 1, 2026
+
+The collection choice, collection-finder text and map-geometry filter restore on
+Back/Forward as well as reload. Missing, repeated or unknown collection IDs select
+no collection. Restoration never chooses a substitute or automatically reads its
+records, rewrites the URL, or redirects focus. The separate OCR text-search fields
+keep their existing behavior and are not interpreted as collection filters.
+
+A changed collection retires its pending read, displayed record page, cursor and
+retry. Late success/failure and actions from a retired visit cannot apply or start
+a new read, including a later return to the same collection ID. Filter-only history
+changes keep a still-valid read for the same collection. In-memory map choices and
+pinned records retain their own collection identities; they are not relabeled as
+the restored collection.
+
+Typing, clearing or choosing before initial restoration settles keeps the other
+validated incoming controls. A deliberate collection choice still focuses its
+committed heading. Newer typing or history restoration retires that pending focus
+move. Blocked history writes leave the local controls usable. Clear keeps the
+chosen collection, router state, unrelated/OCR URL fields and the current anchor.
+
 1. **Find a collection.** Words match in any order across collection titles,
    source identities and field names. For example, `KGS API number` and
    `number API KGS` find collections whose metadata includes those terms.

@@ -8,7 +8,7 @@ import {fetchCatalogFreshness,freshnessLine,loadedThrough,type CatalogFreshness}
 import styles from './library.module.css';
 import CollectionMetadataPanel from '../collection-metadata-panel';
 import {labUrl} from '../collection-metadata';
-import {collectionLocation,matchingCollections,comparisonKey,pinComparison,comparisonFields,comparisonValue,comparisonExport,COMPARISON_LIMIT,type ComparedRecord} from './collection-browser';
+import {collectionLocation,readCollectionSelection,matchingCollections,comparisonKey,pinComparison,comparisonFields,comparisonValue,comparisonExport,COMPARISON_LIMIT,type ComparedRecord,type CollectionSelection} from './collection-browser';
 import browserStyles from './collection-browser.module.css';
 import {bindCollectionScrollBoundary} from './scroll-boundary';
 
@@ -36,7 +36,9 @@ function RecordField({value,id,database,record,field}:{value:unknown;id:string;d
 }
 
 export default function DataLibrary(){
- const [search,setSearch]=useState(''),[mappedOnly,setMappedOnly]=useState(false),[id,setId]=useState(''),[selected,setSelected]=useState<string[]>([]),[selectionVisit,setSelectionVisit]=useState(0);
+ const [selection,setSelection]=useState<CollectionSelection>({id:'',find:'',mappedOnly:false}),[selected,setSelected]=useState<string[]>([]),[selectionVisit,setSelectionVisit]=useState(0);
+ const {id,find:search,mappedOnly}=selection;
+ const selectionRef=useRef(selection),restored=useRef(false),selectionOwner=useRef(0),pendingChoiceFocus=useRef(false);
  const [compared,setCompared]=useState<ComparedRecord[]>([]),[comparisonStatus,setComparisonStatus]=useState('');
  const comparisonHeading=useRef<HTMLHeadingElement>(null);
  const [answer,setAnswer]=useState<ArchiveAnswer|null>(null),[status,setStatus]=useState('Choose a collection to read its records.');
@@ -53,18 +55,32 @@ export default function DataLibrary(){
  const collection=recoveredCollection(id);
  const catalog=useMemo(()=>RECOVERED_COLLECTIONS.map(c=>({...c,topics:recoveredTopics(c.id)})),[]);
  const matching=useMemo(()=>matchingCollections(catalog,search,mappedOnly),[catalog,search,mappedOnly]),hasFilters=Boolean(search.trim()||mappedOnly);
- function syncLocation(nextId=id,find=search,mapped=mappedOnly){
-  try{history.replaceState(history.state,'',collectionLocation(location.search,location.hash,nextId,find,mapped));}
+ const applySelection=useCallback((next:CollectionSelection,{focus=false,reset=false}:{focus?:boolean;reset?:boolean}={})=>{
+  const changed=next.id!==selectionRef.current.id;
+  selectionRef.current=next;restored.current=true;pendingChoiceFocus.current=focus;setSelection(next);
+  if(changed||reset){
+   cancelPendingRead();selectionOwner.current++;setSelectionVisit(selectionOwner.current);
+   setAnswer(null);setPage(1);setBusy(false);setRetryAfter(null);setRetainedPage(false);requestCursor.current='';
+   setStatus(next.id?'Ready to read this collection.':'Choose a collection to read its records.');
+  }
+ },[cancelPendingRead]);
+ function incomingSelection(){return restored.current?selectionRef.current:readCollectionSelection(location.search,RECOVERED_COLLECTIONS);}
+ function syncLocation(next:CollectionSelection){
+  try{history.replaceState(history.state,'',collectionLocation(location.search,location.hash,next.id,next.find,next.mappedOnly));}
   catch{/* Browsing remains usable when the browser cannot update history. */}
  }
- function clearFilters(){setSearch('');setMappedOnly(false);syncLocation(id,'',false);finder.current?.focus();}
+ function filter(patch:Partial<CollectionSelection>){const next={...incomingSelection(),...patch};applySelection(next);syncLocation(next);}
+ function clearFilters(){filter({find:'',mappedOnly:false});finder.current?.focus();}
  // A deliberate collection choice owns focus after its content has committed.
  // Filtering and background freshness updates leave the reader's focus alone.
- useLayoutEffect(()=>{if(selectionVisit>0){collectionHeading.current?.focus();collectionHeading.current?.scrollIntoView({block:'start',behavior:'auto'});}},[selectionVisit]);
+ useLayoutEffect(()=>{if(selectionVisit>0&&pendingChoiceFocus.current){pendingChoiceFocus.current=false;collectionHeading.current?.focus();collectionHeading.current?.scrollIntoView({block:'start',behavior:'auto'});}},[selectionVisit]);
  useEffect(()=>{
-  const token=setTimeout(()=>{const params=new URLSearchParams(location.search),value=params.get('collection'),find=(params.get('find')??'').slice(0,80);if(value&&recoveredCollection(value))setId(value);if(find.trim())setSearch(find);setMappedOnly(params.get('mapped')==='1');},0);
-  return()=>{clearTimeout(token);cancelPendingRead();};
- },[cancelPendingRead]);
+  let live=true;
+  const restore=()=>{if(live)applySelection(readCollectionSelection(location.search,RECOVERED_COLLECTIONS));};
+  const token=setTimeout(()=>{if(live&&!restored.current)restore();},0);
+  window.addEventListener('popstate',restore);
+  return()=>{live=false;clearTimeout(token);window.removeEventListener('popstate',restore);cancelPendingRead();};
+ },[applySelection,cancelPendingRead]);
  useEffect(()=>{
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
   let active=true;
@@ -77,11 +93,10 @@ export default function DataLibrary(){
  const collectionFreshness=(collectionId:string)=>fresh?.collections.get(collectionId)??null;
  function choose(next:string){
   if(!recoveredCollection(next))return;
-  cancelPendingRead();setSelectionVisit(n=>n+1);setId(next);setAnswer(null);setPage(1);setBusy(false);setRetryAfter(null);setRetainedPage(false);setStatus('Ready to read this collection.');
-  syncLocation(next);
+  const chosen={...incomingSelection(),id:next};applySelection(chosen,{focus:true,reset:true});syncLocation(chosen);
  }
  async function read(after?:string){
-  if(!collection)return;
+  if(!collection||id!==selectionRef.current.id||selectionVisit!==selectionOwner.current)return;
   request.current?.abort();const controller=new AbortController();request.current=controller;const version=++generation.current;
   requestCursor.current=after??'';
   setBusy(true);setRetryAfter(null);setRetainedPage(Boolean(answer));setStatus('Reading archive records…');
@@ -127,8 +142,8 @@ export default function DataLibrary(){
   <div className={styles.layout}>
    <section className={styles.catalog} aria-label="Find a collection">
     <div className={browserStyles.filters}>
-     <div className={browserStyles.filterTools}><label>Find a collection<input ref={finder} type="search" value={search} onChange={e=>{setSearch(e.target.value);syncLocation(id,e.target.value,mappedOnly);}} maxLength={80} placeholder="Wells, Census, wind speed…" aria-describedby="collection-results-summary"/></label>{hasFilters&&<button type="button" aria-label="Clear collection filters" onClick={clearFilters}>Clear</button>}</div>
-     <label className={browserStyles.mapFilter}><input type="checkbox" checked={mappedOnly} onChange={e=>{setMappedOnly(e.target.checked);syncLocation(id,search,e.target.checked);}}/>With map geometry</label>
+     <div className={browserStyles.filterTools}><label>Find a collection<input ref={finder} type="search" value={search} onChange={e=>filter({find:e.target.value.replace(/[\u0000-\u001f\u007f]/g,'').slice(0,80)})} maxLength={80} placeholder="Wells, Census, wind speed…" aria-describedby="collection-results-summary"/></label>{hasFilters&&<button type="button" aria-label="Clear collection filters" onClick={clearFilters}>Clear</button>}</div>
+     <label className={browserStyles.mapFilter}><input type="checkbox" checked={mappedOnly} onChange={e=>filter({mappedOnly:e.target.checked})}/>With map geometry</label>
      <p className={browserStyles.hint}>Search names, topics, sources and field names. Record availability is checked when you read a collection.</p>
     </div>
     <p id="collection-results-summary" role="status" aria-live="polite" aria-atomic="true">{matching.length} of {RECOVERED_COLLECTIONS.length} collections</p>
