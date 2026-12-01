@@ -10,6 +10,7 @@ const text = node => node == null || typeof node === 'boolean' ? '' : typeof nod
 
 async function fixture(t) {
   const calls = [], timers = new Map(); let timerId = 0;
+  const window=new EventTarget();
   const h = await componentHarness('app/data-library/page.tsx', {
     'next/link': { default: 'a' }, '../recovered-collections': collections,
     '../archive-layer-data': { rowLabel: () => 'Synthetic record', textValue: String,
@@ -20,7 +21,7 @@ async function fixture(t) {
     '../collection-metadata-panel': { default: 'collection-metadata' }, '../collection-metadata': { labUrl: () => '/data-lab' },
     './collection-browser': browser, './scroll-boundary': { bindCollectionScrollBoundary() {} },
   }, {
-    URLSearchParams, location: { search: '', hash: '' }, history: { state: null, replaceState() {} },
+    window, URLSearchParams, location: { search: '', hash: '' }, history: { state: null, replaceState() {} },
     setTimeout(fn, ms) { const id = ++timerId; timers.set(id, { fn, ms }); return id; },
     clearTimeout(id) { timers.delete(id); },
   });

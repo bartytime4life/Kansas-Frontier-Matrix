@@ -846,6 +846,19 @@ for (const [width, height] of [[1280, 720], [390, 844]]) {
     await p.evaluate(`${library}.focus({preventScroll:true})`);
     await p.key('Home','Home',36);
     await p.wait(`${library}.scrollTop===0`, 'keyboard scrolling returns to the page header');
+    const firstCollection='/data-library?collection=observations-ahcb-county-versions&find=County&mapped=1#collections';
+    const secondCollection='/data-library?collection=observations-ahcb-changes&find=AHCB#collections';
+    const collectionSearch=`document.querySelector('[aria-label="Find a collection"] input[type=search]')`;
+    const mapped=`document.querySelector('[aria-label="Find a collection"] input[type=checkbox]')`;
+    const collectionTitle=`document.querySelector('[aria-label="Collection records"] h2')?.textContent`;
+    await p.call('Page.navigate',{url:new URL(firstCollection,origin).href});
+    await p.wait(`${collectionTitle}==='Ahcb County Versions'&&(${collectionSearch})?.value==='County'&&(${mapped})?.checked`,'a collection deep link restores its complete finder controls');
+    await p.evaluate(`history.pushState(history.state,'',${JSON.stringify(secondCollection)});history.pushState(history.state,'',${JSON.stringify(firstCollection)});history.back()`);
+    await p.wait(`${collectionTitle}==='Ahcb Changes'&&(${collectionSearch})?.value==='AHCB'&&!(${mapped})?.checked`,'native Back restores the earlier collection and filters');
+    await p.evaluate('history.forward()');
+    await p.wait(`${collectionTitle}==='Ahcb County Versions'&&(${collectionSearch})?.value==='County'&&(${mapped})?.checked`,'native Forward restores the other collection and map filter');
+    assert.equal(await p.evaluate(`!![...document.querySelectorAll('button')].find(e=>e.textContent==='Read first page'&&!e.disabled)`),true,'history leaves record acquisition explicit');
+    assert.equal(await p.evaluate(`!![...document.querySelectorAll('button')].find(e=>e.textContent==='Download this page · JSON')`),false,'metadata navigation does not invent a loaded record page');
   });
 }
 

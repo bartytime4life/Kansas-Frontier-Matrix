@@ -46,13 +46,14 @@ async function fixture({search='',hash='#collections',historyFails=false,scrollE
   if(historyFails)throw new Error('History unavailable');
   updates.push({state,url});const parsed=new URL(url,'https://example.test');location.search=parsed.search;location.hash=parsed.hash;
  }};
+ const window=new EventTarget();Object.assign(window,{location,history});
  const h=await componentHarness('app/data-library/page.tsx',{
   'next/link':{default:'a'},'../recovered-collections':{...library,recoveredTopics(id){topicReads++;return library.recoveredTopics(id);}},
   '../collection-metadata-panel':{default:'collection-metadata-panel'},'../collection-metadata':metadata,
   '../archive-layer-data':{fetchArchive:(dataset,query,signal)=>{calls.push({dataset,query,signal});return new Promise((resolve,reject)=>{pending.push(resolve);failures.push(reject);});},rowLabel:row=>row.values.name,textValue:String},
   './search':{default:'archive-search'},'./freshness':{fetchCatalogFreshness:async()=>null,loadedThrough:()=>null,freshnessLine:()=>''},
   './collection-browser':model,'./scroll-boundary':{bindCollectionScrollBoundary:bindBoundary},'./library.module.css':css,'./collection-browser.module.css':css,
- },{URLSearchParams,location,history,setTimeout:(fn,ms)=>ms===0?(startup.push(fn),0):ms===25000?(recordTimers.push(fn),{recordTimer:true}):setTimeout(fn,ms),clearTimeout:token=>{if(!token?.recordTimer)clearTimeout(token);}});
+ },{window,URLSearchParams,location,history,setTimeout:(fn,ms)=>ms===0?(startup.push(fn),0):ms===25000?(recordTimers.push(fn),{recordTimer:true}):setTimeout(fn,ms),clearTimeout:token=>{if(!token?.recordTimer)clearTimeout(token);}});
  const dispose=h.dispose;h.dispose=()=>{dispose();for(const resolve of pending)resolve(answer);};
  const render=()=>{
   const tree=h.render(h.exports.default,{});
