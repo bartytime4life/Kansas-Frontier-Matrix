@@ -399,5 +399,130 @@ class EvidenceTemporalPrecisionTests(unittest.TestCase):
                         self.assertEqual(before, path.read_bytes())
 
 
+class EvidenceTemporalClockSyntaxTests(unittest.TestCase):
+    INVALID = (
+        "not-a-time", "2026-08-08T24:00:00Z", "2026-08-08T24:00:00.000000000Z",
+        "2026-08-08T24:00:00.000000001Z", "2026-08-08T00:60:00Z",
+        "2026-08-08T00:00:60Z", "2026-02-30T00:00:00Z", "2026-08-08T00:00:00+24:00",
+        "2026-08-08T00:00:00+00:60", "2026-08-08 00:00:00Z",
+        "2026-08-08T00:00:00,1Z", "2026-08-08T00:00:00Z\n",
+    )
+    VALID = (
+        "2026-08-08T00:00:00Z", "2026-08-08t00:00:00z",
+        "2026-08-08T01:00:00+01:00", "2026-08-07T23:00:00-01:00",
+        "2026-08-08T00:00:00-00:00", "2026-08-08T00:00:00." + "0" * 39 + "1Z",
+        "0001-01-01T00:00:00+23:59", "9999-12-31T23:59:59-23:59",
+    )
+
+    def candidate(self, instant="2026-08-08T00:00:00Z"):
+        candidate = load(CANONICAL_ROOT / "valid/current_observation.json")
+        candidate["times"] = {key: instant for key in candidate["times"]}
+        candidate["freshness_deadline"] = instant
+        return candidate
+
+    def check_both(self, candidate, expected, *, now="2026-08-08T00:00:00Z"):
+        before = deepcopy(candidate)
+        registry = FormatChecker.checkers.copy()
+        for module in (CANONICAL, LEGACY):
+            self.assertEqual(expected, module.validate_doc(candidate, now=now))
+        self.assertEqual(before, candidate)
+        self.assertEqual(registry, FormatChecker.checkers)
+
+    def test_every_record_clock_rejects_malformed_rfc3339_without_optional_formats(self):
+        from unittest.mock import patch
+        for absent in (False, True):
+            checkers = FormatChecker.checkers.copy()
+            if absent:
+                checkers.pop("date-time", None)
+            with patch.dict(FormatChecker.checkers, checkers, clear=True):
+                for field in (*self.candidate()["times"], "freshness_deadline"):
+                    for instant in self.INVALID:
+                        with self.subTest(optional_format_absent=absent, field=field, instant=instant):
+                            candidate = self.candidate()
+                            target = candidate if field == "freshness_deadline" else candidate["times"]
+                            target[field] = instant
+                            self.check_both(candidate, [f"{instant!r} is not a 'date-time'"])
+
+    def test_valid_clock_spellings_and_calendar_bounds_remain_exact(self):
+        from unittest.mock import patch
+        for absent in (False, True):
+            checkers = FormatChecker.checkers.copy()
+            if absent:
+                checkers.pop("date-time", None)
+            with patch.dict(FormatChecker.checkers, checkers, clear=True):
+                for instant in self.VALID:
+                    with self.subTest(optional_format_absent=absent, instant=instant):
+                        self.check_both(self.candidate(instant), [], now=instant)
+
+    def test_observation_metadata_does_not_add_chronology_or_change_nullability(self):
+        for observed in (None, "0001-01-01T00:00:00+23:59", "9999-12-31T23:59:59-23:59"):
+            with self.subTest(observed=observed):
+                candidate = self.candidate()
+                candidate["times"]["observed_at"] = observed
+                self.check_both(candidate, [])
+        for field in ("observed_at", "valid_from", "valid_to", "source_updated_at", "corrected_at", "freshness_deadline"):
+            with self.subTest(nullable=field):
+                candidate = self.candidate()
+                (candidate if field == "freshness_deadline" else candidate["times"])[field] = None
+                self.check_both(candidate, [])
+        candidate = self.candidate()
+        candidate["times"].update(released_at=None, corrected_at=None)
+        self.check_both(candidate, [])
+        candidate["times"]["retrieved_at"] = None
+        self.check_both(candidate, ["None is not of type 'string'"])
+
+    def test_invalid_reference_clock_is_configuration_error_through_both_apis(self):
+        from unittest.mock import patch
+        candidate = self.candidate()
+        before = deepcopy(candidate)
+        for via in ("explicit", "environment"):
+            for instant in self.INVALID:
+                for module in (CANONICAL, LEGACY):
+                    with self.subTest(via=via, instant=instant, module=module.__name__), \
+                            patch.dict("os.environ", {"KFM_VALIDATION_NOW": instant}):
+                        with self.assertRaises(ValueError) as raised:
+                            module.validate_doc(candidate, now=instant if via == "explicit" else None)
+                        prefix = "now" if via == "explicit" else "KFM_VALIDATION_NOW"
+                        self.assertEqual(f"{prefix} is not a parseable date-time: {instant!r}", str(raised.exception))
+        self.assertEqual(before, candidate)
+
+    def test_record_findings_and_clock_configuration_keep_distinct_cli_exits(self):
+        import io
+        import tempfile
+        from contextlib import redirect_stderr, redirect_stdout
+        from unittest.mock import patch
+        cases = [
+            ("2026-08-08T24:00:00Z", None, 1),
+            ("2026-08-08T00:00:00Z\n", None, 1),
+            (None, "2026-08-08T24:00:00Z", 2),
+            (None, "2026-08-08T24:00:00.000000001Z", 2),
+            (None, "9999-12-31T24:00:00Z", 2),
+            (None, "2026-08-08T00:00:00Z\n", 2),
+            (None, "2026-08-08t00:00:00z", 0),
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "input.json"
+            for module in (CANONICAL, LEGACY):
+                for observed, now, expected in cases:
+                    with self.subTest(module=module.__name__, observed=observed, now=now):
+                        candidate = self.candidate()
+                        if observed is not None:
+                            candidate["times"]["observed_at"] = observed
+                        path.write_text(json.dumps(candidate), encoding="utf-8")
+                        before = path.read_bytes()
+                        out, err = io.StringIO(), io.StringIO()
+                        with patch.dict("os.environ", {"KFM_VALIDATION_NOW": now or "2026-08-08T00:00:00Z"}), \
+                                redirect_stdout(out), redirect_stderr(err):
+                            self.assertEqual(expected, module.main([str(path)]))
+                        self.assertEqual("valid\n" if expected == 0 else "", out.getvalue())
+                        if expected == 1:
+                            self.assertEqual(f"{observed!r} is not a 'date-time'\n", err.getvalue())
+                        elif expected == 2:
+                            self.assertEqual(f"KFM_VALIDATION_NOW is not a parseable date-time: {now!r}\n", err.getvalue())
+                        else:
+                            self.assertEqual("", err.getvalue())
+                        self.assertEqual(before, path.read_bytes())
+
+
 if __name__ == "__main__":
     unittest.main()
