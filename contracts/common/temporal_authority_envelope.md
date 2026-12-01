@@ -1,13 +1,16 @@
 <!-- [KFM_META_BLOCK_V2]
 doc_id: kfm://contract/common/temporal-authority-envelope
 title: TemporalAuthorityEnvelope Contract
-type: semantic-contract; shared-metadata-envelope
-version: v0.1.0
+type: contract
+version: v0.2.0
 status: proposed; fixture-first; no-network; non-authoritative
 owners: OWNER_TBD — Contract steward · Temporal steward · Source steward · Geometry steward · Governance steward · Validation steward
 created: 2026-08-03
-updated: 2026-08-03
+updated: 2026-12-01
 policy_label: public; common; temporal; authority; lineage; no-public-authority
+owning_root: contracts/
+responsibility: Define the proposed shared metadata envelope and its bounded identity, source-role binding, temporal, lineage, and governance-reference meanings.
+truth_posture: PROPOSED meaning; CONFIRMED synthetic validation; external consumer compatibility, steward acceptance, and source authority remain unverified.
 related:
   - ./README.md
   - ./temporal_window.md
@@ -22,6 +25,7 @@ notes:
   - "This is the bounded no-network profile proposed by the Briefing-to-System Integration Architecture."
   - "It wraps domain-native objects with shared metadata; it does not replace SourceDescriptor, advisory, observation, forecast, program, project, or governance-event contracts."
   - "It does not accept ADR-0014, replace TemporalWindow, or settle the repository's unresolved global temporal vocabulary."
+  - "v0.2.0 documents exact existing chronology checks and format enforcement; schema, source roles, lineage, and authority boundaries are unchanged."
 [/KFM_META_BLOCK_V2] -->
 
 <a id="top"></a>
@@ -129,6 +133,38 @@ The validator proves only the lexical binding between those two references. It d
 | `superseded_at` | When a later revision became preferred for current-state use. | Deleting the superseded revision. |
 
 The profile permits future `effective_at` and validity intervals. Source issue, observation, correction, and supersession times must not occur after the capture represented by `retrieved_at`.
+
+#### Exact chronology
+
+The validator compares instants at every supplied fractional digit. It does not
+round to milliseconds or microseconds. Equality is allowed, including equal
+instants written with different offsets or trailing fractional zeros.
+
+| Existing rule | Rejected relationship | Diagnostic field / code |
+|---|---|---|
+| Validity window | `valid_from > valid_to` | `valid_to` / `TEMPORAL_ORDER_INVALID` |
+| Source statement and observation | `issued_at` or `observed_at > retrieved_at` | The later source field / `SOURCE_TIME_AFTER_RETRIEVAL` |
+| Captured correction and supersession | `corrected_at` or `superseded_at > retrieved_at` | The later lineage field / `SOURCE_TIME_AFTER_RETRIEVAL` |
+| Correction after issuance | `corrected_at < issued_at` | `corrected_at` / `CORRECTION_BEFORE_ISSUANCE` |
+| Supersession after issuance | `superseded_at < issued_at` | `superseded_at` / `SUPERSESSION_BEFORE_ISSUANCE` |
+
+For example, a correction at `12:05:00.0000002Z` is later than a retrieval at
+`12:05:00.0000001Z` on the same date and is rejected. A correction at
+`07:05:00.00000010-05:00` equals that retrieval and passes this comparison.
+
+Every supplied clock must use a valid RFC 3339 date-time, with `T` or `t`, optional
+decimal fractional seconds, and the common schema's uppercase `Z` or explicit
+`±HH:MM` offset. Lowercase `z`, comma fractions, compact dates or offsets, and
+offset seconds do not satisfy this profile. The validator enforces the format
+even without optional format-checking packages; malformed strings remain schema
+failures rather than becoming unknown clocks. Parseable timezone-naive values
+also retain `TEMPORAL_TIMEZONE_REQUIRED`.
+
+Nullable clocks remain unknown when null; the existing schema still requires
+at least one non-retrieval assertion and both validity endpoints together.
+These common-envelope rules remain distinct from the evidence family's release
+chronology and CURRENT freshness checks. A valid common context alone cannot
+qualify an evidence record or authorize recovery.
 
 ### Space
 

@@ -15,11 +15,13 @@ import argparse
 import json
 import math
 import os
+import re
 import stat
 import sys
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
+from decimal import Decimal
 from itertools import islice
 from pathlib import Path
 
@@ -45,6 +47,11 @@ FIXTURE_ROOT = (
 MAX_FILE_BYTES = 1_000_000
 MAX_JSON_DEPTH = 64
 MAX_SCHEMA_FINDINGS = 100
+RFC3339 = re.compile(
+    r"[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}"
+    r"(?:\.([0-9]+))?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])"
+)
+Instant = tuple[int, Decimal]
 
 
 class DuplicateKeyError(ValueError):
@@ -203,7 +210,14 @@ def _load_json_object(path: Path) -> tuple[dict[str, object] | None, list[Findin
 def _load_schema_validator() -> Draft202012Validator:
     schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
     Draft202012Validator.check_schema(schema)
-    return Draft202012Validator(schema, format_checker=FormatChecker())
+    checker = FormatChecker()
+
+    @checker.checks("date-time")
+    def aware_datetime(value: object) -> bool:
+        # Keep format enforcement even without jsonschema's optional packages.
+        return not isinstance(value, str) or _parse_aware_datetime(value)[0] is not None
+
+    return Draft202012Validator(schema, format_checker=checker)
 
 
 def _json_pointer(parts: Sequence[object]) -> str:
@@ -255,8 +269,8 @@ def _schema_findings(
     return findings
 
 
-def _parse_aware_datetime(value: object) -> tuple[datetime | None, bool]:
-    """Return a parsed aware datetime and whether a parseable value lacked a zone."""
+def _parse_aware_datetime(value: object) -> tuple[Instant | None, bool]:
+    """Return an exact instant and whether a parseable value lacked a zone."""
 
     if not isinstance(value, str):
         return None, False
@@ -267,7 +281,19 @@ def _parse_aware_datetime(value: object) -> tuple[datetime | None, bool]:
         return None, False
     if parsed.tzinfo is None or parsed.utcoffset() is None:
         return None, True
-    return parsed, False
+    match = RFC3339.fullmatch(value)
+    if match is None:
+        return None, False
+    # Separate seconds and fractions avoid datetime's six-digit truncation,
+    # Decimal context rounding, and UTC conversion overflow at year boundaries.
+    seconds = (
+        parsed.toordinal() * 86400
+        + parsed.hour * 3600
+        + parsed.minute * 60
+        + parsed.second
+        - int(parsed.utcoffset().total_seconds())
+    )
+    return (seconds, Decimal("0." + (match[1] or "0"))), False
 
 
 def _mapping(value: object) -> Mapping[str, object]:
@@ -310,7 +336,7 @@ def _semantic_findings(envelope: Mapping[str, object]) -> list[Finding]:
                 )
             )
 
-    parsed: dict[str, datetime] = {}
+    parsed: dict[str, Instant] = {}
     for field in (
         "issued_at",
         "effective_at",
