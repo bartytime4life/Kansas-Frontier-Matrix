@@ -1,11 +1,39 @@
 # Archive search: query identity and recovery
 
-This candidate targets the public Explorer composition at
-`a0-hosted-ai-web-20261017`, with integration base
-`d80a3e351a1c4e63caca08808df5e4ffcda80819` (merged welcome PR #5799).
-The archive-search scope remains independent of that welcome change.
+This source change targets the public Explorer composition at
+`a0-hosted-ai-web-20261017`. The December 1 text-history repair builds on
+collection-history candidate #6279 at
+`76f536543516aa69c85ef90fb8d831bb13990a80`. The two panels retain independent
+query ownership; no mirrored, native or installed composition is implied.
 
 ## Problem and resulting behavior
+
+### Text-search history and request ownership — December 1, 2026
+
+Back/Forward to a different text-query identity restores its words, collection,
+year bounds and accepted title, then searches its first page. Previous results,
+cursor history, retry and pending requests from the old visit are retired. An old
+Next, facet, Retry or Cancel action cannot affect a newer visit, including a
+later return to the same words. Returning to a URL without a text query clears
+the text view and does not issue a replacement query. Repeated search fields
+require review rather than an automatic ambiguous search. Recovery clears a
+hidden title filter so typing reviewed terms cannot silently retain it.
+
+Collection-only navigation preserves an independently owned text draft, page or
+read. It retires pending focus/address writes so a late text response cannot move
+the visitor away from the restored collection destination. Explicit focus in a
+different reading region also keeps that region's address/anchor destination.
+Query replay does not
+rewrite history or move focus. Initial linked searches still expose their form
+unless a collection or other explicit anchor owns the destination.
+
+Typing or submitting before linked restoration settles wins and retains the
+other incoming controls. Newer editing keeps focus when earlier results arrive.
+The unchanged 25-second deadline releases Search and Retry immediately, even if
+an aborted transport has not settled. Late timers and responses cannot cancel or
+overwrite a restored query. A browser that blocks history writes can still search
+and apply a subsequent Back/Forward URL. No response cache or frozen database
+snapshot is added; replay reads the currently available archive.
 
 Previously, changing a newspaper search's form to Archive texts immediately
 relabeled the old facets as text parts. Next then sent the edited query at the
@@ -26,7 +54,9 @@ count, leaving unseen hits between pages.
 3. **Wait, cancel and retry.** Previous results remain explicitly labeled while
    a request is pending or fails. Cancel releases the form and returns focus to
    the words field. Retry last search repeats the failed request, not subsequent
-   unsent edits, and also returns focus to that persistent field. A cancelled,
+   unsent edits, and also returns focus to that persistent field. Its visible
+   summary names the failed words, source, years and title filter; Search applies
+   the current form. A cancelled,
    superseded, timed-out or unmounted request cannot replace the results later.
 4. **Correct input and inspect limits.** Reversed year ranges produce an inline
    alert before contacting the archive. Search status is polite and atomic;
@@ -51,7 +81,36 @@ Archive editions and retained coverage can change between reads. OCR, original
 source links, retrieval dates, count caps and missing-coverage limitations remain
 attached. No source admission, provider activation or data migration is added.
 
-## Verification
+## December 1 history-repair verification
+
+The first nine history regressions all failed on parent
+`76f536543516aa69c85ef90fb8d831bb13990a80`. The final affected selection passes
+82 cases on Node 22.13.1 and Node 24.11.1, with no skips. The final ordinary
+Node 24 suite passes 4,311 cases, with 27 existing skips and no failures or
+cancellations. Production build, TypeScript, scoped lint (zero warnings) and
+whitespace checks pass. Dependencies are unchanged and reused from the existing
+validated isolated installation; no new install, audit or scan was run.
+
+Seventeen new component cases cover history replay, independent metadata
+navigation, early interaction, stale actions and responses, focus ownership,
+history-write refusal, ambiguous-link recovery, exact retry filters and the
+unchanged 25-second timeout. A separately reproduced stale exact-phrase action
+failed its focus assertion before the final guard; that case now passes.
+
+The existing 1280×720 and 390×844 archive browser definitions now exercise
+native Back/Forward across both text queries and collection selections, keeping
+their original assertions and 45-second deadlines. Those browser journeys were
+not executed locally: supported Chrome attachment is unavailable before page
+content, and no alternate browser route was used. Automatic exact-head CI,
+rendered accessibility, private archive availability, deployed behavior and
+publication remain separate. Synthetic component results do not qualify real
+archive coverage, rights, historical interpretation or provider operation.
+
+## Historical verification of the original query-identity repair
+
+The results in this section belong to the earlier repair based on
+`d80a3e351a1c4e63caca08808df5e4ffcda80819` (merged welcome #5799).
+They are not validation of the December 1 history change.
 
 ```bash
 npm ci

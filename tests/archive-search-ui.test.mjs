@@ -13,11 +13,12 @@ function response(count=2,total=35,source='newspapers'){
 }
 async function fixture(search='',globals={}){
  const pending=[],calls=[];
+ const window=globals.window??new EventTarget();
  const h=await componentHarness('app/data-library/search.tsx',{
   '../archive-layer-data':{fetchArchive:(dataset,query,signal)=>{calls.push({dataset,query,signal});return new Promise((resolve,reject)=>pending.push({resolve,reject}));}},
   '../site-assistant':{PageAssistant},
   './library.module.css':{default:new Proxy({},{get:(_t,key)=>key})},
- },{location:{search},URLSearchParams,queueMicrotask,...globals});
+ },{window,location:{search},URLSearchParams,queueMicrotask,...globals});
  const dispose=h.dispose;h.dispose=()=>{dispose();for(const item of pending)item.resolve(response());};
  const render=()=>{const tree=h.render(h.exports.default,{});globals.mount?.(tree);h.commit();return tree;};
  let tree=render();await settle();tree=render();
