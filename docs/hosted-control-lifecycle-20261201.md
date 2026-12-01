@@ -2,7 +2,7 @@
 doc_id: kfm://doc/hosted-control-lifecycle-20261201
 title: Hosted control lifecycle and lint repair
 type: implementation-note
-version: v0.2
+version: v0.3
 status: proposed; repository-candidate; human-review-pending
 owners: ["@bartytime4life — repository review route; independent acceptance pending"]
 created: 2026-12-01
@@ -18,6 +18,13 @@ related:
   - ../app/soil-moisture-control.tsx
   - ../tests/hosted-control-lifecycle.test.mjs
   - ../tests/soil-moisture-callbacks.test.mjs
+  - ../app/data-library/page.tsx
+  - ../app/hms-smoke-playback-control.tsx
+  - ../app/local-cache-settings.tsx
+  - ../app/living-welcome/welcome.jsx
+  - ../tests/cache-budget.test.mjs
+  - ../tests/living-welcome.test.mjs
+  - ../tests/data-library-read-ownership.test.mjs
 [/KFM_META_BLOCK_V2] -->
 
 # Controls keep the current request in charge
@@ -79,6 +86,29 @@ handler in their callback dependencies. This covers actions started after a
 handler change; it does not establish ownership rules for every in-flight
 provider request.
 
+## Cleanup and effect timing
+
+Request retirement advances the **current** generation. Capturing a generation
+when an effect mounts would leave later reads alive after unmount. Shared,
+stable callbacks now express this operation in the data library, local report
+reader and HMS playback control. They preserve cancellation, clear/unmount
+invalidation, retained results and the separate HMS session signal.
+
+| Interaction | What owns the work |
+| --- | --- |
+| Cancel, time out, switch collections or leave the library | One retirement callback invalidates the pending read before aborting it. |
+| Open or clear a local status report; leave the page | The current file version advances; late file reads cannot restore a cleared report. |
+| Stop or leave HMS playback | Cancellation retires publication and prefetch work. Cleanup does not enqueue UI state changes. |
+| Edit a cache budget or replace a parent callback | The initial connection effect stays mounted. An explicit save passes the chosen amount, session token and callback to the stable request function. |
+| Settle a carousel swipe or receive a preview update | The carousel retains its position and an arrow's smooth movement. Layout/filter transitions recenter using the latest selected topic. |
+
+The welcome's layout effect names the inputs that change its layout. A React
+Effect Event reads the current center and filtered topics when that effect
+runs; a new center or background preview alone does not trigger recentering.
+The component harness commits Effect Event implementations before layout
+effects. The timing assertions cover settled scrolling, smooth movement,
+background updates, filters, budget edits and late completion after unmount.
+
 ## Less dormant code, explicit dependencies
 
 The Explorer no longer constructs unused comparison/filter results or keeps
@@ -110,7 +140,8 @@ contact NASA or claim rendered map acceptance.
 | --- | ---: | ---: |
 | Hosted parent | 13 | 92 |
 | Initial lifecycle repair | 0 | 88 |
-| Current cleanup | **0** | **14** |
+| Warning cleanup | 0 | 14 |
+| Effect ownership follow-up | **0** | **9** |
 
 The seven syntax-only fixes rename CommonJS fixture
 variables, express the focus-fixture ancestor walk without aliasing `this`, and
@@ -118,20 +149,18 @@ escape the privacy page's apostrophe without changing the rendered text. The
 geology rewrite also resolves four dependency warnings.
 
 The existing [public-core workflow](../.github/workflows/public-core-repair.yml)
-now runs `npm run lint -- --max-warnings=14` before the build, so a higher total
+now runs `npm run lint -- --max-warnings=9` before the build, so a higher total
 fails CI. This is a total-count ceiling, not an identity-based warning baseline.
 Its build, typecheck, complete Node
 suite, database checks and browser jobs remain separate checks. Consult the
 exact draft's results for native acceptance; local component tests do not
 establish rendered browser, WebGL, provider or deployed behavior.
 
-The 14 remaining warnings stay visible:
+The nine remaining warnings stay visible:
 
 | Remaining work | Count | Review needed |
 | --- | ---: | --- |
 | Native images | 8 | Verify provider images, sizing and runtime support before changing loaders. |
-| Effect cleanup counters | 3 | Preserve cancellation by incrementing the current generation; copying a captured value is not an equivalent cleanup. |
-| Welcome carousel and local cache effects | 2 | Check recentering and request timing before changing effect dependencies. |
 | Internal navigation | 1 | Check route and map teardown behavior before replacing navigation. |
 
 Track these within the existing hosted cleanup work. Lower the CI ceiling as
@@ -143,6 +172,12 @@ The warning cleanup changes no dependency manifest or lock. Its hosted parent
 #6260, the separate cross-spawn repair from #6259 and the earthquake depth
 comparison from #6249. Those merged changes retain their own validation scope.
 Human review and source/deployment acceptance remain open for this follow-up.
+
+The effect ownership follow-up starts from merged hosted
+`77b1248a5aea4493fd330b5e1100302294ad3c65`. Reverting that follow-up restores
+the previous effect definitions and 14-warning ceiling; it retains the earlier
+control, dependency, soil-handler and Labs recovery repairs. Restore its harness
+and timing assertions together with its component changes.
 
 Reverting only the warning cleanup restores the stale soil callbacks, dormant
 code and the 88-warning state; the merged geology and aviation repairs remain.
