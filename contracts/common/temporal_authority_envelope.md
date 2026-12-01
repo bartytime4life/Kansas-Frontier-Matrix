@@ -2,7 +2,7 @@
 doc_id: kfm://contract/common/temporal-authority-envelope
 title: TemporalAuthorityEnvelope Contract
 type: contract
-version: v0.2.0
+version: v0.2.1
 status: proposed; fixture-first; no-network; non-authoritative
 owners: OWNER_TBD — Contract steward · Temporal steward · Source steward · Geometry steward · Governance steward · Validation steward
 created: 2026-08-03
@@ -22,6 +22,7 @@ related:
   - ../../tests/validators/test_validate_temporal_authority_envelope.py
 tags: [kfm, common, temporal-authority-envelope, source-role, geometry-role, correction, supersession, shared-kernel]
 notes:
+  - "v0.2.1 makes RFC 3339 clock bounds explicit across Python versions without changing schema or chronology rules."
   - "This is the bounded no-network profile proposed by the Briefing-to-System Integration Architecture."
   - "It wraps domain-native objects with shared metadata; it does not replace SourceDescriptor, advisory, observation, forecast, program, project, or governance-event contracts."
   - "It does not accept ADR-0014, replace TemporalWindow, or settle the repository's unresolved global temporal vocabulary."
@@ -159,6 +160,15 @@ offset seconds do not satisfy this profile. The validator enforces the format
 even without optional format-checking packages; malformed strings remain schema
 failures rather than becoming unknown clocks. Parseable timezone-naive values
 also retain `TEMPORAL_TIMEZONE_REQUIRED`.
+
+Clock hours are limited to `00`–`23` and minutes/seconds to `00`–`59` in this
+existing profile. Some interpreters accept ISO 8601 `24:00:00` and normalize it
+to the next day; that spelling is still a schema failure here.
+
+| Midnight spelling | Result for any non-null clock |
+|---|---|
+| `2026-08-03T24:00:00Z` or `2026-08-03T24:00:00.0000000+00:00` | Reject with `SCHEMA` at the supplied `/time/<field>`. |
+| `2026-08-04T00:00:00Z` | Valid clock syntax; the existing chronology and lineage checks still apply. |
 
 Nullable clocks remain unknown when null; the existing schema still requires
 at least one non-retrieval assertion and both validity endpoints together.
