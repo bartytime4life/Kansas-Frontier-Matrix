@@ -1,6 +1,7 @@
 """Versioned read-only USGS ComCat earthquake routes, the earthquake counterpart of storm_events.py."""
 from datetime import datetime, timezone
 from urllib.parse import parse_qs
+import asyncio
 import json
 import logging
 import time
@@ -40,6 +41,10 @@ def respond(environ, start_response, store):
                 now = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
                 payload = (project(*active, view=ROUTES[environ["PATH_INFO"]], now=now, month=MONTHS.get(month))
                            if active else negative("NO_APPROVED_SNAPSHOT", now=now))
+    except asyncio.CancelledError:
+        status, payload = "503 Service Unavailable", negative("REQUEST_CANCELLED", now=now)
+    except TimeoutError:
+        status, payload = "504 Gateway Timeout", negative("REQUEST_TIMEOUT", now=now, outcome="ERROR")
     except (OSError, ValueError, KeyError, TypeError, RuntimeError):
         status, payload = "503 Service Unavailable", negative("RELEASE_STORE_UNAVAILABLE", now=now, outcome="ERROR")
     except Exception:

@@ -2,11 +2,11 @@
 doc_id: kfm://app/governed-api/readme
 title: Governed API App README
 type: app-readme
-version: v0.4.1
+version: v0.5.0
 status: draft; repository-grounded; bounded-scaffold
 owners: OWNER_TBD — Apps steward · API steward · Policy steward · Evidence steward · Release steward · Runtime steward · Docs steward
 created: 2026-06-16
-updated: 2026-09-16
+updated: 2026-12-01
 policy_label: public
 owning_root: apps/
 current_path: apps/governed-api/README.md
@@ -36,26 +36,74 @@ related:
   - ../../.github/workflows/api-test.yml
 tags: [kfm, apps, governed-api, wsgi, runtime-response-envelope, finite-outcomes, evidence, policy, release]
 notes:
+  - "v0.5.0 documents the five versioned domain families and their timeout/cancellation handling; evidence_snapshot remains the historical legacy-scaffold baseline."
   - "v0.4.1 records plain-JSON negative-envelope type checks before membership and serialization; schema, route, authority, and deployment boundaries are unchanged."
   - "v0.4 documents the bounded registered-handler failure guard and deterministic negative-path proof; it adds no route, dependency, policy, release, deployment, or publication change."
-  - "Current handlers emit RuntimeResponseEnvelope-shaped ABSTAIN or ERROR scaffolds, not operational evidence or policy decisions."
+  - "Legacy scaffold handlers emit RuntimeResponseEnvelope-shaped ABSTAIN or ERROR responses; versioned domain projections require eligible immutable snapshots."
   - "ADR-0029 is accepted; ADR-0004 remains draft/proposed. Historical ADR implementation snapshots do not override current source."
   - "Execution results belong to exact-head PR/check records; this README does not claim continuously passing CI."
 [/KFM_META_BLOCK_V2] -->
-
-> **Current water implementation — 2026-09-30:** the versioned `/v1/bootstrap`,
-> `/v1/layers` and `/v1/evidence` reads now serve only eligible immutable water
-> snapshots through a read-only store. `/healthz` reports process/configuration
-> without granting evidence readiness. The existing legacy scaffold routes and
-> their finite-failure contracts remain intact. The historical scaffold inventory
-> below applies to those legacy routes. Install/run, package/review boundaries,
-> conformance and rollback: [water runbook](../../docs/runbooks/water-pilot.md).
 
 <a id="top"></a>
 
 # Governed API App
 
-`apps/governed-api/` contains KFM's **bounded Python WSGI scaffold** for the governed API. It runs locally and registers three GET routes. Each returns `ABSTAIN / NOT_IMPLEMENTED`; unknown routes and unsupported methods return safe `ERROR` envelopes. It is **not yet a production evidence, policy, or release service**.
+`apps/governed-api/` contains KFM's local Python WSGI API. Five versioned domain families read eligible immutable snapshots from an owner-provisioned store. Three separate legacy routes retain their bounded `ABSTAIN / NOT_IMPLEMENTED` scaffold. Install/run and release-store boundaries: [water runbook](../../docs/runbooks/water-pilot.md).
+
+[Versioned domain reads](#versioned-domain-reads) · [Failure and recovery](#failure-and-recovery) · [Legacy scaffold reference](#legacy-scaffold-reference)
+
+## Versioned domain reads
+
+Each prefix has exactly three GET paths: `/bootstrap`, `/layers` and `/evidence`. For example, water uses `/v1/layers`; weather uses `/v1/weather/layers`. The [dispatcher](src/governed_api/main.py) chooses the domain; the route validates the query before reading the store.
+
+| Domain | Prefix | Query selector | Implementation and operating guide |
+|---|---|---|---|
+| Water | `/v1` | Allowlisted `station_id` | [Route](src/governed_api/water.py) · [Guide](../../docs/runbooks/water-pilot.md) |
+| Weather | `/v1/weather` | Allowlisted `station_id` | [Route](src/governed_api/weather.py) · [Guide](../../docs/runbooks/atmosphere/ghcnd-daily-pilot.md) |
+| Soil | `/v1/soil` | Allowlisted `station_id` | [Route](src/governed_api/soil.py) · [Guide](../../docs/runbooks/soil/uscrn-daily-pilot.md) |
+| Storm events | `/v1/storm-events` | Exact `month` token `1`–`12` | [Route](src/governed_api/storm_events.py) · [Guide](../../docs/runbooks/hazards/storm-events-pilot.md) |
+| Earthquakes | `/v1/earthquakes` | Exact `month` token `1`–`12` | [Route](src/governed_api/earthquakes.py) · [Guide](../../docs/runbooks/hazards/earthquakes-pilot.md) |
+
+Selectors are optional. Unknown fields, duplicate values, invalid selector values, query strings over 256 characters and more than 16 query fields are rejected before store access. Versioned responses wrap the finite result in `envelope`; eligible projections may also contain `data`. Legacy routes return their envelope directly.
+
+## Failure and recovery
+
+The same distinction between timeout and cancellation used by the legacy guard also applies to all fifteen versioned domain paths, whether the failure occurs in the store read or the domain projection.
+
+```mermaid
+flowchart LR
+    request[Versioned GET] --> validate[Method and query checks]
+    validate --> read[Read-only release store]
+    read --> project[Domain projection and evidence checks]
+    read --> failure[Finite failure response]
+    project --> failure
+    project --> response[Governed response]
+    failure -. next request .-> validate
+```
+
+| Condition | HTTP status | Envelope outcome / reason |
+|---|---|---|
+| Cancellation: `asyncio.CancelledError` | `503 Service Unavailable` | `ABSTAIN / REQUEST_CANCELLED` |
+| Timeout: `TimeoutError` | `504 Gateway Timeout` | `ERROR / REQUEST_TIMEOUT` |
+| Storage/validation failure: `OSError`, `ValueError`, `KeyError`, `TypeError` or `RuntimeError` | `503 Service Unavailable` | `ERROR / RELEASE_STORE_UNAVAILABLE` |
+| Other ordinary exception | `503 Service Unavailable` | `ERROR / SAFE_RUNTIME_ERROR` |
+| Projection returns an `ERROR` envelope | `500 Internal Server Error` | Projection's safe outcome and reason, unchanged |
+| Projection returns intentional `ABSTAIN` or `DENY` | `200 OK` | Projection's outcome and reason, unchanged |
+| No active snapshot or no configured store | `200 OK` | `ABSTAIN / NO_APPROVED_SNAPSHOT` |
+| Invalid query | `400 Bad Request` | `ABSTAIN / INVALID_QUERY` |
+| Unsupported method | `405 Method Not Allowed` | `ABSTAIN / METHOD_NOT_ALLOWED` |
+
+Timeout is handled before the broader `OSError` family. Cancellation is caught explicitly; process-control signals such as `KeyboardInterrupt` and `SystemExit` still propagate. There is no automatic retry or retained failure state. A later request reads the store again and must satisfy the same projection gates; recovery alone cannot authorize an answer.
+
+Negative responses contain no `data`, evidence references or precision claim. They retain `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`, `Allow: GET` and a server-generated `X-KFM-Correlation-ID`. The fixed operational event carries that correlation and safe outcome/reason fields, without query text, exception details, private paths or evidence payloads. A caller-supplied correlation value does not replace the versioned route's identifier.
+
+`GET /healthz` reports process liveness and whether a store object is configured; it does not read the store. `CONFIGURED` therefore does not prove availability, approval or recovery. `evidence_readiness` remains `NOT_ESTABLISHED`.
+
+The [transport tests](tests/test_transport_semantics.py) inject both failures at each boundary on all fifteen paths, verify schema and hash, inspect response/log correlation, and retry against the same private temporary store. The next read finds that empty store and abstains; its bytes remain unchanged. Ordinary failures, invalid requests and process-control signals provide control cases. Run the existing `make governed-api-smoke` after installing the runbook's dependencies. These are deterministic local fault tests; actual approved-snapshot serving is covered separately by the domain rehearsals, and real consumer recovery and independent acceptance remain tracked in [#4416](https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/4416).
+
+## Legacy scaffold reference
+
+The numbered inventory below describes the **unversioned** `/bootstrap`, `/layers` and `/evidence` scaffold and its historical evidence snapshot. Its backend and outcome limitations apply to those routes; the versioned families above have their own implementations and operating guides.
 
 [Local quick start](#111-local-quick-start) · [Actual routes](#7-route-family-map) · [Envelope](#9-runtime-outcome-contract) · [Tests and CI](#12-validation-expectations) · [Open gates](#15-open-verification-items)
 
@@ -260,7 +308,7 @@ curl -i -X POST http://127.0.0.1:8000/layers
 curl -i http://127.0.0.1:8000/not-a-route
 ```
 
-Expect respectively `200 / ABSTAIN`, `405 / ERROR`, and `404 / ERROR`, not real layer data. The server uses the standard-library WSGI implementation. The app-local placeholder `pyproject.toml` is not the basis for a standalone package installation or production server command.
+Expect respectively `200 / ABSTAIN`, `405 / ERROR`, and `404 / ERROR`, not real layer data. The server uses the standard-library WSGI implementation. Use the repository dependency profile below to install the app and its local packages.
 
 Keep the development listener on loopback. This example does not configure public hosting, TLS, firewall rules, a reverse proxy, process supervision, production authorization, or a live Explorer/Sites connection.
 
@@ -282,7 +330,7 @@ For repository testing, follow [CONTRIBUTING](../../CONTRIBUTING.md) from the re
 ```bash
 python -m venv .venv
 . .venv/bin/activate
-python tools/ci/install_python_ci.py project-test
+python tools/ci/install_python_ci.py water-pilot
 make governed-api-smoke
 make governed-api-verify
 python -m pytest apps/governed-api/tests/test_abstain_routes.py -q --strict-config --strict-markers
