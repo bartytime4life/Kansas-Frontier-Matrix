@@ -214,6 +214,7 @@ class TemporalAuthorityEnvelopeTests(unittest.TestCase):
             "2026-08-03T12:05:00+00:00:00", "2026-02-30T12:05:00Z",
             "2026-08-03T12:05:00+00:60", "2026-08-03T12:05:60Z",
             "2026-08-03T12:05:00z", "synthetic-invalidZ",
+            "2026-08-03T24:00:00Z", "2026-08-03T24:00:00.0000000+00:00",
         )
         with mock.patch.dict(FormatChecker.checkers, {}, clear=True):
             for field in self._fixture()["time"]:
