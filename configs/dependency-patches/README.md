@@ -52,7 +52,7 @@ no security advisory exception.
 |---|---|
 | Advisory | [GHSA-fc5q-39xc-vjpf](https://github.com/advisories/GHSA-fc5q-39xc-vjpf), high, CWE-1333 |
 | Affected | every published `picomatch` release `<=4.0.7`; no patched release exists |
-| Path in this repository | root pnpm workspace: `vite@8.3.3` and `vitest@5.1.0` (dev tooling for `packages/maplibre`), and `tinyglobby`/`fdir` beneath them. The two npm projects use vendored forks instead; see [npm projects](#npm-projects-vendored-forks). |
+| Path in this repository | root pnpm workspace: `vite@8.3.8` and `vitest@5.1.2` (dev tooling for `packages/maplibre`), and `tinyglobby`/`fdir` beneath them. The two npm projects use vendored forks instead; see [npm projects](#npm-projects-vendored-forks). |
 | Fix applied | [micromatch/picomatch#264](https://github.com/micromatch/picomatch/pull/264), `lib/parse.js` only, unchanged except for context line offsets against 4.0.7 |
 | Patch file | `picomatch-4.0.7.patch` |
 

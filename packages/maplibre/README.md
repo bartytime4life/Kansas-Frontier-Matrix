@@ -2,11 +2,11 @@
 doc_id: kfm://doc/packages-maplibre-readme
 title: packages/maplibre/ — MapLibre Package, Adapter, Distribution, and Compatibility Boundary
 type: readme
-version: v1.16
+version: v1.17
 status: draft
 owners: OWNER_TBD — Package steward · MapLibre adapter steward · Map-runtime steward · UI steward · Governed API steward · Contract steward · Schema steward · Policy steward · Security steward · Privacy/sensitivity reviewer · Dependency steward · Supply-chain steward · Validation steward · Release steward · Migration steward · CI steward · Docs steward
 created: 2026-08-23
-updated: 2026-11-30
+updated: 2026-12-01
 policy_label: "public-doctrine; package-boundary; maplibre; renderer-adapter; exact-dependency-admitted; concrete-adapter-initial-slice; vite-worker-configured; bounded-browser-fixture-implemented; legacy-cdn-harness-retired; null-runtime-implemented; browser-readiness-hold; private-npm-package; workspace-enrolled; distribution-not-authorized; accepted-single-importer; accepted-renderer-family; renderer-downstream; fail-closed; no-truth-authority; no-publication-authority; rollback-aware"
 current_path: packages/maplibre/README.md
 owning_root: packages/
@@ -55,6 +55,7 @@ related:
   - ../../release/
 tags: [kfm, packages, maplibre, typescript, npm-workspace, renderer-adapter, map-runtime-port, source-descriptor, layer-descriptor, style-manifest, release-manifest, evidence-ref, negative-state, protocol-admission, plugin-admission, pmtiles, cog, performance, import-boundary, supply-chain, privacy, distribution, compatibility, migration, rollback]
 notes:
+  - "v1.17 aligns the proposed Vite 8.3.8 / Vitest 5.1.2 development update across the manifest, workspace override, lock and exact governance pins; runtime readiness and release authority remain held."
   - "This v1.7 checkpoint records the smallest dependency-closed Sites repair: direct acquisition is removed, the renderer-neutral shell uses NullMapRuntime, and full renderer capability migration remains held."
   - "The exact maplibre-gl 6.9.0 acquisition remains package-owned; profile v14 reports structural HOLD because renderer acquisition exists only in the accepted seam and no runtime authority is created."
   - "Repository implementation remains separate from accountable review and #2906 broader browser readiness; it does not admit plugins, protocols, sources, release, deployment, or publication."
@@ -71,7 +72,7 @@ notes:
 > Private npm workspace package at KFM's accepted renderer-adapter seam. Exact `maplibre-gl@6.9.0` with a pinned DEM retry patch, the first package-owned lifecycle/camera adapter, the Vite worker seam, and a bounded real-browser fixture are implemented while Explorer production activation, broader browser readiness, source/layer admission, distribution, release, deployment, and publication remain on hold.
 
 ![status](https://img.shields.io/badge/status-draft-yellow)
-![version](https://img.shields.io/badge/version-v1.15-informational)
+![version](https://img.shields.io/badge/version-v1.17-informational)
 ![maturity](https://img.shields.io/badge/maturity-initial__adapter-blue)
 ![package](https://img.shields.io/badge/package-%40kfm%2Fmaplibre-blue)
 ![distribution](https://img.shields.io/badge/distribution-private__not__authorized-critical)
@@ -1185,6 +1186,31 @@ The package README records these remaining boundaries without treating the workf
 
 ## Testing, build, and CI
 
+### Development tools agree on the installed version
+
+The December 1 dependency proposal selected Vite 8.3.8 and Vitest 5.1.2 in the
+package manifest, but the workspace override still forced Vite 8.3.3. A frozen
+install succeeded with that override; the browser suite then rejected the
+installed-versus-declared mismatch in its setup hook, before running any of its
+eleven scenarios. The governance lane independently rejected the changed tool
+pins. The repair aligns all four controls:
+
+| Control | Vite | Vitest | Purpose |
+| --- | --- | --- | --- |
+| Package manifest | 8.3.8 | 5.1.2 | Declares the exact development tools. |
+| Workspace override | 8.3.8 | No override | Keeps Vite's direct and transitive selection consistent. |
+| Frozen lock importer | 8.3.8 | 5.1.2 | Records the resolved dependency graph and peer identities. |
+| Performance-governance gate | 8.3.8 | 5.1.2 | Requires these exact pins and retains the renderer-patch and readiness checks. |
+
+For a later tool update, reconcile the manifest, applicable override, lock,
+governance pins and this table together. Qualify the candidate with the existing
+fresh/offline install tests, production exclusion, patched-picomatch regressions
+and real-browser workflow. A successful frozen install alone does not prove
+that an override selected the version declared by the package. The browser
+setup assertion remains in force; exact-candidate CI is the execution evidence.
+This development-tool update does not change the selected renderer or its
+readiness hold.
+
 ### Bounded real-browser probes — 2026-11-30
 
 The [browser workflow](../../.github/workflows/maplibre-browser-runtime.yml) runs
@@ -1195,8 +1221,8 @@ cases use headless Chrome; the parity case also runs headed Chrome under Xvfb,
 with ANGLE SwiftShader in both modes. Startup, data and churn fixtures load the real emitted worker;
 the image fixture generates decoded synthetic images in the browser.
 Chrome's sandbox remains enabled. A missing or unusable browser fails the run.
-Vite 8.3.3 is an exact development dependency drawn from the existing workspace
-lock graph. PMTiles 4.5.0 (BSD-3-Clause) is an exact test-only dependency with
+Vite 8.3.8 is the exact development dependency selected by the aligned workspace
+lock graph above. PMTiles 4.5.0 (BSD-3-Clause) is an exact test-only dependency with
 fflate 0.8.3 locked transitively. The governance lane checks these direct pins
 alongside Vitest; the package compatibility lane verifies fresh offline installs
 and excludes Vite, Vitest and PMTiles from a production install.
