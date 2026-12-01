@@ -3,23 +3,25 @@ import {useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react';
 import styles from './workspace.module.css';
 import type {AssistantContext,AssistantFocus} from '../assistant-context';
 import {assistantSurface} from '../assistant-surfaces.mjs';
-import {buildInvestigationDraft,investigationMarkdown,type InvestigationJob} from '../assistant-investigation';
-type ChatStatus={configured:boolean;online:boolean;ready:boolean;evidenceSearchAvailable?:boolean;model?:string;modelLabel?:string};
+import {buildInvestigationDraft,investigationMarkdown} from '../assistant-investigation';
+import {readBoundedJson} from '../bounded-json';
+import {AI_RESPONSE_BYTES,validateAIResponse,type AIResponse,type ChatStatus,type ChatJob as Job} from './response-contract';
 // Show a specific model only after the selected remote provider names it.
 const chatModelLabel=(status:ChatStatus|null)=>typeof status?.modelLabel==='string'&&/^[\w.:/-]{1,96}$/.test(status.modelLabel)?status.modelLabel:'AI model';
 type ChatFailureDetails={code:string;httpStatus?:number};
-type Job=Omit<InvestigationJob,'result'>&{result:(NonNullable<InvestigationJob['result']>&{followUpQuestion?:string})|null};
 type Turn={question:string;job:Job;contextKey:string;generation:number};
 type RequestRun={generation:number;id:string|null;stopped:boolean;poll:AbortController|null;noticeGeneration:number;cancel?:Promise<void>};
 export type AssistantDiscovery={query:string;items:readonly {id:string;kind:string;title:string;subtitle:string}[];status:string;busy:boolean;onQuery:(query:string)=>void;onChoose:(id:string)=>void};
 type Props={initialMode?:'find'|'explore';place?:string;focus?:AssistantFocus;active?:boolean;discovery?:AssistantDiscovery;inputRef?:React.RefObject<HTMLTextAreaElement|null>;onInspectSources?:(context:AssistantContext,returnElement?:HTMLElement)=>boolean;draftRequest?:{id:number;value:string;intent?:'find'|'explore'|'evidence'}};
-async function chatApi(path:string,body?:object,signal?:AbortSignal){
- const response=await fetch('/api/ai/'+path,{method:body?'POST':'GET',credentials:'same-origin',cache:'no-store',signal:signal?AbortSignal.any([signal,AbortSignal.timeout(12000)]):AbortSignal.timeout(12000),headers:body?{'Content-Type':'application/json'}:undefined,body:body?JSON.stringify(body):undefined});
+async function chatApi<Path extends string>(path:Path,body?:object,signal?:AbortSignal):Promise<AIResponse<Path>>{
+ const requestSignal=signal?AbortSignal.any([signal,AbortSignal.timeout(12000)]):AbortSignal.timeout(12000);
+ const response=await fetch('/api/ai/'+path,{method:body?'POST':'GET',credentials:'same-origin',cache:'no-store',signal:requestSignal,headers:body?{'Content-Type':'application/json'}:undefined,body:body?JSON.stringify(body):undefined});
  const seconds=Number(response.headers.get('Retry-After')),details={httpStatus:response.status,retryAfterMs:Number.isFinite(seconds)&&seconds>0?Math.min(60000,Math.max(1000,seconds*1000)):4000};
  let result;
- try{result=await response.json();if(!result||typeof result!=='object'||Array.isArray(result))throw new Error('AI_RESPONSE_INVALID');}
- catch{throw Object.assign(new Error('AI_RESPONSE_INVALID'),details);}
- if(!response.ok)throw Object.assign(new Error(typeof result.reasonCode==='string'?result.reasonCode:'AI_UNAVAILABLE'),details);return result;
+ try{result=await readBoundedJson(response,AI_RESPONSE_BYTES,requestSignal);if(!result||typeof result!=='object'||Array.isArray(result))throw new Error('AI_RESPONSE_INVALID');}
+ catch{if(requestSignal.aborted)throw requestSignal.reason;throw Object.assign(new Error('AI_RESPONSE_INVALID'),details);}
+ if(!response.ok){const reason=(result as {reasonCode?:unknown}).reasonCode;throw Object.assign(new Error(typeof reason==='string'&&/^[A-Z][A-Z0-9_]{1,100}$/.test(reason)?reason:'AI_UNAVAILABLE'),details);}
+ try{return validateAIResponse(path,result,globalThis.location?.origin);}catch(error){throw Object.assign(error as Error,details);}
 }
 const guidance:Record<string,string>={MODEL_CONTINUATION_UNAVAILABLE:'There is no unfinished reply available for this guest and source context. Ask a new question.',CONTEXT_UNAVAILABLE:'The selected source could not be resolved. Select the record again or ask about the map without it.',CONTEXT_TIME_MISMATCH:'This record does not support the active map year. Choose its source time and try again.',EVIDENCE_MODEL_UNQUALIFIED:'The small model is not qualified to choose a factual answer. You can inspect the released records below.',UNVERIFIED_AI_DISCUSSION:'Generated discussion is unverified and does not establish KFM facts.',GLOBAL_RATE_LIMIT:'The shared AI allowance is used for this hour. Please try again later.',MODEL_UNAVAILABLE:'The hosted model is unavailable. Please try again later.',MODEL_FOLLOWUP_REPEATED:'The model repeated its earlier reply instead of answering the follow-up, so the duplicate was withheld. Ask a narrower question or inspect the original records.',MODEL_CONTINUATION_REPEATED:'The model repeated its earlier explanation instead of continuing, so the duplicate was withheld. Ask a narrower question or inspect the original records.',MODEL_CONTEXT_LIMIT:'This question and its evidence exceed the small model’s context limit. Try a shorter question or narrower search.',MODEL_OUTPUT_UNQUALIFIED:'The generated reply did not pass the public output checks. Try a general explanation or inspect the source records.',EVIDENCE_WITHHELD:'Eligible evidence could not be verified. No answer was generated.',SESSION_REQUIRED:'This temporary question session expired. Send a new question.',USER_BUSY:'You already have a question in progress.',QUEUE_FULL:'The research queue is full. Try again shortly.',USER_RATE_LIMIT:'You have reached the hourly question limit.',NO_RELEASED_EVIDENCE:'I could not find eligible released evidence for this question. I cannot provide a supported answer yet.',RELEASE_CHANGED:'The evidence changed or became unavailable, so the answer was withheld.',POLICY_WITHHELD:'This request or its attached source includes protected information or host access. I can still help with general questions, explanations and fictional stories.',INFERENCE_FAILED:'The model could not complete this question.',EVIDENCE_NOT_SUPPORTIVE:'The available evidence does not support an answer.'};
 Object.assign(guidance,{EVIDENCE_SEARCH_INCOMPLETE:'The search reached its limit before it could establish whether a released record matches. Narrow the search term, place, or dates and try again.',AI_READ_BUSY:'AI source checks are busy. Please try again shortly; your question has not changed.',AI_READ_RATE_LIMIT:'Status checks are temporarily limited. Please wait before checking the same question again.'});
@@ -82,7 +84,7 @@ export default function AssistantWorkspace({initialMode,place='',focus,active=tr
   if(run.cancel)return run.cancel;
   run.cancel=(async()=>{
    let nextState='cancel-unconfirmed',notice='Server cancellation could not be confirmed. The earlier reply remains hidden; its server deadline still applies.';
-   try{const result=await chatApi('jobs/'+run.id+'/cancel',{});nextState=result.cancelled===true?'cancelled':'superseded';notice=result.cancelled===true?'Request cancellation confirmed.':'The earlier request had already ended. Its reply remains hidden.';}catch{/* Local invalidation does not prove server cancellation. */}
+   try{const result=await chatApi(`jobs/${run.id}/cancel`,{});nextState=result.cancelled===true?'cancelled':'superseded';notice=result.cancelled===true?'Request cancellation confirmed.':'The earlier request had already ended. Its reply remains hidden.';}catch{/* Local invalidation does not prove server cancellation. */}
    if(scopeRef.current.mounted){
     setTurns(items=>items.map(turn=>turn.job.id===run.id&&turn.generation===run.generation?{...turn,job:{...turn.job,state:nextState,result:null,context:null}}:turn));
     if(scopeRef.current.generation===run.noticeGeneration)setRequestNotice(notice);
@@ -152,7 +154,7 @@ export default function AssistantWorkspace({initialMode,place='',focus,active=tr
   if(!id||!run||run.id!==id||!ownsRequest(run)||!['preparing','queued','running'].includes(state??''))return;
   const controller=new AbortController();let timer:ReturnType<typeof setTimeout>,failures=0;
   run.poll=controller;
-  const poll=async()=>{try{const next:Job=await chatApi('jobs/'+id,undefined,controller.signal);if(!controller.signal.aborted&&ownsRequest(run)){failures=0;setJob(current=>current?.id===id?next:current);setTurns(items=>items.map(item=>item.job.id===next.id&&item.generation===run.generation?{...item,job:next}:item));setError('');setRequestNotice('');if(running(next))timer=setTimeout(poll,2000);else{requestRef.current=null;setRequestPhase('idle');}}}catch(reason){if(!controller.signal.aborted&&ownsRequest(run)){const failure=reason as Error&{retryAfterMs?:number},pressure=['AI_READ_BUSY','AI_READ_RATE_LIMIT'].includes(failure.message);failures++;const message=failures>=5?'Status is unavailable. Your accepted question is retained. Retry status to check it; a new question will not be submitted.':pressure?'AI source checks are busy. Your accepted question is retained; checking again shortly.':'Connection interrupted. Your accepted question is retained; checking again.';backgroundErrorRef.current=message;setError(message);if(failures<5)timer=setTimeout(poll,failure.retryAfterMs??4000);}}};
+  const poll=async()=>{try{const next:Job=await chatApi(`jobs/${id}`,undefined,controller.signal);if(!controller.signal.aborted&&ownsRequest(run)){failures=0;setJob(current=>current?.id===id?next:current);setTurns(items=>items.map(item=>item.job.id===next.id&&item.generation===run.generation?{...item,job:next}:item));setError('');setRequestNotice('');if(running(next))timer=setTimeout(poll,2000);else{requestRef.current=null;setRequestPhase('idle');}}}catch(reason){if(!controller.signal.aborted&&ownsRequest(run)){const failure=reason as Error&{retryAfterMs?:number},pressure=['AI_READ_BUSY','AI_READ_RATE_LIMIT'].includes(failure.message);failures++;const message=failures>=5?'Status is unavailable. Your accepted question is retained. Retry status to check it; a new question will not be submitted.':pressure?'AI source checks are busy. Your accepted question is retained; checking again shortly.':'Connection interrupted. Your accepted question is retained; checking again.';backgroundErrorRef.current=message;setError(message);if(failures<5)timer=setTimeout(poll,failure.retryAfterMs??4000);}}};
   void poll();return()=>{controller.abort();clearTimeout(timer);if(run.poll===controller)run.poll=null;};
  },[id,state,jobRetry,active,contextKey,ownsRequest]);
  const ask=async(event:React.FormEvent<HTMLFormElement>)=>{
@@ -166,9 +168,22 @@ export default function AssistantWorkspace({initialMode,place='',focus,active=tr
    if(typeof created.id!=='string'||! /^[A-Za-z0-9_-]{1,128}$/.test(created.id))throw new Error('AI_ADMISSION_UNCONFIRMED');
    run.id=created.id;
    if(!ownsRequest(run)){run.stopped=true;await cancelAccepted(run);return;}
-   const pending:Job={id:created.id,state:'preparing',deadline:Number.isFinite(created.deadline)?created.deadline:Date.now()+(mode==='explore'?2100000:90000),result:null};
+   const pending:Job={id:created.id,state:'preparing',deadline:created.deadline??Date.now()+(mode==='explore'?2100000:90000),result:null};
    setJob(pending);setTurns(items=>[...items.slice(-9),{question:prompt,job:pending,contextKey,generation:run.generation}]);setQuestion(current=>current===submittedDraft?'':current);setRequestPhase('accepted');setRequestNotice('Question accepted. Checking its source context…');
-  }catch(reason){if(ownsRequest(run)){setRequestNotice('');setError(guidance[(reason as Error).message]??'The request could not be confirmed. Your draft is retained; check the connection before sending again.');}else if(scopeRef.current.mounted&&scopeRef.current.generation===run.noticeGeneration)setRequestNotice('The earlier request could not be confirmed or cancelled. Its reply remains hidden; its server deadline still applies.');if(requestRef.current===run){requestRef.current=null;if(scopeRef.current.mounted){setBusy(false);setRequestPhase('idle');}}}
+  }catch(reason){
+   const failure=reason as Error&{admissionId?:string};
+   if(failure.admissionId){
+    run.id=failure.admissionId;
+    if(ownsRequest(run)){
+     await stopRequest('The response could not be verified. Your draft is retained.');
+     if(scopeRef.current.mounted&&scopeRef.current.generation===run.noticeGeneration)setError('The AI response could not be verified. Your draft is retained; check the connection before sending again.');
+    }else{run.stopped=true;await cancelAccepted(run);}
+    return;
+   }
+   if(ownsRequest(run)){setRequestNotice('');setError(guidance[failure.message]??'The request could not be confirmed. Your draft is retained; check the connection before sending again.');}
+   else if(scopeRef.current.mounted&&scopeRef.current.generation===run.noticeGeneration)setRequestNotice('The earlier request could not be confirmed or cancelled. Its reply remains hidden; its server deadline still applies.');
+   if(requestRef.current===run){requestRef.current=null;if(scopeRef.current.mounted){setBusy(false);setRequestPhase('idle');}}
+  }
   finally{if(scopeRef.current.mounted&&requestRef.current===run)setBusy(false);}
  };
  const surface=assistantSurface(focus?.context.surface??'map');
@@ -180,7 +195,7 @@ export default function AssistantWorkspace({initialMode,place='',focus,active=tr
   try{
    // The download/copy uses this fresh server read, never the displayed cache.
    // A source withdrawal replaces the old summary with a withheld draft.
-   const next:Job=await chatApi('jobs/'+turn.job.id,undefined,controller.signal);
+   const next:Job=await chatApi(`jobs/${turn.job.id}`,undefined,controller.signal);
    if(controller.signal.aborted)return;
    setJob(current=>current?.id===next.id?next:current);
    setTurns(items=>items.map(item=>item.job.id===next.id?{...item,job:next}:item));
@@ -196,7 +211,7 @@ export default function AssistantWorkspace({initialMode,place='',focus,active=tr
   }catch{if(!controller.signal.aborted)setError('The investigation could not be saved. Sources must be rechecked first; your question is retained. Try again when the connection is available.');}
    finally{if(exportController.current===controller){exportController.current=null;if(scopeRef.current.mounted)setBusy(false);}}
  };
- const recheck=async(turn:Turn,inspect=false,returnElement?:HTMLElement)=>{if(exportController.current&&!exportController.current.signal.aborted)return;const controller=new AbortController();exportController.current=controller;setBusy(true);setError('');try{const next:Job=await chatApi('jobs/'+turn.job.id,undefined,controller.signal);if(controller.signal.aborted)return;setJob(current=>current?.id===next.id?next:current);setTurns(items=>items.map(item=>item.job.id===next.id?{...item,job:next}:item));if(inspect){if(next.result?.outcome!=='ABSTAIN'||!next.context||['RELEASE_CHANGED','CONTEXT_UNAVAILABLE','CONTEXT_TIME_MISMATCH','EVIDENCE_WITHHELD'].includes(next.result.reasonCode))throw new Error('CONTEXT_WITHHELD');if(onInspectSources?.(JSON.parse(turn.contextKey),returnElement)!==true)setRequestNotice('Exact source inspection is unavailable in the current map scope. The bound source links remain attached to this reply.');}}catch{if(!controller.signal.aborted)setError('Sources could not be rechecked. This earlier reply may be out of date; your draft is retained.');}finally{if(exportController.current===controller){exportController.current=null;if(scopeRef.current.mounted)setBusy(false);}}};
+ const recheck=async(turn:Turn,inspect=false,returnElement?:HTMLElement)=>{if(exportController.current&&!exportController.current.signal.aborted)return;const controller=new AbortController();exportController.current=controller;setBusy(true);setError('');try{const next:Job=await chatApi(`jobs/${turn.job.id}`,undefined,controller.signal);if(controller.signal.aborted)return;setJob(current=>current?.id===next.id?next:current);setTurns(items=>items.map(item=>item.job.id===next.id?{...item,job:next}:item));if(inspect){if(next.result?.outcome!=='ABSTAIN'||!next.context||['RELEASE_CHANGED','CONTEXT_UNAVAILABLE','CONTEXT_TIME_MISMATCH','EVIDENCE_WITHHELD'].includes(next.result.reasonCode))throw new Error('CONTEXT_WITHHELD');if(onInspectSources?.(JSON.parse(turn.contextKey),returnElement)!==true)setRequestNotice('Exact source inspection is unavailable in the current map scope. The bound source links remain attached to this reply.');}}catch{if(!controller.signal.aborted)setError('Sources could not be rechecked. This earlier reply may be out of date; your draft is retained.');}finally{if(exportController.current===controller){exportController.current=null;if(scopeRef.current.mounted)setBusy(false);}}};
  const newInvestigation=()=>{
   const next=newInvestigationId();if(!next){setError('A fresh conversation cannot be isolated in this browser. Keep this investigation or open a supported secure browser.');return;}
   void stopRequest('Starting a new investigation.');scopeRef.current.generation++;setScopeGeneration(scopeRef.current.generation);
