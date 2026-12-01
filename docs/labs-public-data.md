@@ -131,6 +131,16 @@ and contract checks. Shared story-hook consumers share in-flight work for the sa
 release their request; abandoned completions cannot replace newer results. No
 retry changes a held source into released data or falls through from the public
 snapshot allowlist to private PC data.
+
+The `labs-scroll` CI job runs the Earthquake Catalog recovery journey at
+1440 × 900 and 390 × 844 with the built application. The test waits for the
+full deadline, rejects tampered bytes, then uses keyboard Retry to load the
+shipped snapshot while retaining the investigation settings. The
+`labs-scroll-acceptance` artifact includes a phase report and screenshot for
+each viewport. These loopback observations establish candidate behavior.
+Matching the published build and verifying physical-device behavior are
+separate acceptance checks.
+
 The bridge instrument has an explicit 16 MB / 40,000-record bound; other instruments
 retain the 3 MB / 10,000-record bound. No generic request can enlarge these limits.
 

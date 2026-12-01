@@ -315,7 +315,7 @@ jobs:
           # Run repaired input/control journeys first for quick feedback, then
           # cover every remaining matrix case once under the same deadline.
           KFM_NODE_TEST_ORIGIN=http://127.0.0.1:5182 KFM_WORKSPACE_SCREENSHOTS="$RUNNER_TEMP/workspace-screenshots" node --test --test-name-pattern='^(?:archive search scrolls|science comparison loads|science navigation is direct|research pathways|county investigation)' tests/explorer-startup.browser.mjs
-          KFM_NODE_TEST_ORIGIN=http://127.0.0.1:5182 KFM_WORKSPACE_SCREENSHOTS="$RUNNER_TEMP/workspace-screenshots" node --test --test-skip-pattern='^(?:labs scroll|archive search scrolls|science comparison loads|science navigation is direct|research pathways|county investigation|native cloud GPU picking, display scale and cleanup|solid Ground Surface Canopy render and source readings)' tests/explorer-startup.browser.mjs
+          KFM_NODE_TEST_ORIGIN=http://127.0.0.1:5182 KFM_WORKSPACE_SCREENSHOTS="$RUNNER_TEMP/workspace-screenshots" node --test --test-skip-pattern='^(?:labs scroll|labs snapshot recovery|archive search scrolls|science comparison loads|science navigation is direct|research pathways|county investigation|native cloud GPU picking, display scale and cleanup|solid Ground Surface Canopy render and source readings)' tests/explorer-startup.browser.mjs
       - name: Workspace browser acceptance artifacts
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -328,8 +328,8 @@ jobs:
           retention-days: 14
 
   labs-scroll:
-    # Every Labs card is exercised with native input in a separate shard so
-    # the full Explorer matrix retains its existing deadline and coverage.
+    # Keep Labs navigation and the real snapshot deadline in the same shard
+    # so their evidence is available independent of the Explorer matrix.
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -345,7 +345,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - name: All research lab cards scroll with native input
+      - name: Verify research lab scrolling and snapshot recovery
         shell: bash
         run: |
           set -euo pipefail
@@ -356,8 +356,8 @@ jobs:
             if curl --fail --silent http://127.0.0.1:5182/labs > /dev/null; then break; fi
             sleep 1
           done
-          KFM_NODE_TEST_ORIGIN=http://127.0.0.1:5182 KFM_WORKSPACE_SCREENSHOTS="$RUNNER_TEMP/labs-scroll-screenshots" node --test --test-name-pattern='^labs scroll' tests/explorer-startup.browser.mjs
-      - name: Labs scrolling evidence
+          KFM_NODE_TEST_ORIGIN=http://127.0.0.1:5182 KFM_WORKSPACE_SCREENSHOTS="$RUNNER_TEMP/labs-scroll-screenshots" node --test --test-name-pattern='^labs (?:scroll|snapshot recovery)' tests/explorer-startup.browser.mjs
+      - name: Labs scrolling and recovery evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
