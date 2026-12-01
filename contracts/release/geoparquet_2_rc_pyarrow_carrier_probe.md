@@ -32,6 +32,41 @@ PROJJSON identity in optional `geo` metadata.
 
 `INTEROPERABLE_CANDIDATE` is not available to this profile.
 
+### Reading failures and recovery
+
+A readable Parquet container is not necessarily a valid carrier for this
+profile. Both fixture roles must provide the required `geometry` and
+`feature_id` columns and readable `geo` metadata whose `columns.geometry`
+entry is an object.
+
+```mermaid
+flowchart TD
+    M[Validate the manifest] --> P[Read the two Parquet files]
+    P --> I[Inspect columns, metadata, identities and WKB]
+    P -->|Cannot decode| E[ERROR with CARRIER_UNREADABLE]
+    I -->|Cannot inspect the required structure| E
+    I -->|A declared value disagrees| D[ERROR with the existing mismatch codes]
+    I -->|All fixture checks agree| R[PARTIAL: wider interoperability remains open]
+```
+
+| Input or observation | Result | Next action |
+|---|---|---|
+| Missing required column; missing, invalid UTF-8, invalid JSON or deeply nested `geo`; missing or non-object `columns.geometry` | `ERROR` with `CARRIER_UNREADABLE`; command exits 1 | Preserve the failing bytes and replace or regenerate the synthetic fixture through its producer. |
+| A digest mismatch followed by an inspection failure | Both findings remain in the sorted, unique reason list | Check the manifest binding as well as the carrier structure. |
+| The original valid pair is restored and checked again | `PARTIAL`, with the existing cross-engine and pruning reasons | Continue the separately governed interoperability work. |
+
+The API and command emit finite reason codes for these input failures, without
+including file paths, metadata values or exception text. Validation does not
+rewrite either carrier or its manifest, retry a failed read, or repair input
+automatically. The two four-row files are read serially through their Parquet
+file handles, which close before the command exits. Unexpected runtime defects and process-control exceptions remain
+exceptions. Restoring the original synthetic bytes tests recovery of this
+validator only; it does not prove production-data correction or release rollback.
+
+The [focused regression suite](../../tests/release/test_geoparquet_2_rc_pyarrow_carriers.py)
+uses actual Parquet files for both roles and checks the API, command output,
+input preservation and a subsequent valid read.
+
 ## Exact package boundary
 
 The execution workflow uses Python `3.12` and the PyPI manylinux x86-64 wheel
