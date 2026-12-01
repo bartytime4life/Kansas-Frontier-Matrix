@@ -174,3 +174,15 @@ test('all five lab components expose Save only for the file identities that actu
   }
  }
 });
+
+test('an empty shared notebook offers the science directory and all eight workspace filters',async t=>{
+ const storage=memory(),view=browser();
+ const h=await componentHarness('app/labs/notebook/NotebookHub.jsx',{
+  'next/link':{default:'a'},'../notebook.mjs':storeModule(storage),'../investigation-state.mjs':stateModel,
+  '../NotebookTransfer.jsx':{default:'notebook-transfer'},'../NotesEditor.jsx':{default:'notes-editor'},'../StarterInvestigations.jsx':{default:'starters'},'./notebook.module.css':{default:{}},
+ },{window:view.window,queueMicrotask,requestAnimationFrame:fn=>(fn(),1)});t.after(()=>h.dispose());
+ const render=()=>{const tree=h.render(h.exports.default,{});h.commit();return tree;};render();await settle();const tree=render();
+ assert.ok(findNode(tree,node=>node.props?.href==='/science'&&node.props.children==='Choose a science tool ↗'));
+ assert.match(text(tree),/Explore a science tool/);assert.doesNotMatch(text(tree),/both workspaces/);
+ for(const {label,id} of stateModel.INVESTIGATION_WORKSPACES){const labelText=id==='county'?'County':id==='signal'?'Signal':label;assert.ok(button(tree,labelText),label);}
+});
