@@ -1,0 +1,105 @@
+{
+  "receipt_id": "genrec-geoparquet-finite-inspection-20261201",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "tools/validators/release/validate_geoparquet_2_rc_pyarrow_carriers.py",
+    "tests/release/test_geoparquet_2_rc_pyarrow_carriers.py",
+    "contracts/release/geoparquet_2_rc_pyarrow_carrier_probe.md"
+  ],
+  "artifact_hashes": {
+    "tools/validators/release/validate_geoparquet_2_rc_pyarrow_carriers.py": "sha256:1be783bf7c7ed49bec43d6b73149a8e878af732a0038a32d3f80694cd827d83d",
+    "tests/release/test_geoparquet_2_rc_pyarrow_carriers.py": "sha256:7c62576ade259ec94b726af362d6f1626fd7fc2858f76330f156313fddb68374",
+    "contracts/release/geoparquet_2_rc_pyarrow_carrier_probe.md": "sha256:e939fc0765bfee413c1f25b6026707e126b826bec369636ffffc0f055cdf7181"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "GPT-6 (Codex)",
+    "version": "runtime revision not exposed"
+  },
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null,
+    "max_tokens": null,
+    "tools_enabled": [
+      "GitHub connector",
+      "Python and Git in isolated workspace"
+    ]
+  },
+  "inputs": {
+    "attached_docs": [],
+    "evidence_refs": [
+      "github:repo:bartytime4life/Kansas-Frontier-Matrix@aa760dac947c74dad0597251362b8b50af2c517a",
+      "github:issue:bartytime4life/Kansas-Frontier-Matrix#2907",
+      "github:issue:bartytime4life/Kansas-Frontier-Matrix#3374",
+      "github:issue:bartytime4life/Kansas-Frontier-Matrix#4416",
+      "repo:.github/workflows/geoparquet-2-rc-pyarrow-carrier-probe.yml@aa760dac947c74dad0597251362b8b50af2c517a",
+      "repo:docs/doctrine/directory-rules.md@aa760dac947c74dad0597251362b8b50af2c517a"
+    ]
+  },
+  "truth_labels": {
+    "tools/validators/release/validate_geoparquet_2_rc_pyarrow_carriers.py": "PROPOSED",
+    "tests/release/test_geoparquet_2_rc_pyarrow_carriers.py": "PROPOSED",
+    "contracts/release/geoparquet_2_rc_pyarrow_carrier_probe.md": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "malformed-carrier-baseline-reproduction",
+      "outcome": "PASS",
+      "reason": "The final regression nodes reproduce 70 failed subtests on the original validator. Seventeen actual readable malformed Parquet shapes are checked in each of the two carrier roles through the API and CLI, plus two stale-digest controls. Original positive tests and process-control checks remain passing."
+    },
+    {
+      "gate": "focused-geoparquet-tests",
+      "outcome": "PASS",
+      "reason": "Python 3.12.14 and PyArrow 25.0.0: all eight GeoParquet/carrier-readiness modules pass, 136 tests and 233 subtests. The same process returns to PARTIAL after every malformed API case when the original synthetic bytes are restored."
+    },
+    {
+      "gate": "serial-reader-comparison",
+      "outcome": "PASS",
+      "reason": "In a bounded subprocess comparison, default dataset reads aborted after 3 of 24 malformed reads. Serial dataset reads and serial ParquetFile reads each completed all 24 malformed reads and all 24 valid controls. The final validator uses context-managed serial ParquetFile reads. This is a bounded local observation, not a general PyArrow defect or performance claim."
+    },
+    {
+      "gate": "fixture-and-generator-preservation",
+      "outcome": "PASS",
+      "reason": "All 45 selected fixture, generator, release-schema and PyArrow-lock files match the base Git blobs. No generated carrier, default, schema, dependency, workflow or historical receipt is changed."
+    },
+    {
+      "gate": "documentation-qa",
+      "outcome": "PASS",
+      "reason": "One H1, balanced fences and HTML outside fences, valid heading hierarchy, final newline, no placeholder residue, one resolved local link and git diff --check. Present-profile metadata validation has zero errors/warnings; the existing contract has no metadata block."
+    },
+    {
+      "gate": "repository-baseline-validation",
+      "outcome": "PASS",
+      "reason": "make validate passes: all 29 registered validators plus 516 schema/contract tests and 53 subtests. Original and candidate generators produce three byte-identical files, including both actual Parquet carriers; both pairs validate PARTIAL."
+    },
+    {
+      "gate": "native-execution-and-independent-review",
+      "outcome": "SKIPPED",
+      "reason": "This authoring receipt precedes native candidate CI. Exact-head PyArrow/GDAL workflows and wider Python checks remain to be observed. Independent review is pending; no interoperability adoption, migration, release, deployment or production rollback is established."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "carrier-profile",
+      "validated": true,
+      "evidence_ref": "repo:contracts/release/geoparquet_2_rc_pyarrow_carrier_probe.md"
+    },
+    {
+      "id": "finite-input-regressions",
+      "validated": true,
+      "evidence_ref": "repo:tests/release/test_geoparquet_2_rc_pyarrow_carriers.py"
+    }
+  ],
+  "human_review": {
+    "reviewer_ids": [],
+    "state": "pending",
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-12-01T19:41:52.464329Z",
+  "emitter": "Codex",
+  "notes": "Ordinary validator correctness repair for a synthetic interoperability probe. Reuses the existing CARRIER_UNREADABLE reason, retains earlier findings, and keeps unexpected runtime/process-control exceptions visible. This record is provenance, not acceptance or release authority."
+}
