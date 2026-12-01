@@ -150,7 +150,9 @@ The validator preserves the RFC 3339 date-time spelling accepted by this schema:
 `T` or `t`, optional decimal fractional seconds, and `Z`, `z`, or an explicit
 `±HH:MM` offset. Comma fractions, compact dates or offsets, offset seconds,
 trailing whitespace, and impossible calendar values are rejected even when
-optional format-checking packages are absent. Parseable timezone-naive values
+optional format-checking packages are absent. Clock hours are explicitly limited
+to `00`–`23`; an interpreter accepting ISO 8601 `24:00:00` does not widen this
+RFC 3339 profile. Parseable timezone-naive values
 also retain `TEMPORAL_TIMEZONE_REQUIRED`.
 
 This enforces the existing `start ≤ end` rule without rounding milliseconds or
