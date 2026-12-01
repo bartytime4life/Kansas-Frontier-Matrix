@@ -112,7 +112,7 @@ test('the page reads each day once a quarter-hour, keys and draws only the day s
  assert.match(page,/outlookReadAtRef\.current\.set\(outlookId, Date\.now\(\)\);\s*setOutlooks/);
  assert.doesNotMatch(page,/Date\.parse\(current\.retrievedAt\)/);
  assert.match(page,/if \(age < OUTLOOK_REFRESH_MS\) \{[\s\S]{0,160}const timer = setTimeout\(\(\) => setOutlookTick\(tick => tick \+ 1\), OUTLOOK_REFRESH_MS - age\);\s*return \(\) => clearTimeout\(timer\);/,'a shown outlook re-reads itself when it turns a quarter-hour old');
- assert.match(page,/\}, \[outlookDay, outlookProduct, outlookId, outlooks, outlookFailed, outlookTick, announce\]\);/);
+ assert.match(page,/\}, \[outlookDay, outlookProduct, outlookId, outlooks, outlookFailed, outlookTick, announce, OUTLOOK_REFRESH_MS\]\);/);
  assert.match(page,/const shownOutlook = outlookId \? outlooks\[outlookId\] \?\? null : null;/);
  assert.match(page,/\.\.\.\(shownOutlook \? \[spcOutlookKey\(shownOutlook\.day, shownOutlook\.product\)\] : \[\]\)/);
  assert.match(page,/setOutlookDay\(null\);\s*setOutlookHazard\("cat"\);[\s\S]{0,80}\/\/ Each map opens on its own subject/);

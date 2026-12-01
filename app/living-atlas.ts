@@ -129,4 +129,4 @@ export const LIVING_ATLAS_VIEWS: readonly LivingAtlasView[] = Object.freeze([
   }),
 ]);
 
-export const livingAtlasStatusLabel = (_status: LivingAtlasViewStatus) => "REAL SOURCE BASELINE";
+export const livingAtlasStatusLabel: (status: LivingAtlasViewStatus) => string = () => "REAL SOURCE BASELINE";

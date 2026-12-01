@@ -141,7 +141,7 @@ export function SoilMoistureControl({
     if (next === day) return;
     setMapState({ ...OFF, state: "loading", day: next, view });
     setDay(next);
-  }, [day, view]);
+  }, [day, setDay, view]);
 
   const checkAvailability = useCallback(async (retry = false) => {
     const id = ++requestId.current;
@@ -171,7 +171,7 @@ export function SoilMoistureControl({
     } finally {
       if (id === requestId.current) setChecking(false);
     }
-  }, [clearRaster, day, range.from, range.through]);
+  }, [clearRaster, day, range.from, range.through, setDay]);
   // Switched on from outside this row (a category dock, or a shared link that
   // restores soil=1): check NASA's days once, as the switch itself does.
   useEffect(() => {

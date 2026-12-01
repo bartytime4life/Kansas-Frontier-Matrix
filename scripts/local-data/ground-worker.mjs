@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-import {existsSync,readdirSync,writeFileSync,renameSync,unlinkSync,mkdtempSync,statfsSync,openSync,closeSync,constants} from 'node:fs';
+import {existsSync,readdirSync,writeFileSync,unlinkSync,mkdtempSync,statfsSync,openSync,closeSync,constants} from 'node:fs';
 import {join,dirname,isAbsolute} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
-import {createHash,randomBytes} from 'node:crypto';
+import {createHash} from 'node:crypto';
 import {spawn} from 'node:child_process';
 import {privateViewDir,readPrivateViewFile} from './lidar-view.mjs';
 import {normalizeGroundQuery,groundKey,groundBounds,groundSourceUrl,groundCatalogUrl,GROUND_SERVICE,validGroundView} from './ground-model.mjs';

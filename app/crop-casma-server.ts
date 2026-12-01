@@ -55,8 +55,8 @@ async function manifestFor(row: Row, bucket: Bucket): Promise<Manifest> {
   try { raw = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)); } catch { throw new Error("MANIFEST_JSON"); }
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error("MANIFEST_SHAPE");
   const value = raw as Record<string, unknown>;
-  const { candidate_id: _id, ...unsigned } = value;
-  if (await digest(new TextEncoder().encode(canonical(unsigned))) !== row.package_id || value.candidate_id !== row.package_id) throw new Error("MANIFEST_DIGEST");
+  const { candidate_id, ...unsigned } = value;
+  if (await digest(new TextEncoder().encode(canonical(unsigned))) !== row.package_id || candidate_id !== row.package_id) throw new Error("MANIFEST_DIGEST");
   const data = value as Manifest;
   if (data.profile !== "kfm.crop-casma-tiles/v1" || data.state !== "PREPARED_CANDIDATE" || data.release_state !== "UNRELEASED" ||
       data.day !== row.day || data.layer !== `SMAP-HYB-1KM-DAILY_${row.day.slice(0,4)}.${row.day.slice(5,7)}.${row.day.slice(8)}_PM` || data.source_sha256 !== row.source_sha256 || data.source_crs !== "EPSG:5070" || data.tile_crs !== "EPSG:3857" ||

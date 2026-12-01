@@ -30,7 +30,7 @@ async function devtools(t) {
     let index;
     while ((index = buffer.indexOf("\0")) >= 0) {
       const message = JSON.parse(buffer.slice(0, index)); buffer = buffer.slice(index + 1);
-      if (message.id) { const item = pending.get(message.id); if (!item) continue; pending.delete(message.id); message.error ? item.reject(new Error(JSON.stringify(message.error))) : item.resolve(message.result); }
+      if (message.id) { const item = pending.get(message.id); if (!item) continue; pending.delete(message.id); if (message.error) item.reject(new Error(JSON.stringify(message.error))); else item.resolve(message.result); }
       else for (const listener of listeners) listener(message);
     }
   });

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { ARCHIVE_LIMIT_BYTES, ingestionConfig } from "../server/ingestion-config.mjs";
-import { CAPTURE_SOURCES, captureRequest, fetchCapture } from "../server/ingestion-sources.mjs";
+import { captureRequest, fetchCapture } from "../server/ingestion-sources.mjs";
 import { runIngestion } from "../server/ingestion-runner.mjs";
 import { workerAuthorized } from "../server/capture-worker-access.mjs";
 const environment = { DB_HOST: "fixture.invalid", DB_NAME: "fixture", DB_USER: "fixture", DB_PASSWORD: "fixture-only", KFM_DB_TLS: "verified", KFM_DB_CA_PEM: "fixture-ca", KFM_PUBLIC_ORIGIN: "https://kansasfrontiermatrix.com", VINEXT_TRUSTED_HOSTS: "kansasfrontiermatrix.com", KFM_INGEST_ENABLED: "true", KFM_RUNTIME_ROLE: "published", KFM_ARCHIVE_CAPACITY_CONFIRMED_BYTES: String(ARCHIVE_LIMIT_BYTES), KFM_CAPTURE_WORKER_TOKEN: randomBytes(32).toString("base64url") };

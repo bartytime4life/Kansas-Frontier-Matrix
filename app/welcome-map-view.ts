@@ -119,7 +119,8 @@ export function welcomeView(topic: string | null): WelcomeView {
 export function welcomeStyle(style: StyleSpecification, view: WelcomeView): StyleSpecification {
   const projection = { type: view.scene === "globe" ? "globe" : "mercator" } as StyleSpecification["projection"];
   if (view.scene !== "terrain") {
-    const { terrain: _terrain, ...rest } = style;
+    const rest = { ...style };
+    delete rest.terrain;
     return { ...rest, projection };
   }
   const terrarium = externalContextSource("aws-mapzen-terrarium");

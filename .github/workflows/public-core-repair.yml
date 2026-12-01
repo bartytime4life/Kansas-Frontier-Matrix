@@ -161,7 +161,7 @@ jobs:
       - run: npm ci
         id: pipeline_dependencies
       - name: Lint hosted application and tests
-        run: npm run lint
+        run: npm run lint -- --max-warnings=14
       - run: npm run build
       - run: npx tsc --noEmit
       - name: Complete standalone Node suite

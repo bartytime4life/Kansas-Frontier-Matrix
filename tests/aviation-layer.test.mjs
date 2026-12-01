@@ -785,7 +785,14 @@ test("the aviation layer offers dossier points while shown and withdraws them wh
 
 test("Inspect on an aviation dossier record opens the aviation point inspector there", { timeout: 15_000 }, async () => {
   const page = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
-  const handler = page.slice(page.indexOf("const inspectResearchRecord"), page.indexOf("const isolateLayer"));
+  const syntax = ts.createSourceFile("page.tsx", page, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  let handler;
+  function findHandler(node) {
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.name.text === "inspectResearchRecord") handler = node.getText(syntax);
+    ts.forEachChild(node, findHandler);
+  }
+  findHandler(syntax);
+  assert.equal(typeof handler, "string", "the actual inspection handler is present");
   assert.ok(handler.indexOf("AVIATION_RESEARCH_SOURCE") > 0 && handler.indexOf("AVIATION_RESEARCH_SOURCE") < handler.indexOf("OFFICIAL_CONTEXT_SOURCES"),
     "aviation records are handled before the official-provider lookup that cannot find them");
   assert.match(handler, /setAviationInspect\(\{ lon, lat, label: record\.title, nonce: Date\.now\(\) \}\)/);

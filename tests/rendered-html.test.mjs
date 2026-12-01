@@ -147,7 +147,6 @@ test("adds bounded smoke, water, elevation, tile, and scene navigation features"
     fileName: "explorer-data.ts",
   }).outputText;
   const explorer = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}`);
-  const layer = (id) => explorer.LAYER_REGISTRY.find((candidate) => candidate.id === id);
 
   assert.equal(explorer.LAYER_REGISTRY.length, 0);
   assert.match(runtime, /setElevationExaggeration/);
@@ -422,10 +421,9 @@ test("keeps Focus Mode fail closed and share state complete", async () => {
   assert.doesNotMatch(source, /window\.history\.pushState/);
 });
 
-test("adds device-local Places trails and faster layer isolation controls", async () => {
+test("adds device-local Places trails and focused map controls", async () => {
   const ts = await import("typescript");
   const page = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
-  const mapInterface = await readFile(new URL("../app/map-interface.ts", import.meta.url), "utf8");
   const placesSource = await readFile(new URL("../app/places-trail.ts", import.meta.url), "utf8");
   const css = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
   const javascript = ts.transpileModule(placesSource, {
@@ -445,7 +443,6 @@ test("adds device-local Places trails and faster layer isolation controls", asyn
   assert.match(page, /onClick=\{openMapSettings\}>Style/);
   assert.match(page, /Google Earth–inspired, KFM-governed/);
   assert.match(page, /locationCameraRedacted \|\| locationDerivedViewRef\.current/);
-  assert.match(page, /isolateLayer/);
   assert.match(css, /\.place-trail-list/);
   assert.match(css, /\.catalog-group-heading/);
 
