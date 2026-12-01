@@ -76,7 +76,7 @@ same rules apply to both temporal axes and both pair-conflict modes.
 
 | Relationship | Local overlap result |
 |---|---|
-| Peer starts before subject ends | Overlap, even when the shared duration is only `0.0000001` seconds. |
+| Each interval starts before the other ends | Overlap, even when the shared duration is only `0.0000001` seconds. |
 | Peer starts after subject ends | Disjoint, even when both boundaries are inclusive and the gap is very small. |
 | Peer starts exactly at subject end | Overlap only when both intervals include that instant. |
 | Start equals or follows end | `DENY` with `INTERVAL_ORDER_INVALID`; the interval is not classified. |
