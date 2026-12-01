@@ -12,10 +12,12 @@ import argparse
 import hashlib
 import json
 import math
+import re
 import sys
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
+from decimal import Decimal
 from itertools import islice
 from pathlib import Path
 from typing import Any
@@ -31,6 +33,11 @@ FIXTURE_ROOT = REPO_ROOT / "fixtures/contracts/v1/data/temporal_slice"
 MAX_FILE_BYTES = 1_048_576
 MAX_DEPTH = 64
 MAX_SCHEMA_FINDINGS = 100
+RFC3339 = re.compile(
+    r"[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt](?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]"
+    r"(?:\.([0-9]+))?(?:[Zz]|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])"
+)
+Instant = tuple[int, Decimal]
 SCOPE = "temporal-slice-shape-identity-time-and-change-lineage-only"
 ERROR_CODES = frozenset({
     "FILE_NOT_FOUND", "FILE_READ_ERROR", "FILE_TOO_LARGE", "INPUT_SYMLINK_DENIED",
@@ -113,8 +120,14 @@ def _pointer(parts: Sequence[object]) -> str:
 def _schema_validator() -> Draft202012Validator:
     schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
     Draft202012Validator.check_schema(schema)
+    checker = FormatChecker()
+
+    @checker.checks("date-time")
+    def aware_datetime(value: object) -> bool:
+        return not isinstance(value, str) or _aware_datetime(value)[0] is not None
+
     return Draft202012Validator(schema, registry=build_registry(REPO_ROOT),
-                                 format_checker=FormatChecker())
+                                 format_checker=checker)
 
 def _schema_findings(validator: Draft202012Validator,
                      candidate: Mapping[str, Any]) -> list[Finding]:
@@ -149,11 +162,21 @@ def canonical_slice_id(candidate: Mapping[str, Any]) -> str:
                          ensure_ascii=False, allow_nan=False).encode("utf-8")
     return "kfm:temporal-slice:sha256:" + hashlib.sha256(encoded).hexdigest()
 
-def _aware_datetime(value: Any) -> tuple[datetime | None, bool]:
+def _aware_datetime(value: Any) -> tuple[Instant | None, bool]:
     if not isinstance(value, str): return None, False
-    try: parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    normalized = value[:-1] + "+00:00" if value.endswith(("Z", "z")) else value
+    try: parsed = datetime.fromisoformat(normalized)
     except ValueError: return None, False
-    return parsed, parsed.tzinfo is None or parsed.utcoffset() is None
+    if parsed.tzinfo is None or parsed.utcoffset() is None:
+        return None, True
+    match = RFC3339.fullmatch(value)
+    if match is None:
+        return None, False
+    # Compare exact instants without rounding or rewriting identity inputs.
+    seconds = (parsed.toordinal() * 86400 + parsed.hour * 3600
+               + parsed.minute * 60 + parsed.second
+               - int(parsed.utcoffset().total_seconds()))
+    return (seconds, Decimal("0." + (match[1] or "0"))), False
 
 def _placeholder_digest(value: Any) -> bool:
     return isinstance(value, str) and value.startswith("sha256:") and set(value[7:]) == {"0"}
