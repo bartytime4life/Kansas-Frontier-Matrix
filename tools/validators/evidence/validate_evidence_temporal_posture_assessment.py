@@ -41,8 +41,8 @@ def _dt(value: object) -> Instant | None:
     if parsed.tzinfo is None:
         raise ValueError(f"has no UTC offset: {value!r}")
     match = re.fullmatch(
-        r"[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}"
-        r"(?:\.([0-9]+))?(?:[Zz]|[+-][0-9]{2}:[0-5][0-9])", value)
+        r"[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt](?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]"
+        r"(?:\.([0-9]+))?(?:[Zz]|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])", value)
     if match is None:
         raise ValueError(f"is not a parseable date-time: {value!r}")
     offset = parsed.utcoffset()
@@ -52,6 +52,22 @@ def _dt(value: object) -> Instant | None:
     # Separate integer seconds and an exact fraction avoid float conversion,
     # datetime's six-digit truncation, Decimal context rounding and UTC overflow.
     return seconds, Decimal("0." + (match.group(1) or "0"))
+
+
+def _format_checker() -> FormatChecker:
+    checker = FormatChecker()
+
+    @checker.checks("date-time")
+    def valid_timestamp(value: object) -> bool:
+        if not isinstance(value, str):
+            return True  # The schema owns type and nullability constraints.
+        try:
+            _dt(value)
+        except ValueError:
+            return False
+        return True
+
+    return checker
 
 
 def _datetime_instant(value: datetime) -> Instant:
@@ -100,7 +116,7 @@ def validate_doc(
         error.message
         for error in Draft202012Validator(
             schema,
-            format_checker=FormatChecker(),
+            format_checker=_format_checker(),
         ).iter_errors(doc)
     ]
     if errors:
