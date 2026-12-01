@@ -18,6 +18,7 @@ import { reviewedWaterBrowser } from './reviewed-water.browser.mjs';
 import { unconfiguredWaterBrowser } from './unconfigured-water.browser.mjs';
 import { hostedTerrainRetry } from './terrain-retry.browser.mjs';
 import { labsSnapshotRecovery } from './labs-load-recovery.browser.mjs';
+import { scienceContextHandoffBrowser } from './science-context-handoff.browser.mjs';
 import { welcomeAttributionBrowserFixtures } from './welcome-attribution-browser-fixtures.mjs';
 import { droughtBrowserFixtures } from './drought-browser-fixtures.mjs';
 import ts from 'typescript';
@@ -513,6 +514,8 @@ async function labsScrollEvidence(p, name, states) {
 }
 
 for (const [width, height] of [[1440, 900], [390, 844]]) {
+  test(`science context handoff keeps area and calendar at ${width}px`, { timeout: 90000 }, t =>
+    scienceContextHandoffBrowser(t, { browser, pageSession, origin, width, height }));
   test(`labs snapshot recovery without reload at ${width}px`, { timeout: 90000 }, t =>
     labsSnapshotRecovery(t, { browser, pageSession, origin, width, height }));
 }
