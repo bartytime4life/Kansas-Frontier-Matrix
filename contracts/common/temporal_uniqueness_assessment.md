@@ -2,11 +2,11 @@
 doc_id: kfm://contract/common/temporal-uniqueness-assessment/v1
 title: TemporalUniquenessAssessmentCandidate Contract
 type: semantic-contract
-version: v1.0.0
+version: v1.1.0
 status: proposed-inactive; fixture-only; no-network; non-authoritative
 owners: OWNER_TBD — Common contract steward · Temporal steward · Data steward · Evidence steward · Validation steward
 created: 2026-08-10
-updated: 2026-08-10
+updated: 2026-12-01
 policy_label: internal; common; temporal-uniqueness; temporal-key; no-public-authority
 owning_root: contracts/
 responsibility: Define deterministic identity-plus-period uniqueness assessment semantics without inspecting tables, executing constraints, or creating evidence, policy, review, lifecycle, release, or publication authority.
@@ -67,6 +67,31 @@ For bitemporal candidates, each peer comparison declares valid time first and
 transaction time second. A pair conflicts when its computed overlaps satisfy
 the declared pair-conflict rule. No raw business-key value or table row is
 carried by this profile.
+
+## Exact interval comparisons
+
+Every interval has a strictly earlier start than end. Comparisons retain every
+supplied fractional digit, including precision finer than a microsecond. The
+same rules apply to both temporal axes and both pair-conflict modes.
+
+| Relationship | Local overlap result |
+|---|---|
+| Peer starts before subject ends | Overlap, even when the shared duration is only `0.0000001` seconds. |
+| Peer starts after subject ends | Disjoint, even when both boundaries are inclusive and the gap is very small. |
+| Peer starts exactly at subject end | Overlap only when both intervals include that instant. |
+| Start equals or follows end | `DENY` with `INTERVAL_ORDER_INVALID`; the interval is not classified. |
+
+For example, `[00:00:00Z, 00:00:01.0000002Z)` overlaps
+`[00:00:01.0000001Z, 00:00:02Z)` on the same date. Rounding their
+boundaries to six fractional digits would erase that overlap.
+
+Timestamps must be timezone-aware RFC 3339 values with literal uppercase `Z`
+to satisfy this profile. Lowercase `t` is accepted; lowercase `z` and numeric
+offsets receive the existing `UTC_TIMESTAMP_REQUIRED` denial. Rejected clocks
+are not used for interval arithmetic. Malformed calendar or clock values
+receive `ERROR` / `SCHEMA_INVALID`, including when optional format packages
+are absent. The complete candidate except `profile_spec_hash`, including
+`assessed_at` and original timestamp spelling, remains hash-bound and unmodified.
 
 ## Candidate overlap policies
 

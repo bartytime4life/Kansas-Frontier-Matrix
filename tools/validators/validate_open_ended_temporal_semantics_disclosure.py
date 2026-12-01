@@ -14,8 +14,10 @@ import copy
 import hashlib
 import json
 import math
+import re
 from dataclasses import dataclass
 from datetime import datetime
+from decimal import Decimal
 from pathlib import Path
 from typing import Mapping, Sequence
 
@@ -25,6 +27,11 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 SCHEMA_PATH = REPO_ROOT / "schemas/contracts/v1/common/open_ended_temporal_semantics_disclosure.schema.json"
 FIXTURE_PATH = REPO_ROOT / "fixtures/contracts/v1/common/open_ended_temporal_semantics_disclosure/cases.json"
 MAX_FILE_BYTES = 1_048_576
+RFC3339 = re.compile(
+    r"[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt](?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]"
+    r"(?:\.([0-9]+))?(?:[Zz]|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])"
+)
+Instant = tuple[int, Decimal]
 ABSTAIN_CODES = {"CLAIM_SCOPE_UNRESOLVED", "DISCLOSURE_INCOMPLETE", "DISCLOSURE_UNKNOWN"}
 INTERPRETATIONS = {
     "EXPLICIT_END": "BOUNDED_PERIOD",
@@ -120,7 +127,15 @@ def _load_schema() -> dict[str, object]:
 
 
 def _schema_findings(candidate: object) -> list[Finding]:
-    validator = Draft202012Validator(_load_schema(), format_checker=FormatChecker())
+    checker = FormatChecker()
+
+    @checker.checks("date-time", raises=ValueError)
+    def aware_datetime(value: object) -> bool:
+        if isinstance(value, str):
+            _instant(value)
+        return True
+
+    validator = Draft202012Validator(_load_schema(), format_checker=checker)
     errors = sorted(validator.iter_errors(candidate), key=lambda error: (tuple(str(part) for part in error.absolute_path), str(error.validator)))
     return [Finding("SCHEMA_INVALID", "/" + "/".join(str(part) for part in error.absolute_path)) for error in errors[:100]]
 
@@ -129,15 +144,25 @@ def _is_utc(value: object) -> bool:
     if not isinstance(value, str) or not value.endswith("Z"):
         return False
     try:
-        datetime.fromisoformat(value[:-1] + "+00:00")
+        _instant(value)
     except ValueError:
         return False
     return True
 
 
-def _instant(value: object) -> datetime:
+def _instant(value: object) -> Instant:
     assert isinstance(value, str)
-    return datetime.fromisoformat(value.replace("Z", "+00:00"))
+    match = RFC3339.fullmatch(value)
+    if match is None:
+        raise ValueError("Expected a timezone-aware RFC 3339 date-time")
+    normalized = value[:-1] + "+00:00" if value.endswith(("Z", "z")) else value
+    parsed = datetime.fromisoformat(normalized)
+    offset = parsed.utcoffset()
+    assert offset is not None
+    # Compare exact fractions separately; never round or rewrite identity inputs.
+    seconds = (parsed.toordinal() * 86400 + parsed.hour * 3600
+               + parsed.minute * 60 + parsed.second - int(offset.total_seconds()))
+    return seconds, Decimal("0." + (match[1] or "0"))
 
 
 def _canonical_strings(value: object) -> bool:
@@ -164,18 +189,18 @@ def _semantic_findings(candidate: Mapping[str, object]) -> list[Finding]:
         if value is not None and not _is_utc(value):
             findings.add(Finding("UTC_TIMESTAMP_REQUIRED", f"/period/{field}"))
 
-    start = _instant(period["start"])
-    end = _instant(period["end"]) if period["end"] is not None else None
-    as_of = _instant(period["as_of_time"]) if period["as_of_time"] is not None else None
-    if end is not None and start >= end:
+    start = _instant(period["start"]) if _is_utc(period["start"]) else None
+    end = _instant(period["end"]) if _is_utc(period["end"]) else None
+    as_of = _instant(period["as_of_time"]) if _is_utc(period["as_of_time"]) else None
+    if start is not None and end is not None and start >= end:
         findings.add(Finding("TIME_ORDER_INVALID", "/period/end"))
-    if as_of is not None and as_of < start:
+    if start is not None and as_of is not None and as_of < start:
         findings.add(Finding("TIME_ORDER_INVALID", "/period/as_of_time"))
 
     semantics = period["end_semantics"]
-    if (semantics == "EXPLICIT_END") != (end is not None):
+    if (semantics == "EXPLICIT_END") != (period["end"] is not None):
         findings.add(Finding("END_SEMANTICS_MISMATCH", "/period/end"))
-    if semantics in {"UNKNOWN_END", "CURRENT_UNTIL_SUPERSEDED", "NOW_RELATIVE"} and as_of is None:
+    if semantics in {"UNKNOWN_END", "CURRENT_UNTIL_SUPERSEDED", "NOW_RELATIVE"} and period["as_of_time"] is None:
         findings.add(Finding("AS_OF_TIME_REQUIRED", "/period/as_of_time"))
     if semantics in {"CURRENT_UNTIL_SUPERSEDED", "NOW_RELATIVE"}:
         if period["now_basis"] == "NOT_APPLICABLE":
