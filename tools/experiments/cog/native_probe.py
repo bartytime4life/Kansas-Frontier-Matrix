@@ -38,6 +38,14 @@ SOURCE_PATHS = (
     ".github/workflows/cog-native-probe.yml",
     "data/receipts/generated/genrec-cog-native-proof-20261201.json",
     "tools/experiments/geoparquet/run_gdal_3_13_2_consumer_probe.py",
+    "tools/experiments/cog/pillow_probe.py",
+    "tools/experiments/cog/pillow-consumer.md",
+    "tests/release/test_cog_pillow_probe.py",
+    "data/receipts/generated/genrec-cog-pillow-consumer-20261201.json",
+    "pipelines/domains/soil/crop_casma_tiles/requirements-tiles.lock",
+    "pipelines/domains/soil/crop_casma_tiles/requirements-tiles.txt",
+    "tools/ci/install_python_ci.py",
+    "tools/ci/kfm_no_network/sitecustomize.py",
 )
 
 
