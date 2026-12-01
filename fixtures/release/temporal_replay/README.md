@@ -2,11 +2,11 @@
 doc_id: kfm://doc/fixtures-release-temporal-replay
 title: Synthetic temporal replay and recovery fixture
 type: fixture-family-readme
-version: v0.1.0
+version: v0.2.0
 status: proposed; synthetic-only; no-network; non-authoritative
 owner: "@bartytime4life via CODEOWNERS; temporal and compatibility acceptance pending"
 created: 2026-11-17
-updated: 2026-11-17
+updated: 2026-12-01
 policy_label: public; synthetic-fixture; no-release-authority
 owning_root: fixtures/
 responsibility: Bind one synthetic legacy/evidence compatibility replay to distinct common chronology, a successor receipt and isolated recovery branches.
@@ -44,6 +44,37 @@ byte-identical on legacy replay. Common source correction precedes capture;
 the evidence correction follows release. Cross-family false acceptance is
 rejected by the existing validators. This fixture does not resolve ADR-0014 or
 declare a universal temporal vocabulary.
+
+## Exact replay cutoff
+
+The five recorded-event clocks are compared with `case.json`'s `evaluated_at`
+before any recovery workspace is created. Comparisons retain every fractional
+digit and normalize explicit offsets for ordering. Input strings and record
+bytes are preserved, including trailing zeros and unknown correction times.
+
+| Relationship to the evaluation instant | Replay result |
+|---|---|
+| Observation, source update, retrieval, release or correction occurs later | `FAIL / REPLAY_EVENT_AFTER_AS_OF`; recovery does not start |
+| An event is exactly equal, including equivalent offsets or trailing zeros | The cutoff passes; all remaining fixture, receipt and recovery checks still apply |
+| An event occurs earlier | The cutoff passes; the original bytes remain bound to the report |
+| A nullable event clock is unknown | It remains unknown; no timestamp is inferred |
+| Validity start/end | Retain their separate validity-window meaning and existing family checks |
+
+For example, a withdrawal correction at `00:15:00.0000002Z` is after an
+evaluation at `00:15:00.0000001Z` on the same day. It must fail even though
+Python's `datetime` rounds both down to the same microsecond. A correction at
+`18:15:00.0000001000-06:00` on the previous day is exactly equal to that
+evaluation and passes the cutoff.
+
+The evaluation clock uses an explicit RFC 3339 date, time and UTC offset:
+`YYYY-MM-DDThh:mm:ss[.fraction]Z` or an offset of `+hh:mm` / `-hh:mm`.
+Lowercase `t` / `z` are accepted. Unparseable dates, absent offsets and
+Python-only variants such as comma fractions or offset seconds return
+`FAIL / EXPLICIT_TIME_REQUIRED` before recovery. The exact cutoff belongs to
+this rehearsal; existing family validators keep their own chronology and
+freshness interfaces.
+
+## Run and inspect
 
 Run with the repository's hash-locked `project-test` dependencies:
 
