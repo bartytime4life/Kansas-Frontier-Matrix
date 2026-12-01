@@ -196,7 +196,14 @@ async function loadItems() {
   state.total = listing.total;
   const rows = $("rows");
   rows.replaceChildren();
-  if (!listing.items.length) rows.append(el("tr", {}, el("td", { colspan: "7", class: "muted", text: "No files match. Run an analysis or change the filters." })));
+  const unresolved = listing.spatial_unverified_geoparquet ?? 0;
+  if (unresolved > 0) {
+    const files = unresolved === 1 ? "file has" : "files have";
+    rows.append(el("tr", {}, el("td", { colspan: "7", class: "muted",
+      text: `${unresolved.toLocaleString()} GeoParquet ${files} unverified coverage. Clear the area filter to see them in the file list.` })));
+  }
+  if (!listing.items.length) rows.append(el("tr", {}, el("td", { colspan: "7", class: "muted",
+    text: unresolved > 0 ? "No files with known coverage match this area." : "No files match. Run an analysis or change the filters." })));
   for (const item of listing.items) {
     const name = item.name;
     const time = item.time_start ? (item.time_start === item.time_end ? item.time_start : `${item.time_start} → ${item.time_end}`) : "–";
@@ -321,6 +328,8 @@ async function openItem(id) {
   const p = item.profile;
   const d = item.decision;
   const s = p.spatial;
+  const geoparquet = p.format.kind === "geoparquet";
+  const crs = geoparquet && !p.issues.includes("geoparquet_extent_unverified") ? null : s.crs;
   const t = p.temporal || {};
   $("d-title").textContent = (item.declared?.relative_path || item.relative_path).split("/").pop();
   const body = $("d-body");
@@ -388,8 +397,11 @@ async function openItem(id) {
   body.append(placements);
   if (item.local_file) body.append(el("h3", { text: "File on this PC" }), el("pre", { text: item.local_file }));
   body.append(el("h3", { text: "What is in it" }), kv([
-    ["Format", `${p.format.kind} (${p.format.family})`], ["Media type", p.format.media_type], ["CRS", s.crs], ["Extent (WGS84)", s.bbox_wgs84?.map((v) => v.toFixed(4)).join(", ")],
-    ["Kansas", s.kansas], ["Geometry", Object.keys(s.geometry_types || {}).join(", ")], ["Rows", p.structure.rows], ["Features", p.structure.features], ["Points", p.structure.points],
+    ["Format", `${p.format.kind} (${p.format.family})`], ["Media type", p.format.media_type],
+    [geoparquet ? "Declared CRS (unverified)" : "CRS", crs],
+    geoparquet ? ["Declared bounds (unverified)", s.native_bbox?.join(", ")]
+      : ["Extent (WGS84)", s.bbox_wgs84?.map((v) => v.toFixed(4)).join(", ")],
+    ["Kansas", geoparquet ? "unknown" : s.kansas], ["Geometry", Object.keys(s.geometry_types || {}).join(", ")], ["Rows", p.structure.rows], ["Features", p.structure.features], ["Points", p.structure.points],
     ["Raster", p.structure.width ? `${p.structure.width} × ${p.structure.height} px, ${p.structure.bands ?? 1} band(s)` : null], ["Pages", p.structure.pages],
     ["Members", p.structure.members], ["Fields", (p.structure.fields || []).slice(0, 20).join(", ")],
   ]));

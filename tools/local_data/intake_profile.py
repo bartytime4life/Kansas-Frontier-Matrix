@@ -411,14 +411,22 @@ def _profile_parquet(handle, p: _Profile, size):
     column = geo.get("columns", {}).get(geo.get("primary_column"), {})
     if isinstance(column.get("geometry_types"), list):
         p.spatial["geometry_types"] = {str(t): None for t in column["geometry_types"][:20]}
-    epsg = 4326
+    # Footer values describe the producer's claims. Only an independent scan
+    # of the geometries can justify publishing a catalog extent.
     crs = column.get("crs")
-    if isinstance(crs, dict):
-        ident = crs.get("id") or {}
-        epsg = ident.get("code") if ident.get("authority") == "EPSG" and isinstance(ident.get("code"), int) else None
+    if "crs" not in column:
+        p.spatial["crs"] = "OGC:CRS84"
+    elif isinstance(crs, dict):
+        ident = crs.get("id")
+        if ident is not None and not isinstance(ident, dict):
+            raise ValueError("invalid GeoParquet CRS identity")
+        if isinstance(ident, dict) and ident.get("authority") == "EPSG" and type(ident.get("code")) is int:
+            p.spatial["crs"] = f"EPSG:{ident['code']}"
     bbox = column.get("bbox")
-    if isinstance(bbox, list) and len(bbox) == 4:
-        p.set_bbox(epsg, bbox)
+    if (isinstance(bbox, list) and len(bbox) in (4, 6)
+            and all(type(value) in (int, float) and math.isfinite(value) for value in bbox)):
+        p.spatial["native_bbox"] = bbox
+    p.issues.add("geoparquet_extent_unverified")
 
 
 def _profile_sqlite(path: Path, p: _Profile):
