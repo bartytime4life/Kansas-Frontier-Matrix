@@ -24,7 +24,8 @@ class FocusElement {
   getClientRects() { return this.boxes; }
   closest(selector) {
     assert.equal(selector, '[hidden], [inert]');
-    for (let node = this; node; node = node.parentElement) if (node.hidden || node.inert) return node;
+    if (this.hidden || this.inert) return this;
+    for (let node = this.parentElement; node; node = node.parentElement) if (node.hidden || node.inert) return node;
     return null;
   }
   scrollIntoView(options) { this.calls.push(['scroll', this.name, options]); }

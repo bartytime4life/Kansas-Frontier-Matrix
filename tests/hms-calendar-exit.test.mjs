@@ -6,9 +6,9 @@ import { componentHarness, findNode, settle } from './component-harness.mjs';
 
 async function compile(name, dependencies = {}) {
   const code = ts.transpileModule(await readFile(`app/${name}.ts`, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
-  const module = { exports: {} };
-  new Function('require', 'module', 'exports', code)(id => dependencies[id], module, module.exports);
-  return module.exports;
+  const loadedModule = { exports: {} };
+  new Function('require', 'module', 'exports', code)(id => dependencies[id], loadedModule, loadedModule.exports);
+  return loadedModule.exports;
 }
 const smoke = await compile('hms-smoke-playback', { './bounded-json': await compile('bounded-json') });
 const page = await readFile('app/page.tsx', 'utf8');

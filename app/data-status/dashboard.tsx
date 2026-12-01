@@ -17,18 +17,19 @@ export default function DataStatus() {
   const [capacity, setCapacity] = useState<Capacity | null>(null), [loading, setLoading] = useState(true), [failed, setFailed] = useState(false);
   const [local, setLocal] = useState<LocalReport | null>(null), [fileError, setFileError] = useState(''), [reading, setReading] = useState(false);
   const request = useRef<AbortController | null>(null), fileVersion = useRef(0);
-  const refresh = useCallback(async () => {
+  const readCapacity = useCallback(() => {
     request.current?.abort(); const controller = new AbortController(); request.current = controller;
-    setLoading(true); setFailed(false);
-    try {
-      const result = await browserJsonRequest('/api/database-capacity', { signal: controller.signal, maxBytes: 16_384, timeoutMs: 10_000 });
+    void browserJsonRequest('/api/database-capacity', { signal: controller.signal, maxBytes: 16_384, timeoutMs: 10_000 }).then(result => {
       if (!result.response.ok) throw new Error('Status unavailable');
       const checked = parseCapacity(result.body);
       if (!controller.signal.aborted && request.current === controller) setCapacity(checked);
-    } catch { if (!controller.signal.aborted && request.current === controller) setFailed(true); }
-    finally { if (!controller.signal.aborted && request.current === controller) setLoading(false); }
+    }).catch(() => { if (!controller.signal.aborted && request.current === controller) setFailed(true); })
+      .finally(() => { if (!controller.signal.aborted && request.current === controller) setLoading(false); });
   }, []);
-  useEffect(() => { void refresh(); return () => { request.current?.abort(); fileVersion.current++; }; }, [refresh]);
+  const refresh = () => { setLoading(true); setFailed(false); void readCapacity(); };
+  // Initial state already describes the first read; only explicit refreshes
+  // transition retained measurements back to loading.
+  useEffect(() => { void readCapacity(); return () => { request.current?.abort(); fileVersion.current++; }; }, [readCapacity]);
   const openReport = async (file: File | undefined) => {
     const version = ++fileVersion.current;
     setFileError(''); setReading(Boolean(file));
