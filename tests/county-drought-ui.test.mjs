@@ -15,7 +15,8 @@ const analysis = analyseDrought(snapshot);
 const source = (await readFile(new URL("county-drought.jsx", route), "utf8"))
   .replace('import styles from "./county-drought.module.css";', 'const styles = new Proxy({}, { get: (_target, name) => String(name) });')
   .replace('import Link from "next/link";', 'const Link = "a";')
-  .replace('import ScienceNav from "../../science/science-nav";', 'const ScienceNav = () => null;');
+  .replace('import ScienceNav from "../../science/science-nav";', 'const ScienceNav = () => null;')
+  .replace('import NativeScienceNotebook from "../NativeScienceNotebook.jsx";', 'const NativeScienceNotebook = () => null;');
 
 function compile(source, fileName) {
   let javascript = ts.transpileModule(source, {
@@ -84,7 +85,7 @@ test("assessment stepping, copying, and Back preserve the inspected week without
   let analyses = 0, shared;
   const harness = await componentHarness("app/labs/county-drought/county-drought.jsx", {
     "next/link": { default: "a" },
-    "../../science/science-nav": { default: "science-nav" },
+    "../../science/science-nav": { default: "science-nav" }, "../NativeScienceNotebook.jsx": { default: "native-science-notebook" },
     "./snapshot-loader.mjs": { loadDroughtSnapshot: async () => snapshot },
     "./drought-model.mjs": { ...model, analyseDrought(...args) { analyses += 1; return analyseDrought(...args); } },
     "./county-drought.module.css": { default: {} },

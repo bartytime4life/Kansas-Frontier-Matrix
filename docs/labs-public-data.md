@@ -243,7 +243,8 @@ the explicitly downloaded receipt and local notebook.
 
 ### Portable science notebooks
 
-`/labs/notebook` searches both workspaces, inspects saved source fingerprints and
+`/labs/notebook` searches County Observatory, Signal Studio and the six native
+science tools, inspects saved source fingerprints and
 attachment metadata, and opens an investigation using a local identifier only.
 The JSON export can be imported in another browser. Import previews additions,
 identical duplicates, changed sources and private attachment counts before an
@@ -257,8 +258,11 @@ with the same numeric/FIPS boundaries as local CSVs. Nothing is uploaded.
 Reopening validates workspace-specific controls and compares source fingerprints
 before applying settings. A changed fingerprint requires an explicit choice to
 use current sources; the original saved entry remains. Unsupported settings do
-not reopen. The science notebook format is `kfm-science-notebook-v1`; `/data-lab`
-keeps its separate Record Lab bundle workflow and limits.
+not reopen. Legacy-only books retain `kfm-science-notebook-v1`; books containing
+native science entries use the versioned v2 envelope in the same store. Older
+clients refuse v2 edits. [Science notebook compatibility and recovery](science-notebook.md)
+describes exact controls, verified-file readiness and backup/rollback boundaries.
+`/data-lab` keeps its separate Record Lab bundle workflow and limits.
 
 The notebook's starter shelf opens three source-bound questions without saving
 anything automatically: Finney/Riley population and poverty histories, Sedgwick

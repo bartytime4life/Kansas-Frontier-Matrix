@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import ScienceNav from "../../science/science-nav";
+import NativeScienceNotebook from "../NativeScienceNotebook.jsx";
 import { loadClimateSnapshot } from "./snapshot-loader.mjs";
 import { analyseClimate, analyseCornHeat, climateCsv, climateReceipt, cornHeatCsv, CORN_HEAT_METHOD, readingLabel, validClimateDate, validCornWindow } from "./climate-model.mjs";
 import { analyseClimateEvents, climateEventCsv, climateEventReceipt } from "./climate-events.mjs";
@@ -389,14 +390,14 @@ export default function HeatAndRain({ manifest }) {
     const controller = new AbortController();
     const id = ++requestId.current;
     loadClimateSnapshot(descriptor, { signal: controller.signal }).then((snapshot) => {
-      if (!controller.signal.aborted && requestId.current === id) setResult({ stationId: descriptor.id, snapshot, error: "" });
+      if (!controller.signal.aborted && requestId.current === id) setResult({ stationId: descriptor.id, sourceSha256: descriptor.sha256, snapshot, error: "" });
     }).catch((error) => {
-      if (!controller.signal.aborted && requestId.current === id) setResult({ stationId: descriptor.id, snapshot: null, error: error instanceof Error ? error.message : "The station snapshot could not be read." });
+      if (!controller.signal.aborted && requestId.current === id) setResult({ stationId: descriptor.id, sourceSha256: descriptor.sha256, snapshot: null, error: error instanceof Error ? error.message : "The station snapshot could not be read." });
     });
     return () => controller.abort();
   }, [descriptor, retry]);
 
-  const currentResult = result?.stationId === selection.station ? result : null;
+  const currentResult = result?.stationId === selection.station && result.sourceSha256 === descriptor.sha256 ? result : null;
   const snapshot = currentResult?.snapshot ?? null;
   const analysis = useMemo(() => snapshot ? analyseClimate(snapshot, { year: selection.year, month: selection.month, heatC: selection.heat, wetMm: selection.wet }) : null, [snapshot, selection.year, selection.month, selection.heat, selection.wet]);
   const eventKind = selection.event ?? "heat";
@@ -514,7 +515,8 @@ export default function HeatAndRain({ manifest }) {
         {exportError && ["csv", "receipt"].includes(exportError.kind) && <p className={styles.errorText} role="alert">{exportError.text}</p>}
         <div className={styles.evidenceGrid}><div><h3>A station record, in its place.</h3><dl className={styles.sourceFacts}><div><dt>Station</dt><dd>{descriptor.name} · {descriptor.id}</dd></div><div><dt>Coordinates</dt><dd>{number(descriptor.latitude, 4)}°, {number(descriptor.longitude, 4)}° · elevation {number(descriptor.elevationM, 1)} m</dd></div><div><dt>Provider</dt><dd>{manifest.provider}</dd></div><div><dt>Source captured</dt><dd><time dateTime={descriptor.source.capturedAt}>{captureLabel(descriptor.source.capturedAt)}</time></dd></div><div><dt>Snapshot scope</dt><dd>{manifest.period.from} through {manifest.period.to}</dd></div></dl></div><div className={styles.limitations}><h3>Read the boundaries.</h3><p>These are observations at individual stations. They are not county averages, gridded estimates, forecasts or a complete picture of conditions between stations.</p><p>Six years support exploration of these observations; they do not establish a climate normal or a climate trend. This snapshot is provider context and has not been admitted as a KFM dataset.</p><p>Dates follow NOAA’s observation-day convention. A reported day may differ from a midnight-to-midnight local calendar day; observation time is not inferred here.</p></div></div>
         <details className={styles.methods}><summary>Measurement rules, flags & file integrity</summary><div className={styles.methodsBody}><p>NOAA stores TMAX and TMIN in tenths of °C and PRCP in tenths of mm. Values shown here are converted to your selected units. A nonblank quality flag withholds a value from analysis. Missing values stay missing. A trace flag means precipitation was observed without a quantified amount, so traces are counted separately.</p><p>Hot days use TMAX at or above your heat threshold. Days at or below freezing use TMIN at or below 0 °C. The daily minimum alone cannot tell when it occurred or whether frost formed. Wet days use quantified PRCP at or above your wet threshold. Each measurement has its own valid-day denominator. Partial PRCP periods flagged A, C or E are visible in source records and excluded from daily totals and counts.</p><p>The CSV carries daily values, raw flags, source hash and analysis settings. The JSON receipt records the selection, settings, coverage and provenance for this analysis.</p><a href={manifest.documentation} target="_blank" rel="noreferrer">Read NOAA’s GHCN-Daily documentation ↗</a><dl className={styles.hashes}><div><dt>Station snapshot SHA-256</dt><dd><code>{descriptor.sha256}</code></dd></div><div><dt>Captured original source SHA-256</dt><dd><code>{descriptor.source.sha256}</code></dd></div></dl><p>These SHA-256 values were calculated for the captured files; they are not provider-issued checksums. The selected snapshot is checked before observations are shown.</p></div></details>
-        <footer className={styles.footer}><span>Kansas Frontier Matrix · Science tools</span><Link href="/observatory/sources">Keep exploring the sources ↗</Link></footer>
+        <NativeScienceNotebook workspace="weather" selection={{...selection,cornFrom,cornTo,event:eventKind,eventDays}} ready={Boolean(snapshot && currentResult?.sourceSha256 === descriptor.sha256)} verifiedBindings={{[`weather-${descriptor.id.toLowerCase()}`]:currentResult?.sourceSha256}} title={`${descriptor.name} · ${selection.year}`} />
+      <footer className={styles.footer}><span>Kansas Frontier Matrix · Science tools</span><Link href="/observatory/sources">Keep exploring the sources ↗</Link></footer>
       </section>
     </div>
   </main>;
