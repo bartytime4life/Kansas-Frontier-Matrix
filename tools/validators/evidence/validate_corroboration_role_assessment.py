@@ -359,7 +359,10 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if args.fixtures and args.path is not None:
+        parser.error("--fixtures cannot be combined with input files")
     if args.fixtures:
         return _run_fixtures()
     if args.path is None:

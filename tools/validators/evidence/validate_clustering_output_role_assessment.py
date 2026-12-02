@@ -249,6 +249,8 @@ def run(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("files", nargs="*", type=Path)
     parser.add_argument("--fixtures", action="store_true")
     args = parser.parse_args(argv)
+    if args.fixtures and args.files:
+        parser.error("--fixtures cannot be combined with input files")
     if args.fixtures:
         for name, outcome, codes in validate_fixture_manifest():
             print(json.dumps({"case": name, "codes": codes, "outcome": outcome}, sort_keys=True, separators=(",", ":")))
