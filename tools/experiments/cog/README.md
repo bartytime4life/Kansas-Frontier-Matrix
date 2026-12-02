@@ -2,7 +2,7 @@
 doc_id: kfm://doc/tools-cog-native-probe
 title: Real synthetic COG probe
 type: readme
-version: v1.0.0
+version: v1.1.0
 status: proposed; experimental; synthetic; no-adoption; no-release
 owner: "@bartytime4life — repository review route; independent interoperability review pending"
 created: 2026-12-01
@@ -99,11 +99,18 @@ The packet checksum covers the compressed bytes; its internal index covers
 each retained file and binds the checkout commit/tree and source files.
 The original bytes remain available for independent decoding and replay.
 
+The workflow also runs a [Pillow raw-decoder consumer](pillow-consumer.md) on
+those exact TIFFs. Its separate report checks all three decoded image levels,
+fixed GeoTIFF declarations and byte ranges without calling GDAL or libtiff's
+decoder. The existing hash-locked Pillow 13.0.0 dependency is reused. This
+additional reader observation does not establish independent human acceptance.
+
 ## Remaining work and recovery
 
-Acceptance stays `PARTIAL`: this is one engine family and a small synthetic
-fixture, not a complete OGC conformance-class mapping or independent
-interoperability approval. HTTP Range/CORS/cache behavior, other engines,
+Acceptance stays `PARTIAL`: the native producer report covers one GDAL engine
+family and a small synthetic fixture. The separate Pillow consumer adds raw
+pixel and tag observations, without complete OGC conformance-class mapping or
+independent interoperability approval. HTTP Range/CORS/cache behavior, broader readers,
 BigTIFF, compression variants, production semantics and release remain open.
 The existing 65-byte integrity fixture and current carrier defaults are unchanged.
 
