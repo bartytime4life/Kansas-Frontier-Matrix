@@ -409,11 +409,19 @@ A point selection makes one crop-related browser request, down from six.
 That count excludes map tiles and other enabled layers. The annual history
 request can make up to 17 provider reads, which now begin when requested.
 
-- **Timeline:** one bar a year, coloured by crop family: corn, sorghum,
-  soybeans, sunflower, winter wheat, double crop, alfalfa or hay, fallow, grass
-  or pasture, other. Each label shows the CropScape category and class code.
-  An unanswered year is dashed. A year with no class or the USDA CDL
-  Clouds/No Data class is a tick.
+- **Harvest timeline:** in the map-first inspector, scrub the loaded years
+  with touch, mouse, or the keyboard. The selected year shows its exact
+  CropScape category and code. The strip uses provider swatches when supplied,
+  with outlined cells for no class and dashed cells for unavailable years.
+  The **Annual class table** also gives each year's status in text. When two
+  consecutive years both have mapped classes, the preview says whether the
+  class changed. At the start of the series or across a gap, it makes no
+  comparison.
+- Previewing a year uses the existing point history without requesting crop
+  data or changing the map. **Show [year] on map** selects that year's raster through the
+  same control as the harvest-year picker. If the existing history has no
+  answer for that year, the normal point lookup may retry. The open Field
+  instruments keep their crop-family chart and soil and season controls.
 - **Pattern:** read only when at least five years are classified, in this order:
   - **Corn-dominant:** corn in at least 80% of classified years.
   - **Grassland or pasture:** grass in at least 80% of classified years. This is the
@@ -442,7 +450,11 @@ request can make up to 17 provider reads, which now begin when requested.
   was assembled, separate from each row's harvest year.
 - **Limits:** the pattern describes the annual mapped classes at one location.
   Small fields and less common crops can be harder to classify. A field-wide
-  rotation conclusion needs independent records.
+  rotation conclusion needs independent records. A class difference can also
+  reflect classification or product changes. USDA NASS introduced a 10 m CDL
+  product in 2024 and documents separate product variants. The preview does
+  not infer native raster resolution from its harvest-year label.
+  [USDA NASS release notes](https://www.nass.usda.gov/Research_and_Science/Cropland/Release/index.php)
 
 The route reads up to four years at a time and returns after at most 30 seconds
 of source work. Completed years remain visible, and interrupted years are marked
