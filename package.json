@@ -56,7 +56,7 @@
   "displayName": "Kansas Frontier Matrix",
   "overrides": {
     "@typescript-eslint/typescript-estree": {
-      "minimatch": "11.0.1"
+      "minimatch": "11.0.8"
     },
     "fast-uri": "3.1.9",
     "zod": "4.6.6",

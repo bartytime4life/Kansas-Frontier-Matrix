@@ -9,7 +9,7 @@ const require = createRequire(import.meta.url);
 const consumer = createRequire(require.resolve('@typescript-eslint/typescript-estree'));
 
 test('the TypeScript matcher is patched while legacy callers keep the callable API', () => {
-  assert.equal(consumer('minimatch/package.json').version, '11.0.1');
+  assert.equal(consumer('minimatch/package.json').version, '11.0.8');
   assert.equal(require('minimatch/package.json').version, '3.1.5');
   assert.equal(typeof consumer('minimatch').minimatch, 'function');
   assert.equal(typeof require('minimatch'), 'function');
