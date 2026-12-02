@@ -9,8 +9,11 @@ import io
 import json
 import math
 from pathlib import Path
+import platform
+import struct
 import subprocess
 import tarfile
+import zlib
 
 ROOT = Path(__file__).resolve().parents[3]
 FIXTURES = ROOT / "packages/maplibre/tests/browser-fixture"
@@ -20,7 +23,7 @@ SOURCE_PATHS = (
     "tools/experiments/pmtiles/README.md",
     "tests/release/test_pmtiles_native_probe.py",
     ".github/workflows/pmtiles-native-probe.yml",
-    "data/receipts/generated/genrec-pmtiles-gdal-consumer-20261202.json",
+    "data/receipts/generated/genrec-pmtiles-gdal-consumer-gzip-20261202.json",
     "tools/experiments/geoparquet/run_gdal_3_13_2_consumer_probe.py",
     "packages/maplibre/package.json",
     "packages/maplibre/tests/pmtiles-fixtures.test.ts",
@@ -64,6 +67,86 @@ def projected_point(point: list[int]) -> list[float]:
     half = math.pi * 6378137
     return [(point[0] / 4096 * 2 - 1) * half,
             (1 - point[1] / 4096 * 2) * half]
+
+
+def gzip_variants(original: bytes) -> tuple[dict[str, bytes], dict[str, str | None]]:
+    """Repack the fixed one-entry z0 base, preserving metadata and MVT bytes."""
+    fields = struct.unpack_from("<11Q", original, 8)
+    metadata = original[fields[2]:fields[2] + fields[3]]
+    tile = original[fields[6]:fields[6] + fields[7]]
+
+    def compressed(raw: bytes) -> bytes:
+        stream = io.BytesIO()
+        # No filename or wall clock. Deflate bytes remain toolchain-dependent.
+        with gzip.GzipFile(fileobj=stream, mode="wb", filename="", mtime=0,
+                           compresslevel=9) as member:
+            member.write(raw)
+        return stream.getvalue()
+
+    def varint(value: int) -> bytes:
+        encoded = bytearray()
+        while value >= 128:
+            encoded.append((value & 127) | 128)
+            value >>= 7
+        encoded.append(value)
+        return bytes(encoded)
+
+    def damage(raw: bytes, kind: str | None) -> bytes:
+        if kind == "crc":
+            return raw[:-8] + bytes([raw[-8] ^ 1]) + raw[-7:]
+        if kind == "truncated":
+            return raw[:-4]
+        return raw
+
+    def archive(internal: bool, tile_gzip: bool, section: str | None = None,
+                kind: str | None = None) -> bytes:
+        tile_bytes = compressed(tile) if tile_gzip else tile
+        tile_bytes = damage(tile_bytes, kind if section == "tile" else None)
+        # One tile ID 0, run length 1, actual stored tile length, offset 0.
+        root = b"\x01\x00\x01" + varint(len(tile_bytes)) + b"\x01"
+        root = compressed(root) if internal else root
+        root = damage(root, kind if section == "root" else None)
+        meta = compressed(metadata) if internal else metadata
+        meta = damage(meta, kind if section == "metadata" else None)
+        header = bytearray(original[:127])
+        struct.pack_into("<11Q", header, 8, 127, len(root), 127 + len(root), len(meta),
+                         fields[6], 0, fields[6], len(tile_bytes), 1, 1, 1)
+        header[97] = 2 if internal else 1
+        header[98] = 2 if tile_gzip else 1
+        return (bytes(header) + root + meta).ljust(fields[6], b"\x00") + tile_bytes
+
+    variants = {"gzip-internal": archive(True, False),
+                "gzip-tile": archive(False, True),
+                "gzip-both": archive(True, True)}
+    faults: dict[str, str | None] = {name: None for name in variants}
+    for section in ("root", "metadata", "tile"):
+        for kind in ("crc", "truncated"):
+            name = f"gzip-{section}-{kind}"
+            variants[name] = archive(True, True, section, kind)
+            faults[name] = section
+    return variants, faults
+
+
+def gzip_integrity(raw: bytes) -> dict[str, dict]:
+    """Check the exact derived member bytes separately from GDAL's observation."""
+    fields = struct.unpack_from("<8Q", raw, 8)
+    sections = {"root": (*fields[:2], raw[97]),
+                "metadata": (*fields[2:4], raw[97]),
+                "tile": (*fields[6:8], raw[98])}
+    result = {}
+    for name, (offset, length, compression) in sections.items():
+        stored = raw[offset:offset + length]
+        row = {"offset": offset, "bytes": length, "stored_sha256": digest(stored),
+               "status": "NOT_COMPRESSED"}
+        if compression == 2:
+            try:
+                decoded = gzip.decompress(stored)
+                row.update(status="VALID", decoded_bytes=len(decoded),
+                           decoded_sha256=digest(decoded))
+            except (OSError, EOFError, zlib.error):
+                row["status"] = "ERROR"
+        result[name] = row
+    return result
 
 
 def observe(path: Path, expected: dict) -> dict:
@@ -173,7 +256,9 @@ def run(output: Path, *, fixtures: Path = FIXTURES, require_version: str | None 
         "bad-protobuf": original[:tile_offset] + b"\xff" + original[tile_offset + 1:],
         "shifted-point": bytes(shifted),
     }
-    for name, raw in mutations.items():
+    compressed, faults = gzip_variants(original)
+    derived = {**mutations, **compressed}
+    for name, raw in derived.items():
         (output / f"{name}.pmtiles").write_bytes(raw)
     cases = {}
     for name in ("base", "replacement", "empty", "malformed"):
@@ -181,11 +266,18 @@ def run(output: Path, *, fixtures: Path = FIXTURES, require_version: str | None 
         cases[name] = observe(output / references[name]["file"], expected)
     for name in mutations:
         cases[name] = observe(output / f"{name}.pmtiles", references["base"])
+    compression_cases = {}
+    for name, raw in compressed.items():
+        compression_cases[name] = {
+            "expected_damaged_section": faults[name],
+            "member_integrity": gzip_integrity(raw),
+            "native": observe(output / f"{name}.pmtiles", references["base"]),
+        }
     recovered = observe(output / references["base"]["file"], references["base"])
     unchanged = all(regular_bytes(fixtures / name) == raw for name, raw in inputs.items())
     copied_unchanged = all(regular_bytes(output / name) == raw for name, raw in inputs.items())
     mutations_unchanged = all(regular_bytes(output / f"{name}.pmtiles") == raw
-                            for name, raw in mutations.items())
+                            for name, raw in derived.items())
     checks = {
         "three_decoded_controls": all(cases[name]["semantic_match"] for name in ("base", "replacement", "empty")),
         "five_negative_controls": all(not cases[name]["semantic_match"] for name in ("malformed", *mutations)),
@@ -196,16 +288,34 @@ def run(output: Path, *, fixtures: Path = FIXTURES, require_version: str | None 
                                     and cases["shifted-point"]["checks"]["no_driver_diagnostics"]),
         "same_process_recovery": recovered == cases["base"],
         "source_and_case_bytes_unchanged": unchanged and copied_unchanged and mutations_unchanged,
+        "three_gzip_controls": all(row["native"]["semantic_match"]
+                                   for row in compression_cases.values()
+                                   if row["expected_damaged_section"] is None),
+        "six_gzip_streams_rejected": all(
+            not row["native"]["semantic_match"]
+            and (row["native"]["read_status"] == "ERROR" or row["native"]["diagnostics"])
+            for row in compression_cases.values() if row["expected_damaged_section"]),
+        "gzip_fault_isolation": all(
+            [part for part, member in row["member_integrity"].items()
+             if member["status"] == "ERROR"]
+            == ([row["expected_damaged_section"]] if row["expected_damaged_section"] else [])
+            for row in compression_cases.values()),
     }
     report = {
         "profile": "kfm.synthetic-pmtiles-gdal-consumer.v1", "outcome": "PARTIAL",
         "authority": "NONE", "gdal": version, "checks_pass": all(checks.values()),
         "checks": checks, "cases": cases, "recovery": recovered,
+        "gzip_cases": compression_cases,
+        "gzip_toolchain": {"python": platform.python_version(),
+                           "zlib_build": zlib.ZLIB_VERSION,
+                           "zlib_runtime": zlib.ZLIB_RUNTIME_VERSION,
+                           "mtime": 0, "filename": "", "compression_level": 9},
         "input_sha256": {name: digest(raw) for name, raw in inputs.items()},
-        "derived_sha256": {name: digest(raw) for name, raw in mutations.items()},
+        "derived_sha256": {name: digest(raw) for name, raw in derived.items()},
         "limits": ["Points at z0 only; no general PMTiles or MVT conformance",
                    "Empty fixture has zero root entries: reader tolerance, not conformance to PMTiles v3 section 4.2",
-                   "No HTTP/cache, compression, leaf-directory or production-source acceptance",
+                   "Gzip covers fixed single-member z0 controls only; deflate bytes are toolchain-dependent",
+                   "No HTTP/cache, other compression, leaf-directory or production-source acceptance",
                    "GDAL feature ids are local; MVT identities are mvt_id properties",
                    "Independent human review and release acceptance remain pending"],
     }

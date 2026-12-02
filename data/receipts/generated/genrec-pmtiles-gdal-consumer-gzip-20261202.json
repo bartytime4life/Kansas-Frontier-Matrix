@@ -1,0 +1,103 @@
+{
+  "receipt_id": "genrec-pmtiles-gdal-consumer-gzip-20261202",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "tools/experiments/pmtiles/native_probe.py",
+    "tools/experiments/pmtiles/README.md",
+    "tests/release/test_pmtiles_native_probe.py",
+    ".github/workflows/pmtiles-native-probe.yml"
+  ],
+  "artifact_hashes": {
+    "tools/experiments/pmtiles/native_probe.py": "sha256:4417834b24c5c573b52044ea78af7ab2085578bcc6a78f3ab6f594cc8a20f4a5",
+    "tools/experiments/pmtiles/README.md": "sha256:719d13f307a773f58c6421c83feb2f1c2cab68b044ec4eace8752c6bab7e8621",
+    "tests/release/test_pmtiles_native_probe.py": "sha256:5f1b6bcbfc96f3c5e3cbf7a2b31fd8ea85876ed9cdd5bb2312b7f0801fc43e40",
+    ".github/workflows/pmtiles-native-probe.yml": "sha256:818f2c618e842a8d3934b7639d80c4fe4418b25e49af0bab4189ea8615264e43"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "GPT-6 (Codex)",
+    "version": "runtime revision not exposed"
+  },
+  "prompt_or_contract": "sha256:1b3fe015e951373df2494847d7bba55fb1a1ec3f789b4637997a8db2dae3c90d",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null,
+    "max_tokens": null,
+    "tools_enabled": [
+      "GitHub connector",
+      "Python and Git in isolated workspace"
+    ]
+  },
+  "inputs": {
+    "attached_docs": [],
+    "evidence_refs": [
+      "github:repo:bartytime4life/Kansas-Frontier-Matrix@45d99c951397927c4015d975077f5e2e14a10a3d",
+      "github:issue:bartytime4life/Kansas-Frontier-Matrix#3374",
+      "repo:packages/maplibre/tests/browser-fixture/pmtiles-archives.json@45d99c951397927c4015d975077f5e2e14a10a3d",
+      "repo:tools/experiments/geoparquet/run_gdal_3_13_2_consumer_probe.py@45d99c951397927c4015d975077f5e2e14a10a3d",
+      "repo:docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md@45d99c951397927c4015d975077f5e2e14a10a3d",
+      "https://github.com/protomaps/PMTiles/blob/8b8ddea4dbff1b0104cf2bebf2f7ff35c91b41d5/spec/v3/spec.md#33-compression"
+    ]
+  },
+  "truth_labels": {
+    "tools/experiments/pmtiles/native_probe.py": "PROPOSED",
+    "tools/experiments/pmtiles/README.md": "PROPOSED",
+    "tests/release/test_pmtiles_native_probe.py": "PROPOSED",
+    ".github/workflows/pmtiles-native-probe.yml": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "local-native-gzip-probe",
+      "outcome": "PASS",
+      "reason": "GDAL 3.10.3 / Python 3.13.5 / zlib 1.3.1 preserves all three positive gzip controls and rejects CRC/trailer damage in each of root, metadata and tile streams. All ten report checks pass. Original eight cases, recovery, input hashes, original derived hashes and original seven checks equal the baseline byte-for-byte as JSON values. The tolerated nonconforming empty fixture remains explicitly limited."
+    },
+    {
+      "gate": "focused-tests",
+      "outcome": "PASS",
+      "reason": "All 16 focused tests pass with GDAL, including independent header/root/payload checks, single-member fault isolation, repeated byte generation, full native semantic comparison, malformed reads, input preservation and CLI replay. Without GDAL, five source/encoding tests pass and eleven native tests explicitly skip. A skip is not native evidence."
+    },
+    {
+      "gate": "static-docs-workflow",
+      "outcome": "PASS",
+      "reason": "Python AST, git diff --check, one H1, balanced fences and three repository-relative targets pass. Required metadata has zero findings. Parsed workflow differs only in the current authoring receipt validation path; existing glob covers the new receipt. Image/dependency pins, native commands, permissions and limits are unchanged."
+    },
+    {
+      "gate": "pinned-native-and-broader-ci",
+      "outcome": "SKIPPED",
+      "reason": "GDAL 3.13.2 and broader hosted CI require the published candidate. No local Docker image was acquired. Full make validate/pre-commit were not run locally: focused experiment checks use installed toolchains and broad repository validation is delegated to native CI. No production reader, schema, fixture, source or lifecycle change is introduced."
+    },
+    {
+      "gate": "independent-interoperability-acceptance",
+      "outcome": "SKIPPED",
+      "reason": "New gzip variants have not been replayed through JavaScript/MapLibre, HTTP/cache, other compression, concatenated members, leaf directories, wider geometries, real sources or independent human review. Outcome remains PARTIAL and authority NONE; issue #3374 remains open."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "fixed-browser-fixtures",
+      "validated": true,
+      "evidence_ref": "repo:packages/maplibre/tests/browser-fixture/pmtiles-archives.json"
+    },
+    {
+      "id": "native-consumer-method",
+      "validated": true,
+      "evidence_ref": "repo:tools/experiments/pmtiles/native_probe.py"
+    },
+    {
+      "id": "consumer-tests",
+      "validated": true,
+      "evidence_ref": "repo:tests/release/test_pmtiles_native_probe.py"
+    }
+  ],
+  "human_review": {
+    "reviewer_ids": [],
+    "state": "pending",
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-12-02T02:31:31.370455Z",
+  "emitter": "Codex",
+  "notes": "Adds disposable gzip cases to the existing PMTiles experiment. Original source archives, manifest, prior authoring receipt, production validators, defaults and pinned GDAL image are unchanged. All emitted evidence is synthetic. Compressed bytes are bound to Python/zlib versions; cross-toolchain deflate equality is not claimed. Four responsibilities retain their existing placement: tools experiment, tests executable evidence, .github native runner receipt target, data authoring receipt. No source admission, activation, settings, ready/merge, release or deployment."
+}
