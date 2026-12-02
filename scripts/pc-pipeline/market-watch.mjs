@@ -40,7 +40,7 @@ export async function captureReport(source, fetcher = fetch) {
   return body;
 }
 
-export async function grainFromCapture(root, digest, retrievedAt) {
+export async function grainCaptureText(root, digest) {
   if (typeof digest !== 'string' || !/^[a-f0-9]{64}$/.test(digest)) fail('DIGEST_INVALID');
   const raw = resolve(root,'data/quarantine',GRAIN_SOURCE,'objects/sha256',digest,'payload');
   const original = await readRegular(raw,limit);
@@ -51,7 +51,11 @@ export async function grainFromCapture(root, digest, retrievedAt) {
     text = result.stdout;
   } catch { fail('GRAIN_TEXT_EXTRACTION_FAILED'); }
   if (sha(await readRegular(raw,limit)) !== digest) fail('ARTIFACT_INTEGRITY_FAILED');
-  return parseGrainReport(text,digest,retrievedAt);
+  return text;
+}
+
+export async function grainFromCapture(root, digest, retrievedAt) {
+  return parseGrainReport(await grainCaptureText(root, digest), digest, retrievedAt);
 }
 
 export async function watchMarket(config, { fetcher = fetch, guard = storageGuard, clock = () => new Date() } = {}) {
