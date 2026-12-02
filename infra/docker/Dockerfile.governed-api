@@ -1,7 +1,7 @@
 # Security-review placeholder for governed-api.
 # This image intentionally contains no application payload, secrets, lifecycle data,
 # receipts, proofs, release material, or published artifacts.
-FROM python:3.14.10-slim-trixie@sha256:9aaa474097d094040649f2162a627c0049b408f52138d980916788d80f04802f
+FROM python:3.14.10-slim-trixie@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604
 
 # The pinned Debian base carries fixed CVEs in nine bounded package families.
 # Upgrade only those families and fail closed if any remains below Debian's fix.
