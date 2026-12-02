@@ -1,0 +1,137 @@
+name: pmtiles-native-probe
+
+"on":
+  pull_request:
+    paths:
+      - ".github/workflows/pmtiles-native-probe.yml"
+      - "tools/experiments/pmtiles/**"
+      - "tools/experiments/geoparquet/run_gdal_3_13_2_consumer_probe.py"
+      - "tests/release/test_pmtiles_native_probe.py"
+      - "packages/maplibre/tests/browser-fixture/pmtiles-*"
+      - "packages/maplibre/tests/browser-fixture/generate-pmtiles.py"
+      - "packages/maplibre/tests/pmtiles-fixtures.test.ts"
+      - "packages/maplibre/package.json"
+      - "data/receipts/generated/genrec-pmtiles-gdal-consumer-*.json"
+      - "tools/ci/**"
+      - "pyproject.toml"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/pmtiles-native-probe.yml"
+      - "tools/experiments/pmtiles/**"
+      - "tools/experiments/geoparquet/run_gdal_3_13_2_consumer_probe.py"
+      - "tests/release/test_pmtiles_native_probe.py"
+      - "packages/maplibre/tests/browser-fixture/pmtiles-*"
+      - "packages/maplibre/tests/browser-fixture/generate-pmtiles.py"
+      - "packages/maplibre/tests/pmtiles-fixtures.test.ts"
+      - "packages/maplibre/package.json"
+      - "data/receipts/generated/genrec-pmtiles-gdal-consumer-*.json"
+      - "tools/ci/**"
+      - "pyproject.toml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pmtiles-native-probe-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+  PYTHONHASHSEED: "0"
+  PROJ_NETWORK: "OFF"
+  TZ: UTC
+
+jobs:
+  probe:
+    name: gdal-3.13.2-existing-pmtiles-mvt
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out the candidate without persisted credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+
+      - name: Set up repository Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install existing hash-locked authoring validation dependencies
+        run: |
+          set -euo pipefail
+          python tools/ci/install_python_ci.py project-test
+          python -m pip check
+
+      - name: Acquire and verify the existing immutable GDAL image
+        run: |
+          set -euo pipefail
+          export KFM_PMTILES_OUTPUT_DIR="$RUNNER_TEMP/kfm-pmtiles-native-probe"
+          mkdir -p "$KFM_PMTILES_OUTPUT_DIR/probe" "$KFM_PMTILES_OUTPUT_DIR/toolchain"
+          python - <<'PY'
+          import os
+          from tools.experiments.geoparquet.run_gdal_3_13_2_consumer_probe import IMAGE_REFERENCE, IMAGE_PLATFORM
+          with open(os.environ['GITHUB_ENV'], 'a') as target:
+              target.write('KFM_PMTILES_IMAGE=' + IMAGE_REFERENCE + '\n')
+              target.write('KFM_PMTILES_PLATFORM=' + IMAGE_PLATFORM + '\n')
+              target.write('KFM_PMTILES_OUTPUT_DIR=' + os.environ['KFM_PMTILES_OUTPUT_DIR'] + '\n')
+          PY
+          KFM_PMTILES_IMAGE="$(python -c 'from tools.experiments.geoparquet.run_gdal_3_13_2_consumer_probe import IMAGE_REFERENCE; print(IMAGE_REFERENCE)')"
+          docker pull --platform linux/amd64 "$KFM_PMTILES_IMAGE" | tee "$KFM_PMTILES_OUTPUT_DIR/toolchain/image-pull.txt"
+          docker image inspect "$KFM_PMTILES_IMAGE" > "$KFM_PMTILES_OUTPUT_DIR/toolchain/image-inspect.json"
+          python - <<'PY'
+          import json, os, re
+          from pathlib import Path
+          from tools.experiments.geoparquet.run_gdal_3_13_2_consumer_probe import IMAGE_REFERENCE, IMAGE_INDEX_SHA256
+          output = Path(os.environ['KFM_PMTILES_OUTPUT_DIR']) / 'toolchain'
+          image = json.loads((output / 'image-inspect.json').read_text())[0]
+          assert image['Os'] == 'linux' and image['Architecture'] == 'amd64'
+          assert re.fullmatch(r'sha256:[0-9a-f]{64}', image['Id'])
+          assert any(value.endswith('@' + IMAGE_INDEX_SHA256) for value in image['RepoDigests'])
+          (output / 'image-reference.txt').write_text(IMAGE_REFERENCE + '\n')
+          PY
+
+      - name: Inspect fixed PMTiles and derived controls without network
+        run: |
+          set -euo pipefail
+          run_native() {
+            docker run --rm --pull=never --platform "$KFM_PMTILES_PLATFORM" \
+              --network none --read-only --cap-drop ALL \
+              --security-opt no-new-privileges --pids-limit 128 --memory 1g --cpus 2 \
+              --user "$(id -u):$(id -g)" --workdir /repo \
+              --tmpfs /tmp:rw,noexec,nosuid,size=128m \
+              -e PYTHONDONTWRITEBYTECODE=1 -e PYTHONHASHSEED=0 \
+              -e GDAL_NUM_THREADS=1 -e OMP_NUM_THREADS=1 -e PROJ_NETWORK=OFF \
+              --mount "type=bind,src=$PWD,dst=/repo,readonly" \
+              --mount "type=bind,src=$KFM_PMTILES_OUTPUT_DIR,dst=/out" \
+              "$KFM_PMTILES_IMAGE" "$@"
+          }
+          run_native python3 tools/experiments/pmtiles/native_probe.py \
+            --output /out/probe --require-version 3.13.2
+          run_native python3 -m unittest discover -s tests/release -p test_pmtiles_native_probe.py -v
+
+      - name: Validate the current authoring receipt
+        run: python tools/validators/validate_generated_receipt.py data/receipts/generated/genrec-pmtiles-gdal-consumer-20261202.json --repo-root .
+
+      - name: Confirm the checkout remains unchanged
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/kfm-pmtiles-native-probe/toolchain"
+          git status --porcelain --untracked-files=all | tee "$RUNNER_TEMP/kfm-pmtiles-native-probe/toolchain/checkout-status.txt"
+          test ! -s "$RUNNER_TEMP/kfm-pmtiles-native-probe/toolchain/checkout-status.txt"
+
+      - name: Retain synthetic bytes and source bindings in logs
+        if: always()
+        run: python tools/experiments/pmtiles/native_probe.py --output "$RUNNER_TEMP/kfm-pmtiles-native-probe" --emit-packet
+
+      - name: Upload the synthetic review packet
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pmtiles-native-probe
+          path: ${{ runner.temp }}/kfm-pmtiles-native-probe/
+          if-no-files-found: error
+          retention-days: 14

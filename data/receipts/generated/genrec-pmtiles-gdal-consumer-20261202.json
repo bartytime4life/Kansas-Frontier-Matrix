@@ -1,0 +1,100 @@
+{
+  "receipt_id": "genrec-pmtiles-gdal-consumer-20261202",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "tools/experiments/pmtiles/native_probe.py",
+    "tools/experiments/pmtiles/README.md",
+    "tests/release/test_pmtiles_native_probe.py",
+    ".github/workflows/pmtiles-native-probe.yml"
+  ],
+  "artifact_hashes": {
+    "tools/experiments/pmtiles/native_probe.py": "sha256:9101ef9f104a54d4bee33b6ce41029913a6475d47881af51761b567ca23d0c01",
+    "tools/experiments/pmtiles/README.md": "sha256:1aa528a2402eb924eeb1d1bbfc744a670ecb1d9ce8aac78b3e556d57d78b0a8f",
+    "tests/release/test_pmtiles_native_probe.py": "sha256:4634214a7f6df20af33b127d85e3aefb28339f511bdc8dd9e1b15ea2cc87e03b",
+    ".github/workflows/pmtiles-native-probe.yml": "sha256:c64bfb9751fe47a457d14b59d1eb7ba2d4d9c82f14403c1acbe7f1323df094d6"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "GPT-6 (Codex)",
+    "version": "runtime revision not exposed"
+  },
+  "prompt_or_contract": "sha256:a667964e23015cde339615a8b1bf272a5ee6a4db06e9d7f09c75196f87efed43",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null,
+    "max_tokens": null,
+    "tools_enabled": [
+      "GitHub connector",
+      "Python and Git in isolated workspace"
+    ]
+  },
+  "inputs": {
+    "attached_docs": [],
+    "evidence_refs": [
+      "github:repo:bartytime4life/Kansas-Frontier-Matrix@34bc1074526d99d2d9727b5ee69767d270494290",
+      "github:issue:bartytime4life/Kansas-Frontier-Matrix#3374",
+      "github:issue:bartytime4life/Kansas-Frontier-Matrix#4416",
+      "repo:packages/maplibre/tests/browser-fixture/pmtiles-archives.json@34bc1074526d99d2d9727b5ee69767d270494290",
+      "repo:tools/experiments/geoparquet/run_gdal_3_13_2_consumer_probe.py@34bc1074526d99d2d9727b5ee69767d270494290",
+      "repo:docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md@34bc1074526d99d2d9727b5ee69767d270494290",
+      "github:repo:bartytime4life/Kansas-Frontier-Matrix@b8a9c91f9e040f5ba5f3f18dc8aff110e8347097",
+      "https://github.com/protomaps/PMTiles/blob/8b8ddea4dbff1b0104cf2bebf2f7ff35c91b41d5/spec/v3/spec.md#42-encoding"
+    ]
+  },
+  "truth_labels": {
+    "tools/experiments/pmtiles/native_probe.py": "PROPOSED",
+    "tools/experiments/pmtiles/README.md": "PROPOSED",
+    "tests/release/test_pmtiles_native_probe.py": "PROPOSED",
+    ".github/workflows/pmtiles-native-probe.yml": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "local-native-consumer",
+      "outcome": "PASS",
+      "reason": "GDAL 3.10.3 / Python 3.13.5 reads unchanged base, replacement and empty PMTiles/MVT fixtures; all eight case observations, recovery and input hashes match the preceding candidate. The zero-entry empty root violates the pinned PMTiles v3 section 4.2 requirement and is recorded as reader tolerance only. Five negative controls and all seven observation checks pass. GDAL local feature ids remain separate from mvt_id properties."
+    },
+    {
+      "gate": "focused-tests",
+      "outcome": "PASS",
+      "reason": "Eleven tests pass with GDAL. Without GDAL, two source-integrity tests pass and nine native tests explicitly skip. Separate CLI replay matches the report; wrong version, altered source, existing output and source-directory output are refused without overwriting inputs."
+    },
+    {
+      "gate": "static-docs-workflow",
+      "outcome": "PASS",
+      "reason": "Required metadata block passes with zero findings; three relative links, one H1, balanced fences, Python AST and whitespace checks pass. Immutable upstream specification was retrieved and the empty fixture independently inspected as root bytes 00. Workflow is byte-identical to the preceding candidate; its prior 20-rule validation remains historical evidence."
+    },
+    {
+      "gate": "native-3.13.2-and-independent-acceptance",
+      "outcome": "SKIPPED",
+      "reason": "GDAL 3.13.2 passed on the preceding candidate b8a9c91f9e040f5ba5f3f18dc8aff110e8347097 in run 46783778658. That is historical evidence: this corrected candidate requires its own native run and packet. Broader conformance, other geometry/compression layouts, HTTP/cache, production semantics, independent human review and release acceptance remain unestablished."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "fixed-browser-fixtures",
+      "validated": true,
+      "evidence_ref": "repo:packages/maplibre/tests/browser-fixture/pmtiles-archives.json"
+    },
+    {
+      "id": "native-consumer-method",
+      "validated": true,
+      "evidence_ref": "repo:tools/experiments/pmtiles/native_probe.py"
+    },
+    {
+      "id": "consumer-tests",
+      "validated": true,
+      "evidence_ref": "repo:tests/release/test_pmtiles_native_probe.py"
+    }
+  ],
+  "human_review": {
+    "reviewer_ids": [],
+    "state": "pending",
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-12-02T01:20:53.450459Z",
+  "emitter": "Codex",
+  "notes": "Corrects the consumer experiment before merge: decoded controls no longer claim validity, and the report and README identify zero-entry-root tolerance as nonconforming to pinned PMTiles v3 section 4.2. Source fixture bytes, production validators, workflow and toolchain are unchanged. Earlier candidate and evidence are retained in sealed local packets. No source admission, independent-review approval, activation, settings change, release or deployment."
+}
