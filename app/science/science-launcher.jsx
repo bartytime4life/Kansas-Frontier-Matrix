@@ -45,19 +45,33 @@ export default function ScienceLauncher({ entries }) {
     const restore = () => { setSelection(readDirectorySelection(window.location.search, topics)); setNavigation(value => value + 1); };
     // The browser can accept text before React attaches the input handler.
     const earlyQuery = finder.current?.value;
-    const timer = setTimeout(() => {
+    let timer = setTimeout(() => {
       if (edited.current) return;
-      if (earlyQuery) applyEarlyQuery(earlyQuery);
+      const incoming = readDirectorySelection(window.location.search, topics);
+      if (earlyQuery && earlyQuery !== incoming.query) applyEarlyQuery(earlyQuery);
       else restore();
     }, 0);
-    window.addEventListener("popstate", restore);
-    return () => { clearTimeout(timer); window.removeEventListener("popstate", restore); };
+    // The browser restores form controls after popstate. Reapply the saved URL
+    // once that traversal settles, including same-page section navigation.
+    const restoreAfterTraversal = () => { clearTimeout(timer); timer = setTimeout(restore, 0); };
+    const restoreFromCache = event => { if (event.persisted) restoreAfterTraversal(); };
+    window.addEventListener("popstate", restoreAfterTraversal);
+    window.addEventListener("hashchange", restoreAfterTraversal);
+    window.addEventListener("pageshow", restoreFromCache);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("popstate", restoreAfterTraversal);
+      window.removeEventListener("hashchange", restoreAfterTraversal);
+      window.removeEventListener("pageshow", restoreFromCache);
+    };
   }, [topics]);
   function change(patch) {
     // A visitor can type before URL restoration runs. Merge that first edit
     // with the validated incoming context instead of silently clearing it.
     const current = !edited.current && typeof window !== "undefined" ? readDirectorySelection(window.location.search, topics) : selection;
-    const next = { ...current, ...patch, ...(Object.hasOwn(patch,'query') || Object.hasOwn(patch,'topic') ? { place: '' } : {}) };
+    const filtersChanged = (Object.hasOwn(patch, 'query') && patch.query !== current.query)
+      || (Object.hasOwn(patch, 'topic') && patch.topic !== current.topic);
+    const next = { ...current, ...patch, ...(filtersChanged ? { place: '' } : {}) };
     edited.current = true;
     setSelection(next);
     try { window.history.replaceState(window.history.state, "", directoryLocation(window.location.search, window.location.hash, next)); }

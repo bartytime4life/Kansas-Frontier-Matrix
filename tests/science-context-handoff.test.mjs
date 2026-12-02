@@ -136,38 +136,50 @@ test('the actual destination selection readers consume the handoff without subst
   }
 });
 
-test('an early directory edit, Back and Clear preserve or deliberately remove incoming context', async t => {
+test('a restored query and Back preserve a committed place; editing or clearing removes it', async t => {
   const window = new EventTarget(), pending = [], changes = [];
   window.location = { search: url(handoff.scienceDirectoryPath('weather', weather)).search, hash: '#find-a-lab' };
-  const retainedRouter = { preserved: true };
-  window.history = { state: retainedRouter, replaceState(state, _title, href) {
-    assert.equal(state, retainedRouter); changes.push(href); window.location.search = url(href).search;
+  window.location.search += '&q=NOAA&place=soil%3A03067';
+  const retainedState = { scrollPosition: 420 };
+  window.history = { state: retainedState, replaceState(state, _title, href) {
+    assert.equal(state, retainedState); changes.push(href); window.location.search = url(href).search;
   } };
   const styles = new Proxy({}, { get: (_, key) => String(key) });
   const entries = [{ id: 'air', native: true, href: '/labs/daily-air-quality', label: 'Daily Air Quality', topic: 'Air', question: 'air', source: 'EPA', coverage: '12 counties', kind: 'Lab' },
-    { id: 'soil', native: true, href: '/labs/soil-profile', label: 'Soil Profile', topic: 'Soil', question: 'soil', source: 'NOAA', coverage: '2 stations', kind: 'Lab' }];
+    { id: 'soil', native: true, href: '/labs/soil-profile', label: 'Soil Profile', topic: 'Soil', question: 'soil', source: 'NOAA', coverage: '2 stations', kind: 'Lab',
+      places: [{ id: '03067', name: 'Oakley', kind: 'Station' }] }];
   const h = await componentHarness('app/science/science-launcher.jsx', {
     'next/link': { default: 'a' }, './science-handoff.mjs': handoff, './science-directory.mjs': directory, './science.module.css': { default: styles },
   }, { window, URLSearchParams, setTimeout: callback => (pending.push(callback), 0), clearTimeout() {} });
   t.after(() => h.dispose());
-  const render = () => { const tree = h.render(h.exports.default, { entries }); h.commit(); return tree; };
+  const render = () => h.render(h.exports.default, { entries });
+  const flush = () => { while (pending.length) pending.shift()(); };
   let tree = render();
+  let searchFocused = false;
+  findNode(tree, node => node.type === 'input').props.ref.current = { value: 'NOAA', focus() { searchFocused = true; } };
+  h.commit();
+  flush(); tree = render();
+  assert.equal(findNode(tree, node => node.type === 'input').props.value, 'NOAA');
+  assert.equal(findNode(tree, node => node.type?.name === 'SciencePlaceChooser').props.rememberedPlace, 'soil:03067');
+  assert.deepEqual(changes, [], 'browser-restored text matching the URL does not rewrite the history entry');
   findNode(tree, node => node.type === 'input').props.onChange({ target: { value: 'EPA' } });
-  pending.forEach(callback => callback()); tree = render();
+  tree = render();
   assert.equal(findNode(tree, node => node.type === 'input').props.value, 'EPA');
   let link = findNode(tree, node => node.props?.href?.startsWith('/labs/daily-air-quality?'));
   assert.equal(url(link.props.href).searchParams.get('county'), '20173');
   assert.equal(url(link.props.href).searchParams.get('date'), weather.date);
   assert.ok(url(changes.at(-1)).searchParams.has('context'));
+  assert.ok(!url(changes.at(-1)).searchParams.has('place'));
   findNode(tree, node => node.type === 'input').props.onChange({ target: { value: '' } }); tree = render();
   assert.match(findNode(tree, node => node.props?.id === 'science-next-soil').props.children, /choose a soil station/i);
   assert.equal(findNode(tree, node => node.props?.href?.startsWith('/labs/soil-profile?')).props['aria-describedby'], 'science-next-soil');
   window.location.search = url(handoff.scienceDirectoryPath('comparison', { year: 2022, compareYear: 2021, place: 'topeka' })).search;
-  window.dispatchEvent(new Event('popstate')); tree = render();
+  window.dispatchEvent(new Event('popstate')); flush(); tree = render();
   link = findNode(tree, node => node.props?.href?.startsWith('/labs/daily-air-quality?'));
   assert.equal(url(link.props.href).searchParams.get('county'), '20177');
   const clear = findNode(tree, node => node.type === 'button' && node.props.children === 'Clear filters');
   clear.props.onClick(); tree = render();
+  assert.equal(searchFocused, true);
   assert.equal(url(changes.at(-1)).searchParams.has('context'), false);
   assert.ok(findNode(tree, node => node.props?.href === '/labs/daily-air-quality'));
 });

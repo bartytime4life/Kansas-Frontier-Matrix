@@ -51,7 +51,7 @@ export function terrainHarness() {
     failedTerrainSourceRef: ref(null), scenePresetRef: ref(h.scene), mapMutationErrorRef: ref(null),
     TERRAIN_SOURCE_ID: terrainId, TERRAIN_HILLSHADE_LAYER_ID:'kfm-terrain-hillshade', TERRAIN_HILLSHADE_SOURCE_ID: 'kfm-terrain-hillshade-dem', TERRAIN_COLOR_SOURCE_ID: 'kfm-terrain-color-dem',
     terrainSourceFor: sourceFor, terrainPresentationSourceMatches: (_map, source) => h.sources.get(terrainId)?.serialize().tiles[0] === source.tileTemplate,
-    setTerrainState: set('terrain'), setTerrainProvider: set('provider'), setRuntime: set('runtime'), setMaplibreProbe: set('probe'),
+    setTerrainState: set('terrain'), setTerrainProvider: set('provider'), setTerrainStartupSource: set('startupSource'), setRuntime: set('runtime'), setMaplibreProbe: set('probe'),
     setTerrainElevationReading: () => {}, setTerrainElevationUnavailable: () => {}, setTerrainHeightOverlay:()=>{},verticalExaggerationRef:ref(2.5),
     announce: value => h.announcements.push(value), controlOwnsMapSourceErrors: () => false,
     mapRuntimeErrorCode: (_kind, id) => `MAP_SOURCE_ERROR:${id ?? 'runtime'}`, LAYER_REGISTRY: [{ id: 'catalog', sourceId: 'catalog-source' }],

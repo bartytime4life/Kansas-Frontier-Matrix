@@ -63,6 +63,12 @@ export async function scienceContextHandoffBrowser(t, { browser, pageSession, or
     await p.wait(`(${place}).value==='USW00013996'`,'a temporary unopened site differs from the retained URL');
     await p.evaluate(`history.pushState(history.state,'',location.href);history.back()`);
     await p.wait(`(${place}).value==='USW00003928'`,'Back to equal URL values restores the opened site instead of the temporary choice');
+    await p.evaluate(`(${place}).focus()`);await p.key('End','End',35);
+    await p.wait(`(${place}).value==='USW00013996'`,'the visitor can make a new temporary choice');
+    await openLink(`document.querySelector(${JSON.stringify(nav + ' a[href="#find-a-lab"]')})`);
+    await p.wait(`location.hash==='#find-a-lab'`,'the directory section link makes a same-page history entry');
+    await p.evaluate('history.back()');
+    await p.wait(`!location.hash&&(${place}).value==='USW00003928'`,'Back from the directory section restores the opened site');
     await capture('place-return');await openLink(launch);
     await p.wait(`document.querySelector('#climate-day')?.value==='2024-02-29' && (${setting('Weather station')})?.value==='USW00003928'`, 'the real NOAA selection and inspected leap day are loaded');
     await chooseDestination('air', 3);

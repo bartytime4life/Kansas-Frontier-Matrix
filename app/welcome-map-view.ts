@@ -65,7 +65,7 @@ const SCIENTIFIC_LAYERS: Partial<Record<TopicId, readonly WelcomeScientificLayer
   sky: ["daylight"],
 };
 const PREVIEW_DETAIL: Partial<Record<TopicId, string>> = {
-  terrain: "USGS 3DEP · continuous mixed-date ground model · 1.5× display scale. Native resolution, acquisition dates and accuracy vary; not statewide 1 m LiDAR.",
+  terrain: "Mapzen regional display DEM · 1× vertical scale. Open the map and zoom in for USGS 3DEP detail.",
   water: "Published USGS/NRCS watershed boundaries over rivers and lakes; live gauge samples load in the opened map.",
   agriculture: "USDA NASS crop classes over Kansas aerial imagery; crop classification is separate from soil-moisture measurements.",
   ecology: "Tuttle Creek and the Big Blue River: NLCD 2021 classes and published watershed boundaries on real imagery and 1.5× terrain.",
@@ -81,7 +81,7 @@ const PREVIEW_DETAIL: Partial<Record<TopicId, string>> = {
 // Fine land-cover cells and survey sections need local-scale cameras; GBIF's
 // coarse aggregate remains at regional scale and source zoom never exceeds six.
 const GEOGRAPHIC_VIEWS: Partial<Record<TopicId, Partial<Pick<WelcomeView, "basemap" | "scene" | "camera" | "name" | "key">>>> = {
-  terrain: { key: "USGS 3DEP · mixed-date ground model · 1.5× display" },
+  terrain: { key: "Mapzen · regional relief · 1× vertical scale" },
   flora: { basemap: "kansas-aerial", scene: "terrain", camera: { center: [-96.56, 38.43], zoom: 10.1, pitch: 52, bearing: -16 }, name: "Flint Hills vegetation", key: "NLCD 2021 · 30 m · grassland / forest / water" },
   fauna: { basemap: "standard", scene: "2d", camera: { center: [-98.38, 38.48], zoom: 6.5, pitch: 0, bearing: 0 }, name: "Kansas animal records", key: "GBIF · 2025 · coarse record density, not animal abundance" },
   ecology: { basemap: "imagery", scene: "terrain", camera: { center: [-96.64, 39.32], zoom: 9.1, pitch: 48, bearing: -24 }, name: "Big Blue River landscape", key: "NLCD 2021 · 30 m + USGS watershed boundaries" },
@@ -134,7 +134,7 @@ export function welcomeStyle(style: StyleSpecification, view: WelcomeView): Styl
   // Mesh, color relief and hillshade use identical provider grids, with separate
   // tile-manager objects so the hillshade source never drives the mesh itself.
   const sources = { ...style.sources, ...(selected && relief?.type === "raster-dem" ? { [BASEMAP_RELIEF_DEM_SOURCE_ID]: { ...dem } } : {}), [WELCOME_DEM_SOURCE_ID]: { ...dem } };
-  return { ...style, projection, sources, terrain: { source: WELCOME_DEM_SOURCE_ID, exaggeration: view.topic === "aviation" ? 1 : WELCOME_TERRAIN_EXAGGERATION } };
+  return { ...style, projection, sources, terrain: { source: WELCOME_DEM_SOURCE_ID, exaggeration: view.topic === "aviation" || view.topic === "terrain" ? 1 : WELCOME_TERRAIN_EXAGGERATION } };
 }
 
 type MotionProfile = Readonly<{ east: number; north: number; turn: number; zoom: number; tilt?: number; seconds: number }>;
