@@ -1,5 +1,5 @@
 # Kansas Frontier Matrix Dependabot configuration
-# Version: v1.8
+# Version: v1.9
 # Updated: 2026-12-01
 #
 # Authority boundary:
@@ -7,13 +7,15 @@
 # - It does not approve, merge, release, publish, change policy, or establish
 #   that an update is compatible, secure, rights-cleared, or production-ready.
 # - Security updates stay on the default branch because no target-branch is set.
-# - Group rules and cooldowns below apply only to version updates. The three
-#   standalone npm lockfiles have security-only entries. Read security PR
-#   grouping from current repository settings and each generated PR.
+# - Version groups and cooldowns below govern scheduled version updates.
+#   The three standalone npm lockfiles and the nested Earth Engine Python
+#   requirements use security-only entries. Security PR grouping follows the
+#   repository settings and the applicable security-group configuration.
 # - Cross-directory Python groups use dependency-name grouping so the same
 #   dependency can be reviewed once across matching manifests.
-# - npm, GitHub Actions, and pre-commit major updates remain individual for
-#   focused compatibility and workflow-boundary review.
+# - npm, GitHub Actions, and pre-commit major updates remain individual.
+#   Vite and Vitest minor/patch updates share a dedicated build-tool group,
+#   and checkout and runtime setup actions are reviewed individually.
 # - pip/npm use 30-day major, 7-day minor, and 3-day patch stabilization
 #   windows. GitHub Actions uses one 30-day default window because SemVer
 #   cooldown fields are unsupported; pre-commit hooks use 7 days.
@@ -86,6 +88,24 @@ updates:
           - "major"
         group-by: "dependency-name"
 
+  # The Explorer's Earth Engine preparation scripts have a separately pinned
+  # requirements file below the Python monorepo globs. Routine upgrades to
+  # these native/scientific dependencies need a fixture and export review.
+  - package-ecosystem: "pip"
+    directory: "/apps/site/source/scripts/earth-engine"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "America/Chicago"
+    open-pull-requests-limit: 0
+    assignees:
+      - "bartytime4life"
+    labels:
+      - "dependencies"
+      - "python"
+      - "needs-review"
+
   # The root pnpm lockfile covers the declared apps/* and packages/* workspaces.
   # Production and development minor/patch updates stay in separate PRs;
   # major updates are intentionally left ungrouped.
@@ -107,12 +127,15 @@ updates:
       - "dependencies"
       - "javascript"
       - "needs-review"
-    # packages/maplibre stays on the exact maplibre-gl version the Site ships
-    # and the readiness classifier targets (6.9.0) until the #2906 probe
-    # packet runs. Move it by hand together with apps/site and
-    # tools/validators/maplibre/validate_v6_readiness.py.
+    # Coordinate MapLibre version changes with the pinned patch, Explorer
+    # mirror, and #2906 readiness evidence. These rules filter ordinary
+    # version proposals. Security proposals remain eligible for review.
     ignore:
       - dependency-name: "maplibre-gl"
+        update-types:
+          - "version-update:semver-major"
+          - "version-update:semver-minor"
+          - "version-update:semver-patch"
     commit-message:
       prefix: "deps(node)"
       prefix-development: "deps(node-dev)"
@@ -120,11 +143,22 @@ updates:
     pull-request-branch-name:
       separator: "-"
     groups:
+      node-build-minor-patch:
+        applies-to: "version-updates"
+        patterns:
+          - "vite"
+          - "vitest"
+        update-types:
+          - "minor"
+          - "patch"
       node-production-minor-patch:
         applies-to: "version-updates"
         dependency-type: "production"
         patterns:
           - "*"
+        exclude-patterns:
+          - "vite"
+          - "vitest"
         update-types:
           - "minor"
           - "patch"
@@ -133,6 +167,9 @@ updates:
         dependency-type: "development"
         patterns:
           - "*"
+        exclude-patterns:
+          - "vite"
+          - "vitest"
         update-types:
           - "minor"
           - "patch"
@@ -153,9 +190,6 @@ updates:
       - "dependencies"
       - "javascript"
       - "needs-review"
-    ignore:
-      # Retain the coordinated MapLibre review described in the root npm entry.
-      - dependency-name: "maplibre-gl"
 
   # Recovery Console and the CI Corepack bootstrap each have an npm lockfile.
   - package-ecosystem: "npm"
@@ -175,10 +209,8 @@ updates:
       - "javascript"
       - "needs-review"
 
-  # Digest-pinned base image in the remaining Dockerfile.* placeholder.
-  # Dependabot's Docker fetcher recognizes these custom filenames. Keep each
-  # proposal isolated so the affected image, digest, and compatibility boundary
-  # remain independently reviewable.
+  # The governed API Dockerfile pins an image digest. Review each image
+  # proposal alongside the digest-bound image receipt and compatibility checks.
   - package-ecosystem: "docker"
     directory: "/infra/docker"
     schedule:
@@ -210,8 +242,8 @@ updates:
     pull-request-branch-name:
       separator: "-"
 
-  # GitHub Actions references in .github/workflows and repository-local actions.
-  # Minor/patch updates are grouped; major action boundary changes stay isolated.
+  # External GitHub Actions references in .github/workflows.
+  # Checkout and runtime setup changes get individual compatibility review.
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
@@ -240,6 +272,10 @@ updates:
         applies-to: "version-updates"
         patterns:
           - "*"
+        exclude-patterns:
+          - "actions/checkout"
+          - "actions/setup-node"
+          - "actions/setup-python"
         update-types:
           - "minor"
           - "patch"
