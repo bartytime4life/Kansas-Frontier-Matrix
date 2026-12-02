@@ -74,7 +74,7 @@ export default function ScienceLauncher({ entries }) {
     const next = { ...current, ...patch, ...(filtersChanged ? { place: '' } : {}) };
     edited.current = true;
     setSelection(next);
-    try { window.history.replaceState(null, "", directoryLocation(window.location.search, window.location.hash, next)); }
+    try { window.history.replaceState(window.history.state, "", directoryLocation(window.location.search, window.location.hash, next)); }
     catch { /* Filters still work when history is unavailable. */ }
   }
   function clear() {

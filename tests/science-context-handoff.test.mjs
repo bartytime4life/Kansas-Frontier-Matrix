@@ -140,8 +140,9 @@ test('a restored query and Back preserve a committed place; editing or clearing 
   const window = new EventTarget(), pending = [], changes = [];
   window.location = { search: url(handoff.scienceDirectoryPath('weather', weather)).search, hash: '#find-a-lab' };
   window.location.search += '&q=NOAA&place=soil%3A03067';
-  window.history = { replaceState(state, _title, href) {
-    assert.equal(state, null); changes.push(href); window.location.search = url(href).search;
+  const retainedState = { scrollPosition: 420 };
+  window.history = { state: retainedState, replaceState(state, _title, href) {
+    assert.equal(state, retainedState); changes.push(href); window.location.search = url(href).search;
   } };
   const styles = new Proxy({}, { get: (_, key) => String(key) });
   const entries = [{ id: 'air', native: true, href: '/labs/daily-air-quality', label: 'Daily Air Quality', topic: 'Air', question: 'air', source: 'EPA', coverage: '12 counties', kind: 'Lab' },
