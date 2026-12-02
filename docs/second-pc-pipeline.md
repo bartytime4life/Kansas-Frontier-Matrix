@@ -194,6 +194,14 @@ flock --exclusive --wait 900 run/pipeline.lock \
   "$KFM_GRAIN_OLLAMA_MODEL" "$KFM_GRAIN_OLLAMA_SHA256"
 ```
 
+Run `grain-intake-check` with the same three arguments to test readiness
+before the first write. It checks the configured storage mount, reads and
+parses the current USDA PDF in memory, reports the capture digest and in-scope
+crop counts, and checks the local model manifest via `/api/tags`. The preflight
+writes no intake files and starts no inference. `preflight-ready` confirms
+these observations for this run. A first private intake run still has to
+produce a valid inference receipt before the timer is enabled.
+
 For unattended intake, place the supplied
 `scripts/pc-pipeline/systemd/kfm-grain-intake.service` and
 `kfm-grain-intake.timer` in the intake user's systemd user-unit directory.
