@@ -2,13 +2,13 @@
 doc_id: kfm://doc/tools-pmtiles-native-consumer
 title: Independent PMTiles and MVT consumer probe
 type: readme
-version: v1.0.1
+version: v1.1.0
 status: proposed; experimental; synthetic; no-release
 owner: "@bartytime4life — repository review route; independent interoperability review pending"
 created: 2026-12-02
 updated: 2026-12-02
 owning_root: tools/
-responsibility: Explain a bounded native consumer experiment over unchanged synthetic PMTiles and MVT bytes.
+responsibility: Explain native reads of fixed synthetic PMTiles/MVT bytes and disposable gzip variants.
 policy_label: public; synthetic; non-authoritative
 truth_posture: "CONFIRMED local GDAL 3.10.3 observation; native GDAL 3.13.2 candidate execution requires workflow evidence; broader interoperability remains PARTIAL"
 [/KFM_META_BLOCK_V2] -->
@@ -18,13 +18,16 @@ truth_posture: "CONFIRMED local GDAL 3.10.3 observation; native GDAL 3.13.2 cand
 The existing [browser fixtures](../../../packages/maplibre/tests/browser-fixture/pmtiles-archives.json)
 already exercise PMTiles 4.5.0 and the MapLibre renderer's MVT decoder. This
 experiment reads those **same committed bytes** through GDAL's PMTiles/MVT
-drivers. It adds an independent engine observation for issue #3374, without
+drivers, then repacks the base into gzip controls with the same decoded payloads.
+It adds an independent engine observation for issue #3374, without
 changing fixtures, production readers, carrier defaults or release authority.
 
 ```mermaid
 flowchart LR
     F[Hash-verified existing PMTiles bytes] --> J[Existing JavaScript reader and renderer]
     F --> G[Independent GDAL reader]
+    F --> C[Disposable gzip variants and single-member faults]
+    C --> G
     G --> I[MVT IDs and typed properties]
     G --> P[Projected coordinates and CRS]
     G --> D[Driver diagnostics and read completion]
@@ -87,6 +90,49 @@ shifting x from 1,920 to 1,921 without changing the archive length. This separat
 format readability from content equality. Original and derived inputs remain
 unchanged during inspection.
 
+## Gzip member boundaries
+
+PMTiles v3 has separate [internal and tile compression fields](https://github.com/protomaps/PMTiles/blob/8b8ddea4dbff1b0104cf2bebf2f7ff35c91b41d5/spec/v3/spec.md#33-compression).
+Internal compression applies to the root directory, metadata and leaf
+directories; tile compression applies to tile payloads. The gzip enum is `0x02`.
+These fixtures still have one root entry and no leaf directory.
+
+| Derived control | Internal compression | Tile compression | Expected native observation |
+|---|---|---|---|
+| `gzip-internal` | Gzip root and metadata | None | Same features, properties, CRS and coordinates as base |
+| `gzip-tile` | None | Gzip | Same semantics as base |
+| `gzip-both` | Gzip root and metadata | Gzip | Same semantics as base |
+| Root CRC change / truncated trailer | Gzip; root damaged | Gzip | Error or diagnostic; no successful semantic match |
+| Metadata CRC change / truncated trailer | Gzip; metadata damaged | Gzip | Error or diagnostic; no successful semantic match |
+| Tile CRC change / truncated trailer | Gzip | Gzip; tile damaged | Error or diagnostic; no successful semantic match |
+
+Each negative changes exactly one member: either one CRC byte or removal of
+the last four trailer bytes. Header offsets, section lengths and the root's
+stored tile length are recomputed, including for truncated members. This keeps
+the malformed gzip stream distinct from an accidentally broken archive layout.
+Python's gzip reader separately checks each retained member; exactly the
+declared damaged section must fail. GDAL records its own read and diagnostic
+outcome. Neither observation is inferred from the other.
+
+The three positive controls preserve the complete decompressed metadata and
+MVT payload. Tests independently decode the root varints and check stored
+lengths, compression flags and non-overlapping sections. Their native results
+must equal the original base observation, apart from the archive filename.
+After all nine gzip cases, the same process rereads the unchanged base.
+
+Gzip uses compression level nine, no filename and a zero timestamp. Repacking
+twice on the same toolchain must reproduce the bytes. **Identical deflate bytes
+across different zlib versions are not promised.** The report retains Python,
+build/runtime zlib versions, compressed/decoded member hashes and exact carrier
+hashes. Compare the original payloads and native semantics separately from
+the compressed-byte identities.
+
+Local GDAL 3.10.3 preserves all three positive controls and rejects all six
+damaged streams. All eight original observations remain unchanged. This is a
+bounded observation; the pinned native workflow must supply its own evidence.
+The existing JavaScript/browser lane has not been extended to these new gzip
+variants, and these results do not establish general compression conformance.
+
 ## Run and replay
 
 ```sh
@@ -117,8 +163,9 @@ Temporary QA outputs are not canonical proof, manifest, catalog or release
 records. This bounded child follows the existing experimental tooling pattern;
 it does not graduate the broader experiment family or create an authority root.
 
-Coverage is limited to these uncompressed, single-root, zoom-zero Point
-archives. Lines, polygons, other zooms, leaf directories, compression, wider
+Coverage is limited to these uncompressed and single-member-gzip, single-root,
+zoom-zero Point archives. Lines, polygons, other zooms, leaf directories,
+other compression methods, concatenated members, wider
 malformed inputs, actual HTTP/cache behavior, production source semantics,
 independent human review and release acceptance remain open. The existing
 JavaScript tests are separate evidence; this workflow does not re-run a browser.

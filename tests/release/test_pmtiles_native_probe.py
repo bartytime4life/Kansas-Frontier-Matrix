@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 import importlib.util
+import gzip
 import json
 from pathlib import Path
+import struct
 import subprocess
 import sys
 import tempfile
@@ -35,6 +37,82 @@ class FixedSourceTests(unittest.TestCase):
                 path.write_bytes(path.read_bytes() + b" ")
                 with self.assertRaisesRegex(ValueError, "digest mismatch"):
                     probe.source(root)
+
+    def test_gzip_controls_keep_plain_payloads_and_coherent_section_lengths(self):
+        spec, files = probe.source(probe.FIXTURES)
+        reference = next(row for row in spec["fixtures"] if row["name"] == "base")
+        original = files[reference["file"]]
+        variants, faults = probe.gzip_variants(original)
+        self.assertEqual(len(variants), 9)
+        original_metadata = original[reference["metadataOffset"]:
+                                     reference["metadataOffset"] + reference["metadataLength"]]
+        original_tile = original[reference["tileOffset"]:]
+        flags = {"gzip-internal": (2, 1), "gzip-tile": (1, 2), "gzip-both": (2, 2)}
+        for name, compression in flags.items():
+            with self.subTest(name=name):
+                raw = variants[name]
+                fields = struct.unpack_from("<11Q", raw, 8)
+                self.assertIsNone(faults[name])
+                self.assertEqual(tuple(raw[97:99]), compression)
+                self.assertEqual(fields[0], 127)
+                self.assertEqual(fields[2], fields[0] + fields[1])
+                self.assertLess(fields[2] + fields[3], fields[6])
+                self.assertEqual((fields[4], fields[5]), (fields[6], 0))
+                self.assertEqual(fields[6], reference["tileOffset"])
+                self.assertEqual(fields[6] + fields[7], len(raw))
+                self.assertEqual(fields[8:], (1, 1, 1))
+                sections = []
+                for offset, length, codec in [(*fields[:2], compression[0]),
+                                               (*fields[2:4], compression[0]),
+                                               (*fields[6:8], compression[1])]:
+                    member = raw[offset:offset + length]
+                    if codec == 2:
+                        self.assertEqual(member[:3], b"\x1f\x8b\x08")
+                        self.assertEqual(member[3:8], b"\x00" * 5)  # No flags or clock.
+                        member = gzip.decompress(member)
+                    sections.append(member)
+                self.assertEqual(sections[1:], [original_metadata, original_tile])
+                # Independently decode all five root varints: one z0 entry,
+                # run length one, exact stored tile length, relative offset zero.
+                values, current, shift = [], 0, 0
+                for byte in sections[0]:
+                    current |= (byte & 127) << shift
+                    if byte & 128:
+                        shift += 7
+                    else:
+                        values.append(current)
+                        current, shift = 0, 0
+                self.assertEqual(shift, 0)
+                self.assertEqual(values, [1, 0, 1, fields[7], 1])
+
+    def test_each_gzip_fault_is_confined_to_one_declared_member(self):
+        _, files = probe.source(probe.FIXTURES)
+        variants, faults = probe.gzip_variants(files["pmtiles-base.pmtiles"])
+        negatives = {name: section for name, section in faults.items() if section}
+        self.assertEqual(len(negatives), 6)
+        for name, damaged in negatives.items():
+            with self.subTest(name=name):
+                raw = variants[name]
+                fields = struct.unpack_from("<8Q", raw, 8)
+                self.assertEqual(tuple(raw[97:99]), (2, 2))
+                self.assertEqual(fields[2], fields[0] + fields[1])
+                self.assertEqual(fields[6] + fields[7], len(raw))
+                failures = []
+                for section, (offset, length) in {"root": fields[:2],
+                                                  "metadata": fields[2:4],
+                                                  "tile": fields[6:8]}.items():
+                    try:
+                        gzip.decompress(raw[offset:offset + length])
+                    except (OSError, EOFError):
+                        failures.append(section)
+                self.assertEqual(failures, [damaged])
+
+    def test_same_toolchain_repacking_reproduces_bytes_and_keeps_originals(self):
+        _, files = probe.source(probe.FIXTURES)
+        before = dict(files)
+        first = probe.gzip_variants(files["pmtiles-base.pmtiles"])
+        self.assertEqual(first, probe.gzip_variants(files["pmtiles-base.pmtiles"]))
+        self.assertEqual(files, before)
 
 
 @unittest.skipUnless(HAS_GDAL, "GDAL bindings absent; dedicated native workflow must execute")
@@ -104,6 +182,33 @@ class NativeConsumerTests(unittest.TestCase):
         self.assertEqual(probe.source(probe.FIXTURES)[1], self.before)
         self.assertTrue(self.report["checks"]["source_and_case_bytes_unchanged"])
         self.assertEqual(json.loads((self.output / "report.json").read_text()), self.report)
+
+    def test_gzip_positive_reads_equal_the_original_native_semantics(self):
+        self.assertEqual(len(self.report["gzip_cases"]), 9)
+        for name in ("gzip-internal", "gzip-tile", "gzip-both"):
+            with self.subTest(name=name):
+                result = self.report["gzip_cases"][name]
+                self.assertEqual(result["native"],
+                                 {**self.report["cases"]["base"], "file": name + ".pmtiles"})
+                self.assertFalse(any(member["status"] == "ERROR"
+                                     for member in result["member_integrity"].values()))
+                raw = (self.output / (name + ".pmtiles")).read_bytes()
+                self.assertEqual(self.report["derived_sha256"][name], probe.digest(raw))
+
+    def test_all_six_damaged_gzip_streams_are_distinct_from_valid_empty(self):
+        negatives = {name: row for name, row in self.report["gzip_cases"].items()
+                     if row["expected_damaged_section"]}
+        self.assertEqual(len(negatives), 6)
+        for name, row in negatives.items():
+            with self.subTest(name=name):
+                self.assertFalse(row["native"]["semantic_match"])
+                self.assertTrue(row["native"]["read_status"] == "ERROR"
+                                or row["native"]["diagnostics"])
+                failures = [part for part, member in row["member_integrity"].items()
+                            if member["status"] == "ERROR"]
+                self.assertEqual(failures, [row["expected_damaged_section"]])
+        self.assertTrue(self.report["cases"]["empty"]["semantic_match"])
+        self.assertEqual(self.report["recovery"], self.report["cases"]["base"])
 
     def test_wrong_version_and_existing_output_do_not_write(self):
         with self.assertRaisesRegex(ValueError, "version"):
