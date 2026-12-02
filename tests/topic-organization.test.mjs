@@ -62,6 +62,17 @@ test("requested subjects have grouped subtopics, inspectable limits and real int
   for (const href of ["/labs/drought-replay", "/labs/water-chemistry"]) assert.ok(topics.topicDefinition("water").resources.some(resource => resource.href === href), "existing water investigations remain reachable");
 });
 
+test("public-safety keeps its map identity and advertises connected context", () => {
+  const topic = topics.topicDefinition("public-safety");
+  assert.equal(topics.restoreTopic("public-safety"), "public-safety");
+  assert.equal(topic.title, "Public safety & civic geography");
+  assert.match(topic.description, /community-reported plate-reader areas/);
+  assert.doesNotMatch(topic.facets.join(" "), /crime|court/i);
+  assert.match(topic.limitation, /Crime and justice feeds are not connected/);
+  assert.match(topic.limitation, /no live incident feed/);
+  assert.deepEqual(topics.filterOfficialSources(context.OFFICIAL_CONTEXT_SOURCES, "public-safety", "").map(source => source.id), ["deflock-alpr"]);
+});
+
 test("complete current source, imagery, feature and investigation inventories retain identity and posture", () => {
   const before = JSON.stringify([context.OFFICIAL_CONTEXT_SOURCES, imagery.EARTH_ENGINE_CONTEXT_LAYERS, features.FEATURE_CATALOG, atlas.LIVING_ATLAS_VIEWS, functions.FUNCTION_REGISTRY]);
   const known = new Set(topics.TOPIC_STRUCTURE.map(topic => topic.id));

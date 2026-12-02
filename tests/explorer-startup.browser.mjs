@@ -519,6 +519,27 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
     scienceContextHandoffBrowser(t, { browser, pageSession, origin, width, height }));
   test(`labs snapshot recovery without reload at ${width}px`, { timeout: 90000 }, t =>
     labsSnapshotRecovery(t, { browser, pageSession, origin, width, height }));
+  test(`labs scroll: Newspaper Pulse restores its comparison after archive Back at ${width}px`, { timeout: 90000 }, async t => {
+    const b = await browser(t, 'default'), p = await pageSession(b, width, height);
+    await p.call('Page.navigate', { url: new URL('/labs/newspaper-pulse', origin).href });
+    const topic = `[...document.querySelectorAll('[aria-labelledby="pulse-topics"] button')].find(button=>button.textContent.includes('Health & medicine'))`;
+    await p.wait(`(${topic}) && typeof window.__VINEXT_RSC_NAVIGATE__==='function'`, 'the rendered Newspaper Pulse topic is ready');
+    await labsCardClick(p, topic);
+    await p.wait(`(${topic})?.getAttribute('aria-pressed')==='true'`, 'Health & medicine applies its own comparison');
+    const issue = `document.querySelector('[aria-labelledby="pulse-source-pages"] select')`;
+    const filter = `document.querySelector('[aria-labelledby="pulse-source-pages"] input[type="checkbox"]')`;
+    const preserved = `(${topic})?.getAttribute('aria-pressed')==='true' && (${issue})?.value==='1900-01-04' && (${filter})?.checked===false && document.querySelectorAll('[aria-labelledby="pulse-source-pages"] li').length===12`;
+    await p.evaluate(`(${issue}).focus()`);
+    await p.key('End', 'End', 35);
+    await p.evaluate(`(${filter}).focus()`);
+    await p.key(' ', 'Space', 32);
+    await p.wait(preserved, 'the 1900 issue shows all its original source-page links');
+    const archive = `document.querySelector('[aria-labelledby="pulse-source-pages"] a[href^="/data-library?q=hospital&"]')`;
+    await labsCardClick(p, archive);
+    await p.wait(`location.pathname==='/data-library' && new URLSearchParams(location.search).get('from')==='1900' && !!document.querySelector('#archive-search-title')`, 'the actual archive receives the selected issue year');
+    await p.evaluate('history.back()');
+    await p.wait(`location.pathname==='/labs/newspaper-pulse' && ${preserved}`, 'Back restores the applied comparison, issue and page filter');
+  });
 }
 
 for (const [width, height] of [[1440, 900], [390, 844], [568, 320]]) {

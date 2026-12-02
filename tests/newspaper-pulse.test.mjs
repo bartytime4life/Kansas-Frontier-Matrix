@@ -162,3 +162,57 @@ test('the topic picker, custom search, source pages, and export follow the appli
     h.dispose();
   }
 });
+
+test('returning restores the applied comparison and page filter without saving draft text', async t => {
+  const window = new EventTarget();
+  const routerState = { scrollPosition: 420 };
+  window.history = { state: routerState, replaceState(state, _title, url) {
+    assert.equal(url, undefined, 'comparison state never changes the address');
+    this.state = structuredClone(state);
+  } };
+  window.setTimeout = fn => { fn(); return 1; };
+  window.clearTimeout = () => {};
+  async function mount() {
+    const h = await componentHarness('app/labs/newspaper-pulse/NewspaperPulse.jsx', {
+      'next/link': { default: 'a' },
+      './cohort.mjs': pulse,
+      './reflector-cohort.json': { default: cohort },
+      './pulse.module.css': { default: {} },
+    }, { window, URLSearchParams });
+    t.after(h.dispose);
+    const render = () => h.render(h.exports.default, {});
+    render();
+    h.commit();
+    return render;
+  }
+  const fields = tree => ['First word', 'Second word'].map(label => findNode(tree, node =>
+    node.type === 'label' && node.props.children[0] === label).props.children[1]);
+  const issue = tree => findNode(tree, node => node.type === 'select');
+  const filter = tree => findNode(tree, node => node.type === 'input' && node.props.type === 'checkbox');
+
+  const first = await mount();
+  const health = findNode(first(), node => node.type === 'button' && node.props.children[0]?.props?.children === 'Health & medicine');
+  health.props.onClick();
+  issue(first()).props.onChange({ target: { value: '1900-01-04' } });
+  filter(first()).props.onChange({ target: { checked: false } });
+  fields(first())[1].props.onChange({ target: { value: 'draft' } });
+  assert.deepEqual(window.history.state, {
+    scrollPosition: 420,
+    kfmNewspaperPulse: { terms: ['hospital', 'fever'], issueDate: '1900-01-04', matchesOnly: false },
+  });
+
+  const returned = await mount();
+  let tree = returned();
+  assert.deepEqual(fields(tree).map(input => input.props.value), ['hospital', 'fever']);
+  assert.equal(issue(tree).props.value, '1900-01-04');
+  assert.equal(filter(tree).props.checked, false);
+  assert.equal(findNode(tree, node => node.type === 'ul').props.children.length, 12);
+  assert.equal(findNode(tree, node => node.type === 'a' && node.props.href.startsWith('/data-library?q=hospital&')).props.href.includes('from=1900'), true);
+
+  window.history.state = { kfmNewspaperPulse: { terms: ['SCHOOL', 'school'], issueDate: 'missing', matchesOnly: false } };
+  window.dispatchEvent(new Event('popstate'));
+  tree = returned();
+  assert.deepEqual(fields(tree).map(input => input.props.value), ['school', 'teacher']);
+  assert.equal(issue(tree).props.value, '1890-01-02');
+  assert.equal(filter(tree).props.checked, true);
+});
