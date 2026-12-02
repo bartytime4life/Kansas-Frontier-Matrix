@@ -1,0 +1,132 @@
+{
+  "receipt_id": "genrec-governed-api-security-floors-dcb319569787",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "infra/docker/Dockerfile.governed-api",
+    "infra/docker/README.md",
+    "Makefile"
+  ],
+  "artifact_hashes": {
+    "infra/docker/Dockerfile.governed-api": "sha256:dcb319569787812bf7412ce5500be4d7996eae8c9047c979a5d56306dc680271",
+    "infra/docker/README.md": "sha256:5e94d0f104c43fb81cdceb427d9394458da384d590d15ad4cf20981edd3ae72c",
+    "Makefile": "sha256:3e110f47003c73a5480ab0be473bad3cba71c2535a9f233b7eb1265971f194f8"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "Codex",
+    "version": "Exact model build identifier not exposed to emitter"
+  },
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null,
+    "max_tokens": null,
+    "tools_enabled": [
+      "repository inspection",
+      "GitHub Actions readback",
+      "Debian advisory verification",
+      "local no-network validation"
+    ]
+  },
+  "inputs": {
+    "evidence_hashes": [
+      "sha256:01d1b0694f044b8833f6e2c04045e84eb7d86bd07cf8efef6ae743cc6488d308",
+      "sha256:e10196779b69049080c75b7b86ab6c97ee2d41fd07b87aa3cd11b325e40bfc60"
+    ],
+    "attached_docs": [
+      "docs/doctrine/directory-rules.md",
+      "docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md",
+      "data/receipts/generated/README.md"
+    ],
+    "evidence_refs": [
+      "repo:main@499feb026ca2f2a29d793c1cc75c6d8dcdd4ad9f",
+      "repo:commit@28dfc854a2a3f5dec2bf957b5f9ffd94d5f36780",
+      "repo:commit@53331a7b4abe3d6ac879edc7d5cb991b9d4c3d9a",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/actions/runs/46811417917/job/143222311293",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/actions/runs/46811417882/job/143222311364",
+      "https://security-tracker.debian.org/tracker/DSA-6530-1",
+      "https://security-tracker.debian.org/tracker/DSA-6531-1",
+      "https://security-tracker.debian.org/tracker/DSA-6607-1"
+    ]
+  },
+  "truth_labels": {
+    "infra/docker/Dockerfile.governed-api": "PROPOSED",
+    "infra/docker/README.md": "PROPOSED",
+    "Makefile": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "historical-receipt-replay",
+      "outcome": "PASS",
+      "reason": "All three pinned receipts validate at their recorded ancestor refs. The current-byte gate rejects the changed inputs without a successor."
+    },
+    {
+      "gate": "dependabot-image-input-and-inventory",
+      "outcome": "PASS",
+      "reason": "The original Dependabot image build and Trivy scan passed. The log packet file checksums, image identity, synthetic merge tree and five source hashes were independently matched. This is evidence for #6306 only."
+    },
+    {
+      "gate": "debian-floor-controls",
+      "outcome": "PASS",
+      "reason": "The OpenSSL and PCRE2 checks reject the previous package revisions and empty versions. Debian dpkg ordering accepts the fixed floor and the versions in the #6306 amd64 package inventory."
+    },
+    {
+      "gate": "static-compose-boundary",
+      "outcome": "PASS",
+      "reason": "Three repository tests passed. APT shell syntax, both retry options and diff whitespace were checked."
+    },
+    {
+      "gate": "candidate-native-build-and-scan",
+      "outcome": "SKIPPED",
+      "reason": "The changed Dockerfile requires its own GitHub Actions build and security scan. The #6306 image is a different build subject."
+    },
+    {
+      "gate": "human-review",
+      "outcome": "SKIPPED",
+      "reason": "Repository authoring receipt, pending independent review."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "dependabot-image-inventory",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/actions/runs/46811417917/job/143222311293"
+    },
+    {
+      "id": "missing-successor-job",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/actions/runs/46811417882/job/143222311364"
+    },
+    {
+      "id": "dsa-6530-1",
+      "validated": true,
+      "evidence_ref": "https://security-tracker.debian.org/tracker/DSA-6530-1"
+    },
+    {
+      "id": "dsa-6531-1",
+      "validated": true,
+      "evidence_ref": "https://security-tracker.debian.org/tracker/DSA-6531-1"
+    },
+    {
+      "id": "dsa-6607-1",
+      "validated": true,
+      "evidence_ref": "https://security-tracker.debian.org/tracker/DSA-6607-1"
+    }
+  ],
+  "human_review": {
+    "reviewer_ids": [],
+    "state": "pending",
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-12-02T05:03:48Z",
+  "emitter": "OpenAI Codex repository-authoring session",
+  "links": {
+    "pr_number": null,
+    "adr_link": "docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md",
+    "drift_register_entry": null
+  },
+  "notes": "Companion to the Dependabot digest update in #6306. The earlier receipt stays immutable and replays at the exact base where all of its bound bytes match. The contained review image does not carry application code. This receipt supplies authoring provenance only."
+}
