@@ -1,0 +1,104 @@
+{
+  "receipt_id": "genrec-docs-failure-reports-20261202",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    ".github/workflows/docs-meta-block.yml",
+    ".github/workflows/docs-stale-scan.yml",
+    "tools/validators/docs/meta-block/README.md",
+    "tools/validators/docs/stale-scan/README.md"
+  ],
+  "artifact_hashes": {
+    ".github/workflows/docs-meta-block.yml": "sha256:51c7e31409b9df7239459aa4b39e40f28b7317c2cd57a2875857e2847e5d0190",
+    ".github/workflows/docs-stale-scan.yml": "sha256:725e77c7c0e1bc21678a55297f0a8fd29e44888e22038ec7215bbc9440f27665",
+    "tools/validators/docs/meta-block/README.md": "sha256:9d867a33d26ace1ce719d57b860aa91195dc620e3862f54e2b9734edc62e3fe2",
+    "tools/validators/docs/stale-scan/README.md": "sha256:a592680fd15c8a692eb207d868f83ee3ad38fd93a70141c5c5e4544e66d813e2"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "GPT-6 (Codex)",
+    "version": "runtime revision not exposed"
+  },
+  "prompt_or_contract": "sha256:ca268b83b88a40103dc03bab5339cae934dd85630beca0a6b6f8e2d3167e196f",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null,
+    "max_tokens": null,
+    "tools_enabled": [
+      "GitHub connector",
+      "Python and Git in isolated workspace"
+    ]
+  },
+  "inputs": {
+    "attached_docs": [],
+    "evidence_refs": [
+      "github:repo:bartytime4life/Kansas-Frontier-Matrix@f69717c00eec669b1f38c26ecb4d535a39ff9602",
+      "github:issue:bartytime4life/Kansas-Frontier-Matrix#3366",
+      "github:pr:bartytime4life/Kansas-Frontier-Matrix#6304",
+      "repo:.github/workflows/docs-meta-block.yml@f69717c00eec669b1f38c26ecb4d535a39ff9602",
+      "repo:.github/workflows/docs-stale-scan.yml@f69717c00eec669b1f38c26ecb4d535a39ff9602",
+      "repo:tools/validators/docs/meta-block/README.md@f69717c00eec669b1f38c26ecb4d535a39ff9602",
+      "repo:tools/validators/docs/stale-scan/README.md@f69717c00eec669b1f38c26ecb4d535a39ff9602"
+    ]
+  },
+  "truth_labels": {
+    ".github/workflows/docs-meta-block.yml": "PROPOSED",
+    ".github/workflows/docs-stale-scan.yml": "PROPOSED",
+    "tools/validators/docs/meta-block/README.md": "PROPOSED",
+    "tools/validators/docs/stale-scan/README.md": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "reproduced-failed-report-loss",
+      "outcome": "PASS",
+      "reason": "Actual baseline workflow scripts in disposable synthetic Git repositories retain 1656-byte metadata and 1929-byte freshness reports but publish no inline report when changed invalid dates return exit 1. Both valid controls return 0 and publish their reports."
+    },
+    {
+      "gate": "candidate-report-recovery",
+      "outcome": "PASS",
+      "reason": "The same four inputs retain identical report bytes, SHA-256 values and validation exits after extraction into separate always-run publication steps. All 20 publisher executions pass: four normal cases plus exact 65536-byte, oversized multibyte, missing-report and unavailable-artifact cases per normal case. Reports remain unchanged; oversize output is omitted inline rather than truncated. Local tests do not execute the hosted upload action."
+    },
+    {
+      "gate": "existing-validator-suites",
+      "outcome": "PASS",
+      "reason": "All 61 existing tests pass: 37 metadata and 24 freshness tests. An initial metadata-suite error came from the sparse checkout omitting the exact current registry input; restoring that unchanged base file made the suite pass. All ten validator Python source files are byte-identical to base."
+    },
+    {
+      "gate": "workflow-and-documentation",
+      "outcome": "PASS",
+      "reason": "YAML comparison preserves all existing workflow fields and steps except removal of the inline cat command from the validation step. Each workflow adds two always-run retention/publication steps with the existing upload-artifact v7.0.2 SHA and 14-day retention. Shell syntax, required metadata, four local link targets, preserved headings and whitespace pass. The freshness README finding spelling now matches REVIEW_WINDOW_EXPIRED in the unchanged implementation."
+    },
+    {
+      "gate": "native-candidate-ci",
+      "outcome": "SKIPPED",
+      "reason": "Candidate metadata/freshness workflows, retained artifacts and broader CI require publication and are reported separately. The isolated checkout is shallow; local probes are synthetic and do not establish full-history or whole-repository execution."
+    },
+    {
+      "gate": "independent-and-operational-acceptance",
+      "outcome": "SKIPPED",
+      "reason": "Human review remains pending. These temporary QA reports and review-only registry deltas confer no registry change, source admission, release or deployment authority; issue #3366 remains open."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "metadata-workflow",
+      "validated": true,
+      "evidence_ref": "repo:.github/workflows/docs-meta-block.yml"
+    },
+    {
+      "id": "freshness-workflow",
+      "validated": true,
+      "evidence_ref": "repo:.github/workflows/docs-stale-scan.yml"
+    }
+  ],
+  "human_review": {
+    "reviewer_ids": [],
+    "state": "pending",
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-12-02T04:17:54.000282Z",
+  "emitter": "Codex",
+  "notes": "One bounded reporting repair in existing workflow, tool documentation and authorship-receipt homes. Validator implementations, output formats, profiles, finding polarity, ratchets, registry contents and historical receipt replay are unchanged. No continue-on-error, new privilege, source activation, scheduler/settings change, ready/merge, release or deployment. Artifact contents are existing bounded QA projections; large Markdown is retained intact and omitted from the step summary."
+}
