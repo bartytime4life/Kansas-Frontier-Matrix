@@ -1,7 +1,8 @@
 # Build and validate the bounded KFM documentation graph QA projection.
 #
 # This workflow reads repository Markdown and the existing machine document
-# registry. It emits a non-authoritative review summary only. A green result is
+# registry. It retains the full JSON report and emits a bounded review summary.
+# Both are non-authoritative QA projections. A green result is
 # not doctrine, evidence, source admission, policy, review, release, deployment,
 # publication, or a Directory Rules exception.
 name: docs-document-graph
@@ -98,11 +99,50 @@ jobs:
             --entrypoint tools/validators/docs/document-graph/README.md \
             --registry control_plane/document_registry.yaml \
             --git-diff "${base_sha}...HEAD" \
-            --format markdown \
-            --output "$RUNNER_TEMP/docs-document-graph.md" \
+            --format json \
+            --output "$RUNNER_TEMP/docs-document-graph.json" \
+            --summary-output "$RUNNER_TEMP/docs-document-graph-summary.md" \
             README.md docs tools/validators/docs
 
-          cat "$RUNNER_TEMP/docs-document-graph.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Retain the full graph report and bounded summary
+        id: graph-report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: docs-document-graph
+          path: |
+            ${{ runner.temp }}/docs-document-graph.json
+            ${{ runner.temp }}/docs-document-graph-summary.md
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publish the bounded graph summary
+        if: always()
+        shell: bash
+        env:
+          GRAPH_ARTIFACT_URL: ${{ steps.graph-report.outputs.artifact-url }}
+        run: |
+          set -euo pipefail
+          if [[ -f "$RUNNER_TEMP/docs-document-graph-summary.md" ]]; then
+            summary_bytes="$(wc -c < "$RUNNER_TEMP/docs-document-graph-summary.md")"
+            if (( summary_bytes > 65536 )); then
+              echo "::error::Documentation graph summary exceeds its 64 KiB budget."
+              exit 1
+            fi
+            wc -c -- "$RUNNER_TEMP/docs-document-graph.json" "$RUNNER_TEMP/docs-document-graph-summary.md"
+            sha256sum -- "$RUNNER_TEMP/docs-document-graph.json" "$RUNNER_TEMP/docs-document-graph-summary.md"
+            cat "$RUNNER_TEMP/docs-document-graph-summary.md" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Documentation graph summary unavailable; inspect the graph build step." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          {
+            echo
+            if [[ -n "$GRAPH_ARTIFACT_URL" ]]; then
+              printf '[Download the full graph report and summary](%s) (14-day retention).\n' "$GRAPH_ARTIFACT_URL"
+            else
+              echo "Full graph artifact unavailable; inspect the report-retention step."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Validate changed document-graph authoring receipts
         shell: bash
