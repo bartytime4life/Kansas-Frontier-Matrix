@@ -354,6 +354,74 @@ class JsonSchemaRunnerTests(unittest.TestCase):
         self.assertEqual(stdout.getvalue(), "")
         self.assertEqual(stderr.getvalue(), "No files provided\n")
 
+    def test_mixed_modes_reject_before_loading_or_dispatch(self) -> None:
+        valid = self.root / "SYNTHETIC_PRIVATE_VALID.json"
+        malformed = self.root / "SYNTHETIC_PRIVATE_MALFORMED.json"
+        missing = self.root / "SYNTHETIC_PRIVATE_MISSING.json"
+        valid.write_text('{"valid": true}\n', encoding="utf-8")
+        malformed.write_text('{"SYNTHETIC_PRIVATE_VALUE":', encoding="utf-8")
+        self._write_json("valid", "valid.json", {"valid": True})
+        self._write_json("invalid", "invalid.json", {"valid": False})
+        before = (valid.read_bytes(), malformed.read_bytes())
+
+        for path in (str(valid), str(malformed), str(missing), ""):
+            for fixture_first in (True, False):
+                for check_formats in (False, True):
+                    with self.subTest(
+                        path=path,
+                        fixture_first=fixture_first,
+                        check_formats=check_formats,
+                    ):
+                        arguments = (
+                            ["--fixtures", path]
+                            if fixture_first
+                            else [path, "--fixtures"]
+                        )
+                        stdout = io.StringIO()
+                        stderr = io.StringIO()
+                        with (
+                            mock.patch.object(
+                                jsonschema_runner,
+                                "load_validator",
+                                return_value=self.validator,
+                            ) as loader,
+                            mock.patch.object(
+                                jsonschema_runner,
+                                "validate_files",
+                                return_value=0,
+                            ) as files,
+                            mock.patch.object(
+                                jsonschema_runner,
+                                "_validate_fixture_files",
+                                return_value=True,
+                            ) as fixtures,
+                            contextlib.redirect_stdout(stdout),
+                            contextlib.redirect_stderr(stderr),
+                            self.assertRaises(SystemExit) as error,
+                        ):
+                            jsonschema_runner.run(
+                                self.root / "synthetic.schema.json",
+                                self.fixtures,
+                                arguments,
+                                check_formats=check_formats,
+                            )
+
+                        self.assertEqual(error.exception.code, 2)
+                        self.assertEqual(stdout.getvalue(), "")
+                        self.assertIn(
+                            "--fixtures cannot be combined with input files",
+                            stderr.getvalue(),
+                        )
+                        self.assertNotIn("SYNTHETIC_PRIVATE", stderr.getvalue())
+                        self.assertNotIn("Traceback", stderr.getvalue())
+                        loader.assert_not_called()
+                        files.assert_not_called()
+                        fixtures.assert_not_called()
+                        self.assertEqual(
+                            (valid.read_bytes(), malformed.read_bytes()), before
+                        )
+                        self.assertFalse(missing.exists())
+
     def test_fixture_mode_requires_configured_directory(self) -> None:
         exit_code, stdout, _ = self._run(["--fixtures"], fixtures_dir=None)
 

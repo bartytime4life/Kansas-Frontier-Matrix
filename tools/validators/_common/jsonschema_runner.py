@@ -134,6 +134,8 @@ def run(
     parser.add_argument("files", nargs="*")
     parser.add_argument("--fixtures", action="store_true")
     ns = parser.parse_args(argv)
+    if ns.fixtures and ns.files:
+        parser.error("--fixtures cannot be combined with input files")
     if not ns.fixtures and not ns.files:
         print("No files provided", file=sys.stderr)
         return 2
