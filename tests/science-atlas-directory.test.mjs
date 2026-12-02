@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import test from 'node:test';
 import { PUBLIC_LAB_SNAPSHOTS } from '../app/labs/public-snapshots.mjs';
+import { TOPIC_COMPARISONS } from '../app/labs/newspaper-pulse/cohort.mjs';
 import { STORIES } from '../app/living-welcome/stories/registry.mjs';
 import { atlasScienceDirectory } from '../app/science/atlas-directory.mjs';
 import { directoryEntryPath, filterScienceDirectory, nativeScienceDirectory } from '../app/science/science-directory.mjs';
@@ -62,6 +63,16 @@ test('flow questions and USGS source searches both find River Flow', () => {
   const usgs = filterScienceDirectory(entries, 'USGS', '').map(entry => entry.href);
   assert.ok(usgs.includes('/labs/river-flow'));
   assert.ok(usgs.includes('/labs/water-chemistry'));
+});
+
+test('Newspaper Pulse is searchable under its actual topics and sample OCR words', () => {
+  const queries = ['medicine', 'elections', 'school', 'Abilene',
+    ...TOPIC_COMPARISONS.flatMap(({ label, terms }) => [label, ...terms])];
+  for (const query of queries) {
+    assert.ok(filterScienceDirectory(entries, query, 'Frontier & settlement')
+      .some(entry => entry.href === '/labs/newspaper-pulse'), query);
+  }
+  assert.match(entries.find(entry => entry.href === '/labs/newspaper-pulse').question, /1890 and January 1900/);
 });
 
 test('search finds the earthquake threshold lab by catalog or epicenters', () => {

@@ -8,12 +8,15 @@
 //   title, kicker, summary (one sentence), try (what to do in the lab), limit (what the data does not show)
 //   palette   three hex colours: ground, light, accent
 //   sources   source names shown while the card waits for its data
+//   keywords  optional additional catalogue search terms
 //   tables    the feed tables the builder reads; feeds lists the feeds that fill them
 //   db        the story's main database, 'observations' or 'bulk'; its builder reads tables in the other one as other.<table>
 //   status    'ready' has a lazy visual module; 'guided' links to a dedicated source-backed lab.
 //
 // Ready means an instrument exists, not that source admission or publication has occurred.
 // The shared record lab supports bounded source snapshots; dataset gates remain independent.
+import { TOPIC_COMPARISONS } from '../../labs/newspaper-pulse/cohort.mjs';
+
 export const STORY_GROUPS = Object.freeze(['Deep time', 'Frontier & settlement', 'People', 'Living record', 'Data to come']);
 
 const planned = entry => Object.freeze({ db: 'observations', ...entry, status: 'planned', load: null });
@@ -336,8 +339,9 @@ export const STORIES = Object.freeze([
   guided({
     id: 'newspaper-pulse', group: 'Frontier & settlement', title: 'Newspaper Pulse', kicker: 'DIGITIZED KANSAS PRESS',
     href: '/labs/newspaper-pulse',
-    summary: 'Trace two terms through two digitized issues of the Abilene Weekly Reflector.',
-    try: 'Compare the share of pages with each term and open the original issues.',
+    summary: 'Explore schools, elections, medicine and everyday life in the January 1890 and January 1900 issues of the Abilene Weekly Reflector.',
+    try: 'Choose a topic or your own two words, compare their page matches and open the original scans.',
+    keywords: TOPIC_COMPARISONS.flatMap(({ label, terms }) => [label, ...terms]).join(' '),
     limit: 'OCR quality and digitized issue coverage affect both sides of the comparison.',
     palette: ['#151310', '#e8dcc0', '#c96f4a'],
     sources: ['Chronicling America'],

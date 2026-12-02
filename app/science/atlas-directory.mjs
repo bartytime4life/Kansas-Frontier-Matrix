@@ -35,7 +35,7 @@ export function atlasScienceDirectory(native) {
       coverage: [atlasCoverage(snapshot), snapshot?.records ? snapshot.records.toLocaleString('en-US') + ' bundled source records' : null]
         .filter(Boolean).join(' · ') || 'Scope and dates in the lab',
       source: story.sources.join(', '),
-      keywords: [story.kicker, story.try, story.limit].filter(Boolean).join(' '),
+      keywords: [story.kicker, story.try, story.limit, story.keywords].filter(Boolean).join(' '),
       kind: 'Lab',
     });
   }

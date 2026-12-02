@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { compareIssues, comparisonReceipt, TOPIC_COMPARISONS } from './cohort.mjs';
 import cohort from './reflector-cohort.json';
@@ -11,16 +11,62 @@ const percent = new Intl.NumberFormat('en-US', { style: 'percent', maximumFracti
 const dateLabel = date => dateFormat.format(new Date(`${date}T00:00:00Z`));
 const pageTotal = cohort.issues.reduce((total, issue) => total + issue.pageCount, 0);
 const defaults = TOPIC_COMPARISONS[0].terms;
+const defaultView = { result: compareIssues(cohort, ...defaults), issueDate: cohort.issues[0].date, matchesOnly: true };
+const historyKey = 'kfmNewspaperPulse';
+
+function readView(saved) {
+  if (!Array.isArray(saved?.terms) || saved.terms.length !== 2) return defaultView;
+  const result = compareIssues(cohort, ...saved.terms);
+  if (!result) return defaultView;
+  const issueDate = result.issues.some(issue => issue.date === saved.issueDate) ? saved.issueDate : defaultView.issueDate;
+  return { result, issueDate, matchesOnly: saved.matchesOnly !== false };
+}
 
 export default function NewspaperPulse() {
   const [terms, setTerms] = useState(defaults);
-  const [result, setResult] = useState(() => compareIssues(cohort, ...defaults));
-  const [issueDate, setIssueDate] = useState(cohort.issues[0].date);
-  const [matchesOnly, setMatchesOnly] = useState(true);
+  const [view, setView] = useState(defaultView);
   const [error, setError] = useState('');
   const [announcement, setAnnouncement] = useState('');
+  const { result, issueDate, matchesOnly } = view;
   const selected = result.issues.find(issue => issue.date === issueDate);
   const visiblePages = selected.pages.filter(page => !matchesOnly || page.matches.some(Boolean));
+
+  useEffect(() => {
+    let timer;
+    function restore() {
+      const restored = readView(window.history.state?.[historyKey]);
+      setView(restored);
+      setTerms(restored.result.terms);
+      setError('');
+      setAnnouncement('');
+    }
+    // Restore after the browser applies its own form state during traversal.
+    function restoreAfterTraversal() {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(restore, 0);
+    }
+    function restoreFromCache(event) {
+      if (event.persisted) restoreAfterTraversal();
+    }
+    restore();
+    window.addEventListener('popstate', restoreAfterTraversal);
+    window.addEventListener('pageshow', restoreFromCache);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('popstate', restoreAfterTraversal);
+      window.removeEventListener('pageshow', restoreFromCache);
+    };
+  }, []);
+
+  function updateView(next) {
+    setView(next);
+    try {
+      window.history.replaceState({
+        ...window.history.state,
+        [historyKey]: { terms: next.result.terms, issueDate: next.issueDate, matchesOnly: next.matchesOnly },
+      }, '');
+    } catch { /* The live comparison still works when history writes are unavailable. */ }
+  }
 
   function compareWords(words) {
     const next = compareIssues(cohort, ...words);
@@ -30,7 +76,7 @@ export default function NewspaperPulse() {
     }
     setError('');
     setTerms(next.terms);
-    setResult(next);
+    updateView({ ...view, result: next });
     setAnnouncement(`Compared ${next.terms.join(' and ')} across ${pageTotal} digitized pages.`);
   }
 
@@ -124,12 +170,12 @@ export default function NewspaperPulse() {
         <h2 id="pulse-source-pages">Read the source pages</h2>
         <div className={styles.recordControls}>
           <label>Issue
-            <select value={issueDate} onChange={event => setIssueDate(event.target.value)}>
+            <select value={issueDate} onChange={event => updateView({ ...view, issueDate: event.target.value })}>
               {result.issues.map(issue => <option key={issue.date} value={issue.date}>{dateLabel(issue.date)}</option>)}
             </select>
           </label>
           <label className={styles.checkbox}>
-            <input type="checkbox" checked={matchesOnly} onChange={event => setMatchesOnly(event.target.checked)} /> Show matching pages only
+            <input type="checkbox" checked={matchesOnly} onChange={event => updateView({ ...view, matchesOnly: event.target.checked })} /> Show matching pages only
           </label>
           <a href={selected.issueUrl}>Open the full issue at the Library of Congress</a>
         </div>
