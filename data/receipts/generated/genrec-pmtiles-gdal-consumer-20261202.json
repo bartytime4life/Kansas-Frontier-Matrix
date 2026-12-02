@@ -9,7 +9,7 @@
   ],
   "artifact_hashes": {
     "tools/experiments/pmtiles/native_probe.py": "sha256:2cdceab6b3dc8ef0571291cbbb192f567353c937e13e3891b98638338d1bf2b8",
-    "tools/experiments/pmtiles/README.md": "sha256:ae8346be8f39d9876aba0bd9fa85f3f81b25b0144ddbf8df78be263b88208fa2",
+    "tools/experiments/pmtiles/README.md": "sha256:ccfe4c825cd676264cc021abfac84c4c60fd8e8e6c7e769e369e18042588f2cc",
     "tests/release/test_pmtiles_native_probe.py": "sha256:99a01f286a437a9cc4dbbbef2f3f5bf18e52f0495a81d47c038435af5d6e2d6e",
     ".github/workflows/pmtiles-native-probe.yml": "sha256:c64bfb9751fe47a457d14b59d1eb7ba2d4d9c82f14403c1acbe7f1323df094d6"
   },

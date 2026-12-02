@@ -66,11 +66,13 @@ report lost identity.
 | Truncated tile / malformed protobuf | Read error or driver diagnostics; never a successful empty control |
 | One changed Point coordinate | Successful format decoding with exactly one semantic coordinate mismatch |
 
-The local GDAL 3.10.3 run reports failures while returning empty iterators for
-the two damaged-tile controls. The probe records both exception state and
-numeric driver diagnostics. It does not turn a zero feature count into success.
-The native pinned version records its own result; an expected rejection is a
-successful negative test, not positive carrier qualification.
+Preliminary GDAL 3.10.3 reads with OGR exceptions disabled returned empty
+iterators and driver failures for the two damaged-tile controls. The probe
+explicitly enables GDAL and OGR exceptions and also retains numeric driver
+diagnostics. Its damaged-tile reads return errors; a zero feature count alone
+cannot establish success. The native pinned version records its own result;
+an expected rejection is a successful negative test, not positive carrier
+qualification.
 
 The coordinate mutation changes one byte of the first Point's MoveTo argument,
 shifting x from 1,920 to 1,921 without changing the archive length. This separates
