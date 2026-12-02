@@ -10,6 +10,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 try:
+    from tools.experiments.geoparquet import generate_pyarrow_25_carriers as generator
     from tools.experiments.geoparquet.generate_pyarrow_25_carriers import generate
 except ModuleNotFoundError as exc:
     if exc.name != "pyarrow":
@@ -23,6 +24,7 @@ from tools.validators.release.validate_geoparquet_2_rc_pyarrow_carriers import (
     EXPECTED_REASONS,
     validate,
 )
+import pyarrow as pa
 import pyarrow.parquet as pq
 
 
@@ -35,6 +37,34 @@ MALFORMED_CASES = (
     "geometry_metadata_missing", "geometry_metadata_null",
     "geometry_metadata_array", "geometry_metadata_scalar", "deep_geo_json",
 )
+NATIVE_CRS_CONFLICTS = (
+    "EPSG:3857", "srid:0", {"id": {"authority": "EPSG", "code": 3857}},
+    {}, '{"private_fixture_marker":', '[]',
+    ' {"id":{"authority":"EPSG","code":3857}}',
+)
+
+
+def native_crs_carrier(root: Path, crs, *, edges: str = "planar"):
+    """Bind real native metadata while leaving the inline CRS84 claim intact."""
+    manifest = generate(root)
+    originals = {path.name: path.read_bytes() for path in root.iterdir()}
+    path = root / generator.RC_NAME
+    with pq.ParquetFile(path) as file:
+        table = file.read(use_threads=False)
+    geometry = pa.ExtensionArray.from_storage(
+        generator.GeoArrowWkbType({"crs": crs, "edges": edges}),
+        pa.array(generator.GEOMETRIES, type=pa.binary()),
+    )
+    table = table.set_column(table.schema.get_field_index("geometry"), "geometry", geometry)
+    generator._write(table, path)
+    manifest["carriers"]["geoparquet_2_rc_geometry"] = generator._carrier_summary(
+        path, "2.0.0-rc.1"
+    )
+    (root / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    with pq.ParquetFile(path) as file:
+        column = file.schema.column(file.schema.names.index("geometry"))
+        logical = json.loads(column.logical_type.to_json())
+    return originals, logical
 
 
 def malformed_carrier(root: Path, key: str, case: str) -> dict[str, bytes]:
@@ -236,6 +266,91 @@ class GeoParquet2RcPyArrowCarrierProbeTests(unittest.TestCase):
                 result = validate(root, root / "manifest.json")
                 self.assertEqual(result.outcome, "ERROR")
                 self.assertEqual(result.reason_codes, ("CARRIER_DIGEST_MISMATCH", "CARRIER_UNREADABLE"))
+
+    def test_native_crs_conflicts_reject_and_recover_without_changes(self) -> None:
+        for crs in NATIVE_CRS_CONFLICTS:
+            with self.subTest(crs=crs), tempfile.TemporaryDirectory() as temp:
+                root = Path(temp)
+                originals, logical = native_crs_carrier(root, crs)
+                self.assertEqual(logical["Type"], "Geometry")
+                self.assertIn("crs", logical)
+                before = {path.name: path.read_bytes() for path in root.iterdir()}
+                try:
+                    result = validate(root, root / "manifest.json")
+                    self.assertEqual(result.as_dict(), {
+                        "outcome": "ERROR", "reason_codes": ["CRS_SEMANTIC_CONFLICT"],
+                    })
+                finally:
+                    self.assertEqual(before, {path.name: path.read_bytes() for path in root.iterdir()})
+                    for name, data in originals.items():
+                        (root / name).write_bytes(data)
+                    self.assertEqual(validate(root, root / "manifest.json").as_dict(), {
+                        "outcome": "PARTIAL", "reason_codes": list(EXPECTED_REASONS),
+                    })
+
+    def test_native_crs_defaults_and_crs84_identity_remain_partial(self) -> None:
+        for crs in (None, "OGC:CRS84", generator.PROJJSON, generator.LEGACY_PROJJSON,
+                    ' {"id":{"authority":"OGC","code":"CRS84"}}'):
+            with self.subTest(crs=crs), tempfile.TemporaryDirectory() as temp:
+                root = Path(temp)
+                _, logical = native_crs_carrier(root, crs)
+                self.assertEqual(logical["Type"], "Geometry")
+                if crs is None:
+                    self.assertNotIn("crs", logical)  # Parquet's native CRS84 default.
+                before = {path.name: path.read_bytes() for path in root.iterdir()}
+                self.assertEqual(validate(root, root / "manifest.json").as_dict(), {
+                    "outcome": "PARTIAL", "reason_codes": list(EXPECTED_REASONS),
+                })
+                self.assertEqual(before, {path.name: path.read_bytes() for path in root.iterdir()})
+
+    def test_native_geography_cannot_impersonate_geometry_in_crs_text(self) -> None:
+        for crs in ("Geometry", "private_fixture_marker:Geometry", "OGC:CRS84"):
+            with self.subTest(crs=crs), tempfile.TemporaryDirectory() as temp:
+                root = Path(temp)
+                _, logical = native_crs_carrier(root, crs, edges="spherical")
+                self.assertEqual(logical["Type"], "Geography")
+                before = {path.name: path.read_bytes() for path in root.iterdir()}
+                self.assertEqual(validate(root, root / "manifest.json").as_dict(), {
+                    "outcome": "ERROR", "reason_codes": ["RC_GEOMETRY_LOGICAL_TYPE_MISSING"],
+                })
+                self.assertEqual(before, {path.name: path.read_bytes() for path in root.iterdir()})
+
+    def test_cli_native_crs_and_geography_failures_are_finite(self) -> None:
+        cases = [(crs, "planar", "CRS_SEMANTIC_CONFLICT") for crs in NATIVE_CRS_CONFLICTS]
+        cases += [(crs, "spherical", "RC_GEOMETRY_LOGICAL_TYPE_MISSING")
+                  for crs in ("Geometry", "private_fixture_marker:Geometry")]
+        for crs, edges, reason in cases:
+            with self.subTest(crs=crs, edges=edges), tempfile.TemporaryDirectory() as temp:
+                root = Path(temp)
+                native_crs_carrier(root, crs, edges=edges)
+                before = {path.name: path.read_bytes() for path in root.iterdir()}
+                result = subprocess.run(
+                    [sys.executable, "-m", VALIDATOR, "--root", str(root),
+                     "--manifest", str(root / "manifest.json")],
+                    cwd=Path(__file__).resolve().parents[2], capture_output=True,
+                    text=True, timeout=30, check=False,
+                )
+                self.assertEqual(result.returncode, 1, (result.stdout, result.stderr))
+                self.assertEqual(result.stderr, "")
+                self.assertEqual(json.loads(result.stdout), {"outcome": "ERROR", "reason_codes": [reason]})
+                self.assertNotIn(str(root), result.stdout)
+                self.assertNotIn("private_fixture_marker", result.stdout)
+                self.assertEqual(before, {path.name: path.read_bytes() for path in root.iterdir()})
+
+    def test_native_crs_conflict_keeps_prior_digest_findings(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            originals, _ = native_crs_carrier(root, "EPSG:3857")
+            manifest = json.loads((root / "manifest.json").read_text())
+            manifest["carriers"]["geoparquet_2_rc_geometry"]["sha256"] = json.loads(
+                originals["manifest.json"]
+            )["carriers"]["geoparquet_2_rc_geometry"]["sha256"]
+            (root / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+            self.assertEqual(validate(root, root / "manifest.json").as_dict(), {
+                "outcome": "ERROR", "reason_codes": [
+                    "CARRIER_DECLARATION_MISMATCH", "CARRIER_DIGEST_MISMATCH", "CRS_SEMANTIC_CONFLICT",
+                ],
+            })
 
     def test_unexpected_inspection_failures_and_process_control_propagate(self) -> None:
         with tempfile.TemporaryDirectory() as temp:

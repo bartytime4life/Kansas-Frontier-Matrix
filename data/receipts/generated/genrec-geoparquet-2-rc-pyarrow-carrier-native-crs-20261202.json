@@ -1,0 +1,106 @@
+{
+  "receipt_id": "genrec:geoparquet-native-crs-consistency:20261202",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "tools/validators/release/validate_geoparquet_2_rc_pyarrow_carriers.py",
+    "tests/release/test_geoparquet_2_rc_pyarrow_carriers.py",
+    "contracts/release/geoparquet_2_rc_pyarrow_carrier_probe.md"
+  ],
+  "artifact_hashes": {
+    "tools/validators/release/validate_geoparquet_2_rc_pyarrow_carriers.py": "sha256:5f44eb576cfdf0c58751ffe3d2cb8ac9eb7a386164aaa51fb63a0c6fbd6724a0",
+    "tests/release/test_geoparquet_2_rc_pyarrow_carriers.py": "sha256:0f4225df110ce86645c0172f6a1aae4471d71bc50f4cacd8a63730e813185a12",
+    "contracts/release/geoparquet_2_rc_pyarrow_carrier_probe.md": "sha256:ab2a5485952991a6036d244160c165ea753ce7d73b8e43c57292fb8658ad6c42"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "GPT-6 (Codex)",
+    "version": "exact served build not exposed"
+  },
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null
+  },
+  "inputs": {
+    "attached_docs": [
+      "docs/doctrine/directory-rules.md",
+      "docs/doctrine/ai-build-operating-contract.md"
+    ],
+    "evidence_hashes": [
+      "sha256:44f7e94344cb42b630008eb0bc03a13fcb97dbdfba6f3e56579693a272571e6e",
+      "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+      "sha256:e121296f0ed761f3c050132e06a2962b50d1bdbc5e3f3dd8a67a9da57e7ce754",
+      "sha256:af5e4ecdfb11672b6bf2ecf65ecf56206fc774e7a87af8e5484ba40e65a1a425"
+    ],
+    "evidence_refs": [
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/2907",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/commit/667b1f30c545758af3898fe8cdbd06cfd16f1050",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/667b1f30c545758af3898fe8cdbd06cfd16f1050/tools/experiments/geoparquet/generate_pyarrow_25_carriers.py"
+    ]
+  },
+  "truth_labels": {
+    "tools/validators/release/validate_geoparquet_2_rc_pyarrow_carriers.py": "PROPOSED",
+    "tests/release/test_geoparquet_2_rc_pyarrow_carriers.py": "PROPOSED",
+    "contracts/release/geoparquet_2_rc_pyarrow_carrier_probe.md": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "actual-carrier baseline reproduction",
+      "outcome": "PASS",
+      "reason": "19 regression failures reproduce on unchanged ff20333ac7a980bb2b69fa5342db80a628c6b1e6 validator bytes; six subtest controls pass. Native EPSG:3857 with inline CRS84 and Geography with Geometry in CRS text incorrectly return PARTIAL/exit 0. Retained command comparisons show corrected ERROR/exit 1 and an unchanged valid control."
+    },
+    {
+      "gate": "focused and related synthetic tests",
+      "outcome": "PASS",
+      "reason": "Python 3.12.14 / PyArrow 25.0.0: 16 carrier tests and 97 subtests pass; all eight selected related modules pass 137 tests and 277 subtests. Tests cover finite API/CLI rejection, unchanged inputs, subsequent valid recovery, omitted native CRS default and prior digest findings."
+    },
+    {
+      "gate": "fixture preservation",
+      "outcome": "PASS",
+      "reason": "36 selected generator/fixture/schema/workflow/lock/historical-receipt files match the reproduction base. Original and candidate generators produce three byte-identical files, including both actual carriers. The intervening main merge is deployment documentation only, with no path overlap."
+    },
+    {
+      "gate": "repository baseline",
+      "outcome": "PASS",
+      "reason": "make validate passes all 29 aggregate validators and 516 schema/contract tests with 53 subtests. This is local fixture validation, not independent interoperability acceptance."
+    },
+    {
+      "gate": "documentation QA",
+      "outcome": "PASS",
+      "reason": "The one local target resolves, metadata present-profile has zero errors/warnings, and H1/fences/final newline and whitespace checks pass. Existing headings remain; a bounded native type/CRS table is added."
+    },
+    {
+      "gate": "native candidate CI and independent acceptance",
+      "outcome": "SKIPPED",
+      "reason": "Native checks are pending final commit and draft creation at authoring time. Independent interoperability, full CRS/axis equivalence, Arrow-extension equivalence, wider engines, real-source, operational, adoption and migration acceptance remain open."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "carrier-profile",
+      "validated": true,
+      "evidence_ref": "repo:contracts/release/geoparquet_2_rc_pyarrow_carrier_probe.md"
+    },
+    {
+      "id": "actual-carrier-regressions",
+      "validated": true,
+      "evidence_ref": "repo:tests/release/test_geoparquet_2_rc_pyarrow_carriers.py"
+    }
+  ],
+  "human_review": {
+    "state": "pending",
+    "reviewer_ids": [],
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-12-02T19:50:23.122197Z",
+  "emitter": "Codex",
+  "links": {
+    "pr_number": null,
+    "adr_link": null,
+    "drift_register_entry": null
+  },
+  "notes": "Ordinary correctness repair to an existing inactive synthetic probe. Structured native Geometry type and native CRS identity are checked using existing finite reason codes. The native omitted-CRS default is preserved. No generic CRS resolver, coordinate transform, schema/dependency/workflow change, source activation, migration, adoption or publication authority is introduced. Historical receipts and known GDAL qualification failures remain unchanged; revert the bounded contribution to roll back."
+}

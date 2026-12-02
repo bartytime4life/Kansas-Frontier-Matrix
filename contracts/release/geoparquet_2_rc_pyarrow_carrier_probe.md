@@ -42,7 +42,7 @@ entry is an object.
 ```mermaid
 flowchart TD
     M[Validate the manifest] --> P[Read the two Parquet files]
-    P --> I[Inspect columns, metadata, identities and WKB]
+    P --> I[Inspect structured types, native and inline CRS, identities and WKB]
     P -->|Cannot decode| E[ERROR with CARRIER_UNREADABLE]
     I -->|Cannot inspect the required structure| E
     I -->|A declared value disagrees| D[ERROR with the existing mismatch codes]
@@ -66,6 +66,34 @@ validator only; it does not prove production-data correction or release rollback
 The [focused regression suite](../../tests/release/test_geoparquet_2_rc_pyarrow_carriers.py)
 uses actual Parquet files for both roles and checks the API, command output,
 input preservation and a subsequent valid read.
+
+### Native type and CRS agreement
+
+The RC carrier must expose the structured Parquet `Geometry` type. Finding
+the word `Geometry` somewhere in its display string is insufficient: a
+`Geography` column can contain that word in its CRS text. Unsupported native
+types return `RC_GEOMETRY_LOGICAL_TYPE_MISSING`.
+
+For a native `Geometry` column, the probe also compares its declared CRS
+identity with this fixture's required `OGC:CRS84` identity. It reads the native
+`crs` property, including a PROJJSON object encoded as a JSON string. An omitted
+native property uses Parquet's `OGC:CRS84` default. The two inline `geo` CRS
+identities must still satisfy their existing checks; an inline CRS84 declaration
+cannot override a conflicting or unknown native identity.
+
+| Native declaration with inline CRS84 metadata | Result |
+|---|---|
+| `Geometry`, native CRS84 identity or omitted native CRS property | Remains eligible for `PARTIAL`. |
+| `Geometry`, native `EPSG:3857`, unknown identity or malformed CRS object | `ERROR / CRS_SEMANTIC_CONFLICT`. |
+| `Geography`, including CRS text containing `Geometry` | `ERROR / RC_GEOMETRY_LOGICAL_TYPE_MISSING`. |
+| Native CRS conflict together with a stale manifest digest | CRS and prior digest/declaration findings remain visible. |
+
+The same finite findings reach the CLI with exit 1 and no input/path diagnostics.
+This compares declared identities in the bounded fixture; it does not resolve
+arbitrary CRS definitions, authenticate their full semantics or axes, transform
+coordinates, prove Arrow-extension metadata equivalence, or repair GDAL's
+separately observed conflict acceptance. The generator, original carriers and
+GeoParquet 1.1 default retain their bytes and existing scope.
 
 ## Exact package boundary
 
