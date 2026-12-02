@@ -52,6 +52,32 @@ user before process startup. Preserve TLS certificate verification; changing
 that setting does not resolve the asset-count failure. Historical staging
 limits in the dated notes below remain records of those earlier revisions.
 
+## Reproducible standalone test dependencies — 2026-12-02
+
+The Earth Engine export-year and Kansas Sky projection/picking suites import
+`esbuild` directly to exercise TypeScript and installed MapLibre code. The fire
+browser comparison also imports it. A clean install can omit Vite's optional
+`esbuild` peer even when that peer appears in the lockfile, causing these test
+files to stop at `ERR_MODULE_NOT_FOUND` before any assertions run.
+
+The standalone manifest now declares `esbuild` as a development dependency,
+pinned to the existing lockfile's `0.28.1` version and package integrity. Keep
+the manifest and lockfile together. From this hosted composition, install the
+locked test dependencies and run the affected non-browser suites:
+
+```sh
+node --version
+npm --version
+npm ci --include=dev
+node --test tests/earth-engine-export-years.test.mjs tests/kansas-sky-projection.test.mjs tests/kansas-sky-picking.test.mjs
+```
+
+This repairs test-tool availability; application source and runtime dependencies
+are unchanged. Keep normal install-script policy in effect. Browser acceptance,
+the exact deployed Node runtime and live publication require their own evidence.
+No source admission, release approval or hosting change follows from passing
+these tests. Roll back the manifest and lockfile together and reinstall.
+
 ## Verify SQLite support in the exact Node runtime
 
 The standalone suite exercises the pipeline PC's spatial queries and archive
