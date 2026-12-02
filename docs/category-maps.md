@@ -732,8 +732,11 @@ before they appear in the selector.
   soybeans, sunflower, winter wheat, double-crop wheat/soybeans, alfalfa,
   fallow/idle cropland, and grassland/pasture. The **Crop key** stays on the
   Field view when the instruments are closed. The open Field instruments carry
-  their own key and crop readings. The swatches show source colors. The map
-  composites the raster over the basemap and other layers can cover it.
+  their own key and crop readings. The swatches use the publisher's RGB values.
+  The map blends the raster over the basemap, and other layers can cover it.
+  Some different class codes share a color, so use the point label and code
+  to identify a cell.
+  [USDA NASS legend](https://www.nass.usda.gov/research-and-science/cropland/docs/cdl-legend-colors)
 - **At a point.** Click or tap the map, or choose **Inspect map center** with
   the keyboard. The inspector shows the selected harvest year's class from
   CropScape's GetCDLValue, with CropScape's own

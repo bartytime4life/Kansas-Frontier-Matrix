@@ -1266,7 +1266,10 @@ export function CropHistoryTimeline({ bars }: Readonly<{ bars: readonly Readonly
     <p className="category-map-dock-fema-families">{families.map(f => <span key={f}><i style={{ background: CROP_FAMILY_COLORS[f] }} aria-hidden="true" />{CROP_FAMILY_LABELS[f]}</span>)}</p>
   </figure>;
 }
-const CROP_FAMILY_COLORS: Readonly<Record<CropFamily, string>> = { corn: "#ffd300", sorghum: "#ff9e0b", soybeans: "#267000", sunflower: "#ffff00", wheat: "#a87000", "double-crop": "#707000", hay: "#ffa5e2", fallow: "#bfbf77", grass: "#e8ffbf", other: "#8a8a8a" };
+const CROP_FAMILY_COLORS: Readonly<Record<CropFamily, string>> = {
+  corn: "#ffd400", sorghum: "#ff9e0f", soybeans: "#267300", sunflower: "#ffff00", wheat: "#a87000",
+  "double-crop": "#737300", hay: "#ffa8e3", fallow: "#bfbf7a", grass: "#e9ffbe", other: "#8a8a8a",
+};
 const CROP_FAMILY_LABELS: Readonly<Record<CropFamily, string>> = { corn: "Corn", sorghum: "Sorghum", soybeans: "Soybeans", sunflower: "Sunflower", wheat: "Winter wheat", "double-crop": "Double crop", hay: "Alfalfa or hay", fallow: "Fallow", grass: "Grass or pasture", other: "Other" };
 
 /**
