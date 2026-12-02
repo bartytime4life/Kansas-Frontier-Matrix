@@ -2,19 +2,20 @@
 doc_id: kfm://doc/standard-cog
 title: Cloud Optimized GeoTIFF (COG) — Repository Boundary, Conformance, and Release Readiness
 type: standard
-version: v2.0-draft
-status: "draft; repository-grounded; upstream-currentness-refreshed; mixed-maturity; no-adoption; no-conformance-proof; no-release"
+version: v2.1-draft
+status: "draft; repository-grounded; synthetic-observations-refreshed; mixed-maturity; no-adoption; no-complete-conformance-proof; no-release"
 owners:
   - "@bartytime4life — verified GitHub review route through CODEOWNERS"
   - "NEEDS VERIFICATION — accountable raster, evidence, policy, release, and operations stewards"
 created: 2026-05-13
-updated: 2026-08-18
+updated: 2026-12-01
 policy_label: public
 owning_root: docs/
 current_path: docs/standards/COG.md
 responsibility: "Explain the boundary between the OGC Cloud Optimized GeoTIFF standard, KFM raster-carrier guidance, current repository validation surfaces, and governed release without becoming a machine schema, policy decision, conformance certificate, artifact store, release decision, or publication proof."
-truth_posture: "CONFIRMED current path, standards-lane placement, OGC COG 1.0 currentness, checked-in inactive metadata and byte-range profiles, and proposal state of ADR-0023 / PROPOSED production, catalog, serving, cryptographic, and release profiles / UNKNOWN real COG payload inventory, current consumers, deployed Range/CORS behavior, signer trust, and production release state / NEEDS VERIFICATION accountable stewardship and end-to-end binary, semantic, serving, correction, and rollback proof."
-evidence_snapshot: "main@7ac9f151aacc03b03fd486a64b348743b7325a51; prior target 2b81264c46c5ac5d3e14f9b9c6efc887fea5687f; standards README a8cbe5d183448d5f0de37f8a4eacd6fcaca0d71b; Directory Rules fd49a0b83e55cef52c1124281f093e263526898d; CODEOWNERS dd2a84aa514d8ecd9208bc347f90f9a2ed37dd61; carrier-readiness contract/schema/validator/tests/workflow 17055a680b83a4f83834735e88aeb0569322845b/b6ebec77a6e09c50b89594c4032bd40ec238f6be/63e4cfac4838d0095b7f05fc6a3507ebe180fd8b/49b8ff390aee4b0d3381ec2d087238ce0c725ccc/f5791e0988166dbcdd5d781c690073e8d3b10389; byte-range contract/schema/validator/tests/workflow 6469d1ec57666233bd111c55fc7b0a6d6f2cb11b/a8af408bb19640517fa228568447b9d981e0244b/62fb6750adcc5da12ab6528536d3b51e98fe1945/e15874b03ba6e873d3d51be04e9c8a5b2cb45ebc/0619d6731b1150c076288abcdc6a255c8164b42e; KFMGeoManifest c7993b8bf8fbcbf01f0947a99a14d81509e89370; MapReleaseManifest e2a70bdd659cf432901ee9d5544b8e1418c23e60; ADR-0023 93576e7419e5723b5d7556cb811dc740dfc40a04."
+truth_posture: "CONFIRMED inactive metadata/range profiles, merged synthetic native-TIFF observations and separately tested HTTP candidate / PARTIAL fixed-fixture format, raster and loopback checks in one GDAL engine family / PROPOSED production, catalog, serving, cryptographic and release profiles / UNKNOWN production COG inventory, current consumers, deployed Range/CORS behavior, signer trust and release state / NEEDS VERIFICATION full OGC mapping, independent review, other engines and operational correction/rollback. Upstream currentness retains its dated August 18 review."
+evidence_snapshot: "2026-12-01: main@8b3ac351c0053450b6c5f89278e6ebc8c49fd226 includes native probe #6277, tested candidate 06139c3552087081e6d4fc612207a1c1d1ab275b; HTTP #6280 at f80aaaa0eab51d43c443c884fd55fc3f5a2a8990 is a separately tested revision; consult the PR for current integration status. Both test packets and source bindings were checked. The August historical_evidence_snapshot below is lineage, not the current repository observation."
+historical_evidence_snapshot: "main@7ac9f151aacc03b03fd486a64b348743b7325a51; prior target 2b81264c46c5ac5d3e14f9b9c6efc887fea5687f; standards README a8cbe5d183448d5f0de37f8a4eacd6fcaca0d71b; Directory Rules fd49a0b83e55cef52c1124281f093e263526898d; CODEOWNERS dd2a84aa514d8ecd9208bc347f90f9a2ed37dd61; carrier-readiness contract/schema/validator/tests/workflow 17055a680b83a4f83834735e88aeb0569322845b/b6ebec77a6e09c50b89594c4032bd40ec238f6be/63e4cfac4838d0095b7f05fc6a3507ebe180fd8b/49b8ff390aee4b0d3381ec2d087238ce0c725ccc/f5791e0988166dbcdd5d781c690073e8d3b10389; byte-range contract/schema/validator/tests/workflow 6469d1ec57666233bd111c55fc7b0a6d6f2cb11b/a8af408bb19640517fa228568447b9d981e0244b/62fb6750adcc5da12ab6528536d3b51e98fe1945/e15874b03ba6e873d3d51be04e9c8a5b2cb45ebc/0619d6731b1150c076288abcdc6a255c8164b42e; KFMGeoManifest c7993b8bf8fbcbf01f0947a99a14d81509e89370; MapReleaseManifest e2a70bdd659cf432901ee9d5544b8e1418c23e60; ADR-0023 93576e7419e5723b5d7556cb811dc740dfc40a04."
 external_currentness: "Checked 2026-08-18 against OGC Cloud Optimized GeoTIFF Standard 1.0 (OGC 21-026), GDAL COG driver documentation, and rio-cogeo creation/validation documentation."
 related:
   - docs/standards/README.md
@@ -41,6 +42,10 @@ related:
   - tests/validators/evidence/test_validate_cog_byte_range_integrity_manifest.py
   - contracts/evidence/kfm_geo_manifest.md
   - contracts/release/map_release_manifest.md
+  - tools/experiments/cog/README.md
+  - tools/experiments/cog/native_probe.py
+  - tests/release/test_cog_native_probe.py
+  - .github/workflows/cog-native-probe.yml
 tags:
   - kfm
   - standards
@@ -56,6 +61,7 @@ notes:
   - "This same-path revision preserves the stable document identity and legacy section anchors."
   - "The checked-in COG readiness and byte-range profiles are PROPOSED_INACTIVE and do not validate a real TIFF/COG payload."
   - "ADR-0023 remains proposed; no signature, promotion, release, deployment, or publication authority is created."
+  - "v2.1 links measured synthetic native and HTTP experiments while preserving the distinction between merged code, a tested candidate and wider acceptance. No OGC issuer-currentness refresh was performed in this repository-only update."
 [/KFM_META_BLOCK_V2] -->
 
 <a id="top"></a>
@@ -65,18 +71,18 @@ notes:
 
 > **Operating rule.** A COG is a raster carrier. File conformance, pixel meaning, source authority, evidence, rights, sensitivity, review, release, serving, correction, and rollback remain separate responsibilities.
 
-![status](https://img.shields.io/badge/status-v2.0--draft-yellow)
+![status](https://img.shields.io/badge/status-v2.1--draft-yellow)
 ![evidence](https://img.shields.io/badge/evidence-repository--grounded-success)
 ![external](https://img.shields.io/badge/OGC%20COG-1.0-blue)
 ![implementation](https://img.shields.io/badge/implementation-mixed--maturity-orange)
-![binary conformance](https://img.shields.io/badge/binary%20conformance-not%20verified-critical)
+![synthetic observations](https://img.shields.io/badge/synthetic%20observations-partial-orange)
 ![release authority](https://img.shields.io/badge/release%20authority-none-critical)
 
 > [!IMPORTANT]
 > **Human-readable guidance only.** This page explains an external standard and the current KFM repository boundary. Contracts define meaning, schemas define shape, policy decides admissibility, validators establish only their declared checks, and governed release records decide release. This page owns none of those decisions.
 
 > [!CAUTION]
-> **Current executable profiles do not prove COG conformance.** The repository has an inactive metadata-readiness profile and an inactive synthetic byte-range-integrity profile. Neither opens a real TIFF, evaluates OGC conformance classes, interprets pixels, or proves live HTTP Range behavior.
+> **Measured experiments have a bounded scope.** The [native probe](../../tools/experiments/cog/README.md) now opens real synthetic TIFFs and checks format findings, samples, masks, overviews and tile extents. A separately tested [HTTP candidate](#05-observed-experiments-and-remaining-proof) adds actual loopback exchanges. Acceptance remains `PARTIAL`: neither experiment establishes complete OGC conformance, independent interoperability review or production serving. The older metadata and 65-byte range profiles remain inactive and do not parse TIFFs.
 
 > [!WARNING]
 > **Cryptographic release binding remains on hold.** ADR-0023 is still `proposed`. A digest match, fixture pass, checked-in workflow, or manifest-shaped record does not prove signer identity, policy approval, review, promotion, release, deployment, publication, or public-use authority.
@@ -89,15 +95,17 @@ notes:
 | **Review route** | `@bartytime4life` through current CODEOWNERS; stewardship and independent review remain **NEEDS VERIFICATION** |
 | **External baseline** | OGC Cloud Optimized GeoTIFF Standard **1.0**, OGC 21-026 |
 | **KFM adoption state** | No accepted KFM-wide COG production or release profile was verified |
-| **Repository maturity** | Inactive metadata preflight + inactive synthetic byte-range integrity + fixture-first manifest/release declarations |
-| **Missing proof** | Real TIFF/COG binary conformance, semantic raster parity, live serving, authenticated evidence/policy/review, cryptographic release, correction, and rollback |
-| **Last currentness check** | 2026-08-18 |
+| **Repository maturity** | Inactive metadata/range profiles and fixture-first declarations; merged native-TIFF experiment; separately tested HTTP candidate |
+| **Missing proof** | Complete OGC class mapping, additional raster profiles/engines, independent review, live/browser serving, authenticated closure, cryptographic release and correction/rollback |
+| **Repository observation** | 2026-12-01 at the exact revisions in [the experiment map](#05-observed-experiments-and-remaining-proof) |
+| **Last upstream currentness check** | 2026-08-18; retained, not refreshed by this change |
 
 ---
 
 ## Quick jump
 
 - [0. Current repository status and authority](#0-current-repository-status-and-authority)
+- [Observed experiments and remaining proof](#05-observed-experiments-and-remaining-proof)
 - [1. Scope](#1-scope)
 - [2. What COG is (external standard)](#2-what-cog-is-external-standard)
 - [3. KFM posture on COG](#3-kfm-posture-on-cog)
@@ -122,7 +130,10 @@ notes:
 
 ### 0.1 Evidence boundary
 
-This revision was checked against current repository bytes at the evidence snapshot recorded in the metadata block. The statements below distinguish path presence, machine shape, executable behavior, and release authority.
+The December 1 repository observation is pinned separately from the August 18
+upstream review and historical evidence snapshot in the metadata block. The
+statements below distinguish path presence, machine shape, measured behavior,
+and release authority. Results from a tested candidate do not imply integration.
 
 | Surface | CONFIRMED current state | What it does **not** establish |
 |---|---|---|
@@ -132,8 +143,10 @@ This revision was checked against current repository bytes at the evidence snaps
 | `contracts/evidence/cog_byte_range_integrity_manifest.md` and companions | `PROPOSED_INACTIVE` whole-file and explicit-range SHA-256 profile over a synthetic 65-byte payload | TIFF/COG structure, overview layout, HTTP Range, pixel meaning, or cryptographic trust |
 | `contracts/evidence/kfm_geo_manifest.md` and companions | Fixture-first geospatial-candidate metadata and optional exact local byte binding | Carrier-format conformance, evidence closure, rights, policy, signing, or release |
 | `contracts/release/map_release_manifest.md` and companions | Fixture-first map-release closure declarations, including COG Range/CORS declarations | Live artifact fetch, header verification, authenticated review, cache mutation, or release |
+| [Native TIFF probe](../../tools/experiments/cog/README.md) | Merged experiment; six actual file cases, full GDAL format checks and independent sample/mask/overview/extent observations | Complete OGC mapping, arbitrary-file safety, other raster profiles/engines or independent acceptance |
+| [HTTP candidate #6280](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6280) | Separately tested revision `f80aaaa0`; 50 actual loopback scenarios and GDAL HTTP reads | Current integration (see PR), browser enforcement, shared-cache behavior, public serving or withdrawal |
 | ADR-0023 | Proposed design for signed PMTiles/COG release binding | Accepted decision, signer profile, trust root, or release gate |
-| OGC COG 1.0 | Current external OGC standard verified from the issuer | Automatic KFM profile adoption or implementation |
+| OGC COG 1.0 | External baseline last checked against the issuer on 2026-08-18 | New upstream currentness, automatic KFM adoption or implementation |
 
 ### 0.2 Current executable COG-related profiles
 
@@ -166,6 +179,13 @@ Its outcomes are `READY`, `HOLD`, or `ERROR`. `READY` means **eligible for a str
 
 The bundled payload is deliberately not a TIFF. Range roles are fixture labels, not parser-derived TIFF sections.
 
+#### Separate synthetic experiments
+
+The native and HTTP probes report experimental observations with `acceptance:
+PARTIAL`. They do not replace either inactive profile or introduce a canonical
+conformance-report family. Their actual TIFF extents have not yet been adapted
+into the existing range-integrity manifest contract; see COG-P1-04.
+
 ### 0.3 Maturity ladder
 
 | Level | Capability | Current posture |
@@ -173,10 +193,10 @@ The bundled payload is deliberately not a TIFF. Range roles are fixture labels, 
 | 0 | Human standards boundary | **CONFIRMED — this document** |
 | 1 | Metadata-only readiness | **CONFIRMED checked in / PROPOSED_INACTIVE** |
 | 2 | Synthetic whole-file and explicit-range integrity | **CONFIRMED checked in / PROPOSED_INACTIVE** |
-| 3 | Real TIFF/BigTIFF parser + OGC conformance-class validation | **NOT VERIFIED / NEEDS IMPLEMENTATION** |
-| 4 | Source-to-COG semantic parity, including masks and overviews | **NOT VERIFIED / NEEDS IMPLEMENTATION** |
+| 3 | Real TIFF/BigTIFF parser + OGC conformance-class validation | **PARTIAL — classic-TIFF format observations; BigTIFF and complete class mapping remain open** |
+| 4 | Source-to-COG semantic parity, including masks and overviews | **PARTIAL — every value in the fixed synthetic fixture checked; domain/product parity remains open** |
 | 5 | Catalog, evidence, rights, sensitivity, policy, and review resolution | **PARTIAL fixture declarations; no authenticated closure verified** |
-| 6 | Local or deployed HTTP Range/CORS serving proof | **UNKNOWN / NEEDS VERIFICATION** |
+| 6 | Local or deployed HTTP Range/CORS serving proof | **PARTIAL — loopback candidate measured; browser and deployed serving remain open** |
 | 7 | Cryptographic release, correction, withdrawal, and rollback drill | **HOLD / NEEDS DECISION AND PROOF** |
 
 ### 0.4 Authority map
@@ -195,6 +215,49 @@ The bundled payload is deliberately not a TIFF. Range roles are fixture labels, 
 | What may a user or AI claim? | Resolvable evidence plus policy/review/release state |
 
 No row substitutes for another.
+
+### 0.5 Observed experiments and remaining proof
+
+**December 1, 2026 checkpoint.** Main `8b3ac351` includes the native experiment
+from [#6277](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6277).
+Its tested candidate is `06139c3552087081e6d4fc612207a1c1d1ab275b`.
+The companion HTTP observations come from #6280 at
+`f80aaaa0eab51d43c443c884fd55fc3f5a2a8990`. Its guide and workflow links below
+point to that exact revision. Consult the linked PR for current review and
+integration status; those platform states can change after this observation.
+
+```mermaid
+flowchart LR
+    S["Known synthetic raster"] --> F["Native file probe<br/>merged #6277"]
+    S --> H["Loopback HTTP probe<br/>candidate #6280"]
+    F --> V["Format findings + pixels<br/>masks + overviews + tile extents"]
+    H --> W["Response bytes + headers<br/>faults + GDAL reads + recovery"]
+    V --> P["PARTIAL fixed-fixture evidence"]
+    W --> P
+    P -. "separate proof required" .-> R["Full conformance mapping<br/>other engines + live clients + review"]
+```
+
+| Experiment | Measured result | Remaining boundary |
+|---|---|---|
+| [Native file guide](../../tools/experiments/cog/README.md) · [pinned run](https://github.com/bartytime4life/Kansas-Frontier-Matrix/actions/runs/46750633201) | GDAL 3.13.2 passes six file cases and 14 tests; samples, masks, overviews, CRS/grid and 21 actual tile extents are checked separately from format findings | One uncompressed, one-band classic-TIFF fixture and one raster engine family; complete OGC mapping, other profiles and independent review remain open |
+| [HTTP candidate guide](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/f80aaaa0eab51d43c443c884fd55fc3f5a2a8990/tools/experiments/cog/http-serving.md) · [pinned run](https://github.com/bartytime4life/Kansas-Frontier-Matrix/actions/runs/46761484612) | GDAL 3.13.2 passes 50 actual HTTP scenarios and 14 tests; 65 requests include 12 GDAL partial GETs; seven faulty responses are detected and original reads recover | Fixed candidate; declared CORS/cache headers do not prove browser enforcement, shared-cache behavior, deployed serving or correction/withdrawal |
+
+The file controls show why the checks stay separate: a changed pixel and a
+truncated tile can pass the upstream format CLI while failing raster equality
+or byte bounds. A damaged tile leader can fail format validation while its
+decoded pixels still match. Successful process exit is therefore insufficient.
+
+Both native packets bind the actual toolchain, source hashes, checkout tree and
+retained TIFF bytes, and require a clean checkout. Local GDAL 3.10.3 replay of
+those exact native files corroborates the bounded results without adding a
+second raster engine. Repeat writes are byte-identical within the pinned
+toolchain; byte identity across GDAL versions is not claimed. Reproduction,
+fault details and artifact retention belong in the linked experiment guides.
+
+The next work is explicit: map the remaining OGC classes, review the candidate,
+connect parser-derived extents to the existing range contract, and qualify
+additional engines and real client/correction behavior. These experiments do
+not choose a production carrier profile or close [#3374](https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/3374).
 
 <p align="right"><a href="#top">Back to top</a></p>
 
@@ -466,7 +529,8 @@ flowchart LR
 
 - The lifecycle, trust, and release separations are **CONFIRMED doctrine**.
 - Metadata readiness and synthetic range integrity are **CONFIRMED checked in but inactive**.
-- Binary conformance, semantic parity, authenticated closure, deployed serving, and operational correction/rollback are **NEEDS VERIFICATION or NEEDS IMPLEMENTATION**.
+- Synthetic file-format and raster-parity checks are **PARTIAL observed experiments**; the HTTP observation is pinned to a separately tested candidate.
+- Complete conformance mapping, product semantics, authenticated closure, deployed serving and operational correction/rollback are **NEEDS VERIFICATION or NEEDS IMPLEMENTATION**.
 - The diagram does not assert that one current pipeline wires every node together.
 
 <p align="right"><a href="#top">Back to top</a></p>
@@ -742,22 +806,22 @@ A thumbnail, PNG/JPEG quicklook, PMTiles raster preview, hillshade, colorized pr
 
 | Gate | Evidence needed | Current state |
 |---|---|---|
-| A. Parser and file safety | Bounded local open; reject unsafe structures | **NEEDS IMPLEMENTATION** |
-| B. OGC file conformance | Declared COG conformance classes and normative checks | **NEEDS IMPLEMENTATION** |
-| C. Semantic raster parity | Source/output CRS, grid, bands, values, masks, overviews, metadata | **NEEDS IMPLEMENTATION** |
+| A. Parser and file safety | Bounded local open; reject unsafe structures | **PARTIAL synthetic parser execution; arbitrary-input safety unproved** |
+| B. OGC file conformance | Declared COG conformance classes and normative checks | **PARTIAL native format observations; complete class mapping unproved** |
+| C. Semantic raster parity | Source/output CRS, grid, bands, values, masks, overviews, metadata | **PARTIAL exact synthetic parity; broader product/domain proof open** |
 | D. Metadata readiness | Current inactive profile | **CHECKED IN** |
-| E. Exact-byte and range integrity | Current inactive synthetic profile; future parser-derived ranges | **PARTIAL** |
+| E. Exact-byte and range integrity | Inactive synthetic profile plus observed TIFF extents; adapter between them remains open | **PARTIAL** |
 | F. Catalog binding | Parser-derived values match STAC/DCAT/PROV | **NEEDS IMPLEMENTATION** |
 | G. Evidence, rights, sensitivity, policy, review | Resolved authoritative records | **UNKNOWN / NOT PERFORMED BY COG VALIDATORS** |
 | H. Release closure | Promotion/release/correction/rollback records | **Fixture declarations only** |
-| I. Serving behavior | Range, CORS, media type, cache, denial, withdrawal | **UNKNOWN / NEEDS MEASURED PROOF** |
+| I. Serving behavior | Range, CORS, media type, cache, denial, withdrawal | **PARTIAL loopback candidate; browser/live serving and withdrawal unproved** |
 | J. Client behavior | No full-download regression, bounded memory, correct negative states | **UNKNOWN / NEEDS MEASURED PROOF** |
 
 No later gate may retroactively make an earlier failed gate pass.
 
 ### 8.2 Binary conformance
 
-A future repository-native binary validator should:
+A complete repository-native conformance profile still needs to:
 
 1. parse exact local fixture bytes;
 2. declare the OGC conformance classes being tested;
@@ -770,6 +834,11 @@ A future repository-native binary validator should:
 9. include real valid and invalid TIFF/BigTIFF fixtures.
 
 Calling `rio cogeo validate` can be one adapter, but KFM must still record its profile, version, invocation, output normalization, and limitations.
+
+The current GDAL experiment supplies bounded real-byte observations for several
+of these concerns. It does not yet supply the complete class mapping or wider
+TIFF/BigTIFF fixture corpus; [its negative controls](#05-observed-experiments-and-remaining-proof)
+also show why format success must remain separate from raster integrity.
 
 ### 8.3 Semantic parity
 
@@ -789,7 +858,12 @@ Tolerances must be domain-owned and explicit.
 
 ### 8.4 Range integrity
 
-The current range candidate proves coherent declared ranges over local bytes. A stronger COG-aware implementation should derive ranges from parsed TIFF structures rather than trusting labels. Candidate roles could include header/IFD, tile-offset and byte-count tables, reduced-resolution data, masks, and full-resolution blocks, but the final vocabulary requires a reviewed profile.
+The inactive range candidate proves coherent declared ranges over local bytes.
+The native experiment now observes actual TIFF tile offsets and byte counts,
+and the HTTP candidate requests those extents. Binding that parser output to
+the existing manifest is still COG-P1-04. Candidate roles could include
+header/IFD, tile-offset and byte-count tables, reduced-resolution data, masks,
+and full-resolution blocks, but the final vocabulary requires a reviewed profile.
 
 Do not infer a Bao/BLAKE3/Merkle profile from the present SHA-256 fixture. Hash-profile selection is a separate decision.
 
@@ -811,6 +885,11 @@ For a versioned public or release-candidate endpoint, measure:
 - withdrawal/correction/cache propagation.
 
 A local deterministic server fixture should precede any live endpoint test. External-network checks belong in separately governed scheduled/manual verification.
+
+The [#6280 candidate](#05-observed-experiments-and-remaining-proof) supplies that
+bounded loopback observation for status, bytes, headers, conditionals, denials
+and recovery. It does not exercise browser CORS enforcement, shared-cache
+invalidation or withdrawal/correction propagation.
 
 ### 8.6 Current finite outcomes
 
@@ -1018,9 +1097,9 @@ Deleting or overwriting the prior COG is not rollback.
 
 | ID | Question or gap | Closure evidence |
 |---|---|---|
-| COG-P1-01 | Can one small real synthetic COG prove OGC file conformance? | Versioned fixture + binary validator + negative cases |
-| COG-P1-02 | Can source and COG decoded values be compared deterministically? | Semantic parity fixture and tolerance report |
-| COG-P1-03 | Can a local static server prove Range/CORS/media/cache behavior without network? | Hermetic serving fixture and tests |
+| COG-P1-01 | Can one small real synthetic COG prove OGC file conformance? | **PARTIAL:** real GDAL format/negative observations exist; complete OGC class mapping remains |
+| COG-P1-02 | Can source and COG decoded values be compared deterministically? | **BOUNDED OBSERVATION COMPLETE:** the valid synthetic control matches exactly and deliberate pixel/truncation faults are detected; domain tolerance/profile acceptance remains |
+| COG-P1-03 | Can a local server measure Range/CORS/media/cache behavior without external network? | **TESTED CANDIDATE #6280:** actual loopback fixture and response faults; review, browser/shared-cache behavior and withdrawal remain |
 | COG-P1-04 | Can parser-derived byte ranges feed the existing range-integrity candidate? | Adapter contract and exact-range fixture |
 | COG-P1-05 | Can one STAC Item be validated against the adopted KFM STAC profile and exact COG bytes? | Catalog fixture, extension validation, digest parity |
 | COG-P1-06 | Can a synthetic map release exercise correction/withdrawal/rollback propagation? | Release/correction/rollback drill with cache/client assertions |
@@ -1067,6 +1146,8 @@ Deleting or overwriting the prior COG is not rollback.
 
 ### Current executable-profile surfaces
 
+- [Native synthetic TIFF guide](../../tools/experiments/cog/README.md), [tool](../../tools/experiments/cog/native_probe.py), [tests](../../tests/release/test_cog_native_probe.py) and [workflow](../../.github/workflows/cog-native-probe.yml) — merged experimental QA.
+- [HTTP guide at candidate `f80aaaa0`](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/f80aaaa0eab51d43c443c884fd55fc3f5a2a8990/tools/experiments/cog/http-serving.md) — separately tested revision; use #6280 for current integration status.
 - [`contracts/release/geospatial_carrier_readiness.md`](../../contracts/release/geospatial_carrier_readiness.md)
 - [`schemas/contracts/v1/release/geospatial_carrier_readiness.schema.json`](../../schemas/contracts/v1/release/geospatial_carrier_readiness.schema.json)
 - [`tools/validators/release/validate_geospatial_carrier_readiness.py`](../../tools/validators/release/validate_geospatial_carrier_readiness.py)
@@ -1188,7 +1269,23 @@ python tools/validators/evidence/validate_cog_byte_range_integrity_manifest.py \
 
 **Does not prove:** TIFF structure, parser-derived ranges, HTTP Range, or public use.
 
-### B.3 External binary-tool examples — not current KFM wiring
+<a id="b3-external-binary-tool-examples--not-current-kfm-wiring"></a>
+
+### B.3 Native probe and external examples
+
+The merged [native experiment](../../tools/experiments/cog/README.md) can be run
+with GDAL and its Python utilities installed:
+
+```sh
+python3 tools/experiments/cog/native_probe.py --output /tmp/new-cog-probe
+```
+
+Use a new or empty output directory. Add `--require-version 3.13.2 --native-cli`
+only in the pinned native environment; another local version does not prove
+3.13.2 behavior. This command checks synthetic fixtures, not arbitrary source
+admission. The guide owns the complete run, retention and recovery instructions.
+
+The following remain external tool examples, separate from that fixed probe:
 
 ```bash
 # Example creation; exact options require a reviewed KFM build profile.
@@ -1200,9 +1297,16 @@ rio cogeo validate --strict output.tif
 
 These examples are external-tool entry points. A KFM adapter must pin versions, configuration, environment, limits, result normalization, fixture bytes, and digest binding. Do not run them against untrusted or remote content outside the governed source and sandbox boundary.
 
-### B.4 Future hermetic serving probe
+<a id="b4-future-hermetic-serving-probe"></a>
 
-A future repository test should start a loopback-only static server over a real synthetic COG and assert exact `206`, `Content-Range`, bytes, media type, CORS, cache, invalid-range, and withdrawal behavior. This command does not yet exist and must not be invented here.
+### B.4 Tested HTTP candidate and remaining serving work
+
+The [HTTP guide at `f80aaaa0`](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/f80aaaa0eab51d43c443c884fd55fc3f5a2a8990/tools/experiments/cog/http-serving.md)
+contains the implemented command and response matrix for candidate #6280.
+Follow it from that exact revision with loopback-socket permission. The fixture measures
+actual `206`, `Content-Range`, bytes, media type, conditional/cache declarations,
+CORS declarations, invalid ranges and recovery. Browser enforcement, shared
+caches, live serving and withdrawal remain separate work.
 
 <p align="right"><a href="#top">Back to top</a></p>
 
@@ -1222,7 +1326,7 @@ A future repository test should start a loopback-only static server over a real 
 | Every COG requires Datacube | **CORRECTED** to conditional use |
 | Every public byte must transit the governed API | **CORRECTED** to governed release/reference; direct released Range access may be allowed |
 | `COGValidationReport` treated as required existing family | **CORRECTED** to unadopted design question |
-| `gdalinfo` / `rio-cogeo` / `stac-validator` described as wired KFM gates | **CORRECTED** to external candidate tools; no repository binary adapter verified |
+| `gdalinfo` / `rio-cogeo` / `stac-validator` described as wired KFM gates | **CORRECTED** to external candidate tools at the August checkpoint; December native GDAL experiment is separately documented above |
 | Signatures, Cosign, SLSA, OCI described as current release rules | **CORRECTED** to proposed ADR-0023/HOLD posture |
 | Speculative path tree presented as current placement | **REPLACED** with responsibility and verified-surface maps |
 | Static STAC 1.0.0 example | **REPLACED** with version-neutral, explicitly non-adoptive pseudodata |
@@ -1235,7 +1339,8 @@ A future repository test should start a loopback-only static server over a real 
 - [x] Existing path retained.
 - [x] Legacy section and appendix anchors retained.
 - [x] Current repository profiles distinguished from proposals.
-- [x] External standard facts refreshed from primary issuers.
+- [x] August 18 primary-issuer review retained with its date; December update makes no new upstream-currentness claim.
+- [x] Merged native observations and the separately tested HTTP candidate linked with explicit remaining proof.
 - [x] Metadata, binary, semantic, serving, evidence, policy, review, and release proof separated.
 - [x] Unsupported universal production defaults removed.
 - [x] ADR-0023 proposal state preserved.
