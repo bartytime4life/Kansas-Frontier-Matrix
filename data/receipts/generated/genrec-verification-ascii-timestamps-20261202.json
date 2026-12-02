@@ -1,0 +1,124 @@
+{
+  "receipt_id": "genrec:verification-ascii-timestamps:20261202",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "contracts/evidence/verification_state_history.md",
+    "packages/evidence-resolver/src/evidence_resolver/verification_history.py",
+    "tests/packages/evidence_resolver/test_verification_query_timestamps.py"
+  ],
+  "artifact_hashes": {
+    "contracts/evidence/verification_state_history.md": "sha256:06716067cda02a29c8bb733df41b168063d176b5ceee2d5aeb0dd62f6434e128",
+    "packages/evidence-resolver/src/evidence_resolver/verification_history.py": "sha256:4a31519602e89c2d9ce6c4d85c513e15ae7de49354ac7ddebb42db03be0acf64",
+    "tests/packages/evidence_resolver/test_verification_query_timestamps.py": "sha256:543a6647aa95d5abcca5137811d93a470808f0b161aa5fee246360dccba3edd4"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "GPT-6 (Codex)",
+    "version": "GPT-6; exact served build not exposed"
+  },
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null
+  },
+  "inputs": {
+    "evidence_hashes": [
+      "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+      "sha256:44f7e94344cb42b630008eb0bc03a13fcb97dbdfba6f3e56579693a272571e6e",
+      "sha256:fb708355e17f0c4f459f2add9103f39246b6a231234a71ca0522a860c91df292",
+      "sha256:5e89a9f0eb4b4e8412abfaf24dd0ca4821c9db3268f1d43aa8ee5e6cdb8f0ed0",
+      "sha256:45d0f70a1d7bd0574bf0b91fe66de4ad3315c89cf046c74760fc3368c8f61d7d",
+      "sha256:af8a7942c01bc87b600e8424b6f4eb1db8f508d88a17ffe922c0d7aee5b7e751",
+      "sha256:b862412367c322db102c24d7a8a4d3ab1f52c086f098e5befd089a5a243e1bc9"
+    ],
+    "attached_docs": [
+      "docs/doctrine/ai-build-operating-contract.md",
+      "docs/doctrine/directory-rules.md",
+      "docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md"
+    ],
+    "evidence_refs": [
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/e016c8b2d793a687b3b3b3576a5ef12b4fd021ac/docs/doctrine/ai-build-operating-contract.md",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/e016c8b2d793a687b3b3b3576a5ef12b4fd021ac/docs/doctrine/directory-rules.md",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/e016c8b2d793a687b3b3b3576a5ef12b4fd021ac/docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/e016c8b2d793a687b3b3b3576a5ef12b4fd021ac/schemas/contracts/v1/evidence/verification_state_history.schema.json",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/e016c8b2d793a687b3b3b3576a5ef12b4fd021ac/packages/evidence-resolver/src/evidence_resolver/verification_history.py",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/e016c8b2d793a687b3b3b3576a5ef12b4fd021ac/.github/workflows/evidence-resolver.yml",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/e016c8b2d793a687b3b3b3576a5ef12b4fd021ac/.github/workflows/schema-validation.yml"
+    ]
+  },
+  "truth_labels": {
+    "contracts/evidence/verification_state_history.md": "PROPOSED",
+    "packages/evidence-resolver/src/evidence_resolver/verification_history.py": "CONFIRMED",
+    "tests/packages/evidence_resolver/test_verification_query_timestamps.py": "CONFIRMED"
+  },
+  "validation_gates": [
+    {
+      "gate": "baseline regression discrimination",
+      "outcome": "PASS",
+      "reason": "The expanded timestamp regressions reproduce 188 failing subtests against the unchanged main implementation. Direct reproduction accepts 16 of 30 non-ASCII forms, while the existing schema pattern under ECMAScript (Node 24.19.0) rejects all 30 and accepts the canonical ASCII control."
+    },
+    {
+      "gate": "focused timestamp regression",
+      "outcome": "PASS",
+      "reason": "17 tests and 369 subtests pass: python -m pytest -q -p no:cacheprovider --strict-config --strict-markers tests/packages/evidence_resolver/test_verification_query_timestamps.py. Includes event/query axes, policy precedence, adapter/runtime and literal/escaped JSON CLI cases."
+    },
+    {
+      "gate": "evidence resolver positive and negative profiles",
+      "outcome": "PASS",
+      "reason": "make evidence-resolver evidence-resolver-deny passes 68 package tests in each target, all 21 candidate fixtures and all 19 negative fixtures. Existing no-network and non-authority controls remain active."
+    },
+    {
+      "gate": "repository baseline",
+      "outcome": "PASS",
+      "reason": "make validate passes all 29 aggregate validators, 516 schema/contract tests and 53 subtests with GIT_NO_LAZY_FETCH=1."
+    },
+    {
+      "gate": "documentation and patch QA",
+      "outcome": "PASS",
+      "reason": "Required metadata profile passes with zero warnings/errors; four inline local links pass. One H1/metadata block, accepted/rejected examples, explicit proposed status and owner placeholders reviewed; Python syntax and git diff --check pass."
+    },
+    {
+      "gate": "hosted exact-head execution",
+      "outcome": "SKIPPED",
+      "reason": "Pending draft PR creation at receipt emission. Local tests use Python 3.12; relevant existing read-only CI uses Python 3.11."
+    },
+    {
+      "gate": "independent and operational acceptance",
+      "outcome": "SKIPPED",
+      "reason": "Clock/evidence authentication, policy authority, production consumers, live recovery and independent review are not established; #3381 remains open."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "canonical-schema-grammar",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/e016c8b2d793a687b3b3b3576a5ef12b4fd021ac/schemas/contracts/v1/evidence/verification_state_history.schema.json"
+    },
+    {
+      "id": "shared-history-parser",
+      "validated": true,
+      "evidence_ref": "candidate artifact hash for packages/evidence-resolver/src/evidence_resolver/verification_history.py"
+    },
+    {
+      "id": "timestamp-regression",
+      "validated": true,
+      "evidence_ref": "candidate artifact hash for tests/packages/evidence_resolver/test_verification_query_timestamps.py"
+    }
+  ],
+  "human_review": {
+    "state": "pending",
+    "reviewer_ids": [],
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-12-02T17:37:07.076395Z",
+  "emitter": "Codex",
+  "links": {
+    "pr_number": null,
+    "adr_link": "docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md",
+    "drift_register_entry": null
+  },
+  "notes": "The Python shared timestamp pattern now spells digit classes as [0-9], matching the existing ECMAScript schema grammar instead of accepting additional Unicode decimal digits. Noncanonical event/query strings are rejected without rewriting their bytes. Existing error codes, canonical ASCII timestamps, bitemporal ordering, hash computation, schema bytes and profile version remain unchanged. The semantic document remains PROPOSED; its edition clarifies current bounded behavior without granting authority. Placement follows Directory Rules section 10.1 and accepted ADR-0029: reusable implementation in packages/, executable evidence in tests/, semantic explanation in contracts/, and this process-memory receipt in data/receipts/generated/. Four roots participate in one parser-to-consumer correction; no schema, policy, registry, source, release or deployment authority changes. The tests use existing synthetic fixture data, temporary CLI files and explicit no-network controls. No real private store or owner-PC data was accessed. Open API draft #6318 and hosted UI draft #6317 have no path overlap at the current readback. Rollback is a focused revert of the four-file patch; no data migration is required. Human review, clock/evidence authentication and governed-consumer acceptance remain separate."
+}
