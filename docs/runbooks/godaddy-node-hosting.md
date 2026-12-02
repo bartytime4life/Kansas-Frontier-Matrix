@@ -2,11 +2,11 @@
 doc_id: kfm://doc/runbooks/godaddy-node-hosting
 title: KFM GoDaddy Node application operation and source alignment
 type: runbook
-version: v2
+version: v2.1
 status: source-grounded operation guide; earlier deployment observations retained as dated history
 owners: ["@bartytime4life"]
 created: 2026-10-17
-updated: 2026-11-23
+updated: 2026-12-02
 policy_label: public
 current_path: docs/runbooks/godaddy-node-hosting.md
 owning_root: docs/
@@ -20,6 +20,12 @@ related:
 [/KFM_META_BLOCK_V2] -->
 
 # GoDaddy Node application: source, verification and rollback
+
+The [December 2 deployment evidence map](../reports/deployment-readiness-20261202.md)
+records public input parity at `21fa66ee`, the remaining governed-route 503s,
+and the separate private Site and Python acceptance tracks. Its dated readback
+does not establish served browser bytes or authorize publication. Earlier
+implementation and provider observations below retain their original dates.
 
 Open the [existing KFM dashboard](https://host.godaddy.com/nodejs/projects/urdng3v1vk)
 first. The menu route is **Hosting → Node.js Hosting → My Apps → Kansas-Frontier-Matrix
