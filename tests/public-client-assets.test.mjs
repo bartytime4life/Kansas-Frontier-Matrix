@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,mkdir,writeFile,readFile,readdir,rm,symlink,open,stat} from 'node:fs/promises';
+import {mkdtemp,mkdir,writeFile,readFile,readdir,rm,rename,symlink,open,stat} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
+import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
 import {CLIENT_ASSET_ENTRY_LIMIT,CLIENT_ASSET_BYTE_LIMIT,inventoryPublicClientAssets,stagePublicClientAssets} from '../scripts/stage-public-client-assets.mjs';
 import {gunzipSync,brotliDecompressSync} from 'node:zlib';
 async function fixture(){
@@ -10,16 +12,79 @@ async function fixture(){
  await mkdir(join(root,'dist/client/assets'),{recursive:true});await mkdir(join(root,'public/assets'),{recursive:true});
  return {root,source:join(root,'dist/client/assets'),target:join(root,'public/assets'),close:()=>rm(root,{recursive:true,force:true})};
 }
-async function retainedEntries(folder,count){
- for(let index=0;index<count;index++)await writeFile(join(folder,`older-${index}-12345678.js`),'');
+async function retainedEntries(folder,count,start=0){
+ for(let index=start;index<count;index++)await writeFile(join(folder,`older-${index}-12345678.js`),'');
 }
+test('source capacity recovers 4097 files, accepts 8192, and reports raw and compressed overflow without retained writes',async t=>{
+ const f=await fixture();t.after(f.close);
+ await retainedEntries(f.source,4097);
+ const name='older-0-12345678.js',original='export const value="older tab remains supported";\n'.repeat(100);
+ await writeFile(join(f.source,name),original);await writeFile(join(f.target,name),original);
+ assert.deepEqual(await stagePublicClientAssets(f.root),{files:4097,bytes:Buffer.byteLength(original),added:4096,retained:1});
+ assert.equal(await readFile(join(f.target,name),'utf8'),original);
+ assert.equal(await readFile(join(f.source,name),'utf8'),original);
+
+ await retainedEntries(f.source,8192,4097);
+ const overflow=join(f.source,'overflow-12345678.js');await writeFile(overflow,'');
+ const before=(await readdir(f.target)).sort();
+ const capacity={scope:'dist/client/assets',observed:8193,limit:8192};
+ await assert.rejects(stagePublicClientAssets(f.root),{message:'CLIENT_ASSET_COUNT_LIMIT',capacity});
+ const script=fileURLToPath(new URL('../scripts/stage-public-client-assets.mjs',import.meta.url));
+ const result=spawnSync(process.execPath,[script],{cwd:f.root,encoding:'utf8',timeout:20000});
+ assert.equal(result.error,undefined);assert.equal(result.status,1);assert.equal(result.stdout,'');
+ // The host may emit independent Node certificate/proxy warnings at startup.
+ // Require our complete failure report without suppressing those warnings.
+ assert.deepEqual(result.stderr.trim().split('\n').slice(-2),[
+  'CLIENT_ASSET_COUNT_LIMIT '+JSON.stringify(capacity),
+  'Inspect retained assets while builds are idle: node scripts/stage-public-client-assets.mjs --inventory',
+ ]);
+ assert.deepEqual((await readdir(f.target)).sort(),before,'raw overflow and the failed CLI must preserve all retained files');
+ // Source maps still count in the raw directory bound even though staging skips them.
+ await rename(overflow,overflow+'.map');
+ await assert.rejects(stagePublicClientAssets(f.root),{message:'CLIENT_ASSET_COUNT_LIMIT',capacity});
+ assert.deepEqual((await readdir(f.target)).sort(),before);
+ await rm(overflow+'.map');
+ assert.deepEqual(await stagePublicClientAssets(f.root),{files:8192,bytes:Buffer.byteLength(original),added:4095,retained:4097});
+ assert.deepEqual(await stagePublicClientAssets(f.root),{files:8192,bytes:Buffer.byteLength(original),added:0,retained:8192});
+ const full=(await readdir(f.target)).sort();
+ assert.equal(full.length,8192);assert.equal(await readFile(join(f.target,name),'utf8'),original);
+ // An optional transport sibling is still an entry and must not bypass the bound.
+ await assert.rejects(stagePublicClientAssets(f.root,{compress:true}),{
+  message:'CLIENT_ASSET_COUNT_LIMIT',capacity:{scope:'compressed build assets',observed:8193,limit:8192},
+ });
+ assert.deepEqual((await readdir(f.target)).sort(),full);
+ assert.equal(await readFile(join(f.target,name),'utf8'),original);
+});
+test('source byte and single-file limits remain 256 MiB and 64 MiB before retained writes',async t=>{
+ const f=await fixture();t.after(f.close);
+ const mib=1024*1024;
+ for(let index=0;index<4;index++){
+  const handle=await open(join(f.source,`large-${index}-12345678.js`),'wx');
+  try{await handle.truncate(64*mib);}finally{await handle.close();}
+ }
+ await writeFile(join(f.source,'extra-12345678.js'),'x');
+ await writeFile(join(f.target,'older-12345678.js'),'preserved');
+ await assert.rejects(stagePublicClientAssets(f.root),{
+  message:'CLIENT_ASSET_BYTE_LIMIT',capacity:{scope:'dist/client/assets',observed:256*mib+1,limit:256*mib},
+ });
+ assert.deepEqual(await readdir(f.target),['older-12345678.js']);
+ assert.equal(await readFile(join(f.target,'older-12345678.js'),'utf8'),'preserved');
+ for(const name of await readdir(f.source))await rm(join(f.source,name));
+ const oversized=await open(join(f.source,'oversized-12345678.js'),'wx');
+ try{await oversized.truncate(64*mib+1);}finally{await oversized.close();}
+ await assert.rejects(stagePublicClientAssets(f.root),{message:'CLIENT_ASSET_FILE_UNSAFE'});
+ assert.deepEqual(await readdir(f.target),['older-12345678.js']);
+ assert.equal(await readFile(join(f.target,'older-12345678.js'),'utf8'),'preserved');
+});
 test('combined retained entries are held before writes, then an exact-boundary retry reuses existing files',async t=>{
  const f=await fixture();t.after(f.close);
  await retainedEntries(f.target,CLIENT_ASSET_ENTRY_LIMIT-1);
  await writeFile(join(f.source,'one-12345678.js'),'one');
  await writeFile(join(f.source,'two-12345678.js'),'two');
  const before=(await readdir(f.target)).sort();
- await assert.rejects(stagePublicClientAssets(f.root),/CLIENT_ASSET_COUNT_LIMIT/);
+ await assert.rejects(stagePublicClientAssets(f.root),{
+  message:'CLIENT_ASSET_COUNT_LIMIT',capacity:{scope:'public/assets plus new build',observed:8193,limit:8192},
+ });
  assert.deepEqual((await readdir(f.target)).sort(),before,'capacity refusal must not append either new file');
  await rm(join(f.source,'two-12345678.js'));
  assert.deepEqual(await stagePublicClientAssets(f.root),{files:1,bytes:3,added:1,retained:0});
@@ -34,7 +99,9 @@ test('combined retained byte capacity includes unrelated files and refuses befor
  try{await handle.write(Buffer.from('keep'));await handle.truncate(CLIENT_ASSET_BYTE_LIMIT-2);}finally{await handle.close();}
  const before=await stat(retained);
  await writeFile(join(f.source,'index-12345678.js'),'abc');
- await assert.rejects(stagePublicClientAssets(f.root),/CLIENT_ASSET_BYTE_LIMIT/);
+ await assert.rejects(stagePublicClientAssets(f.root),{
+  message:'CLIENT_ASSET_BYTE_LIMIT',capacity:{scope:'public/assets plus new build',observed:256*1024*1024+1,limit:256*1024*1024},
+ });
  assert.deepEqual(await readdir(f.target),['operator-kept.bin']);
  assert.equal((await stat(retained)).size,before.size);
  assert.equal((await stat(retained)).mtimeMs,before.mtimeMs);
@@ -51,7 +118,9 @@ test('capacity reserves compressed siblings before retaining any part of the new
  const name='index-12345678.js',original='export const value="Kansas";\n'.repeat(200);
  await writeFile(join(f.source,name),original);
  const before=(await readdir(f.target)).sort();
- await assert.rejects(stagePublicClientAssets(f.root,{compress:true}),/CLIENT_ASSET_COUNT_LIMIT/);
+ await assert.rejects(stagePublicClientAssets(f.root,{compress:true}),{
+  message:'CLIENT_ASSET_COUNT_LIMIT',capacity:{scope:'public/assets plus new build',observed:8193,limit:8192},
+ });
  assert.deepEqual((await readdir(f.target)).sort(),before);
  assert.equal(await readFile(join(f.source,name),'utf8'),original);
  for(const [suffix,decode]of [['gz',gunzipSync],['br',brotliDecompressSync]]){
@@ -152,7 +221,7 @@ test('retained inventory identifies review candidates without touching any files
  await mkdir(join(f.target,'unexpected-directory'));
  const expected={
   entries:8,bytes:Object.values(files).reduce((total,bytes)=>total+Buffer.byteLength(bytes),0),
-  entryLimit:4096,byteLimit:256*1024*1024,
+  entryLimit:8192,byteLimit:256*1024*1024,
   compressionWithoutOriginal:[
    {name:'alone-12345678.css.gz',bytes:Buffer.byteLength(files['alone-12345678.css.gz'])},
    {name:'lost-12345678.js.br',bytes:Buffer.byteLength(files['lost-12345678.js.br'])},
@@ -172,7 +241,7 @@ test('retained inventory treats missing output as empty and rejects a symlink di
  const f=await fixture();t.after(f.close);
  await rm(f.target,{recursive:true});
  assert.deepEqual(await inventoryPublicClientAssets(f.root),{
-  entries:0,bytes:0,entryLimit:4096,byteLimit:256*1024*1024,
+  entries:0,bytes:0,entryLimit:8192,byteLimit:256*1024*1024,
   compressionWithoutOriginal:[],stagingTemporaries:[],otherEntries:0,
  });
  assert.deepEqual(await readdir(join(f.root,'public')),[]);

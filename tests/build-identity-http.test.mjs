@@ -26,7 +26,7 @@ test('built public identity matches current inputs and About exposes usable proj
   if ('retainedClientAssets' in actual) {
     assert.deepEqual(Object.keys(actual.retainedClientAssets).sort(), ['byteLimit', 'bytes', 'entries', 'entryLimit']);
     for (const count of Object.values(actual.retainedClientAssets)) assert.ok(Number.isSafeInteger(count) && count > 0);
-    assert.deepEqual([actual.retainedClientAssets.entryLimit, actual.retainedClientAssets.byteLimit], [4096, 256 * 1024 * 1024]);
+    assert.deepEqual([actual.retainedClientAssets.entryLimit, actual.retainedClientAssets.byteLimit], [8192, 256 * 1024 * 1024]);
   }
   assert.ok(!('retainedClientAssets' in expected), 'the comparable identity carries application inputs only');
   assert.equal(actual.sourceCommit, expected.sourceCommit);

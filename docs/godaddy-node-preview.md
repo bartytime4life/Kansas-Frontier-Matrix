@@ -12,6 +12,46 @@ compare the public application inputs with a clean checkout of the tested hosted
 then complete the separate live and recovery checks. The guide includes a decision diagram
 and explains the public checkout-change counters.
 
+## Browser asset capacity recovery — 2026-12-01
+
+The owner reported a GoDaddy build stopping with `CLIENT_ASSET_COUNT_LIMIT`
+under Node 22.23.5. The recovery candidate increases the entry allowance from
+4,096 to 8,192, while preserving the 256 MiB combined byte ceiling, 64 MiB
+per-file ceiling, immutable-content checks, and all retained assets. The raw
+`dist/client/assets` count includes source maps even though staging skips them.
+Accepted and compressed candidate assets and their union with `public/assets`
+must also fit. Capacity failures now identify the checked scope, observed
+quantity, and limit without changing the existing error message.
+
+This is temporary headroom, not a retention solution or evidence of GoDaddy
+memory capacity or recovery. The failed host's exact counts remain unknown.
+The previously served `/api/build` values of 4,026 entries and 143,874,968 bytes
+describe an earlier build-start snapshot. They are not a live inventory.
+While builds and staging are idle, run from the hosted application root:
+
+```sh
+node scripts/stage-public-client-assets.mjs --inventory
+```
+
+See [the recovery guidance](retained-client-assets-20261122.md#godaddy-recovery-guidance--2026-12-01)
+for the separate raw source-count check and failure example. No cleanup is part
+of this candidate. Never clear `public/assets` wholesale or remove online
+compressed variants; the folder can include archive and terrain caches as well
+as assets required by open tabs and rollback releases. Verify the exact served
+source identity, successful hosted build, and browser script/style responses
+after an authorized publication before declaring recovery.
+
+The separate npm warning comes from the obsolete project setting
+`onnxruntime-node-install`. The current manifest and lockfile contain no ONNX
+runtime dependency, so this candidate removes that unused setting without
+adding an install override. The warning about unreadable
+`/usr/local/share/golden-containers/private-roots.pem` is an independent
+container certificate configuration issue. If that extra CA bundle is required,
+the hosting environment must make the intended bundle readable by the application
+user before process startup. Preserve TLS certificate verification; changing
+that setting does not resolve the asset-count failure. Historical staging
+limits in the dated notes below remain records of those earlier revisions.
+
 ## Verify SQLite support in the exact Node runtime
 
 The standalone suite exercises the pipeline PC's spatial queries and archive

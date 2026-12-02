@@ -7,10 +7,12 @@ import {pathToFileURL} from 'node:url';
 import {gzip,brotliCompress,constants} from 'node:zlib';
 import {promisify} from 'node:util';
 const gzipBytes=promisify(gzip),brotliBytes=promisify(brotliCompress);
-const fail=code=>{throw new Error(code);};
+const fail=(code,capacity)=>{const error=new Error(code);if(capacity)error.capacity=capacity;throw error;};
 // The build stops, and so does a publish, once the staged folder passes either limit. Nothing is pruned,
 // so scripts/build-identity.mjs reports how much of each is used (see docs/retained-client-assets-20261122.md).
-export const CLIENT_ASSET_ENTRY_LIMIT=4096,CLIENT_ASSET_BYTE_LIMIT=256*1024*1024;
+// Additional entry headroom preserves old tabs without deleting retained files.
+// The combined byte ceiling is unchanged; this is not an asset-retention policy.
+export const CLIENT_ASSET_ENTRY_LIMIT=8192,CLIENT_ASSET_BYTE_LIMIT=256*1024*1024;
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
 const allowed=/^[A-Za-z0-9][A-Za-z0-9_.-]{0,180}-[A-Za-z0-9_-]{8,}\.(?:js|css|woff2?|ttf|svg|png|jpe?g|webp|avif|wasm)(?:\.(?:br|gz|zst))?$/;
 async function directory(path){const info=await lstat(path);if(!info.isDirectory()||info.isSymbolicLink())fail('CLIENT_ASSET_DIRECTORY_UNSAFE');}
@@ -28,8 +30,8 @@ async function checkRetainedCapacity(destination,items){
   // Existing immutable names are verified by the copy loop, not counted twice.
   if(!names.has(item.name)){entries++;bytes+=item.size;}
  }
- if(entries>CLIENT_ASSET_ENTRY_LIMIT)fail('CLIENT_ASSET_COUNT_LIMIT');
- if(bytes>CLIENT_ASSET_BYTE_LIMIT)fail('CLIENT_ASSET_BYTE_LIMIT');
+ if(entries>CLIENT_ASSET_ENTRY_LIMIT)fail('CLIENT_ASSET_COUNT_LIMIT',{scope:'public/assets plus new build',observed:entries,limit:CLIENT_ASSET_ENTRY_LIMIT});
+ if(bytes>CLIENT_ASSET_BYTE_LIMIT)fail('CLIENT_ASSET_BYTE_LIMIT',{scope:'public/assets plus new build',observed:bytes,limit:CLIENT_ASSET_BYTE_LIMIT});
 }
 
 export async function inventoryPublicClientAssets(root=process.cwd()){
@@ -72,14 +74,14 @@ export async function stagePublicClientAssets(root=process.cwd(),{ifBuilt=false,
  const source=join(root,'dist/client/assets'),destination=join(root,'public/assets');
  await mkdir(destination,{recursive:true});await directory(destination);
  const entries=await readdir(source,{withFileTypes:true});
- if(entries.length>CLIENT_ASSET_ENTRY_LIMIT)fail('CLIENT_ASSET_COUNT_LIMIT');
+ if(entries.length>CLIENT_ASSET_ENTRY_LIMIT)fail('CLIENT_ASSET_COUNT_LIMIT',{scope:'dist/client/assets',observed:entries.length,limit:CLIENT_ASSET_ENTRY_LIMIT});
  const items=[];let totalBytes=0;
  for(const entry of entries){
   if(entry.name.endsWith('.map'))continue;
   if(!entry.isFile()||!allowed.test(entry.name))fail('CLIENT_ASSET_NAME_UNSAFE');
   const info=await lstat(join(source,entry.name));
   if(!info.isFile()||info.isSymbolicLink()||info.size>64*1024*1024)fail('CLIENT_ASSET_FILE_UNSAFE');
-  totalBytes+=info.size;if(totalBytes>CLIENT_ASSET_BYTE_LIMIT)fail('CLIENT_ASSET_BYTE_LIMIT');
+  totalBytes+=info.size;if(totalBytes>CLIENT_ASSET_BYTE_LIMIT)fail('CLIENT_ASSET_BYTE_LIMIT',{scope:'dist/client/assets',observed:totalBytes,limit:CLIENT_ASSET_BYTE_LIMIT});
   items.push({name:entry.name,size:info.size});
  }
  if(!items.length)fail('CLIENT_ASSET_BUILD_MISSING');
@@ -111,8 +113,8 @@ export async function stagePublicClientAssets(root=process.cwd(),{ifBuilt=false,
     }finally{await unlink(temporary).catch(()=>{});}
     if(!byName.has(name)){const added={name,size:variant.length};byName.set(name,added);items.push(added);totalBytes+=variant.length;}
     byName.get(name).digest=hash(variant);
-    if(totalBytes>CLIENT_ASSET_BYTE_LIMIT)fail('CLIENT_ASSET_BYTE_LIMIT');
-    if(items.length>CLIENT_ASSET_ENTRY_LIMIT)fail('CLIENT_ASSET_COUNT_LIMIT');
+    if(totalBytes>CLIENT_ASSET_BYTE_LIMIT)fail('CLIENT_ASSET_BYTE_LIMIT',{scope:'compressed build assets',observed:totalBytes,limit:CLIENT_ASSET_BYTE_LIMIT});
+    if(items.length>CLIENT_ASSET_ENTRY_LIMIT)fail('CLIENT_ASSET_COUNT_LIMIT',{scope:'compressed build assets',observed:items.length,limit:CLIENT_ASSET_ENTRY_LIMIT});
     compression[suffix==='br'?'brotliBytes':'gzipBytes']+=variant.length;
    }
   }
@@ -142,11 +144,18 @@ export async function stagePublicClientAssets(root=process.cwd(),{ifBuilt=false,
  return {files:items.length,bytes:totalBytes,added,retained,...(compress?{compression}:{})};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){
- if(process.argv.includes('--inventory')){
-  if(process.argv.length!==3)fail('CLIENT_ASSET_INVENTORY_OPTIONS');
-  console.log(JSON.stringify(await inventoryPublicClientAssets()));
- }else{
-  const result=await stagePublicClientAssets(process.cwd(),{ifBuilt:process.argv.includes('--if-built'),compress:process.argv.includes('--compress')});
-  console.info('KFM public client assets staged '+JSON.stringify(result));
+ try{
+  if(process.argv.includes('--inventory')){
+   if(process.argv.length!==3)fail('CLIENT_ASSET_INVENTORY_OPTIONS');
+   console.log(JSON.stringify(await inventoryPublicClientAssets()));
+  }else{
+   const result=await stagePublicClientAssets(process.cwd(),{ifBuilt:process.argv.includes('--if-built'),compress:process.argv.includes('--compress')});
+   console.info('KFM public client assets staged '+JSON.stringify(result));
+  }
+ }catch(error){
+  if(!error.capacity)throw error;
+  console.error(error.message+' '+JSON.stringify(error.capacity));
+  console.error('Inspect retained assets while builds are idle: node scripts/stage-public-client-assets.mjs --inventory');
+  process.exitCode=1;
  }
 }

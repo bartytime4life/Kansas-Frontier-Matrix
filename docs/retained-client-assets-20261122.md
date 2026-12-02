@@ -1,6 +1,58 @@
 # Browser files kept from earlier builds: how much room is left (2026-11-22)
 
-## The limit a publish will eventually meet
+## GoDaddy recovery guidance — 2026-12-01
+
+The recovery candidate raises the entry allowance from **4,096 to 8,192** and
+keeps the **256 MiB combined byte ceiling** and **64 MiB per-file ceiling**.
+This provides temporary headroom while retaining every existing asset. It is
+not a retention policy, a measurement of host memory, or proof of successful
+GoDaddy publication. The exact inventory in the failed host build is unknown.
+A previously served `/api/build` snapshot reported 4,026 entries and
+143,874,968 bytes; that is an older build-start measurement, not the current
+inventory or the count that triggered this failure.
+
+Staging checks raw `dist/client/assets` entry count before skipping source maps,
+then checks accepted assets and generated compressed siblings. It also checks
+the union of retained `public/assets` entries and new candidate names before
+retaining a file. Existing names count once in that union; all retained entries
+count toward its entry allowance. Raising only the count allowance does not
+bypass the byte, immutable-content, filename, or link checks.
+
+Capacity errors keep their existing error message and now include the checked
+scope, observed quantity, and limit on stderr, for example:
+
+```text
+CLIENT_ASSET_COUNT_LIMIT {"scope":"dist/client/assets","observed":8193,"limit":8192}
+```
+
+From the actual hosted application root, while builds and staging are idle,
+use a provider-supported shell to inspect both folders without changing files:
+
+```sh
+node scripts/stage-public-client-assets.mjs --inventory
+node --input-type=module <<'NODE'
+import { readdir } from 'node:fs/promises';
+console.log(JSON.stringify({
+  scope: 'dist/client/assets',
+  entries: (await readdir('dist/client/assets')).length,
+}));
+NODE
+```
+
+The first command inventories retained entries and bytes; the second reports
+the raw source count, including source maps. Neither predicts the next build's
+complete candidate union. If hosted execution is unavailable, leave its
+inventory unverified. Capture the failing scope/count and exact source revision
+before retrying a reviewed candidate.
+
+Do not remove `public/assets` wholesale: it can also hold archive or terrain
+caches, besides assets needed by open tabs and rollback builds. Do not delete
+online compressed variants. This recovery performs no cleanup. The 4,096-entry
+examples, estimates, and development-folder cleanup below are historical
+observations, not current GoDaddy recovery instructions. Hosted build completion,
+served identity, and browser asset loading still require separate verification.
+
+## Original 4,096-entry limit — 2026-11-22
 
 Every build stages its browser scripts and styles into `public/assets`
 (`scripts/stage-public-client-assets.mjs`) and never removes one, so that a page opened before
