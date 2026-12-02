@@ -95,3 +95,33 @@ test('a distant or missing context elevation cannot make native Fit 3D shrink to
  assert.ok(pose.zoom>16,'native detail should occupy a useful part of the view');assert.deepEqual(input,source,'camera targeting does not rebase source measurements');
  const normal=camera.terrainInspectionCamera({...input,centerElevation:900});assert.equal(normal.elevation,undefined,'nearby terrain context keeps its existing camera reference');
 });
+
+test('actual landscape inspection applies a retargeted height to the installed MapLibre camera',async()=>{
+ const {build}=await import('esbuild'),{createRequire}=await import('node:module');
+ // Exercise renderer behavior: easeTo ignores an explicit elevation even with
+ // duration zero. Transpile with MapLibre's class-field semantics, in memory.
+ const bundle=await build({entryPoints:['node_modules/maplibre-gl/src/ui/camera.ts'],bundle:true,write:false,platform:'node',format:'cjs',target:'es2022',tsconfigRaw:{compilerOptions:{useDefineForClassFields:false}}});
+ const renderer={exports:{}};
+ new Function('module','exports','require','matchMedia',bundle.outputFiles[0].text)(renderer,renderer.exports,createRequire(import.meta.url),()=>({matches:false,addEventListener(){}}));
+ const source=await readFile('app/kansas-lidar-controls.tsx','utf8'),ast=ts.createSourceFile('controls.tsx',source,ts.ScriptTarget.ES2022,true,ts.ScriptKind.TSX);
+ let declaration;const visit=node=>{if(ts.isFunctionDeclaration(node)&&node.name?.text==='inspectLandscape')declaration=node.getText(ast);ts.forEachChild(node,visit);};visit(ast);
+ assert.ok(declaration,'execute the real landscape inspection callback');
+ const grid={format:'kfm-lidar-grid-v1',width:1,height:1,cornersWgs84:[[-96.587,39.091],[-96.583,39.091],[-96.587,39.089],[-96.583,39.089]],ground:[353.61,382.05,360,370]},original=structuredClone(grid);
+ const expectedElevation=(353.61+382.05)/2*2.5;
+ for(const [width,height] of [[1280,720],[390,660]])for(const clamped of [false,true])for(const withTerrain of [false,true]){
+  const map=new renderer.exports.Camera({minZoom:0,maxZoom:20,maxPitch:72,renderWorldCopies:false,transformConstrain:null,centerClampedToGround:clamped,
+   ...(withTerrain?{terrain:{getElevationForLngLat:()=>350,getElevationForLngLatZoom:()=>350,getMinTileElevationForLngLatZoom:()=>350}}:{}),requestRenderFrame:()=>0,cancelRenderFrame:()=>{}});
+  map.transform.resize(width,height);map.getCanvas=()=>({clientWidth:width,clientHeight:height});
+  map.jumpTo({center:[-96.585,39.09],zoom:17.2,pitch:35,bearing:-35,elevation:350});
+  const center=map.getCenter(),zoom=map.getZoom();let viewed=0;
+  const scope={latest:{current:{mapRef:{current:map},active:true,styleReady:true,scale:2.5,onViewMap:()=>viewed++}},prepared:{entries:[{grid}]},applied:{grid:true},mode:'ground',motionAllowed:true,
+   terrainInspectionCamera:camera.terrainInspectionCamera,changeAngle:()=>assert.fail('prepared cells use their height prism'),setError:message=>assert.fail(message)};
+  const inspect=new Function(...Object.keys(scope),compile(`return (${declaration});`))(...Object.values(scope));
+  inspect();
+  assert.ok(Math.abs(map.getCenterElevation()-expectedElevation)<1e-9,`${width}px, clamp=${clamped}, terrain=${withTerrain}: apply supported cell height`);
+  assert.equal(map.getCenterClampedToGround(),clamped,'inspection preserves the caller’s ground-clamp preference');
+  assert.deepEqual(map.getCenter(),center,'inspection keeps the selected place');assert.equal(map.getZoom(),zoom,'inspection keeps the selected detail');
+  assert.ok(Math.abs(map.getPitch()-52)<1e-9);assert.ok(Math.abs(map.getBearing()+35)<1e-9);assert.equal(viewed,1);
+ }
+ assert.deepEqual(grid,original,'camera retargeting never changes source measurements');
+});
