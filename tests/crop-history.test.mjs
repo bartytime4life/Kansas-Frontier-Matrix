@@ -193,7 +193,8 @@ test('the dock draws the history beside the year: loading, failed, and the timel
  const timeline=findNode(tree,n=>n.type===h.exports.CropHistoryTimeline);const figure=timeline.type(timeline.props);
  assert.match(figure.props['aria-label'],/^Crop history, 2008 to 2024: 2008 corn \(1\); 2009 soybeans \(5\)/);
  assert.equal((JSON.stringify(figure).match(/"data-year"/g)||[]).length,17);
- assert.match(JSON.stringify(figure),/"fill":"#ffd300"/);
+ assert.match(JSON.stringify(figure),/"fill":"#ffd400"/);
+ assert.match(JSON.stringify(figure),/"fill":"#267300"/);
  assert.doesNotMatch(JSON.stringify(h.render(h.exports.CategoryMapDock,{...base,crops:{...base.crops,on:false},history:{state:'ready',bars,pattern,reading:'x'}})),/category-map-dock-crop-history/,'no history with crops off');
  assert.match(page,/history=\{activeCategoryMap\.tools\?\.includes\("crops"\)/);
  assert.match(page,/readCropHistory\(selectedCropLocation\.lon, selectedCropLocation\.lat\);/,'the history action reads the selected point');

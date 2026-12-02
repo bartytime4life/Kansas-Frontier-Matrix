@@ -16,17 +16,17 @@ export const CDL_LATEST_YEAR = 2024;
 export const CDL_YEARS = Object.freeze(Array.from({ length: CDL_LATEST_YEAR - CDL_FIRST_YEAR + 1 }, (_, i) => CDL_LATEST_YEAR - i));
 export const isCdlYear = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value >= CDL_FIRST_YEAR && value <= CDL_LATEST_YEAR;
 
-/** Kansas's main CDL classes in CropScape's colours; the CDL has more than a hundred. */
+/** Main Kansas CDL classes using the USDA NASS CDL legend and CropScape palette. */
 export const CDL_MAIN_CLASSES = Object.freeze([
-  { value: 1, name: "Corn", color: "#ffd300" },
-  { value: 4, name: "Sorghum", color: "#ff9e0b" },
-  { value: 5, name: "Soybeans", color: "#267000" },
+  { value: 1, name: "Corn", color: "#ffd400" },
+  { value: 4, name: "Sorghum", color: "#ff9e0f" },
+  { value: 5, name: "Soybeans", color: "#267300" },
   { value: 6, name: "Sunflower", color: "#ffff00" },
   { value: 24, name: "Winter wheat", color: "#a87000" },
-  { value: 26, name: "Double crop winter wheat/soybeans", color: "#707000" },
-  { value: 36, name: "Alfalfa", color: "#ffa5e2" },
-  { value: 61, name: "Fallow/idle cropland", color: "#bfbf77" },
-  { value: 176, name: "Grassland/pasture", color: "#e8ffbf" },
+  { value: 26, name: "Double crop winter wheat/soybeans", color: "#737300" },
+  { value: 36, name: "Alfalfa", color: "#ffa8e3" },
+  { value: 61, name: "Fallow/idle cropland", color: "#bfbf7a" },
+  { value: 176, name: "Grassland/pasture", color: "#e9ffbe" },
 ] as const);
 
 /** Tiles are asked for at field scale only: the service draws in longitude and latitude, and from zoom 8 a tile is near enough to Web Mercator (under a pixel). */

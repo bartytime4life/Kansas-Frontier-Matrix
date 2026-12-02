@@ -15,15 +15,15 @@ export const MIN_YEARS_FOR_PATTERN = 5;
 export type CropFamily = "corn" | "sorghum" | "soybeans" | "sunflower" | "wheat" | "double-crop" | "hay" | "fallow" | "grass" | "other";
 /** Each family with its label and its colour: the CDL's own class colour where the class is a main crop on the map. */
 export const CROP_FAMILIES: Readonly<Record<CropFamily, Readonly<{ label: string; color: string }>>> = Object.freeze({
-  corn: { label: "corn", color: "#ffd300" },
-  sorghum: { label: "sorghum", color: "#ff9e0b" },
-  soybeans: { label: "soybeans", color: "#267000" },
+  corn: { label: "corn", color: "#ffd400" },
+  sorghum: { label: "sorghum", color: "#ff9e0f" },
+  soybeans: { label: "soybeans", color: "#267300" },
   sunflower: { label: "sunflower", color: "#ffff00" },
   wheat: { label: "winter wheat", color: "#a87000" },
-  "double-crop": { label: "double-crop wheat and soybeans", color: "#707000" },
-  hay: { label: "alfalfa or hay", color: "#ffa5e2" },
-  fallow: { label: "fallow", color: "#bfbf77" },
-  grass: { label: "grassland or pasture", color: "#e8ffbf" },
+  "double-crop": { label: "double-crop wheat and soybeans", color: "#737300" },
+  hay: { label: "alfalfa or hay", color: "#ffa8e3" },
+  fallow: { label: "fallow", color: "#bfbf7a" },
+  grass: { label: "grassland or pasture", color: "#e9ffbe" },
   other: { label: "other classes", color: "#8a8a8a" },
 });
 const CODE_FAMILY: Readonly<Record<number, CropFamily>> = Object.freeze({ 1: "corn", 4: "sorghum", 5: "soybeans", 6: "sunflower", 24: "wheat", 26: "double-crop", 36: "hay", 61: "fallow", 176: "grass" });

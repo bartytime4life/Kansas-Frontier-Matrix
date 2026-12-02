@@ -22,9 +22,14 @@ const near=(a,b,tol,msg)=>assert.ok(Math.abs(a-b)<=tol,`${msg}: ${a} vs ${b}`);
 test('available years run from 2008, newest first; the main Kansas crops keep CropScape colours',()=>{
  assert.equal(cdl.CDL_YEARS[0],cdl.CDL_LATEST_YEAR);assert.equal(cdl.CDL_YEARS.at(-1),2008);assert.equal(cdl.CDL_YEARS.length,cdl.CDL_LATEST_YEAR-2007);
  assert.ok(cdl.isCdlYear(2008));assert.ok(!cdl.isCdlYear(2007));assert.ok(!cdl.isCdlYear(cdl.CDL_LATEST_YEAR+1));assert.ok(!cdl.isCdlYear('2020'));
- assert.deepEqual(plain(cdl.CDL_MAIN_CLASSES.filter(c=>[1,5,24].includes(c.value)).map(c=>[c.name,c.color])),[['Corn','#ffd300'],['Soybeans','#267000'],['Winter wheat','#a87000']]);
+ const publisherColors = [
+  [1, '#ffd400'], [4, '#ff9e0f'], [5, '#267300'], [6, '#ffff00'], [24, '#a87000'],
+  [26, '#737300'], [36, '#ffa8e3'], [61, '#bfbf7a'], [176, '#e9ffbe'],
+ ];
+ assert.deepEqual(plain(cdl.CDL_MAIN_CLASSES.map(c=>[c.value,c.color])),publisherColors);
  const key=cdl.cdlKey(2024);
  assert.equal(key.title,'USDA Cropland Data Layer 2024 · CropScape');assert.equal(key.items.length,9);assert.match(key.note,/over a hundred/);
+ assert.deepEqual(plain(key.items.map(item=>item.color)),publisherColors.map(([,color])=>color));
 });
 
 test('a Web Mercator tile is asked for by its corners in longitude and latitude, from zoom 8',()=>{
