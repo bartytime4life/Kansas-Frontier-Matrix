@@ -13,7 +13,7 @@
     "tools/validators/docs/document-graph/check_document_graph.py": "sha256:4019d4333de3610c73a72ad51699eced28bc1c298f50691333127f6d5d6d67a6",
     "tools/validators/docs/document-graph/README.md": "sha256:0ec350563667841eaf08f0a1e07560ec4e9555860367aaa471df39ab3e567a73",
     "tests/validators/docs/document-graph/test_document_graph.py": "sha256:e26880f9f17c976305a16d54516d55e08957283afdae817cc66d8f876262b392",
-    ".github/workflows/docs-document-graph.yml": "sha256:6005e3583beb18f1d67a76eaf1a3e31884fa589d3a59fdb1218ed554d74efe05"
+    ".github/workflows/docs-document-graph.yml": "sha256:359ae078dcf7b9e8e6bcf20f1124c7f1d00dd0b8e05deabc9d1e3f2d3f311759"
   },
   "model_identity": {
     "provider": "OpenAI",
@@ -61,7 +61,7 @@
     {
       "gate": "oversized-projection-and-workflow-publisher",
       "outcome": "PASS",
-      "reason": "A synthetic 6730240-byte full Markdown workbench and 8434603-byte full JSON projection produce a 41327-byte summary without changing full formats or digest. The actual workflow publication script handles pass, validation failure, unavailable output and an oversized summary; the oversized summary fails before upload to the step-summary field. Validation failure remains exit 1 while its report can be published."
+      "reason": "A synthetic 6730240-byte full Markdown workbench and 8434603-byte full JSON projection produce a 41327-byte summary without changing full formats or digest. The actual workflow publication script handles pass, validation failure, unavailable output and an oversized summary; the oversized summary fails before upload to the step-summary field. Validation failure remains exit 1 while its report can be published. A partial-output case also identifies the unavailable summary while linking only generically to the retained reports."
     },
     {
       "gate": "static-docs-and-workflow",

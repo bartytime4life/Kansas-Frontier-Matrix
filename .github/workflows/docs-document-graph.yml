@@ -138,7 +138,7 @@ jobs:
           {
             echo
             if [[ -n "$GRAPH_ARTIFACT_URL" ]]; then
-              printf '[Download the full graph report and summary](%s) (14-day retention).\n' "$GRAPH_ARTIFACT_URL"
+              printf '[Download retained graph reports](%s) (14-day retention).\n' "$GRAPH_ARTIFACT_URL"
             else
               echo "Full graph artifact unavailable; inspect the report-retention step."
             fi
