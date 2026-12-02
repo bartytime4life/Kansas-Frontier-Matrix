@@ -1,12 +1,12 @@
 # Security-review placeholder for governed-api.
 # This image intentionally contains no application payload, secrets, lifecycle data,
 # receipts, proofs, release material, or published artifacts.
-FROM python:3.14.10-slim-trixie@sha256:9aaa474097d094040649f2162a627c0049b408f52138d980916788d80f04802f
+FROM python:3.14.10-slim-trixie@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604
 
 # The pinned Debian base carries fixed CVEs in nine bounded package families.
 # Upgrade only those families and fail closed if any remains below Debian's fix.
-# APT itself is still vulnerable during bootstrap: DSA-6607-1 requires retries.
-# Disable retries for both acquisition commands until the patched APT is installed.
+# Keep retries disabled during bootstrap before the APT floor is checked.
+# Nonzero retries are a prerequisite for CVE-2026-109518 (DSA-6607-1).
 RUN set -eux; \
     apt-get -o Acquire::Retries=0 update; \
     apt-get -o Acquire::Retries=0 install --yes --no-install-recommends --only-upgrade \
@@ -42,10 +42,12 @@ RUN set -eux; \
         "$(dpkg-query --show --showformat='${Version}' libblkid1)" \
         ge \
         "2.41.5-0+deb13u1"; \
-    dpkg --compare-versions \
-        "$(dpkg-query --show --showformat='${Version}' libssl3t64)" \
-        ge \
-        "3.5.7-1~deb13u2"; \
+    for package in libssl3t64 openssl openssl-provider-legacy; do \
+        dpkg --compare-versions \
+            "$(dpkg-query --show --showformat='${Version}' "$package")" \
+            ge \
+            "3.5.7-1~deb13u3"; \
+    done; \
     dpkg --compare-versions \
         "$(dpkg-query --show --showformat='${Version}' gzip)" \
         ge \
@@ -53,7 +55,7 @@ RUN set -eux; \
     dpkg --compare-versions \
         "$(dpkg-query --show --showformat='${Version}' libpcre2-8-0)" \
         ge \
-        "10.46-1~deb13u2"; \
+        "10.46-1~deb13u3"; \
     dpkg --compare-versions \
         "$(dpkg-query --show --showformat='${Version}' libsqlite3-0)" \
         ge \

@@ -19,12 +19,20 @@ the old monorepo app. The historical local Site source mirror is documented in t
 The bounded OS upgrade includes `apt` and `libapt-pkg7.0`, with a build-time
 minimum of 3.0.4 for each. Debian's [DSA-6607-1](https://lists.debian.org/debian-security-announce/2026/msg00526.html)
 fixes CVE-2026-109518 in that trixie version. Both APT acquisition commands use
-`Acquire::Retries=0` while the pinned base still contains the older package:
+`Acquire::Retries=0` before the build verifies the installed APT versions:
 the [Debian tracker](https://security-tracker.debian.org/tracker/CVE-2026-109518)
 identifies nonzero retries as a prerequisite. Signature verification remains
 enabled; no unauthenticated-package, insecure-repository or scan exception is
 introduced. A transient acquisition failure fails the build instead of retrying.
 These package floors are build assertions, not substitutes for the image scan.
+
+The Python 3.14.10 slim-trixie digest is refreshed without changing Python's
+version or Debian suite. The install also verifies the Debian trixie floors
+for `libpcre2-8-0` (`10.46-1~deb13u3`, [DSA-6530-1](https://security-tracker.debian.org/tracker/DSA-6530-1))
+and for `libssl3t64`, `openssl`, and `openssl-provider-legacy`
+(`3.5.7-1~deb13u3`, [DSA-6531-1](https://security-tracker.debian.org/tracker/DSA-6531-1)).
+These floors reject the preceding security revisions and accept newer Debian
+revisions carrying those fixes.
 
 The bounded upgrade also includes `zlib1g`, with a build-time minimum of
 `1:1.3.dfsg+really1.3.1-1+deb13u1`. Debian's
@@ -40,8 +48,8 @@ The bounded upgrade also includes `libzstd1`, with a build-time minimum of
 `1.5.7+dfsg-1+deb13u1`. Debian's
 [DSA-6657-1](https://lists.debian.org/debian-security-announce/2026/msg00579.html)
 fixes [CVE-2026-124851](https://security-tracker.debian.org/tracker/CVE-2026-124851)
-in that trixie security update. A base-image bump was checked first and does not
-repair it: on 2026-11-26 the newest `python:3.14.10-slim-trixie` digest
+in that trixie security update. On 2026-11-26 the newest checked
+`python:3.14.10-slim-trixie` digest
 (`sha256:22eafb37…`) still ships the vulnerable `1.5.7+dfsg-1`. The floor is a
 minimum, not an exact pin, so a later Debian security revision still builds while
 a stale package or missing security update fails the build. No Trivy ignore entry
@@ -75,8 +83,10 @@ top-level package does not replace those copies. Ensurepip carries another pip
 wheel, so uninstalling pip alone does not remove the bootstrap surface. The build asserts that both are
 absent and that the retained setuptools, wheel and packaging versions match
 the lock. This final image has no installation or application entrypoint.
-The build still uses pip for the bounded, hash-verified installation; removing
-it afterward does not assert that every build-time dependency is remediated.
+The build still uses pip for the bounded, hash-verified installation. Removal
+applies to the final filesystem view. The pinned base layers remain part of the
+image history. The inventory can separately report libraries vendored by
+retained packages, such as setuptools' bundled packaging.
 The security workflow scans the resulting image for vulnerabilities
 and secrets, with fixed HIGH/CRITICAL findings failing the job.
 
