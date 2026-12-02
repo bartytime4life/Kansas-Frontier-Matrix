@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { modelUrl } from '../scripts/lib/typescript-model.mjs';
 
-const { USGS_DEM_TILE_TIMEOUT_MS } = await import(await modelUrl('app/terrain-sources.ts'));
+const { USGS_DEM_STARTUP_WAIT_MS, USGS_DEM_TILE_TIMEOUT_MS } = await import(await modelUrl('app/terrain-sources.ts'));
 
 const source = ts.createSourceFile('page.tsx', readFileSync(process.env.KFM_STARTUP_PAGE ?? 'app/page.tsx', 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 let startup, latch, dependencies, terrainDeadline;
@@ -13,7 +13,7 @@ function visit(node) {
     const body = node.arguments[0]?.getText(source) ?? '';
     if (body.includes('new mapLibre.Map(')) { startup = body; dependencies = node.arguments[1].getText(source); }
     if (body.includes('setMapRequested(true)')) latch = body;
-    if (body.includes('USGS_DEM_TILE_TIMEOUT_MS')) terrainDeadline = body;
+    if (body.includes('USGS_DEM_STARTUP_WAIT_MS')) terrainDeadline = body;
   }
   ts.forEachChild(node, visit);
 }
@@ -62,7 +62,7 @@ function terrainFixture({ loading = true, automatic = true, byHand = false } = {
     attachedTerrainProviderRef: { current: 'usgs-3dep' },
     mapRef: { current: { getSource: () => ({}), isSourceLoaded: () => dem.loaded } },
     TERRAIN_SOURCE_ID: 'kfm-terrain-dem',
-    USGS_DEM_TILE_TIMEOUT_MS,
+    USGS_DEM_STARTUP_WAIT_MS,
     terrainDetailFallbackRef: { current: () => { fallbacks++; } },
     window: {
       setTimeout(callback, ms) { scheduled = callback; delay = ms; return 1; },
@@ -72,9 +72,11 @@ function terrainFixture({ loading = true, automatic = true, byHand = false } = {
   return { cleanup, delay, detail, dem, scene, provider, count: () => fallbacks, expire: () => scheduled?.() };
 }
 
-test('a stalled automatic 3DEP startup uses the tile service deadline and existing fallback once', () => {
+test('a stalled automatic 3DEP startup falls back once before its tile service deadline', () => {
   const attempt = terrainFixture();
-  assert.equal(attempt.delay, USGS_DEM_TILE_TIMEOUT_MS);
+  assert.equal(attempt.delay, USGS_DEM_STARTUP_WAIT_MS);
+  assert.equal(attempt.delay, 10_000);
+  assert.ok(attempt.delay < USGS_DEM_TILE_TIMEOUT_MS);
   assert.equal(attempt.count(), 0);
   attempt.expire();
   attempt.expire();
