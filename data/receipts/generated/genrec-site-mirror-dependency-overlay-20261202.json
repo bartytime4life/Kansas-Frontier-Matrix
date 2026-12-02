@@ -1,0 +1,109 @@
+{
+  "receipt_id": "genrec-site-mirror-dependency-overlay-20261202",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "tools/qa/site_mirror.py",
+    "tests/qa/test_site_mirror.py",
+    "apps/site/README.md",
+    "data/receipts/generated/site-v268-npm-security-overlay-20261202.json"
+  ],
+  "artifact_hashes": {
+    "tools/qa/site_mirror.py": "sha256:77b2f877676bf4ea3072964aa4aa915dbbb16df1c8a43447ea7428b907dcb624",
+    "tests/qa/test_site_mirror.py": "sha256:a33c943271afd4fd8bd5a553475a8b30e7cb814bd3a7584d4f7a540c1c5473b7",
+    "apps/site/README.md": "sha256:ef00ad4873a082cd09a8aa36d7ea7cdfa083b4a3a4e64f46403dbf1376cc7670",
+    "data/receipts/generated/site-v268-npm-security-overlay-20261202.json": "sha256:07b6947012d92256646dd97d31a12b6f30b350cd5780592a78e3896e8680d014"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "Codex",
+    "version": "Exact model build identifier not exposed to emitter"
+  },
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null,
+    "max_tokens": null,
+    "tools_enabled": [
+      "GitHub readback",
+      "repository inspection",
+      "local static parity and regression tests"
+    ]
+  },
+  "inputs": {
+    "evidence_hashes": [
+      "sha256:3ebd3a092d3eedf3623b6c57920cbed7707c0fdbc5361a1e6f01ee5e8ae892c9",
+      "sha256:ad797413cd16b8e50dd1b7d1f91a0e271a23e6587ebd957c752df77255d5de6a",
+      "sha256:e1d5947ffa227b15891f8f2eb5784b41fdd0f718cb15643adab0d9e172d646b8"
+    ],
+    "attached_docs": [
+      "docs/doctrine/directory-rules.md",
+      "docs/adr/ADR-0048-external-mirror-names-are-externally-fixed.md"
+    ],
+    "evidence_refs": [
+      "repo:main@4df633c079792830c83ec1c8da9c884ad2a950a9",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6303",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/actions/runs/46823931652/job/143264209489"
+    ]
+  },
+  "truth_labels": {
+    "tools/qa/site_mirror.py": "PROPOSED",
+    "tests/qa/test_site_mirror.py": "PROPOSED",
+    "apps/site/README.md": "PROPOSED",
+    "data/receipts/generated/site-v268-npm-security-overlay-20261202.json": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "baseline-failure",
+      "outcome": "PASS",
+      "reason": "Pinned main water conformance reported MIRROR_CONTENT_DRIFT for the npm lockfile."
+    },
+    {
+      "gate": "dependency-content-parity",
+      "outcome": "PASS",
+      "reason": "Local parity checks all 1111 tracked mirror files and confirms all 262 withheld paths absent, with review not evaluated."
+    },
+    {
+      "gate": "site-mirror-regressions",
+      "outcome": "PASS",
+      "reason": "154 repository tests pass, including controls for missing or malformed dependency overlay, predecessor drift, unauthorized path and ordinary file drift."
+    },
+    {
+      "gate": "bounded-topology-regressions",
+      "outcome": "PASS",
+      "reason": "Ten focused topology mirror and casing tests plus 40 subtests pass. Native full topology validation remains pending."
+    },
+    {
+      "gate": "native-ci",
+      "outcome": "SKIPPED",
+      "reason": "Exact candidate CI and independent repository review remain pending."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "dependency-update",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6303"
+    },
+    {
+      "id": "main-water-check",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/actions/runs/46823931652/job/143264209489"
+    }
+  ],
+  "human_review": {
+    "reviewer_ids": [],
+    "state": "pending",
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-12-02T06:30:02Z",
+  "emitter": "OpenAI Codex repository-authoring session",
+  "links": {
+    "pr_number": null,
+    "adr_link": "docs/adr/ADR-0048-external-mirror-names-are-externally-fixed.md",
+    "drift_register_entry": null
+  },
+  "notes": "The companion stores only SHA-256 for the pinned historical receipt and the two tracked package files. The earlier receipt still supplies membership, upstream presence, withheld inventory and the pending source review declaration."
+}
