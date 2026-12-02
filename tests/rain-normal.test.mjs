@@ -117,8 +117,8 @@ test('the dock shows the season against normal beside the crops: loading, failed
  assert.doesNotMatch(JSON.stringify(h.render(h.exports.CategoryMapDock,{...base,seasonRain:null})),/Season rain, /,'nothing without a click');
 });
 
-test('the page reads the season against normal with each click, for the crop year on show, and clears it with the crops',()=>{
- assert.match(page,/readSeasonRainRef\.current\(event\.lngLat\.lng, event\.lngLat\.lat, cropsRef\.current\)/);
+test('the conditions control reads seasonal rain for the displayed crop year and clears it with the crops',()=>{
+ assert.match(page,/readSeasonRain\(lon, lat, cropsYear\)/);
  assert.match(page,/seasonRainRequestRef\.current\?\.abort\(\);\s*setCropPoint\(null\);/,'turning crops off aborts the reading');
  assert.match(page,/import \{ RAIN_NORMAL_API_PATH, rainNormalLine, validRainNormal/);
  assert.match(dockSource,/seasonRain\?: Readonly</);

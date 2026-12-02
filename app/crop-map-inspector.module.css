@@ -6,7 +6,7 @@
   left: 66px;
   width: min(290px, calc(100% - 78px));
   max-height: min(360px, calc(100% - var(--inspector-top) - 80px - env(safe-area-inset-bottom, 0px)));
-  padding: 2px 10px 4px;
+  padding: 2px 10px 6px;
   overflow-y: auto;
   overscroll-behavior: contain;
   scroll-padding-top: 55px;
@@ -43,6 +43,15 @@
 .reading, .note, .comparisonReading { margin: 7px 0; overflow-wrap: anywhere; }
 .reading { position: sticky; top: 0; z-index: 1; padding-block: 4px; margin: 0; background: #0d2529; }
 .note { color: #b5c9c5; font-size: .75rem; }
+.reading[data-crop-point-state="ready"] { color: #f8f5dc; font-weight: 650; }
+.inspector .loadHistory {
+  width: 100%;
+  margin-block: 6px;
+  border-color: #86c4b5;
+  background: #173f43;
+}
+.inspector button[aria-disabled="true"] { color: #b5c9c5; cursor: default; }
+
 
 .key { margin-bottom: 4px; border-bottom: 1px solid #58777e; }
 .disclosure { border-top: 1px solid #58777e; }
