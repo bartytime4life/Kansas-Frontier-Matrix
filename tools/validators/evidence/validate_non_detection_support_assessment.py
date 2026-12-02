@@ -10,10 +10,12 @@ from __future__ import annotations
 import argparse
 import copy
 import json
+import re
 import sys
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -35,6 +37,13 @@ SCHEMA_PATH = REPO_ROOT / "schemas/contracts/v1/evidence/non_detection_support_a
 CASES_PATH = REPO_ROOT / "fixtures/contracts/v1/evidence/non_detection_support_assessment/cases.json"
 IDENTITY_PREFIX = "kfm:non-detection-support:"
 SCOPE = "non-detection-support-fixture-only-v1"
+Instant = tuple[int, Decimal]
+RFC3339 = re.compile(
+    r"(?P<date>[0-9]{4}-[0-9]{2}-[0-9]{2})[Tt]"
+    r"(?P<time>(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9])"
+    r"(?:\.(?P<fraction>[0-9]+))?"
+    r"(?P<offset>[Zz]|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])"
+)
 
 
 @dataclass(frozen=True, order=True)
@@ -86,14 +95,26 @@ def seal(candidate: Mapping[str, Any]) -> dict[str, Any]:
     return value
 
 
-def _time(value: object) -> datetime | None:
+def _time(value: object) -> Instant | None:
     if not isinstance(value, str):
         return None
+    match = RFC3339.fullmatch(value)
+    if match is None:
+        return None
+    offset_text = match["offset"]
+    if offset_text in {"Z", "z"}:
+        offset_text = "+00:00"
     try:
-        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        parsed = datetime.fromisoformat(f'{match["date"]}T{match["time"]}{offset_text}')
     except ValueError:
         return None
-    return parsed if parsed.tzinfo is not None else None
+    offset = parsed.utcoffset()
+    assert offset is not None
+    seconds = (parsed.toordinal() * 86400 + parsed.hour * 3600
+               + parsed.minute * 60 + parsed.second - offset.days * 86400 - offset.seconds)
+    # Separate exact fractions from integer UTC seconds: datetime truncates
+    # fractions, Decimal arithmetic rounds them, and UTC conversion can overflow.
+    return seconds, Decimal("0." + (match["fraction"] or "0"))
 
 
 def _derive_state(candidate: Mapping[str, Any]) -> str:

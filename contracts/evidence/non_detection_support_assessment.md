@@ -6,7 +6,7 @@ version: v0.1.0
 status: proposed; fixture-first; local-only; non-authoritative
 owners: OWNER_TBD — evidence steward; domain sampling steward; privacy steward; validation steward
 created: 2026-08-09
-updated: 2026-08-09
+updated: 2026-12-02
 policy_label: repository-facing; sampling-effort; non-detection; fail-closed
 owning_root: contracts/
 responsibility: Determine whether a detection or non-detection statement is coherent with one declared sampling event and detection opportunity.
@@ -44,6 +44,32 @@ notes:
 | `STALE_COVERAGE` | `ABSTAIN` | The declared sampling coverage is not current for the requested statement. |
 
 The validator derives the state, decision, required reason, and required obligation. A candidate cannot self-promote by changing those fields. Restricted events fail closed unless `privacy_transform_ref` is present, and their fixture result remains suppressed even when a transform is declared.
+
+## Sampling-event chronology
+
+The event requires `started_at < ended_at <= evaluated_at`. A zero-length or
+reversed event is invalid; evaluation exactly at the event's end is allowed.
+Every fractional-second digit and explicit UTC offset participates in the
+comparison. The original strings remain part of the unchanged identity input.
+
+```mermaid
+flowchart LR
+    S[Declared start] -->|Strictly before| E[Declared end]
+    E -->|At or before| V[Evaluation]
+```
+
+| Declared clocks | Finding when violated |
+|---|---|
+| Start `.0000001Z`, end `.0000002Z`, evaluation `.0000003Z` in one second | None; the positive interval is preserved. |
+| Event ends `.0000002Z`, evaluation is `.0000001Z` in the same second | `EVENT_AFTER_EVALUATION`, even when the difference is below one microsecond. |
+| Equal or reversed start/end instants, including equivalent offsets | `EVENT_INTERVAL_INVALID`. |
+| Invalid calendar or non-RFC 3339 spelling | `EVENT_TIME_INVALID` when semantic checks run; schema checks may reject it earlier. |
+
+Numeric offsets and lowercase `t`/`z` are supported. The semantic parser enforces
+the same clock grammar when optional schema format checks are unavailable.
+Passing chronology still yields at most `HOLD` after the other checks. It does
+not authenticate the clocks, derive effort duration, resolve sampling adequacy,
+alter privacy suppression, or turn non-detection into an absence claim.
 
 ## Identity and validation boundary
 
