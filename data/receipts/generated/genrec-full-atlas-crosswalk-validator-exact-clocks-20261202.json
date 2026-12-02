@@ -1,0 +1,108 @@
+{
+  "receipt_id": "genrec:cross-lane-join-exact-clocks:20261202",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "tools/joins/join_candidates.py",
+    "tests/joins/test_cross_lane_time_precision.py",
+    "contracts/joins/cross_lane_join_assessment.md",
+    "tests/joins/README.md"
+  ],
+  "artifact_hashes": {
+    "tools/joins/join_candidates.py": "sha256:2ac822330b241b591d666074d70738f2e4652ac7647b2a09b8e660338611969a",
+    "tests/joins/test_cross_lane_time_precision.py": "sha256:90aa1bed3ed784cea9c6cd63299711106f79f68eff395faab44e609ae9078b09",
+    "contracts/joins/cross_lane_join_assessment.md": "sha256:96a4503a5b8c7892d1c42b5f793c9d90d50e3358b0626828e98bef5a46e7830d",
+    "tests/joins/README.md": "sha256:dd7f97fedaa2a43efa9c0bc4f06b23bcacdf239a2da6534899afec13d2a16b00"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "GPT-6 (Codex)",
+    "version": "exact served build not exposed"
+  },
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null
+  },
+  "inputs": {
+    "attached_docs": [
+      "docs/doctrine/directory-rules.md",
+      "docs/doctrine/ai-build-operating-contract.md"
+    ],
+    "evidence_hashes": [
+      "sha256:44f7e94344cb42b630008eb0bc03a13fcb97dbdfba6f3e56579693a272571e6e",
+      "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+      "sha256:1ad7520fc7c07514d7887e73db8ebb9ebde4df1f3f26a4f6013f5fba239e1bb7",
+      "sha256:7372e0d9900bc3f1d17861b3bdf0afa2570fe8436edcbd972c485257605c7b94"
+    ],
+    "evidence_refs": [
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/3391",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/commit/667b1f30c545758af3898fe8cdbd06cfd16f1050"
+    ]
+  },
+  "truth_labels": {
+    "tools/joins/join_candidates.py": "PROPOSED",
+    "tests/joins/test_cross_lane_time_precision.py": "PROPOSED",
+    "contracts/joins/cross_lane_join_assessment.md": "PROPOSED",
+    "tests/joins/README.md": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "baseline reproduction",
+      "outcome": "PASS",
+      "reason": "The 40-case precision suite reproduces 25 failures and 15 passing controls on original main helper bytes. Retained actual CLI comparisons reproduce false tolerance acceptance, false boundary abstention and premature evaluation acceptance; an ordinary control remains byte-identical."
+    },
+    {
+      "gate": "focused and consuming tests",
+      "outcome": "PASS",
+      "reason": "Python 3.12.14: all 40 precision cases pass, and the generic lane plus the three existing pair consumers pass 135 tests. Exact comparison covers both interval orientations, long fractions under reduced Decimal precision, equivalent offsets, calendar bounds, finite CLI behavior, unchanged inputs and mandatory precedence."
+    },
+    {
+      "gate": "original fixtures and inputs",
+      "outcome": "PASS",
+      "reason": "15 selected original fixture/schema/register/workflow/consumer/historical-receipt files retain their base bytes. All 20 original derived generic assessments remain identical. Four fixture lanes pass 20, 7, 7 and 10 cases respectively. Three previously generated incorrect reports now fail revalidation; the ordinary report remains valid."
+    },
+    {
+      "gate": "repository baseline",
+      "outcome": "PASS",
+      "reason": "make validate passes 29 aggregate validators and 516 schema/contract tests with 53 subtests."
+    },
+    {
+      "gate": "documentation QA",
+      "outcome": "PASS",
+      "reason": "Both changed Markdown files pass: 15 local targets, zero external targets, zero metadata errors or warnings, preserved headings and whitespace. The contract adds a relationship table and flow diagram; the test inventory includes the new guard."
+    },
+    {
+      "gate": "native CI and independent acceptance",
+      "outcome": "SKIPPED",
+      "reason": "Native candidate runs are pending draft creation at authoring time and will be recorded separately. Independent cross-source semantics, source clock authentication, real spatial compatibility, uncertainty, rights, sensitivity and operational acceptance remain open."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "join-contract",
+      "validated": true,
+      "evidence_ref": "repo:contracts/joins/cross_lane_join_assessment.md"
+    },
+    {
+      "id": "precision-regressions",
+      "validated": true,
+      "evidence_ref": "repo:tests/joins/test_cross_lane_time_precision.py"
+    }
+  ],
+  "human_review": {
+    "state": "pending",
+    "reviewer_ids": [],
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-12-02T20:15:08.019472Z",
+  "emitter": "Codex",
+  "links": {
+    "pr_number": null,
+    "adr_link": null,
+    "drift_register_entry": null
+  },
+  "notes": "Ordinary correctness repair of existing synthetic join comparisons. Whole UTC seconds and exact fractional declarations remain separate; tolerance applies to whole seconds. No new schema, outcome vocabulary, dependency, workflow, source admission, boundary policy, lifecycle effect, release or publication authority. Original fixtures, domain alias projection and historical receipts retain their bytes. Revert this bounded contribution as a unit for rollback."
+}
