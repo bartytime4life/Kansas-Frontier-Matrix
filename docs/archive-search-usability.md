@@ -68,6 +68,11 @@ heading. The shortcut moves focus and scroll position without submitting a query
 A stale relay response displays a cached-results notice next to its query heading.
 The notice stays attached to the retained results through an unsuccessful refresh.
 
+A visitor can type into the archive form while the page's browser scripts are
+still loading. The typed words, source and year edits become an unsent draft
+with the compatible filters from the shared link. Changing source clears the
+old title filter. Search sends the reviewed draft when the visitor submits it.
+
 The library scrolls from the catalog through the text results independently of
 the map's viewport. At the end of the collection list, the next wheel or touch
 gesture can continue down the page. A shared text-search link opens at the form.

@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import {useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
+import {useCallback,useEffect,useEffectEvent,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import {RECOVERED_COLLECTIONS,recoveredCollection,recoveredMapUrl,recoveredTopics} from '../recovered-collections';
 import {fetchArchive,rowLabel,textValue,type ArchiveAnswer} from '../archive-layer-data';
 import ArchiveSearch from './search';
@@ -107,7 +107,12 @@ export default function DataLibrary(){
   try{history.replaceState(history.state,'',collectionLocation(location.search,location.hash,next.id,next.find,next.mappedOnly));}
   catch{/* Browsing remains usable when the browser cannot update history. */}
  }
- function filter(patch:Partial<CollectionSelection>){const next={...incomingSelection(),...patch};applySelection(next);syncLocation(next);}
+ function filter(patch:Partial<CollectionSelection>){
+  const next={...incomingSelection(),...patch};
+  if(patch.find!==undefined)next.find=patch.find.replace(/[\u0000-\u001f\u007f]/g,'').slice(0,80);
+  applySelection(next);syncLocation(next);
+ }
+ const adoptEarlyFind=useEffectEvent((find:string)=>filter({find}));
  function clearFilters(){filter({find:'',mappedOnly:false});finder.current?.focus();}
  // A deliberate collection choice owns focus after its content has committed.
  // Filtering and background freshness updates leave the reader's focus alone.
@@ -115,7 +120,13 @@ export default function DataLibrary(){
  useEffect(()=>{
   let live=true;
   const restore=()=>{if(live)applySelection(readCollectionSelection(location.search,RECOVERED_COLLECTIONS));};
-  const token=setTimeout(()=>{if(live&&!restored.current)restore();},0);
+  // The server-rendered input can accept a native edit before React connects.
+  const earlyFind=finder.current?.value;
+  const token=setTimeout(()=>{
+   if(!live||restored.current)return;
+   if(earlyFind)adoptEarlyFind(earlyFind);
+   else restore();
+  },0);
   window.addEventListener('popstate',restore);
   return()=>{live=false;clearTimeout(token);window.removeEventListener('popstate',restore);cancelPendingRead();};
  },[applySelection,cancelPendingRead]);
@@ -180,7 +191,7 @@ export default function DataLibrary(){
   <div className={styles.layout}>
    <section className={styles.catalog} aria-label="Find a collection">
     <div className={browserStyles.filters}>
-     <div className={browserStyles.filterTools}><label>Find a collection<input ref={finder} type="search" value={search} onChange={e=>filter({find:e.target.value.replace(/[\u0000-\u001f\u007f]/g,'').slice(0,80)})} maxLength={80} placeholder="Wells, Census, wind speed…" aria-describedby="collection-results-summary"/></label>{hasFilters&&<button type="button" aria-label="Clear collection filters" onClick={clearFilters}>Clear</button>}</div>
+     <div className={browserStyles.filterTools}><label>Find a collection<input ref={finder} type="search" value={search} onChange={e=>filter({find:e.target.value})} maxLength={80} placeholder="Wells, Census, wind speed…" aria-describedby="collection-results-summary"/></label>{hasFilters&&<button type="button" aria-label="Clear collection filters" onClick={clearFilters}>Clear</button>}</div>
      <label className={browserStyles.mapFilter}><input type="checkbox" checked={mappedOnly} onChange={e=>filter({mappedOnly:e.target.checked})}/>With map geometry</label>
      <p className={browserStyles.hint}>Search names, topics, sources and field names. Record availability is checked when you read a collection.</p>
     </div>

@@ -752,6 +752,82 @@ for (const [width, height] of [[1440, 900], [390, 844], [568, 320]]) {
   });
 }
 
+for (const entry of ['collection finder', 'archive search']) {
+  test(`Data Library retains early ${entry} input on 390x844`, { timeout: 45000 }, async t => {
+    const b = await browser(t, 'default'), scripts = [], reads = [];
+    let holdScripts = true;
+    const p = await pageSession(b, 390, 844, {
+      waitTimeoutMs: 10000,
+      setup: call => call('Fetch.enable', { patterns: [
+        { urlPattern: origin.origin + '/assets/*.js' }, { urlPattern: origin.origin + '/api/*' },
+      ] }),
+      intercept: async ({requestId, request}, call) => {
+        const url = new URL(request.url);
+        if (url.origin !== origin.origin) return false;
+        if (holdScripts && /[.]js$/.test(url.pathname)) {
+          scripts.push(requestId);
+          return true;
+        }
+        if (url.pathname !== '/api/local-data/archive-search') return false;
+        reads.push(Object.fromEntries(url.searchParams));
+        const response = {
+          format: 'kfm-local-data-v1', dataset: 'archive-search', count: 1, total: 1,
+          rows: [{id: 'early-ocr-1', source: url.searchParams.get('source'), title: 'Synthetic archive text', snippet: 'Fixture', identifier: 'Test'}],
+          source: {notes: 'Synthetic browser fixture'}, generatedAt: '2026-11-27T00:00:00Z',
+        };
+        await call('Fetch.fulfillRequest', {
+          requestId, responseCode: 200, responseHeaders: [{name: 'Content-Type', value: 'application/json'}],
+          body: Buffer.from(JSON.stringify(response)).toString('base64'),
+        });
+        return true;
+      },
+    });
+    const type = async (selector, value) => {
+      await p.wait(`document.querySelector(${JSON.stringify(selector)})`, 'the server rendered an input');
+      await p.evaluate(`document.querySelector(${JSON.stringify(selector)}).focus()`);
+      await p.call('Input.insertText', {text: value});
+      assert.equal(await p.evaluate(`document.querySelector(${JSON.stringify(selector)}).value`), value);
+    };
+    const isCatalog = entry === 'collection finder';
+    await p.call('Page.navigate', { url: new URL(isCatalog
+      ? '/data-library?find=County&mapped=1&collection=observations-ahcb-county-versions&retained=1'
+      : '/data-library?q=barton+county&source=newspapers&title=sn12345678&to=1920&retained=1#archive-text-search', origin).href });
+    if (isCatalog) {
+      await type('[aria-label="Find a collection"] input[type=search]', 'Railroads');
+    } else {
+      await type('#archive-search-form input[type=search]', 'dust storm');
+      await type('#archive-search-form input[inputmode=numeric]', '1890');
+      await p.evaluate('document.querySelector("#archive-search-form select").focus()');
+      await p.key('End', 'End', 35);
+      assert.equal(await p.evaluate('document.querySelector("#archive-search-form select").value'), 'texts');
+    }
+    await p.key('Tab', 'Tab', 9);
+    assert.ok(scripts.length > 0, 'the edits happened while browser scripts were held');
+    holdScripts = false;
+    await Promise.all(scripts.map(requestId => p.call('Fetch.continueRequest', {requestId})));
+    if (isCatalog) {
+      await p.wait(`new URLSearchParams(location.search).get('find')==='Railroads' &&
+        [...document.querySelectorAll('[aria-label="Find a collection"] button[aria-pressed]')].some(node=>node.textContent.includes('Railroads'))`,
+        'the early finder input filters the real catalog after hydration');
+      assert.deepEqual(await p.evaluate(`Object.fromEntries(new URLSearchParams(location.search))`),
+        {find: 'Railroads', mapped: '1', collection: 'observations-ahcb-county-versions', retained: '1'});
+      assert.equal(await p.evaluate(`document.querySelector('[aria-label="Find a collection"] input[type=checkbox]').checked`), true);
+      assert.deepEqual(reads, [], 'catalog filtering made no text query');
+    } else {
+      await p.wait(`[...document.querySelectorAll('#archive-text-search button')].some(button=>button.textContent==='Match exact phrase')`, 'archive draft becomes interactive');
+      const values = await p.evaluate(`[...document.querySelectorAll('#archive-search-form input, #archive-search-form select')].map(input=>input.value)`);
+      assert.deepEqual(values, ['dust storm', 'texts', '1890', '1920']);
+      assert.deepEqual(reads, [], 'arrival does not send an outdated link query or the unsent draft');
+      assert.equal(await p.evaluate(`new URLSearchParams(location.search).get('q')`), 'barton county', 'the draft does not replace the shared query');
+      await p.evaluate(`document.querySelector('button[type="submit"][form="archive-search-form"]').focus()`);
+      await p.key('Enter', 'Enter', 13);
+      await p.wait("document.querySelector('#archive-results-title')?.textContent.includes('dust storm')", 'explicit Search submits the retained edit');
+      assert.deepEqual(reads, [{q: 'dust storm', source: 'texts', from: '1890', to: '1920', facets: '1', offset: '0', limit: '20'}]);
+      assert.equal(await p.evaluate(`new URLSearchParams(location.search).get('retained')`), '1');
+    }
+  });
+}
+
 for (const [width, height] of [[1280, 720], [390, 844]]) {
   test(`archive search scrolls and refines a shared query at ${width}x${height}`, { timeout: 45000 }, async t => {
     const b = await browser(t, 'default'), queries = [], searchRequests=[];

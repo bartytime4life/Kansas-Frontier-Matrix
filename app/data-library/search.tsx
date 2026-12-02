@@ -77,6 +77,7 @@ export default function ArchiveSearch({loadedThrough}:{loadedThrough?:{newspaper
  const [page,setPage]=useState<SearchPage|null>(null),[retry,setRetry]=useState<SearchRequest|null>(null);
  const [status,setStatus]=useState(SEARCH_PROMPT),[busy,setBusy]=useState(false),[formError,setFormError]=useState('');
  const request=useRef<AbortController|null>(null),generation=useRef(0),queryInput=useRef<HTMLInputElement>(null);
+ const sourceInput=useRef<HTMLSelectElement>(null),fromInput=useRef<HTMLInputElement>(null),toInput=useRef<HTMLInputElement>(null);
  const section=useRef<HTMLElement>(null),searchHeading=useRef<HTMLHeadingElement>(null),resultsHeading=useRef<HTMLHeadingElement>(null);
  useLayoutEffect(()=>{
   if(!page?.focusResults||page.focusRevision!==draftRevision.current||page.focusEpoch!==locationEpoch.current)return;
@@ -116,9 +117,21 @@ export default function ArchiveSearch({loadedThrough}:{loadedThrough?:{newspaper
   }catch(error){if(version===generation.current){setRetry(attempt);setStatus(controller.signal.aborted?'The archive did not respond in time. Retry when the PC is available.':error instanceof Error?error.message:'Archive unavailable.');}}
   finally{clearTimeout(timer);if(version===generation.current){setBusy(false);request.current=null;}}
  },[]);
+ const readEarlyDraft=useCallback(()=>{
+  // Each field starts at its server default. Capture native edits before URL
+  // restoration changes the inputs, and keep them as an unsent search draft.
+  const early:Partial<SearchQuery>={};
+  if(queryInput.current?.value)early.q=queryInput.current.value.slice(0,200);
+  if(sourceInput.current?.value==='texts')early.source='texts';
+  if(fromInput.current?.value)early.from=fromInput.current.value.slice(0,4);
+  if(toInput.current?.value)early.to=toInput.current.value.slice(0,4);
+  return early;
+ },[]);
  function incomingDraft(){
   if(initialized.current)return draftRef.current;
-  const incoming=readArchiveSearchSelection(location.search),query=incoming.ambiguous?{...incoming.query,title:''}:incoming.query;initialized.current=true;observedURL.current=queryKey(incoming.query,incoming.ambiguous);draftRef.current=query;setDraft(query);return query;
+  const incoming=readArchiveSearchSelection(location.search),query={...incoming.query,...readEarlyDraft()};
+  if(incoming.ambiguous||query.source!==incoming.query.source)query.title='';
+  initialized.current=true;observedURL.current=queryKey(incoming.query,incoming.ambiguous);draftRef.current=query;setDraft(query);return query;
  }
  function editDraft(patch:Partial<SearchQuery>){
   if(navigation!==visit.current)return;
@@ -137,6 +150,7 @@ export default function ArchiveSearch({loadedThrough}:{loadedThrough?:{newspaper
  const retireVisit=useCallback(()=>{visit.current++;generation.current++;request.current?.abort();request.current=null;},[]);
  useEffect(()=>{
   let current=true;
+  const early=readEarlyDraft();
   const restore=(arrival=false)=>{
    if(!current)return;
    // An unrelated collection visit can keep this read while retiring its
@@ -144,10 +158,12 @@ export default function ArchiveSearch({loadedThrough}:{loadedThrough?:{newspaper
    if(!arrival)locationEpoch.current++;
    const incoming=readArchiveSearchSelection(location.search),key=queryKey(incoming.query,incoming.ambiguous);
    if(initialized.current&&key===observedURL.current&&(activeQuery.current===null||activeQuery.current===key))return;
-   const query=incoming.ambiguous?{...incoming.query,title:''}:incoming.query;
+   const query=arrival?{...incoming.query,...early}:{...incoming.query};
+   if(incoming.ambiguous||query.source!==incoming.query.source)query.title='';
    retireVisit();const owner=visit.current;setNavigation(owner);initialized.current=true;observedURL.current=key;activeQuery.current=null;draftRevision.current++;draftRef.current=query;setDraft(query);
    setPage(null);setRetry(null);setBusy(false);setFormError('');setStatus(SEARCH_PROMPT);
    if(incoming.ambiguous){setFormError('This link repeats a search filter. The title filter was cleared. Review the words, collection and years before searching.');return;}
+   if(arrival&&Object.keys(early).length){setStatus('Review your search terms, then choose Search.');return;}
    if(!incoming.query.q.trim())return;
    const params=new URLSearchParams(location.search);
    if(arrival&&!params.has('collection')&&(!location.hash||location.hash==='#archive-text-search')){searchHeading.current?.focus({preventScroll:true});searchHeading.current?.scrollIntoView({block:'start',behavior:'auto'});}
@@ -156,7 +172,7 @@ export default function ArchiveSearch({loadedThrough}:{loadedThrough?:{newspaper
   const pop=()=>restore();window.addEventListener('popstate',pop);
   queueMicrotask(()=>{if(current&&!initialized.current)restore(true);});
   return()=>{current=false;window.removeEventListener('popstate',pop);retireVisit();};
- },[run,retireVisit]);
+ },[run,retireVisit,readEarlyDraft]);
  const answer=page?.answer,offset=page?.offset??0,title=page?.query.title??'';
  const facets=answer?.facets,decadeChart=facets?decades(facets.years):null;
  const total=answer?.total??0,nextOffset=offset+(answer?.rows.length??0),canNext=!!answer?.rows.length&&nextOffset<total&&nextOffset<MAX_OFFSET;
@@ -172,9 +188,9 @@ export default function ArchiveSearch({loadedThrough}:{loadedThrough?:{newspaper
   <p>Search digitized Kansas newspapers and public-domain texts. For a name or place, use a quoted phrase so the words match together.</p>
   <form id="archive-search-form" className={styles.searchForm} onSubmit={submit} aria-describedby={formError?"archive-search-error":undefined}>
    <label className={styles.grow}>Words or phrase<input ref={queryInput} type="search" value={q} onChange={e=>editDraft({q:e.target.value.slice(0,200)})} placeholder='tornado · "dust storm" · grasshopper*' maxLength={200} required/></label>
-   <label>Collection<select value={source} onChange={e=>editDraft({source:e.target.value as Source})}><option value="newspapers">Newspaper pages</option><option value="texts">Archive texts</option></select></label>
-   <label>From year<input type="text" inputMode="numeric" value={from} onChange={e=>editDraft({from:e.target.value})} placeholder="1864" maxLength={4} pattern="\d{4}"/></label>
-   <label>To year<input type="text" inputMode="numeric" value={to} onChange={e=>editDraft({to:e.target.value})} placeholder="1960" maxLength={4} pattern="\d{4}"/></label>
+   <label>Collection<select ref={sourceInput} value={source} onChange={e=>editDraft({source:e.target.value as Source})}><option value="newspapers">Newspaper pages</option><option value="texts">Archive texts</option></select></label>
+   <label>From year<input ref={fromInput} type="text" inputMode="numeric" value={from} onChange={e=>editDraft({from:e.target.value})} placeholder="1864" maxLength={4} pattern="\d{4}"/></label>
+   <label>To year<input ref={toInput} type="text" inputMode="numeric" value={to} onChange={e=>editDraft({to:e.target.value})} placeholder="1960" maxLength={4} pattern="\d{4}"/></label>
   </form>
   <div className={styles.searchActions}>
    <button type="submit" form="archive-search-form" disabled={busy}>Search</button>
