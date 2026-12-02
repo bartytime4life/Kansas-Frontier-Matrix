@@ -2,11 +2,11 @@
 doc_id: kfm://doc/tools-validators-docs-stale-scan-readme
 title: Documentation Freshness and Review-Posture Validator
 type: README
-version: v0.2
+version: v0.3
 status: draft; bounded-executable; local-only; no-network; non-authoritative
 owner: TODO-tooling-qa-owner-plus-docs-steward-plus-ci-steward
 created: 2026-07-07
-updated: 2026-08-07
+updated: 2026-12-02
 policy_label: repository-facing; docs-validator; stale-scan; freshness-qa; non-authoritative
 owning_root: tools/
 responsibility: deterministic documentation freshness, review-age, placeholder-owner, temporal-marker, verification-debt, and implementation-claim review signals without deciding truth, doctrine, source admissibility, policy, review, release, publication, or Directory Rules exceptions
@@ -84,7 +84,7 @@ The bounded profile can emit:
 | `CREATED_DATE_INVALID` | failure | Created date is not a real ISO calendar date. |
 | `DATE_ORDER_INVALID` | failure | `created` is later than the review date. |
 | `FUTURE_REVIEW_DATE` | failure | Review date is after the explicit as-of date. |
-| `REVIE]}WINDOW_EXPIRED` | warning | Review age exceeds the configured window. |
+| `REVIEW_WINDOW_EXPIRED` | warning | Review age exceeds the configured window. |
 | `OWNER_PLACEHOLDER_STALE` | warning | A TODO/TBD/placeholder owner outlives the configured grace window. |
 | `TEMPORARY_MARKER_EXPIRED` | warning | `review_due`, `expires`, `expiry`, `temporary_until`, or `sunset_date` has passed. |
 | `TEMPORARY_MARKER_DATE_INVALID` | failure | A temporal marker is not a real ISO date. |
@@ -159,6 +159,25 @@ python -m unittest discover \
   --pattern 'test_*.py' \
   --verbose
 ```
+
+## CI reports and failure recovery
+
+The [documentation freshness workflow](../../../../.github/workflows/docs-stale-scan.yml)
+retains the original Markdown report in the `docs-stale-scan`
+artifact for **14 days**, including after validation failure. The failed
+validation step stays failed; report retention does not convert it to a pass.
+
+| Report state | Step summary | Recovery |
+|---|---|---|
+| Present, at most 64 KiB | Complete existing Markdown report and artifact link | Read the findings and correct the changed document. |
+| Present, over 64 KiB | Size notice and artifact link | Download the intact report; no partial Markdown is substituted. |
+| Missing | Explicit unavailable message | Inspect the validation step for an operational error. |
+| Artifact upload unavailable | Explicit artifact warning | Inspect the report-retention step; do not assume a download exists. |
+
+The advisory profile, explicit as-of date and changed-file ratchet are unchanged.
+
+These artifacts contain the existing bounded QA projection. They are temporary
+review evidence, not an archival record or independent acceptance.
 
 ## Explicit limits
 
