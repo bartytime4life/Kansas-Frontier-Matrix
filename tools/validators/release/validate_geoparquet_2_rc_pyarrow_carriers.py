@@ -85,6 +85,17 @@ def _crs(value: Any) -> str | None:
     return None
 
 
+def _native_crs(logical: Mapping[str, Any]) -> str | None:
+    """Read the native declared identity, including Parquet's omitted default."""
+    value = logical.get("crs", "OGC:CRS84")
+    if isinstance(value, str) and value.lstrip().startswith("{"):
+        try:
+            value = json.loads(value)
+        except (ValueError, RecursionError):
+            return None
+    return _crs(value)
+
+
 def _storage(table: pa.Table) -> list[bytes | None]:
     array = table.column("geometry").combine_chunks()
     return (array.storage if isinstance(array, pa.ExtensionArray) else array).to_pylist()
@@ -188,9 +199,10 @@ def validate(root: Path, manifest_path: Path) -> Result:
             tables = tuple(file.read(use_threads=False) for file in files)
             baseline_col = baseline.schema.column(baseline.schema.names.index("geometry"))
             rc_col = rc.schema.column(rc.schema.names.index("geometry"))
+            rc_logical = json.loads(rc_col.logical_type.to_json())
             if baseline_col.physical_type != "BYTE_ARRAY" or str(baseline_col.logical_type) not in {"None", "NONE"}:
                 reasons.append("BASELINE_TYPE_MISMATCH")
-            if rc_col.physical_type != "BYTE_ARRAY" or "Geometry" not in str(rc_col.logical_type):
+            if rc_col.physical_type != "BYTE_ARRAY" or rc_logical.get("Type") != "Geometry":
                 reasons.append("RC_GEOMETRY_LOGICAL_TYPE_MISSING")
             if not all(_declared(entry, path, file) for entry, path, file in zip(entries, paths, files)):
                 reasons.append("CARRIER_DECLARATION_MISMATCH")
@@ -211,7 +223,10 @@ def validate(root: Path, manifest_path: Path) -> Result:
             if baseline_geo.get("version") != "1.1.0" or rc_geo.get("version") != "2.0.0-rc.1":
                 reasons.append("GEOPARQUET_VERSION_METADATA_MISMATCH")
             crs_values = [geo["columns"]["geometry"].get("crs") for geo in (baseline_geo, rc_geo)]
-            if [_crs(value) for value in crs_values] != ["OGC:CRS84", "OGC:CRS84"]:
+            if (
+                [_crs(value) for value in crs_values] != ["OGC:CRS84", "OGC:CRS84"]
+                or (rc_logical.get("Type") == "Geometry" and _native_crs(rc_logical) != "OGC:CRS84")
+            ):
                 reasons.append("CRS_SEMANTIC_CONFLICT")
 
     except (OSError, pa.ArrowException, ValueError, TypeError, KeyError, IndexError, RecursionError):

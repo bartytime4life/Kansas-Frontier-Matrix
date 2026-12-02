@@ -1,0 +1,119 @@
+{
+  "receipt_id": "genrec-drought-json-input-20261202",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "contracts/domains/hydrology/western_kansas_observation_assessment.md",
+    "tests/validators/test_western_kansas_observation_assessment.py",
+    "tools/validators/evidence/validate_western_kansas_observation_assessment.py"
+  ],
+  "artifact_hashes": {
+    "contracts/domains/hydrology/western_kansas_observation_assessment.md": "sha256:341004e0398e2992d6436f012dbb1e85397510a1e5947e7160197ab7bee0c7ec",
+    "tests/validators/test_western_kansas_observation_assessment.py": "sha256:248225f122a6f777b267f955bc5c195822ae26bae76ff5657df64c68b6691141",
+    "tools/validators/evidence/validate_western_kansas_observation_assessment.py": "sha256:a0a449faf28149b723fe069d3d2f853f963a22b996e7506fcc50daec5c480b37"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "GPT-6 (Codex)",
+    "version": "Exact served build not exposed in this session"
+  },
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null,
+    "max_tokens": null,
+    "tools_enabled": [
+      "GitHub repository and issue readback",
+      "isolated local Git checkout",
+      "synthetic no-network Python tests",
+      "documentation and receipt validation"
+    ]
+  },
+  "inputs": {
+    "evidence_hashes": [
+      "sha256:fc8d150705b305867bd58a10b2c3de7e7de2769a2771dc3dafbe9a96296464a5",
+      "sha256:a18ed8b872003bd11a195b59fdc5d14c93887bf6949278976fdf0e3b0e8b5f29",
+      "sha256:4dc080609b604a2ada660b88bc70d3f4a73d5ee7f387b3b8d09112556e3a978c",
+      "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+      "sha256:b30da2962637780acd4d2b786944f706194f6fe68fc1dd5fcd0624b49a5bb951",
+      "sha256:4a67a5dd445ef5d3473a3353d2a20bd207acde9f8baf27f8ae7bd0c4e80ae4cf",
+      "sha256:82864a250036bf9c430c551126e1003ff30bb61966cd4b24c5fe498553d27ef3",
+      "sha256:6aab1bf3cfa69ac1a2fb720629fe7c3df7588c46f66325bb83665667ed905c67",
+      "sha256:00bd13d062024b15d3fd81bb5e415b7b52f75f7a174b95948d2a6de3a46cd68d"
+    ],
+    "evidence_refs": [
+      "repo:main@e016c8b2d793a687b3b3b3576a5ef12b4fd021ac",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/2899",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/4416"
+    ]
+  },
+  "truth_labels": {
+    "contracts/domains/hydrology/western_kansas_observation_assessment.md": "PROPOSED",
+    "tests/validators/test_western_kansas_observation_assessment.py": "CONFIRMED",
+    "tools/validators/evidence/validate_western_kansas_observation_assessment.py": "CONFIRMED"
+  },
+  "validation_gates": [
+    {
+      "gate": "baseline_discrimination",
+      "outcome": "FAIL",
+      "reason": "Final focused regressions reproduce 12 failing subtests on the unchanged validator: eight real numeric-limit cases, two injected decoder-recursion cases, and two unexpected assessment exceptions previously mislabelled as input errors. Sixteen other subtests pass. These are expected reproduction failures."
+    },
+    {
+      "gate": "candidate_focused_tests",
+      "outcome": "PASS",
+      "reason": "Focused input module passes 17 tests and 28 subtests. The seven existing native-workflow test modules together pass 230 tests and 60 subtests on Python 3.12.14; focused tests are included and not counted twice."
+    },
+    {
+      "gate": "repository_baseline",
+      "outcome": "PASS",
+      "reason": "make validate passes all 29 aggregate validators and 516 schema/contract tests with 53 subtests using the unchanged hash-locked project-test dependency profile."
+    },
+    {
+      "gate": "existing_synthetic_polarity",
+      "outcome": "PASS",
+      "reason": "All 16 original observation cases and 27 multi-clock rehearsal outcomes pass. Seven source families, unchanged predecessor bytes and false authority flags remain. Original fixtures, schema and historical drought receipts retain their base bytes."
+    },
+    {
+      "gate": "documentation_and_syntax",
+      "outcome": "PASS",
+      "reason": "Required metadata has zero errors/warnings; both inline local Markdown targets pass. The pre-existing external GitHub issue link is classified but was not requested by the link checker. Python AST and diff whitespace pass. The contract stays PROPOSED_INACTIVE with unresolved owner/reviewer placeholders."
+    },
+    {
+      "gate": "native_ci",
+      "outcome": "SKIPPED",
+      "reason": "Not run at receipt emission. Collect the existing workflow results separately after draft publication; do not rewrite this receipt to represent later execution."
+    },
+    {
+      "gate": "independent_and_operational_acceptance",
+      "outcome": "SKIPPED",
+      "reason": "No independent review, clock/evidence authentication, live-source admission, real consumer acceptance, release or deployment was performed."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "issue-2899",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/2899"
+    },
+    {
+      "id": "issue-4416",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/4416"
+    }
+  ],
+  "human_review": {
+    "reviewer_ids": [],
+    "state": "pending",
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-12-02T17:59:38Z",
+  "emitter": "OpenAI Codex",
+  "links": {
+    "pr_number": null,
+    "adr_link": null,
+    "drift_register_entry": null
+  },
+  "notes": "Bounded input-reader repair within the existing inactive assessment. JSON decoding ValueError and RecursionError become existing finite input/case-matrix errors, and later files continue. The try boundary excludes semantic assessment, so unexpected defects remain visible. Existing interpreter limits, machine schema/profile, temporal and claim rules, source and authority flags are unchanged. Four responsibility roots support one reviewable correction: implementation in tools, proof assertions in tests, semantics/recovery in contracts, authorship provenance in generated receipts. No general size/time budget, source activation, publication authority, settings change, merge, or deployment is introduced."
+}
