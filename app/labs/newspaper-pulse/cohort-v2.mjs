@@ -3,7 +3,7 @@
  * Runtime policy is supplied separately from corpus metadata. It is a prototype
  * policy decision input, NOT an authenticated production admission service.
  */
-export const ENGINE_VERSION = 'pulse-research-2.0.0-prototype';
+export const ENGINE_VERSION = 'pulse-research-2.0.1-prototype';
 export const LIMITS = Object.freeze({ pages: 50000, queryPages: 10000, terms: 250000, postings: 5000000, bytes: 64 * 1024 * 1024 });
 const TOKEN = /^[\p{L}\p{N}]{1,40}$/u;
 const SHA256 = /^[a-f0-9]{64}$/;
@@ -65,16 +65,19 @@ function uniqueMap(rows, kind) {
   return map;
 }
 
-function issueStats(pages, terms) {
-  const byIssue = new Map();
+function issueStats(pages, terms, selectedIssues) {
+  const metadata = new Map(selectedIssues.map(issue => [issue.id, issue]));
+  const byIssue = new Map(selectedIssues.map(issue => [issue.id, []]));
   for (const p of pages) {
     if (!byIssue.has(p.issueId)) byIssue.set(p.issueId, []);
     byIssue.get(p.issueId).push(p);
   }
   return [...byIssue.entries()].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0).map(([id, rows]) => {
+    const issue = metadata.get(id);
     const eligible = rows.filter(p => p.eligible);
     const hits = terms.map((_, ti) => eligible.length ? eligible.filter(p => p.matches[ti]).length : null);
-    return { id, date: rows[0].date, titleId: rows[0].titleId, inventoryPages: rows.length, searchablePages: eligible.length,
+    return { id, date: issue.date, titleId: issue.titleId, inventoriedPageCount: issue.inventoriedPageCount ?? null,
+      inventoryPages: rows.length, searchablePages: eligible.length,
       hits, shares: hits.map(n => eligible.length ? n / eligible.length : null) };
   });
 }
@@ -103,6 +106,7 @@ export function createEngine(input, suppliedPolicies, requestedLimits = {}) {
   const postings = new Map();
   const canonicalPages = new Set();
   const eligibility = new Map();
+  const representedPageCounts = new Map();
   let postingCount = 0;
 
   function decision(page) {
@@ -124,6 +128,7 @@ export function createEngine(input, suppliedPolicies, requestedLimits = {}) {
     const page = pages[ordinal];
     const issue = issues.get(page.issueId);
     if (!issue || !sources.has(page.sourceId) || !titles.has(page.titleId) || page.date !== issue.date || page.titleId !== issue.titleId || page.sourceId !== issue.sourceId) fail('PAGE_ISSUE_MISMATCH');
+    representedPageCounts.set(page.issueId, (representedPageCounts.get(page.issueId) ?? 0) + 1);
     if (!Number.isSafeInteger(page.number) || page.number < 1 || !validURL(page.url, corpus.evidenceClass === 'synthetic') || !validURL(page.ocrUrl, true)) fail('INVALID_PAGE_PROVENANCE');
     if (!['legacy-index', 'verified-ocr', 'missing-ocr', 'unindexed', 'integrity-failed'].includes(page.indexStatus)) fail('INVALID_INDEX_STATUS');
     if (['legacy-index', 'verified-ocr'].includes(page.indexStatus) && !SHA256.test(page.ocrSha256 ?? '')) fail('MISSING_OCR_DIGEST');
@@ -154,6 +159,14 @@ export function createEngine(input, suppliedPolicies, requestedLimits = {}) {
     }
   }
 
+  // Missing OCR still needs a page metadata row. A declared inventory count
+  // cannot silently disappear when only a subset of its pages was materialized.
+  for (const issue of issues.values()) {
+    if (issue.inventoriedPageCount == null) continue;
+    if (!Number.isSafeInteger(issue.inventoriedPageCount) || issue.inventoriedPageCount < 0) fail('INVALID_ISSUE_INVENTORY_COUNT');
+    if (issue.inventoriedPageCount !== (representedPageCounts.get(issue.id) ?? 0)) fail('ISSUE_INVENTORY_COUNT_MISMATCH');
+  }
+
   const coverage = { pages: pages.length, issues: issues.size, titles: titles.size, terms: postings.size, postings: postingCount };
   const byId = (a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
   function sourceIndex() {
@@ -178,6 +191,7 @@ export function createEngine(input, suppliedPolicies, requestedLimits = {}) {
   }
 
   function measure(selection, terms, id, hits) {
+    const selectedIssues = [...issues.values()].filter(i => (!selection.titleIds.length || selection.titleIds.includes(i.titleId)) && i.date >= selection.dateFrom && i.date <= selection.dateTo);
     const selected = pages.filter(p => (!selection.titleIds.length || selection.titleIds.includes(p.titleId)) && p.date >= selection.dateFrom && p.date <= selection.dateTo);
     if (selected.length > limits.queryPages) fail('QUERY_PAGE_BUDGET_EXCEEDED');
     const rows = selected.map(page => {
@@ -190,7 +204,7 @@ export function createEngine(input, suppliedPolicies, requestedLimits = {}) {
         matches: exclusionReason === null ? terms.map((_, ti) => hits[ti].has(page.id)) : null };
     });
     const eligible = rows.filter(p => p.eligible);
-    const issueRows = issueStats(rows, terms);
+    const issueRows = issueStats(rows, terms, selectedIssues);
     const measurableIssues = issueRows.filter(i => i.searchablePages > 0);
     const eligibleIds = new Set(eligible.map(p => p.id));
     const fullRows = selected.filter(p => eligibleIds.has(p.id));
@@ -216,7 +230,7 @@ export function createEngine(input, suppliedPolicies, requestedLimits = {}) {
         unindexedPages: selected.filter(p => p.indexStatus === 'unindexed').length,
         excludedPages: rows.length - eligible.length, excludedReasons,
         issueCount: issueRows.length, indexedIssues: measurableIssues.length,
-        unknownInventory: corpus.inventoryScope !== 'complete-selected-frame', expectedIssues: null, expectedPages: null },
+        unknownInventory: corpus.inventoryScope !== 'complete-selected-frame' || selectedIssues.some(i => i.inventoriedPageCount == null), expectedIssues: null, expectedPages: null },
       termMetrics, issues: issueRows, pages: rows };
   }
 
@@ -234,7 +248,7 @@ export function createEngine(input, suppliedPolicies, requestedLimits = {}) {
       const secondIds = new Set(cohorts[1].pages.map(p => p.id));
       const overlap = cohorts[0].pages.some(p => secondIds.has(p.id));
       if (overlap) { reasons.push('Cohorts share pages. Their results are not independent.'); warnings.push({ code: 'OVERLAPPING_COHORTS', message: reasons.at(-1) }); }
-      const strata = cohorts.map(c => [...new Set(c.pages.map(p => {
+      const strata = cohorts.map(c => [...new Set(c.issues.map(p => {
         const t = titles.get(p.titleId); return `${t.id}|${t.language ?? 'unknown'}|${t.frequency ?? 'unknown'}|month-${p.date.slice(5, 7)}`;
       }))].sort());
       if (canonicalJSON(strata[0]) !== canonicalJSON(strata[1])) { reasons.push('Title, language, publication frequency or month composition differs. Stratify before interpreting an aggregate change.'); warnings.push({ code: 'STRATA_MISMATCH', message: reasons.at(-1) }); }
@@ -261,14 +275,20 @@ export function createEngine(input, suppliedPolicies, requestedLimits = {}) {
     }
   }
 
+  function selectedExportIdentities(comparison) {
+    const issueIds = new Set(comparison.cohorts.flatMap(c => c.issues.map(i => i.id)));
+    const sourceIds = new Set([...issueIds].map(id => issues.get(id).sourceId));
+    if ([...sourceIds].some(id => policyMap.get(id)?.permissions?.exportMetrics !== true)) fail('EXPORT_DENIED');
+    return { issueIds, sourceIds };
+  }
+
   async function receipt(result) {
     if (!result?.cohorts || result.cohorts.length !== 2) fail('NO_EXPORTABLE_COMPARISON');
     const recomputed = compare({ terms: result.terms, cohortA: result.cohorts[0].selection, cohortB: result.cohorts[1].selection });
     if (canonicalJSON(result) !== canonicalJSON(recomputed)) fail('RECEIPT_INPUT_MISMATCH');
-    if (recomputed.evidence.some(p => policyMap.get(p.sourceId)?.permissions?.exportMetrics !== true)) fail('EXPORT_DENIED');
     // Only independently recomputed state is used after the asynchronous hash boundary.
-    const selectedSourceIds = new Set(recomputed.evidence.map(p => p.sourceId));
-    const selectedIssueIds = new Set(recomputed.evidence.map(p => p.issueId));
+    // Selected issues remain part of the receipt even if they have no page rows.
+    const { sourceIds: selectedSourceIds, issueIds: selectedIssueIds } = selectedExportIdentities(recomputed);
     const textOrNull = value => typeof value === 'string' ? value : null;
     const digestOrNull = value => typeof value === 'string' && SHA256.test(value) ? value : null;
     const exportedURL = (value, sourceId) => policyMap.get(sourceId)?.permissions?.link === true && validURL(value) ? value : null;
@@ -310,7 +330,7 @@ export function createEngine(input, suppliedPolicies, requestedLimits = {}) {
     if (result?.cohorts?.length !== 2) fail('NO_EXPORTABLE_COMPARISON');
     const recomputed = compare({ terms: result.terms, cohortA: result.cohorts[0].selection, cohortB: result.cohorts[1].selection });
     if (canonicalJSON(result) !== canonicalJSON(recomputed)) fail('RECEIPT_INPUT_MISMATCH');
-    if (result.evidence.some(p => policyMap.get(p.sourceId)?.permissions?.exportMetrics !== true)) fail('EXPORT_DENIED');
+    selectedExportIdentities(recomputed);
     const rows = [['evidence_class','cohort','from','to','term','page_hits','searchable_pages','page_share','mean_issue_page_share','issue_hits','searchable_issues','token_occurrences','token_total','per_10000_tokens','inventory_pages','excluded_pages','outcome','parent_snapshot_sha256']];
     for (const c of result.cohorts) for (const m of c.termMetrics) rows.push([corpus.evidenceClass,c.id,c.selection.dateFrom,c.selection.dateTo,m.term,m.matchedPages,c.coverage.searchablePages,m.pageShare,m.equalIssueShare,m.issueHits,c.coverage.indexedIssues,m.occurrences,m.tokenTotal,m.tokenRatePer10000,c.coverage.inventoryPages,c.coverage.excludedPages,result.outcome,corpus.parentSnapshotSha256]);
     return rows.map(row => row.map(csvCell).join(',')).join('\r\n') + '\r\n';
