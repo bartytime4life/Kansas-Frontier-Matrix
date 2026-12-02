@@ -803,6 +803,16 @@ for (const entry of ['collection finder', 'archive search']) {
     }
     await p.key('Tab', 'Tab', 9);
     assert.ok(scripts.length > 0, 'the edits happened while browser scripts were held');
+    if (!isCatalog) {
+      const address = await p.evaluate('location.href');
+      await p.evaluate(`document.querySelector('#archive-search-form input[type=search]').focus()`);
+      await p.key('Enter', 'Enter', 13);
+      await pause(250);
+      assert.equal(await p.evaluate('location.href'), address, 'native Enter on the unready form preserves the shared link');
+      assert.equal(await p.evaluate(`document.querySelector('#archive-search-form input[type=search]').value`), 'dust storm',
+        'native Enter on the unready form keeps the typed query');
+      assert.deepEqual(reads, [], 'the form has not sent a query while scripts are held');
+    }
     holdScripts = false;
     await Promise.all(scripts.map(requestId => p.call('Fetch.continueRequest', {requestId})));
     if (isCatalog) {
@@ -819,9 +829,10 @@ for (const entry of ['collection finder', 'archive search']) {
       assert.deepEqual(values, ['dust storm', 'texts', '1890', '1920']);
       assert.deepEqual(reads, [], 'arrival does not send an outdated link query or the unsent draft');
       assert.equal(await p.evaluate(`new URLSearchParams(location.search).get('q')`), 'barton county', 'the draft does not replace the shared query');
-      await p.evaluate(`document.querySelector('button[type="submit"][form="archive-search-form"]').focus()`);
+      await p.wait(`document.querySelector('button[type="submit"][form="archive-search-form"]:enabled')`, 'the archive form accepts submissions after hydration');
+      await p.evaluate(`document.querySelector('#archive-search-form input[type=search]').focus()`);
       await p.key('Enter', 'Enter', 13);
-      await p.wait("document.querySelector('#archive-results-title')?.textContent.includes('dust storm')", 'explicit Search submits the retained edit');
+      await p.wait("document.querySelector('#archive-results-title')?.textContent.includes('dust storm')", 'Enter on the ready form submits the retained edit');
       assert.deepEqual(reads, [{q: 'dust storm', source: 'texts', from: '1890', to: '1920', facets: '1', offset: '0', limit: '20'}]);
       assert.equal(await p.evaluate(`new URLSearchParams(location.search).get('retained')`), '1');
     }

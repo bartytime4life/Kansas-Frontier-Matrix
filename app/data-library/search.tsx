@@ -75,6 +75,7 @@ export default function ArchiveSearch({loadedThrough}:{loadedThrough?:{newspaper
  const draftRef=useRef(draft),initialized=useRef(false),observedURL=useRef<string|null>(null),activeQuery=useRef<string|null>(null);
  const visit=useRef(0),[navigation,setNavigation]=useState(0),draftRevision=useRef(0),locationEpoch=useRef(0);
  const [page,setPage]=useState<SearchPage|null>(null),[retry,setRetry]=useState<SearchRequest|null>(null);
+ const [searchReady,setSearchReady]=useState(false);
  const [status,setStatus]=useState(SEARCH_PROMPT),[busy,setBusy]=useState(false),[formError,setFormError]=useState('');
  const request=useRef<AbortController|null>(null),generation=useRef(0),queryInput=useRef<HTMLInputElement>(null);
  const sourceInput=useRef<HTMLSelectElement>(null),fromInput=useRef<HTMLInputElement>(null),toInput=useRef<HTMLInputElement>(null);
@@ -170,7 +171,11 @@ export default function ArchiveSearch({loadedThrough}:{loadedThrough?:{newspaper
    void run({query:incoming.query,offset:0,previous:[]},false,owner,false);
   };
   const pop=()=>restore();window.addEventListener('popstate',pop);
-  queueMicrotask(()=>{if(current&&!initialized.current)restore(true);});
+  queueMicrotask(()=>{
+   if(!current)return;
+   if(!initialized.current)restore(true);
+   setSearchReady(true);
+  });
   return()=>{current=false;window.removeEventListener('popstate',pop);retireVisit();};
  },[run,retireVisit,readEarlyDraft]);
  const answer=page?.answer,offset=page?.offset??0,title=page?.query.title??'';
@@ -193,13 +198,13 @@ export default function ArchiveSearch({loadedThrough}:{loadedThrough?:{newspaper
    <label>To year<input ref={toInput} type="text" inputMode="numeric" value={to} onChange={e=>editDraft({to:e.target.value})} placeholder="1960" maxLength={4} pattern="\d{4}"/></label>
   </form>
   <div className={styles.searchActions}>
-   <button type="submit" form="archive-search-form" disabled={busy}>Search</button>
+   <button type="submit" form="archive-search-form" disabled={!searchReady||busy}>Search</button>
    {exactPhrase&&<button type="button" disabled={busy} onClick={()=>{if(navigation!==visit.current)return;queryInput.current?.focus();editDraft({q:exactPhrase});searchDraft(exactPhrase);}}>Match exact phrase</button>}
    {busy&&<button type="button" onClick={cancel}>Cancel search</button>}
    <Suspense fallback={null}><PageAssistant inlineQuestion={assistantQuestion}/></Suspense>
   </div>
   {formError&&<p id="archive-search-error" className={styles.note} role="alert">{formError}</p>}
-  <p role="status" aria-live="polite" aria-atomic="true">{status}</p>
+  <p role="status" aria-live="polite" aria-atomic="true">{searchReady?status:'Preparing archive search…'}</p>
   {retry&&!busy&&<>
    <p id="archive-retry-summary" className={styles.note}>Retry searches {JSON.stringify(retry.query.q)} · {retry.query.source==='newspapers'?'Newspaper pages':'Archive texts'} · {queryPeriod(retry.query)}{retry.query.title?` · Title: ${retry.query.title}`:''}. Unsent form edits are not included. Use Search to apply the current form.</p>
    <button type="button" aria-describedby="archive-retry-summary" onClick={()=>{if(navigation!==visit.current)return;queryInput.current?.focus();void run(retry,true,navigation);}}>Retry last search</button>
