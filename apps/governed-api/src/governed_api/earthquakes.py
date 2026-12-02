@@ -7,6 +7,7 @@ import logging
 import time
 import uuid
 
+from governed_api.responses import prepare_json_response
 from release.core import EARTHQUAKES
 from release.earthquake_projection import VERSION, negative, project
 
@@ -49,13 +50,11 @@ def respond(environ, start_response, store):
         status, payload = "503 Service Unavailable", negative("RELEASE_STORE_UNAVAILABLE", now=now, outcome="ERROR")
     except Exception:
         status, payload = "503 Service Unavailable", negative("SAFE_RUNTIME_ERROR", now=now, outcome="ERROR")
-    if status == "200 OK" and payload["envelope"]["outcome"] == "ERROR":
-        status = "500 Internal Server Error"
+    status, body, outcome, reason = prepare_json_response(payload, status, negative, now=now)
     # Fixed fields only: never reflect query strings, paths, evidence or errors.
     LOG.info(json.dumps({"event": "governed_read", "component": "governed-api", "build": VERSION,
-                         "correlation_id": correlation, "source_id": EARTHQUAKES.source_id, "outcome": payload["envelope"]["outcome"],
-                         "reason_code": payload["envelope"]["reason_code"], "duration_ms": round((time.monotonic()-start)*1000)}, separators=(",", ":")))
-    body = json.dumps(payload, allow_nan=False).encode()
+                         "correlation_id": correlation, "source_id": EARTHQUAKES.source_id, "outcome": outcome,
+                         "reason_code": reason, "duration_ms": round((time.monotonic()-start)*1000)}, separators=(",", ":")))
     start_response(status, [("Content-Type", "application/json"), ("Content-Length", str(len(body))), ("Cache-Control", "no-store"),
                             ("X-Content-Type-Options", "nosniff"), ("X-KFM-Correlation-ID", correlation), ("Allow", "GET")])
     return [body]

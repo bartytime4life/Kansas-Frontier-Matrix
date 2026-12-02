@@ -2,7 +2,7 @@
 doc_id: kfm://app/governed-api/readme
 title: Governed API App README
 type: app-readme
-version: v0.5.1
+version: v0.5.2
 status: draft; repository-grounded; bounded-scaffold
 owners: OWNER_TBD — Apps steward · API steward · Policy steward · Evidence steward · Release steward · Runtime steward · Docs steward
 created: 2026-06-16
@@ -36,6 +36,7 @@ related:
   - ../../.github/workflows/api-test.yml
 tags: [kfm, apps, governed-api, wsgi, runtime-response-envelope, finite-outcomes, evidence, policy, release]
 notes:
+  - "v0.5.2 guards versioned response metadata and JSON encoding before logging or starting the WSGI response; malformed projections become ERROR / INVALID_RESPONSE."
   - "v0.5.1 keeps invalid synchronous awaitable returns finite when native coroutine cleanup fails; provider-defined cleanup is not invoked."
   - "v0.5.0 documents the five versioned domain families and their timeout/cancellation handling; evidence_snapshot remains the historical legacy-scaffold baseline."
   - "v0.4.1 records plain-JSON negative-envelope type checks before membership and serialization; schema, route, authority, and deployment boundaries are unchanged."
@@ -69,7 +70,7 @@ Selectors are optional. Unknown fields, duplicate values, invalid selector value
 
 ## Failure and recovery
 
-The same distinction between timeout and cancellation used by the legacy guard also applies to all fifteen versioned domain paths, whether the failure occurs in the store read or the domain projection.
+The same distinction between timeout and cancellation used by the legacy guard also applies to all fifteen versioned domain paths, whether the failure occurs in the store read or the domain projection. A shared [response preparer](src/governed_api/responses.py) checks the returned metadata and encodes JSON before logging the result or starting the WSGI response.
 
 ```mermaid
 flowchart LR
@@ -78,16 +79,19 @@ flowchart LR
     read --> project[Domain projection and evidence checks]
     read --> failure[Finite failure response]
     project --> failure
-    project --> response[Governed response]
+    project --> encode[Check metadata and encode finite JSON]
+    encode --> failure
+    encode --> response[Governed response]
     failure -. next request .-> validate
 ```
 
 | Condition | HTTP status | Envelope outcome / reason |
 |---|---|---|
-| Cancellation: `asyncio.CancelledError` | `503 Service Unavailable` | `ABSTAIN / REQUEST_CANCELLED` |
-| Timeout: `TimeoutError` | `504 Gateway Timeout` | `ERROR / REQUEST_TIMEOUT` |
-| Storage/validation failure: `OSError`, `ValueError`, `KeyError`, `TypeError` or `RuntimeError` | `503 Service Unavailable` | `ERROR / RELEASE_STORE_UNAVAILABLE` |
-| Other ordinary exception | `503 Service Unavailable` | `ERROR / SAFE_RUNTIME_ERROR` |
+| Store/projection cancellation: `asyncio.CancelledError` | `503 Service Unavailable` | `ABSTAIN / REQUEST_CANCELLED` |
+| Store/projection timeout: `TimeoutError` | `504 Gateway Timeout` | `ERROR / REQUEST_TIMEOUT` |
+| Store/projection failure: `OSError`, `ValueError`, `KeyError`, `TypeError` or `RuntimeError` | `503 Service Unavailable` | `ERROR / RELEASE_STORE_UNAVAILABLE` |
+| Other ordinary store/projection exception | `503 Service Unavailable` | `ERROR / SAFE_RUNTIME_ERROR` |
+| Invalid response metadata or JSON encoding failure, including non-finite numbers | `500 Internal Server Error` | `ERROR / INVALID_RESPONSE` |
 | Projection returns an `ERROR` envelope | `500 Internal Server Error` | Projection's safe outcome and reason, unchanged |
 | Projection returns intentional `ABSTAIN` or `DENY` | `200 OK` | Projection's outcome and reason, unchanged |
 | No active snapshot or no configured store | `200 OK` | `ABSTAIN / NO_APPROVED_SNAPSHOT` |
@@ -96,11 +100,15 @@ flowchart LR
 
 Timeout is handled before the broader `OSError` family. Cancellation is caught explicitly; process-control signals such as `KeyboardInterrupt` and `SystemExit` still propagate. There is no automatic retry or retained failure state. A later request reads the store again and must satisfy the same projection gates; recovery alone cannot authorize an answer.
 
+Response preparation requires plain dictionaries with string keys for the outer object and `envelope`, a string outcome from `ANSWER / ABSTAIN / DENY / ERROR`, and a reason token matching `[A-Z][A-Z0-9_]{0,63}`. Unsupported JSON values, cycles and non-finite numbers are invalid output. Encoding exceptions, including a timeout or cancellation raised by an encoder hook, produce `INVALID_RESPONSE`; they do not imply a store timeout or cancelled read. The fallback uses the domain's existing negative-envelope builder. This is a transport and log-field guard, not full schema validation, evidence or policy approval, a response-size limit or an execution deadline. Logging, fallback-builder and WSGI transport failures remain outside this guard; a failing `start_response` is never retried.
+
 Negative responses contain no `data`, evidence references or precision claim. They retain `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`, `Allow: GET` and a server-generated `X-KFM-Correlation-ID`. The fixed operational event carries that correlation and safe outcome/reason fields, without query text, exception details, private paths or evidence payloads. A caller-supplied correlation value does not replace the versioned route's identifier.
+
+The event describes the prepared response, not confirmed delivery. If preparation fails, only the fallback's `ERROR / INVALID_RESPONSE` metadata is logged; the malformed payload and exception text are discarded.
 
 `GET /healthz` reports process liveness and whether a store object is configured; it does not read the store. `CONFIGURED` therefore does not prove availability, approval or recovery. `evidence_readiness` remains `NOT_ESTABLISHED`.
 
-The [transport tests](tests/test_transport_semantics.py) inject both failures at each boundary on all fifteen paths, verify schema and hash, inspect response/log correlation, and retry against the same private temporary store. The next read finds that empty store and abstains; its bytes remain unchanged. Ordinary failures, invalid requests and process-control signals provide control cases. Run the existing `make governed-api-smoke` after installing the runbook's dependencies. These are deterministic local fault tests; actual approved-snapshot serving is covered separately by the domain rehearsals, and real consumer recovery and independent acceptance remain tracked in [#4416](https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/4416).
+The [transport tests](tests/test_transport_semantics.py) inject store/projection failures and malformed returned payloads on all fifteen paths, verify schema and hash, inspect response/log correlation, and retry against the same private temporary store. The next read finds that empty store and abstains; its bytes remain unchanged. Ordinary failures, invalid requests, encoder process-control signals and a failing WSGI transport provide control cases. Run the existing `make governed-api-smoke` after installing the runbook's dependencies. These are deterministic local fault tests; actual approved-snapshot serving is covered separately by the domain rehearsals, and real consumer recovery and independent acceptance remain tracked in [#4416](https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/4416).
 
 ## Legacy scaffold reference
 
