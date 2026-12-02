@@ -13,11 +13,12 @@ function response(count=2,total=35,source='newspapers'){
 }
 async function fixture(search='',globals={}){
  const pending=[],calls=[];
+ const window=globals.window??new EventTarget();
  const h=await componentHarness('app/data-library/search.tsx',{
   '../archive-layer-data':{fetchArchive:(dataset,query,signal)=>{calls.push({dataset,query,signal});return new Promise((resolve,reject)=>pending.push({resolve,reject}));}},
   '../site-assistant':{PageAssistant},
   './library.module.css':{default:new Proxy({},{get:(_t,key)=>key})},
- },{location:{search},URLSearchParams,queueMicrotask,...globals});
+ },{window,location:{search},URLSearchParams,queueMicrotask,...globals});
  const dispose=h.dispose;h.dispose=()=>{dispose();for(const item of pending)item.resolve(response());};
  const render=()=>{const tree=h.render(h.exports.default,{});globals.mount?.(tree);h.commit();return tree;};
  let tree=render();await settle();tree=render();
@@ -237,5 +238,21 @@ test('reusable search links retain the accepted title and safely encode the quer
   assert.equal(u.pathname,'/data-library');assert.equal(u.hash,'#archive-text-search');
   for(const [key,value] of Object.entries(query))assert.equal(u.searchParams.get(key),value);
   assert.equal(u.searchParams.get('find'),'climate');
+ }finally{f.h.dispose();}
+});
+
+test('a stale relay response stays visibly marked through a failed refresh',async()=>{
+ const f=await fixture();
+ try{
+  f.change('Words or phrase','barton county');f.submit();
+  const cached=()=>findNode(f.tree,n=>n.props?.id==='archive-results-cached');
+  await f.answer({...response(),cache:{state:'stale',at:'2026-11-10T00:00:00Z'}});
+  assert.equal(cached()?.props.children,'Showing cached results. The archive could not refresh this page.');
+  assert.equal(findNode(f.tree,n=>n.props?.['aria-labelledby']==='archive-results-title').props['aria-describedby'],'archive-results-cached');
+  f.submit();await f.fail();
+  assert.ok(cached(),'the retained result keeps its own cache status');
+  f.click('Retry last search');
+  await f.answer({...response(),cache:{state:'fresh',at:'2026-11-10T00:02:00Z'}});
+  assert.equal(cached(),undefined);
  }finally{f.h.dispose();}
 });
