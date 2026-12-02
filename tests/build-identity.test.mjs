@@ -251,7 +251,7 @@ test('a build records how much of the kept browser files limit it started with, 
   await writeFile(join(root, 'public/assets/page-AbCdEf123456.js.br'), 'y'.repeat(300));
   await writeFile(join(root, 'public/assets/page-ZyXwVu987654.js'), 'z'.repeat(1700));
   const kept = await retainedClientAssets(root);
-  assert.deepEqual(kept, { entries: 3, bytes: 4000, entryLimit: 4096, byteLimit: 256 * 1024 * 1024 });
+  assert.deepEqual(kept, { entries: 3, bytes: 4000, entryLimit: 8192, byteLimit: 256 * 1024 * 1024 });
   assert.deepEqual([kept.entryLimit, kept.byteLimit], [CLIENT_ASSET_ENTRY_LIMIT, CLIENT_ASSET_BYTE_LIMIT], 'the limits are the ones the staging step enforces');
   // Actual source/retained capacity boundaries are exercised by
   // public-client-assets.test.mjs, rather than counting source-code clauses.
@@ -261,7 +261,7 @@ test('a build records how much of the kept browser files limit it started with, 
   assert.ok(!('retainedClientAssets' in before));
   const script = fileURLToPath(new URL('../scripts/build-identity.mjs', import.meta.url));
   const log = execFileSync('node', [script], { cwd: root, encoding: 'utf8', timeout: 20000 });
-  assert.match(log, /Browser files kept from earlier builds: 3 of 4096 entries, 0 of 256 MB/);
+  assert.match(log, /Browser files kept from earlier builds: 3 of 8192 entries, 0 of 256 MB/);
   const written = JSON.parse(await readFile(join(root, 'app/build-info.generated.json'), 'utf8'));
   assert.deepEqual(written.retainedClientAssets, kept);
   assert.equal(written.sourceDigest, before.sourceDigest);
