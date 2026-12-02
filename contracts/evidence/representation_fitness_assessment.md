@@ -78,6 +78,24 @@ format checks are unavailable. It does not consult the current clock,
 authenticate these declarations, infer a useful lifetime, or approve a fitness
 decision. Other fitness rules and the existing hash algorithm remain in force.
 
+## Validator input modes
+
+From the repository root, invoke
+`python tools/validators/evidence/validate_representation_fitness_assessment.py`
+with one of these selections:
+
+| Selection | Meaning and exit status |
+|---|---|
+| `--fixtures` alone | Replay the committed valid/invalid fixture matrix; exit `0` only when every expected polarity matches. |
+| One or more assessment JSON paths | Validate each supplied file; exit `0` when all pass, otherwise `1`. |
+| `--fixtures` together with any file path, in either order | Usage error, exit `2`, before either validation path runs; no result is written to stdout. |
+| Neither selection | Usage error, exit `2`. |
+
+Fixture success never certifies a supplied assessment. Mixed modes are rejected
+even when the supplied file is valid or missing; the error does not echo its
+path or contents. A successful file check remains bounded conformance, not
+evidence, policy, review or release acceptance.
+
 ## Directory Rules basis
 
 Semantic meaning belongs in `contracts/evidence/`; machine shape in `schemas/contracts/v1/evidence/`; deterministic checks in `tools/validators/evidence/`; fixtures in `fixtures/contracts/v1/evidence/`; tests in `tests/evidence/`; authoring provenance in `data/receipts/generated/`. These are existing responsibility roots adopted through ADR-0029; no new authority root is introduced.

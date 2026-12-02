@@ -193,3 +193,50 @@ def test_cli_clock_results_remain_finite_and_inputs_unchanged(tmp_path, sampling
     assert payload["findings"] == [{"code": f.code, "path": f.path} for f in expected_clock_findings(case[4])]
     assert path.read_bytes() == before
     assert MODULE.validate_document(sampling_controls[STATES[0]]).coherent
+
+
+@pytest.mark.parametrize("fixture_first", [True, False])
+def test_mixed_fixture_and_file_modes_fail_before_dispatch(tmp_path, monkeypatch, capsys, fixture_first):
+    path = tmp_path / "assessment.json"
+    path.write_text("not valid json\n", encoding="utf-8")
+    arguments = ["--fixtures", str(path)] if fixture_first else [str(path), "--fixtures"]
+
+    def unexpected_dispatch(*args, **kwargs):
+        pytest.fail("conflicting input modes reached validation")
+
+    monkeypatch.setattr(MODULE, "fixture_profile", unexpected_dispatch)
+    monkeypatch.setattr(MODULE, "validate_file", unexpected_dispatch)
+    with pytest.raises(SystemExit) as error:
+        MODULE.run(arguments)
+    assert error.value.code == 2
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "--fixtures cannot be combined with assessment files" in captured.err
+    assert str(path) not in captured.err
+    assert path.read_text() == "not valid json\n"
+
+
+@pytest.mark.parametrize("fixture_first", [True, False])
+@pytest.mark.parametrize("input_kind", ["valid", "malformed", "missing"])
+def test_cli_cannot_replace_supplied_input_with_fixture_success(tmp_path, fixture_first, input_kind):
+    path = tmp_path / "SYNTHETIC_PRIVATE_PATH.json"
+    if input_kind == "valid":
+        value = MODULE.fixture_cases()[0][0]
+        path.write_text(json.dumps(value), encoding="utf-8")
+    elif input_kind == "malformed":
+        path.write_text('{"SYNTHETIC_PRIVATE_VALUE":', encoding="utf-8")
+    before = path.read_bytes() if path.exists() else None
+    arguments = ["--fixtures", str(path)] if fixture_first else [str(path), "--fixtures"]
+
+    completed = subprocess.run(
+        [sys.executable, str(MODULE_PATH), *arguments],
+        cwd=REPO_ROOT, capture_output=True, text=True, timeout=30,
+    )
+    assert completed.returncode == 2
+    assert completed.stdout == ""
+    assert "--fixtures cannot be combined with assessment files" in completed.stderr
+    assert "Traceback" not in completed.stderr
+    assert str(path) not in completed.stderr
+    assert "SYNTHETIC_PRIVATE_PATH" not in completed.stderr
+    assert "SYNTHETIC_PRIVATE_VALUE" not in completed.stderr
+    assert (path.read_bytes() if path.exists() else None) == before
