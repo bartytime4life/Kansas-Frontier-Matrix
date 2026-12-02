@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import test from 'node:test';
 import { KIT_FILES } from '../scripts/pc-pipeline/bundle.mjs';
-import { intakeGrain } from '../scripts/pc-pipeline/grain-intake.mjs';
+import { checkGrainIntake, intakeGrain } from '../scripts/pc-pipeline/grain-intake.mjs';
 import { GRAIN_SOURCE, GRAIN_URL, parseGrainReport } from '../server/grain-market.mjs';
 import { sha } from '../server/pipeline-contract.mjs';
 
@@ -129,4 +129,37 @@ test('model substitution, truncated output, and a false correction finding fail 
   const retry = await intakeGrain({ root }, model, { ...env, ollamaFetcher: mockOllama(validReview).fetcher });
   assert.equal(retry.state, 'reviewed-candidate');
   assert.equal(retry.reused, false);
+});
+
+test('preflight verifies the configured mount, PDF evidence and pinned model without writing or running inference', async t => {
+  const mock = mockOllama({ decision: 'reviewed', finding: 'USDA_CORRECTION' });
+  const { root, env } = await setup(t, mock);
+  let guarded = false;
+  const result = await checkGrainIntake({ root }, model, {
+    ...env,
+    guard: async config => { assert.equal(config.root, root); guarded = true; },
+    readText: async bytes => {
+      assert.ok(guarded);
+      assert.deepEqual(bytes, raw);
+      return corrected;
+    },
+  });
+  assert.equal(result.state, 'preflight-ready');
+  assert.equal(result.modelInference, 'unverified');
+  assert.equal(result.captureSha256, sha(raw));
+  assert.deepEqual(result.correctionDates, ['2026-12-01']);
+  assert.deepEqual(mock.calls.map(call => call.url), ['http://127.0.0.1:11434/api/tags']);
+  assert.deepEqual(await readdir(root), []);
+});
+
+test('preflight holds a covered report with a supported crop missing', async t => {
+  const mock = mockOllama({ decision: 'held', finding: 'COVERAGE_REVIEW' });
+  const { root, env } = await setup(t, mock);
+  const result = await checkGrainIntake({ root }, model, {
+    ...env, readText: async () => corrected.replace('US #2 Sorghum (Bulk)', 'US #2 White Corn (Bulk)'),
+  });
+  assert.equal(result.state, 'held');
+  assert.equal(result.reason, 'GRAIN_COVERAGE_REVIEW');
+  assert.equal(result.coverage.Sorghum, undefined);
+  assert.deepEqual(await readdir(root), []);
 });
