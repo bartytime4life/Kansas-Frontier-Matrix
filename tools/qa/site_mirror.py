@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[2]
 RECEIPT = ROOT / "data/receipts/generated/site-v268-climate-events-daily-archive-overlay-20261130.json"
 DEPENDENCY_OVERLAY_RECEIPTS = {
     "site-v268-climate-events-daily-archive-overlay-20261130.json":
-        "data/receipts/generated/site-v268-npm-security-overlay-20261202.json",
+        "data/receipts/generated/site-v268-npm-security-tests-overlay-20261202.json",
 }
 DESTINATION = ROOT / "apps/site/source"
 
@@ -107,7 +107,7 @@ def _unique_overlay_fields(items):
 
 
 def _dependency_overlay(path, receipt_bytes, comparison):
-    """Bind existing safety-overlay files without copying withheld metadata."""
+    """Bind the npm files and their existing regression without copying withheld metadata."""
     with safe(ROOT, path).open("rb") as receipt_file:
         raw = receipt_file.read(4097)
     if len(raw) > 4096:
@@ -123,10 +123,16 @@ def _dependency_overlay(path, receipt_bytes, comparison):
     if overlay["predecessor_sha256"] != sha(receipt_bytes):
         raise ValueError("MIRROR_DEPENDENCY_OVERLAY_PREDECESSOR_DRIFT")
     digests = overlay["digests"]
-    if not isinstance(digests, dict) or set(digests) != {"package.json", "package-lock.json"}:
+    states = {
+        "package.json": "repository_safety_overlay",
+        "package-lock.json": "repository_safety_overlay",
+        "tests/minimatch-security.test.mjs": "repository_only_overlay",
+    }
+    if (not isinstance(digests, dict)
+            or not {"package.json", "package-lock.json"} <= digests.keys() <= states.keys()):
         raise ValueError("MIRROR_DEPENDENCY_OVERLAY_INVALID")
     for name, digest in digests.items():
-        if (comparison.get(name, {}).get("state") != "repository_safety_overlay"
+        if (comparison.get(name, {}).get("state") != states[name]
                 or not isinstance(digest, str) or not digest.startswith("sha256:")
                 or not is_digest(digest.removeprefix("sha256:"))):
             raise ValueError("MIRROR_DEPENDENCY_OVERLAY_INVALID")
