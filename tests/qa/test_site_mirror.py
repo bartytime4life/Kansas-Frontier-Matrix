@@ -1076,11 +1076,16 @@ def test_selected_receipt_verifies_current_dependency_files_and_mirror() -> None
     assert manifest["overrides"]["fast-uri"] == lock["packages"]["node_modules/fast-uri"]["version"] == "3.1.9"
     assert manifest["overrides"]["miniflare"]["undici"] == lock["packages"]["node_modules/undici"]["version"] == "7.30.1"
     parser_matcher = "node_modules/@typescript-eslint/typescript-estree/node_modules/minimatch"
-    assert manifest["overrides"]["@typescript-eslint/typescript-estree"]["minimatch"] == "11.0.1"
-    assert lock["packages"][parser_matcher]["version"] == "11.0.1"
+    assert manifest["overrides"]["@typescript-eslint/typescript-estree"]["minimatch"] == "11.0.8"
+    assert lock["packages"][parser_matcher]["version"] == "11.0.8"
     assert lock["packages"][parser_matcher]["dev"] is True
     assert lock["packages"]["node_modules/minimatch"]["version"] == "3.1.5"
     assert "minimatch" not in manifest["overrides"]  # Legacy ESLint plugins need the callable API.
+    assert lock["packages"]["node_modules/cross-spawn"]["version"] == "7.1.2"
+    assert lock["packages"]["node_modules/terser"]["version"] == "5.51.4"
+    for parent in ("@cloudflare/vite-plugin", "miniflare"):
+        assert manifest["overrides"][parent]["ws"] == "8.23.0"
+        assert lock["packages"][f"node_modules/{parent}/node_modules/ws"]["version"] == "8.23.0"
     for section, name in (("dependencies", "react"), ("dependencies", "react-dom"), ("devDependencies", "react-server-dom-webpack")):
         assert manifest[section][name] == lock["packages"][""][section][name] == "19.2.9"
         assert lock["packages"]["node_modules/" + name]["version"] == "19.2.9"
