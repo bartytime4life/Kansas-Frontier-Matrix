@@ -2,27 +2,29 @@
 doc_id: kfm://doc/architecture-governed-api-deployment-rules
 title: Governed API — Deployment Rules
 type: standard
-version: v0.2
+version: v0.3
 status: draft; repository-grounded; deployment-unverified; non-release; non-publication
 owners: "@bartytime4life via CODEOWNERS routing; accountable API, security, infrastructure, and operations stewardship NEEDS VERIFICATION"
 created: 2026-05-24
-updated: 2026-08-19
+updated: 2026-12-02
 policy_label: public
 current_path: docs/architecture/governed-api/DEPLOYMENT_RULES.md
 owning_root: docs/
 responsibility: explain the governed API deployment boundary, current repository evidence, required deployment properties, and the proof needed before deployment claims are allowed
 truth_posture: >-
-  CONFIRMED current repository paths, the bounded WSGI scaffold, the three registered
-  ABSTAIN routes, the loopback-only Compose placeholder, non-root placeholder image,
-  static Compose checks, build-only Compose workflow, accepted Directory Rules v2, and
-  CODEOWNERS routing / PROPOSED deployment controls and acceptance profiles / UNKNOWN
+  CONFIRMED source inventory at e016c8b2d793a687b3b3b3576a5ef12b4fd021ac:
+  fifteen versioned domain reads, three legacy scaffold routes, process liveness,
+  bounded operational events, a local service template, and the application-free
+  Compose review image / PROPOSED deployment controls and acceptance profiles / UNKNOWN
   live environments, ingress, TLS, CORS, authentication, authorization, rate limiting,
   secret store, network enforcement, observability, health, release binding, deployment,
   external verification, and publication
-supersedes: v0.1 at the same path; documentation only
+prior_version: v0.2
+source_review_commit: e016c8b2d793a687b3b3b3576a5ef12b4fd021ac
 related:
   - README.md
-  - README.md
+  - ../../../apps/governed-api/README.md
+  - ../../reports/deployment-readiness-20261202.md
   - ../deployment-topology.md
   - THREAT_MODEL.md
   - AUDIENCE_CLASSES.md
@@ -55,7 +57,7 @@ tags:
   - network
   - health
   - rollback
-evidence_snapshot:
+historical_evidence_snapshot_v0_2:
   repository: bartytime4life/Kansas-Frontier-Matrix
   base_ref: main
   base_commit: 091c128261d0bec26de36d9df7a549c4f3402777
@@ -75,6 +77,7 @@ evidence_snapshot:
 notes:
   - "This revision keeps the stable document ID, H1, path, and numbered section anchors."
   - "Legacy deployment prescriptions are retained as design concerns but no longer presented as current implementation or accepted numeric profiles."
+  - "v0.3 refreshes Python API implementation claims; the v0.2 evidence snapshot remains historical. Public Node and preserved Sites deployment evidence are separate."
   - "The document explains requirements; infra/, apps/, configs/, runtime/, policy/, tests/, release/, and data/ retain their own authorities."
   - "No route, contract, schema, policy, configuration, workflow, image, environment, release, deployment, or publication state changes."
 [/KFM_META_BLOCK_V2] -->
@@ -86,13 +89,13 @@ notes:
 > **One-line purpose.** Separate what the repository currently proves about Governed API deployment preparation from the controls a real deployment must implement and the evidence required before KFM may call that deployment ready, released, deployed, verified, or public.
 
 [![Status: repository-grounded draft](https://img.shields.io/badge/status-repository--grounded%20draft-f59e0b?style=flat-square)](#current-bounded-conclusion)
-[![Runtime: bounded ABSTAIN scaffold](https://img.shields.io/badge/runtime-bounded%20ABSTAIN%20scaffold-1f6feb?style=flat-square)](#current-bounded-conclusion)
+[![Runtime: local versioned reads](https://img.shields.io/badge/runtime-local%20versioned%20reads-1f6feb?style=flat-square)](#current-bounded-conclusion)
 [![Compose: render/build only](https://img.shields.io/badge/compose-render%2Fbuild%20only-6e7781?style=flat-square)](#current-bounded-conclusion)
 [![Deployment: unknown](https://img.shields.io/badge/deployment-UNKNOWN-b42318?style=flat-square)](#current-bounded-conclusion)
 [![Publisher: no](https://img.shields.io/badge/publisher-no-6e7781?style=flat-square)](#authority-boundary)
 
 > [!IMPORTANT]
-> **Safe current conclusion:** the repository contains a bounded WSGI Governed API scaffold, three registered `GET` routes that return `ABSTAIN / NOT_IMPLEMENTED`, loopback-only placeholder Compose ports, non-root placeholder Dockerfiles, static Compose boundary tests, and a workflow that renders and builds the placeholders without starting services. This is deployment-preparation evidence only. It does **not** establish application packaging, startup, health, ingress, TLS, CORS, authentication, authorization, rate limiting, secret management, enforced network policy, observability, release binding, a live environment, deployment, external verification, or publication.
+> **Source checkpoint — December 2, 2026:** the Python WSGI app has fifteen versioned reads across five domain families, three separate legacy `ABSTAIN / NOT_IMPLEMENTED` routes, `GET /healthz`, bounded operational events and a local systemd service template. The Compose image still contains no application payload or startup command. Source and synthetic checks do not establish an installed service, production readiness, independent acceptance or publication. Start with the [app guide](../../../apps/governed-api/README.md) for routes and the [water runbook](../../runbooks/water-pilot.md) for local operation.
 
 > [!CAUTION]
 > A Dockerfile, Compose file, port mapping, workflow, passing image build, route test, badge, pull request, merge, or this document is not a deployment decision. KFM publication remains a separate governed state transition with evidence, policy, review, release, correction, and rollback support.
@@ -122,30 +125,42 @@ notes:
 
 ## Current bounded conclusion
 
-The current repository supports a narrow, no-network development and validation story:
+Implementation claims below are pinned to
+[`main@e016c8b2`](https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/e016c8b2d793a687b3b3b3576a5ef12b4fd021ac).
+They describe the Python API and its local preparation. The public GoDaddy Node
+application and preserved private Explorer Site have separate source histories,
+runtimes and acceptance records. Use the [deployment evidence map](../../reports/deployment-readiness-20261202.md)
+to select the intended surface before planning delivery. A similarly named route
+on another surface does not establish Python deployment or store parity.
 
-```text
-apps/governed-api/ WSGI scaffold
-  -> /bootstrap, /layers, /evidence
-  -> schema-shaped ABSTAIN / NOT_IMPLEMENTED responses
-
-infra/compose/docker-compose.yml
-  -> loopback-only placeholder port declarations
-  -> placeholder image builds
-  -> no service startup or health proof
+```mermaid
+flowchart TD
+    source[Python API source] --> dispatch[WSGI dispatcher]
+    dispatch --> legacy[Three legacy scaffold routes]
+    dispatch --> domains[Fifteen versioned domain reads]
+    dispatch --> health[Process liveness and store configuration]
+    domains --> store[Read-only immutable snapshot projection]
+    template[Local systemd template] -. operator installation required .-> dispatch
+    compose[Compose review image] --> empty[No application payload or startup command]
 ```
+
+`/v1`, `/v1/weather`, `/v1/soil`, `/v1/storm-events` and `/v1/earthquakes`
+each expose `/bootstrap`, `/layers` and `/evidence`. The separate legacy paths
+are `/bootstrap`, `/layers` and `/evidence`. `/healthz` checks neither snapshot
+availability nor evidence readiness. No request in this documentation review
+reads a real candidate or changes a release store.
 
 The following maturity states remain distinct:
 
 | State | Meaning | Current status |
 |---|---|---|
 | **Source present** | Relevant files exist at a pinned commit. | **CONFIRMED** |
-| **Statically checked** | Selected path, non-root, loopback, and forbidden-mount rules are tested. | **CONFIRMED, bounded** |
-| **Image-buildable** | Placeholder Dockerfiles build in the Compose smoke workflow. | **CONFIRMED, bounded** |
-| **Application-packaged** | The image contains the Governed API payload and deterministic startup command. | **UNKNOWN / HOLD** |
-| **Startable** | The declared service starts under the intended image and configuration. | **UNKNOWN / HOLD** |
-| **Healthy** | Liveness, readiness, dependency, and shutdown behavior are observed. | **UNKNOWN / HOLD** |
-| **Integrated** | Evidence, policy, release, correction, and rollback dependencies are wired and tested. | **UNKNOWN / HOLD** |
+| **Statically checked** | Selected path, non-root, loopback, and forbidden-mount rules have executable checks. | **Source confirmed**; an execution result needs its tested revision |
+| **Image-buildable** | The Compose workflow renders and builds the review image. | **Workflow present**; this documentation review did not build it |
+| **Application-packaged** | The image contains the Governed API payload and deterministic startup command. | **Absent from this review image / HOLD** |
+| **Startable** | The declared service starts under the intended image and configuration. | Local CLI and systemd template present; installed-service acceptance **UNKNOWN / HOLD** |
+| **Healthy** | Liveness, readiness, dependency, and shutdown behavior are observed. | Process-liveness handler present; operational readiness **UNKNOWN / HOLD** |
+| **Integrated** | Evidence, policy, release, correction, and rollback dependencies are wired and tested. | Local projections and synthetic rehearsals exist; real-candidate acceptance **HOLD** |
 | **Released** | A governed release record identifies exact deployable bytes and rollback target. | **UNKNOWN / HOLD** |
 | **Deployed** | A named environment has applied the released bytes. | **UNKNOWN / HOLD** |
 | **Verified** | Independent probes and records confirm the intended environment behavior. | **UNKNOWN / HOLD** |
@@ -225,22 +240,23 @@ Accepted Directory Rules v2, through [`ADR-0029`](../../adr/ADR-0029-adopt-direc
 
 | Surface | What is confirmed | What is not established |
 |---|---|---|
-| [`main.py`](../../../apps/governed-api/src/governed_api/main.py) | Standard-library WSGI app and a local `serve()` helper bound by default to `127.0.0.1:8000`. | Production server, process manager, concurrency, timeouts, proxy handling, graceful shutdown, or container command. |
-| [`routes/registry.py`](../../../apps/governed-api/src/governed_api/routes/registry.py) | Exactly `/bootstrap`, `/layers`, and `/evidence` are registered. | Health, metrics, admin, auth, or deployment-control routes. |
-| [`stub.py`](../../../apps/governed-api/src/governed_api/stub.py) | Registered routes produce bounded `ABSTAIN / NOT_IMPLEMENTED` payloads. | Evidence resolution, policy execution, release checks, or live serving. |
+| [`main.py`](../../../apps/governed-api/src/governed_api/main.py) | Dispatches fifteen versioned routes, three legacy routes and `GET /healthz`; local `serve()` requires `127.0.0.1`, defaults to port `8000` and sets a ten-second socket timeout. | Production concurrency, end-to-end execution deadlines, trusted-proxy handling, installed process state or container startup. |
+| [`routes/registry.py`](../../../apps/governed-api/src/governed_api/routes/registry.py) and [`stub.py`](../../../apps/governed-api/src/governed_api/stub.py) | The **legacy** registry contains `/bootstrap`, `/layers` and `/evidence`, with finite scaffold and guarded-failure responses. | The complete dispatch surface: versioned and health routes are selected in `main.py`. |
+| [Versioned domain families](../../../apps/governed-api/README.md#versioned-domain-reads) | Read-only snapshot projections, query checks and finite negative outcomes for water, weather, soil, storm events and earthquakes. | Real-source admission, eligible deployed data, independent consumer acceptance or recovery in an installed environment. |
+| [`kfm-governed-api.service`](../../../infra/systemd/kfm-governed-api.service) | Local preflight, CLI entrypoint, restart policy, journal output and declared resource/filesystem restrictions. | Installation, applied restrictions, operator ownership, observed reboot/recovery or a production serving profile. |
 | [`Dockerfile.governed-api`](../../../infra/docker/Dockerfile.governed-api) | Pinned base, bounded package install, non-root user, and `/app` workdir. | Application payload, startup command, health check, exposed port contract, or deployability. |
 | [`docker-compose.yml`](../../../infra/compose/docker-compose.yml) | Loopback host mapping `127.0.0.1:8080:8080`. | An app command listening on container port `8080`, startup, health, dependency wiring, or public ingress. |
 | [`test_compose_static.py`](../../../tests/infra/test_compose_static.py) | Context/Dockerfile resolution, final non-root user, loopback ports, and selected forbidden mounts/escape settings. | Service startup, network enforcement, application behavior, image content, vulnerabilities, or environment state. |
-| [`infra-compose-smoke.yml`](../../../.github/workflows/infra-compose-smoke.yml) | Static checks plus Compose render and placeholder image build; services are deliberately not started. | Runtime, health, release, deployment, or publication. |
-| [`api-test.yml`](../../../.github/workflows/api-test.yml) | Governed API smoke and ABSTAIN envelope tests. | Deployment, ingress, auth, rate, CORS, TLS, secret, observability, or environment proof. |
+| [`infra-compose-smoke.yml`](../../../.github/workflows/infra-compose-smoke.yml) | Static checks, generated-receipt replay, Compose render and review-image build; services are deliberately not started. | Runtime, health, release, deployment, or publication. |
+| [`api-test.yml`](../../../.github/workflows/api-test.yml) | API suite and legacy ABSTAIN envelope checks. | Deployment, ingress, auth, rate, CORS, TLS, secret, observability, or environment proof. |
 
 ### Current integration HOLDs
 
 1. The placeholder image does not copy or install the application and has no `CMD` or `ENTRYPOINT`.
 2. Compose declares container port `8080`, while the current standalone helper defaults to `8000`; no packaging or environment profile reconciles that difference.
-3. No health check, startup dependency, ingress, secret, configuration, or release identity is bound to the service.
-4. No current repository evidence identifies a deployed environment or externally reachable route.
-5. No current repository evidence proves the old `dev / staging / prod` channel assumption or any per-region replica model.
+3. Compose has no service health check or application/release binding. The Python liveness handler and separate systemd template do not supply those missing container mechanics.
+4. No installed Python deployment or real-candidate operational acceptance was verified in this review. Public Node observations cannot close that gap.
+5. No reviewed Python environment profile establishes the old `dev / staging / prod` channel assumption or any per-region replica model.
 
 These are deployment-readiness gaps, not authorization to implement them inside this documentation change.
 
@@ -285,7 +301,7 @@ This document does not hard-code TLS `1.3`, permit or forbid a specific `1.2` ci
 
 ### Current state
 
-The inspected WSGI scaffold emits JSON responses but contains no verified CORS middleware or origin policy. The route registry contains only `GET` handlers and the boundary tests reject other methods on registered routes. There is no verified browser-client transport integration. **Any CORS posture remains PROPOSED / HOLD.**
+The inspected Python WSGI app emits JSON responses without a reviewed CORS middleware or origin profile. Legacy and versioned domain handlers reject unsupported methods. The intended browser-to-Python transport and final-edge headers remain unverified. **Cross-origin exposure remains PROPOSED / HOLD.**
 
 ### Rules
 
@@ -401,7 +417,16 @@ No specific secret manager, cloud workload identity, SPIFFE deployment, or rotat
 
 ### Current state
 
-The inspected scaffold does not establish a structured logging, audit, metrics, or tracing subsystem. GitHub workflow logs are CI execution output only. They are not Governed API operational logs, KFM receipts, EvidenceBundles, review records, release records, or publication proof.
+Versioned Python handlers emit a fixed-field JSON `governed_read` event through
+`kfm.operational`, with server-generated correlation, source identifier,
+outcome/reason and duration. They omit query text, exception details and
+evidence payloads; the local server suppresses the default request-target access
+log. The [transport tests](../../../apps/governed-api/tests/test_transport_semantics.py)
+exercise synthetic failure responses and correlation. This is bounded local
+instrumentation. Deployed collection, retention, alerts, sink-failure handling,
+metrics and distributed tracing are unverified. An event does not prove response
+delivery or policy acceptance. GitHub workflow logs remain CI execution output;
+neither log family is a receipt, EvidenceBundle, review or release record.
 
 ### Object-family separation
 
@@ -439,7 +464,12 @@ A deployment must identify the logging and audit schemas, allowed/forbidden fiel
 
 ### Current state
 
-Compose publishes both placeholder services only on host loopback, and the static test rejects selected privileged and sensitive-mount patterns. No proxy route, firewall rule, VPN, cluster network policy, egress allowlist, DNS policy, service identity, or applied host state was verified. Loopback binding is a bounded local-development safeguard, not a complete deployment topology.
+Compose declares one `governed-api` review service with a host-loopback port,
+and the static test rejects selected privileged and sensitive-mount patterns.
+The separate local Python helper enforces loopback binding. No applied Python
+proxy, firewall, cluster policy, egress allowlist, DNS policy or service identity
+was verified. These declarations are local safeguards, not an observed deployment
+topology.
 
 ### Required boundaries
 
@@ -483,7 +513,14 @@ A network claim requires the intended topology, exact exposed route/port invento
 
 ### Current state
 
-No `/healthz`, `/readyz`, `/metrics`, or other operator endpoint appears in the current route registry. No container health check, Compose health check, startup probe, readiness dependency, metrics exporter, tracing SDK, or observed health signal was verified. Those historical endpoint names are not current API facts.
+`main.py` handles `GET /healthz` outside the legacy registry. It reports
+`process: LIVE`, whether a release-store object is `CONFIGURED` or
+`NOT_CONFIGURED`, and `evidence_readiness: NOT_ESTABLISHED`. It never reads the
+store, so `CONFIGURED` does not mean available, approved or recovered. No
+`/readyz` or `/metrics` dispatcher path, container/Compose health check, metrics
+exporter or tracing SDK was verified. The local systemd template's startup
+preflight and restart policy are declarations; their installed behavior still
+requires operator evidence.
 
 ### Health semantics before endpoint names
 
@@ -496,7 +533,9 @@ No `/healthz`, `/readyz`, `/metrics`, or other operator endpoint appears in the 
 | **Degraded state** | The service narrows capabilities or returns finite safe outcomes according to contract. | Guess, bypass policy, or serve stale/unreleased material silently. |
 | **Shutdown** | New work stops, in-flight work is bounded, and termination is observable. | Drop trust-bearing actions without a receipt/audit consequence when one is required. |
 
-Endpoint paths and exposure classes are selected only after the app, ingress, operator surface, and authorization model exist. Operator health endpoints should not be added to the public route registry by default.
+Any additional endpoint or broader exposure needs an app, ingress, operator and
+authorization profile. The existing loopback liveness path does not authorize
+public exposure or establish readiness.
 
 ### Metrics
 
@@ -600,8 +639,9 @@ A routine provider/configuration selection does not automatically need an ADR wh
 
 | Reference | Role | Current bounded status |
 |---|---|---|
-| [`README.md`](README.md) | Governed API architecture index and current scaffold boundary. | Repository-grounded; no live deployment claimed. |
 | [`README.md`](README.md) | Governed API architecture landing page. | Human architecture; implementation claims require current evidence. |
+| [App README](../../../apps/governed-api/README.md) | Versioned families, finite failures and separate legacy scaffold. | Source-grounded; installed operation needs its own proof. |
+| [Deployment evidence map](../../reports/deployment-readiness-20261202.md) | Python, public Node and preserved Site identities and next acceptance steps. | Dated observation; no deployment or release approval. |
 | [`../deployment-topology.md`](../deployment-topology.md) | Repository-wide deployment readiness and topology distinctions. | Repository-grounded draft; current deployment unknown. |
 | [`THREAT_MODEL.md`](THREAT_MODEL.md) | Threats and boundary risks for the Governed API. | Architecture input; enforcement requires implementation evidence. |
 | [`AUDIENCE_CLASSES.md`](AUDIENCE_CLASSES.md) | Audience/caller vocabulary reconciliation. | Legacy audience enum and numeric tiers are not canonical or enforced. |
@@ -618,7 +658,7 @@ A routine provider/configuration selection does not automatically need an ADR wh
 | Reference | What it can support |
 |---|---|
 | [`main.py`](../../../apps/governed-api/src/governed_api/main.py) | Current WSGI dispatcher and local serve defaults. |
-| [`routes/registry.py`](../../../apps/governed-api/src/governed_api/routes/registry.py) | Exact current route registry. |
+| [`routes/registry.py`](../../../apps/governed-api/src/governed_api/routes/registry.py) | Legacy route registry; versioned and health dispatch live in `main.py`. |
 | [`stub.py`](../../../apps/governed-api/src/governed_api/stub.py) | Current finite negative scaffold behavior. |
 | [`test_boundary_guards.py`](../../../apps/governed-api/tests/test_boundary_guards.py) | Route set, method rejection, safe errors, no internal-store path literals, and forbidden runtime imports. |
 | [`Dockerfile.governed-api`](../../../infra/docker/Dockerfile.governed-api) | Current placeholder image contents and non-root boundary. |
@@ -638,13 +678,13 @@ A routine provider/configuration selection does not automatically need an ADR wh
 
 | Control area | Repository evidence | Current conclusion |
 |---|---|---|
-| Application routes | Three registered `GET` routes. | **CONFIRMED, bounded** |
-| Finite responses | Registered routes return `ABSTAIN / NOT_IMPLEMENTED`; safe `404`/`405` errors tested. | **CONFIRMED, bounded** |
+| Application routes | Fifteen versioned reads, three legacy routes and `GET /healthz`. | **CONFIRMED source inventory** |
+| Finite responses | Domain projections and negative outcomes; separate legacy scaffold and safe routing errors. | **CONFIRMED source inventory**; acceptance remains candidate-specific |
 | Internal-store literal guard | App source is checked for selected forbidden internal-store paths. | **CONFIRMED, bounded** |
 | App packaging | No payload copy/install or startup command in placeholder image. | **UNKNOWN / HOLD** |
 | Service port | Compose declares `8080`; local helper defaults to `8000`; no reconciliation profile. | **CONFLICTED / HOLD** |
 | Container user | Final placeholder image user is non-root and statically tested. | **CONFIRMED, bounded** |
-| Container start/health | Services are not started by the Compose workflow; no health check verified. | **UNKNOWN / HOLD** |
+| Container start/health | Compose workflow does not start the service; Python process liveness is separate from container readiness. | **UNKNOWN / HOLD** |
 | Host exposure | Compose host mappings are loopback-only. | **CONFIRMED local placeholder only** |
 | Public ingress | No observed or configured public edge verified. | **UNKNOWN / HOLD** |
 | TLS | No current implementation evidence. | **UNKNOWN / HOLD** |
@@ -652,10 +692,10 @@ A routine provider/configuration selection does not automatically need an ADR wh
 | Authentication/authorization | No current implementation evidence in inspected app surfaces. | **UNKNOWN / HOLD** |
 | Rate limits | No limiter or canonical numeric tier profile verified. | **UNKNOWN / HOLD** |
 | Secrets | No secret values or secret-management system verified. | **UNKNOWN / HOLD** |
-| Logs/metrics/traces | No governed operational subsystem verified. | **UNKNOWN / HOLD** |
+| Logs/metrics/traces | Fixed-field Python events and local journal declaration exist; deployed collection, metrics and tracing unverified. | **Partial source implementation / operational HOLD** |
 | Egress/network policy | No applied rule set verified. | **UNKNOWN / HOLD** |
 | Release binding | No deployable digest/release/environment record verified. | **UNKNOWN / HOLD** |
-| Deployment/publication | No environment or release evidence inspected. | **UNKNOWN / HOLD** |
+| Deployment/publication | No installed Python environment or real-candidate acceptance inspected. | **UNKNOWN / HOLD**; Node/Sites are separate surfaces |
 
 </details>
 
@@ -711,7 +751,7 @@ The repository does not currently establish this object family at this path. Pla
 Current repository files establish these bounded commands:
 
 ```bash
-# Governed API scaffold and envelope behavior
+# Python API suite, including versioned reads and legacy scaffold behavior
 make governed-api-smoke
 
 python -m pytest \
@@ -734,7 +774,11 @@ docker compose -f infra/compose/docker-compose.yml build
 git diff --check
 ```
 
-These commands do not prove startup, health, ingress, external reachability, live secrets, applied network policy, environment state, release, deployment, or publication. A future runtime/deployment suite must add those checks without weakening the current negative boundaries.
+Install the declared dependencies and use the appropriate runbook before
+running these commands. Their source presence is not a passing execution.
+Synthetic API tests and image builds do not establish installed-service health,
+ingress, live secrets, applied network policy, real-source acceptance, release,
+deployment or publication. Record actual results against the exact tested head.
 
 </details>
 
@@ -757,8 +801,13 @@ These commands do not prove startup, health, ingress, external reachability, liv
 |---|---|---|
 | `v0.1` | 2026-05-24 | Proposal-era rules for TLS, CORS, legacy audience-based rate tiers, secrets, logs, network, health, and tracing. |
 | `v0.2` | 2026-08-19 | Grounds the document in the current WSGI/Compose/Dockerfile/test/workflow evidence; removes unsupported implementation claims and numeric audience-tier authority; separates target requirements from current state; adds readiness, validation, release-binding, correction, and rollback HOLDs. |
+| `v0.3` | 2026-12-02 | Refreshes route, liveness, logging, local service and single-service Compose facts at `e016c8b2`; separates Python preparation from public Node and preserved Site evidence. Requirements and publication holds remain unchanged. |
 
-**Rollback:** revert the documentation commit, restore target blob `977709a9f6cbac8bef8e433e0d4a0b2bf7d034aa`, remove or supersede the paired generated receipt according to repository receipt policy, and re-run the same documentation and receipt checks. No runtime, release, deployment, or publication rollback is created because this revision changes none of those states.
+**Rollback:** revert the documentation/navigation change through a reviewed
+successor, retain historical generated receipts, and re-run the same
+documentation and receipt checks. The v0.2 snapshot above remains historical;
+do not restore its older v0.1 target as though it were this revision's base.
+No runtime, release, deployment or publication state changes with this guide.
 
 </details>
 
