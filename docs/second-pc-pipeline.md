@@ -165,173 +165,44 @@ flock --exclusive --wait 900 run/pipeline.lock \
   node "$kit/scripts/pc-pipeline/cli.mjs" status transfer-access/local-pipeline-config.json
 ```
 
-### Troubleshoot a held run
+### Private Kansas grain review with Ollama
 
-Failures surface at two levels:
+The separately scheduled `grain-intake` command fetches only the [USDA Kansas
+Daily Grain Bids PDF](https://www.ams.usda.gov/mnreports/ams_2886.pdf), slug
+[2886](https://mymarketnews.ams.usda.gov/viewReport/2886). It checks the configured
+data mount, retains the original PDF and capture receipt, and parses the same
+four-crop country-elevator cash-bid projection used by the existing tool. It
+recognizes the PDF's correction date independently of Ollama. The correction
+marker identifies the edition as corrected without identifying which prices
+changed. The read-only notification watch owns archive comparison and publication
+gap checks. This command examines the current PDF only.
 
-- **Whole tick or command.** Config and storage checks run before the tick and
-  again before each source; the memory check runs only before a source whose
-  slot still needs work, so a tick with nothing to do never needs it. A failure
-  prints `{"reason":"CODE","state":"held"}`, exits 1 and fails the unit. The
-  source that was about to run is not claimed and keeps its attempts.
-- **One source.** An acquisition, normalization or validation failure is
-  recorded on that source's journal row as `held` with its reason. The tick
-  still exits 0 and reports `{"reason":"CODE","sourceId":"…","state":"held"}`.
-- **Deferred publication.** With `publish: true` only, a source whose capture is
-  saved but cannot publish this tick reports `state: "deferred"` with
-  `HOSTING_UNAVAILABLE` or `PUBLICATION_BUDGET`. That is not a failure.
+On the installed intake PC, use the existing commit-pinned kit, shared pipeline
+lock and validated config. Set `KFM_GRAIN_OLLAMA_MODEL` and
+`KFM_GRAIN_OLLAMA_SHA256` to the exact installed local model tag and manifest
+digest from `http://127.0.0.1:11434/api/tags`. The reviewer requires local GGUF
+weights and verifies the tag and digest before and after inference. The command
+uses only the loopback Ollama API, sends validated rows and source metadata,
+and limits model output to a review decision and finding code.
 
-See [Job journal](#job-journal) for retries and deferrals.
+```sh
+# From pc-pipeline-data, with the qualified data mount already present.
+kit="$(sed -n 's/^hosted=//p' runtime/run.sh)"
+flock --exclusive --wait 900 run/pipeline.lock \
+  node "$kit/scripts/pc-pipeline/cli.mjs" grain-intake \
+  transfer-access/local-pipeline-config.json \
+  "$KFM_GRAIN_OLLAMA_MODEL" "$KFM_GRAIN_OLLAMA_SHA256"
+```
 
-Reasons are fixed codes; unexpected errors print `PIPELINE_OPERATION_FAILED`
-and deliberately omit details. Common codes:
-
-| Reason | Meaning | Action |
-| --- | --- | --- |
-| `STORAGE_IDENTITY_CHANGED` | The mount is missing or is not the device recorded in the config, or `.kfm-pipeline-store` does not match `storeId`. | Run `runtime/mounts.sh all` and check `findmnt`. A replaced drive needs deliberate requalification, never a config edit. |
-| `DISK_RESERVE_REQUIRED` | The data disk would drop below 20% free after the job's reserve, or the system disk has under 30 GiB free. | Free space. Nothing is deleted automatically. |
-| `MEMORY_RESERVE_REQUIRED` | Under 3 GiB of free RAM when a source's slot still needs work, usually from inference or desktop load. The tick stops before claiming. | None; the next tick retries. An hour that stays below the reserve throughout is lost, because missed hours are not back-filled. Repeated holds mean the host is overcommitted. |
-| `DURABLE_FILESYSTEM_REQUIRED` | The store is on tmpfs, overlay or another filesystem outside the allowlist. | Use the qualified disk. |
-| `DEDICATED_DATA_MOUNT_REQUIRED` | The root is not strictly inside the mount, or the mount is not a separate device. | Fix the mount or config. |
-| `CONFIG_INVALID` | The config fails validation (format, 32-hex `storeId`, up to three known sources, `publish`, `device`, `approvalDirectory`). | Compare with the active config. Do not hand-edit `storeId` or `device`. |
-| `STORAGE_POLICY_INVALID` | `storagePolicy` has an unknown key, a priority list that is not 2–3 distinct known sources, or attempts or bytes out of range. | Fix the policy; see [Storage priorities and publication budget](#storage-priorities-and-publication-budget-2026-10-23). |
-| `SOURCE_NOT_ALLOWED` | A configured source is missing from the priority list, or a command was given an unknown source. | Name every configured source in `storagePolicy.priority`, or remove the policy to use the defaults. |
-| `CONNECTION_ONLY_UPLOADS_DISABLED` | A `publish: true` tick met `remoteMode: "connection-only"`, or `stage-package`, `ftps-mirror` or `publish-county` ran under connection-only mode or `publish: false`. | None while the connection-only scope applies. |
-| `INDEPENDENT_BACKUP_REQUIRED` | The backup root has the same filesystem device number as the store. This check does not establish separate physical disks. | Inspect backing disks with the private storage diagnostic below before qualifying a destination. |
-| `BACKUP_INPUT_CHANGED` | A source file changed while it was being copied. | A writer ran outside the lock. Check that manual commands hold it, then rerun. |
-| `BACKUP_CONFLICT`, `IMMUTABLE_CONFLICT` | An existing content-addressed file holds different bytes than expected. | Investigate. Never delete or overwrite the existing file. |
-| `BACKUP_INTEGRITY_FAILED` | Copied or stored bytes do not match the manifest hash. | Treat that backup as suspect, keep the originals, run `verify-backup`. |
-| `RESTORE_TARGET_MUST_BE_EMPTY` | The restore directory is not empty. | Use a new, empty mode-0700 directory. |
-| `LEASE_LOST` | The job's 10-minute lease expired or another run claimed it. | Look for overlapping runs. The lock should prevent them. |
-| `PIPELINE_OPERATION_FAILED` | An unclassified error, such as a network or provider failure. | Rerun by hand under the lock and read `journalctl`. |
-
-## Owner decisions and history
-
-These dated records hold the owner's decisions and the migration history. They
-constrain every procedure in this runbook.
-
-### Owner correction, October 22
-
-This `dev` PC is the active KFM pipeline host.
-`devil` is a separate test PC and must have no production dependency or role:
-no production storage, backup target, signing authority, scheduler, publishing,
-or credentials. Network discovery made no changes to that machine. Use a
-separate physical disk on the active PC for the initial backup qualification;
-do not configure a share or service on `devil`.
-
-### One-time import from `devil`, October 22
-
-The owner subsequently authorized a one-time import of meaningful existing
-holdings from `devil`'s home/projects/KFM data folder. This is a migration source,
-not a runtime dependency. Confirm the exact account/path, inventory sizes and
-hashes before transfer, preserve the original tree and source copies, and verify
-all destination hashes. Do not delete or reorganize the remote originals.
-Keep the receiving copy private and outside all Git/public trees. After transfer,
-reuse `tools/local_data/intake.py` from the main repository to profile formats,
-geography, dates, domains, provenance and review holds. Preserve the exact imported
-tree as the migration snapshot; organize catalog entries and review copies rather
-than renaming the only copy. Reference documents, code/recovery material and actual
-provider data need distinct destinations based on their contents. Imported bytes
-are not automatically approved for MySQL, FTP, publication or factual evidence.
-Any temporary transfer access must not become a production service dependency.
-
-The confirmed migration source is
-`bartytime@devil:/home/bartytime/Projects/KFM-data/data/` (LAN address observed
-as `192.168.86.22`). Read-only discovery found 252,588,531,712 allocated bytes
-and 2,756,465 regular files. The existing intake index contains 2,711,226
-present records, all held for review; its historical SHA-256 values are not a
-fresh destination verification. These counts describe different inventories.
-The 1.4 TiB drive was mounted without formatting through the desktop storage
-service at `/run/media/dev/f975f1e2-a926-4040-8bc5-cbea4335d8bf`.
-The preserved incoming collection is `kfm-imports/devil-20261022/data/` beneath
-that mount; new operational work uses the separate `KFM-pipeline/` store.
-Copy and a full rsync checksum comparison precede the final local catalog and
-receipt. Their existence must be checked before reporting migration complete.
-The session-managed mount is not a production boot mount. No unattended timer,
-publication, or independent backup qualification follows from this copy.
-
-### Active local setup, October 23
-
-The owner applied and readback verified UUID-based `/etc/fstab` entries for the
-large data drive and the separate 180 GB backup SSD. Both keep `nosuid,nodev,noexec`
-and use systemd automounts at their existing `/run/media/dev/<UUID>` paths. On
-2026-11-01 the backup volume replaced that SSD and its `/etc/fstab` entry; see
-[Backup volume, November 1](#backup-volume-november-1).
-The `dev` user manager has lingering enabled. No inference units were changed.
-
-Private stores below the data mount are:
-
-- `kfm-imports/devil-20261022`: verified preserved collection, about 244 GB of
-  logical file bytes. Imported data is not automatically admitted or published.
-- `KFM-pipeline`: new bounded USGS/NWS captures, originals, products, receipts,
-  the operational intake index and SQLite job journal. `publish` remains false.
-
-`KFM-library` lives on the backup volume beside the working-backup store, keeping
-metadata queries off the older HDD. It is a searchable working copy of the
-existing intake index. Its catalog-only service uses SQLite immutable/query-only
-reads and disables all mutations. Local-file locators point back to the preserved
-import on the HDD. Three exact-hash-pinned water/map review packages are attached
-for bounded private inspection; their original pending-review states remain.
-
-The active user units are `kfm-source-pipeline.timer` (checks every five minutes,
-hourly source slots), `kfm-intake-analyze.timer` (hourly at minute 10),
-`kfm-working-backup.timer` (02:30 America/Chicago) and
-`kfm-working-restore.timer` (first of each month, 03:30 America/Chicago).
-`kfm-intake.service` serves the working desk at loopback port 8772;
-`kfm-library.service` serves the imported catalog at port 8771 after its search
-index is ready. Both require the owner's private connection capability.
-
-The `kfm-data` helper installed alongside these units is described in
-[Operate the active deployment](#operate-the-active-deployment).
-
-The working backup covers the new `KFM-pipeline` working store, not the full
-imported archive or library metadata copy. Originals on the test PC are preserved
-as the one-time migration source; there is no scheduled access to that PC. Since
-2026-11-01 the imported archive also has a separately verified copy on the
-backup volume (see [Backup volume, November 1](#backup-volume-november-1)). Do
-not delete the source copies.
-Initial and repeated working-store backups, hash checks and actual restores passed.
-Capture, analysis and backup operations share a kernel lock; the working desk is
-paused during backup to close its SQLite writers, then restarted automatically.
-
-Backup format v2 uses SHA-256 object storage so successive versions of mutable
-working files can coexist. Verification/restoration still read format v1. Journal
-snapshots and their receipts now use stable digest-based identities, preventing
-repeat-backup collisions. No previous backup or archive object was overwritten.
-Format v2 ran only from an uncommitted checkout until October 30; see
-[Deployed code: pinned releases](#deployed-code-pinned-releases).
-
-### Backup volume, November 1
-
-The working backup, `KFM-library`, the restore tests and the archive backup now
-share one LVM logical volume, `kfm-backup/store`:
-
-- **Drives:** three Intel SATA SSDs: the 180 GB `sda1`, the 240 GB `sdc1`, and
-  the former 180 GB backup SSD `sdd1`. That's about 559 GiB of ext4.
-- **Mount:** UUID `b34cab7d-b16b-494f-8e12-2f20db736ec4`, through a UUID-based
-  `/etc/fstab` automount at the same `/run/media/dev/<UUID>` path style, with
-  `nosuid,nodev,noexec,nofail`. `runtime/mounts.sh all` mounts it.
-- **Device number:** `backup-config.json` records the volume's device number
-  (64512, `dm-0`). If a reboot ever assigns a different device-mapper number,
-  backups hold with `STORAGE_IDENTITY_CHANGED`. Compare `stat -c %d` of the mount
-  with the config before requalifying.
-- **Risk:** the volume is linear, so losing any one of the three drives loses
-  the whole volume. The nightly `verify-backup` and the monthly restore test would
-  detect corruption, and the primary data stays on the HDD.
-
-How it was qualified and filled:
-
-1. The owner ran `pc-pipeline-data/owner-steps/join-backup-ssds.sh`, which
-   joined the two empty spare SSDs.
-2. A full surface test wrote 399 GB of random data to the new volume and read it
-   all back with matching SHA-256 hashes, with no I/O errors.
-   - The 240 GB drive's lifetime SMART counters (376 retired blocks, 1,722
-     reported uncorrectable errors) did not change.
-   - The 180 GB `sda` retired 5 more blocks (1 to 6) with no data loss. Watch its
-     attribute 5.
-3. Everything on the old backup SSD was copied and compared file by file:
-   256,826 files, 62.3 GB, 0 differences.
-   - The backup, restore and library settings were then switched, and one backup
+For unattended intake, place the supplied
+`scripts/pc-pipeline/systemd/kfm-grain-intake.service` and
+`kfm-grain-intake.timer` in the intake user's systemd user-unit directory.
+The units use the intake checkout's documented `pc-pipeline-data` directory.
+Set the two model pins and the absolute commit-named kit directory
+`KFM_GRAIN_KIT_DIR` in `transfer-access/grain-ollama.env`. The existing intake
+data mount must be present. The service verifies it before fetching.
+After a one-shot run produces a valid private receipt on the intake PC, enable
+the timer with `systemctl …3341 tokens truncated…ed, and one backup
      and one restore test passed on the volume.
    - The receipt `.kfm-moved-from-55568f6e-e770-4dcd-9c96-2060157e850e.json` is
      on the volume. The previous settings are in
