@@ -754,15 +754,17 @@ for (const [width, height] of [[1440, 900], [390, 844], [568, 320]]) {
 
 for (const [width, height] of [[1280, 720], [390, 844]]) {
   test(`archive search scrolls and refines a shared query at ${width}x${height}`, { timeout: 45000 }, async t => {
-    const b = await browser(t, 'default'), queries = [];
+    const b = await browser(t, 'default'), queries = [], searchRequests=[];
     const p = await pageSession(b, width, height, {
       intercept: async ({requestId,request}, call) => {
         const url = new URL(request.url);
         if (url.origin !== origin.origin || url.pathname !== '/api/local-data/archive-search') return false;
         queries.push(url.searchParams.get('q'));
+        searchRequests.push(Object.fromEntries(url.searchParams));
+        const texts=url.searchParams.get('source')==='texts';
         const response = {
           format:'kfm-local-data-v1', dataset:'archive-search', count:1, total:1,
-          rows:[{id:'fixture-1', source:'newspapers', title:'Synthetic Gazette', snippet:'OCR fixture not in the AI draft', pageUrl:'https://www.loc.gov/'}],
+          rows:[texts?{id:'fixture-text',source:'texts',title:'Synthetic archive text',snippet:'Synthetic text fixture',year:1890,identifier:'Prairie.1900',itemUrl:'https://archive.org/details/synthetic'}:{id:'fixture-1', source:'newspapers', title:'Synthetic Gazette', snippet:'OCR fixture not in the AI draft', pageUrl:'https://www.loc.gov/'}],
           source:{notes:'Synthetic browser fixture'}, generatedAt:'2026-11-27T00:00:00Z',
         };
         await call('Fetch.fulfillRequest', {requestId, responseCode:200, responseHeaders:[{name:'Content-Type', value:'application/json'}], body:Buffer.from(JSON.stringify(response)).toString('base64')});
@@ -847,6 +849,14 @@ for (const [width, height] of [[1280, 720], [390, 844]]) {
     await p.evaluate(`${library}.focus({preventScroll:true})`);
     await p.key('Home','Home',36);
     await p.wait(`${library}.scrollTop===0`, 'keyboard scrolling returns to the page header');
+    const acceptedTextURL=await p.evaluate('location.pathname+location.search+location.hash');
+    const otherTextURL='/data-library?q=railroad&source=texts&from=1880&to=1900&title=Prairie.1900#archive-text-search';
+    await p.evaluate(`history.pushState(history.state,'',${JSON.stringify(otherTextURL)});history.pushState(history.state,'',${JSON.stringify(acceptedTextURL)});history.back()`);
+    await p.wait(`${words}.value==='railroad'&&document.querySelector('#archive-results-title')?.textContent.includes('railroad')&&document.querySelector('#archive-text-search select')?.value==='texts'`,'native Back restores and replays the earlier text query');
+    assert.equal(searchRequests.at(-1).offset,'0');assert.equal(searchRequests.at(-1).from,'1880');assert.equal(searchRequests.at(-1).to,'1900');assert.equal(searchRequests.at(-1).title,'Prairie.1900');assert.equal(searchRequests.at(-1).source,'texts');
+    await p.evaluate('history.forward()');
+    await p.wait(`${words}.value==='"barton county"'&&document.querySelector('#archive-results-title')?.textContent.includes('barton county')&&document.querySelector('#archive-text-search select')?.value==='newspapers'`,'native Forward restores the accepted phrase and source');
+    assert.equal(searchRequests.at(-1).q,'"barton county"');assert.equal(searchRequests.at(-1).offset,'0');assert.equal(searchRequests.at(-1).title,undefined);
     const firstCollection='/data-library?collection=observations-ahcb-county-versions&find=County&mapped=1#collections';
     const secondCollection='/data-library?collection=observations-ahcb-changes&find=AHCB#collections';
     const collectionSearch=`document.querySelector('[aria-label="Find a collection"] input[type=search]')`;
