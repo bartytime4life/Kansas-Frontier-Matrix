@@ -1,15 +1,15 @@
 # Kansas Frontier Matrix Dependabot configuration
-# Version: v1.7
-# Updated: 2026-10-14
+# Version: v1.8
+# Updated: 2026-12-01
 #
 # Authority boundary:
 # - Dependabot proposes dependency changes through pull requests.
 # - It does not approve, merge, release, publish, change policy, or establish
 #   that an update is compatible, secure, rights-cleared, or production-ready.
 # - Security updates stay on the default branch because no target-branch is set.
-# - Group rules and cooldowns below apply only to version updates. Security
-#   updates are not delayed by cooldown; their grouping is controlled
-#   separately and must be read from each generated PR and current settings.
+# - Group rules and cooldowns below apply only to version updates. The three
+#   standalone npm lockfiles have security-only entries. Read security PR
+#   grouping from current repository settings and each generated PR.
 # - Cross-directory Python groups use dependency-name grouping so the same
 #   dependency can be reviewed once across matching manifests.
 # - npm, GitHub Actions, and pre-commit major updates remain individual for
@@ -86,7 +86,7 @@ updates:
           - "major"
         group-by: "dependency-name"
 
-  # The root package.json declares the apps/* and packages/* workspaces.
+  # The root pnpm lockfile covers the declared apps/* and packages/* workspaces.
   # Production and development minor/patch updates stay in separate PRs;
   # major updates are intentionally left ungrouped.
   - package-ecosystem: "npm"
@@ -136,6 +136,44 @@ updates:
         update-types:
           - "minor"
           - "patch"
+
+  # The Explorer mirror has its own npm lockfile outside the pnpm workspace.
+  # Review each proposed change with the mirror parity receipt before merging.
+  - package-ecosystem: "npm"
+    directory: "/apps/site/source"
+    schedule:
+      interval: "weekly"
+      day: "tuesday"
+      time: "06:00"
+      timezone: "America/Chicago"
+    open-pull-requests-limit: 0
+    assignees:
+      - "bartytime4life"
+    labels:
+      - "dependencies"
+      - "javascript"
+      - "needs-review"
+    ignore:
+      # Retain the coordinated MapLibre review described in the root npm entry.
+      - dependency-name: "maplibre-gl"
+
+  # Recovery Console and the CI Corepack bootstrap each have an npm lockfile.
+  - package-ecosystem: "npm"
+    directories:
+      - "/apps/review-console/recovery"
+      - "/tools/ci/corepack"
+    schedule:
+      interval: "weekly"
+      day: "tuesday"
+      time: "06:00"
+      timezone: "America/Chicago"
+    open-pull-requests-limit: 0
+    assignees:
+      - "bartytime4life"
+    labels:
+      - "dependencies"
+      - "javascript"
+      - "needs-review"
 
   # Digest-pinned base image in the remaining Dockerfile.* placeholder.
   # Dependabot's Docker fetcher recognizes these custom filenames. Keep each
