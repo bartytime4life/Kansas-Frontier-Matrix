@@ -60,16 +60,20 @@
   "displayName": "Kansas Frontier Matrix",
   "overrides": {
     "@typescript-eslint/typescript-estree": {
-      "minimatch": "11.0.1"
+      "minimatch": "11.0.8"
     },
     "fast-uri": "3.1.9",
     "sharp": "0.35.5",
     "vinext": {
       "image-size": "2.0.4"
     },
+    "@cloudflare/vite-plugin": {
+      "ws": "8.23.0"
+    },
     "miniflare": {
       "sharp": "0.35.5",
-      "undici": "7.30.1"
+      "undici": "7.30.1",
+      "ws": "8.23.0"
     },
     "@esbuild-kit/core-utils": {
       "esbuild": "0.25.12"
