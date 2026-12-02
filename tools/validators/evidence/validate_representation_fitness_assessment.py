@@ -6,8 +6,10 @@ import argparse
 import copy
 import hashlib
 import json
+import re
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime
+from decimal import Decimal
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
@@ -17,6 +19,13 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 SCHEMA = REPO_ROOT / "schemas/contracts/v1/evidence/representation_fitness_assessment.schema.json"
 FIXTURES = REPO_ROOT / "fixtures/contracts/v1/evidence/representation_fitness_assessment"
 MAX_BYTES = 2 * 1024 * 1024
+Instant = tuple[int, Decimal]
+RFC3339 = re.compile(
+    r"(?P<date>[0-9]{4}-[0-9]{2}-[0-9]{2})[Tt]"
+    r"(?P<time>(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9])"
+    r"(?:\.(?P<fraction>[0-9]+))?"
+    r"(?P<offset>[Zz]|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])"
+)
 
 
 class DuplicateKeyError(ValueError):
@@ -81,13 +90,26 @@ def canonical_hash(value: Mapping[str, Any]) -> str:
     return "sha256:" + hashlib.sha256(encoded).hexdigest()
 
 
-def _time(value: Any) -> datetime | None:
-    if not isinstance(value, str) or not value.endswith("Z"):
+def _time(value: Any) -> Instant | None:
+    if not isinstance(value, str):
         return None
+    match = RFC3339.fullmatch(value)
+    if match is None:
+        return None
+    offset_text = match["offset"]
+    if offset_text in {"Z", "z"}:
+        offset_text = "+00:00"
     try:
-        return datetime.fromisoformat(value[:-1] + "+00:00").astimezone(timezone.utc)
+        parsed = datetime.fromisoformat(f'{match["date"]}T{match["time"]}{offset_text}')
     except ValueError:
         return None
+    offset = parsed.utcoffset()
+    assert offset is not None
+    seconds = (parsed.toordinal() * 86400 + parsed.hour * 3600
+               + parsed.minute * 60 + parsed.second - offset.days * 86400 - offset.seconds)
+    # Keep the fraction separate: datetime truncates it, and Decimal arithmetic
+    # can round it. Integer UTC seconds also avoid calendar-boundary overflow.
+    return seconds, Decimal("0." + (match["fraction"] or "0"))
 
 
 def schema_findings(value: Mapping[str, Any]) -> list[Finding]:
@@ -160,7 +182,9 @@ def semantic_findings(value: Mapping[str, Any]) -> list[Finding]:
 
     evaluated = _time(value.get("evaluated_at"))
     expires = _time(value.get("expires_at")) if value.get("expires_at") is not None else None
-    if evaluated is None or (expires is not None and expires <= evaluated):
+    if evaluated is None or (
+        value.get("expires_at") is not None and (expires is None or expires <= evaluated)
+    ):
         findings.append(Finding("FITNESS_TIME_INVALID", "/expires_at"))
     return findings
 
