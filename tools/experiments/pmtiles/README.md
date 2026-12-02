@@ -2,7 +2,7 @@
 doc_id: kfm://doc/tools-pmtiles-native-consumer
 title: Independent PMTiles and MVT consumer probe
 type: readme
-version: v1.0.0
+version: v1.0.1
 status: proposed; experimental; synthetic; no-release
 owner: "@bartytime4life — repository review route; independent interoperability review pending"
 created: 2026-12-02
@@ -42,6 +42,14 @@ digests before GDAL runs. Base and replacement each contain three synthetic
 Points at zoom zero, with MVT extent 4,096; the empty archive has no tile.
 These are invented markers with no source measurements or private locations.
 
+**The empty fixture tests reader tolerance, not format conformance.** Its root
+directory encodes zero entries (`00`), while [PMTiles v3 section 4.2](https://github.com/protomaps/PMTiles/blob/8b8ddea4dbff1b0104cf2bebf2f7ff35c91b41d5/spec/v3/spec.md#42-encoding)
+requires the entry count to be greater than zero. Both tested readers accept
+these bytes, but that behavior does not make the archive conforming. Zero
+header tile counts also mean *unknown*, not proof of a conforming empty archive.
+The report calls this group `three_decoded_controls` and records this limit;
+consumer success is not a reason to weaken the production header validator.
+
 | Observation | Required behavior |
 |---|---|
 | Archive identity | Exact committed bytes, unchanged after inspection |
@@ -61,7 +69,7 @@ report lost identity.
 
 | Control | Expected observation |
 |---|---|
-| Valid empty archive | Successful decode, zero features, no driver diagnostics |
+| Tolerated empty fixture (zero-entry root; nonconforming) | Successful decode, zero features, no driver diagnostics |
 | Bad magic / truncated header | Read error |
 | Truncated tile / malformed protobuf | Read error or driver diagnostics; never a successful empty control |
 | One changed Point coordinate | Successful format decoding with exactly one semantic coordinate mismatch |

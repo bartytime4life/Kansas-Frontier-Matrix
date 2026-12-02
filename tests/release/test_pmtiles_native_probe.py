@@ -71,7 +71,7 @@ class NativeConsumerTests(unittest.TestCase):
                 self.assertEqual([r["geometry"]["type"] for r in rows], ["Point"] * 3)
                 self.assertEqual(len({r["id"] for r in rows}), 3)
 
-    def test_valid_empty_is_distinct_from_corrupt_or_truncated_tile(self):
+    def test_tolerated_empty_is_distinct_from_corrupt_or_truncated_tile(self):
         empty = self.report["cases"]["empty"]
         self.assertTrue(empty["semantic_match"])
         self.assertEqual(empty["layers"][0]["features"], [])

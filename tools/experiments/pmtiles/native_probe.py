@@ -187,7 +187,7 @@ def run(output: Path, *, fixtures: Path = FIXTURES, require_version: str | None 
     mutations_unchanged = all(regular_bytes(output / f"{name}.pmtiles") == raw
                             for name, raw in mutations.items())
     checks = {
-        "three_valid_controls": all(cases[name]["semantic_match"] for name in ("base", "replacement", "empty")),
+        "three_decoded_controls": all(cases[name]["semantic_match"] for name in ("base", "replacement", "empty")),
         "five_negative_controls": all(not cases[name]["semantic_match"] for name in ("malformed", *mutations)),
         "bad_magic_and_header_rejected": all(cases[name]["read_status"] == "ERROR" for name in ("malformed", "truncated-header")),
         "damaged_tiles_diagnosed": all(cases[name]["read_status"] == "ERROR" or cases[name]["diagnostics"] for name in ("truncated-tile", "bad-protobuf")),
@@ -204,6 +204,7 @@ def run(output: Path, *, fixtures: Path = FIXTURES, require_version: str | None 
         "input_sha256": {name: digest(raw) for name, raw in inputs.items()},
         "derived_sha256": {name: digest(raw) for name, raw in mutations.items()},
         "limits": ["Points at z0 only; no general PMTiles or MVT conformance",
+                   "Empty fixture has zero root entries: reader tolerance, not conformance to PMTiles v3 section 4.2",
                    "No HTTP/cache, compression, leaf-directory or production-source acceptance",
                    "GDAL feature ids are local; MVT identities are mvt_id properties",
                    "Independent human review and release acceptance remain pending"],
