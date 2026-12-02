@@ -513,6 +513,67 @@ test("switching terrain providers replaces both DEM tile managers and verifies t
   assert.ok(operations.indexOf(`remove ${terrain.TERRAIN_SOURCE_ID}`) < operations.lastIndexOf(`add ${terrain.TERRAIN_SOURCE_ID}`));
 });
 
+test("a provider change keeps a close view's center height until the new DEM reads there", () => {
+  const sources = new Map(), layers = new Map(), listeners = new Map();
+  let currentTerrain = null, clamped = true, elevation = 0, reading = 0;
+  const map = {
+    getSource: id => sources.get(id), addSource: (id, spec) => sources.set(id, spec), removeSource: id => sources.delete(id),
+    getLayer: id => layers.get(id), addLayer: layer => layers.set(layer.id, layer), removeLayer: id => layers.delete(id),
+    setLayoutProperty: () => {},
+    getStyle: () => ({ sources: Object.fromEntries(sources), layers: [...layers.values()] }),
+    getTerrain: () => currentTerrain,
+    // MapLibre resets the center whenever terrain is attached or detached:
+    // to sea level when a clamped view detaches, to the mesh reading on attach.
+    setTerrain: value => { currentTerrain = value; if (value || clamped) elevation = value ? reading : 0; },
+    getCenter: () => ({ lng: -96.585, lat: 39.09 }),
+    getCenterClampedToGround: () => clamped, setCenterClampedToGround: value => { clamped = value; },
+    getCenterElevation: () => elevation, setCenterElevation: value => { elevation = value; },
+    queryTerrainElevation: () => reading,
+    on: (type, listener) => listeners.set(type, [...(listeners.get(type) ?? []), listener]),
+    off: (type, listener) => listeners.set(type, (listeners.get(type) ?? []).filter(item => item !== listener)),
+  };
+  const fire = type => [...(listeners.get(type) ?? [])].forEach(listener => listener({}));
+  const listening = () => [...listeners.values()].flat().length;
+  const mapzen = terrainSources.terrainSourceFor("mapzen"), usgs = terrainSources.terrainSourceFor("usgs-3dep");
+
+  assert.equal(terrain.setTerrainPresentation(map, true, 1, mapzen), "LOADING");
+  assert.equal(listening(), 0, "first entry has no earlier height to keep");
+  elevation = 372;
+  assert.equal(terrain.setTerrainPresentation(map, true, 1, usgs), "LOADING");
+  assert.deepEqual([clamped, elevation], [false, 372], "the view keeps its height while the new DEM loads");
+  fire("render");
+  assert.equal(clamped, false, "a DEM without a reading at the center does not release the camera");
+  assert.equal(terrain.setTerrainPresentation(map, true, 3, usgs), "LOADING");
+  assert.deepEqual([clamped, elevation], [false, 1116], "a display-scale change keeps the same source height");
+  reading = 1113;
+  fire("render");
+  assert.equal(clamped, true, "the new DEM's own reading returns the center to the ground");
+  assert.equal(listening(), 0);
+
+  elevation = 1113;
+  assert.equal(terrain.setTerrainPresentation(map, true, 1, usgs), "LOADING");
+  assert.deepEqual([clamped, elevation], [false, 371], "a display-scale change on the same DEM keeps the view above its new mesh");
+  reading = 371; fire("render");
+  assert.deepEqual([clamped, listening()], [true, 0]);
+  currentTerrain = { ...currentTerrain, exaggeration: 3 }; elevation = 1113;
+  assert.equal(terrain.setTerrainPresentation(map, true, 1.5, mapzen), "LOADING");
+  assert.deepEqual([clamped, elevation], [false, 556.5], "the kept height follows the new display scale");
+  reading = 0;
+  fire("render"); fire("idle");
+  assert.equal(clamped, true, "a settled map returns the camera even when the DEM has no height here");
+  assert.equal(listening(), 0);
+
+  elevation = 371;
+  assert.equal(terrain.setTerrainPresentation(map, true, 1, usgs), "LOADING");
+  assert.equal(terrain.setTerrainPresentation(map, false, 1), "OFF");
+  assert.deepEqual([clamped, elevation, listening()], [true, 0, 0], "leaving 3D ends the hold at sea level");
+
+  assert.equal(terrain.setTerrainPresentation(map, true, 1, mapzen), "LOADING");
+  clamped = false; elevation = 900;
+  assert.equal(terrain.setTerrainPresentation(map, true, 1, usgs), "LOADING");
+  assert.deepEqual([clamped, listening()], [false, 0], "a camera another feature owns is left alone");
+});
+
 test("a failed DEM stays unavailable until a new source starts loading", () => {
   assert.equal(terrain.terrainSourceLoadState("LOADING", false, true), "ERROR");
   assert.equal(terrain.terrainSourceLoadState("LOADING", true, true), "ERROR");
