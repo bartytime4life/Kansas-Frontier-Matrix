@@ -2,11 +2,11 @@
 doc_id: kfm://app/governed-api/readme
 title: Governed API App README
 type: app-readme
-version: v0.5.0
+version: v0.5.1
 status: draft; repository-grounded; bounded-scaffold
 owners: OWNER_TBD — Apps steward · API steward · Policy steward · Evidence steward · Release steward · Runtime steward · Docs steward
 created: 2026-06-16
-updated: 2026-12-01
+updated: 2026-12-02
 policy_label: public
 owning_root: apps/
 current_path: apps/governed-api/README.md
@@ -36,6 +36,7 @@ related:
   - ../../.github/workflows/api-test.yml
 tags: [kfm, apps, governed-api, wsgi, runtime-response-envelope, finite-outcomes, evidence, policy, release]
 notes:
+  - "v0.5.1 keeps invalid synchronous awaitable returns finite when native coroutine cleanup fails; provider-defined cleanup is not invoked."
   - "v0.5.0 documents the five versioned domain families and their timeout/cancellation handling; evidence_snapshot remains the historical legacy-scaffold baseline."
   - "v0.4.1 records plain-JSON negative-envelope type checks before membership and serialization; schema, route, authority, and deployment boundaries are unchanged."
   - "v0.4 documents the bounded registered-handler failure guard and deterministic negative-path proof; it adds no route, dependency, policy, release, deployment, or publication change."
@@ -166,6 +167,26 @@ Promotion requires its own evidence, rights, sensitivity, validation, integrity,
 Keep this scaffold fail-closed. Missing evidence, policy, rights, sensitivity, review, or release support must not be concealed by a successful HTTP status, synthetic content, or generated language.
 
 In the **current implementation**, abstention means the route is not implemented; it is not an evidence-quality assessment. The 404/405 paths return `ERROR`, not a policy `DENY`. Registered handlers pass through a closed-negative-envelope guard: synchronous exceptions, awaitable returns, and invalid shapes become safe `ERROR` envelopes. Plain JSON value types are checked before outcome membership, regular expressions, and response serialization, so malformed list/object outcomes cannot escape as validation exceptions. Intentional valid `ABSTAIN`, `DENY`, and `ERROR` values retain their meanings. This guard is deliberately narrower than the canonical JSON Schema validator; it is not a total response-byte or execution-time limit. The server still does not perform request-schema validation, caller authorization, policy evaluation, evidence resolution, or complete response-schema validation on each request. These remain graduation work.
+
+### Invalid asynchronous returns
+
+The legacy WSGI handler is synchronous. Returning an awaitable is an invalid
+response; the dispatcher does not run it or convert this route into an async
+endpoint. Cleanup must preserve the finite response as well:
+
+| Returned value or cleanup result | Behavior |
+|---|---|
+| Native coroutine, including one already suspended | Attempt to close it; return `500 / ERROR / INVALID_RESPONSE`. |
+| Native close raises an ordinary exception, timeout or `asyncio.CancelledError` | Keep the same invalid-response result; omit cleanup details. |
+| Custom awaitable or object with a custom `__class__` property | Reject without probing its protocol or looking up/calling provider-defined cleanup. |
+| Native close raises `KeyboardInterrupt` or `SystemExit` | Propagate process control. |
+
+There is no retry or retained error state. The next valid request can return its
+original negative envelope. This is best-effort cleanup, not a cleanup deadline
+or general resource-lifetime guarantee. It does not alter the separate async
+fixture helper or the versioned domain routes. The
+[failure-fixture tests](tests/test_api_failure_fixtures.py) exercise actual WSGI
+responses, closed native coroutines, untouched custom cleanup and recovery.
 
 For sensitive exact locations, archaeology, rare species, infrastructure, living-person/DNA information, private land, or unclear cultural/sovereignty authority, preserve denial, quarantine, redaction, generalization, or staged access until the governing controls permit exposure. Adding a route or UI layer must not bypass those controls.
 
