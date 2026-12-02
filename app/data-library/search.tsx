@@ -1,6 +1,6 @@
 'use client';
 import {Suspense,useCallback,useEffect,useLayoutEffect,useRef,useState,type FormEvent} from 'react';
-import {fetchArchive} from '../archive-layer-data';
+import {fetchArchive,type ArchiveAnswer} from '../archive-layer-data';
 import {PageAssistant} from '../site-assistant';
 import styles from './library.module.css';
 
@@ -11,7 +11,7 @@ type Hit={id:string;source:Source;title:string|null;snippet:string|null;rank:num
  identifier?:string;creator?:string|null;year?:number|null;part?:number|null;itemUrl?:string|null};
 type Facets={years:{year:number|null;hits:number}[];titles:{id:string;title:string|null;place:string|null;hits:number}[]};
 // The relay's validated envelope (fetchArchive), read with this dataset's row shape.
-type SearchAnswer={total:number|null;count:number;rows:Hit[];generatedAt:string;source:{notes:string};totalCapped?:boolean;facets?:Facets};
+type SearchAnswer={total:number|null;count:number;rows:Hit[];generatedAt:string;source:{notes:string};cache?:ArchiveAnswer['cache'];totalCapped?:boolean;facets?:Facets};
 const OPEN='⟦',CLOSE='⟧',PAGE=20,MAX_OFFSET=1000;
 const YEAR=/^\d{4}$/;
 const NEWSPAPER_TITLE=/^[a-z]{2}\d{8}$/i;
@@ -200,9 +200,10 @@ export default function ArchiveSearch({loadedThrough}:{loadedThrough?:{newspaper
    {loadedThrough&&(loadedThrough.newspapers||loadedThrough.texts)&&<p>Most recent additions reported: {loadedThrough.newspapers?`newspaper pages ${loadedThrough.newspapers}`:'newspaper load date unavailable'}, {loadedThrough.texts?`archive texts ${loadedThrough.texts}`:'text load date unavailable'}. Coverage varies by title and year.</p>}
    <a href="/labs/newspaper-pulse">Compare word coverage in Newspaper Pulse →</a>
   </details>
-  {answer&&page&&<section className={styles.searchLayout} aria-labelledby="archive-results-title" aria-busy={busy}>
+  {answer&&page&&<section className={styles.searchLayout} aria-labelledby="archive-results-title" aria-describedby={answer.cache?.state==='stale'?'archive-results-cached':undefined} aria-busy={busy}>
    <div className={styles.hits}>
     <h3 ref={resultsHeading} tabIndex={-1} id="archive-results-title">Results for {/^"[^"]+"$/.test(page.query.q)?page.query.q:`“${page.query.q}”`}</h3>
+    {answer.cache?.state==='stale'&&<p id="archive-results-cached" className={styles.note}>Showing cached results. The archive could not refresh this page.</p>}
     <p className={styles.meta}>{page.query.source==='newspapers'?'Newspaper pages':'Archive texts'} · {period}</p>
     <button type="button" className={styles.editSearch} onClick={editSearch}>Edit search</button>
     {answer.rows.map(hit=><article className={styles.hit} key={hit.id}>
@@ -221,7 +222,7 @@ export default function ArchiveSearch({loadedThrough}:{loadedThrough?:{newspaper
      <button type="button" disabled={busy||!canNext} onClick={()=>void run({query:page.query,offset:nextOffset,previous:[...page.previous,offset]},true,navigation)}>Next</button>
      {answer.total!==null&&nextOffset>=MAX_OFFSET&&<small>The first {MAX_OFFSET.toLocaleString()} ranked hits are browsable; narrow the search to reach the rest.</small>}
     </div>
-    <p className={styles.meta}>Received {answer.generatedAt}. {answer.source.notes}</p>
+    <p className={styles.meta}>Response generated {answer.generatedAt}. {answer.source.notes}</p>
    </div>
    {facets&&decadeChart&&<aside className={styles.facets} aria-label="Hits by decade and title">
     <h3>Hits by decade</h3>
