@@ -223,16 +223,20 @@ test("merged curtain, star and water callback shares bounded repaint timing and 
   walk(tree); assert.equal(matches.length, 1, "one shared shimmer/twinkle loop");
   const code = transpile(`const effect = ${matches[0].arguments[0].getText(tree)};`);
   for (const mode of ["twinkle", "curtain", "water", "off", "reduced", "efficient", "loading"]) {
-    let paints = 0, nextFrame = 0;
-    const frames = new Map(), shimmer = [], twinkle = [], flow = [];
+    let paints = 0, nextFrame = 0, waterChecks = 0;
+    const frames = new Map(), listeners = new Map(), shimmer = [], twinkle = [], flow = [];
     const context = {
       mapRef: { current: { triggerRepaint() { paints += 1; } } }, runtime: { kind: mode === "loading" ? "loading" : "ready" },
       primaryWorkspace: "map", guideOpen: false,
       dynamicEffects: true, reducedMotion: mode === "reduced", renderQuality: "auto", browserRenderBudget: () => ({ efficient: mode === "efficient" }),
       sceneEffects: { curtain: mode === "curtain", stars: mode !== "curtain" && mode !== "off" && mode !== "water", waterFlow: mode === "water" },
       setCurtainShimmer: (value) => shimmer.push(value), setNightSkyTwinkle: (value) => twinkle.push(value), curtainIsVisible: () => true, nightSkyIsTwinkling: () => true,
-      setWaterFlowMotion: (value) => flow.push(value), setFireDetectionMotion: () => {}, waterFlowIsAnimating: () => mode === "water",
-      document: { hidden: false }, window: { requestAnimationFrame(callback) { const id = ++nextFrame; frames.set(id, callback); return id; }, cancelAnimationFrame(id) { frames.delete(id); } },
+      setWaterFlowMotion: (value) => flow.push(value), setFireDetectionMotion: () => {}, waterFlowIsAnimating: () => { waterChecks++; return mode === "water"; },
+      document: {
+        hidden: false,
+        addEventListener: (type, callback) => listeners.set(type, callback),
+        removeEventListener: (type, callback) => { if (listeners.get(type) === callback) listeners.delete(type); },
+      }, window: { requestAnimationFrame(callback) { const id = ++nextFrame; frames.set(id, callback); return id; }, cancelAnimationFrame(id) { frames.delete(id); } },
     };
     const cleanup = new Function(...Object.keys(context), `${code}; return effect;`)(...Object.values(context))();
     const moving = mode === "twinkle" || mode === "curtain" || mode === "water";
@@ -247,8 +251,21 @@ test("merged curtain, star and water callback shares bounded repaint timing and 
       tick(66); tick(100); tick(132);
       assert.equal(paints, 2, "at most one repaint per66ms");
     }
-    context.document.hidden = true; tick(200); assert.equal(paints, 2);
-    cleanup(); assert.equal(frames.size, 0); assert.equal(shimmer.at(-1), false); assert.equal(twinkle.at(-1), false); assert.equal(flow.at(-1), false);
+    const heldCallback = frames.values().next().value;
+    const observedWaterChecks = waterChecks;
+    context.document.hidden = true;
+    listeners.get("visibilitychange")?.();
+    assert.equal(frames.size, 0, "hiding the document cancels scheduled work");
+    heldCallback(200);
+    assert.equal(waterChecks, observedWaterChecks, "a hidden frame does not inspect the renderer");
+    assert.equal(paints, 2);
+    context.document.hidden = false;
+    listeners.get("visibilitychange")();
+    listeners.get("visibilitychange")();
+    assert.equal(frames.size, 1, "visibility notifications resume exactly one frame");
+    tick(266);
+    assert.equal(paints, 3);
+    cleanup(); assert.equal(frames.size, 0); assert.equal(listeners.size, 0); assert.equal(shimmer.at(-1), false); assert.equal(twinkle.at(-1), false); assert.equal(flow.at(-1), false);
   }
 });
 
@@ -269,7 +286,7 @@ test("shared decorative repaint pauses behind workspaces and welcome, then resum
       renderQuality: "auto", browserRenderBudget: () => ({ efficient: false }), sceneEffects: settings,
       setCurtainShimmer: value => { clocks.curtain = value; }, setNightSkyTwinkle: value => { clocks.stars = value; }, setWaterFlowMotion: value => { clocks.waterFlow = value; },
       curtainIsVisible: () => true, nightSkyIsTwinkling: () => true, waterFlowIsAnimating: () => true,
-      document: { hidden: false }, window: {
+      document: { hidden: false, addEventListener() {}, removeEventListener() {} }, window: {
         requestAnimationFrame(callback) { frames.set(++serial, callback); return serial; }, cancelAnimationFrame(id) { frames.delete(id); },
       },
       // Run the real dependency list as well as the callback: return-to-map must
@@ -300,6 +317,60 @@ test("shared decorative repaint pauses behind workspaces and welcome, then resum
   }
 });
 
+
+test("station halos stop behind the guide and resume with their settings", async () => {
+  const tree = ts.createSourceFile("page.tsx", await read("app/page.tsx"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  let effectCall;
+  const walk = (node) => {
+    if (ts.isCallExpression(node) && node.expression.getText(tree) === "useEffect"
+      && node.arguments[0]?.getText(tree).includes("const emphasizeWaterStations")) effectCall = node.getText(tree);
+    ts.forEachChild(node, walk);
+  };
+  walk(tree);
+  assert.ok(effectCall);
+  const frames = new Map(), listeners = new Map(), samples = [];
+  const map = { isMoving: () => false, getLayer: () => true, getPaintProperty: () => null, setPaintProperty() {} };
+  const visible = { "usgs-streamflow": true };
+  let serial = 0, previous, cleanup;
+  const context = {
+    mapRef: { current: map }, styleGenerationReadyRef: { current: true }, styleReady: true,
+    buildYearCurrent: true, temporalQuery: { frame: 2026 }, OFFICIAL_CONTEXT_PRESENT_FRAME: 2026,
+    primaryWorkspace: "map", guideOpen: false, runtime: { kind: "ready" },
+    projection: "mercator", dynamicEffects: true, reducedMotion: false, renderQuality: "auto",
+    browserRenderBudget: () => ({ efficient: false }), officialVisibility: visible, officialOpacityRef: { current: {} },
+    OFFICIAL_CONTEXT_BY_ID: Object.fromEntries(["usgs-streamflow", "noaa-nwps-gauges"]
+      .map(id => [id, { layerIds: [id], defaultOpacity: 1 }])),
+    opacity: {}, visibility: {}, applyDynamicMapEffects(_map, _timestamp, _opacity, active) { samples.push(active); },
+    runMapMutation(_label, action) { action(); return true; },
+    document: { hidden: false, addEventListener: (type, fn) => listeners.set(type, fn), removeEventListener: (type) => listeners.delete(type) },
+    window: { requestAnimationFrame(fn) { frames.set(++serial, fn); return serial; }, cancelAnimationFrame(id) { frames.delete(id); } },
+    useEffect(callback, dependencies) {
+      if (!previous || dependencies.some((value, index) => !Object.is(value, previous[index]))) {
+        cleanup?.(); cleanup = callback(); previous = dependencies;
+      }
+    },
+  };
+  const evaluate = new Function(...Object.keys(context), transpile(effectCall));
+  const render = (guide) => { context.guideOpen = guide; evaluate(...Object.values(context)); };
+  const tick = (timestamp) => { const [id, callback] = frames.entries().next().value; frames.delete(id); callback(timestamp); };
+  render(false);
+  tick(80);
+  assert.equal(samples.at(-1), true);
+  render(true);
+  assert.equal(frames.size, 0, "guide coverage cancels pulse work");
+  assert.equal(samples.at(-1), false, "the covered map retains the static source symbols");
+  assert.equal(listeners.size, 0);
+  render(null);
+  assert.equal(frames.size, 0, "unresolved guide state also holds pulse work");
+  render(false);
+  assert.equal(frames.size, 1);
+  tick(160);
+  assert.equal(samples.at(-1), true);
+  assert.equal(context.officialVisibility, visible);
+  cleanup();
+  assert.equal(frames.size, 0);
+  assert.equal(listeners.size, 0);
+});
 
 test("ground view moves closer without relocating or changing bearing, and obeys reduced motion", () => {
   for (const reducedMotion of [false, true]) for (const zoom of [7, 12]) {

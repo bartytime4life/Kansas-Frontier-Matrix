@@ -8221,8 +8221,8 @@ export default function Home() {
     // Paint animation keeps MapLibre from becoming idle. Let the style and
     // source readiness check finish before starting ambient motion, including
     // after a basemap swap.
-    const effectsActive = primaryWorkspace === "map" && runtime.kind === "ready" && projection !== "globe" && dynamicEffects && !reducedMotion && !budget.efficient
-      && liveWaterSelected;
+    const effectsActive = primaryWorkspace === "map" && guideOpen === false && runtime.kind === "ready"
+      && projection !== "globe" && dynamicEffects && !reducedMotion && !budget.efficient && liveWaterSelected;
 
     // A soft marker halo is presentation only. The provider's observation,
     // forecast, trend, magnitude, and timestamp remain fixed between fetches.
@@ -8255,7 +8255,7 @@ export default function Home() {
       document.removeEventListener("visibilitychange", resume);
       if (styleGenerationReadyRef.current) runMapMutation("Map-effect cleanup", () => { applyDynamicMapEffects(map, 0, opacity, false); emphasizeWaterStations(0, false); });
     };
-  }, [primaryWorkspace, buildYearCurrent, dynamicEffects, officialVisibility, opacity, projection, reducedMotion, renderQuality, runMapMutation, runtime.kind, styleReady, temporalQuery.frame, visibility]);
+  }, [primaryWorkspace, guideOpen, buildYearCurrent, dynamicEffects, officialVisibility, opacity, projection, reducedMotion, renderQuality, runMapMutation, runtime.kind, styleReady, temporalQuery.frame, visibility]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -8457,16 +8457,28 @@ export default function Home() {
     let frame = 0;
     let last = 0;
     const tick = (now: number) => {
+      if (document.hidden) return;
       let water = false;
       try { water = flowing && waterFlowIsAnimating(map); } catch { /* style swap in progress */ }
-      if (!document.hidden && now - last >= (water ? 33 : 66)) {
+      if (now - last >= (water ? 33 : 66)) {
         last = now;
         try { if (water || (shimmer && curtainIsVisible(map)) || (twinkle && nightSkyIsTwinkling(map))) map.triggerRepaint(); } catch { /* style swap in progress */ }
       }
       frame = window.requestAnimationFrame(tick);
     };
-    frame = window.requestAnimationFrame(tick);
-    return () => { window.cancelAnimationFrame(frame); setCurtainShimmer(false); setNightSkyTwinkle(false); setWaterFlowMotion(false); };
+    const schedule = () => {
+      window.cancelAnimationFrame(frame);
+      if (!document.hidden) frame = window.requestAnimationFrame(tick);
+    };
+    document.addEventListener("visibilitychange", schedule);
+    schedule();
+    return () => {
+      window.cancelAnimationFrame(frame);
+      document.removeEventListener("visibilitychange", schedule);
+      setCurtainShimmer(false);
+      setNightSkyTwinkle(false);
+      setWaterFlowMotion(false);
+    };
   }, [primaryWorkspace, guideOpen, dynamicEffects, reducedMotion, renderQuality, runtime.kind, sceneEffects.curtain, sceneEffects.stars, sceneEffects.waterFlow]);
 
   // The Scene panel reports what the flowing-water layer could draw.
