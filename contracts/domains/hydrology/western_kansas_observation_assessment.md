@@ -1,3 +1,24 @@
+<!-- [KFM_META_BLOCK_V2]
+doc_id: kfm://doc/contracts-domains-hydrology-western-kansas-observation-assessment
+title: Western Kansas Observation Assessment
+type: contract
+version: v0.1.0
+status: PROPOSED_INACTIVE
+owner: TODO-hydrology-owner-and-independent-reviewer
+created: 2026-08-15
+updated: 2026-12-02
+policy_label: synthetic-only; no-network; proposed-inactive; non-authoritative
+owning_root: contracts/
+responsibility: Explain the existing inactive synthetic observation assessment, source support, clock and claim rules, finite outcomes, and input recovery without granting source or release authority.
+truth_posture: CONFIRMED bounded implementation and synthetic checks; PROPOSED_INACTIVE profile; authenticated consumers and independent acceptance remain unverified.
+related:
+  - ../../../schemas/contracts/v1/domains/hydrology/western_kansas_observation_assessment.schema.json
+  - ../../../tools/validators/evidence/validate_western_kansas_observation_assessment.py
+  - ../../../tests/validators/test_western_kansas_observation_assessment.py
+notes:
+  - "v0.1.0 is the first document metadata edition; the machine profile and schema version remain unchanged."
+[/KFM_META_BLOCK_V2] -->
+
 # Western Kansas Observation Assessment
 
 Status: `PROPOSED_INACTIVE`
@@ -241,6 +262,36 @@ source admission, rights, sensitivity, evidence, policy, correction, and release
 review.
 
 ## Validation and rollback
+
+### Unreadable inputs and batch recovery
+
+The file CLI reports a finite error when a file cannot be read or decoded,
+including invalid UTF-8, malformed JSON, and JSON decoder integer-conversion or
+recursion limits. It retains the configured interpreter limits. A failed input
+does not interrupt the remaining files in the existing sorted batch.
+
+| Input or failure | Result | Recovery |
+| --- | --- | --- |
+| Missing or unreadable file, invalid UTF-8 or JSON | `ERROR / INPUT_UNAVAILABLE`; exit 1 for the batch | Correct the input or access problem and retry. Other files are still assessed. |
+| JSON integer exceeds the interpreter's configured digit limit, or the decoder raises a recursion-limit error | The same finite input error | Reduce or correct the input; the validator does not raise the interpreter limits. |
+| Case-matrix file cannot be read or decoded, including those decoder limits | `ERROR / CASES_UNAVAILABLE`; exit 1 | Restore the intended case matrix before rerunning `--cases`. |
+| Decoded input has the wrong shape | Existing `SCHEMA_INVALID` or `CASES_INVALID` behavior | Correct the declared structure; a readable file is not necessarily a valid assessment. |
+| Unexpected exception escaping assessment, memory exhaustion or process interruption | Remains visible to the caller | Investigate or retry after resolving the underlying failure. These are not reported as ordinary input rejection. |
+
+File diagnostics retain the input basename and finite reason code, without exposing
+the input content, full path or decoder exception. Input bytes stay unchanged,
+and valid files before and after a rejected input retain their existing
+assessment. A corrected, independently valid input can pass a later invocation.
+This is a decoder-failure boundary, not a general input-size or execution-time
+budget. It does not change schema, claim, temporal, source or authority rules.
+
+The [input-failure regressions](../../../tests/validators/test_western_kansas_observation_assessment.py)
+exercise actual numeric-limit failures through the file and case-matrix entrypoints,
+batch continuation, unchanged bytes and safe diagnostics. Recursion failures are
+also injected at the read boundary because decoder depth limits vary between
+interpreters; that check does not claim a universal supported nesting depth.
+
+### Existing checks and rollback
 
 The focused workflow runs the validator's exact case matrix, focused unit tests,
 schema meta-validation, and generated-receipt integrity with networking disabled.

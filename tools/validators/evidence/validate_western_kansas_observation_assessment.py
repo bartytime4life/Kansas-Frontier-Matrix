@@ -306,7 +306,8 @@ def assess(candidate: Any) -> Assessment:
 def validate_cases() -> int:
     try:
         value = _load_json(CASES_PATH)
-    except (OSError, UnicodeError, json.JSONDecodeError):
+    except (OSError, ValueError, RecursionError):
+        # JSON decoding can also exceed the interpreter's integer or recursion limits.
         print(json.dumps({"outcome": "ERROR", "reason_codes": ["CASES_UNAVAILABLE"]}, sort_keys=True))
         return 1
 
@@ -354,9 +355,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     failed = False
     for path in sorted(args.files, key=lambda item: item.as_posix()):
         try:
-            result = assess(_load_json(path))
-        except (OSError, UnicodeError, json.JSONDecodeError):
+            candidate = _load_json(path)
+        except (OSError, ValueError, RecursionError):
             result = Assessment("ERROR", ("INPUT_UNAVAILABLE",))
+        else:
+            # Assessment defects must not be relabelled as unreadable input.
+            result = assess(candidate)
         print(json.dumps({"file": path.name, **result.as_dict()}, sort_keys=True))
         failed = failed or result.outcome == "ERROR"
     return 1 if failed else 0
