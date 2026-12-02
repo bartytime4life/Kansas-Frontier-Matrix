@@ -313,7 +313,7 @@ import {
   type TrustState,
 } from "./workspace-model";
 import { LidarSourcePanel } from "./lidar-source-panel";
-import { ACTIVE_TERRAIN_SOURCE, STRUCTURE_3D_SOURCE, TERRAIN_SOURCES, TERRARIUM_RENDER_MAX_ZOOM, terrainSourceFor, USGS_DEM_TILE_TIMEOUT_MS, type TerrainProvider } from "./terrain-sources";
+import { ACTIVE_TERRAIN_SOURCE, STRUCTURE_3D_SOURCE, TERRAIN_SOURCES, TERRARIUM_RENDER_MAX_ZOOM, terrainSourceFor, USGS_DEM_STARTUP_WAIT_MS, type TerrainProvider } from "./terrain-sources";
 import { setWaterFlowMotion, subscribeWaterFlowStatus, syncWaterFlow, waterFlowIsAnimating, waterFlowReading, type WaterFlowStatus } from "./water-flow-sync";
 import { nightSkyIsTwinkling, setNightSkyTwinkle, syncBuildingStyle, syncKansasGlow, syncNightSky, syncNightSkyVisibility, syncRelief2d } from "./scene-overlays";
 import { CURTAIN_MIN_PITCH, DEFAULT_SCENE_EFFECTS, KANSAS_FLYOVER, SCENE_EFFECT_KEYS, SCENE_EFFECT_OPTIONS, SCENE_LOOK_PRESETS, matchingLookPreset, effectiveSceneLight, applySelectionPulse, applyTerrainReliefStyle, curtainIsVisible, sceneEffectsForTopic, readSceneEffects, setCurtainShimmer, registerSceneEffects, registerSunInstant, sunSceneLight, syncBorderCurtain, syncBorderCurtainVisibility, writeSceneEffects, type SceneEffectSettings, type SceneView } from "./scene-effects";
@@ -9881,8 +9881,8 @@ export default function Home() {
   useEffect(() => {
     const detail = terrainDetailRef.current;
     if (!terrainStartupLoading || !detail.auto || detail.failed || detail.byHand) return;
-    // Several distinct tiles can wait in the browser even though each fetch has
-    // a deadline. Bound the blocking automatic startup at the source level.
+    // Exports can queue across several visible zoom levels. Give the blocking
+    // map startup its own shorter deadline so the regional DEM remains reachable.
     const timer = window.setTimeout(() => {
       const current = terrainDetailRef.current;
       if (!current.auto || current.failed || current.byHand
@@ -9892,7 +9892,7 @@ export default function Home() {
         && map.isSourceLoaded(TERRAIN_SOURCE_ID)) return;
       terrainDetailRef.current = { ...current, auto: false, failed: true };
       terrainDetailFallbackRef.current?.();
-    }, USGS_DEM_TILE_TIMEOUT_MS);
+    }, USGS_DEM_STARTUP_WAIT_MS);
     return () => window.clearTimeout(timer);
   }, [terrainStartupLoading]);
 
@@ -11329,9 +11329,10 @@ export default function Home() {
     setUndergroundOpen(false);
     if (look.terrainProvider) {
       terrainDetailRef.current = { auto: look.terrainProvider === "usgs-3dep", failed: false, byHand: false };
-      chooseTerrainProvider(look.terrainProvider);
+      if (terrainProviderRef.current !== look.terrainProvider) chooseTerrainProvider(look.terrainProvider);
     }
     activateMapRepresentation(look.scene);
+    if (look.topic === "terrain") changeTerrainDepth(1);
     basemapRef.current = look.basemap;
     setBasemap(look.basemap);
     if (look.light) applyCategoryLight(look.light);
@@ -11407,8 +11408,10 @@ export default function Home() {
     setCategoryDockHidden(false);
     const camera: ViewState = { center: [look.camera.center[0], look.camera.center[1]], zoom: look.camera.zoom, bearing: look.camera.bearing, pitch: look.camera.pitch };
     const map = mapRef.current;
-    if (map) map.flyTo({ ...camera, duration: motionDuration(1800), essential: false });
-    else pendingViewRef.current = camera;
+    if (!map) pendingViewRef.current = camera;
+    // Detach the previous close view without requesting intermediate DEM tiles.
+    else if (look.topic === "terrain") map.jumpTo(camera);
+    else map.flyTo({ ...camera, duration: motionDuration(1800), essential: false });
     announce(`${look.name} opened · ${categorySceneLabel(look.scene)} · display context, not evidence`);
   };
   const runWelcomeMaps = (values: readonly TopicId[]) => {
