@@ -2,11 +2,14 @@
 doc_id: kfm://contract/evidence/verification-state-history
 title: VerificationStateHistory Contract
 type: contract
-version: v0.1.0
+version: v0.1.1
 status: draft; PROPOSED; bounded-profile
 owners: OWNER_TBD - Evidence steward; Correction steward; Contract steward; Schema steward; Validation steward
 created: 2026-08-02
-updated: 2026-08-02
+updated: 2026-12-02
+owning_root: contracts/
+responsibility: Define the bounded VerificationStateHistory meaning, timestamp grammar, transitions, and replay limits.
+truth_posture: PROPOSED semantic contract; CONFIRMED bounded implementation; independent acceptance remains pending.
 policy_label: public; evidence; bitemporal; correction-aware; replayable; synthetic-fixtures; no-network; not-release-authority
 related:
   - ./README.md
@@ -14,9 +17,12 @@ related:
   - ../../fixtures/contracts/v1/evidence/verification_state_history/README.md
   - ../../tools/validators/validate_verification_state_history.py
   - ../../tests/schemas/test_verification_state_history.py
+  - ../../packages/evidence-resolver/src/evidence_resolver/verification_history.py
+  - ../../tests/packages/evidence_resolver/test_verification_query_timestamps.py
   - ../../docs/intake/exploratory/new-ideas-4-14-source-map.md
 tags: [kfm, evidence, bitemporal, verification-state, correction, revocation, supersession, replay]
 notes:
+  - "v0.1.1 clarifies the existing ASCII UTC-second grammar for events and replay queries; machine schema and profile version are unchanged."
   - "Implements the bounded offline proof proposed by the New Ideas 4-14 source map; the source PDF is design evidence, not implementation authority."
   - "This profile records verification-state history only. It does not create evidence, policy approval, release authority, publication state, or a public runtime answer."
 [/KFM_META_BLOCK_V2] -->
@@ -79,6 +85,22 @@ Each event contains:
 | `correction_ref` | Required only for `CORRECTED`. |
 | `replacement_ref` | Required only for `SUPERSEDED`. |
 | `revocation_ref` | Required only for `REVOKED`. |
+
+## Timestamp grammar
+
+Event fields `effective_at` and `recorded_at`, and replay queries `effective_as_of` and `recorded_as_of`, use one real UTC second in the exact form `YYYY-MM-DDTHH:MM:SSZ`. Digits must be ASCII `0`–`9`; fields must be zero-padded, with uppercase `T` and `Z`. Calendar validation follows the grammar check. Fractional seconds, offsets and leap seconds are outside this bounded profile.
+
+| Input example | Result |
+|---|---|
+| `2026-01-02T00:00:00Z` | Valid UTC-second grammar and calendar value |
+| `٢٠٢٦-01-02T00:00:00Z` or `２０２６-01-02T00:00:00Z` | Reject non-ASCII year digits |
+| `2026-01-02T00:00:0٠Z` | Reject mixed ASCII and non-ASCII digits |
+| `2026-1-02T00:00:00Z`, lowercase `t`/`z`, or a numeric UTC offset | Reject noncanonical grammar |
+| `2026-02-29T00:00:00Z` | Reject the invalid calendar date |
+
+The shared [parser and history validator](../../packages/evidence-resolver/src/evidence_resolver/verification_history.py) explicitly use `[0-9]` to match the schema's ECMAScript digit grammar. Rejected values are not normalized or rewritten. The evidence candidate returns `ERROR / verification/query-invalid` for invalid query times and `ERROR / verification/history-invalid` for invalid history times; neither can continue governed checks. Valid ASCII input strings, bitemporal selection and history hashes retain their existing behavior.
+
+The [timestamp regression tests](../../tests/packages/evidence_resolver/test_verification_query_timestamps.py) cover both time axes, event validation, the fixed synthetic Hydrology adapter, literal and escaped JSON at the CLI, and the non-authoritative runtime projection. This grammar check does not authenticate clocks, evidence, policy, review or release status.
 
 ## Transition rules
 

@@ -23,7 +23,9 @@ _HISTORY_ID = re.compile(
 _KFM_REF = re.compile(r"^kfm://[A-Za-z0-9._~:/-]+$")
 _EVENT_ID = re.compile(r"^evt:[a-z0-9][a-z0-9._-]{0,63}$")
 _REASON_CODE = re.compile(r"^[A-Z][A-Z0-9_]{2,63}$")
-_TIMESTAMP = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
+# Match the schema's ECMAScript digit grammar. Python's \d also matches
+# non-ASCII decimal digits, some of which strptime silently normalizes.
+_TIMESTAMP = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$")
 
 _EVENT_TYPES = frozenset(
     {"VERIFIED", "REVERIFIED", "CORRECTED", "SUPERSEDED", "REVOKED"}
