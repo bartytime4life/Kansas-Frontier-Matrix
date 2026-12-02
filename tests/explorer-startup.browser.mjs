@@ -4216,6 +4216,7 @@ for (const [width, height] of [[320,568],[390,844],[568,320],[1280,800]]) {
           lon,lat,retrievedAt:'2026-11-28T12:00:00.000Z',years:Array.from({length:17},(_,index)=>{
             const year=2008+index;
             if(year===2012)return {year,state:'none',crop:null};
+            if(year===2013&&width===390)return {year,state:'failed',crop:null};
             return {year,state:'ready',crop:year===2023 ? wheat : corn};
           }),
         };
@@ -4275,9 +4276,46 @@ for (const [width, height] of [[320,568],[390,844],[568,320],[1280,800]]) {
     assert.deepEqual(conditionReads,[],'reading a crop class leaves soil and season idle');
     const loadHistory=`${inspector} [data-crop-load-history]`;
     await activate(loadHistory);
-    await p.wait(`document.querySelector('${historyPanel}')?.dataset.cropHistoryState==='ready'`,'requested annual history reaches the inspector');
+    await p.wait(`document.querySelector('${historyPanel}')?.dataset.cropHistoryState==='${width===390 ? 'partial' : 'ready'}'`,'requested annual history reaches the inspector');
     await activate(`${historyPanel} > summary`);
-    await p.wait(`document.querySelector('${historyPanel}').open && document.querySelector('${historyPanel}').textContent.includes('Winter Wheat (24)') && document.querySelector('${historyPanel}').textContent.includes('Corn-dominant')`,'history shows exact classes alongside the pattern summary');
+    await p.wait(`document.querySelector('${historyPanel}').open && document.querySelector('${historyPanel}').textContent.includes('Winter Wheat (24)') && document.querySelector('${historyPanel}').textContent.includes('${width===390 ? 'Some years are unavailable' : 'Corn-dominant'}')`,'history shows exact classes and only supported pattern summaries');
+    const scrubber=`${historyPanel} input[type="range"]`;
+    const preview=`${historyPanel} [data-crop-preview-state]`;
+    const mapYear=`${inspector} select`;
+    await p.wait(`document.querySelector(${JSON.stringify(scrubber)})?.value==='2024'`,'the timeline starts on the active map year');
+    await p.wait(`document.querySelector(${JSON.stringify(preview)})?.textContent.includes('Corn (1)')`,'timeline starts with the exact source class');
+    const prePreviewTiles=[...tileYears];
+    await p.evaluate(`document.querySelector(${JSON.stringify(scrubber)}).focus()`);
+    await p.key('ArrowLeft','ArrowLeft',37);
+    await p.wait(`document.querySelector(${JSON.stringify(scrubber)}).getAttribute('aria-valuetext').includes('2023: Winter Wheat (24). Changed from Corn (1) in 2022.')`,'keyboard previews the exact class and previous-year change');
+    assert.equal(await p.evaluate(`document.querySelector(${JSON.stringify(mapYear)}).value`),'2024','preview does not change the displayed map year');
+    assert.equal(await p.evaluate(`document.querySelector(${JSON.stringify(pointStatus)}).textContent.includes('2024: Corn (1)')`),true,'preview does not change the live point reading');
+    assert.deepEqual([...tileYears],prePreviewTiles,'preview does not select another crop tile year');
+    if(width===390){
+      await p.key('Home','Home',36);
+      for(let step=0;step<4;step++)await p.key('ArrowRight','ArrowRight',39);
+      await p.wait(`document.querySelector(${JSON.stringify(scrubber)}).getAttribute('aria-valuetext')==='2012: No mapped class'`,'background is a named gap');
+      await p.key('ArrowRight','ArrowRight',39);
+      await p.wait(`document.querySelector(${JSON.stringify(scrubber)}).getAttribute('aria-valuetext')==='2013: Year unavailable'`,'unanswered years stay distinct from background');
+      await p.key('ArrowRight','ArrowRight',39);
+      await p.wait(`document.querySelector(${JSON.stringify(scrubber)}).getAttribute('aria-valuetext')==='2014: Corn (1)'`,'no comparison spans an unanswered year');
+    }
+    if(width===1280){
+      if(process.env.KFM_WORKSPACE_SCREENSHOTS){
+        await mkdir(process.env.KFM_WORKSPACE_SCREENSHOTS,{recursive:true});
+        const capture=await p.call('Page.captureScreenshot',{format:'png'});
+        await writeFile(join(process.env.KFM_WORKSPACE_SCREENSHOTS,'harvest-timeline-desktop.png'),Buffer.from(capture.data,'base64'));
+      }
+      const showYear=`${historyPanel} button`;
+      await activate(showYear);
+      await p.wait(`document.querySelector(${JSON.stringify(mapYear)}).value==='2023' && document.querySelector(${JSON.stringify(pointStatus)}).textContent.includes('2023: Winter Wheat (24)')`,'showing the preview year updates the raster and point together');
+      for(let attempt=0;attempt<100&&!tileYears.has('2023');attempt++)await pause(50);
+      assert.ok(tileYears.has('2023'),'showing a preview uses the corresponding crop raster year');
+      await p.evaluate(`document.querySelector(${JSON.stringify(scrubber)}).focus()`);
+      await p.key('End','End',35);
+      await activate(showYear);
+      await p.wait(`document.querySelector(${JSON.stringify(mapYear)}).value==='2024'`,'the timeline can return to the original map year');
+    }
     await activate(`${historyPanel} > summary`);
     assert.equal(await p.evaluate(`!!document.querySelector('.category-map-dock')`),false,'field inspection keeps the instrument dock closed');
     assert.equal(pointReads.length,1);
