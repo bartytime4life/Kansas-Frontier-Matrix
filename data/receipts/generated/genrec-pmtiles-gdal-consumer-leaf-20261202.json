@@ -1,0 +1,104 @@
+{
+  "receipt_id": "genrec-pmtiles-gdal-consumer-leaf-20261202",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "tools/experiments/pmtiles/native_probe.py",
+    "tools/experiments/pmtiles/README.md",
+    "tests/release/test_pmtiles_native_probe.py",
+    ".github/workflows/pmtiles-native-probe.yml"
+  ],
+  "artifact_hashes": {
+    "tools/experiments/pmtiles/native_probe.py": "sha256:1ad12bc5b08d3dda0c258e396d96adce54150ad062f4ba5dafe2086e71ef1c2b",
+    "tools/experiments/pmtiles/README.md": "sha256:a2eb2d3e472bd7a2747877c78967058a1b90289ae4bb3cc437921918ca0f0795",
+    "tests/release/test_pmtiles_native_probe.py": "sha256:28c75bb02e647a2fba061b6ca1a504ceb00247d38485f21355759cb0efbfd609",
+    ".github/workflows/pmtiles-native-probe.yml": "sha256:0e042eb4a6e8fb95ffe89ade8f9231b49b7d49be504bda3b89f5e8e7914b4a7a"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "GPT-6 (Codex)",
+    "version": "runtime revision not exposed"
+  },
+  "prompt_or_contract": "sha256:358b93a2af1176b0ef8a7756801c1a43d8678026b51ac53e132fd9d0fda681b4",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null,
+    "max_tokens": null,
+    "tools_enabled": [
+      "GitHub connector",
+      "Python and Git in isolated workspace"
+    ]
+  },
+  "inputs": {
+    "attached_docs": [],
+    "evidence_refs": [
+      "github:repo:bartytime4life/Kansas-Frontier-Matrix@499feb026ca2f2a29d793c1cc75c6d8dcdd4ad9f",
+      "github:issue:bartytime4life/Kansas-Frontier-Matrix#3374",
+      "repo:packages/maplibre/tests/browser-fixture/pmtiles-archives.json@499feb026ca2f2a29d793c1cc75c6d8dcdd4ad9f",
+      "repo:tools/experiments/geoparquet/run_gdal_3_13_2_consumer_probe.py@499feb026ca2f2a29d793c1cc75c6d8dcdd4ad9f",
+      "repo:docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md@499feb026ca2f2a29d793c1cc75c6d8dcdd4ad9f",
+      "https://github.com/protomaps/PMTiles/blob/8b8ddea4dbff1b0104cf2bebf2f7ff35c91b41d5/spec/v3/spec.md#41-directory-entries",
+      "https://github.com/protomaps/PMTiles/blob/8b8ddea4dbff1b0104cf2bebf2f7ff35c91b41d5/spec/v3/spec.md#42-encoding"
+    ]
+  },
+  "truth_labels": {
+    "tools/experiments/pmtiles/native_probe.py": "PROPOSED",
+    "tools/experiments/pmtiles/README.md": "PROPOSED",
+    "tests/release/test_pmtiles_native_probe.py": "PROPOSED",
+    ".github/workflows/pmtiles-native-probe.yml": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "local-native-one-leaf-probe",
+      "outcome": "PASS",
+      "reason": "GDAL 3.10.3 preserves all four one-leaf controls and rejects leaf-only CRC and truncated-trailer faults. All 13 checks pass. Root pointers use actual stored leaf lengths and section-relative offsets. Independent gzip reads isolate both faults to the leaf. Original eight cases, nine gzip cases, recovery, input hashes, gzip toolchain, prior derived hashes and ten checks equal the baseline; all 18 original carrier/manifest files are byte-identical. Outcome remains PARTIAL with authority NONE."
+    },
+    {
+      "gate": "focused-tests",
+      "outcome": "PASS",
+      "reason": "All 21 focused tests pass with GDAL, including independent root/leaf directory decoding, section bounds, full decoded metadata and MVT equality, four native semantic controls, two damaged leaves and recovery. Without GDAL, eight source/encoding tests pass and 13 native tests explicitly skip. A skip is not native evidence."
+    },
+    {
+      "gate": "static-docs-workflow",
+      "outcome": "PASS",
+      "reason": "Python AST, git diff --check, one H1 and balanced fences pass. Required metadata has zero findings; all three repository-relative targets resolve. The three external spec links are classified unverified by the local checker; their section headings were checked against the previously fetched pinned spec. Parsed workflow changes only the current authoring receipt path. Image/dependency pins, native commands, permissions, triggers, retention and packet/resource limits are unchanged."
+    },
+    {
+      "gate": "pinned-native-and-broader-ci",
+      "outcome": "SKIPPED",
+      "reason": "GDAL 3.13.2 and broader hosted CI require the published candidate. No local Docker image was acquired. Full make validate/pre-commit were not run locally; focused checks use installed toolchains and broad repository validation is delegated to hosted CI. No production reader, schema, fixture, source or lifecycle change is introduced."
+    },
+    {
+      "gate": "independent-interoperability-acceptance",
+      "outcome": "SKIPPED",
+      "reason": "Leaf coverage contains one z0 tile in one leaf, uncompressed or single-member gzip. Multiple leaves, mixed tile/leaf roots, other zooms/geometries/codecs, concatenated members, JavaScript/browser replay of these variants, HTTP/cache, real sources and independent human review remain open. The nonconforming zero-entry empty fixture still records reader tolerance only. Issue #3374 remains open."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "fixed-browser-fixtures",
+      "validated": true,
+      "evidence_ref": "repo:packages/maplibre/tests/browser-fixture/pmtiles-archives.json"
+    },
+    {
+      "id": "native-consumer-method",
+      "validated": true,
+      "evidence_ref": "repo:tools/experiments/pmtiles/native_probe.py"
+    },
+    {
+      "id": "consumer-tests",
+      "validated": true,
+      "evidence_ref": "repo:tests/release/test_pmtiles_native_probe.py"
+    }
+  ],
+  "human_review": {
+    "reviewer_ids": [],
+    "state": "pending",
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-12-02T04:58:02.163497Z",
+  "emitter": "Codex",
+  "notes": "Adds six disposable one-leaf cases to the existing synthetic PMTiles experiment. Original source archives, manifest, earlier authoring receipts, production validators, defaults and pinned GDAL image are unchanged. Compressed bytes remain toolchain-bound. Existing placement is retained: tools experiment, release tests, .github native runner and data authoring receipt. No new authority root, canonical carrier, source admission, activation, settings, ready/merge, release or deployment."
+}

@@ -114,6 +114,99 @@ class FixedSourceTests(unittest.TestCase):
         self.assertEqual(first, probe.gzip_variants(files["pmtiles-base.pmtiles"]))
         self.assertEqual(files, before)
 
+    def test_leaf_pointers_keep_payloads_and_use_section_relative_offsets(self):
+        _, files = probe.source(probe.FIXTURES)
+        original = files["pmtiles-base.pmtiles"]
+        source_fields = struct.unpack_from("<11Q", original, 8)
+        variants, faults = probe.leaf_variants(original)
+        self.assertEqual(len(variants), 6)
+        flags = {"leaf-uncompressed": (1, 1), "leaf-internal-gzip": (2, 1),
+                 "leaf-tile-gzip": (1, 2), "leaf-both-gzip": (2, 2)}
+        for name, compression in flags.items():
+            with self.subTest(name=name):
+                raw = variants[name]
+                fields = struct.unpack_from("<11Q", raw, 8)
+                self.assertIsNone(faults[name])
+                self.assertEqual(tuple(raw[97:99]), compression)
+                self.assertEqual(fields[0], 127)
+                self.assertLessEqual(fields[0] + fields[1], 16384)
+                self.assertEqual(fields[2], fields[0] + fields[1])
+                self.assertEqual(fields[4], fields[2] + fields[3])
+                self.assertGreater(fields[5], 0)
+                self.assertLessEqual(fields[4] + fields[5], fields[6])
+                self.assertEqual(fields[6], source_fields[6])
+                self.assertEqual(fields[6] + fields[7], len(raw))
+                self.assertEqual(fields[8:], (1, 1, 1))
+                sections = []
+                for offset, length, codec in [(*fields[:2], compression[0]),
+                                               (*fields[2:4], compression[0]),
+                                               (*fields[4:6], compression[0]),
+                                               (*fields[6:8], compression[1])]:
+                    member = raw[offset:offset + length]
+                    if codec == 2:
+                        self.assertEqual(member[:8], b"\x1f\x8b\x08" + b"\x00" * 5)
+                        member = gzip.decompress(member)
+                    sections.append(member)
+                self.assertEqual(sections[1], original[source_fields[2]:
+                                                       source_fields[2] + source_fields[3]])
+                self.assertEqual(sections[3], original[source_fields[6]:])
+                # Decode independently: count, ID delta, run, stored length,
+                # offset+1. Root run 0 points into leaves; leaf run 1 into tiles.
+                for section, expected in [(sections[0], [1, 0, 0, fields[5], 1]),
+                                          (sections[2], [1, 0, 1, fields[7], 1])]:
+                    values, current, shift = [], 0, 0
+                    for byte in section:
+                        current |= (byte & 127) << shift
+                        if byte & 128:
+                            shift += 7
+                        else:
+                            values.append(current)
+                            current, shift = 0, 0
+                    self.assertEqual(shift, 0)
+                    self.assertEqual(values, expected)
+
+    def test_leaf_damage_keeps_other_members_and_stored_pointer_length_valid(self):
+        _, files = probe.source(probe.FIXTURES)
+        variants, faults = probe.leaf_variants(files["pmtiles-base.pmtiles"])
+        negatives = {name: section for name, section in faults.items() if section}
+        self.assertEqual(len(negatives), 2)
+        for name, damaged in negatives.items():
+            with self.subTest(name=name):
+                raw = variants[name]
+                fields = struct.unpack_from("<8Q", raw, 8)
+                self.assertEqual(tuple(raw[97:99]), (2, 2))
+                self.assertEqual(fields[2], fields[0] + fields[1])
+                self.assertEqual(fields[4], fields[2] + fields[3])
+                self.assertLessEqual(fields[4] + fields[5], fields[6])
+                self.assertEqual(fields[6] + fields[7], len(raw))
+                failures, decoded = [], {}
+                for section, (offset, length) in {"root": fields[:2],
+                                                  "metadata": fields[2:4],
+                                                  "leaf": fields[4:6],
+                                                  "tile": fields[6:8]}.items():
+                    try:
+                        decoded[section] = gzip.decompress(raw[offset:offset + length])
+                    except (OSError, EOFError):
+                        failures.append(section)
+                self.assertEqual(failures, ["leaf"])
+                self.assertEqual(damaged, "leaf")
+                # This tiny leaf's length fits one varint byte, even truncated.
+                self.assertLess(fields[5], 128)
+                self.assertEqual(decoded["root"], bytes([1, 0, 0, fields[5], 1]))
+                control = probe.gzip_integrity(variants["leaf-both-gzip"], include_leaf=True)
+                inspected = probe.gzip_integrity(raw, include_leaf=True)
+                for section in ("metadata", "tile"):
+                    self.assertEqual(inspected[section]["stored_sha256"],
+                                     control[section]["stored_sha256"])
+
+    def test_leaf_repacking_is_repeatable_and_preserves_original_inputs(self):
+        _, files = probe.source(probe.FIXTURES)
+        before = dict(files)
+        first = probe.leaf_variants(files["pmtiles-base.pmtiles"])
+        self.assertEqual(first, probe.leaf_variants(files["pmtiles-base.pmtiles"]))
+        self.assertEqual(probe.source(probe.FIXTURES)[1], before)
+        self.assertEqual(files, before)
+
 
 @unittest.skipUnless(HAS_GDAL, "GDAL bindings absent; dedicated native workflow must execute")
 class NativeConsumerTests(unittest.TestCase):
@@ -218,6 +311,33 @@ class NativeConsumerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "new or empty"):
             probe.run(self.output)
         self.assertEqual({p.name: p.read_bytes() for p in self.output.iterdir()}, snapshot)
+
+    def test_four_leaf_reads_preserve_the_original_native_observation(self):
+        self.assertEqual(len(self.report["leaf_cases"]), 6)
+        positives = {name: row for name, row in self.report["leaf_cases"].items()
+                     if row["expected_damaged_section"] is None}
+        self.assertEqual(len(positives), 4)
+        for name, row in positives.items():
+            with self.subTest(name=name):
+                self.assertEqual(row["native"],
+                                 {**self.report["cases"]["base"], "file": name + ".pmtiles"})
+                self.assertFalse(any(member["status"] == "ERROR"
+                                     for member in row["member_integrity"].values()))
+                raw = (self.output / (name + ".pmtiles")).read_bytes()
+                self.assertEqual(self.report["derived_sha256"][name], probe.digest(raw))
+
+    def test_two_leaf_faults_are_rejected_and_valid_base_recovers(self):
+        negatives = {name: row for name, row in self.report["leaf_cases"].items()
+                     if row["expected_damaged_section"]}
+        self.assertEqual(len(negatives), 2)
+        for name, row in negatives.items():
+            with self.subTest(name=name):
+                self.assertFalse(row["native"]["semantic_match"])
+                self.assertTrue(row["native"]["read_status"] == "ERROR"
+                                or row["native"]["diagnostics"])
+                self.assertEqual([part for part, member in row["member_integrity"].items()
+                                  if member["status"] == "ERROR"], ["leaf"])
+        self.assertEqual(self.report["recovery"], self.report["cases"]["base"])
 
     def test_source_and_linked_output_are_refused(self):
         with self.assertRaisesRegex(ValueError, "outside source"):

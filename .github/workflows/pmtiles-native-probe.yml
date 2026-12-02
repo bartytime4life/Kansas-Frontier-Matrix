@@ -113,7 +113,7 @@ jobs:
           run_native python3 -m unittest discover -s tests/release -p test_pmtiles_native_probe.py -v
 
       - name: Validate the current authoring receipt
-        run: python tools/validators/validate_generated_receipt.py data/receipts/generated/genrec-pmtiles-gdal-consumer-gzip-20261202.json --repo-root .
+        run: python tools/validators/validate_generated_receipt.py data/receipts/generated/genrec-pmtiles-gdal-consumer-leaf-20261202.json --repo-root .
 
       - name: Confirm the checkout remains unchanged
         if: always()
