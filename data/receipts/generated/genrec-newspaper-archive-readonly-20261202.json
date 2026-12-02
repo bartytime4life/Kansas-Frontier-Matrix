@@ -1,0 +1,176 @@
+{
+  "receipt_id": "genrec:newspaper-archive-readonly:e5b4b6ea624bb40dd416045c",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "tools/local_data/diagnose_newspaper_archive.py",
+    "tests/local_data/test_newspaper_archive_readonly_diagnostic.py",
+    "docs/runbooks/newspaper-archive-readonly-diagnostic.md"
+  ],
+  "artifact_hashes": {
+    "tools/local_data/diagnose_newspaper_archive.py": "sha256:d61e6a896eba9924246b80fe97044eb7f841dfcf5d8806522fb4b6c9877f7caf",
+    "tests/local_data/test_newspaper_archive_readonly_diagnostic.py": "sha256:9face592038c8397662823f07fddb315b5633238b6bcd15f7382cf3dffc3f8fd",
+    "docs/runbooks/newspaper-archive-readonly-diagnostic.md": "sha256:3a659145760228900e0eb33ef47a26fcff5a5f4295be2d4d1f0a4c152ced4138"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "GPT-6 Astra Pro",
+    "version": "session-reported identity; exact deployment snapshot not exposed"
+  },
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null,
+    "max_tokens": null,
+    "tools_enabled": [
+      "GitHub read-only repository retrieval",
+      "local isolated candidate edits",
+      "synthetic standard-library tests"
+    ]
+  },
+  "inputs": {
+    "evidence_hashes": [
+      "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790"
+    ],
+    "evidence_refs": [
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/491577d0c7a00ddd7db13593ccd8418ba7c3c80b/tools/local_data/sql_feeds.py",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/491577d0c7a00ddd7db13593ccd8418ba7c3c80b/tools/local_data/sql_feed_bulk.py",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/491577d0c7a00ddd7db13593ccd8418ba7c3c80b/tools/local_data/sql_feed_texts.py",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/491577d0c7a00ddd7db13593ccd8418ba7c3c80b/tools/local_data/sql_feed_heritage.py",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/491577d0c7a00ddd7db13593ccd8418ba7c3c80b/tools/local_data/sql_feed_metadata.py",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/491577d0c7a00ddd7db13593ccd8418ba7c3c80b/tools/local_data/README.md",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/491577d0c7a00ddd7db13593ccd8418ba7c3c80b/tests/local_data/README.md",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/491577d0c7a00ddd7db13593ccd8418ba7c3c80b/docs/runbooks/README.md",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/491577d0c7a00ddd7db13593ccd8418ba7c3c80b/docs/doctrine/directory-rules.md",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/491577d0c7a00ddd7db13593ccd8418ba7c3c80b/docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/491577d0c7a00ddd7db13593ccd8418ba7c3c80b/CONTRIBUTING.md",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/491577d0c7a00ddd7db13593ccd8418ba7c3c80b/docs/doctrine/ai-build-operating-contract.md",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/491577d0c7a00ddd7db13593ccd8418ba7c3c80b/data/receipts/generated/README.md",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/491577d0c7a00ddd7db13593ccd8418ba7c3c80b/schemas/contracts/v1/receipts/generated_receipt.schema.json"
+    ]
+  },
+  "truth_labels": {
+    "tools/local_data/diagnose_newspaper_archive.py": "PROPOSED",
+    "tests/local_data/test_newspaper_archive_readonly_diagnostic.py": "PROPOSED",
+    "docs/runbooks/newspaper-archive-readonly-diagnostic.md": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "python3 -B -m unittest discover -s tests/local_data -p test_newspaper_archive_readonly_diagnostic.py -v",
+      "outcome": "PASS",
+      "reason": "12 synthetic tests; unchanged main/WAL bytes and rows, no new source-directory files, live WAL visibility, missing file/sidecar holds, partial missing schemas, canonical dates, bounded scans, no OCR/path disclosure, mutation denial and progress interruption."
+    },
+    {
+      "gate": "python3 -B tools/local_data/diagnose_newspaper_archive.py --help",
+      "outcome": "PASS",
+      "reason": "CLI parser and documented switches resolve without opening a database."
+    },
+    {
+      "gate": "Focused runbook metadata, links and whitespace checks",
+      "outcome": "PASS",
+      "reason": "One parsed KFM_META_BLOCK_V2, one H1, balanced fences, LF/final newline, no trailing spaces; relative targets checked against pinned main tree and candidate files."
+    },
+    {
+      "gate": "Generated-receipt native schema and SHA-256 integrity validator",
+      "outcome": "PASS",
+      "reason": "Pinned main validator 845132346540bc0e8971d01a37be743680aaf60f and schema fba21ed27ebccf1362fe397fe0c3ebd85e072685: GENERATED_RECEIPT_VALID, artifacts=3, integrity=bound, review=pending, review_claim=absent. Executed from isolated fetched support with --repo-root pointing to the candidate; no repository-wide validation claimed."
+    },
+    {
+      "gate": "Full repository make validate and pre-commit baseline",
+      "outcome": "SKIPPED",
+      "reason": "Only the bounded candidate and pinned validation dependencies are materialized; no full repository baseline result is claimed."
+    },
+    {
+      "gate": "Owner-machine archive execution, full runtime coverage and live-ingest concurrency",
+      "outcome": "SKIPPED",
+      "reason": "Synthetic-only scope; owner database and production systems were not opened or modified."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "tools/local_data/sql_feeds.py",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/491577d0c7a00ddd7db13593ccd8418ba7c3c80b/tools/local_data/sql_feeds.py"
+    },
+    {
+      "id": "tools/local_data/sql_feed_bulk.py",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/491577d0c7a00ddd7db13593ccd8418ba7c3c80b/tools/local_data/sql_feed_bulk.py"
+    },
+    {
+      "id": "tools/local_data/sql_feed_texts.py",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/491577d0c7a00ddd7db13593ccd8418ba7c3c80b/tools/local_data/sql_feed_texts.py"
+    },
+    {
+      "id": "tools/local_data/sql_feed_heritage.py",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/491577d0c7a00ddd7db13593ccd8418ba7c3c80b/tools/local_data/sql_feed_heritage.py"
+    },
+    {
+      "id": "tools/local_data/sql_feed_metadata.py",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/491577d0c7a00ddd7db13593ccd8418ba7c3c80b/tools/local_data/sql_feed_metadata.py"
+    },
+    {
+      "id": "tools/local_data/README.md",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/491577d0c7a00ddd7db13593ccd8418ba7c3c80b/tools/local_data/README.md"
+    },
+    {
+      "id": "tests/local_data/README.md",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/491577d0c7a00ddd7db13593ccd8418ba7c3c80b/tests/local_data/README.md"
+    },
+    {
+      "id": "docs/runbooks/README.md",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/491577d0c7a00ddd7db13593ccd8418ba7c3c80b/docs/runbooks/README.md"
+    },
+    {
+      "id": "docs/doctrine/directory-rules.md",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/491577d0c7a00ddd7db13593ccd8418ba7c3c80b/docs/doctrine/directory-rules.md"
+    },
+    {
+      "id": "docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/491577d0c7a00ddd7db13593ccd8418ba7c3c80b/docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md"
+    },
+    {
+      "id": "CONTRIBUTING.md",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/491577d0c7a00ddd7db13593ccd8418ba7c3c80b/CONTRIBUTING.md"
+    },
+    {
+      "id": "docs/doctrine/ai-build-operating-contract.md",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/491577d0c7a00ddd7db13593ccd8418ba7c3c80b/docs/doctrine/ai-build-operating-contract.md"
+    },
+    {
+      "id": "data/receipts/generated/README.md",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/491577d0c7a00ddd7db13593ccd8418ba7c3c80b/data/receipts/generated/README.md"
+    },
+    {
+      "id": "schemas/contracts/v1/receipts/generated_receipt.schema.json",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/491577d0c7a00ddd7db13593ccd8418ba7c3c80b/schemas/contracts/v1/receipts/generated_receipt.schema.json"
+    }
+  ],
+  "human_review": {
+    "state": "pending",
+    "reviewer_ids": [],
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-12-02T22:11:16.781504+00:00",
+  "emitter": "ChatGPT repository-authoring assistant",
+  "links": {
+    "pr_number": null,
+    "adr_link": "docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md",
+    "drift_register_entry": null
+  },
+  "notes": "Bounded candidate for a draft PR based on main@491577d0c7a00ddd7db13593ccd8418ba7c3c80b. Existing operator, test, runbook and generated-work receipt lanes are used; no new authority root or structural migration. The page/source schemas match the pinned inspected implementations. This receipt records AI-authored code, tests and guidance and excludes its own bytes from self-hashing. No owner database, source receipt paths or source payloads were read. No data was fetched, admitted, rebuilt, promoted or published; no hosted UI or ingest code is changed. Rights and admission remain unknown in diagnostic output. Source/WAL byte preservation is established only in synthetic fixtures; SQLite may update existing shared-memory read marks, and concurrent filesystem replacement is outside the diagnostic guarantee. Human review stays pending; permission to prepare the draft PR is not approval of the artifacts, merge or deployment."
+}
