@@ -86,6 +86,10 @@ committed heading. Newer typing or history restoration retires that pending focu
 move. Blocked history writes leave the local controls usable. Clear keeps the
 chosen collection, router state, unrelated/OCR URL fields and the current anchor.
 
+A collection filter typed before the page becomes interactive is applied when
+the finder starts. The incoming collection and map-geometry filter are retained.
+This filters the existing catalog metadata and requires no additional read.
+
 1. **Find a collection.** Words match in any order across collection titles,
    source identities and field names. For example, `KGS API number` and
    `number API KGS` find collections whose metadata includes those terms.
