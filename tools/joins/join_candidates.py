@@ -11,11 +11,13 @@ import argparse
 import copy
 import json
 import math
+import re
 import sqlite3
 import sys
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -53,6 +55,11 @@ RULE_ORDER = (
     "SOURCE_ROLES_COMPATIBLE",
 )
 SENSITIVITY_RANK = {"PUBLIC_SAFE": 0, "INTERNAL": 1, "RESTRICTED": 2, "PROHIBITED": 3}
+RFC3339 = re.compile(
+    r"[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt](?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]"
+    r"(?:\.([0-9]+))?(?:[Zz]|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])"
+)
+Instant = tuple[int, Decimal]
 
 
 class _UniqueKeySafeLoader(yaml.SafeLoader):
@@ -142,14 +149,28 @@ def seal(candidate: Mapping[str, Any]) -> dict[str, Any]:
     return value
 
 
-def _time(value: object) -> datetime | None:
+def _time(value: object) -> Instant | None:
     if not isinstance(value, str):
         return None
+    match = RFC3339.fullmatch(value)
+    if match is None:
+        return None
+    normalized = value[:-1] + "+00:00" if value.endswith(("Z", "z")) else value
     try:
-        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        parsed = datetime.fromisoformat(normalized)
     except ValueError:
         return None
-    return parsed if parsed.tzinfo is not None else None
+    # Keep whole UTC seconds separate from the exact fractional declaration.
+    # Tuple comparison avoids microsecond truncation and Decimal rounding;
+    # integer offset/tolerance arithmetic also avoids datetime-bound overflow.
+    seconds = (
+        parsed.toordinal() * 86400
+        + parsed.hour * 3600
+        + parsed.minute * 60
+        + parsed.second
+        - int(parsed.utcoffset().total_seconds())
+    )
+    return seconds, Decimal("0." + (match[1] or "0"))
 
 
 def _exact_key_match(left_key: object, right_key: object) -> bool:
@@ -176,8 +197,11 @@ def _spatial_temporal_match(left: Mapping[str, Any], right: Mapping[str, Any], t
     right_start, right_end = _time(right.get("valid_from")), _time(right.get("valid_to"))
     if None in {left_start, left_end, right_start, right_end}:
         return False
-    tolerance = timedelta(seconds=tolerance_seconds if isinstance(tolerance_seconds, int) else 0)
-    return left_start <= right_end + tolerance and right_start <= left_end + tolerance
+    tolerance = tolerance_seconds if isinstance(tolerance_seconds, int) else 0
+    return (
+        left_start <= (right_end[0] + tolerance, right_end[1])
+        and right_start <= (left_end[0] + tolerance, left_end[1])
+    )
 
 
 def _temporal_boundary_ambiguous(
