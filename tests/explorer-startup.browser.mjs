@@ -873,6 +873,37 @@ for (const [width, height] of [[1280, 720], [390, 844]]) {
   });
 }
 
+for (const [width,height] of [[1280,720],[390,844]]) {
+ test(`archive field reader pages, retries and resets refreshed records at ${width}x${height}`,{timeout:45000},async t=>{
+  const b=await browser(t,'default'),requests=[];let edition=0,failNext=true;
+  const partText=(start,version)=>{const prefix=`SYNTHETIC PART ${start} EDITION ${version} `;return prefix+'x'.repeat(Math.min(32768,70000-start)-prefix.length);};
+  const p=await pageSession(b,width,height,{intercept:async({requestId,request},call)=>{
+   const url=new URL(request.url);if(url.origin!==origin.origin||url.pathname!=='/api/local-data/recovered-bulk'||url.searchParams.get('collection')!=='bulk-newspaper-pages')return false;
+   const query=Object.fromEntries(url.searchParams);requests.push(query);const field=query.field,start=Number(query.start??0);
+   const send=(responseCode,value)=>call('Fetch.fulfillRequest',{requestId,responseCode,responseHeaders:[{name:'Content-Type',value:'application/json'}],body:Buffer.from(JSON.stringify(value)).toString('base64')});
+   if(field&&start===32768&&failNext){failNext=false;await send(503,{reasonCode:'QUERY_BUSY'});return true;}
+   if(!field)edition++;
+   await send(200,{format:'kfm-local-data-v1',dataset:'recovered-bulk',collection:'bulk-newspaper-pages',total:null,count:1,rows:[{id:'[1]',values:field?{ocr_text:partText(start,edition)}:{lccn:'SN12345678',ocr_text:{longField:true,preview:'SYNTHETIC SOURCE PREVIEW'}}}],hasMore:false,nextCursor:null,...(field?{fieldChunk:{field:'ocr_text',start,characters:70000,nextStart:start+32768<70000?start+32768:null}}:{}),generatedAt:'2026-12-01T00:00:00Z',source:{provider:'Synthetic archive fixture',notes:'No real provider request',coverage:'One synthetic record'},cache:{state:'stale',at:'2026-11-30T00:00:00Z'}});return true;
+  }});
+  await p.call('Page.navigate',{url:new URL('/data-library?collection=bulk-newspaper-pages#collections',origin).href});
+  const region=`document.querySelector('[aria-label="Collection records"]')`,reader=`${region}?.querySelector('[aria-label^="Long field"]')`,pre=`${reader}?.querySelector('pre')`;
+  const activate=async label=>{await p.wait(`${region}&&[...${region}.querySelectorAll('button')].some(e=>e.textContent===${JSON.stringify(label)}&&!e.disabled)`,label+' is ready');assert.equal(await p.evaluate(`(()=>{const e=[...${region}.querySelectorAll('button')].find(e=>e.textContent===${JSON.stringify(label)});e.focus();return document.activeElement===e;})()`),true);await p.key('Enter','Enter',13);};
+  await activate('Read first page');await p.wait(`${region}?.querySelector('details>summary')?.textContent.includes('SN12345678')`,'synthetic source record appears');
+  await p.evaluate(`${region}.querySelector('details>summary').focus()`);await p.key('Enter','Enter',13);
+  await activate('Open full field');await p.wait(`${pre}?.textContent.startsWith('SYNTHETIC PART 0 EDITION 1')`,'first source-bound part loads');assert.equal(await p.evaluate(`${pre}.textContent.length`),32768);
+  assert.equal(await p.evaluate(`getComputedStyle(${reader}.closest('dd')).maxHeight`),'none','field controls and source context stay outside the text scroller');
+  await activate('Next part');await p.wait(`${reader}?.textContent.includes('Field unavailable. Retry.')`,'failed part retains recovery');assert.equal(await p.evaluate(`${pre}.textContent.startsWith('SYNTHETIC PART 0 EDITION 1')`),true);
+  await activate('Retry part');await p.wait(`${pre}?.textContent.startsWith('SYNTHETIC PART 32768 EDITION 1')`,'exact failed part retries');
+  await activate('Next part');await p.wait(`${pre}?.textContent.startsWith('SYNTHETIC PART 65536 EDITION 1')`,'last bounded part loads');assert.equal(await p.evaluate(`${pre}.textContent.length`),4464);await p.wait(`document.activeElement===${pre}`,'lost paging focus returns to the text region');
+  await activate('Previous part');await p.wait(`${pre}?.textContent.startsWith('SYNTHETIC PART 32768 EDITION 1')`,'previous source part is readable');assert.deepEqual(requests.filter(q=>q.field).map(q=>q.start),['0','32768','32768','65536','32768']);
+  assert.equal(await p.evaluate(`${reader}.textContent.includes('not observation time')&&${reader}.textContent.includes('Cache: stale')`),true);
+  await activate('Read first page');await p.wait(`${region}?.querySelector('[aria-label^="Long field"]')&&!${pre}`,'same-ID same-preview record refresh retires its separate part');
+  await activate('Open full field');await p.wait(`${pre}?.textContent.startsWith('SYNTHETIC PART 0 EDITION 2')`,'new record visit starts at its own first part');
+  await activate('Pin for comparison');await p.wait(`document.querySelector('table')?.textContent.includes('Preview only: SYNTHETIC SOURCE PREVIEW')`,'comparison retains original source preview');assert.equal(await p.evaluate(`document.querySelector('table').textContent.includes('SYNTHETIC PART')`),false);
+  assert.equal(await p.evaluate(`document.querySelector('main[aria-labelledby="data-library-heading"]').scrollWidth>document.querySelector('main[aria-labelledby="data-library-heading"]').clientWidth+1`),false);
+ });
+}
+
 for (const [width, height] of [[2732, 1463], [1280, 800], [829, 823]]) {
   test(`welcome categories scroll without a floating glimpse at ${width}x${height}`, { timeout: 90000 }, async t => {
     const b = await browser(t), p = await pageSession(b, width, height);
