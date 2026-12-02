@@ -12,6 +12,10 @@ ROOT = Path(__file__).resolve().parents[2]
 # Resolve conflicts to the successor matching the merged bytes; never delete it.
 # Content parity does not approve overlays, activation, or publication.
 RECEIPT = ROOT / "data/receipts/generated/site-v268-climate-events-daily-archive-overlay-20261130.json"
+DEPENDENCY_OVERLAY_RECEIPTS = {
+    "site-v268-climate-events-daily-archive-overlay-20261130.json":
+        "data/receipts/generated/site-v268-npm-security-overlay-20261202.json",
+}
 DESTINATION = ROOT / "apps/site/source"
 
 
@@ -95,13 +99,48 @@ def withheld_present(withheld, names):
                   if name in names or (DESTINATION / name).is_symlink() or (DESTINATION / name).exists())
 
 
+def _unique_overlay_fields(items):
+    fields = dict(items)
+    if len(fields) != len(items):
+        raise ValueError("MIRROR_DEPENDENCY_OVERLAY_INVALID")
+    return fields
+
+
+def _dependency_overlay(path, receipt_bytes, comparison):
+    """Bind existing safety-overlay files without copying withheld metadata."""
+    with safe(ROOT, path).open("rb") as receipt_file:
+        raw = receipt_file.read(4097)
+    if len(raw) > 4096:
+        raise ValueError("MIRROR_DEPENDENCY_OVERLAY_INVALID")
+    try:
+        overlay = json.loads(raw, object_pairs_hook=_unique_overlay_fields)
+    except (UnicodeError, json.JSONDecodeError, RecursionError) as exc:
+        raise ValueError("MIRROR_DEPENDENCY_OVERLAY_INVALID") from exc
+    if (not isinstance(overlay, dict)
+            or set(overlay) != {"profile", "predecessor_sha256", "digests"}
+            or overlay["profile"] != "kfm.site-mirror-dependency-overlay/v1"):
+        raise ValueError("MIRROR_DEPENDENCY_OVERLAY_INVALID")
+    if overlay["predecessor_sha256"] != sha(receipt_bytes):
+        raise ValueError("MIRROR_DEPENDENCY_OVERLAY_PREDECESSOR_DRIFT")
+    digests = overlay["digests"]
+    if not isinstance(digests, dict) or set(digests) != {"package.json", "package-lock.json"}:
+        raise ValueError("MIRROR_DEPENDENCY_OVERLAY_INVALID")
+    for name, digest in digests.items():
+        if (comparison.get(name, {}).get("state") != "repository_safety_overlay"
+                or not isinstance(digest, str) or not digest.startswith("sha256:")
+                or not is_digest(digest.removeprefix("sha256:"))):
+            raise ValueError("MIRROR_DEPENDENCY_OVERLAY_INVALID")
+    return digests
+
+
 def reviewed_receipt():
     """Validate recorded content, retaining the historical function name.
 
     Receipt review declarations and external owner dispositions are not evaluated
     by this content-parity validator.
     """
-    receipt = json.loads(RECEIPT.read_text())
+    receipt_bytes = RECEIPT.read_bytes()
+    receipt = json.loads(receipt_bytes)
     if receipt["profile"] != "kfm.site-mirror-receipt/v1" or receipt["destination"] != "apps/site/source":
         raise ValueError("MIRROR_RECEIPT_PROFILE_DRIFT")
     if receipt["counts"].get("missing", 0) or receipt["counts"].get("unexpected_difference", 0):
@@ -154,6 +193,9 @@ def reviewed_receipt():
         if entry["state"] == "identical" and entry.get("site_sha256") != digest:
             raise ValueError("MIRROR_IDENTICAL_MISMATCH")
         expected[name] = "sha256:" + digest
+    overlay = DEPENDENCY_OVERLAY_RECEIPTS.get(RECEIPT.name)
+    if overlay is not None:
+        expected.update(_dependency_overlay(overlay, receipt_bytes, comparison))
     return receipt, expected
 
 
@@ -176,7 +218,9 @@ def check():
     review = review if isinstance(review, dict) else {}
     return {"outcome":"PASS","files":len(expected),"source_commit":receipt["site_candidate_commit"],
             "hosted_equivalence":False,"authority":"CONTENT_PARITY_ONLY",
-            "receipt_file": RECEIPT.name, "file_states": file_states,
+            "receipt_file": RECEIPT.name,
+            "dependency_overlay_receipt": DEPENDENCY_OVERLAY_RECEIPTS.get(RECEIPT.name),
+            "file_states": file_states,
             "repository_overlay_files": sum(count for state, count in file_states.items() if state != "identical"),
             "withheld_files": len(withheld),
             "review_acceptance": {
@@ -194,6 +238,7 @@ def markdown_report(result):
         ("Recorded content parity", result["outcome"]),
         ("Parity authority", result.get("authority", "CONTENT_PARITY_ONLY")),
         ("Receipt file", result.get("receipt_file")),
+        ("Dependency overlay receipt", result.get("dependency_overlay_receipt")),
         ("Recorded file states", result.get("file_states")),
         ("Repository overlay files", result.get("repository_overlay_files")),
         ("Withheld files confirmed absent", result.get("withheld_files")),

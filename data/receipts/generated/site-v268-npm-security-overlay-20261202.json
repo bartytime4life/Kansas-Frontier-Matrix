@@ -1,0 +1,8 @@
+{
+  "profile": "kfm.site-mirror-dependency-overlay/v1",
+  "predecessor_sha256": "sha256:3ebd3a092d3eedf3623b6c57920cbed7707c0fdbc5361a1e6f01ee5e8ae892c9",
+  "digests": {
+    "package.json": "sha256:ad797413cd16b8e50dd1b7d1f91a0e271a23e6587ebd957c752df77255d5de6a",
+    "package-lock.json": "sha256:e1d5947ffa227b15891f8f2eb5784b41fdd0f718cb15643adab0d9e172d646b8"
+  }
+}

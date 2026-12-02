@@ -1,3 +1,12 @@
+> **Dependency parity — 2026-12-02:** the [dependency overlay receipt](../../data/receipts/generated/site-v268-npm-security-overlay-20261202.json)
+> binds the two npm files changed by [#6303](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6303)
+> to the immutable full mirror receipt. The parity check requires the exact
+> predecessor digest and updates only the two existing repository safety-overlay
+> digests. The predecessor continues to supply file membership, source lineage,
+> withheld paths, and the pending review declaration. When a later full mirror
+> receipt includes these npm bytes, select that receipt and retire this binding
+> while retaining both historical receipts.
+
 > **Repository checkpoint — 2026-11-11:** main
 > `d4d84171653a2f2582b48ece511dc010857fde15` includes the merged Explorer recovery,
 > committed replay-inspection and Flight/Zod corrections. Use the

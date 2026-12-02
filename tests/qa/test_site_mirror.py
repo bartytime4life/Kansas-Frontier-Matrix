@@ -183,6 +183,73 @@ def _receipt(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, site_commit: str) 
     monkeypatch.setattr(TOOL, "RECEIPT", receipt)
 
 
+@pytest.fixture
+def dependency_overlay(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    _, destination, commit = _repos(tmp_path, monkeypatch)
+    _receipt(tmp_path, monkeypatch, commit)
+    predecessor = json.loads(TOOL.RECEIPT.read_text())
+    digests = {}
+    for name in ("package.json", "package-lock.json"):
+        current = b'{"changed":true}\n'
+        (destination / name).write_bytes(current)
+        predecessor["comparison"][name] = {
+            "state": "repository_safety_overlay",
+            "mirror_sha256": TOOL.sha(b"old").removeprefix("sha256:"),
+        }
+        digests[name] = TOOL.sha(current)
+    predecessor["counts"]["repository_safety_overlay"] = len(digests)
+    TOOL.RECEIPT.write_text(json.dumps(predecessor))
+    _git(TOOL.ROOT, "add", "apps/site/source")
+    path = TOOL.ROOT / "dependency-overlay.json"
+    overlay = {
+        "profile": "kfm.site-mirror-dependency-overlay/v1",
+        "predecessor_sha256": TOOL.sha(TOOL.RECEIPT.read_bytes()),
+        "digests": digests,
+    }
+    path.write_text(json.dumps(overlay))
+    monkeypatch.setattr(TOOL, "DEPENDENCY_OVERLAY_RECEIPTS", {TOOL.RECEIPT.name: path.name})
+    return path, overlay, destination
+
+
+def test_dependency_overlay_binds_only_the_selected_package_bytes(dependency_overlay):
+    path, _, destination = dependency_overlay
+    result = TOOL.check()
+    assert result["dependency_overlay_receipt"] == path.name
+    assert result["files"] == 3
+    assert result["review_acceptance"]["outcome"] == "NOT_EVALUATED"
+    for name in ("package-lock.json", "app/page.tsx"):
+        candidate = destination / name
+        original = candidate.read_bytes()
+        candidate.write_bytes(b"drift")
+        with pytest.raises(ValueError, match=f"MIRROR_CONTENT_DRIFT:{name}"):
+            TOOL.check()
+        candidate.write_bytes(original)
+
+
+@pytest.mark.parametrize("defect", ["predecessor", "path", "digest", "field", "duplicate", "missing"])
+def test_dependency_overlay_rejects_unbound_or_out_of_scope_bytes(dependency_overlay, defect):
+    path, overlay, _ = dependency_overlay
+    if defect == "missing":
+        path.unlink()
+        with pytest.raises(ValueError, match="MIRROR_FILE_UNAVAILABLE"):
+            TOOL.check()
+        return
+    if defect == "predecessor":
+        overlay["predecessor_sha256"] = TOOL.sha(b"different predecessor")
+    elif defect == "path":
+        overlay["digests"]["app/page.tsx"] = overlay["digests"].pop("package.json")
+    elif defect == "digest":
+        overlay["digests"]["package.json"] = "sha256:invalid"
+    elif defect == "field":
+        overlay["review"] = "approved"
+    raw = json.dumps(overlay)
+    if defect == "duplicate":
+        raw = '{"profile":"duplicate",' + raw[1:]
+    path.write_text(raw)
+    with pytest.raises(ValueError, match="MIRROR_DEPENDENCY_OVERLAY_"):
+        TOOL.check()
+
+
 def test_clean_source_comparison_binds_commit_and_bytes(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -485,8 +552,10 @@ def test_workflow_summary_preserves_parity_exit_and_separate_review_state(
     repo = TOOL.ROOT
     script = repo / "tools/qa/site_mirror.py"
     script.parent.mkdir(parents=True)
-    script.write_bytes((ROOT / "tools/qa/site_mirror.py").read_bytes())
-    receipt = repo / DEFAULT_RECEIPT_RELATIVE
+    receipt_relative = DEFAULT_RECEIPT_RELATIVE.with_name("synthetic-receipt.json")
+    source = (ROOT / "tools/qa/site_mirror.py").read_text()
+    script.write_text(source.replace(DEFAULT_RECEIPT_RELATIVE.as_posix(), receipt_relative.as_posix(), 1))
+    receipt = repo / receipt_relative
     receipt.parent.mkdir(parents=True)
     receipt.write_text(json.dumps(document))
     if drift:
