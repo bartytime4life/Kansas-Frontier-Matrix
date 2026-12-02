@@ -2,13 +2,13 @@
 doc_id: kfm://doc/tools-pmtiles-native-consumer
 title: Independent PMTiles and MVT consumer probe
 type: readme
-version: v1.1.0
+version: v1.2.0
 status: proposed; experimental; synthetic; no-release
 owner: "@bartytime4life — repository review route; independent interoperability review pending"
 created: 2026-12-02
 updated: 2026-12-02
 owning_root: tools/
-responsibility: Explain native reads of fixed synthetic PMTiles/MVT bytes and disposable gzip variants.
+responsibility: Explain native reads of fixed synthetic PMTiles/MVT bytes and disposable gzip and one-leaf variants.
 policy_label: public; synthetic; non-authoritative
 truth_posture: "CONFIRMED local GDAL 3.10.3 observation; native GDAL 3.13.2 candidate execution requires workflow evidence; broader interoperability remains PARTIAL"
 [/KFM_META_BLOCK_V2] -->
@@ -18,7 +18,8 @@ truth_posture: "CONFIRMED local GDAL 3.10.3 observation; native GDAL 3.13.2 cand
 The existing [browser fixtures](../../../packages/maplibre/tests/browser-fixture/pmtiles-archives.json)
 already exercise PMTiles 4.5.0 and the MapLibre renderer's MVT decoder. This
 experiment reads those **same committed bytes** through GDAL's PMTiles/MVT
-drivers, then repacks the base into gzip controls with the same decoded payloads.
+drivers, then repacks the base into gzip and one-leaf controls with the same
+decoded payloads.
 It adds an independent engine observation for issue #3374, without
 changing fixtures, production readers, carrier defaults or release authority.
 
@@ -26,7 +27,7 @@ changing fixtures, production readers, carrier defaults or release authority.
 flowchart LR
     F[Hash-verified existing PMTiles bytes] --> J[Existing JavaScript reader and renderer]
     F --> G[Independent GDAL reader]
-    F --> C[Disposable gzip variants and single-member faults]
+    F --> C[Disposable gzip and one-leaf variants; isolated member faults]
     C --> G
     G --> I[MVT IDs and typed properties]
     G --> P[Projected coordinates and CRS]
@@ -95,7 +96,7 @@ unchanged during inspection.
 PMTiles v3 has separate [internal and tile compression fields](https://github.com/protomaps/PMTiles/blob/8b8ddea4dbff1b0104cf2bebf2f7ff35c91b41d5/spec/v3/spec.md#33-compression).
 Internal compression applies to the root directory, metadata and leaf
 directories; tile compression applies to tile payloads. The gzip enum is `0x02`.
-These fixtures still have one root entry and no leaf directory.
+The nine gzip cases below have one root entry and no leaf directory.
 
 | Derived control | Internal compression | Tile compression | Expected native observation |
 |---|---|---|---|
@@ -118,7 +119,7 @@ The three positive controls preserve the complete decompressed metadata and
 MVT payload. Tests independently decode the root varints and check stored
 lengths, compression flags and non-overlapping sections. Their native results
 must equal the original base observation, apart from the archive filename.
-After all nine gzip cases, the same process rereads the unchanged base.
+After all gzip and leaf cases, the same process rereads the unchanged base.
 
 Gzip uses compression level nine, no filename and a zero timestamp. Repacking
 twice on the same toolchain must reproduce the bytes. **Identical deflate bytes
@@ -132,6 +133,44 @@ damaged streams. All eight original observations remain unchanged. This is a
 bounded observation; the pinned native workflow must supply its own evidence.
 The existing JavaScript/browser lane has not been extended to these new gzip
 variants, and these results do not establish general compression conformance.
+
+## One leaf-directory level
+
+Six additional cases route the same tile through one leaf. Under the
+[directory-entry rules](https://github.com/protomaps/PMTiles/blob/8b8ddea4dbff1b0104cf2bebf2f7ff35c91b41d5/spec/v3/spec.md#41-directory-entries),
+a root entry with run length zero points into the leaf section. Its length is
+the **stored leaf length**, and its offset is relative to that section. The
+leaf's tile entry has run length one and a tile-relative offset of zero.
+Internal compression applies to each leaf independently.
+
+```mermaid
+flowchart LR
+    R[Root: tile ID 0; run 0] -->|leaf-relative offset 0; stored leaf length| L[Leaf: tile ID 0; run 1]
+    L -->|tile-relative offset 0; stored tile length| T[Original z0 MVT payload]
+```
+
+| Derived case | Internal compression | Tile compression | Required observation |
+|---|---|---|---|
+| `leaf-uncompressed` | None | None | Same complete native observation as base, except filename |
+| `leaf-internal-gzip` | Gzip root, metadata and leaf | None | Same observation as base |
+| `leaf-tile-gzip` | None | Gzip | Same observation as base |
+| `leaf-both-gzip` | Gzip root, metadata and leaf | Gzip | Same observation as base |
+| `leaf-gzip-crc` | Gzip; only leaf CRC damaged | Gzip | Leaf member fails independently; native error or diagnostics |
+| `leaf-gzip-truncated` | Gzip; only leaf trailer truncated | Gzip | Leaf member fails independently; native error or diagnostics |
+
+The root pointer uses the actual stored leaf length even after truncation;
+metadata, other members and their section bounds remain valid. Independent
+tests decode both directories, check positive lengths and relative offsets,
+and compare the complete decompressed metadata and MVT payload with the base.
+The three header tile counts remain one. A damaged leaf must never become a
+successful semantic match; the unchanged base must still recover afterward.
+
+Local GDAL 3.10.3 preserves all four controls and rejects both damaged leaves.
+All eight original and nine gzip observations and their bytes remain unchanged.
+The report adds `leaf_cases` and three checks, for 13 checks total. The pinned
+native workflow supplies its own engine observation. This covers one leaf
+containing one tile, with either no compression or a single gzip member per
+section; multiple leaves and mixed tile/leaf root entries remain untested.
 
 ## Run and replay
 
@@ -163,8 +202,9 @@ Temporary QA outputs are not canonical proof, manifest, catalog or release
 records. This bounded child follows the existing experimental tooling pattern;
 it does not graduate the broader experiment family or create an authority root.
 
-Coverage is limited to these uncompressed and single-member-gzip, single-root,
-zoom-zero Point archives. Lines, polygons, other zooms, leaf directories,
+Coverage is limited to these uncompressed and single-member-gzip, zoom-zero
+Point archives, with a direct root entry or one leaf. Lines, polygons, other
+zooms, multiple leaves, mixed tile/leaf roots,
 other compression methods, concatenated members, wider
 malformed inputs, actual HTTP/cache behavior, production source semantics,
 independent human review and release acceptance remain open. The existing

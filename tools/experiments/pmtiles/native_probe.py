@@ -23,7 +23,7 @@ SOURCE_PATHS = (
     "tools/experiments/pmtiles/README.md",
     "tests/release/test_pmtiles_native_probe.py",
     ".github/workflows/pmtiles-native-probe.yml",
-    "data/receipts/generated/genrec-pmtiles-gdal-consumer-gzip-20261202.json",
+    "data/receipts/generated/genrec-pmtiles-gdal-consumer-leaf-20261202.json",
     "tools/experiments/geoparquet/run_gdal_3_13_2_consumer_probe.py",
     "packages/maplibre/package.json",
     "packages/maplibre/tests/pmtiles-fixtures.test.ts",
@@ -69,45 +69,48 @@ def projected_point(point: list[int]) -> list[float]:
             (1 - point[1] / 4096 * 2) * half]
 
 
+def _gzip_member(raw: bytes) -> bytes:
+    stream = io.BytesIO()
+    # No filename or wall clock. Deflate bytes remain toolchain-dependent.
+    with gzip.GzipFile(fileobj=stream, mode="wb", filename="", mtime=0,
+                       compresslevel=9) as member:
+        member.write(raw)
+    return stream.getvalue()
+
+
+def _varint(value: int) -> bytes:
+    encoded = bytearray()
+    while value >= 128:
+        encoded.append((value & 127) | 128)
+        value >>= 7
+    encoded.append(value)
+    return bytes(encoded)
+
+
+def _damage_gzip(raw: bytes, kind: str | None) -> bytes:
+    if kind == "crc":
+        return raw[:-8] + bytes([raw[-8] ^ 1]) + raw[-7:]
+    if kind == "truncated":
+        return raw[:-4]
+    return raw
+
+
 def gzip_variants(original: bytes) -> tuple[dict[str, bytes], dict[str, str | None]]:
     """Repack the fixed one-entry z0 base, preserving metadata and MVT bytes."""
     fields = struct.unpack_from("<11Q", original, 8)
     metadata = original[fields[2]:fields[2] + fields[3]]
     tile = original[fields[6]:fields[6] + fields[7]]
 
-    def compressed(raw: bytes) -> bytes:
-        stream = io.BytesIO()
-        # No filename or wall clock. Deflate bytes remain toolchain-dependent.
-        with gzip.GzipFile(fileobj=stream, mode="wb", filename="", mtime=0,
-                           compresslevel=9) as member:
-            member.write(raw)
-        return stream.getvalue()
-
-    def varint(value: int) -> bytes:
-        encoded = bytearray()
-        while value >= 128:
-            encoded.append((value & 127) | 128)
-            value >>= 7
-        encoded.append(value)
-        return bytes(encoded)
-
-    def damage(raw: bytes, kind: str | None) -> bytes:
-        if kind == "crc":
-            return raw[:-8] + bytes([raw[-8] ^ 1]) + raw[-7:]
-        if kind == "truncated":
-            return raw[:-4]
-        return raw
-
     def archive(internal: bool, tile_gzip: bool, section: str | None = None,
                 kind: str | None = None) -> bytes:
-        tile_bytes = compressed(tile) if tile_gzip else tile
-        tile_bytes = damage(tile_bytes, kind if section == "tile" else None)
+        tile_bytes = _gzip_member(tile) if tile_gzip else tile
+        tile_bytes = _damage_gzip(tile_bytes, kind if section == "tile" else None)
         # One tile ID 0, run length 1, actual stored tile length, offset 0.
-        root = b"\x01\x00\x01" + varint(len(tile_bytes)) + b"\x01"
-        root = compressed(root) if internal else root
-        root = damage(root, kind if section == "root" else None)
-        meta = compressed(metadata) if internal else metadata
-        meta = damage(meta, kind if section == "metadata" else None)
+        root = b"\x01\x00\x01" + _varint(len(tile_bytes)) + b"\x01"
+        root = _gzip_member(root) if internal else root
+        root = _damage_gzip(root, kind if section == "root" else None)
+        meta = _gzip_member(metadata) if internal else metadata
+        meta = _damage_gzip(meta, kind if section == "metadata" else None)
         header = bytearray(original[:127])
         struct.pack_into("<11Q", header, 8, 127, len(root), 127 + len(root), len(meta),
                          fields[6], 0, fields[6], len(tile_bytes), 1, 1, 1)
@@ -127,12 +130,53 @@ def gzip_variants(original: bytes) -> tuple[dict[str, bytes], dict[str, str | No
     return variants, faults
 
 
-def gzip_integrity(raw: bytes) -> dict[str, dict]:
+def leaf_variants(original: bytes) -> tuple[dict[str, bytes], dict[str, str | None]]:
+    """Route the fixed z0 tile through one leaf, retaining its decoded payload."""
+    fields = struct.unpack_from("<11Q", original, 8)
+    metadata = original[fields[2]:fields[2] + fields[3]]
+    tile = original[fields[6]:fields[6] + fields[7]]
+
+    def archive(internal: bool, tile_gzip: bool, fault: str | None = None) -> bytes:
+        tile_bytes = _gzip_member(tile) if tile_gzip else tile
+        # The leaf contains tile ID 0, run length 1 and tile-relative offset 0.
+        leaf = b"\x01\x00\x01" + _varint(len(tile_bytes)) + b"\x01"
+        leaf = _gzip_member(leaf) if internal else leaf
+        leaf = _damage_gzip(leaf, fault)
+        # Run length 0 makes the root entry a leaf pointer. Its length is the
+        # stored (possibly damaged) leaf length; its offset is leaf-relative 0.
+        root = b"\x01\x00\x00" + _varint(len(leaf)) + b"\x01"
+        root = _gzip_member(root) if internal else root
+        meta = _gzip_member(metadata) if internal else metadata
+        leaf_offset = 127 + len(root) + len(meta)
+        if leaf_offset + len(leaf) > fields[6]:
+            raise ValueError("fixed leaf layout exceeds prefix space")
+        header = bytearray(original[:127])
+        struct.pack_into("<11Q", header, 8, 127, len(root), 127 + len(root), len(meta),
+                         leaf_offset, len(leaf), fields[6], len(tile_bytes), 1, 1, 1)
+        header[97] = 2 if internal else 1
+        header[98] = 2 if tile_gzip else 1
+        return (bytes(header) + root + meta + leaf).ljust(fields[6], b"\x00") + tile_bytes
+
+    variants = {"leaf-uncompressed": archive(False, False),
+                "leaf-internal-gzip": archive(True, False),
+                "leaf-tile-gzip": archive(False, True),
+                "leaf-both-gzip": archive(True, True)}
+    faults: dict[str, str | None] = {name: None for name in variants}
+    for kind in ("crc", "truncated"):
+        name = f"leaf-gzip-{kind}"
+        variants[name] = archive(True, True, kind)
+        faults[name] = "leaf"
+    return variants, faults
+
+
+def gzip_integrity(raw: bytes, *, include_leaf: bool = False) -> dict[str, dict]:
     """Check the exact derived member bytes separately from GDAL's observation."""
     fields = struct.unpack_from("<8Q", raw, 8)
     sections = {"root": (*fields[:2], raw[97]),
-                "metadata": (*fields[2:4], raw[97]),
-                "tile": (*fields[6:8], raw[98])}
+                "metadata": (*fields[2:4], raw[97])}
+    if include_leaf:
+        sections["leaf"] = (*fields[4:6], raw[97])
+    sections["tile"] = (*fields[6:8], raw[98])
     result = {}
     for name, (offset, length, compression) in sections.items():
         stored = raw[offset:offset + length]
@@ -257,7 +301,8 @@ def run(output: Path, *, fixtures: Path = FIXTURES, require_version: str | None 
         "shifted-point": bytes(shifted),
     }
     compressed, faults = gzip_variants(original)
-    derived = {**mutations, **compressed}
+    leaves, leaf_faults = leaf_variants(original)
+    derived = {**mutations, **compressed, **leaves}
     for name, raw in derived.items():
         (output / f"{name}.pmtiles").write_bytes(raw)
     cases = {}
@@ -271,6 +316,13 @@ def run(output: Path, *, fixtures: Path = FIXTURES, require_version: str | None 
         compression_cases[name] = {
             "expected_damaged_section": faults[name],
             "member_integrity": gzip_integrity(raw),
+            "native": observe(output / f"{name}.pmtiles", references["base"]),
+        }
+    leaf_cases = {}
+    for name, raw in leaves.items():
+        leaf_cases[name] = {
+            "expected_damaged_section": leaf_faults[name],
+            "member_integrity": gzip_integrity(raw, include_leaf=True),
             "native": observe(output / f"{name}.pmtiles", references["base"]),
         }
     recovered = observe(output / references["base"]["file"], references["base"])
@@ -300,12 +352,25 @@ def run(output: Path, *, fixtures: Path = FIXTURES, require_version: str | None 
              if member["status"] == "ERROR"]
             == ([row["expected_damaged_section"]] if row["expected_damaged_section"] else [])
             for row in compression_cases.values()),
+        "four_leaf_controls": all(row["native"]["semantic_match"]
+                                   for row in leaf_cases.values()
+                                   if row["expected_damaged_section"] is None),
+        "two_leaf_gzip_streams_rejected": all(
+            not row["native"]["semantic_match"]
+            and (row["native"]["read_status"] == "ERROR" or row["native"]["diagnostics"])
+            for row in leaf_cases.values() if row["expected_damaged_section"]),
+        "leaf_gzip_fault_isolation": all(
+            [part for part, member in row["member_integrity"].items()
+             if member["status"] == "ERROR"]
+            == ([row["expected_damaged_section"]] if row["expected_damaged_section"] else [])
+            for row in leaf_cases.values()),
     }
     report = {
         "profile": "kfm.synthetic-pmtiles-gdal-consumer.v1", "outcome": "PARTIAL",
         "authority": "NONE", "gdal": version, "checks_pass": all(checks.values()),
         "checks": checks, "cases": cases, "recovery": recovered,
         "gzip_cases": compression_cases,
+        "leaf_cases": leaf_cases,
         "gzip_toolchain": {"python": platform.python_version(),
                            "zlib_build": zlib.ZLIB_VERSION,
                            "zlib_runtime": zlib.ZLIB_RUNTIME_VERSION,
@@ -315,7 +380,8 @@ def run(output: Path, *, fixtures: Path = FIXTURES, require_version: str | None 
         "limits": ["Points at z0 only; no general PMTiles or MVT conformance",
                    "Empty fixture has zero root entries: reader tolerance, not conformance to PMTiles v3 section 4.2",
                    "Gzip covers fixed single-member z0 controls only; deflate bytes are toolchain-dependent",
-                   "No HTTP/cache, other compression, leaf-directory or production-source acceptance",
+                   "Leaf coverage is one z0 tile in one leaf; no multi-leaf or mixed-root layout conformance",
+                   "No HTTP/cache, other compression or production-source acceptance",
                    "GDAL feature ids are local; MVT identities are mvt_id properties",
                    "Independent human review and release acceptance remain pending"],
     }
