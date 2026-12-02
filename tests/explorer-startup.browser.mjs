@@ -1124,6 +1124,32 @@ for (const [width,height] of [[1280,800],[1363,936],[1440,720]]) {
   });
 }
 
+test('welcome categories scroll without losing focused map notes to pointer hover', {timeout:60000}, async t=>{
+  const fixtures=droughtBrowserFixtures(origin);
+  t.after(()=>fixtures.assertDrained());
+  const b=await browser(t),p=await pageSession(b,1440,900,fixtures);
+  await p.call('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+  await p.open('/?motion=off');await readyWelcome(p);
+  const leaveCard=()=>p.call('Input.dispatchMouseEvent',{type:'mouseMoved',x:1400,y:10});
+  await leaveCard();
+  await p.evaluate(`document.querySelector('.topic-transport').focus()`);
+  await p.wait(`document.querySelector('.welcome-focus')?.dataset.topic==='transport'`,'keyboard previews transportation');
+  await droughtEnter(p,'.welcome-focus-more > summary');
+  await p.wait(`document.querySelector('.welcome-focus-more')?.open`,'keyboard opens the map notes');
+  const {x,y}=await droughtPoint(p,'.topic-engineering');
+  const hoverCard=()=>p.call('Input.dispatchMouseEvent',{type:'mouseMoved',x,y});
+  const read=()=>p.evaluate(`({topic:document.querySelector('.welcome-focus')?.dataset.topic,open:document.querySelector('.welcome-focus-more')?.open,focused:document.activeElement.matches('.welcome-focus-more > summary:focus-visible')})`);
+  assert.deepEqual(await read(),{topic:'transport',open:true,focused:true});
+  await hoverCard();
+  await p.wait(`document.querySelector('.topic-engineering:hover')`,'the pointer crosses an adjacent category');
+  await p.evaluate(`new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))`);
+  assert.deepEqual(await read(),{topic:'transport',open:true,focused:true},'the keyboard reader keeps the same source notes and focus');
+
+  await p.evaluate(`document.querySelector('#living-welcome-title').focus({preventScroll:true})`);
+  await leaveCard();await hoverCard();
+  await p.wait(`document.querySelector('.welcome-focus')?.dataset.topic==='engineering'`,'pointer previews resume after keyboard focus leaves the panel');
+});
+
 // Native touch input must center a preview without selecting or opening a map.
 for(const [width,height] of [[320,568],[390,690],[390,844],[640,360]]){
  test(`welcome categories scroll horizontally and preview the centered card at ${width}x${height}`,{timeout:90000},async t=>{
