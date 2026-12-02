@@ -236,6 +236,49 @@ test('closing Layers preserves the camera while navigation and canvas input rele
  assert.equal(listeners.size,0);assert.equal(canvasListeners.size,0);
 });
 
+test('terrain elevation maintenance preserves Follow and Orbit without masking navigation',async()=>{
+ const terrainBundle=await build({stdin:{contents:"export {setTerrainPresentation} from './app/map-runtime.ts'; export {terrainSourceFor} from './app/terrain-sources.ts';",resolveDir:process.cwd(),loader:'ts'},bundle:true,write:false,platform:'node',format:'cjs',target:'es2022'}),terrainModule={exports:{}};
+ new Function('module','exports','require',terrainBundle.outputFiles[0].text)(terrainModule,terrainModule.exports,createRequire(import.meta.url));
+ const {setTerrainPresentation,terrainSourceFor}=terrainModule.exports;
+ const releaseEffect=cameraEffects.find(text=>text.includes('addEventListener("pointerdown",release)'));
+ for(const initialMode of ['follow','orbit'])for(const provider of ['mapzen','usgs-3dep']){
+  const map=new cameraModule.exports.Camera({minZoom:0,maxZoom:20,maxPitch:72,renderWorldCopies:false,transformConstrain:null,centerClampedToGround:false,requestRenderFrame:()=>0,cancelRenderFrame:()=>{}});
+  map.transform.resize(1280,720);
+  const sources=new Map(),layers=new Map(),canvasListeners=new Map(),movement=[];let currentTerrain=null,mode=initialMode;
+  Object.assign(map,{
+   getSource:id=>sources.get(id),addSource:(id,value)=>sources.set(id,value),removeSource:id=>sources.delete(id),
+   getLayer:id=>layers.get(id),addLayer:layer=>layers.set(layer.id,layer),removeLayer:id=>layers.delete(id),setLayoutProperty(){},
+   getStyle:()=>({sources:Object.fromEntries(sources),layers:[...layers.values()]}),getTerrain:()=>currentTerrain,
+   // Mirror the installed Map.setTerrain reset; Camera.setCenterElevation and
+   // its movestart/move/moveend events below use the actual installed renderer.
+   setTerrain:value=>{currentTerrain=value;if(value||map.getCenterClampedToGround())map.transform.setElevation(0);map.fire('terrain',{terrain:value});return map;},
+   queryTerrainElevation:()=>0,getCanvas:()=>({addEventListener:(name,fn)=>canvasListeners.set(name,fn),removeEventListener:name=>canvasListeners.delete(name)}),
+  });
+  map.jumpTo({center:[-96.585,39.09],zoom:14,pitch:52,elevation:900});
+  setTerrainPresentation(map,true,1,terrainSourceFor('mapzen'));
+  const view=()=>({center:map.getCenter().toArray(),zoom:map.getZoom(),pitch:map.getPitch(),bearing:map.getBearing()}),before=view();
+  const cleanup=executeCamera(releaseEffect,{mapRef:{current:map},enabled:true,ownCameraMove:{current:false},setCamera:value=>{mode=value;},setOverview(){}})();
+  map.on('movestart',event=>movement.push(event));
+  try{
+   assert.equal(setTerrainPresentation(map,true,3,terrainSourceFor(provider)),'LOADING');
+   await Promise.resolve();
+   assert.equal(mode,initialMode,`${initialMode} survives ${provider} terrain maintenance`);
+   assert.equal(map.getCenterElevation(),900);assert.equal(map.getCenterClampedToGround(),false);
+   assert.ok(movement.some(event=>event.kfmTerrainElevationRestore===true),'the real renderer propagates the narrowly scoped maintenance marker');
+   assert.deepEqual(view(),before,'elevation maintenance preserves the rest of the active camera');
+   for(const marker of [undefined,false,'true']){
+    mode=initialMode;map.jumpTo({center:[-96.58,39.09],elevation:900},{kfmTerrainElevationRestore:marker});await Promise.resolve();
+    assert.equal(mode,'free','ordinary navigation and nonmatching markers still release the camera');
+   }
+   for(const gesture of ['pointerdown','wheel','keydown']){
+    mode=initialMode;setTerrainPresentation(map,true,1,terrainSourceFor(provider));canvasListeners.get(gesture)();await Promise.resolve();
+    assert.equal(mode,'free',`${gesture} during the same maintenance batch still releases the camera`);
+   }
+  }finally{cleanup();}
+  assert.equal(canvasListeners.size,0);
+ }
+});
+
 test('selected aircraft has bounded raised geometry while ordinary and 2D symbols remain compact',()=>{
  const f=fixture();const renderer=attachKansasSky(f.map,()=>{},message=>assert.fail(message));
  renderer.update([aircraft],[],null);f.draw();

@@ -569,10 +569,53 @@ test("a provider change keeps a close view's center height until the new DEM rea
   assert.deepEqual([clamped, elevation, listening()], [true, 0, 0], "leaving 3D ends the hold at sea level");
 
   assert.equal(terrain.setTerrainPresentation(map, true, 1, mapzen), "LOADING");
+  elevation = 371;
+  assert.equal(terrain.setTerrainPresentation(map, true, 2, mapzen), "LOADING");
+  assert.deepEqual([clamped, elevation, listening()], [false, 742, 2]);
+  map.setCenterClampedToGround(true); map.setCenterElevation(400);
+  fire("idle");
+  assert.deepEqual([clamped, elevation, listening()], [true, 400, 0], "a newly ground-clamped camera releases the old hold without restoring its height");
+
   clamped = false; elevation = 900;
   assert.equal(terrain.setTerrainPresentation(map, true, 1, usgs), "LOADING");
-  assert.deepEqual([clamped, listening()], [false, 0], "a camera another feature owns is left alone");
+  assert.deepEqual([clamped, elevation, listening()], [false, 900, 0], "a camera another feature owns is left alone");
 });
+
+for (const nextProvider of ["usgs-3dep", "mapzen"]) for (const targetElevation of [900, 0, -25]) {
+  test(`terrain ${nextProvider === "usgs-3dep" ? "scale" : "provider"} changes preserve a camera taken over during DEM loading at ${targetElevation} m`, () => {
+    const sources = new Map(), layers = new Map(), listeners = new Map();
+    let currentTerrain = null, clamped = true, elevation = 0;
+    const map = {
+      getSource: id => sources.get(id), addSource: (id, spec) => sources.set(id, spec), removeSource: id => sources.delete(id),
+      getLayer: id => layers.get(id), addLayer: layer => layers.set(layer.id, layer), removeLayer: id => layers.delete(id),
+      setLayoutProperty() {},
+      getStyle: () => ({ sources: Object.fromEntries(sources), layers: [...layers.values()] }),
+      getTerrain: () => currentTerrain,
+      // The pinned renderer resets elevation even on an unclamped attach.
+      setTerrain: value => { currentTerrain = value; if (value || clamped) elevation = 0; },
+      getCenter: () => ({ lng: -96.585, lat: 39.09 }),
+      getCenterClampedToGround: () => clamped, setCenterClampedToGround: value => { clamped = value; },
+      getCenterElevation: () => elevation, setCenterElevation: value => { elevation = value; },
+      queryTerrainElevation: () => 0,
+      on: (type, listener) => listeners.set(type, [...(listeners.get(type) ?? []), listener]),
+      off: (type, listener) => listeners.set(type, (listeners.get(type) ?? []).filter(item => item !== listener)),
+    };
+    const listening = () => [...listeners.values()].flat().length;
+    assert.equal(terrain.setTerrainPresentation(map, true, 1, terrainSources.terrainSourceFor("mapzen")), "LOADING");
+    elevation = 372;
+    assert.equal(terrain.setTerrainPresentation(map, true, 1, terrainSources.terrainSourceFor("usgs-3dep")), "LOADING");
+    assert.deepEqual([clamped, elevation, listening()], [false, 372, 2]);
+
+    // Another camera owner replaces the terrain hold with an explicit height.
+    map.setCenterElevation(targetElevation);
+    assert.equal(terrain.setTerrainPresentation(map, true, 3, terrainSources.terrainSourceFor(nextProvider)), "LOADING");
+    assert.deepEqual([clamped, elevation, listening()], [false, targetElevation, 0], "the previous terrain hold must relinquish the camera");
+    for (const type of ["render", "idle"]) for (const listener of [...(listeners.get(type) ?? [])]) listener({});
+    assert.deepEqual([clamped, elevation], [false, targetElevation], "late terrain events cannot reclaim the camera");
+    assert.equal(terrain.setTerrainPresentation(map, false, 1), "OFF");
+    assert.deepEqual([clamped, elevation, listening()], [false, targetElevation, 0], "terrain teardown preserves the active camera owner");
+  });
+}
 
 test("a failed DEM stays unavailable until a new source starts loading", () => {
   assert.equal(terrain.terrainSourceLoadState("LOADING", false, true), "ERROR");
