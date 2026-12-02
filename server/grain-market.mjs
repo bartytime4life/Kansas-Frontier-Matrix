@@ -31,7 +31,7 @@ export function validateGrain(p) {
 }
 
 export function parseGrainReport(text, captureSha256, retrievedAt) {
-  const date = /^Grain Report for (\d\d)\/(\d\d)\/(\d{4}) - Final\s*$/mi.exec(text);
+  const date = /^\s*Grain Report for (\d{1,2})\/(\d{1,2})\/(\d{4}) - Final\s*$/mi.exec(text);
   if (!date || !/^\s*Kansas Daily Grain Bids\s*$/m.test(text) ||
       !text.includes('mymarketnews.ams.usda.gov/viewReport/2886')) fail('GRAIN_REPORT_IDENTITY');
   const rows = [];
@@ -55,5 +55,5 @@ export function parseGrainReport(text, captureSha256, retrievedAt) {
     }
   }
   return validateGrain({ format:'kfm-kansas-grain-bids-v1', sourceId:GRAIN_SOURCE, sourceUrl:GRAIN_URL,
-    reportDate:date[3]+'-'+date[1]+'-'+date[2], captureSha256, retrievedAt, unit:'USD/bu', rows });
+    reportDate:[date[3], date[1].padStart(2, '0'), date[2].padStart(2, '0')].join('-'), captureSha256, retrievedAt, unit:'USD/bu', rows });
 }

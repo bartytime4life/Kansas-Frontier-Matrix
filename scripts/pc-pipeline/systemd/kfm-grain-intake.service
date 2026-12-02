@@ -1,0 +1,11 @@
+[Unit]
+Description=KFM private USDA Kansas grain intake and local Ollama review
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/Documents/ChatGPT/Kansas-Frontier-Matrix/pc-pipeline-data
+EnvironmentFile=%h/Documents/ChatGPT/Kansas-Frontier-Matrix/pc-pipeline-data/transfer-access/grain-ollama.env
+Environment=NODE_USE_ENV_PROXY=0
+ExecStart=/usr/bin/flock --exclusive --wait 900 run/pipeline.lock /usr/bin/env node ${KFM_GRAIN_KIT_DIR}/scripts/pc-pipeline/cli.mjs grain-intake transfer-access/local-pipeline-config.json ${KFM_GRAIN_OLLAMA_MODEL} ${KFM_GRAIN_OLLAMA_SHA256}
+TimeoutStartSec=22min
+UMask=0077

@@ -40,18 +40,28 @@ export async function captureReport(source, fetcher = fetch) {
   return body;
 }
 
-export async function grainFromCapture(root, digest, retrievedAt) {
-  if (typeof digest !== 'string' || !/^[a-f0-9]{64}$/.test(digest)) fail('DIGEST_INVALID');
-  const raw = resolve(root,'data/quarantine',GRAIN_SOURCE,'objects/sha256',digest,'payload');
-  const original = await readRegular(raw,limit);
-  if (sha(original) !== digest) fail('ARTIFACT_INTEGRITY_FAILED');
-  let text;
+export async function extractGrainText(body) {
   try {
-    const result = await extractText('pdftotext',['-layout',raw,'-'],{encoding:'utf8',timeout:8000,maxBuffer:512*1024});
-    text = result.stdout;
+    const job = extractText('pdftotext', ['-layout', '-', '-'], { encoding: 'utf8', timeout: 8000, maxBuffer: 512 * 1024 });
+    let inputError;
+    job.child.stdin.on('error', error => { inputError = error; });
+    job.child.stdin.end(body);
+    const { stdout } = await job;
+    if (inputError || !stdout) fail('GRAIN_TEXT_EXTRACTION_FAILED');
+    return stdout;
   } catch { fail('GRAIN_TEXT_EXTRACTION_FAILED'); }
-  if (sha(await readRegular(raw,limit)) !== digest) fail('ARTIFACT_INTEGRITY_FAILED');
-  return parseGrainReport(text,digest,retrievedAt);
+}
+
+export async function grainCaptureText(root, digest) {
+  if (typeof digest !== 'string' || !/^[a-f0-9]{64}$/.test(digest)) fail('DIGEST_INVALID');
+  const raw = resolve(root, 'data/quarantine', GRAIN_SOURCE, 'objects/sha256', digest, 'payload');
+  const original = await readRegular(raw, limit);
+  if (sha(original) !== digest) fail('ARTIFACT_INTEGRITY_FAILED');
+  return extractGrainText(original);
+}
+
+export async function grainFromCapture(root, digest, retrievedAt) {
+  return parseGrainReport(await grainCaptureText(root, digest), digest, retrievedAt);
 }
 
 export async function watchMarket(config, { fetcher = fetch, guard = storageGuard, clock = () => new Date() } = {}) {
