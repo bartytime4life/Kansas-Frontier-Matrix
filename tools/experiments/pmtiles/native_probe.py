@@ -1,0 +1,266 @@
+"""Observe the existing synthetic PMTiles/MVT fixtures with GDAL, without release authority."""
+from __future__ import annotations
+
+import argparse
+import base64
+import gzip
+import hashlib
+import io
+import json
+import math
+from pathlib import Path
+import subprocess
+import tarfile
+
+ROOT = Path(__file__).resolve().parents[3]
+FIXTURES = ROOT / "packages/maplibre/tests/browser-fixture"
+MANIFEST_SHA256 = "564f8370243751ec98d692d7e43881d6b33212e1c11ab5b46f16196d123944f2"
+SOURCE_PATHS = (
+    "tools/experiments/pmtiles/native_probe.py",
+    "tools/experiments/pmtiles/README.md",
+    "tests/release/test_pmtiles_native_probe.py",
+    ".github/workflows/pmtiles-native-probe.yml",
+    "data/receipts/generated/genrec-pmtiles-gdal-consumer-20261202.json",
+    "tools/experiments/geoparquet/run_gdal_3_13_2_consumer_probe.py",
+    "packages/maplibre/package.json",
+    "packages/maplibre/tests/pmtiles-fixtures.test.ts",
+    "packages/maplibre/tests/browser-fixture/generate-pmtiles.py",
+    "packages/maplibre/tests/browser-fixture/pmtiles-archives.json",
+    *(f"packages/maplibre/tests/browser-fixture/pmtiles-{name}.pmtiles"
+      for name in ("base", "replacement", "empty", "malformed")),
+)
+
+
+def digest(raw: bytes) -> str:
+    return hashlib.sha256(raw).hexdigest()
+
+
+def regular_bytes(path: Path, limit: int = 2 * 1024 * 1024) -> bytes:
+    if path.is_symlink() or not path.is_file() or path.stat().st_size > limit:
+        raise ValueError("bounded regular file required")
+    with path.open("rb") as stream:
+        raw = stream.read(limit + 1)
+    if len(raw) > limit:
+        raise ValueError("file exceeds bound")
+    return raw
+
+
+def source(fixtures: Path) -> tuple[dict, dict[str, bytes]]:
+    manifest = regular_bytes(fixtures / "pmtiles-archives.json")
+    if digest(manifest) != MANIFEST_SHA256:
+        raise ValueError("fixed synthetic manifest digest mismatch")
+    spec = json.loads(manifest)
+    files = {"pmtiles-archives.json": manifest}
+    for row in spec["fixtures"]:
+        raw = regular_bytes(fixtures / row["file"])
+        if len(raw) != row["bytes"] or digest(raw) != row["sha256"]:
+            raise ValueError("fixed synthetic archive digest mismatch")
+        files[row["file"]] = raw
+    return spec, files
+
+
+def projected_point(point: list[int]) -> list[float]:
+    """Independent z0, extent-4096 Web-Mercator conversion; no GDAL transform."""
+    half = math.pi * 6378137
+    return [(point[0] / 4096 * 2 - 1) * half,
+            (1 - point[1] / 4096 * 2) * half]
+
+
+def observe(path: Path, expected: dict) -> dict:
+    from osgeo import gdal, ogr
+
+    errors: list[list[int]] = []
+    result = {"file": path.name, "read_status": "ERROR", "driver": None,
+              "layers": [], "diagnostics": errors}
+    # A driver can emit CE_Failure yet return an empty iterator. Capture both
+    # channels; a zero feature count alone is not successful empty decoding.
+    gdal.PushErrorHandler(lambda level, code, _message: errors.append([level, code]))
+    try:
+        with gdal.ExceptionMgr(useExceptions=True), ogr.ExceptionMgr(useExceptions=True):
+            with gdal.OpenEx(str(path), gdal.OF_VECTOR | gdal.OF_READONLY,
+                             allowed_drivers=["PMTiles"]) as dataset:
+                result["driver"] = dataset.GetDriver().ShortName
+                result["metadata"] = dataset.GetMetadata()
+                for layer in dataset:
+                    crs = layer.GetSpatialRef()
+                    rows = []
+                    declared_count = layer.GetFeatureCount()
+                    for feature in layer:
+                        # Export retains Boolean fields and keeps GDAL's local
+                        # feature id separate from the actual MVT id property.
+                        rows.append(json.loads(feature.ExportToJson()))
+                    result["layers"].append({
+                        "name": layer.GetName(), "reported_feature_count": declared_count,
+                        "epsg": crs.GetAuthorityCode(None) if crs else None,
+                        "axis_mapping": crs.GetDataAxisToSRSAxisMapping() if crs else None,
+                        "features": rows,
+                    })
+                result["read_status"] = "DECODED"
+    except RuntimeError:
+        result["read_status"] = "ERROR"
+    finally:
+        gdal.PopErrorHandler()
+
+    layers = result["layers"]
+    layer = layers[0] if len(layers) == 1 else {}
+    rows = layer.get("features", [])
+    wanted = expected["features"]
+    actual_ids = [row.get("properties", {}).get("mvt_id") for row in rows]
+    expected_ids = [row["id"] for row in wanted]
+    identity_match = actual_ids == expected_ids
+    mismatch_ids = []
+    properties_match = identity_match
+    geometry_match = identity_match
+    for actual, reference in zip(rows, wanted):
+        properties_match &= actual.get("properties") == {
+            "mvt_id": reference["id"], **reference["properties"],
+        }
+        geometry = actual.get("geometry") or {}
+        coordinates = geometry.get("coordinates", [])
+        matches = (geometry.get("type") == "Point" and len(coordinates) == 2
+                   and all(math.isclose(value, target, rel_tol=0, abs_tol=1e-7)
+                           for value, target in zip(coordinates, projected_point(reference["tileCoordinate"]))))
+        geometry_match &= matches
+        if not matches:
+            mismatch_ids.append(reference["id"])
+    result["checks"] = {
+        "read_completed": result["read_status"] == "DECODED",
+        "no_driver_diagnostics": not errors,
+        "layer_and_count": (len(layers) == 1 and layer.get("name") == "markers"
+                            and layer.get("reported_feature_count") == len(wanted)
+                            and len(rows) == len(wanted)),
+        "crs_and_axis_order": layer.get("epsg") == "3857" and layer.get("axis_mapping") == [1, 2],
+        "archive_metadata": result.get("metadata") == {
+            "name": "Synthetic browser fixture", "version": expected["name"], "ZOOM_LEVEL": "0",
+        },
+        "mvt_identity": identity_match,
+        "properties": properties_match,
+        "projected_geometry": geometry_match,
+    }
+    result["coordinate_mismatch_ids"] = mismatch_ids
+    result["semantic_match"] = all(result["checks"].values())
+    return result
+
+
+def run(output: Path, *, fixtures: Path = FIXTURES, require_version: str | None = None) -> dict:
+    from osgeo import gdal
+
+    version = gdal.VersionInfo("RELEASE_NAME")
+    if require_version is not None and version != require_version:
+        raise ValueError("required GDAL version is unavailable")
+    if any(gdal.GetDriverByName(name) is None for name in ("PMTiles", "MVT")):
+        raise ValueError("both native PMTiles and MVT drivers are required")
+    spec, inputs = source(fixtures)
+    resolved = output.resolve()
+    if resolved.is_relative_to(ROOT) or resolved.is_relative_to(fixtures.resolve()):
+        raise ValueError("output must be outside source and input directories")
+    if output.is_symlink() or (output.exists() and (not output.is_dir() or any(output.iterdir()))):
+        raise ValueError("new or empty non-symlink output directory required")
+    output.mkdir(parents=True, exist_ok=True)
+    for name, raw in inputs.items():
+        (output / name).write_bytes(raw)
+    references = {row["name"]: row for row in spec["fixtures"]}
+    original = inputs["pmtiles-base.pmtiles"]
+    needle = bytes.fromhex("09801e801f")  # First Point MoveTo: (1920, 1984).
+    if original.count(needle) != 1:
+        raise ValueError("fixed first-point encoding changed")
+    shifted = bytearray(original)
+    shifted[original.index(needle) + 1] += 2  # Change x from 1920 to 1921; same length.
+    tile_offset = references["base"]["tileOffset"]
+    mutations = {
+        "truncated-header": original[:126],
+        "truncated-tile": original[:-1],
+        "bad-protobuf": original[:tile_offset] + b"\xff" + original[tile_offset + 1:],
+        "shifted-point": bytes(shifted),
+    }
+    for name, raw in mutations.items():
+        (output / f"{name}.pmtiles").write_bytes(raw)
+    cases = {}
+    for name in ("base", "replacement", "empty", "malformed"):
+        expected = references[name] if name != "malformed" else references["base"]
+        cases[name] = observe(output / references[name]["file"], expected)
+    for name in mutations:
+        cases[name] = observe(output / f"{name}.pmtiles", references["base"])
+    recovered = observe(output / references["base"]["file"], references["base"])
+    unchanged = all(regular_bytes(fixtures / name) == raw for name, raw in inputs.items())
+    copied_unchanged = all(regular_bytes(output / name) == raw for name, raw in inputs.items())
+    mutations_unchanged = all(regular_bytes(output / f"{name}.pmtiles") == raw
+                            for name, raw in mutations.items())
+    checks = {
+        "three_valid_controls": all(cases[name]["semantic_match"] for name in ("base", "replacement", "empty")),
+        "five_negative_controls": all(not cases[name]["semantic_match"] for name in ("malformed", *mutations)),
+        "bad_magic_and_header_rejected": all(cases[name]["read_status"] == "ERROR" for name in ("malformed", "truncated-header")),
+        "damaged_tiles_diagnosed": all(cases[name]["read_status"] == "ERROR" or cases[name]["diagnostics"] for name in ("truncated-tile", "bad-protobuf")),
+        "one_coordinate_detected": (cases["shifted-point"]["coordinate_mismatch_ids"] == [101]
+                                    and cases["shifted-point"]["checks"]["properties"]
+                                    and cases["shifted-point"]["checks"]["no_driver_diagnostics"]),
+        "same_process_recovery": recovered == cases["base"],
+        "source_and_case_bytes_unchanged": unchanged and copied_unchanged and mutations_unchanged,
+    }
+    report = {
+        "profile": "kfm.synthetic-pmtiles-gdal-consumer.v1", "outcome": "PARTIAL",
+        "authority": "NONE", "gdal": version, "checks_pass": all(checks.values()),
+        "checks": checks, "cases": cases, "recovery": recovered,
+        "input_sha256": {name: digest(raw) for name, raw in inputs.items()},
+        "derived_sha256": {name: digest(raw) for name, raw in mutations.items()},
+        "limits": ["Points at z0 only; no general PMTiles or MVT conformance",
+                   "No HTTP/cache, compression, leaf-directory or production-source acceptance",
+                   "GDAL feature ids are local; MVT identities are mvt_id properties",
+                   "Independent human review and release acceptance remain pending"],
+    }
+    (output / "report.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
+    return report
+
+
+def emit_packet(output: Path) -> None:
+    """Retain bounded synthetic bytes with source and per-file checksum bindings."""
+    if output.is_symlink():
+        raise ValueError("packet root cannot be a symlink")
+    files = {}
+    for path in sorted(output.rglob("*")):
+        if path.is_symlink():
+            raise ValueError("packet symlink denied")
+        if path.is_file():
+            files[path.relative_to(output).as_posix()] = regular_bytes(path)
+            if len(files) > 32:
+                raise ValueError("packet file count exceeds bound")
+    if not files or sum(map(len, files.values())) > 4 * 1024 * 1024:
+        raise ValueError("packet size outside bound")
+    git = lambda *args: subprocess.check_output(["git", *args], cwd=ROOT, text=True).strip()
+    index = {"commit": git("rev-parse", "HEAD"), "tree": git("rev-parse", "HEAD^{tree}"),
+             "clean": not git("status", "--porcelain", "--untracked-files=all"),
+             "sources": {name: digest(regular_bytes(ROOT / name)) for name in SOURCE_PATHS},
+             "files": {name: {"bytes": len(raw), "sha256": digest(raw)} for name, raw in files.items()}}
+    files["packet-index.json"] = (json.dumps(index, indent=2, sort_keys=True) + "\n").encode()
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w") as archive:
+        for name, raw in files.items():
+            entry = tarfile.TarInfo(name); entry.size = len(raw); entry.mode = 0o644
+            archive.addfile(entry, io.BytesIO(raw))
+    packed = gzip.compress(buf.getvalue(), mtime=0)
+    if len(packed) > 1024 * 1024:
+        raise ValueError("compressed packet exceeds bound")
+    encoded = base64.b64encode(packed).decode()
+    print("KFM_PMTILES_NATIVE_PACKET_V1 sha256:" + digest(packed))
+    for start in range(0, len(encoded), 100):
+        print(encoded[start:start + 100])
+    print("KFM_PMTILES_NATIVE_PACKET_END")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--fixtures", type=Path, default=FIXTURES)
+    parser.add_argument("--require-version")
+    parser.add_argument("--emit-packet", action="store_true")
+    args = parser.parse_args()
+    if args.emit_packet:
+        emit_packet(args.output)
+        return 0
+    report = run(args.output, fixtures=args.fixtures, require_version=args.require_version)
+    print(json.dumps({key: report[key] for key in ("profile", "outcome", "gdal", "checks_pass", "checks")}))
+    return 0 if report["checks_pass"] else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

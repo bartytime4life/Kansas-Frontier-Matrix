@@ -1,0 +1,98 @@
+{
+  "receipt_id": "genrec-pmtiles-gdal-consumer-20261202",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "tools/experiments/pmtiles/native_probe.py",
+    "tools/experiments/pmtiles/README.md",
+    "tests/release/test_pmtiles_native_probe.py",
+    ".github/workflows/pmtiles-native-probe.yml"
+  ],
+  "artifact_hashes": {
+    "tools/experiments/pmtiles/native_probe.py": "sha256:2cdceab6b3dc8ef0571291cbbb192f567353c937e13e3891b98638338d1bf2b8",
+    "tools/experiments/pmtiles/README.md": "sha256:ae8346be8f39d9876aba0bd9fa85f3f81b25b0144ddbf8df78be263b88208fa2",
+    "tests/release/test_pmtiles_native_probe.py": "sha256:99a01f286a437a9cc4dbbbef2f3f5bf18e52f0495a81d47c038435af5d6e2d6e",
+    ".github/workflows/pmtiles-native-probe.yml": "sha256:c64bfb9751fe47a457d14b59d1eb7ba2d4d9c82f14403c1acbe7f1323df094d6"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "GPT-6 (Codex)",
+    "version": "runtime revision not exposed"
+  },
+  "prompt_or_contract": "sha256:333372bc89154dc5fea89ebf728bf9f8e1179bf6a4e75c4e830716120210ea51",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null,
+    "max_tokens": null,
+    "tools_enabled": [
+      "GitHub connector",
+      "Python and Git in isolated workspace"
+    ]
+  },
+  "inputs": {
+    "attached_docs": [],
+    "evidence_refs": [
+      "github:repo:bartytime4life/Kansas-Frontier-Matrix@34bc1074526d99d2d9727b5ee69767d270494290",
+      "github:issue:bartytime4life/Kansas-Frontier-Matrix#3374",
+      "github:issue:bartytime4life/Kansas-Frontier-Matrix#4416",
+      "repo:packages/maplibre/tests/browser-fixture/pmtiles-archives.json@34bc1074526d99d2d9727b5ee69767d270494290",
+      "repo:tools/experiments/geoparquet/run_gdal_3_13_2_consumer_probe.py@34bc1074526d99d2d9727b5ee69767d270494290",
+      "repo:docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md@34bc1074526d99d2d9727b5ee69767d270494290"
+    ]
+  },
+  "truth_labels": {
+    "tools/experiments/pmtiles/native_probe.py": "PROPOSED",
+    "tools/experiments/pmtiles/README.md": "PROPOSED",
+    "tests/release/test_pmtiles_native_probe.py": "PROPOSED",
+    ".github/workflows/pmtiles-native-probe.yml": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "local-native-consumer",
+      "outcome": "PASS",
+      "reason": "GDAL 3.10.3 / Python 3.13.5 independently reads unchanged base, replacement and empty PMTiles/MVT fixtures. Five negatives remain distinct: malformed magic, truncated header, truncated tile, malformed protobuf, and a one-byte coordinate mutation. All seven observation checks pass, including same-process recovery and unchanged source and case bytes. GDAL local feature ids remain separate from mvt_id properties."
+    },
+    {
+      "gate": "focused-tests",
+      "outcome": "PASS",
+      "reason": "Eleven tests pass with GDAL. Without GDAL, two source-integrity tests pass and nine native tests explicitly skip. Separate CLI replay matches the report; wrong version, altered source, existing output and source-directory output are refused without overwriting inputs."
+    },
+    {
+      "gate": "static-docs-workflow",
+      "outcome": "PASS",
+      "reason": "One required metadata block passes with no findings; three relative links, one H1, balanced fences and Python AST checks pass. New workflow passes all 20 existing static guardrails with no findings; it reuses the existing immutable GDAL image and hash-locked project-test dependency profile."
+    },
+    {
+      "gate": "native-3.13.2-and-independent-acceptance",
+      "outcome": "SKIPPED",
+      "reason": "This authoring receipt precedes candidate native CI. The dedicated workflow must verify the actual GDAL 3.13.2 lane and retain a checksum-bound packet. General PMTiles/MVT conformance, other geometry/compression layouts, HTTP/cache behavior, production semantics, independent human review and release acceptance remain unestablished."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "fixed-browser-fixtures",
+      "validated": true,
+      "evidence_ref": "repo:packages/maplibre/tests/browser-fixture/pmtiles-archives.json"
+    },
+    {
+      "id": "native-consumer-method",
+      "validated": true,
+      "evidence_ref": "repo:tools/experiments/pmtiles/native_probe.py"
+    },
+    {
+      "id": "consumer-tests",
+      "validated": true,
+      "evidence_ref": "repo:tests/release/test_pmtiles_native_probe.py"
+    }
+  ],
+  "human_review": {
+    "reviewer_ids": [],
+    "state": "pending",
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-12-02T00:50:28.483004Z",
+  "emitter": "Codex",
+  "notes": "Bounded synthetic consumer experiment. Reuses existing source fixture bytes and toolchain pins. No schema adoption, source admission, production data, independent-review approval, source activation, settings change, release or deployment."
+}
