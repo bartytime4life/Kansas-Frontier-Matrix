@@ -229,6 +229,8 @@ def run(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("files", nargs="*", type=Path)
     parser.add_argument("--fixtures", action="store_true")
     args = parser.parse_args(argv)
+    if args.fixtures and args.files:
+        parser.error("--fixtures cannot be combined with assessment files")
     if args.fixtures:
         return fixture_profile()
     if not args.files:

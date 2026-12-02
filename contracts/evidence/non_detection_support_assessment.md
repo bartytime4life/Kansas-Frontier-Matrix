@@ -75,6 +75,24 @@ alter privacy suppression, or turn non-detection into an absence claim.
 
 `spec_hash` is RFC 8785 JCS plus SHA-256 over the assessment with `assessment_id` and `spec_hash` omitted. `assessment_id` is `kfm:non-detection-support:<digest>`. Local validation returns `HOLD` for a coherent proposed object and `DENY` for schema, identity, semantic, privacy, or authority failures. `HOLD` is not an allow decision.
 
+## Validator input modes
+
+From the repository root, invoke
+`python tools/validators/evidence/validate_non_detection_support_assessment.py`
+with one of these selections:
+
+| Selection | Meaning and exit status |
+|---|---|
+| `--fixtures` alone | Replay the committed case matrix; exit `0` only when every expected outcome and required finding matches. |
+| One or more assessment JSON paths | Validate each supplied file; exit `0` for coherent `HOLD` results, otherwise `1`. `HOLD` still does not mean allow. |
+| `--fixtures` together with any file path, in either order | Usage error, exit `2`, before either validation path runs; no result is written to stdout. |
+| Neither selection | Usage error, exit `2`. |
+
+Fixture success never certifies a supplied assessment. Mixed modes are rejected
+even when the supplied file is valid or missing; the error does not echo its
+path or contents. Sampling adequacy, privacy and real-source acceptance still
+require their own evidence and review.
+
 ## Directory Rules basis
 
 Meaning belongs in `contracts/evidence/`; machine shape in `schemas/contracts/v1/evidence/`; validation in `tools/validators/evidence/`; synthetic cases in `fixtures/contracts/v1/evidence/`; tests in `tests/evidence/`; provenance in `data/receipts/generated/`. No root, lifecycle, or release authority is added.

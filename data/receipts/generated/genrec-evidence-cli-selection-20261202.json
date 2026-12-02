@@ -1,0 +1,117 @@
+{
+  "receipt_id": "genrec:evidence-cli-selection:20261202",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "tools/validators/evidence/validate_representation_fitness_assessment.py",
+    "tools/validators/evidence/validate_non_detection_support_assessment.py",
+    "tests/evidence/test_representation_fitness_assessment.py",
+    "tests/evidence/test_non_detection_support_assessment.py",
+    "contracts/evidence/representation_fitness_assessment.md",
+    "contracts/evidence/non_detection_support_assessment.md"
+  ],
+  "artifact_hashes": {
+    "tools/validators/evidence/validate_representation_fitness_assessment.py": "sha256:aecc3611465bd87c1e091a0fc0d75f0a6e54ab832b27108cdb1dd1fb5c94e3e3",
+    "tools/validators/evidence/validate_non_detection_support_assessment.py": "sha256:3e8bdbc5ee04647bde405ce5077df052e24149232e91feb2d7097eb100329d0c",
+    "tests/evidence/test_representation_fitness_assessment.py": "sha256:3fafee274b4601c2280189f4884d35894c350af2617a987e72074bb4a3f8e6ec",
+    "tests/evidence/test_non_detection_support_assessment.py": "sha256:945db9ca4d8a9199bdbd065e900950fce6636fbf62f5da9aecb56312cf6aa566",
+    "contracts/evidence/representation_fitness_assessment.md": "sha256:d44d163d02344a17829eb984e261d83f163698ecf84ff7e4b945719c6be72ac1",
+    "contracts/evidence/non_detection_support_assessment.md": "sha256:fb955945348538392114dac69e70ac315816b463096805963a631143fdf7b06e"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "GPT-6 (Codex)",
+    "version": "exact served build not exposed"
+  },
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null
+  },
+  "inputs": {
+    "attached_docs": [
+      "docs/doctrine/directory-rules.md",
+      "docs/doctrine/ai-build-operating-contract.md",
+      "tools/validators/evidence/validate_observation_fitness_assessment.py",
+      "tests/evidence/test_observation_fitness_assessment.py"
+    ],
+    "evidence_hashes": [
+      "sha256:44f7e94344cb42b630008eb0bc03a13fcb97dbdfba6f3e56579693a272571e6e",
+      "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+      "sha256:54681d1a4abb7ec72b10ab1e405f2cc03dac1e68c633577ab0dcb5d343652e67",
+      "sha256:111f28efeb28a17d7a2235ce324b57b6c028933d3861647002ab1f2ca529adb4"
+    ],
+    "evidence_refs": [
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/commit/bc8e64dbb140a8fc3c484c6415fc9d7004594789",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/4416",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/3381"
+    ]
+  },
+  "truth_labels": {
+    "tools/validators/evidence/validate_representation_fitness_assessment.py": "PROPOSED",
+    "tools/validators/evidence/validate_non_detection_support_assessment.py": "PROPOSED",
+    "tests/evidence/test_representation_fitness_assessment.py": "PROPOSED",
+    "tests/evidence/test_non_detection_support_assessment.py": "PROPOSED",
+    "contracts/evidence/representation_fitness_assessment.md": "PROPOSED",
+    "contracts/evidence/non_detection_support_assessment.md": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "baseline discrimination",
+      "outcome": "PASS",
+      "reason": "Fourteen original CLI probes show both helpers return fixture success for a supplied malformed or missing file in either mixed argument order. Final focused tests on unchanged helpers produce 16 failures and 211 passing controls; the four helper lines correct those failures."
+    },
+    {
+      "gate": "focused and evidence tests",
+      "outcome": "PASS",
+      "reason": "227 focused cases pass within 388 evidence tests and 812 subtests on Python 3.12.14. New cases reject valid, malformed and missing mixed-mode input in both argument orders, do not echo path/contents, preserve inputs and verify neither dispatch branch executes."
+    },
+    {
+      "gate": "single-mode and historical preservation",
+      "outcome": "PASS",
+      "reason": "Fourteen before/after CLI comparisons retain byte-identical fixture-only, malformed-only and missing-only stdout/stderr/status; mixed modes now exit 2 with empty stdout. Fourteen schema/workflow/fixture/historical-receipt files retain base bytes. Original receipts replay eleven and seven artifacts at their historical refs. One unavailable historical workflow blob was restored from the prior validated local checkout after exact Git-object and SHA-256 verification; the initial unavailable-input result remains separate."
+    },
+    {
+      "gate": "repository validation",
+      "outcome": "PASS",
+      "reason": "make validate passes all 29 aggregate validators and 516 schema/contract tests with 53 subtests."
+    },
+    {
+      "gate": "documentation quality",
+      "outcome": "PASS",
+      "reason": "Both contracts pass the required metadata profile with zero errors or warnings and local link checking with zero inline targets. Input-mode tables document distinct semantics and exit codes. Patch whitespace passes."
+    },
+    {
+      "gate": "native candidate CI",
+      "outcome": "SKIPPED",
+      "reason": "Pending draft creation at emission; later exact-head results are recorded separately."
+    },
+    {
+      "gate": "independent and operational acceptance",
+      "outcome": "SKIPPED",
+      "reason": "Independent review, real-source fitness/sampling decisions, governed consumers and operational acceptance remain separate and unestablished."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "existing-exclusive-cli-precedent",
+      "validated": true,
+      "evidence_ref": "repo:tools/validators/evidence/validate_observation_fitness_assessment.py"
+    }
+  ],
+  "human_review": {
+    "state": "pending",
+    "reviewer_ids": [],
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-12-02T22:33:05.971393Z",
+  "emitter": "Codex",
+  "links": {
+    "pr_number": null,
+    "adr_link": null,
+    "drift_register_entry": null
+  },
+  "notes": "Reject contradictory CLI selections before either input mode executes. Source authoring base is bc8e64dbb140a8fc3c484c6415fc9d7004594789; the earlier probe base has identical target helper/test/contract bytes. Single-mode behavior, object semantics, identity, fixture polarity, schemas, workflows, dependencies and authority flags remain unchanged. No source, scheduler, lifecycle, deployment or publication transition. Revert this seven-file contribution together."
+}
