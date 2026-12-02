@@ -2,7 +2,7 @@ import { resolve } from 'node:path';
 import { GRAIN_SOURCE, GRAIN_URL, parseGrainReport } from '../../server/grain-market.mjs';
 import { boundedBody, canonical, fail, parse, sha } from '../../server/pipeline-contract.mjs';
 import { immutable, readRegular, storageGuard } from '../../server/pipeline-files.mjs';
-import { captureReport, grainCaptureText, reports } from './market-watch.mjs';
+import { captureReport, extractGrainText, grainCaptureText, reports } from './market-watch.mjs';
 
 const source = reports.find(report => report.id === GRAIN_SOURCE);
 const ollama = 'http://127.0.0.1:11434';
@@ -128,14 +128,50 @@ function correctionDates(text, reportDate, retrievedAt) {
   return [...dates].sort();
 }
 
-export async function intakeGrain(config, model, {
-  sourceFetcher = fetch, ollamaFetcher = fetch, guard = storageGuard, clock = () => new Date(),
-  readText = grainCaptureText,
-} = {}) {
+function requireModelPin(model) {
   if (typeof model?.name !== 'string' || !/^[a-zA-Z0-9_.-]+:[a-zA-Z0-9_.-]+$/.test(model.name) ||
       /(?:^|[:.-])cloud(?:$|[:.-])/i.test(model.name) || !digestPattern.test(model.digest ?? '')) {
     fail('GRAIN_OLLAMA_MODEL_PIN_REQUIRED');
   }
+}
+
+function reportFacts(text, candidate) {
+  const coverage = {};
+  for (const { crop } of candidate.rows) coverage[crop] = (coverage[crop] ?? 0) + 1;
+  return {
+    sourceId: GRAIN_SOURCE, sourceUrl: GRAIN_URL, reportDate: candidate.reportDate,
+    retrievedAt: candidate.retrievedAt, unit: candidate.unit,
+    correctionDates: correctionDates(text, candidate.reportDate, candidate.retrievedAt), coverage,
+  };
+}
+
+export async function checkGrainIntake(config, model, {
+  sourceFetcher = fetch, ollamaFetcher = fetch, guard = storageGuard, clock = () => new Date(),
+  readText = extractGrainText,
+} = {}) {
+  requireModelPin(model);
+  await guard(config, { reserve: 8 * 1024 * 1024 });
+  const body = await captureReport(source, sourceFetcher);
+  const captureSha256 = sha(body);
+  const retrievedAt = clock().toISOString();
+  const text = await readText(body);
+  const candidate = parseGrainReport(text, captureSha256, retrievedAt);
+  const facts = reportFacts(text, candidate);
+  await verifyModel(ollamaFetcher, model);
+  const completeCoverage = Object.keys(facts.coverage).length === 4;
+  return {
+    ...facts, captureSha256, byteLength: body.length, model: { name: model.name, digest: model.digest },
+    state: completeCoverage ? 'preflight-ready' : 'held',
+    ...(completeCoverage ? {} : { reason: 'GRAIN_COVERAGE_REVIEW' }),
+    modelInference: 'unverified', releaseState: 'unreleased',
+  };
+}
+
+export async function intakeGrain(config, model, {
+  sourceFetcher = fetch, ollamaFetcher = fetch, guard = storageGuard, clock = () => new Date(),
+  readText = grainCaptureText,
+} = {}) {
+  requireModelPin(model);
   await guard(config, { reserve: 8 * 1024 * 1024 });
   const body = await captureReport(source, sourceFetcher);
   const captureSha256 = sha(body);
@@ -146,13 +182,7 @@ export async function intakeGrain(config, model, {
   const candidate = parseGrainReport(text, captureSha256, capture.retrievedAt);
   const payload = Buffer.from(canonical(candidate));
   const payloadSha256 = sha(payload);
-  const coverage = {};
-  for (const { crop } of candidate.rows) coverage[crop] = (coverage[crop] ?? 0) + 1;
-  const facts = {
-    sourceId: GRAIN_SOURCE, sourceUrl: GRAIN_URL, reportDate: candidate.reportDate,
-    retrievedAt: capture.retrievedAt, unit: candidate.unit,
-    correctionDates: correctionDates(text, candidate.reportDate, capture.retrievedAt), coverage,
-  };
+  const facts = reportFacts(text, candidate);
   const identity = {
     format: receiptFormat, captureSha256, captureReceiptSha256: capture.sha256,
     payloadSha256, model: { name: model.name, digest: model.digest }, reviewPolicy,
