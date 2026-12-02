@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { SCIENCE_YEARS, scienceContextLabel, scienceContextHandoff } from "./science-handoff.mjs";
 import { directoryEntryPath, directoryLocation, directoryPlacePath, searchScienceDirectory, readDirectorySelection, readDirectoryPlace } from "./science-directory.mjs";
@@ -39,11 +39,17 @@ export default function ScienceLauncher({ entries }) {
   const edited = useRef(false);
   const topics = useMemo(() => [...new Set(entries.map(entry => entry.topic))], [entries]);
   const results = useMemo(() => searchScienceDirectory(entries, query, topic), [entries, query, topic]);
+  const applyEarlyQuery = useEffectEvent(value => change({ query: value.slice(0, 120) }));
   useEffect(() => {
     if (typeof window === "undefined") return;
     const restore = () => { setSelection(readDirectorySelection(window.location.search, topics)); setNavigation(value => value + 1); };
-    // Match server markup first; do not replace input typed before hydration settles.
-    const timer = setTimeout(() => { if (!edited.current) restore(); }, 0);
+    // The browser can accept text before React attaches the input handler.
+    const earlyQuery = finder.current?.value;
+    const timer = setTimeout(() => {
+      if (edited.current) return;
+      if (earlyQuery) applyEarlyQuery(earlyQuery);
+      else restore();
+    }, 0);
     window.addEventListener("popstate", restore);
     return () => { clearTimeout(timer); window.removeEventListener("popstate", restore); };
   }, [topics]);

@@ -14,6 +14,9 @@ Search is bounded to 120 characters; unknown topics and years fall back to the
 default. Edits replace the current history entry, retaining router state,
 unrelated parameters and anchors. No browser storage or automatic data read is
 added. History failures leave the controls usable; Clear returns focus to search.
+Text entered while the page is still loading becomes the first search when the
+directory starts. The incoming year and other compatible URL settings carry
+forward with the new search.
 
 Search matches word beginnings after case/accent normalization: `rain` finds
 Rain and Rainfall rather than incidental substrings in Grain or Terrain.
