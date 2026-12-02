@@ -189,15 +189,20 @@ def dependency_overlay(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     _receipt(tmp_path, monkeypatch, commit)
     predecessor = json.loads(TOOL.RECEIPT.read_text())
     digests = {}
-    for name in ("package.json", "package-lock.json"):
+    for name, state in (
+        ("package.json", "repository_safety_overlay"),
+        ("package-lock.json", "repository_safety_overlay"),
+        ("tests/minimatch-security.test.mjs", "repository_only_overlay"),
+    ):
         current = b'{"changed":true}\n'
+        (destination / name).parent.mkdir(parents=True, exist_ok=True)
         (destination / name).write_bytes(current)
         predecessor["comparison"][name] = {
-            "state": "repository_safety_overlay",
+            "state": state,
             "mirror_sha256": TOOL.sha(b"old").removeprefix("sha256:"),
         }
+        predecessor["counts"][state] = predecessor["counts"].get(state, 0) + 1
         digests[name] = TOOL.sha(current)
-    predecessor["counts"]["repository_safety_overlay"] = len(digests)
     TOOL.RECEIPT.write_text(json.dumps(predecessor))
     _git(TOOL.ROOT, "add", "apps/site/source")
     path = TOOL.ROOT / "dependency-overlay.json"
@@ -215,9 +220,9 @@ def test_dependency_overlay_binds_only_the_selected_package_bytes(dependency_ove
     path, _, destination = dependency_overlay
     result = TOOL.check()
     assert result["dependency_overlay_receipt"] == path.name
-    assert result["files"] == 3
+    assert result["files"] == 4
     assert result["review_acceptance"]["outcome"] == "NOT_EVALUATED"
-    for name in ("package-lock.json", "app/page.tsx"):
+    for name in ("package-lock.json", "tests/minimatch-security.test.mjs", "app/page.tsx"):
         candidate = destination / name
         original = candidate.read_bytes()
         candidate.write_bytes(b"drift")
@@ -226,7 +231,16 @@ def test_dependency_overlay_binds_only_the_selected_package_bytes(dependency_ove
         candidate.write_bytes(original)
 
 
-@pytest.mark.parametrize("defect", ["predecessor", "path", "digest", "field", "duplicate", "missing"])
+def test_dependency_overlay_keeps_unlisted_legacy_digest(dependency_overlay):
+    path, overlay, _ = dependency_overlay
+    name = "tests/minimatch-security.test.mjs"
+    del overlay["digests"][name]
+    path.write_text(json.dumps(overlay))
+    _, expected = TOOL.reviewed_receipt()
+    assert expected[name] == TOOL.sha(b"old")
+
+
+@pytest.mark.parametrize("defect", ["predecessor", "path", "digest", "field", "duplicate", "missing", "role"])
 def test_dependency_overlay_rejects_unbound_or_out_of_scope_bytes(dependency_overlay, defect):
     path, overlay, _ = dependency_overlay
     if defect == "missing":
@@ -242,6 +256,13 @@ def test_dependency_overlay_rejects_unbound_or_out_of_scope_bytes(dependency_ove
         overlay["digests"]["package.json"] = "sha256:invalid"
     elif defect == "field":
         overlay["review"] = "approved"
+    elif defect == "role":
+        predecessor = json.loads(TOOL.RECEIPT.read_text())
+        predecessor["comparison"]["tests/minimatch-security.test.mjs"]["state"] = "repository_safety_overlay"
+        predecessor["counts"]["repository_only_overlay"] -= 1
+        predecessor["counts"]["repository_safety_overlay"] += 1
+        TOOL.RECEIPT.write_text(json.dumps(predecessor))
+        overlay["predecessor_sha256"] = TOOL.sha(TOOL.RECEIPT.read_bytes())
     raw = json.dumps(overlay)
     if defect == "duplicate":
         raw = '{"profile":"duplicate",' + raw[1:]
