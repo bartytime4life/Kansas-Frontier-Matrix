@@ -54,10 +54,12 @@ export async function cli(argv, connectionDependencies) {
     const { watchMarket, listenMarket } = await import('./market-watch.mjs');
     return command === 'market-listen' ? listenMarket(load, emit) : watchMarket(await load());
   }
-  if (command === 'grain-intake') {
+  if (command === 'grain-intake' || command === 'grain-intake-check') {
     if (args.length !== 3) fail('GRAIN_INTAKE_USAGE');
-    const { intakeGrain } = await import('./grain-intake.mjs');
-    return intakeGrain(await loadConfig(resolve(args[0])), { name: args[1], digest: args[2] });
+    const { checkGrainIntake, intakeGrain } = await import('./grain-intake.mjs');
+    const config = await loadConfig(resolve(args[0]));
+    const model = { name: args[1], digest: args[2] };
+    return command === 'grain-intake-check' ? checkGrainIntake(config, model) : intakeGrain(config, model);
   }
   if (command === 'publish-grain') {
     if (args.length !== 2 || !/^[a-f0-9]{64}$/.test(args[1])) fail('GRAIN_PUBLISH_USAGE');
@@ -277,7 +279,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     const result = await cli(process.argv.slice(2));
     console.log(canonical(result));
     if (process.argv[2] === 'market-watch' && result.state === 'partial') process.exitCode = 2;
-    if (process.argv[2] === 'grain-intake' && result.state === 'held') process.exitCode = 2;
+    if (['grain-intake', 'grain-intake-check'].includes(process.argv[2]) && result.state === 'held') process.exitCode = 2;
     if (process.argv[2] === 'connection' && result.state !== 'connected') process.exitCode = 1;
     if (process.argv[2] === 'county-history' && result.geometryState === 'quarantine') process.exitCode = 2;
   }
