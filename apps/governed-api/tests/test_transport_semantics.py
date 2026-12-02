@@ -288,3 +288,144 @@ def test_versioned_projection_outcomes_keep_existing_transport(monkeypatch, fami
     response = _call_app_with_headers(path)
     _assert_versioned_negative(response, status=status, outcome=outcome, reason=reason)
     assert response[2] == payload
+
+
+INVALID_PROJECTIONS = [
+    "none", "missing-envelope", "invalid-envelope", "missing-outcome", "invalid-outcome",
+    "unknown-outcome", "missing-reason", "private-reason", "long-reason", "non-string-key",
+    "nan", "infinity", "negative-infinity", "unsupported-value", "cycle",
+    "encoder-timeout", "encoder-cancelled", "encoder-error",
+]
+
+
+def _invalid_projection(module, kind):
+    payload = module.negative("STALE", now="2026-12-02T00:00:00Z")
+    payload["data"] = {"private_detail": PRIVATE_DETAIL}
+    if kind == "none":
+        return None
+    if kind == "missing-envelope":
+        del payload["envelope"]
+    elif kind == "invalid-envelope":
+        payload["envelope"] = []
+    elif kind == "missing-outcome":
+        del payload["envelope"]["outcome"]
+    elif kind == "invalid-outcome":
+        payload["envelope"]["outcome"] = [PRIVATE_DETAIL]
+    elif kind == "unknown-outcome":
+        payload["envelope"]["outcome"] = "UNKNOWN"
+    elif kind == "missing-reason":
+        del payload["envelope"]["reason_code"]
+    elif kind == "private-reason":
+        payload["envelope"]["reason_code"] = PRIVATE_DETAIL
+    elif kind == "long-reason":
+        payload["envelope"]["reason_code"] = "A" * 65
+    elif kind == "non-string-key":
+        payload[1] = PRIVATE_DETAIL
+    elif kind in ("nan", "infinity", "negative-infinity"):
+        payload["data"]["measurement"] = {
+            "nan": float("nan"), "infinity": float("inf"), "negative-infinity": -float("inf"),
+        }[kind]
+    elif kind == "unsupported-value":
+        payload["data"]["measurement"] = {PRIVATE_DETAIL}
+    elif kind == "cycle":
+        payload["data"]["cycle"] = payload
+    else:
+        fault = {"encoder-timeout": TimeoutError, "encoder-cancelled": asyncio.CancelledError,
+                 "encoder-error": AssertionError}[kind]
+
+        class InvalidData(dict):
+            def items(self):
+                raise fault(PRIVATE_DETAIL)
+
+        payload["data"] = InvalidData(private_detail=PRIVATE_DETAIL)
+    return payload
+
+
+@pytest.mark.parametrize("family,path", DOMAIN_ROUTES)
+@pytest.mark.parametrize("kind", INVALID_PROJECTIONS)
+def test_versioned_invalid_projection_is_finite_and_next_read_recovers(monkeypatch, tmp_path, caplog, family, path, kind):
+    root = tmp_path / "serving"
+    initialize(root)
+    store = LocalReleaseStore(str(root))
+    before = _store_bytes(root)
+    original_active = store.active
+    calls = []
+    module = importlib.import_module(f"governed_api.{family}")
+    payload = _invalid_projection(module, kind)
+    projections = []
+
+    def active(requested_family="water"):
+        calls.append(requested_family)
+        if len(calls) == 1:
+            return b"synthetic snapshot", {}
+        return original_active(requested_family)
+
+    def project(*args, **kwargs):
+        projections.append(kwargs["view"])
+        return payload
+
+    monkeypatch.setattr(store, "active", active)
+    monkeypatch.setattr(api, "_RELEASE_STORE", store)
+    monkeypatch.setattr(module, "project", project)
+    caplog.set_level(logging.INFO, logger="kfm.operational")
+
+    correlation = _assert_versioned_negative(
+        _call_app_with_headers(path), status="500 Internal Server Error", outcome="ERROR", reason="INVALID_RESPONSE"
+    )
+    assert calls == [family] and projections == [path.rsplit("/", 1)[1]]
+    next_correlation = _assert_versioned_negative(
+        _call_app_with_headers(path), status="200 OK", outcome="ABSTAIN", reason="NO_APPROVED_SNAPSHOT"
+    )
+    assert next_correlation != correlation
+    assert calls == [family, family] and len(projections) == 1
+    assert _store_bytes(root) == before
+    records = [r for r in caplog.records if r.name == "kfm.operational"]
+    assert len(records) == 2
+    events = [json.loads(r.message) for r in records]
+    assert [(e["outcome"], e["reason_code"], e["correlation_id"]) for e in events] == [
+        ("ERROR", "INVALID_RESPONSE", correlation), ("ABSTAIN", "NO_APPROVED_SNAPSHOT", next_correlation),
+    ]
+    for event, record in zip(events, records):
+        assert set(event) == {"event", "component", "build", "correlation_id", "source_id",
+                              "outcome", "reason_code", "duration_ms"}
+        assert record.exc_info is None
+    for value in ("synthetic-secret", "/private/", "protected_geometry", "untrusted-correlation"):
+        assert value not in caplog.text
+
+
+@pytest.mark.parametrize("family,path", DOMAIN_ROUTES)
+@pytest.mark.parametrize("signal", [KeyboardInterrupt, SystemExit, GeneratorExit])
+def test_versioned_encoder_process_control_is_not_converted_to_a_response(monkeypatch, family, path, signal):
+    class Store:
+        def active(self, *args):
+            return b"synthetic snapshot", {}
+
+    class InterruptedData(dict):
+        def items(self):
+            raise signal()
+
+    module = importlib.import_module(f"governed_api.{family}")
+    payload = module.negative("STALE", now="2026-12-02T00:00:00Z")
+    payload["data"] = InterruptedData(measurement=1)
+    monkeypatch.setattr(api, "_RELEASE_STORE", Store())
+    monkeypatch.setattr(module, "project", lambda *args, **kwargs: payload)
+    responses = []
+    with pytest.raises(signal):
+        app({"REQUEST_METHOD": "GET", "PATH_INFO": path, "QUERY_STRING": ""},
+            lambda *args: responses.append(args))
+    assert responses == []
+
+
+@pytest.mark.parametrize("family,path", DOMAIN_ROUTES)
+def test_versioned_start_response_failure_does_not_attempt_a_second_response(monkeypatch, family, path):
+    monkeypatch.setattr(api, "_RELEASE_STORE", None)
+    responses = []
+
+    def failed_transport(status, headers):
+        responses.append((status, headers))
+        raise OSError(PRIVATE_DETAIL)
+
+    with pytest.raises(OSError, match="synthetic-secret"):
+        app({"REQUEST_METHOD": "GET", "PATH_INFO": path, "QUERY_STRING": ""}, failed_transport)
+    assert len(responses) == 1
+    assert responses[0][0] == "200 OK"
