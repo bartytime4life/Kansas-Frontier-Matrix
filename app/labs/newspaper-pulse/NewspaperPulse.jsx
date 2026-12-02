@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { compareIssues, comparisonReceipt } from './cohort.mjs';
+import { compareIssues, comparisonReceipt, TOPIC_COMPARISONS } from './cohort.mjs';
 import cohort from './reflector-cohort.json';
 import styles from './pulse.module.css';
 
@@ -10,7 +10,7 @@ const dateFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZon
 const percent = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 1 });
 const dateLabel = date => dateFormat.format(new Date(`${date}T00:00:00Z`));
 const pageTotal = cohort.issues.reduce((total, issue) => total + issue.pageCount, 0);
-const defaults = ['railroad', 'wheat'];
+const defaults = TOPIC_COMPARISONS[0].terms;
 
 export default function NewspaperPulse() {
   const [terms, setTerms] = useState(defaults);
@@ -22,14 +22,14 @@ export default function NewspaperPulse() {
   const selected = result.issues.find(issue => issue.date === issueDate);
   const visiblePages = selected.pages.filter(page => !matchesOnly || page.matches.some(Boolean));
 
-  function compare(event) {
-    event.preventDefault();
-    const next = compareIssues(cohort, ...terms);
+  function compareWords(words) {
+    const next = compareIssues(cohort, ...words);
     if (!next) {
       setError('Enter two different words using letters or numbers.');
       return;
     }
     setError('');
+    setTerms(next.terms);
     setResult(next);
     setAnnouncement(`Compared ${next.terms.join(' and ')} across ${pageTotal} digitized pages.`);
   }
@@ -45,10 +45,7 @@ export default function NewspaperPulse() {
   }
 
   const searchYear = selected.date.slice(0, 4);
-  const searchTerm = result.terms.find(term => !['and', 'or', 'not'].includes(term));
-  const searchUrl = searchTerm ? `/data-library?${new URLSearchParams({
-    q: searchTerm, source: 'newspapers', title: cohort.lccn, from: searchYear, to: searchYear,
-  })}#archive-search-title` : null;
+  const archiveTerms = result.terms.filter(term => !['and', 'or', 'not'].includes(term));
 
   return <main className={styles.page}>
     <header className={styles.hero}>
@@ -59,7 +56,7 @@ export default function NewspaperPulse() {
       <div className={styles.heroBody}>
         <div>
           <h1>Newspaper Pulse</h1>
-          <p>Compare two words in the <i>{cohort.title}</i> across two digitized issues published a decade apart.</p>
+          <p>Explore schools, elections, medicine, and everyday life in the <i>{cohort.title}</i>. Compare two January issues and open the original pages.</p>
         </div>
         <dl className={styles.coverage}>
           <div><dt>Digitized pages</dt><dd>{pageTotal}</dd></div>
@@ -69,9 +66,28 @@ export default function NewspaperPulse() {
     </header>
 
     <div className={styles.workspace}>
+      <section className={styles.topics} aria-labelledby="pulse-topics">
+        <h2 id="pulse-topics">Explore by topic</h2>
+        <div className={styles.topicGrid}>
+          {TOPIC_COMPARISONS.map(topic => <button
+            key={topic.label}
+            type="button"
+            className={styles.topicButton}
+            aria-pressed={topic.terms.every((word, index) => word === result.terms[index])}
+            onClick={() => compareWords(topic.terms)}
+          >
+            <strong>{topic.label}</strong>
+            <span>{topic.terms.join(' · ')}</span>
+          </button>)}
+        </div>
+      </section>
+
       <section aria-labelledby="pulse-comparison">
-        <h2 id="pulse-comparison">Compare words</h2>
-        <form className={styles.form} onSubmit={compare}>
+        <h2 id="pulse-comparison">Compare two words</h2>
+        <form className={styles.form} onSubmit={event => {
+          event.preventDefault();
+          compareWords(terms);
+        }}>
           {terms.map((word, index) => <label key={index}>
             {index === 0 ? 'First word' : 'Second word'}
             <input type="search" required maxLength={40} value={word} onChange={event => {
@@ -126,7 +142,9 @@ export default function NewspaperPulse() {
         {visiblePages.length === 0 && <p>Neither word appeared in the OCR for this issue. Show all pages to inspect the scans.</p>}
         <div className={styles.actions}>
           <button type="button" onClick={download}>Download comparison and sources · JSON</button>
-          {searchUrl && <Link href={searchUrl}>Search the {searchYear} archive for “{searchTerm}”</Link>}
+          {archiveTerms.map(term => <Link key={term} href={`/data-library?${new URLSearchParams({
+            q: term, source: 'newspapers', title: cohort.lccn, from: searchYear, to: searchYear,
+          })}#archive-text-search`}>Search the {searchYear} archive for “{term}”</Link>)}
         </div>
       </section>
 

@@ -113,6 +113,29 @@
 .page button { color: var(--ink); background: var(--gold); border-color: var(--gold); font-weight: 650; cursor: pointer; }
 .page button:hover { background: #f4dfae; }
 
+.topics { margin-bottom: 28px; }
+
+.topicGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.page .topicButton {
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  padding: 9px 12px;
+  color: inherit;
+  background: #11303a;
+  text-align: left;
+}
+
+.page .topicButton:hover { background: #19434c; }
+.page .topicButton[aria-pressed="true"] { color: var(--ink); background: var(--gold); border-color: var(--gold); }
+.topicButton strong { font-size: 14px; }
+.topicButton span { font-size: 13px; font-weight: 400; }
+
 .chart { margin: 22px 0 0; }
 .chart figcaption { margin: 0 0 8px; color: var(--quiet); font-size: 14px; }
 .chartGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
@@ -180,6 +203,10 @@
 .sources { margin-top: 30px; border-top: 1px solid #496773; padding-top: 8px; }
 .error { color: #ffd0a9; }
 .srOnly { position: absolute; width: 1px; height: 1px; padding: 0; white-space: nowrap; overflow: hidden; clip-path: inset(50%); }
+
+@media (max-width: 850px) {
+  .topicGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 
 @media (max-width: 590px) {
   .chartGrid { grid-template-columns: minmax(0, 1fr); }

@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import {
-  compareIssues, comparisonReceipt, MAX_INDEXED_PAGES, normalizeWord, pageWords,
-} from '../app/labs/newspaper-pulse/cohort.mjs';
+import * as pulse from '../app/labs/newspaper-pulse/cohort.mjs';
+import { componentHarness, findNode } from './component-harness.mjs';
+
+const { compareIssues, comparisonReceipt, MAX_INDEXED_PAGES, normalizeWord, pageWords, TOPIC_COMPARISONS } = pulse;
 
 const cohort = JSON.parse(readFileSync(new URL('../app/labs/newspaper-pulse/reflector-cohort.json', import.meta.url), 'utf8'));
 
@@ -75,4 +76,89 @@ test('two words use the same full denominators with exact source-page drilldown'
   assert.deepEqual(receipt.source, cohort.source);
   assert.deepEqual(receipt.issues, comparison.issues);
   assert.ok(!Object.hasOwn(receipt, 'index'));
+});
+
+test('each guided topic has two different words attested in both issues', () => {
+  assert.equal(new Set(TOPIC_COMPARISONS.map(topic => topic.label)).size, TOPIC_COMPARISONS.length);
+  for (const { label, terms } of TOPIC_COMPARISONS) {
+    const comparison = compareIssues(cohort, ...terms);
+    assert.deepEqual(comparison?.terms, terms, label);
+    for (const issue of comparison.issues) {
+      assert.equal(issue.totals.length, 2);
+      assert.ok(issue.totals.every(total => total > 0), `${label} in ${issue.date}`);
+    }
+  }
+});
+
+test('the topic picker, custom search, source pages, and export follow the applied comparison', async () => {
+  const Link = () => null;
+  const downloads = [];
+  const h = await componentHarness('app/labs/newspaper-pulse/NewspaperPulse.jsx', {
+    'next/link': { default: Link },
+    './cohort.mjs': pulse,
+    './reflector-cohort.json': { default: cohort },
+    './pulse.module.css': { default: {} },
+  }, {
+    URLSearchParams, Blob,
+    URL: {
+      createObjectURL(blob) { downloads.push(blob); return 'blob:test'; },
+      revokeObjectURL() {},
+    },
+    document: { createElement: () => ({ click() {} }) },
+    setTimeout(fn) { fn(); },
+  });
+  const render = () => h.render(h.exports.default, {});
+  const topicButton = (tree, label) => findNode(tree, node =>
+    node.type === 'button' && node.props.children[0]?.props?.children === label);
+  const input = (tree, name) => findNode(tree, node =>
+    node.type === 'label' && node.props.children[0] === name).props.children[1];
+  const field = (tree, tag) => findNode(tree, node => node.type === tag);
+  const downloadButton = tree => findNode(tree, node =>
+    node.type === 'button' && node.props.children === 'Download comparison and sources · JSON');
+  const archiveLink = (tree, word) => findNode(tree, node =>
+    node.type === Link && node.props.href.includes(`q=${word}&`));
+  const chartWords = tree => Array.from(
+    field(tree, 'figure').props.children[1].props.children[0].props.children[1],
+    series => series.props.children[0].props.children[0].props.children,
+  );
+  const sourcePages = tree => Array.from(field(tree, 'ul').props.children,
+    page => page.props.children[0].props.href);
+
+  try {
+    let tree = render();
+    assert.deepEqual(chartWords(tree), ['school', 'teacher']);
+    assert.equal(topicButton(tree, 'Schools & education').props['aria-pressed'], true);
+    for (const { label } of TOPIC_COMPARISONS) assert.ok(topicButton(tree, label), label);
+    field(tree, 'select').props.onChange({ target: { value: '1900-01-04' } });
+    topicButton(render(), 'Health & medicine').props.onClick();
+    tree = render();
+    assert.equal(topicButton(tree, 'Health & medicine').props['aria-pressed'], true);
+    assert.equal(topicButton(tree, 'Schools & education').props['aria-pressed'], false);
+    assert.equal(input(tree, 'First word').props.value, 'hospital');
+    assert.deepEqual(chartWords(tree), ['hospital', 'fever']);
+    assert.equal(field(tree, 'select').props.value, '1900-01-04');
+    assert.deepEqual(sourcePages(tree), [1, 4, 5, 10, 11, 12].map(number => cohort.issues[1].pages[number - 1].url));
+    for (const word of ['hospital', 'fever']) {
+      const url = new URL(archiveLink(tree, word).props.href, 'https://kansasfrontiermatrix.com');
+      assert.equal(url.pathname, '/data-library');
+      assert.equal(url.hash, '#archive-text-search');
+      assert.deepEqual(Object.fromEntries(url.searchParams), {
+        q: word, source: 'newspapers', title: 'sn84029386', from: '1900', to: '1900',
+      });
+    }
+
+    input(tree, 'First word').props.onChange({ target: { value: 'rain' } });
+    input(render(), 'Second word').props.onChange({ target: { value: 'trade' } });
+    tree = render();
+    assert.deepEqual(chartWords(tree), ['hospital', 'fever'], 'unsubmitted edits keep the applied comparison');
+    field(tree, 'form').props.onSubmit({ preventDefault() {} });
+    tree = render();
+    assert.deepEqual(chartWords(tree), ['rain', 'trade']);
+    assert.equal(topicButton(tree, 'Health & medicine').props['aria-pressed'], false);
+    downloadButton(tree).props.onClick();
+    const receipt = JSON.parse(await downloads[0].text());
+    assert.deepEqual(receipt, comparisonReceipt(cohort, compareIssues(cohort, 'rain', 'trade')));
+  } finally {
+    h.dispose();
+  }
 });
