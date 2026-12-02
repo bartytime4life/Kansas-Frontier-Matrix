@@ -4941,8 +4941,8 @@ for (const [width, height] of [[1440, 900], [393, 852]]) {
 
 // These follow-ups use the same isolated production browser as the other
 // journeys. Scientific expectations come from the exact public source bytes.
-async function scienceFollowup(t, width, height) {
-  const b = await browser(t, 'default'), p = await pageSession(b, width, height);
+async function scienceFollowup(t, width, height, networkOptions) {
+  const b = await browser(t, 'default'), p = await pageSession(b, width, height, networkOptions);
   const focus = async expression => {
     await p.wait(`!!(${expression})`, 'the labelled native control exists');
     await p.key('Tab', 'Tab', 9);
@@ -5162,13 +5162,30 @@ test('science follow-up: Energy Shift keeps independent cohorts and exports sour
 });
 
 test('science follow-up: farm questions open the assumption-based planner on 390x844', { timeout: 90000 }, async t => {
-  const { p, enter, fill, select, capture } = await scienceFollowup(t, 390, 844);
+  let holdScripts = true;
+  const scripts = [];
+  const { p, enter, fill, select, capture } = await scienceFollowup(t, 390, 844, {
+    setup: call => call('Fetch.enable', { patterns: [{ urlPattern: origin.origin + '/assets/*.js' }] }),
+    intercept: async ({ requestId }) => {
+      if (!holdScripts) return false;
+      scripts.push(requestId);
+      return true;
+    },
+  });
   const labelled = (selector, label) => `[...document.querySelectorAll(${JSON.stringify(selector)})].find(input=>input.labels?.[0]?.textContent.trim().startsWith(${JSON.stringify(label)}))`;
   try {
-    await p.call('Page.navigate', { url: new URL('/science', origin).href });
+    await p.call('Page.navigate', { url: new URL('/science?year=2023&retained=1', origin).href });
     const search = labelled('main input[type="search"]', 'Search Science & Labs');
     await fill(search, 'pumping forage');
+    assert.ok(scripts.length > 0, 'browser scripts are still held');
+    assert.equal(await p.evaluate(`(${search}).value`), 'pumping forage', 'typing reaches the server-rendered field');
+    holdScripts = false;
+    await Promise.all(scripts.map(requestId => p.call('Fetch.continueRequest', { requestId })));
     await p.wait(`document.querySelectorAll('#find-a-lab li').length===1&&!!document.querySelector('#find-a-lab a[href="/farm-season"]')`, 'both farm questions find the real planner');
+    const params = new URLSearchParams(await p.evaluate('location.search'));
+    assert.equal(params.get('q'), 'pumping forage', 'the early query becomes the shareable search');
+    assert.equal(params.get('year'), '2023', 'the incoming year survives the first edit');
+    assert.equal(params.get('retained'), '1', 'unrelated URL context survives the first edit');
     await select(labelled('#find-a-lab select', 'Starting year'), '2024');
     assert.equal(await p.evaluate(`document.querySelector('#find-a-lab a[href="/farm-season"]').getAttribute('href')`), '/farm-season', 'a catalogue year never fabricates a data year for the scenario planner');
     const card = await p.evaluate(`document.querySelector('#find-a-lab a[href="/farm-season"]').closest('article').textContent`);
