@@ -452,6 +452,64 @@ function alignBasemapReliefSource(map: MapLibreMap, dem: SourceSpecification): v
  * active terrain carrier is not a KFM release and never changes evidence,
  * feature identity, or reported numeric source values.
  */
+// Attaching terrain again (a provider change, or a new display scale) resets a
+// ground-clamped camera center to the height of a mesh that has no tiles yet:
+// sea level. In a close, tilted view the camera then sits below the DEM,
+// MapLibre finds no terrain tile in view, never reads a height, and the map
+// stays empty. Keep the height the view already had until the attached DEM
+// gives its own reading at the center.
+type CenterElevationHold = { release: () => void; rescale: (exaggeration: number) => void };
+const carriedCenterElevation = new WeakMap<MapLibreMap, CenterElevationHold>();
+/** Source-scale center height of the attached terrain, or zero when there is none to keep. */
+const centerElevationToCarry = (map: MapLibreMap): number => {
+  try {
+    const terrain = map.getTerrain(), exaggeration = Number(terrain?.exaggeration ?? 1);
+    if (!terrain || !(exaggeration > 0) || !(map.getCenterClampedToGround() || carriedCenterElevation.has(map))) return 0;
+    const elevation = map.getCenterElevation() / exaggeration;
+    return Number.isFinite(elevation) && elevation > 0 ? elevation : 0;
+  } catch {
+    return 0;
+  }
+};
+const carryCenterElevation = (map: MapLibreMap, sourceElevation: number, exaggeration: number): void => {
+  try {
+    carriedCenterElevation.get(map)?.release();
+    if (!(sourceElevation > 0) || !map.getCenterClampedToGround()) return;
+    let held = sourceElevation * exaggeration;
+    map.setCenterClampedToGround(false);
+    map.setCenterElevation(held);
+    const release = () => {
+      map.off("render", settle);
+      map.off("idle", release);
+      carriedCenterElevation.delete(map);
+      // Leave the camera alone if another owner has since taken the center.
+      try { if (!map.getCenterClampedToGround() && map.getCenterElevation() === held) map.setCenterClampedToGround(true); }
+      catch { /* The map was removed. */ }
+    };
+    const settle = () => {
+      let reading: number | null = null;
+      try { reading = map.queryTerrainElevation(map.getCenter()); } catch { /* No reading yet. */ }
+      if (reading !== null && reading > 0) release();
+    };
+    carriedCenterElevation.set(map, {
+      release,
+      // The held height follows a display scale chosen before the DEM reads.
+      rescale: next => {
+        try {
+          if (map.getCenterClampedToGround()) { release(); return; }
+          held = sourceElevation * next;
+          map.setCenterElevation(held);
+        } catch { release(); }
+      },
+    });
+    map.on("render", settle);
+    // A DEM with no height here (or one that failed) still returns the camera.
+    map.on("idle", release);
+  } catch {
+    // The camera keeps MapLibre's own behavior.
+  }
+};
+
 export const setTerrainPresentation = (
   map: MapLibreMap,
   enabled: boolean,
@@ -459,6 +517,7 @@ export const setTerrainPresentation = (
   source: TerrainSourceRecord = ACTIVE_TERRAIN_SOURCE,
 ): TerrainPresentationState => {
   if (!enabled) {
+    carriedCenterElevation.get(map)?.release();
     try {
       // Destroy MapLibre's terrain mesh before removing its tile manager. A
       // hidden layer/source can retain an incomplete DEM tile across a later
@@ -476,6 +535,7 @@ export const setTerrainPresentation = (
     }
   }
 
+  const carried = centerElevationToCarry(map);
   try {
     if (map.getSource(TERRAIN_SOURCE_ID) && !terrainPresentationSourceMatches(map, source)) {
       // Provider changes must replace both DEM tile managers. Keeping the old
@@ -514,6 +574,9 @@ export const setTerrainPresentation = (
     }
     const safeExaggeration = Math.max(0.1, Math.min(3, Number.isFinite(exaggeration) ? exaggeration : 1));
     map.setTerrain({ source: TERRAIN_SOURCE_ID, exaggeration: safeExaggeration });
+    const held = carriedCenterElevation.get(map);
+    if (held) held.rescale(safeExaggeration);
+    else if (carried > 0) carryCenterElevation(map, carried, safeExaggeration);
     return "LOADING";
   } catch {
     return "ERROR";

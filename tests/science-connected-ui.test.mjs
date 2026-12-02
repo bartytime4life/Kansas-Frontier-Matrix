@@ -65,7 +65,9 @@ test("science filters survive a return visit and history changes without replaci
   }, { window, URLSearchParams, setTimeout: fn => (startup.push(fn), 0), clearTimeout() {} });
   t.after(() => h.dispose());
   const render = () => { const tree = h.render(h.exports.default, { entries }); h.commit(); return tree; };
-  render(); startup.forEach(fn => fn());
+  // Restoration is deferred until a history traversal settles; run it as the browser would.
+  const flush = () => { while (startup.length) startup.shift()(); };
+  render(); flush();
   let tree = render();
   assert.equal(findNode(tree, n => n.type === "input").props.value, "rain");
   assert.ok(findNode(tree, n => n.props?.href === "/labs/heat-and-rain?year=2022"));
@@ -74,7 +76,7 @@ test("science filters survive a return visit and history changes without replaci
   assert.equal(window.location.search, "?retained=1");
   assert.equal(window.location.hash, "#find-a-lab");
   window.location.search = "?q=NOAA&year=2023";
-  window.dispatchEvent(new Event("popstate")); tree = render();
+  window.dispatchEvent(new Event("popstate")); flush(); tree = render();
   assert.equal(findNode(tree, n => n.type === "input").props.value, "NOAA");
   assert.ok(findNode(tree, n => n.props?.href === "/labs/heat-and-rain?year=2023"));
   window.history.replaceState = () => { throw new Error("History unavailable"); };

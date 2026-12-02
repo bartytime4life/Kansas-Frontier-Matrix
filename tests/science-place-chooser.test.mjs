@@ -45,7 +45,8 @@ test('the actual directory wires filtered source matches, starting year and inco
  h.render(h.exports.default,{entries});h.commit();timers[0]();const tree=h.render(h.exports.default,{entries});h.commit();
  const chooser=findNode(tree,n=>n.type===h.exports.SciencePlaceChooser);assert.equal(chooser.props.entry.id,'weather');assert.equal(chooser.props.year,2024);assert.equal(chooser.props.context,context);assert.equal(chooser.props.matchedPlaces[0].id,'USW00003928');
  assert.equal(findNode(tree,n=>n.type==='input'&&n.props.type==='search').props.value,'Wichita rain');
- const previousNavigation=chooser.props.navigation;window.dispatchEvent(new Event('popstate'));
+ const previousNavigation=chooser.props.navigation,settled=timers.length;window.dispatchEvent(new Event('popstate'));
+ assert.equal(timers.length,settled+1,'a traversal schedules one deferred restoration');timers.at(-1)();
  const restored=h.render(h.exports.default,{entries});h.commit();
  assert.ok(findNode(restored,n=>n.type===h.exports.SciencePlaceChooser).props.navigation>previousNavigation,'each Back/Forward restoration supersedes a temporary choice even when the URL values match');
 });
