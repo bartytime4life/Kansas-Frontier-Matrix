@@ -24,6 +24,8 @@ def replay(path=FIXTURES):
 
 def main():
     p=argparse.ArgumentParser(); p.add_argument("path",nargs="?"); p.add_argument("--fixtures",action="store_true"); a=p.parse_args()
+    if a.fixtures and a.path is not None:
+        p.error("--fixtures cannot be combined with input files")
     if a.fixtures:
         bad=replay()
         if bad:

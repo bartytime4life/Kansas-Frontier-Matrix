@@ -1,0 +1,146 @@
+{
+  "receipt_id": "genrec:evidence-cli-sweep:20261202",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "tools/validators/evidence/validate_clustering_output_role_assessment.py",
+    "tools/validators/evidence/validate_corroboration_role_assessment.py",
+    "tools/validators/evidence/validate_distribution_coverage_assessment.py",
+    "tools/validators/evidence/validate_drone_capture_authorization_metadata.py",
+    "tools/validators/evidence/validate_historic_map_scan_lineage_assessment.py",
+    "tools/validators/evidence/validate_hyperparameter_tuning_receipt.py",
+    "tools/validators/evidence/validate_measurement_scale_operation_assessment.py",
+    "tools/validators/evidence/validate_non_container_provenance_predicate_profile.py",
+    "tools/validators/evidence/validate_paleoenvironmental_proxy_provenance.py",
+    "tools/validators/evidence/validate_source_conflict_influence_assessment.py",
+    "tools/validators/evidence/validate_spatial_transform_receipt.py",
+    "tools/validators/evidence/validate_temporal_support_assessment.py",
+    "tests/validators/evidence/test_cli_input_selection.py",
+    "tools/validators/evidence/README.md"
+  ],
+  "artifact_hashes": {
+    "tools/validators/evidence/validate_clustering_output_role_assessment.py": "sha256:1d8bc4a94a00cab5715b915673b7056223ae071993392bacff803a240fb25ebf",
+    "tools/validators/evidence/validate_corroboration_role_assessment.py": "sha256:89ee25e9e1351f47d828040337318814f4b6735c833d0cf4ea71c8f71baeb2c0",
+    "tools/validators/evidence/validate_distribution_coverage_assessment.py": "sha256:34795a31d3ccb2ab32d0212b856da643fa2a5a82188f1f258609e83cc34593a0",
+    "tools/validators/evidence/validate_drone_capture_authorization_metadata.py": "sha256:58987c291ad1f64b05a503542b7eeefc25ef8a3938e8a0f8603665d41320acb5",
+    "tools/validators/evidence/validate_historic_map_scan_lineage_assessment.py": "sha256:f73f25727e0f95cc5ccf766bc51544b3713a297b359b5e31722a49abe94d2da5",
+    "tools/validators/evidence/validate_hyperparameter_tuning_receipt.py": "sha256:de04507b4fc4b34a2e6488860153a5be8ea9c293d24b6465cccde35229fb9613",
+    "tools/validators/evidence/validate_measurement_scale_operation_assessment.py": "sha256:ba8ef17fc6a94e7b442e3345ea134c91b015782d1080ea7fdc6663ea950f05a8",
+    "tools/validators/evidence/validate_non_container_provenance_predicate_profile.py": "sha256:cb894f40d8f0faf4dfad851c2bb9d4576c4e7313883a192c81f0d6faba6f60ce",
+    "tools/validators/evidence/validate_paleoenvironmental_proxy_provenance.py": "sha256:53df892222b774d40400161798b30e50a1bde62bb6e72fee0272111c152a8749",
+    "tools/validators/evidence/validate_source_conflict_influence_assessment.py": "sha256:541f9adea708bfc344896472d008996a8dd721c363da2dbff01c3474e700050d",
+    "tools/validators/evidence/validate_spatial_transform_receipt.py": "sha256:d800dfc19d3c416a0b94f0c6e91a1cab6c0914b671aa70230b7cb29b34ff90f2",
+    "tools/validators/evidence/validate_temporal_support_assessment.py": "sha256:b882d1c80bfcd9778d62f86a31b84d6076b6f03557751f4849343d2c5cf7f512",
+    "tests/validators/evidence/test_cli_input_selection.py": "sha256:884f9320bb222e642b633c758a1dc21078417d7e9801a41cadfe1c500ffda48c",
+    "tools/validators/evidence/README.md": "sha256:d34116ba102fcc1fb5a6406e72f0985b3191600fc74405c56654a7048c1691fd"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "GPT-6 (Codex)",
+    "version": "exact served build not exposed"
+  },
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null
+  },
+  "inputs": {
+    "attached_docs": [
+      "docs/doctrine/directory-rules.md",
+      "docs/doctrine/ai-build-operating-contract.md",
+      "tools/validators/evidence/validate_observation_fitness_assessment.py",
+      ".github/workflows/full-python-suite.yml"
+    ],
+    "evidence_hashes": [
+      "sha256:44f7e94344cb42b630008eb0bc03a13fcb97dbdfba6f3e56579693a272571e6e",
+      "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+      "sha256:54681d1a4abb7ec72b10ab1e405f2cc03dac1e68c633577ab0dcb5d343652e67",
+      "sha256:453eb2768517aee5c3980b1820d265dde9d4fab819bac194e9ff3208659a1a53"
+    ],
+    "evidence_refs": [
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/commit/bc8e64dbb140a8fc3c484c6415fc9d7004594789",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/4416",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/3381"
+    ]
+  },
+  "truth_labels": {
+    "tools/validators/evidence/validate_clustering_output_role_assessment.py": "PROPOSED",
+    "tools/validators/evidence/validate_corroboration_role_assessment.py": "PROPOSED",
+    "tools/validators/evidence/validate_distribution_coverage_assessment.py": "PROPOSED",
+    "tools/validators/evidence/validate_drone_capture_authorization_metadata.py": "PROPOSED",
+    "tools/validators/evidence/validate_historic_map_scan_lineage_assessment.py": "PROPOSED",
+    "tools/validators/evidence/validate_hyperparameter_tuning_receipt.py": "PROPOSED",
+    "tools/validators/evidence/validate_measurement_scale_operation_assessment.py": "PROPOSED",
+    "tools/validators/evidence/validate_non_container_provenance_predicate_profile.py": "PROPOSED",
+    "tools/validators/evidence/validate_paleoenvironmental_proxy_provenance.py": "PROPOSED",
+    "tools/validators/evidence/validate_source_conflict_influence_assessment.py": "PROPOSED",
+    "tools/validators/evidence/validate_spatial_transform_receipt.py": "PROPOSED",
+    "tools/validators/evidence/validate_temporal_support_assessment.py": "PROPOSED",
+    "tests/validators/evidence/test_cli_input_selection.py": "PROPOSED",
+    "tools/validators/evidence/README.md": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "baseline reproduction",
+      "outcome": "PASS",
+      "reason": "Eighty-four actual CLI probes confirm twelve entrypoints ignore supplied malformed/missing input when --fixtures is combined in either order. The final shared regression module produces 48 failing mixed-mode cases and 36 passing ordinary-mode controls on original helpers."
+    },
+    {
+      "gate": "affected conformance suites",
+      "outcome": "PASS",
+      "reason": "The shared CLI module plus all twelve existing family modules pass 186 tests and 479 subtests on Python 3.12.14. Contradictory selections exit 2 with empty stdout, generic stderr and no supplied path/value echo; inputs remain unchanged."
+    },
+    {
+      "gate": "preservation",
+      "outcome": "PASS",
+      "reason": "All 36 ordinary-mode probe stdout/stderr/status triples remain byte-identical; 48 mixed selections now reject. AST comparison confirms all helper logic outside entrypoint selection is unchanged. Schema, fixture and workflow trees retain base bytes."
+    },
+    {
+      "gate": "repository validation",
+      "outcome": "PASS",
+      "reason": "make validate passes all 29 aggregate validators and 516 schema/contract tests with 53 subtests."
+    },
+    {
+      "gate": "documentation quality",
+      "outcome": "PASS",
+      "reason": "The authored validator index passes the required metadata profile with zero errors or warnings and 29 local link targets. Six unchanged external badge targets remain unverified. Previous headings and top anchor are preserved; the new command parses as shell syntax. The shared module is collected by the full Python workflow; existing focused commands are not represented as running it."
+    },
+    {
+      "gate": "native candidate CI",
+      "outcome": "SKIPPED",
+      "reason": "Pending draft creation at emission. Native results must bind the actual candidate and are recorded separately; no full-suite run is inferred from local tests."
+    },
+    {
+      "gate": "independent and operational acceptance",
+      "outcome": "SKIPPED",
+      "reason": "Independent review, authentic source/evidence, policy, deployed consumers and operational acceptance remain separate and unestablished."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "shared-cli-conformance",
+      "validated": true,
+      "evidence_ref": "repo:tests/validators/evidence/test_cli_input_selection.py"
+    },
+    {
+      "id": "evidence-validator-index",
+      "validated": true,
+      "evidence_ref": "repo:tools/validators/evidence/README.md"
+    }
+  ],
+  "human_review": {
+    "state": "pending",
+    "reviewer_ids": [],
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-12-02T22:53:17.315904Z",
+  "emitter": "Codex",
+  "links": {
+    "pr_number": null,
+    "adr_link": null,
+    "drift_register_entry": null
+  },
+  "notes": "One bounded input-selection correction across twelve existing evidence CLIs, consolidated with a shared regression module and usage index. No shared runtime abstraction, schema/fixture/workflow/dependency/object-semantic change, authority home, source activation, scheduler/settings mutation, lifecycle promotion or deployment. Revert the fifteen-file contribution together. Existing publication holds and independent-review boundaries persist."
+}
