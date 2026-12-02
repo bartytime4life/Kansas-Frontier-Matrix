@@ -129,6 +129,11 @@ synthetic modifier events check noninterception; synthetic events do not
 establish browser zoom. The existing touch-carousel matrix includes 390 × 844.
 All cases retain the `welcome categories scroll` focused CI prefix.
 
+Keyboard focus inside the chosen-map panel keeps that topic selected when the
+pointer passes over another card. This keeps the open map notes and their focus
+in place. Pointer previews resume on the next card entry after focus leaves the
+panel. Clicking a card still opens its map.
+
 For PR #5867, local validation passed the 119-test focused suite, production
 build and TypeScript verification. Local Chromium aborted before page creation
 because socket creation was denied. Later GitHub results are recorded above:

@@ -141,7 +141,9 @@ export default function LivingWelcome({onClose,onAction,onMore,onSearch,onTopic,
     pin(id);setFullscreen(true);
   }
   function hoverStage(id,event){
-    if(carousel||event.pointerType==='touch')return;
+    // A topic switch remounts the chosen-map panel. Keep keyboard focus and
+    // the open notes together until the visitor leaves that panel.
+    if(carousel||event.pointerType==='touch'||root.current?.querySelector('.welcome-focus :focus-visible'))return;
     wake(event.currentTarget);engage(id);
   }
   function returnToCategories(){
