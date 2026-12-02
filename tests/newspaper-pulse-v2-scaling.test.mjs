@@ -233,3 +233,73 @@ test('an issue with no searchable OCR has unavailable hits while valid nonmatche
   assert.deepEqual(available.hits, [0, 1]);
   assert.deepEqual(available.shares, [0, 1]);
 });
+
+test('declared issue inventories must reconcile with represented page metadata', () => {
+  for (const count of [0, 1, 100]) {
+    const { corpus, policies } = syntheticFixture(2);
+    corpus.issues[0].inventoriedPageCount = count;
+    assert.throws(() => createEngine(corpus, policies), { code: 'ISSUE_INVENTORY_COUNT_MISMATCH' });
+  }
+  for (const count of [-1, 1.5, '2', NaN]) {
+    const { corpus, policies } = syntheticFixture(2);
+    corpus.issues[0].inventoriedPageCount = count;
+    assert.throws(() => createEngine(corpus, policies), { code: 'INVALID_ISSUE_INVENTORY_COUNT' });
+  }
+});
+
+test('unknown issue inventory size cannot inherit a complete frame claim', async () => {
+  for (const count of [null, undefined]) {
+    const { corpus, policies } = syntheticFixture(2);
+    if (count === undefined) delete corpus.issues[0].inventoriedPageCount;
+    else corpus.issues[0].inventoriedPageCount = count;
+    const engine = createEngine(corpus, policies);
+    const result = engine.compare(syntheticQuery());
+    assert.equal(result.outcome, 'ANSWER', 'represented page measurements remain available within their disclosed scope');
+    assert.equal(result.cohorts[0].coverage.searchablePages, 2);
+    assert.equal(result.cohorts[0].coverage.unknownInventory, true);
+    assert.ok(result.warnings.some(w => w.code === 'UNKNOWN_INVENTORY'));
+    const receipt = await engine.receipt(result);
+    assert.equal(receipt.issueInventories[0].inventoriedPageCount, null);
+    assert.ok(await verifyReceipt(receipt));
+  }
+});
+
+test('selected issues without page rows retain their identity and zero-or-unknown inventory', async () => {
+  for (const count of [0, null]) {
+    const { corpus, policies } = syntheticFixture(0);
+    corpus.issues.push({ id: 'synthetic-empty-issue', titleId: 'synthetic-title', sourceId: 'synthetic-source', date: '2000-01-01', edition: 1,
+      url: null, inventoryUrl: null, inventorySha256: 'a'.repeat(64), inventoriedPageCount: count, inventoryVerification: 'Synthetic' });
+    const engine = createEngine(corpus, policies);
+    const result = engine.compare(syntheticQuery());
+    assert.equal(result.outcome, 'ABSTAIN');
+    assert.equal(result.evidence.length, 0);
+    for (const cohort of result.cohorts) {
+      assert.equal(cohort.coverage.issueCount, 1);
+      assert.equal(cohort.coverage.indexedIssues, 0);
+      assert.equal(cohort.coverage.unknownInventory, count === null);
+      assert.equal(cohort.issues[0].id, 'synthetic-empty-issue');
+      assert.equal(cohort.issues[0].inventoriedPageCount, count);
+      assert.deepEqual(cohort.issues[0].hits, [null, null]);
+      assert.deepEqual(cohort.issues[0].shares, [null, null]);
+    }
+    const receipt = await engine.receipt(result);
+    assert.equal(receipt.issueInventories.length, 1);
+    assert.equal(receipt.issueInventories[0].id, 'synthetic-empty-issue');
+    assert.equal(receipt.issueInventories[0].inventoriedPageCount, count);
+    assert.deepEqual(receipt.sources.map(s => s.id), ['synthetic-source']);
+    assert.ok(await verifyReceipt(receipt));
+  }
+});
+
+test('a selected issue with no pages cannot bypass metric export permissions', async () => {
+  const { corpus, policies } = syntheticFixture(0);
+  corpus.issues.push({ id: 'synthetic-restricted-empty-issue', titleId: 'synthetic-title', sourceId: 'synthetic-source', date: '2000-01-01', edition: 1,
+    url: null, inventoryUrl: null, inventorySha256: 'a'.repeat(64), inventoriedPageCount: null });
+  policies[0].permissions.exportMetrics = false;
+  const engine = createEngine(corpus, policies);
+  const result = engine.compare(syntheticQuery());
+  assert.equal(result.evidence.length, 0);
+  assert.equal(result.cohorts[0].coverage.issueCount, 1);
+  await assert.rejects(engine.receipt(result), { code: 'EXPORT_DENIED' });
+  assert.throws(() => engine.csv(result), { code: 'EXPORT_DENIED' });
+});
