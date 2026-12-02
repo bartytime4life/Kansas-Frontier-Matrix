@@ -2,11 +2,13 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
 
 
@@ -27,6 +29,8 @@ if spec is None or spec.loader is None:  # pragma: no cover - import failure is 
 document_graph = importlib.util.module_from_spec(spec)
 sys.modules[spec.name] = document_graph
 spec.loader.exec_module(document_graph)
+
+from document_graph_core import Finding
 
 
 class DocumentGraphTests(unittest.TestCase):
@@ -101,6 +105,163 @@ class DocumentGraphTests(unittest.TestCase):
         self.assertIn("## Backlink Index", report)
         self.assertIn("docs/domains/beta.md", report)
         self.assertIn("not doctrine", report)
+
+    def test_summary_bounds_oversized_unicode_graph_without_changing_full_report(self) -> None:
+        fixture = self._build(FIXTURE_ROOT)
+        documents = tuple(
+            dict(fixture.documents[0], path=f"docs/{index}/" + "\U0001f333" * 180 + ".md")
+            for index in range(4000)
+        )
+        findings = tuple(
+            Finding("WARN", "DOC_UNREACHABLE", f"docs/{index}/" + "\U0001f333" * 1000,
+                    (), "synthetic rendering stress", historical=True)
+            for index in range(1000)
+        )
+        result = replace(
+            fixture, outcome="DOC_GRAPH_WARN", documents=documents, findings=findings,
+            counts=dict(fixture.counts, documents=4000, warn_findings=1000),
+        )
+        full_json = result.to_json()
+        full_markdown = result.to_markdown()
+        self.assertGreater(len(full_markdown.encode("utf-8")), 1024 * 1024)
+
+        summary = result.to_summary()
+
+        self.assertLessEqual(len(summary.encode("utf-8")), 64 * 1024)
+        self.assertEqual(summary, result.to_summary())
+        self.assertIn("Showing 50 of 1000 retained findings; 950 omitted", summary)
+        self.assertIn(result.graph_digest, summary)
+        self.assertNotIn("## Generated Maps of Content", summary)
+        self.assertNotIn("## Backlink Index", summary)
+        self.assertEqual(result.to_json(), full_json)
+        self.assertEqual(result.to_markdown(), full_markdown)
+        self.assertEqual(result.exit_code, 0)
+
+    def test_summary_prioritizes_current_findings_and_escapes_display_text(self) -> None:
+        fixture = self._build(FIXTURE_ROOT)
+        historical = tuple(
+            Finding("WARN", "OLD", f"docs/history-{index}.md", (), "old", True)
+            for index in range(100)
+        )
+        current = Finding("FAIL", "CURRENT", "docs/<script>|`[link]*_\ncurrent.md", (), "new")
+        result = replace(
+            fixture, outcome="DOC_GRAPH_FAIL", findings=historical + (current,),
+            counts=dict(fixture.counts, fail_findings=1, warn_findings=100),
+        )
+
+        summary = result.to_summary()
+
+        self.assertLess(summary.index("| FAIL | CURRENT |"), summary.index("| WARN | OLD |"))
+        self.assertIn("1 current, 100 historical", summary)
+        self.assertIn("Showing 50 of 101 retained findings; 51 omitted", summary)
+        self.assertNotIn("<script>", summary)
+        self.assertNotIn("[link]", summary)
+        for line in summary.splitlines():
+            if line.startswith(("| FAIL |", "| WARN |")):
+                self.assertEqual(line.count("|"), 5)
+        self.assertEqual(result.exit_code, 1)
+
+    def test_summary_stops_on_utf8_byte_budget_before_finding_limit(self) -> None:
+        fixture = self._build(FIXTURE_ROOT)
+        findings = tuple(
+            Finding("WARN", "\U0001f333" * 1000, str(index) + "\U0001f332" * 1000,
+                    (), "multibyte display fields")
+            for index in range(1000)
+        )
+        result = replace(fixture, findings=findings)
+
+        summary = result.to_summary()
+
+        self.assertLessEqual(len(summary.encode("utf-8")), 64 * 1024)
+        shown = int(re.search(r"Showing (\d+) of 1000", summary).group(1))
+        self.assertGreater(shown, 0)
+        self.assertLess(shown, 50)
+        self.assertIn(f"{1000 - shown} omitted from this summary", summary)
+        self.assertEqual(summary.encode("utf-8").decode("utf-8"), summary)
+
+    def _summary_cli(self, root: Path, *options: str, inputs=("README.md", "docs")):
+        return subprocess.run(
+            [sys.executable, str(VALIDATOR_PATH), "--repo-root", str(root),
+             "--entrypoint", "README.md", "--registry", "control_plane/document_registry.yaml",
+             "--format", "json", *options, *inputs],
+            check=False, capture_output=True, text=True,
+        )
+
+    def test_cli_summary_preserves_pass_warn_fail_and_error_reports_and_exits(self) -> None:
+        for outcome, exit_code in (("DOC_GRAPH_PASS", 0), ("DOC_GRAPH_WARN", 0),
+                                   ("DOC_GRAPH_FAIL", 1), ("ERROR", 2)):
+            with self.subTest(outcome=outcome):
+                temporary, root = self._copy_fixture()
+                self.addCleanup(temporary.cleanup)
+                inputs = ("README.md", "docs")
+                if outcome == "DOC_GRAPH_WARN":
+                    (root / "docs/orphan.md").write_text("# Orphan\n", encoding="utf-8")
+                elif outcome == "DOC_GRAPH_FAIL":
+                    beta = root / "docs/domains/beta.md"
+                    beta.write_text(beta.read_text().replace(
+                        "kfm://doc/fixture-beta", "kfm://doc/fixture-alpha"), encoding="utf-8")
+                elif outcome == "ERROR":
+                    inputs = ("missing.md",)
+                full, summary = root.parent / "full.json", root.parent / "summary.md"
+                original = self._summary_cli(root, inputs=inputs)
+                completed = self._summary_cli(
+                    root, "--output", str(full), "--summary-output", str(summary), inputs=inputs)
+
+                self.assertEqual(completed.returncode, exit_code, completed.stderr)
+                self.assertEqual(completed.returncode, original.returncode)
+                self.assertEqual(full.read_text(), original.stdout)
+                payload = json.loads(full.read_text())
+                self.assertEqual(payload["outcome"], outcome)
+                self.assertIn(outcome, summary.read_text())
+                self.assertIn(payload["graph_digest"], summary.read_text())
+                self.assertLessEqual(summary.stat().st_size, 64 * 1024)
+                self.assertEqual(completed.stdout, "")
+
+    def test_cli_summary_requires_a_distinct_full_report(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            full = Path(temp) / "full.json"
+            summary = Path(temp) / "summary.md"
+            missing = self._summary_cli(FIXTURE_ROOT, "--summary-output", str(summary))
+            self.assertEqual(missing.returncode, 2)
+            self.assertFalse(summary.exists())
+
+            full.write_bytes(b"existing report")
+            summary.hardlink_to(full)
+            for destination in (full, str(full.parent) + "/./" + full.name, summary):
+                with self.subTest(destination=destination):
+                    completed = self._summary_cli(
+                        FIXTURE_ROOT, "--output", str(full),
+                        "--summary-output", str(destination))
+                    self.assertEqual(completed.returncode, 2)
+                    self.assertEqual(full.read_bytes(), b"existing report")
+                    self.assertEqual(summary.read_bytes(), b"existing report")
+
+    def test_cli_summary_symlink_refusal_preserves_target_and_can_recover(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            full, summary = Path(temp) / "full.json", Path(temp) / "summary.md"
+            target = Path(temp) / "retained.txt"
+            target.write_text("retained", encoding="utf-8")
+            summary.symlink_to(target)
+            completed = self._summary_cli(
+                FIXTURE_ROOT, "--output", str(full), "--summary-output", str(summary))
+            self.assertEqual(completed.returncode, 2)
+            self.assertEqual(target.read_text(), "retained")
+            self.assertEqual(json.loads(full.read_text())["outcome"], "DOC_GRAPH_PASS")
+            summary.unlink()
+            recovered = self._summary_cli(
+                FIXTURE_ROOT, "--output", str(full), "--summary-output", str(summary))
+            self.assertEqual(recovered.returncode, 0, recovered.stderr)
+            self.assertIn("DOC_GRAPH_PASS", summary.read_text())
+
+    def test_cli_summary_write_error_keeps_full_report_and_returns_error(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            full, directory = Path(temp) / "full.json", Path(temp) / "occupied"
+            directory.mkdir()
+            completed = self._summary_cli(
+                FIXTURE_ROOT, "--output", str(full), "--summary-output", str(directory))
+            self.assertEqual(completed.returncode, 2)
+            self.assertEqual(json.loads(full.read_text())["outcome"], "DOC_GRAPH_PASS")
+            self.assertTrue(directory.is_dir())
 
     def test_link_parser_ignores_fenced_and_inline_code(self) -> None:
         text = """

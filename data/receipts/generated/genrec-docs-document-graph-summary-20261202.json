@@ -1,0 +1,109 @@
+{
+  "receipt_id": "genrec-docs-document-graph-summary-20261202",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "tools/validators/docs/document-graph/document_graph_core.py",
+    "tools/validators/docs/document-graph/check_document_graph.py",
+    "tools/validators/docs/document-graph/README.md",
+    "tests/validators/docs/document-graph/test_document_graph.py",
+    ".github/workflows/docs-document-graph.yml"
+  ],
+  "artifact_hashes": {
+    "tools/validators/docs/document-graph/document_graph_core.py": "sha256:7a56f3a75c3cba688621af9d4a0673a462c00efebfc003844ed4f58abb34ae03",
+    "tools/validators/docs/document-graph/check_document_graph.py": "sha256:4019d4333de3610c73a72ad51699eced28bc1c298f50691333127f6d5d6d67a6",
+    "tools/validators/docs/document-graph/README.md": "sha256:0ec350563667841eaf08f0a1e07560ec4e9555860367aaa471df39ab3e567a73",
+    "tests/validators/docs/document-graph/test_document_graph.py": "sha256:e26880f9f17c976305a16d54516d55e08957283afdae817cc66d8f876262b392",
+    ".github/workflows/docs-document-graph.yml": "sha256:359ae078dcf7b9e8e6bcf20f1124c7f1d00dd0b8e05deabc9d1e3f2d3f311759"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "GPT-6 (Codex)",
+    "version": "runtime revision not exposed"
+  },
+  "prompt_or_contract": "sha256:5955b06865c0836a3d6351cc8ca7a5bfd2e7feab887890f35a88af0b27edd618",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null,
+    "max_tokens": null,
+    "tools_enabled": [
+      "GitHub connector",
+      "Python and Git in isolated workspace"
+    ]
+  },
+  "inputs": {
+    "attached_docs": [],
+    "evidence_refs": [
+      "github:repo:bartytime4life/Kansas-Frontier-Matrix@f69717c00eec669b1f38c26ecb4d535a39ff9602",
+      "github:issue:bartytime4life/Kansas-Frontier-Matrix#3366",
+      "github:workflow-job:bartytime4life/Kansas-Frontier-Matrix#143189133289",
+      "github:workflow-job:bartytime4life/Kansas-Frontier-Matrix#143170767663",
+      "repo:tools/validators/docs/document-graph/document_graph_core.py@f69717c00eec669b1f38c26ecb4d535a39ff9602",
+      "repo:tools/validators/docs/document-graph/check_document_graph.py@f69717c00eec669b1f38c26ecb4d535a39ff9602",
+      "repo:tools/validators/docs/document-graph/README.md@f69717c00eec669b1f38c26ecb4d535a39ff9602",
+      "repo:tests/validators/docs/document-graph/test_document_graph.py@f69717c00eec669b1f38c26ecb4d535a39ff9602",
+      "repo:.github/workflows/docs-document-graph.yml@f69717c00eec669b1f38c26ecb4d535a39ff9602"
+    ]
+  },
+  "truth_labels": {
+    "tools/validators/docs/document-graph/document_graph_core.py": "PROPOSED",
+    "tools/validators/docs/document-graph/check_document_graph.py": "PROPOSED",
+    "tools/validators/docs/document-graph/README.md": "PROPOSED",
+    "tests/validators/docs/document-graph/test_document_graph.py": "PROPOSED",
+    ".github/workflows/docs-document-graph.yml": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "focused-graph-and-cli-tests",
+      "outcome": "PASS",
+      "reason": "All 38 tests pass, including seven new regressions for oversized Unicode projections, byte budgeting, finding priority, complete pass/warn/fail/error outputs, distinct paths and hard links, leaf symlink refusal, recovery and summary-write failure. The final regression module fails against the original implementation; the original 31-test suite passed before editing."
+    },
+    {
+      "gate": "oversized-projection-and-workflow-publisher",
+      "outcome": "PASS",
+      "reason": "A synthetic 6730240-byte full Markdown workbench and 8434603-byte full JSON projection produce a 41327-byte summary without changing full formats or digest. The actual workflow publication script handles pass, validation failure, unavailable output and an oversized summary; the oversized summary fails before upload to the step-summary field. Validation failure remains exit 1 while its report can be published. A partial-output case also identifies the unavailable summary while linking only generically to the retained reports."
+    },
+    {
+      "gate": "static-docs-and-workflow",
+      "outcome": "PASS",
+      "reason": "Python AST, shell syntax, git diff whitespace, required metadata and two local link targets pass. Workflow inputs, permissions, concurrency, environment, job budget, test step, receipt selection and trust-boundary step are unchanged. The existing upload-artifact v7.0.2 pin retains exactly the JSON and summary for 14 days; retention and publication run even after graph failure. No continue-on-error or validation bypass is added."
+    },
+    {
+      "gate": "native-hosted-report-and-broader-ci",
+      "outcome": "SKIPPED",
+      "reason": "Candidate hosted graph execution and artifact/log readback require publication. Local validation uses a shallow checkout and synthetic repositories; full-history and full-repository CI are not claimed from those local checks. No local full Python suite is needed for the bounded validator/runner change; automatic CI is reported separately."
+    },
+    {
+      "gate": "independent-or-operational-acceptance",
+      "outcome": "SKIPPED",
+      "reason": "Human review remains pending. QA summaries and downloadable graph records are not documentation truth, policy approval, release, source activation, a rendered documentation site or deployment; issue #3366 is not closed by this fix."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "graph-rendering",
+      "validated": true,
+      "evidence_ref": "repo:tools/validators/docs/document-graph/document_graph_core.py"
+    },
+    {
+      "id": "graph-cli",
+      "validated": true,
+      "evidence_ref": "repo:tools/validators/docs/document-graph/check_document_graph.py"
+    },
+    {
+      "id": "workflow-binding",
+      "validated": true,
+      "evidence_ref": "repo:.github/workflows/docs-document-graph.yml"
+    }
+  ],
+  "human_review": {
+    "reviewer_ids": [],
+    "state": "pending",
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-12-02T03:44:59.847095Z",
+  "emitter": "Codex",
+  "notes": "One bounded reporting repair across existing validator, test, documentation, workflow and authorship-receipt responsibilities. Graph construction, schema, registry, parsing, finding polarity, ratchet and original JSON/Markdown/text representations are unchanged. Full-report output is retained if the later summary write fails. No new dependency, privilege, public site, source admission, scheduler, settings, ready/merge, release or deployment action."
+}
