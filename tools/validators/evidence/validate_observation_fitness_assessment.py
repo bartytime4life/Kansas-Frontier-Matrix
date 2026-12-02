@@ -10,10 +10,12 @@ from __future__ import annotations
 import argparse
 import copy
 import json
+import re
 import sys
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -35,6 +37,11 @@ SCHEMA_PATH = REPO_ROOT / "schemas/contracts/v1/evidence/observation_fitness_ass
 CASES_PATH = REPO_ROOT / "fixtures/contracts/v1/evidence/observation_fitness_assessment/cases.json"
 IDENTITY_PREFIX = "kfm:observation-fitness:"
 SCOPE = "observation-fitness-fixture-only-v1"
+RFC3339 = re.compile(
+    r"[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt](?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]"
+    r"(?:\.([0-9]+))?(?:[Zz]|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])"
+)
+Instant = tuple[int, Decimal]
 
 
 @dataclass(frozen=True, order=True)
@@ -102,14 +109,27 @@ def seal(candidate: Mapping[str, Any]) -> dict[str, Any]:
     return value
 
 
-def _time(value: object) -> datetime | None:
+def _time(value: object) -> Instant | None:
     if not isinstance(value, str):
         return None
+    match = RFC3339.fullmatch(value)
+    if match is None:
+        return None
+    normalized = value[:-1] + "+00:00" if value.endswith(("Z", "z")) else value
     try:
-        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        parsed = datetime.fromisoformat(normalized)
     except ValueError:
         return None
-    return parsed if parsed.tzinfo is not None else None
+    # Compare complete declarations without datetime's microsecond truncation,
+    # Decimal arithmetic rounding, or UTC calendar-conversion overflow.
+    seconds = (
+        parsed.toordinal() * 86400
+        + parsed.hour * 3600
+        + parsed.minute * 60
+        + parsed.second
+        - int(parsed.utcoffset().total_seconds())
+    )
+    return seconds, Decimal("0." + (match[1] or "0"))
 
 
 def _derive_state(candidate: Mapping[str, Any]) -> str:
@@ -295,6 +315,8 @@ def run(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("files", nargs="*", type=Path)
     parser.add_argument("--fixtures", action="store_true")
     args = parser.parse_args(argv)
+    if args.fixtures and args.files:
+        parser.error("--fixtures cannot be combined with assessment files")
     if args.fixtures:
         return fixture_profile()
     if not args.files:

@@ -6,7 +6,7 @@ version: v0.1.0
 status: proposed; fixture-first; local-only; non-authoritative
 owners: OWNER_TBD — evidence steward; analysis steward; domain quality steward; validation steward
 created: 2026-08-09
-updated: 2026-08-09
+updated: 2026-12-02
 policy_label: repository-facing; fitness-for-use; confounder-exclusion; fail-closed
 owning_root: contracts/
 responsibility: Determine whether one retained observation is fit for one declared analysis use while preserving exclusion reasons, context, and correction lineage.
@@ -49,6 +49,59 @@ The validator derives the state, handling, reason codes, and obligations. A cand
 - An `EXCLUDED` observation must carry `RETAIN_EXCLUDED_EVIDENCE`, `DISPLAY_EXCLUSION_REASON`, and `REASSESS_AFTER_CONTEXT_CORRECTION` obligations.
 - A corrected assessment must identify the superseded assessment and at least one corrected mask. Correction creates a new assessment; it never rewrites the prior record.
 - `spec_hash` is RFC 8785 JCS plus SHA-256 over the assessment with `assessment_id` and `spec_hash` omitted. `assessment_id` is `kfm:observation-fitness:<digest>`.
+
+## Declared-clock ordering
+
+Two relationships must hold for a coherent assessment:
+
+- The declared-use interval has `interval_start < interval_end`.
+- The observation chronology has `observed_at <= captured_at <= evaluated_at`.
+
+```mermaid
+flowchart LR
+    subgraph C[Observation chronology]
+        O[observed_at] -->|at or before| P[captured_at]
+        P -->|at or before| E[evaluated_at]
+    end
+    subgraph U[Declared use]
+        S[interval_start] -->|strictly before| T[interval_end]
+    end
+    E --> V[Validate both relationships]
+    T --> V
+```
+
+The comparisons retain every declared RFC 3339 fractional digit. Whole UTC
+seconds and exact fractions are compared separately, preserving equivalent
+offsets and trailing fractional zeros without rounding. Uppercase or lowercase
+`T`/`Z` follow the existing date-time shape. Original strings remain unchanged
+in the assessment and its identity projection.
+
+| Declaration | Validator result |
+| --- | --- |
+| Observation at `.0000002Z`, context capture at `.0000001Z` in the same second | `DENY / FITNESS_TIME_ORDER_INVALID`. |
+| Context capture at `.0000002Z`, evaluation at `.0000001Z` in the same second | `DENY / FITNESS_TIME_ORDER_INVALID`. |
+| Use interval from `.0000001Z` to `.0000002Z` in the same second | Valid strict interval; remains eligible for `HOLD`. |
+| Equal or reversed use endpoints | `DENY / FITNESS_TIME_ORDER_INVALID`. |
+| Equivalent observation, capture and evaluation instants | Equality is permitted; remains eligible for `HOLD`. |
+
+The same chronology rules apply to all four fitness states and to corrected
+assessments. They preserve the stored decision, evidence references and
+correction lineage while validating their clock declarations. A coherent
+`FIT` result still returns `HOLD`; it grants no analysis or publication authority.
+The CLI returns exit 1 for a denied report, emits finite findings and continues
+to validate later input files.
+
+These checks do not authenticate source clocks, establish whether the
+observation supports the declared analysis window, resolve uncertainty, adopt
+scientific fitness thresholds or establish independent consumer acceptance.
+
+## CLI input selection
+
+Choose either explicit assessment files or `--fixtures`. Combining them is a
+usage error (exit 2), checked before either validation route runs. The CLI emits
+no success report for that ambiguous invocation and never silently ignores a
+named assessment. `--fixtures` alone retains the existing 14-case fixture replay;
+ordinary file validation retains its `HOLD`/`DENY` results and exit codes.
 
 ## Directory Rules basis
 
