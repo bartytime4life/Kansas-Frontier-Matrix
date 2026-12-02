@@ -15,6 +15,23 @@ const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
 const allowed=/^[A-Za-z0-9][A-Za-z0-9_.-]{0,180}-[A-Za-z0-9_-]{8,}\.(?:js|css|woff2?|ttf|svg|png|jpe?g|webp|avif|wasm)(?:\.(?:br|gz|zst))?$/;
 async function directory(path){const info=await lstat(path);if(!info.isDirectory()||info.isSymbolicLink())fail('CLIENT_ASSET_DIRECTORY_UNSAFE');}
 
+async function checkRetainedCapacity(destination,items){
+ const names=new Set(await readdir(destination));
+ let entries=names.size,bytes=0;
+ for(const name of names){
+  const info=await lstat(join(destination,name));
+  // Count every retained entry, including unrelated files and interrupted
+  // staging temporaries. Never follow links or decide what can be deleted.
+  if(info.isFile())bytes+=info.size;
+ }
+ for(const item of items){
+  // Existing immutable names are verified by the copy loop, not counted twice.
+  if(!names.has(item.name)){entries++;bytes+=item.size;}
+ }
+ if(entries>CLIENT_ASSET_ENTRY_LIMIT)fail('CLIENT_ASSET_COUNT_LIMIT');
+ if(bytes>CLIENT_ASSET_BYTE_LIMIT)fail('CLIENT_ASSET_BYTE_LIMIT');
+}
+
 export async function inventoryPublicClientAssets(root=process.cwd()){
  const publicRoot=resolve(root,'public');
  const retained=join(publicRoot,'assets');
@@ -100,6 +117,10 @@ export async function stagePublicClientAssets(root=process.cwd(),{ifBuilt=false,
    }
   }
  }
+ // Compression is part of the candidate set. Check its union with historical
+ // files before appending even the first retained asset. This is a snapshot
+ // preflight; operators must serialize builds/cleanup on a shared directory.
+ await checkRetainedCapacity(destination,items);
  let added=0,retained=0;
  for(const item of items){
   const bytes=await readFile(join(source,item.name));

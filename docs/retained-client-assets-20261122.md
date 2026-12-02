@@ -5,8 +5,8 @@
 Every build stages its browser scripts and styles into `public/assets`
 (`scripts/stage-public-client-assets.mjs`) and never removes one, so that a page opened before
 a publish can still load its scripts after it. The framework then copies `public/assets` back
-into the build's own output, and the staging step refuses to finish when that folder holds more
-than **4,096 entries** or **256 MB**:
+into the build's own output. Staging checks both the emitted build and its combined retained
+set against **4,096 entries** or **256 MiB**:
 
 ```
 Error: CLIENT_ASSET_COUNT_LIMIT
@@ -74,6 +74,43 @@ Candidate names appear only in the command output. A candidate requires review a
 and rollback releases before disposal. Ordinary hashed files, including files from earlier
 builds, remain outside the candidate list.
 
+## Refuse a known over-capacity candidate before retaining it — 2026-12-02
+
+The original staging loop bounded only the emitted files. A small build could
+therefore append to an almost-full retained directory and cross a limit. Staging
+now counts the union of the candidate filenames and all retained entries before
+it appends any new retained file. Existing filenames count once, and generated
+Brotli/gzip siblings are included in the candidate set.
+
+```mermaid
+flowchart TD
+    B[Validate emitted files and generate compressed siblings] --> I[Read retained entries and file sizes]
+    I --> U[Count retained entries plus new candidate names]
+    U --> C{Within both limits?}
+    C -->|No| H[Stop with the existing capacity error]
+    C -->|Yes| S[Verify immutable names and stage new files]
+    H --> R[Inventory and review capacity before retrying]
+```
+
+| Situation | Staging result |
+|---|---|
+| 4,095 retained entries plus two new names | `CLIENT_ASSET_COUNT_LIMIT`; neither new file is retained |
+| Retained regular files plus new files exceed 256 MiB | `CLIENT_ASSET_BYTE_LIMIT`; the retained directory is unchanged |
+| The final union reaches a limit exactly | Allowed; an identical retry reuses the same files |
+| One script fits but its compressed siblings would cross the entry limit | Refused before any of that build's files are retained |
+
+All retained entries count toward the entry limit. All retained regular files,
+including unrecognized files and staging temporaries, count toward the byte
+limit; links are not followed. Existing immutable-content and link checks still
+apply. A rejected compressed candidate may have generated siblings in
+`dist/client/assets`; it adds no files to `public/assets`.
+
+This is a capacity snapshot, not a transaction lock. Serialize builds and
+cleanup against the same directory; a second writer can invalidate a preflight.
+The `/api/build` field remains a measurement from build start, not current
+post-staging headroom. Obtain the read-only inventory above before deciding how
+to recover capacity. Staging never prunes older assets or raises either limit.
+
 ## Tests
 
 `tests/build-identity.test.mjs` checks the counts, that the limits equal the ones the staging
@@ -81,4 +118,7 @@ step enforces, that no file name is written, and that `--print` is unchanged.
 `tests/build-identity-http.test.mjs` accepts the field on `/api/build` only with these four
 positive integers.
 `tests/public-client-assets.test.mjs` checks that the inventory distinguishes paired variants
-from candidates, refuses a linked inventory directory, and leaves the files intact.
+from candidates, refuses a linked inventory directory, and leaves the files intact. It also
+reproduces the retained-count, retained-byte and compressed-sibling overflow cases, verifies
+no retained writes on rejection, and exercises exact-boundary retries and recovery. Byte-limit
+fixtures use sparse temporary files; no production assets are removed by these tests.

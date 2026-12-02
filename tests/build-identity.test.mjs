@@ -253,9 +253,8 @@ test('a build records how much of the kept browser files limit it started with, 
   const kept = await retainedClientAssets(root);
   assert.deepEqual(kept, { entries: 3, bytes: 4000, entryLimit: 4096, byteLimit: 256 * 1024 * 1024 });
   assert.deepEqual([kept.entryLimit, kept.byteLimit], [CLIENT_ASSET_ENTRY_LIMIT, CLIENT_ASSET_BYTE_LIMIT], 'the limits are the ones the staging step enforces');
-  const staging = await readFile('scripts/stage-public-client-assets.mjs', 'utf8');
-  assert.equal(staging.match(/CLIENT_ASSET_ENTRY_LIMIT\)fail\('CLIENT_ASSET_COUNT_LIMIT'\)/g).length, 2);
-  assert.equal(staging.match(/CLIENT_ASSET_BYTE_LIMIT\)fail\('CLIENT_ASSET_BYTE_LIMIT'\)/g).length, 2);
+  // Actual source/retained capacity boundaries are exercised by
+  // public-client-assets.test.mjs, rather than counting source-code clauses.
 
   // The comparable identity is unchanged by kept files; only the file written for this build carries the counts.
   const before = await applicationIdentity(root);

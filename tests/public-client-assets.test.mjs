@@ -1,15 +1,69 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,mkdir,writeFile,readFile,readdir,rm,symlink} from 'node:fs/promises';
+import {mkdtemp,mkdir,writeFile,readFile,readdir,rm,symlink,open,stat} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {inventoryPublicClientAssets,stagePublicClientAssets} from '../scripts/stage-public-client-assets.mjs';
+import {CLIENT_ASSET_ENTRY_LIMIT,CLIENT_ASSET_BYTE_LIMIT,inventoryPublicClientAssets,stagePublicClientAssets} from '../scripts/stage-public-client-assets.mjs';
 import {gunzipSync,brotliDecompressSync} from 'node:zlib';
 async function fixture(){
  const root=await mkdtemp(join(tmpdir(),'kfm-client-assets-'));
  await mkdir(join(root,'dist/client/assets'),{recursive:true});await mkdir(join(root,'public/assets'),{recursive:true});
  return {root,source:join(root,'dist/client/assets'),target:join(root,'public/assets'),close:()=>rm(root,{recursive:true,force:true})};
 }
+async function retainedEntries(folder,count){
+ for(let index=0;index<count;index++)await writeFile(join(folder,`older-${index}-12345678.js`),'');
+}
+test('combined retained entries are held before writes, then an exact-boundary retry reuses existing files',async t=>{
+ const f=await fixture();t.after(f.close);
+ await retainedEntries(f.target,CLIENT_ASSET_ENTRY_LIMIT-1);
+ await writeFile(join(f.source,'one-12345678.js'),'one');
+ await writeFile(join(f.source,'two-12345678.js'),'two');
+ const before=(await readdir(f.target)).sort();
+ await assert.rejects(stagePublicClientAssets(f.root),/CLIENT_ASSET_COUNT_LIMIT/);
+ assert.deepEqual((await readdir(f.target)).sort(),before,'capacity refusal must not append either new file');
+ await rm(join(f.source,'two-12345678.js'));
+ assert.deepEqual(await stagePublicClientAssets(f.root),{files:1,bytes:3,added:1,retained:0});
+ assert.equal((await readdir(f.target)).length,CLIENT_ASSET_ENTRY_LIMIT);
+ assert.deepEqual(await stagePublicClientAssets(f.root),{files:1,bytes:3,added:0,retained:1});
+ assert.equal(await readFile(join(f.target,'one-12345678.js'),'utf8'),'one');
+});
+test('combined retained byte capacity includes unrelated files and refuses before adding bytes',async t=>{
+ const f=await fixture();t.after(f.close);
+ const retained=join(f.target,'operator-kept.bin');
+ const handle=await open(retained,'wx');
+ try{await handle.write(Buffer.from('keep'));await handle.truncate(CLIENT_ASSET_BYTE_LIMIT-2);}finally{await handle.close();}
+ const before=await stat(retained);
+ await writeFile(join(f.source,'index-12345678.js'),'abc');
+ await assert.rejects(stagePublicClientAssets(f.root),/CLIENT_ASSET_BYTE_LIMIT/);
+ assert.deepEqual(await readdir(f.target),['operator-kept.bin']);
+ assert.equal((await stat(retained)).size,before.size);
+ assert.equal((await stat(retained)).mtimeMs,before.mtimeMs);
+ await writeFile(join(f.source,'index-12345678.js'),'ab');
+ assert.deepEqual(await stagePublicClientAssets(f.root),{files:1,bytes:2,added:1,retained:0});
+ assert.equal((await inventoryPublicClientAssets(f.root)).bytes,CLIENT_ASSET_BYTE_LIMIT);
+ assert.deepEqual(await stagePublicClientAssets(f.root),{files:1,bytes:2,added:0,retained:1});
+ const check=await open(retained,'r');
+ try{const buffer=Buffer.alloc(4);await check.read(buffer,0,4,0);assert.equal(buffer.toString(),'keep');}finally{await check.close();}
+});
+test('capacity reserves compressed siblings before retaining any part of the new build',async t=>{
+ const f=await fixture();t.after(f.close);
+ await retainedEntries(f.target,CLIENT_ASSET_ENTRY_LIMIT-2);
+ const name='index-12345678.js',original='export const value="Kansas";\n'.repeat(200);
+ await writeFile(join(f.source,name),original);
+ const before=(await readdir(f.target)).sort();
+ await assert.rejects(stagePublicClientAssets(f.root,{compress:true}),/CLIENT_ASSET_COUNT_LIMIT/);
+ assert.deepEqual((await readdir(f.target)).sort(),before);
+ assert.equal(await readFile(join(f.source,name),'utf8'),original);
+ for(const [suffix,decode]of [['gz',gunzipSync],['br',brotliDecompressSync]]){
+  assert.equal(decode(await readFile(join(f.source,name+'.'+suffix))).toString(),original);
+ }
+ // A separately reviewed capacity change is outside staging; only this
+ // disposable fixture removes one historical entry to exercise recovery.
+ await rm(join(f.target,before[0]));
+ const admitted=await stagePublicClientAssets(f.root,{compress:true});
+ assert.equal(admitted.added,3);assert.equal((await readdir(f.target)).length,CLIENT_ASSET_ENTRY_LIMIT);
+ assert.equal((await stagePublicClientAssets(f.root,{compress:true})).added,0);
+});
 test('build compression preserves exact JS/CSS bytes and stages deterministic transport siblings',async t=>{
  const f=await fixture();t.after(f.close);
  const originals={'index-a1b2c3d4.js':'export const sample="Kansas atlas";\n'.repeat(200),'style-a1b2c3d4.css':'.atlas{color:#012345}\n'.repeat(200)};
