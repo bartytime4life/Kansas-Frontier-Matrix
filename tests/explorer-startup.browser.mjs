@@ -754,25 +754,36 @@ for (const [width, height] of [[1440, 900], [390, 844], [568, 320]]) {
 
 for (const [width, height] of [[1280, 720], [390, 844]]) {
   test(`archive search scrolls and refines a shared query at ${width}x${height}`, { timeout: 45000 }, async t => {
-    const b = await browser(t, 'default'), queries = [];
+    const b = await browser(t, 'default'), queries = [], searchRequests=[];
     const p = await pageSession(b, width, height, {
       intercept: async ({requestId,request}, call) => {
         const url = new URL(request.url);
         if (url.origin !== origin.origin || url.pathname !== '/api/local-data/archive-search') return false;
         queries.push(url.searchParams.get('q'));
+        searchRequests.push(Object.fromEntries(url.searchParams));
+        const texts=url.searchParams.get('source')==='texts';
         const response = {
           format:'kfm-local-data-v1', dataset:'archive-search', count:1, total:1,
-          rows:[{id:'fixture-1', source:'newspapers', title:'Synthetic Gazette', snippet:'OCR fixture not in the AI draft', pageUrl:'https://www.loc.gov/'}],
+          rows:[texts?{id:'fixture-text',source:'texts',title:'Synthetic archive text',snippet:'Synthetic text fixture',year:1890,identifier:'Prairie.1900',itemUrl:'https://archive.org/details/synthetic'}:{id:'fixture-1', source:'newspapers', title:'Synthetic Gazette', snippet:'OCR fixture not in the AI draft', pageUrl:'https://www.loc.gov/'}],
           source:{notes:'Synthetic browser fixture'}, generatedAt:'2026-11-27T00:00:00Z',
+          cache:{state:searchRequests.length===1?'stale':'fresh',at:'2026-11-27T00:00:00Z'},
         };
         await call('Fetch.fulfillRequest', {requestId, responseCode:200, responseHeaders:[{name:'Content-Type', value:'application/json'}], body:Buffer.from(JSON.stringify(response)).toString('base64')});
         return true;
       },
     });
-    await p.call('Page.navigate', {url:new URL('/data-library?q=barton%20county&source=newspapers#archive-text-search', origin).href});
     const words = 'document.querySelector("#archive-text-search input[type=search]")';
     const library = 'document.querySelector("main[aria-labelledby=data-library-heading]")';
+    await p.call('Page.navigate', {url:new URL('/data-library', origin).href});
+    await p.wait(`document.querySelector('a[href="#archive-search-title"]')`, 'the archive search shortcut is present');
+    await p.evaluate(`document.querySelector('a[href="#archive-search-title"]').focus()`);
+    await p.key('Enter','Enter',13);
+    await p.wait(`document.activeElement?.id==='archive-search-title' && ${words}.getBoundingClientRect().top>=0 && ${words}.getBoundingClientRect().bottom<=innerHeight`, 'the shortcut gives keyboard focus to the search heading and exposes the form');
+    assert.deepEqual(queries,[],'the shortcut does not submit a query');
+    await p.call('Page.navigate', {url:new URL('/data-library?q=barton%20county&source=newspapers#archive-text-search', origin).href});
     await p.wait(`document.querySelector('#archive-results-title') && ${words}.value==='barton county'`, 'linked query hydrates');
+    assert.equal(await p.evaluate(`document.querySelector("#archive-results-cached")?.textContent`),
+      'Showing cached results. The archive could not refresh this page.');
     const rect = await p.evaluate(`${words}.getBoundingClientRect().toJSON()`);
     assert.ok(rect.top >= 0 && rect.bottom <= height, 'the shared link exposes the search field');
     assert.equal(await p.evaluate(`${library}.scrollWidth > ${library}.clientWidth+1`), false);
@@ -784,6 +795,7 @@ for (const [width, height] of [[1280, 720], [390, 844]]) {
     await activate('Match exact phrase');
     await p.wait(`new URL(location.href).searchParams.get('q')==='"barton county"' && document.activeElement?.id==='archive-results-title'`, 'the refined results are focused and shareable');
     assert.deepEqual(queries, ['barton county','"barton county"']);
+    assert.equal(await p.evaluate(`!!document.querySelector('#archive-results-cached')`),false,'fresh results clear the cached notice');
     await activate('Edit search');
     await p.wait(`document.activeElement===${words}`, 'editing returns focus to the query');
     await activate('Ask KFM for search terms');
@@ -847,6 +859,14 @@ for (const [width, height] of [[1280, 720], [390, 844]]) {
     await p.evaluate(`${library}.focus({preventScroll:true})`);
     await p.key('Home','Home',36);
     await p.wait(`${library}.scrollTop===0`, 'keyboard scrolling returns to the page header');
+    const acceptedTextURL=await p.evaluate('location.pathname+location.search+location.hash');
+    const otherTextURL='/data-library?q=railroad&source=texts&from=1880&to=1900&title=Prairie.1900#archive-text-search';
+    await p.evaluate(`history.pushState(history.state,'',${JSON.stringify(otherTextURL)});history.pushState(history.state,'',${JSON.stringify(acceptedTextURL)});history.back()`);
+    await p.wait(`${words}.value==='railroad'&&document.querySelector('#archive-results-title')?.textContent.includes('railroad')&&document.querySelector('#archive-text-search select')?.value==='texts'`,'native Back restores and replays the earlier text query');
+    assert.equal(searchRequests.at(-1).offset,'0');assert.equal(searchRequests.at(-1).from,'1880');assert.equal(searchRequests.at(-1).to,'1900');assert.equal(searchRequests.at(-1).title,'Prairie.1900');assert.equal(searchRequests.at(-1).source,'texts');
+    await p.evaluate('history.forward()');
+    await p.wait(`${words}.value==='"barton county"'&&document.querySelector('#archive-results-title')?.textContent.includes('barton county')&&document.querySelector('#archive-text-search select')?.value==='newspapers'`,'native Forward restores the accepted phrase and source');
+    assert.equal(searchRequests.at(-1).q,'"barton county"');assert.equal(searchRequests.at(-1).offset,'0');assert.equal(searchRequests.at(-1).title,undefined);
     const firstCollection='/data-library?collection=observations-ahcb-county-versions&find=County&mapped=1#collections';
     const secondCollection='/data-library?collection=observations-ahcb-changes&find=AHCB#collections';
     const collectionSearch=`document.querySelector('[aria-label="Find a collection"] input[type=search]')`;
@@ -861,6 +881,37 @@ for (const [width, height] of [[1280, 720], [390, 844]]) {
     assert.equal(await p.evaluate(`!![...document.querySelectorAll('button')].find(e=>e.textContent==='Read first page'&&!e.disabled)`),true,'history leaves record acquisition explicit');
     assert.equal(await p.evaluate(`!![...document.querySelectorAll('button')].find(e=>e.textContent==='Download this page · JSON')`),false,'metadata navigation does not invent a loaded record page');
   });
+}
+
+for (const [width,height] of [[1280,720],[390,844]]) {
+ test(`archive field reader pages, retries and resets refreshed records at ${width}x${height}`,{timeout:45000},async t=>{
+  const b=await browser(t,'default'),requests=[];let edition=0,failNext=true;
+  const partText=(start,version)=>{const prefix=`SYNTHETIC PART ${start} EDITION ${version} `;return prefix+'x'.repeat(Math.min(32768,70000-start)-prefix.length);};
+  const p=await pageSession(b,width,height,{intercept:async({requestId,request},call)=>{
+   const url=new URL(request.url);if(url.origin!==origin.origin||url.pathname!=='/api/local-data/recovered-bulk'||url.searchParams.get('collection')!=='bulk-newspaper-pages')return false;
+   const query=Object.fromEntries(url.searchParams);requests.push(query);const field=query.field,start=Number(query.start??0);
+   const send=(responseCode,value)=>call('Fetch.fulfillRequest',{requestId,responseCode,responseHeaders:[{name:'Content-Type',value:'application/json'}],body:Buffer.from(JSON.stringify(value)).toString('base64')});
+   if(field&&start===32768&&failNext){failNext=false;await send(503,{reasonCode:'QUERY_BUSY'});return true;}
+   if(!field)edition++;
+   await send(200,{format:'kfm-local-data-v1',dataset:'recovered-bulk',collection:'bulk-newspaper-pages',total:null,count:1,rows:[{id:'[1]',values:field?{ocr_text:partText(start,edition)}:{lccn:'SN12345678',ocr_text:{longField:true,preview:'SYNTHETIC SOURCE PREVIEW'}}}],hasMore:false,nextCursor:null,...(field?{fieldChunk:{field:'ocr_text',start,characters:70000,nextStart:start+32768<70000?start+32768:null}}:{}),generatedAt:'2026-12-01T00:00:00Z',source:{provider:'Synthetic archive fixture',notes:'No real provider request',coverage:'One synthetic record'},cache:{state:'stale',at:'2026-11-30T00:00:00Z'}});return true;
+  }});
+  await p.call('Page.navigate',{url:new URL('/data-library?collection=bulk-newspaper-pages#collections',origin).href});
+  const region=`document.querySelector('[aria-label="Collection records"]')`,reader=`${region}?.querySelector('[aria-label^="Long field"]')`,pre=`${reader}?.querySelector('pre')`;
+  const activate=async label=>{await p.wait(`${region}&&[...${region}.querySelectorAll('button')].some(e=>e.textContent===${JSON.stringify(label)}&&!e.disabled)`,label+' is ready');assert.equal(await p.evaluate(`(()=>{const e=[...${region}.querySelectorAll('button')].find(e=>e.textContent===${JSON.stringify(label)});e.focus();return document.activeElement===e;})()`),true);await p.key('Enter','Enter',13);};
+  await activate('Read first page');await p.wait(`${region}?.querySelector('details>summary')?.textContent.includes('SN12345678')`,'synthetic source record appears');
+  await p.evaluate(`${region}.querySelector('details>summary').focus()`);await p.key('Enter','Enter',13);
+  await activate('Open full field');await p.wait(`${pre}?.textContent.startsWith('SYNTHETIC PART 0 EDITION 1')`,'first source-bound part loads');assert.equal(await p.evaluate(`${pre}.textContent.length`),32768);
+  assert.equal(await p.evaluate(`getComputedStyle(${reader}.closest('dd')).maxHeight`),'none','field controls and source context stay outside the text scroller');
+  await activate('Next part');await p.wait(`${reader}?.textContent.includes('Field unavailable. Retry.')`,'failed part retains recovery');assert.equal(await p.evaluate(`${pre}.textContent.startsWith('SYNTHETIC PART 0 EDITION 1')`),true);
+  await activate('Retry part');await p.wait(`${pre}?.textContent.startsWith('SYNTHETIC PART 32768 EDITION 1')`,'exact failed part retries');
+  await activate('Next part');await p.wait(`${pre}?.textContent.startsWith('SYNTHETIC PART 65536 EDITION 1')`,'last bounded part loads');assert.equal(await p.evaluate(`${pre}.textContent.length`),4464);await p.wait(`document.activeElement===${pre}`,'lost paging focus returns to the text region');
+  await activate('Previous part');await p.wait(`${pre}?.textContent.startsWith('SYNTHETIC PART 32768 EDITION 1')`,'previous source part is readable');assert.deepEqual(requests.filter(q=>q.field).map(q=>q.start),['0','32768','32768','65536','32768']);
+  assert.equal(await p.evaluate(`${reader}.textContent.includes('not observation time')&&${reader}.textContent.includes('Cache: stale')`),true);
+  await activate('Read first page');await p.wait(`${region}?.querySelector('[aria-label^="Long field"]')&&!${pre}`,'same-ID same-preview record refresh retires its separate part');
+  await activate('Open full field');await p.wait(`${pre}?.textContent.startsWith('SYNTHETIC PART 0 EDITION 2')`,'new record visit starts at its own first part');
+  await activate('Pin for comparison');await p.wait(`document.querySelector('table')?.textContent.includes('Preview only: SYNTHETIC SOURCE PREVIEW')`,'comparison retains original source preview');assert.equal(await p.evaluate(`document.querySelector('table').textContent.includes('SYNTHETIC PART')`),false);
+  assert.equal(await p.evaluate(`document.querySelector('main[aria-labelledby="data-library-heading"]').scrollWidth>document.querySelector('main[aria-labelledby="data-library-heading"]').clientWidth+1`),false);
+ });
 }
 
 for (const [width, height] of [[2732, 1463], [1280, 800], [829, 823]]) {

@@ -12,27 +12,65 @@ import {collectionLocation,readCollectionSelection,matchingCollections,compariso
 import browserStyles from './collection-browser.module.css';
 import {bindCollectionScrollBoundary} from './scroll-boundary';
 
-function RecordField({value,id,database,record,field}:{value:unknown;id:string;database:string;record:string;field:string}){
- const [part,setPart]=useState<ArchiveAnswer|null>(null),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);
- const request=useRef<AbortController|null>(null);
- useEffect(()=>()=>{const controller=request.current;request.current=null;controller?.abort();},[]);
- const long=!!value&&typeof value==='object'&&'longField' in value&&'preview' in value;
+function isLongField(value:unknown):value is {longField:unknown;preview:unknown}{return !!value&&typeof value==='object'&&'longField' in value&&'preview' in value;}
+
+function RecordField({value,id,database,record,field,revision}:{value:unknown;id:string;database:string;record:string;field:string;revision?:ArchiveAnswer}){
+ // A new record-page response starts a new visit even when its row ID and
+ // preview are unchanged. The opaque visit also refuses held A → B → A actions.
+ const scope=useMemo(()=>({id,database,record,field,value,revision}),[id,database,record,field,value,revision]);
+ type View={scope:object;part:ArchiveAnswer|null;message:string;busy:boolean;retry:number|null};
+ type Flight={scope:object;controller:AbortController;start:number;timer:ReturnType<typeof setTimeout>|null};
+ const [state,setState]=useState<View|null>(null),owner=useRef<object|null>(scope),request=useRef<Flight|null>(null);
+ const reader=useRef<HTMLDivElement>(null),partText=useRef<HTMLPreElement>(null);
+ const focusAfter=useRef<{scope:object;trigger:Element}|null>(null);
+ const retire=useCallback(()=>{const flight=request.current;request.current=null;if(flight){if(flight.timer!==null)clearTimeout(flight.timer);flight.controller.abort();}},[]);
+ useLayoutEffect(()=>{owner.current=scope;return()=>{if(owner.current===scope){owner.current=null;retire();}};},[scope,retire]);
+ const view=state?.scope===scope?state:null,part=view?.part??null,busy=view?.busy??false,message=view?.message??'',retry=view?.retry??null;
+ useLayoutEffect(()=>{
+  const pending=focusAfter.current;if(!part||pending?.scope!==scope)return;
+  focusAfter.current=null;
+  // Only recover focus lost when the activated paging control disappeared.
+  // A different reading region keeps focus when its response arrives.
+  if(typeof document!=='undefined'&&!pending.trigger.isConnected&&document.activeElement===document.body)partText.current?.focus({preventScroll:true});
+ },[part,scope]);
+ function update(patch:Partial<Omit<View,'scope'>>){setState(previous=>owner.current!==scope?previous:{...(previous?.scope===scope?previous:{scope,part:null,message:'',busy:false,retry:null}),...patch});}
  async function read(start=0){
-  request.current?.abort();const controller=new AbortController();request.current=controller;setBusy(true);setMessage('Loading field…');
-  const timer=setTimeout(()=>{
-   if(request.current!==controller)return;
-   request.current=null;controller.abort();setBusy(false);setMessage('Field request timed out. Retry.');
+  if(owner.current!==scope)return;
+  retire();const controller=new AbortController(),flight:Flight={scope,controller,start,timer:null};request.current=flight;
+  const active=typeof document==='undefined'?null:document.activeElement;
+  focusAfter.current=active&&reader.current?.contains(active)?{scope,trigger:active}:null;
+  update({busy:true,message:'Loading field…',retry:null});
+  flight.timer=setTimeout(()=>{
+   if(request.current!==flight)return;
+   retire();update({busy:false,message:'Field request timed out. Retry.',retry:start});
   },25000);
   try{
    const result=await fetchArchive(`recovered-${database}`,{collection:id,record,field,start:String(start)},controller.signal);
-   if(request.current!==controller||controller.signal.aborted)return;
-   setPart(result);setMessage('');
+   if(request.current!==flight||controller.signal.aborted||owner.current!==scope)return;
+   const values=result.rows[0]?.values as Record<string,unknown>|undefined;
+   if(!result.fieldChunk||result.rows.length!==1||typeof values?.[field]!=='string'||result.fieldChunk.start>=result.fieldChunk.characters)throw new Error('Field unavailable.');
+   update({part:result,message:'',retry:null});
   }
-  catch{if(request.current===controller)setMessage('Field unavailable. Retry.');}
-  finally{clearTimeout(timer);if(request.current===controller){request.current=null;setBusy(false);}}
+  catch{if(request.current===flight&&owner.current===scope)update({message:'Field unavailable. Retry.',retry:start});}
+  finally{if(flight.timer!==null)clearTimeout(flight.timer);if(request.current===flight){request.current=null;update({busy:false});}}
  }
+ function cancel(){if(owner.current!==scope||request.current?.scope!==scope)return;const start=request.current.start;retire();update({busy:false,message:'Field read cancelled. Retry when ready.',retry:start});}
+ const long=isLongField(value);
  if(!long)return <>{textValue(value)}</>;
- return <><p>{String(value.preview)}…</p><button type="button" disabled={busy} onClick={()=>void read()}>Open full field</button>{message&&<p role="status">{message}</p>}{part&&<><p>Characters {part.fieldChunk!.start+1}–{Math.min(part.fieldChunk!.characters,part.fieldChunk!.start+32768)} of {part.fieldChunk!.characters}</p><pre>{textValue((part.rows[0]?.values as Record<string,unknown>)?.[field])}</pre>{part.fieldChunk?.nextStart!==null&&<button type="button" disabled={busy} onClick={()=>void read(part.fieldChunk!.nextStart!)}>Next part</button>}</>}</>;
+ const chunk=part?.fieldChunk,content=(part?.rows[0]?.values as Record<string,unknown>|undefined)?.[field];
+ return <div className={browserStyles.fieldReader} ref={reader} aria-label={`Long field ${field} for record ${record}`}>
+  <p>{String(value.preview)}…</p>
+  <p className={styles.meta}>Read one part at a time. The original field can change between reads; this is not an immutable snapshot. Page downloads and pinned comparisons keep the original preview, not this separately read text.</p>
+  <div className={browserStyles.fieldActions}><button type="button" disabled={busy} onClick={()=>void read()}>Open full field</button>{(busy||retry!==null)&&<button type="button" onClick={busy?cancel:()=>{if(retry!==null)void read(retry);}}>{busy?'Cancel field read':'Retry part'}</button>}</div>
+  {message&&<p role="status" aria-live="polite" aria-atomic="true">{message}</p>}
+  {part&&chunk&&<>
+   {(busy||retry!==null)&&<p className={styles.note}>The previous successful part remains below. {retry!==null?`Retry reads the failed part beginning at character ${retry+1}. `:''}Open full field starts again at the first part. If the record changed or is unavailable, read the record page again.</p>}
+   <p>Characters {chunk.start+1}–{Math.min(chunk.characters,chunk.start+32768)} of {chunk.characters}</p>
+   <pre className={browserStyles.fieldText} ref={partText} tabIndex={0} aria-label={`${field}: characters ${chunk.start+1} to ${Math.min(chunk.characters,chunk.start+32768)}`} aria-busy={busy}>{textValue(content)}</pre>
+   <div className={browserStyles.fieldActions}>{chunk.start>0&&<button type="button" disabled={busy} onClick={()=>void read(Math.max(0,chunk.start-32768))}>Previous part</button>}{chunk.nextStart!==null&&<button type="button" disabled={busy} onClick={()=>void read(chunk.nextStart!)}>Next part</button>}</div>
+   <p className={styles.meta}>{typeof part.source.provider==='string'?part.source.provider:'Provider not supplied'} · Retrieved {typeof part.generatedAt==='string'?part.generatedAt:'time not supplied'} · not observation time{typeof part.cache?.state==='string'?` · Cache: ${part.cache.state}${typeof part.cache.at==='string'?` · ${part.cache.at}`:''}`:''}. {typeof part.source.notes==='string'?part.source.notes:''}</p>
+  </>}
+ </div>;
 }
 
 export default function DataLibrary(){
@@ -136,7 +174,7 @@ export default function DataLibrary(){
    <span>{RECOVERED_COLLECTIONS.filter(c=>c.geometry).length} can be mapped</span>
    <span role="status">{checkingCatalog?'Checking archive connection…':!fresh?'Archive connection status unavailable':fresh.online?'Archive relay connected':'Archive relay offline'}</span>
    {fresh?.at&&<span>{fresh.state==='stale'||!fresh.online?'Last known load dates':'Load dates checked'} <time dateTime={fresh.at}>{fresh.at.slice(0,16).replace('T',' ')} UTC</time></span>}
-   <a href="#archive-text-search">Search newspaper and archive text ↓</a>
+   <a className={styles.searchJump} href="#archive-search-title">Search newspaper and archive text ↓</a>
   </div>
   {selected.length>0&&<aside className={`${styles.tray} ${browserStyles.selectionTray}`} aria-label="Selected archive map collections"><div><strong>{selected.length} {selected.length===1?'collection':'collections'} selected</strong><small>Map their first record pages; load further pages in Layers.</small></div><Link href={recoveredMapUrl(selected)}>Open together on map →</Link><button type="button" onClick={()=>setSelected([])}>Clear</button></aside>}
   <div className={styles.layout}>
@@ -164,7 +202,7 @@ export default function DataLibrary(){
     {answer&&<><div className={styles.actions} id="collection-record-pages" tabIndex={-1}><strong>Page {page}</strong><button type="button" onClick={download}>Download this page · JSON</button>{answer.nextCursor&&<button type="button" disabled={busy} onClick={()=>void read(answer.nextCursor!)}>Next records</button>}</div>
      {answer.cache?.state==='stale'&&<p className={styles.note}>Cached records. The PC could not refresh this page; retained source dates still apply.</p>}
      <p className={styles.meta}>Received {answer.generatedAt}. This is retrieval time, not observation time. {answer.source.notes}</p>
-     {answer.rows.map((row,index)=><details className={styles.record} key={`${id}-${page}-${String(row.id)}`}><summary>{rowLabel(row,index)}</summary><button type="button" aria-pressed={compared.some(record=>record.key===comparisonKey(id,row.id))} onClick={()=>pin(row)}>{compared.some(record=>record.key===comparisonKey(id,row.id))?'Unpin from comparison':'Pin for comparison'}</button><dl>{Object.entries((row.values??{}) as Record<string,unknown>).map(([key,value])=><div key={key}><dt>{key}</dt><dd><RecordField value={value} id={id} database={collection!.database} record={String(row.id)} field={key}/></dd></div>)}</dl>{!!row.provenance&&<p className={styles.meta}>Source provenance: {textValue(row.provenance)}</p>}</details>)}
+     {answer.rows.map((row,index)=><details className={styles.record} key={`${id}-${page}-${String(row.id)}`}><summary>{rowLabel(row,index)}</summary><button type="button" aria-pressed={compared.some(record=>record.key===comparisonKey(id,row.id))} onClick={()=>pin(row)}>{compared.some(record=>record.key===comparisonKey(id,row.id))?'Unpin from comparison':'Pin for comparison'}</button><dl>{Object.entries((row.values??{}) as Record<string,unknown>).map(([key,value])=><div key={key}><dt>{key}</dt><dd className={isLongField(value)?browserStyles.longFieldValue:undefined}><RecordField value={value} id={id} database={collection!.database} record={String(row.id)} field={key} revision={answer}/></dd></div>)}</dl>{!!row.provenance&&<p className={styles.meta}>Source provenance: {textValue(row.provenance)}</p>}</details>)}
     </>}
     {collection&&<div className={styles.collectionDetails}><details><summary>{collection.columns.length} available fields</summary><p className={styles.fields}>{collection.columns.join(' · ')}</p></details><CollectionMetadataPanel collection={collection}/><p><Link href={labUrl(id)}>Profile records &amp; build a research brief →</Link></p></div>}
    </section>
