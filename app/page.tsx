@@ -1422,6 +1422,7 @@ export default function Home() {
   const terrainDetailFallbackRef = useRef<(() => void) | null>(null);
   const retireTerrainFailureRef = useRef<(() => void) | null>(null);
   const attachedTerrainProviderRef = useRef<TerrainProvider | null>(null);
+  const [terrainStartupSource, setTerrainStartupSource] = useState<ReturnType<MapLibreMap["getSource"]>>();
   const setTerrainPresentation = (map: MapLibreMap, enabled: boolean, scale: number) => {
     const provider = terrainProviderRef.current;
     const source = terrainSourceFor(provider);
@@ -1437,6 +1438,7 @@ export default function Home() {
       && Boolean(map.getSource(TERRAIN_SOURCE_ID) && map.isSourceLoaded(TERRAIN_SOURCE_ID));
     applyTopographicRasterDepth(map, topoDemReady);
     attachedTerrainProviderRef.current = state === "LOADING" && attachedMatches ? provider : null;
+    setTerrainStartupSource(attachedTerrainProviderRef.current === "usgs-3dep" ? map.getSource(TERRAIN_SOURCE_ID) : undefined);
     return state;
   };
   const setTerrainHeightOverlay = (map: MapLibreMap, enabled: boolean) => applyTerrainHeightOverlay(map, enabled, terrainSourceFor(terrainProviderRef.current));
@@ -9880,21 +9882,21 @@ export default function Home() {
     && terrainProvider === "usgs-3dep" && terrainState === "LOADING";
   useEffect(() => {
     const detail = terrainDetailRef.current;
-    if (!terrainStartupLoading || !detail.auto || detail.failed || detail.byHand) return;
-    // Exports can queue across several visible zoom levels. Give the blocking
-    // map startup its own shorter deadline so the regional DEM remains reachable.
+    if (!terrainStartupLoading || !terrainStartupSource || !detail.auto || detail.failed || detail.byHand) return;
+    // Give the attached DEM a budget of its own. Loading the map engine and
+    // style happens before that source can request tiles.
     const timer = window.setTimeout(() => {
       const current = terrainDetailRef.current;
       if (!current.auto || current.failed || current.byHand
         || scenePresetRef.current !== "elevation-3d" || terrainProviderRef.current !== "usgs-3dep") return;
       const map = mapRef.current;
-      if (attachedTerrainProviderRef.current === "usgs-3dep" && map?.getSource(TERRAIN_SOURCE_ID)
-        && map.isSourceLoaded(TERRAIN_SOURCE_ID)) return;
+      if (!map || attachedTerrainProviderRef.current !== "usgs-3dep"
+        || map.getSource(TERRAIN_SOURCE_ID) !== terrainStartupSource || map.isSourceLoaded(TERRAIN_SOURCE_ID)) return;
       terrainDetailRef.current = { ...current, auto: false, failed: true };
       terrainDetailFallbackRef.current?.();
     }, USGS_DEM_STARTUP_WAIT_MS);
     return () => window.clearTimeout(timer);
-  }, [terrainStartupLoading]);
+  }, [terrainStartupLoading, terrainStartupSource]);
 
   const applyTerrainLook = (look: "natural" | "topographic" | "buildings") => {
     const nextBasemap: BasemapKey = look === "natural" ? "imagery" : look === "topographic" ? "topo" : "standard";

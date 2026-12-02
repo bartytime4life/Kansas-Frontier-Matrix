@@ -51,16 +51,17 @@ test('initial restore and guide reopening retain a one-way startup request', () 
   assert.deepEqual(after, before, 'returning to welcome must not dispose and recreate Explorer');
 });
 
-function terrainFixture({ loading = true, automatic = true, byHand = false } = {}) {
+function terrainFixture({ loading = true, automatic = true, byHand = false, attached = true } = {}) {
   let scheduled, delay, fallbacks = 0;
   const detail = { current: { auto: automatic, failed: false, byHand } };
   const scene = { current: 'elevation-3d' }, provider = { current: 'usgs-3dep' };
-  const dem = { loaded: false };
+  const dem = { source: {}, loaded: false };
   const cleanup = run(terrainDeadline, {
     terrainStartupLoading: loading,
+    terrainStartupSource: attached ? dem.source : undefined,
     terrainDetailRef: detail, scenePresetRef: scene, terrainProviderRef: provider,
     attachedTerrainProviderRef: { current: 'usgs-3dep' },
-    mapRef: { current: { getSource: () => ({}), isSourceLoaded: () => dem.loaded } },
+    mapRef: { current: { getSource: () => dem.source, isSourceLoaded: () => dem.loaded } },
     TERRAIN_SOURCE_ID: 'kfm-terrain-dem',
     USGS_DEM_STARTUP_WAIT_MS,
     terrainDetailFallbackRef: { current: () => { fallbacks++; } },
@@ -85,11 +86,12 @@ test('a stalled automatic 3DEP startup falls back once before its tile service d
 });
 
 test('a settled source, explicit provider or retired map selection keeps its own state', () => {
-  for (const options of [{ loading: false }, { automatic: false }, { byHand: true }]) {
+  for (const options of [{ loading: false }, { automatic: false }, { byHand: true }, { attached: false }]) {
     assert.equal(terrainFixture(options).cleanup, undefined);
   }
   for (const transition of [
     attempt => { attempt.dem.loaded = true; },
+    attempt => { attempt.dem.source = {}; },
     attempt => { attempt.detail.current.byHand = true; },
     attempt => { attempt.provider.current = 'mapzen'; },
     attempt => { attempt.scene.current = 'overview-2d'; },

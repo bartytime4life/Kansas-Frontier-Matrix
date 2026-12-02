@@ -24,7 +24,7 @@ test('each topic previews real map renderers and starters, and the idle view is 
   assert.equal(v.topic,topic);
   if(!['flora','fauna','ecology','land','history','evidence','public-safety'].includes(topic)){
    assert.equal(v.basemap,look.basemap);assert.equal(v.scene,look.scene);assert.deepEqual(plain(v.camera),plain(look.camera));assert.equal(v.name,look.name);
-   if(topic==='terrain')assert.deepEqual(plain(v.camera),{center:[-96.585,39.09],zoom:14.3,pitch:52,bearing:-35},'first preview frame shows local landform detail at a readable angle without changing source elevations');
+   if(topic==='terrain')assert.deepEqual(plain(v.camera),{center:[-96.585,39.09],zoom:11,pitch:42,bearing:-20},'the first frame shows regional Flint Hills relief');
   }else assert.ok(v.key,'the geographic preview retains its short source key');
   for(const id of look.starters.filter(id=>!view.WELCOME_PREVIEW_SKIPPED_STARTERS.has(id)))assert.ok(v.starters.includes(id),`${topic}: the preview retains its own starters`);
   assert.ok(v.starters.length||v.scientificLayers.length||v.scene==='terrain',`${topic}: a scientific layer or real terrain, beyond a plain basemap`);
@@ -64,12 +64,19 @@ test('terrain looks get their own Terrarium DEM, globe looks the globe projectio
  const relief=basemaps.CATEGORY_BASEMAPS.relief.style(),network=basemaps.CATEGORY_BASEMAPS.network.style();
  const terrain=view.welcomeStyle(relief,view.welcomeView('terrain'));
  assert.equal(terrain.projection.type,'mercator');
- assert.deepEqual(plain(terrain.terrain),{source:view.WELCOME_DEM_SOURCE_ID,exaggeration:view.WELCOME_TERRAIN_EXAGGERATION});
+ assert.deepEqual(plain(terrain.terrain),{source:view.WELCOME_DEM_SOURCE_ID,exaggeration:1});
  assert.equal(terrain.sources[view.WELCOME_DEM_SOURCE_ID].type,'raster-dem');
  assert.notEqual(terrain.sources[view.WELCOME_DEM_SOURCE_ID],relief.sources[basemaps.BASEMAP_RELIEF_DEM_SOURCE_ID],'a separate source object, so hillshade and terrain do not share one');
- assert.match(terrain.sources[view.WELCOME_DEM_SOURCE_ID].tiles[0],/^\/api\/3dep-dem-tile/);assert.equal(terrain.sources[view.WELCOME_DEM_SOURCE_ID].maxzoom,17);assert.deepEqual(plain(terrain.sources[view.WELCOME_DEM_SOURCE_ID]),plain(terrain.sources[basemaps.BASEMAP_RELIEF_DEM_SOURCE_ID]),'mesh, color and shade use identical provider grids');assert.equal(view.welcomeView('terrain').terrainProvider,'usgs-3dep');assert.equal(view.welcomeView('engineering').terrainProvider,undefined);assert.match(view.welcomeView('terrain').detail,/mixed-date ground model/);
+ assert.match(terrain.sources[view.WELCOME_DEM_SOURCE_ID].tiles[0],/elevation-tiles-prod\/terrarium/);
+ assert.equal(terrain.sources[view.WELCOME_DEM_SOURCE_ID].maxzoom,11);
+ assert.deepEqual(plain(terrain.sources[view.WELCOME_DEM_SOURCE_ID]),plain(terrain.sources[basemaps.BASEMAP_RELIEF_DEM_SOURCE_ID]),'mesh, color and shade use identical provider grids');
+ assert.equal(view.welcomeView('terrain').terrainProvider,'mapzen');
+ assert.match(view.welcomeView('terrain').detail,/Mapzen.*1× vertical scale.*zoom in for USGS 3DEP/);
+ assert.match(view.welcomeView('terrain').key,/^Mapzen/);
  assert.equal(relief.terrain,undefined,'the shared basemap style is not modified');
  const engineering=view.welcomeStyle(network,view.welcomeView('engineering'));
+ assert.equal(view.welcomeView('engineering').terrainProvider,undefined);
+ assert.equal(engineering.terrain.exaggeration,view.WELCOME_TERRAIN_EXAGGERATION);
  assert.equal(engineering.sources[view.WELCOME_DEM_SOURCE_ID].encoding,'terrarium','a style without a DEM gets the registered Terrarium source');
  const globe=view.welcomeStyle({version:8,sources:{},layers:[],terrain:{source:'x'}},view.welcomeView('sky'));
  assert.equal(globe.projection.type,'globe');assert.equal(globe.terrain,undefined);
