@@ -4718,6 +4718,53 @@ for (const [width,height] of [[1280,800],[390,844],[681,468]]) {
 }
 
 
+for (const [width, height] of [[1440, 900], [390, 844], [320, 568]]) {
+  test(`repository briefing scrolls from its snapshot at ${width}x${height}`, { timeout: 45000 }, async t => {
+    const b = await browser(t, 'default');
+    const p = await pageSession(b, width, height, { waitTimeoutMs: 8000 });
+    await p.open('/', '1');
+    const menu = '.header-overflow-menu > summary';
+    const status = '.status-header-action';
+    const close = '[aria-label="Close repository briefing"]';
+    const detail = '#repository-briefing';
+    const scroll = '.repository-scroll';
+
+    await p.evaluate(`document.querySelector(${JSON.stringify(menu)}).focus()`);
+    await p.key('Enter', 'Enter', 13);
+    await p.evaluate(`document.querySelector(${JSON.stringify(status)}).focus()`);
+    await p.key('Enter', 'Enter', 13);
+    await p.wait(`document.activeElement?.matches(${JSON.stringify(close)})`, 'opening Status focuses the dialog close button');
+    assert.match(await p.evaluate(`document.querySelector('.snapshot-identity').textContent`), /main@bb08d3e/);
+    assert.match(await p.evaluate(`document.querySelector('#repository-updates-panel').textContent`), /county inventory is useful but snapshot-sensitive/i);
+    assert.deepEqual(await p.evaluate(`Array.from(document.querySelectorAll('.repository-tabs [role="tab"] span'), tab => tab.textContent)`),
+      ['Updates', 'Functions', 'Scenario review', 'Runtime lab', 'Transition inspector', 'Readiness gates', 'Source observatory']);
+
+    const point = await p.evaluate(`(() => {
+      const panel = document.querySelector('${detail}').getBoundingClientRect();
+      const snapshot = document.querySelector('.repository-snapshot').getBoundingClientRect();
+      return {x: panel.left + panel.width / 2, y: snapshot.top + 24};
+    })()`);
+    await p.call('Input.dispatchMouseEvent', { type: 'mouseWheel', ...point, deltaX: 0, deltaY: height });
+    await p.wait(`document.querySelector('${scroll}').scrollTop > 0`, 'scrolling over the snapshot advances the briefing');
+    await p.evaluate(`document.querySelector('${scroll}').scrollTo(0, 0)`);
+    const tabs = '#repository-tab-updates';
+    await p.evaluate(`document.querySelector('${tabs}').focus()`);
+    await p.key('End', 'End', 35);
+    await p.wait(`document.activeElement?.id === 'repository-tab-sources' && document.querySelector('#repository-sources-panel')`, 'keyboard navigation opens the final tab');
+    const geometry = await p.evaluate(`(() => {
+      const scroll = document.querySelector('${scroll}');
+      const nav = document.querySelector('.repository-tabs');
+      const last = document.querySelector('#repository-tab-sources').getBoundingClientRect();
+      const rect = scroll.getBoundingClientRect();
+      return { panelOverflow: scroll.scrollWidth - scroll.clientWidth, tabOverflow: nav.scrollWidth - nav.clientWidth, tabVisible: last.left >= rect.left && last.right <= rect.right };
+    })()`);
+    assert.ok(geometry.panelOverflow <= 1 && geometry.tabOverflow <= 1 && geometry.tabVisible, JSON.stringify(geometry));
+
+    await p.key('Escape', 'Escape', 27);
+    await p.wait(`!document.querySelector('${detail}') && document.activeElement?.matches(${JSON.stringify(menu)})`, 'Escape unmounts the briefing and restores More focus');
+  });
+}
+
 for(const [width,height] of [[1440,900],[390,844]])test(`optional chat downloads on demand and keeps its draft at ${width}px`,{timeout:90000},async t=>{
  const {default:manifest}=await import('../dist/server/ssr/__vite_rsc_assets_manifest.js');
  let loader;

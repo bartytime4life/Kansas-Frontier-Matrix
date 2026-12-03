@@ -11675,7 +11675,7 @@ export default function Home() {
               <footer><span>DRAFT · NOT PUBLISHED</span><p>Provider-backed map context remains distinct from admitted KFM evidence.</p></footer>
             </aside>}
           </div>
-          <button ref={repositoryButtonRef} className="status-header-action" type="button" onClick={() => { setRepositoryView("updates"); setRepositoryOpen(true); }} aria-expanded={repositoryOpen} aria-controls="repository-briefing" title="Check Site, data, and repository connections"><span aria-hidden="true">⌁</span><span>Status</span></button>
+          <button ref={repositoryButtonRef} className="status-header-action" type="button" onClick={() => { setRepositoryView("updates"); setRepositoryOpen(true); }} aria-haspopup="dialog" aria-expanded={repositoryOpen} aria-controls={repositoryOpen ? "repository-briefing" : undefined} title="Check Site, data, and repository connections"><span aria-hidden="true">⌁</span><span>Status</span></button>
               <button className="share-action" type="button" aria-haspopup="dialog" aria-expanded={mapShare !== null} aria-controls="map-share-dialog" onClick={(event) => { closeHeaderOverflow(event.currentTarget); shareView(event.currentTarget); }}>Share current view</button>
               <Link className="about-action" href="/about">About</Link>
               <Link className="about-action" href="/privacy">Privacy</Link>
@@ -11712,77 +11712,77 @@ export default function Home() {
 
       {mapShare && <MapShareDialog request={mapShare} fallbackTarget={mapContainerRef.current} onClose={closeMapShare} />}
 
-      <div className="repository-overlay" hidden={!repositoryOpen} onMouseDown={(event) => { if (event.target === event.currentTarget) closeRepository(); }}>
+      {repositoryOpen && <div className="repository-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) closeRepository(); }}>
         <aside ref={repositoryPanelRef} id="repository-briefing" className="repository-briefing" role="dialog" aria-modal="true" aria-labelledby="repository-briefing-title">
           <header className="repository-heading">
             <div><p className="panel-kicker">CONNECTIONS + REPOSITORY + SOURCES</p><h2 id="repository-briefing-title">Inspect KFM boundaries</h2><p>A pinned implementation snapshot, live read-only GitHub currentness, and source ideas without collapsing discovery into release.</p></div>
             <button className="icon-close" type="button" onClick={closeRepository} aria-label="Close repository briefing">×</button>
           </header>
 
-          <section className="repository-snapshot" aria-label="Repository snapshot">
-            <div className="snapshot-identity"><span>SITE REFERENCE SNAPSHOT</span><strong>main@{REPOSITORY_SNAPSHOT.shortCommit}</strong><small>Inspected {REPOSITORY_SNAPSHOT.inspectedAt}</small></div>
-            <dl>
-              <div><dt>Domains</dt><dd>{REPOSITORY_SNAPSHOT.counts.knowledgeDomains}</dd></div>
-              <div><dt>Feature families</dt><dd>{REPOSITORY_SNAPSHOT.counts.explorerFeatureFamilies}</dd></div>
-              <div><dt>Map functions</dt><dd>{REPOSITORY_SNAPSHOT.counts.mapFunctions}</dd></div>
-              <div><dt>Dated records</dt><dd>{REPOSITORY_SNAPSHOT.counts.repositoryUpdates}</dd></div>
-            </dl>
-            <section className="status-map-actions" aria-label="Map source and baseline controls">
-              <header><div><span>MAP STATUS</span><strong>Sources, live playback, and baseline</strong></div><small>{baselineDay} UTC</small></header>
-              <div className="status-live-toggles" aria-label="Quick live data layer toggles">
-                {QUICK_LIVE_CONTEXT_IDS.map((sourceId) => {
-                  const source = OFFICIAL_CONTEXT_BY_ID[sourceId];
-                  const heldAtFrame = officialVisibility[sourceId] && !effectiveOfficialVisibility[sourceId];
-                  return <button key={sourceId} type="button" aria-pressed={officialVisibility[sourceId]} data-active={officialVisibility[sourceId]} data-held={heldAtFrame} onClick={() => setOfficialContextVisible(sourceId, !officialVisibility[sourceId])} title={`${officialVisibility[sourceId] ? "Hide" : "Show"} ${source.title}`}><i style={{ "--swatch": source.color } as React.CSSProperties} aria-hidden="true" /><strong>{source.shortTitle}</strong></button>;
-                })}
+          <div className="repository-scroll">
+            <section className="repository-snapshot" aria-label="Repository snapshot">
+              <div className="snapshot-identity"><span>SITE REFERENCE SNAPSHOT</span><strong>main@{REPOSITORY_SNAPSHOT.shortCommit}</strong><small>Inspected {REPOSITORY_SNAPSHOT.inspectedAt}</small></div>
+              <dl>
+                <div><dt>Domains</dt><dd>{REPOSITORY_SNAPSHOT.counts.knowledgeDomains}</dd></div>
+                <div><dt>Feature families</dt><dd>{REPOSITORY_SNAPSHOT.counts.explorerFeatureFamilies}</dd></div>
+                <div><dt>Map functions</dt><dd>{REPOSITORY_SNAPSHOT.counts.mapFunctions}</dd></div>
+                <div><dt>Dated records</dt><dd>{REPOSITORY_SNAPSHOT.counts.repositoryUpdates}</dd></div>
+              </dl>
+              <section className="status-map-actions" aria-label="Map source and baseline controls">
+                <header><div><span>MAP STATUS</span><strong>Sources, live playback, and baseline</strong></div><small>{baselineDay} UTC</small></header>
+                <div className="status-live-toggles" aria-label="Quick live data layer toggles">
+                  {QUICK_LIVE_CONTEXT_IDS.map((sourceId) => {
+                    const source = OFFICIAL_CONTEXT_BY_ID[sourceId];
+                    const heldAtFrame = officialVisibility[sourceId] && !effectiveOfficialVisibility[sourceId];
+                    return <button key={sourceId} type="button" aria-pressed={officialVisibility[sourceId]} data-active={officialVisibility[sourceId]} data-held={heldAtFrame} onClick={() => setOfficialContextVisible(sourceId, !officialVisibility[sourceId])} title={`${officialVisibility[sourceId] ? "Hide" : "Show"} ${source.title}`}><i style={{ "--swatch": source.color } as React.CSSProperties} aria-hidden="true" /><strong>{source.shortTitle}</strong></button>;
+                  })}
+                </div>
+                <div className="status-map-links">
+                  <button type="button" aria-expanded={sourceStatusOpen} aria-controls="map-source-status" onClick={() => { setRepositoryOpen(false); openSourceStatus(repositoryButtonRef.current?.closest("details")?.querySelector<HTMLElement>("summary")); }}><strong>Source status</strong><small>Freshness, limits, and recovery</small></button>
+                  <button type="button" aria-pressed={instrumentOpen} onClick={() => { setRepositoryOpen(false); if (instrumentOpen) closeLiveInstrument(); else setInstrumentOpen(true); setCurrentWorkspace("explore"); window.requestAnimationFrame(() => mapContainerRef.current?.focus({ preventScroll: true })); }}><strong>Live controls</strong><small>River, radar, and lightning playback</small></button>
+                  <button type="button" onClick={() => window.location.assign("/")} title={`Open a fresh baseline for ${baselineDay} UTC`}><strong>Today’s baseline</strong><small>Reset to the current daily view</small></button>
+                </div>
+              </section>
+              <div className="site-identity-strip" aria-label="Public application and historical references">
+                <div>
+                  <span>PUBLIC APPLICATION</span>
+                  <strong>GoDaddy Node Explorer</strong>
+                  <a href={`${PUBLIC_SITE_ORIGIN}/about#project`}>{PUBLIC_SITE_ORIGIN.replace("https://", "")}</a>
+                  <small>Configured public origin. About records this build’s source and input digest; data release remains separate.</small>
+                </div>
+                <div>
+                  <span>HISTORICAL SITES REFERENCE</span>
+                  <strong>{SITE_IDENTITY.provider}</strong>
+                  <small>{SITE_IDENTITY.slug} · {SITE_IDENTITY.projectId}</small>
+                  <a href={SITE_IDENTITY.canonicalUrl} target="_blank" rel="noreferrer">{SITE_IDENTITY.canonicalUrl.replace("https://", "")}</a>
+                  <small>Historical host and domain check: {SITE_IDENTITY.customDomainStatus.replaceAll("_", " ")} · {SITE_IDENTITY.checkedAt}. This is not the public application’s routing or deployment status.</small>
+                </div>
+                <div data-state="warning">
+                  <span>HISTORICAL REPOSITORY LINEAGE</span>
+                  <strong>{SITE_IDENTITY.sourceRelation.replaceAll("_", " ")}</strong>
+                  <small>{SITE_IDENTITY.repositoryManifestStatus.replaceAll("_", " ")} · {SITE_IDENTITY.repositoryManifestProjectId}; inspect each source and its storage bindings separately.</small>
+                </div>
               </div>
-              <div className="status-map-links">
-                <button type="button" aria-expanded={sourceStatusOpen} aria-controls="map-source-status" onClick={() => { setRepositoryOpen(false); openSourceStatus(repositoryButtonRef.current?.closest("details")?.querySelector<HTMLElement>("summary")); }}><strong>Source status</strong><small>Freshness, limits, and recovery</small></button>
-                <button type="button" aria-pressed={instrumentOpen} onClick={() => { setRepositoryOpen(false); if (instrumentOpen) closeLiveInstrument(); else setInstrumentOpen(true); setCurrentWorkspace("explore"); window.requestAnimationFrame(() => mapContainerRef.current?.focus({ preventScroll: true })); }}><strong>Live controls</strong><small>River, radar, and lightning playback</small></button>
-                <button type="button" onClick={() => window.location.assign("/")} title={`Open a fresh baseline for ${baselineDay} UTC`}><strong>Today’s baseline</strong><small>Reset to the current daily view</small></button>
+              <div className="repository-connection" data-state={repositoryConnection.state} role="status" aria-live="polite">
+                <div>
+                  <span>LIVE READ-ONLY GITHUB CHECK</span>
+                  <strong>{repositoryConnection.state === "ready" ? `main@${repositoryConnection.shortCommit}` : repositoryConnection.state === "stale" ? `Last checked main@${repositoryConnection.shortCommit} · refresh needed` : repositoryConnection.state === "loading" ? "Checking current main…" : repositoryConnection.state === "error" ? "Live check unavailable" : "Check available"}</strong>
+                  <p>{repositoryConnection.state === "ready"
+                    ? repositoryConnection.liveCommit === REPOSITORY_SNAPSHOT.commit
+                      ? "GitHub main matches the Site reference snapshot."
+                      : `GitHub main differs from this Site’s reference snapshot main@${REPOSITORY_SNAPSHOT.shortCommit}.`
+                    : repositoryConnection.state === "stale"
+                      ? "This observation is over one minute old. Refresh before using it as current status."
+                    : repositoryConnection.state === "error"
+                      ? "The pinned snapshot remains available; no currentness claim is inferred."
+                      : "Reads fixed public repository metadata only when this briefing opens."}</p>
+                </div>
+                <button type="button" onClick={() => setRepositoryRefreshKey((current) => current + 1)} disabled={repositoryConnection.state === "loading"}>Refresh</button>
+                {(repositoryConnection.state === "ready" || repositoryConnection.state === "stale") && <small>{repositoryConnection.message ?? "Current main commit"}{repositoryConnection.observedAt ? ` · checked ${new Date(repositoryConnection.observedAt).toLocaleString()}` : ""}</small>}
+                <footer>Read-only metadata · separate Site and GitHub source histories · no automatic code sync or mutation</footer>
               </div>
             </section>
-            <div className="site-identity-strip" aria-label="Public application and historical references">
-              <div>
-                <span>PUBLIC APPLICATION</span>
-                <strong>GoDaddy Node Explorer</strong>
-                <a href={`${PUBLIC_SITE_ORIGIN}/about#project`}>{PUBLIC_SITE_ORIGIN.replace("https://", "")}</a>
-                <small>Configured public origin. About records this build’s source and input digest; data release remains separate.</small>
-              </div>
-              <div>
-                <span>HISTORICAL SITES REFERENCE</span>
-                <strong>{SITE_IDENTITY.provider}</strong>
-                <small>{SITE_IDENTITY.slug} · {SITE_IDENTITY.projectId}</small>
-                <a href={SITE_IDENTITY.canonicalUrl} target="_blank" rel="noreferrer">{SITE_IDENTITY.canonicalUrl.replace("https://", "")}</a>
-                <small>Historical host and domain check: {SITE_IDENTITY.customDomainStatus.replaceAll("_", " ")} · {SITE_IDENTITY.checkedAt}. This is not the public application’s routing or deployment status.</small>
-              </div>
-              <div data-state="warning">
-                <span>HISTORICAL REPOSITORY LINEAGE</span>
-                <strong>{SITE_IDENTITY.sourceRelation.replaceAll("_", " ")}</strong>
-                <small>{SITE_IDENTITY.repositoryManifestStatus.replaceAll("_", " ")} · {SITE_IDENTITY.repositoryManifestProjectId}; inspect each source and its storage bindings separately.</small>
-              </div>
-            </div>
-            <div className="repository-connection" data-state={repositoryConnection.state} role="status" aria-live="polite">
-              <div>
-                <span>LIVE READ-ONLY GITHUB CHECK</span>
-                <strong>{repositoryConnection.state === "ready" ? `main@${repositoryConnection.shortCommit}` : repositoryConnection.state === "stale" ? `Last checked main@${repositoryConnection.shortCommit} · refresh needed` : repositoryConnection.state === "loading" ? "Checking current main…" : repositoryConnection.state === "error" ? "Live check unavailable" : "Check available"}</strong>
-                <p>{repositoryConnection.state === "ready"
-                  ? repositoryConnection.liveCommit === REPOSITORY_SNAPSHOT.commit
-                    ? "GitHub main matches the Site reference snapshot."
-                    : `GitHub main differs from this Site’s reference snapshot main@${REPOSITORY_SNAPSHOT.shortCommit}.`
-                  : repositoryConnection.state === "stale"
-                    ? "This observation is over one minute old. Refresh before using it as current status."
-                  : repositoryConnection.state === "error"
-                    ? "The pinned snapshot remains available; no currentness claim is inferred."
-                    : "Reads fixed public repository metadata only when this briefing opens."}</p>
-              </div>
-              <button type="button" onClick={() => setRepositoryRefreshKey((current) => current + 1)} disabled={repositoryConnection.state === "loading"}>Refresh</button>
-              {(repositoryConnection.state === "ready" || repositoryConnection.state === "stale") && <small>{repositoryConnection.message ?? "Current main commit"}{repositoryConnection.observedAt ? ` · checked ${new Date(repositoryConnection.observedAt).toLocaleString()}` : ""}</small>}
-              <footer>Read-only metadata · separate Site and GitHub source histories · no automatic code sync or mutation</footer>
-            </div>
-          </section>
 
-          <div className="repository-scroll">
             <nav className="repository-tabs" role="tablist" aria-label="Repository briefing views" onKeyDown={(event) => {
               if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
               const tabs = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>("[role='tab']"));
@@ -12007,7 +12007,7 @@ export default function Home() {
             </aside>
           </div>
         </aside>
-      </div>
+      </div>}
 
       <main inert={primaryWorkspace !== "map" || guideOpen !== false} aria-hidden={primaryWorkspace !== "map" || guideOpen !== false || undefined} className="explorer-shell" data-inspector={inspectionPanel ?? "closed"} data-left={leftOpen} data-right={rightOpen} data-timeline={timelineOpen}>
         <aside ref={leftPanelRef} className="layer-panel" data-panel-mode={leftPanelMode} data-catalog-view={layerCatalogView} aria-label={leftPanelMode === "layers" || leftPanelMode === "live" ? "Map layers" : "Living Atlas navigation"} aria-hidden={!leftOpen} inert={!leftOpen} aria-modal={isCompact && leftOpen ? layerPanelIsModal : undefined} role={isCompact && leftOpen ? "dialog" : undefined}>
