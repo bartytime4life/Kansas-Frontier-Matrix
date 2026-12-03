@@ -8,6 +8,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 MODULE_PATH = REPO_ROOT / "tools/validators/validate_runtime_response_envelope.py"
@@ -87,15 +88,19 @@ class RuntimeResponsePrecisionTests(unittest.TestCase):
             path.write_text('{"id":"a","id":"b"}\n', encoding="utf-8")
             self.assertEqual(validator_module.validate_path(path, self.validator), ["JSON_DUPLICATE_KEY"])
 
-    def test_decode_limits_return_finite_json_errors(self) -> None:
+    def test_decode_limits_return_finite_errors(self) -> None:
         cases = {
-            "large-integer-root": b"9" * 5000,
-            "large-integer-value": b'{"unexpected":' + b"9" * 5000 + b"}",
-            "nested-array": b"[" * 10000 + b"0" + b"]" * 10000,
-            "nested-object-value": b'{"unexpected":' + b"[" * 30000 + b"0" + b"]" * 30000 + b"}",
+            "large-integer-root": (b"9" * 5000, ("JSON_INVALID",)),
+            "large-integer-value": (b'{"unexpected":' + b"9" * 5000 + b"}", ("JSON_INVALID",)),
+            # Decoder recursion limits differ across supported Python versions.
+            # Successful decoding still reaches the existing root/schema rejection.
+            "nested-array": (b"[" * 10000 + b"0" + b"]" * 10000,
+                             ("JSON_INVALID", "ROOT_NOT_OBJECT")),
+            "nested-object-value": (b'{"unexpected":' + b"[" * 30000 + b"0" + b"]" * 30000 + b"}",
+                                    ("JSON_INVALID", "SCHEMA_INVALID")),
         }
         with tempfile.TemporaryDirectory() as directory:
-            for name, payload in cases.items():
+            for name, (payload, expected) in cases.items():
                 with self.subTest(case=name):
                     self.assertLess(len(payload), validator_module.MAX_JSON_BYTES)
                     path = Path(directory) / (name + ".json")
@@ -105,7 +110,7 @@ class RuntimeResponsePrecisionTests(unittest.TestCase):
                         cwd=REPO_ROOT, capture_output=True, text=True, check=False,
                     )
                     self.assertEqual(completed.returncode, 1)
-                    self.assertEqual(completed.stdout, f"FAIL {path}: JSON_INVALID\n")
+                    self.assertIn(completed.stdout, [f"FAIL {path}: {code}\n" for code in expected])
                     self.assertEqual(completed.stderr, "")
                     self.assertEqual(path.read_bytes(), payload)
 
@@ -122,14 +127,22 @@ class RuntimeResponsePrecisionTests(unittest.TestCase):
                 cwd=REPO_ROOT, capture_output=True, text=True, check=False,
             )
             self.assertEqual(completed.returncode, 1)
-            self.assertEqual(completed.stdout.splitlines(), [
-                f"FAIL {integer}: JSON_INVALID", f"OK {valid}",
-                f"FAIL {nested}: JSON_INVALID", f"OK {valid}",
+            self.assertIn(completed.stdout.splitlines(), [
+                [f"FAIL {integer}: JSON_INVALID", f"OK {valid}",
+                 f"FAIL {nested}: {code}", f"OK {valid}"]
+                for code in ("JSON_INVALID", "ROOT_NOT_OBJECT")
             ])
             self.assertEqual(completed.stderr, "")
             self.assertEqual(integer.read_bytes(), b"9" * 5000)
             self.assertEqual(nested.read_bytes(), b"[" * 10000 + b"0" + b"]" * 10000)
         self.assertEqual(valid.read_bytes(), valid_bytes)
+
+    def test_decoder_exceptions_are_classified_on_every_interpreter(self) -> None:
+        valid = self.fixture_root / "valid/valid_2.json"
+        for error in (ValueError("integer limit"), RecursionError("decoder depth")):
+            with self.subTest(error=type(error).__name__):
+                with mock.patch.object(validator_module.json, "loads", side_effect=error):
+                    self.assertEqual(validator_module.validate_path(valid, self.validator), ["JSON_INVALID"])
 
     def test_json_error_classifications_remain_distinct(self) -> None:
         cases = [
