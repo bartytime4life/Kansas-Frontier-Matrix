@@ -1,5 +1,30 @@
 # Browser files kept from earlier builds: how much room is left (2026-11-22)
 
+## Keep durable runtime files out of client builds — 2026-12-03
+
+The client build copies normal public resources and previously staged hashed
+browser assets, including compressed variants. It filters the durable
+`public/assets` directory by the same filename rule used for staging and copies
+only regular files. Runtime caches and operator files keep their durable paths.
+Newly emitted files take precedence in the build directory so staging can
+detect a conflict with a retained filename.
+
+An upgrade can start with older `dist/client/assets` output that already
+contains copies of durable runtime entries. The prebuild recovery step skips
+out-of-scope entries only when a same-name regular file or directory of the
+same kind exists in durable storage. It still validates the browser files.
+Fresh-build staging continues to reject unexpected entries. The existing
+capacity limits and immutable-content checks apply, and staging retains the
+historical browser files used by older tabs and rollback builds.
+
+A disposable production build reproduced `CLIENT_ASSET_NAME_UNSAFE` by placing
+synthetic files in the archive and terrain cache directories. The repaired
+build completed starting from that failed output, copied the previous browser
+file, and excluded 16 MiB of synthetic cache payload from its client output.
+That measurement describes the fixture. Hosted cache contents and GoDaddy
+publication require separate verification. Revert the build change to restore
+the prior copy behavior.
+
 ## GoDaddy recovery guidance — 2026-12-01
 
 The recovery candidate raises the entry allowance from **4,096 to 8,192** and
