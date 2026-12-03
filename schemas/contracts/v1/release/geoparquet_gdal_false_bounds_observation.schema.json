@@ -81,11 +81,12 @@
     "queries",
     "mutation",
     "repair",
-    "null_first"
+    "null_first",
+    "null_last"
   ],
   "properties": {
     "profile": {
-      "const": "kfm.geoparquet-gdal-false-bounds-observation.v3"
+      "const": "kfm.geoparquet-gdal-false-bounds-observation.v4"
     },
     "declared_default": {
       "const": "1.1.0"
@@ -604,6 +605,42 @@
               "$ref": "#/$defs/query"
             }
           }
+        },
+        "repair": {
+          "$ref": "#/properties/repair"
+        },
+        "qualification": {
+          "$ref": "#/properties/qualification"
+        }
+      }
+    },
+    "null_last": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fixture",
+        "source_subdirectory",
+        "carriers",
+        "mutation",
+        "queries",
+        "repair",
+        "qualification"
+      ],
+      "properties": {
+        "fixture": {
+          "const": "all-null-last"
+        },
+        "source_subdirectory": {
+          "const": "null-last"
+        },
+        "carriers": {
+          "$ref": "#/properties/carriers"
+        },
+        "mutation": {
+          "$ref": "#/properties/mutation"
+        },
+        "queries": {
+          "$ref": "#/properties/null_first/properties/queries"
         },
         "repair": {
           "$ref": "#/properties/repair"

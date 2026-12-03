@@ -27,6 +27,9 @@ class FalseBoundsObservationTests(unittest.TestCase):
     NULL_IDS = {"full-read": [1, 2, 3, 4], "point-group": [3, 4], "first-point": [3],
                 "all-features": [3, 4], "donor-window": []}
 
+    LAST_IDS = {"full-read": [1, 2, 3, 4], "point-group": [1, 2], "first-point": [1],
+                "all-features": [1, 2], "donor-window": []}
+
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
@@ -40,9 +43,14 @@ class FalseBoundsObservationTests(unittest.TestCase):
         self.null_source.mkdir()
         probe.generate_cases(self.null_source, null_first=True)
         self.null_carriers, self.null_mutation = probe.inspect_sources(self.null_source, null_first=True)
+        self.last_source = self.source / "null-last"
+        self.last_source.mkdir()
+        probe.generate_cases(self.last_source, null_last=True)
+        self.last_carriers, self.last_mutation = probe.inspect_sources(self.last_source, null_last=True)
 
-    def geojson(self, ids, *, null_first=False):
-        coordinates = probe.NULL_FIRST_POINTS if null_first else probe.common.consumer.COORDINATES
+    def geojson(self, ids, *, null_first=False, null_last=False):
+        coordinates = (probe.NULL_LAST_POINTS if null_last else
+                       probe.NULL_FIRST_POINTS if null_first else probe.common.consumer.COORDINATES)
         return json.dumps({"type": "FeatureCollection", "features": [
             {"type": "Feature", "properties": {"feature_id": ident, "label": probe.generator.LABELS[ident - 1]},
              "geometry": None if coordinates[ident - 1] is None else
@@ -298,6 +306,16 @@ class FalseBoundsObservationTests(unittest.TestCase):
                 stderr = "PARQUET: 1/2 row groups selected\n" if query != "full-read" and name != "no-statistics" else ""
                 response = self.record(f"null-first--{key}", command, self.geojson(ids, null_first=True), stderr)
                 null_queries[key] = probe.observe(self.null_carriers[name], query, response, null_first=True)
+        last_queries = {}
+        for name in probe.CARRIERS:
+            for query, expected_ids in self.LAST_IDS.items():
+                ids = expected_ids
+                if not safe_fallback and name == "false-bounds" and query in ("point-group", "first-point", "all-features"):
+                    ids = []
+                key = f"{name}--{query}"
+                command = probe.query_command(self.last_source, name, query, null_last=True)
+                response = self.record(f"null-last--{key}", command, self.geojson(ids, null_last=True))
+                last_queries[key] = probe.observe(self.last_carriers[name], query, response, null_last=True)
         revision = {"commit": "1" * 40, "tree": "2" * 40, "clean": True,
                     "inputs": {name: "sha256:" + "3" * 64 for name in probe.SOURCE_PATHS}}
         packet = {"profile": probe.PROFILE, "declared_default": "1.1.0", "candidate_version": "2.0.0-rc.1",
@@ -311,7 +329,11 @@ class FalseBoundsObservationTests(unittest.TestCase):
             "null_first": {"fixture": "all-null-first", "source_subdirectory": "null-first",
                            "carriers": self.null_carriers, "mutation": self.null_mutation,
                            "queries": null_queries, "qualification": probe.qualification(null_queries),
-                           "repair": probe.repair_observation(self.null_source, null_queries, null_first=True)}}
+                           "repair": probe.repair_observation(self.null_source, null_queries, null_first=True)},
+            "null_last": {"fixture": "all-null-last", "source_subdirectory": "null-last",
+                          "carriers": self.last_carriers, "mutation": self.last_mutation,
+                          "queries": last_queries, "qualification": probe.qualification(last_queries),
+                          "repair": probe.repair_observation(self.last_source, last_queries, null_last=True)}}
         probe.common.write_json(self.output / "manifest.json", packet)
         return packet, revision
 
@@ -331,6 +353,8 @@ class FalseBoundsObservationTests(unittest.TestCase):
             result = validate(self.root)
         self.assertEqual(result["validation"], "PASS", result)
         self.assertEqual(result["qualification"]["outcome"], "PARTIAL")
+        self.assertEqual(result["null_last_qualification"]["outcome"], "PARTIAL")
+        self.assertEqual(result["null_last_repair_qualification"]["outcome"], "PARTIAL")
 
     def test_repaired_native_omission_is_retained_and_fails_cli(self):
         packet, revision = self.packet()
@@ -526,5 +550,154 @@ class FalseBoundsObservationTests(unittest.TestCase):
             self.assertEqual(validate(self.root)["validation"], "ERROR")
         probe.common.write_json(command_path, saved)
         (self.output / f"{key}.stdout.txt").write_text(self.geojson([1, 2]))
+        with patch.object(probe.common, "identity", return_value=revision):
+            self.assertEqual(validate(self.root)["validation"], "ERROR")
+
+    def test_null_last_mutation_preserves_trailing_null_group_and_every_data_page(self):
+        control, bad = (self.last_carriers[name] for name in ("correct-bounds", "false-bounds"))
+        self.assertEqual(self.last_mutation["affected_row_groups"], [0])
+        self.assertEqual(self.last_mutation["changed_footer_bytes"], 8)
+        self.assertEqual(control["groups"][1], bad["groups"][1])
+        self.assertEqual(control["data_region_sha256"], bad["data_region_sha256"])
+        self.assertFalse(bad["groups"][0]["bounds_cover_decoded_points"])
+        self.assertEqual(bad["groups"][1]["declared_bounds"], [None] * 4)
+        self.assertEqual(bad["groups"][1]["decoded_null_count"], 2)
+        self.assertIsNone(self.last_carriers["no-statistics"]["groups"][1]["declared_bounds"])
+        self.assertEqual((self.last_source / "rebuilt-bounds.parquet").read_bytes(),
+                         (self.last_source / "correct-bounds.parquet").read_bytes())
+
+    def test_null_last_oracle_keeps_both_trailing_null_rows_only_in_full_read(self):
+        for name in probe.CARRIERS:
+            for query, expected in self.LAST_IDS.items():
+                with self.subTest(carrier=name, query=query):
+                    actual = probe.expected_query(self.last_carriers[name], query, null_last=True)
+                    self.assertEqual(actual["feature_ids_from_full_scan"], expected)
+                    response = ({"returncode": 0}, self.geojson(expected, null_last=True), "")
+                    observed = probe.observe(self.last_carriers[name], query, response, null_last=True)
+                    self.assertEqual(observed["checks"]["result_integrity"], "PASS")
+                    if query != "full-read" and name != "no-statistics":
+                        self.assertIsNone(actual["predicted_groups_from_declared_bounds"])
+
+    def test_null_last_full_read_rejects_missing_and_invented_null_geometry(self):
+        for ids in ([1, 2], [1, 2, 3], [1, 2, 4]):
+            with self.subTest(ids=ids):
+                response = ({"returncode": 0}, self.geojson(ids, null_last=True), "")
+                result = probe.observe(self.last_carriers["correct-bounds"], "full-read", response, null_last=True)
+                self.assertEqual(result["checks"]["result_integrity"], "FAIL")
+        payload = json.loads(self.geojson([1, 2, 3, 4], null_last=True))
+        payload["features"][3]["geometry"] = {"type": "Point", "coordinates": [0., 0.]}
+        self.assertFalse(probe.values_match(json.dumps(payload), [1, 2, 3, 4], coordinates=probe.NULL_LAST_POINTS))
+
+    def test_null_last_counts_remain_undetermined_with_empty_native_bounds(self):
+        for count in (0, 1, 2):
+            with self.subTest(count=count):
+                response = ({"returncode": 0}, self.geojson([1, 2], null_last=True), f"PARQUET: {count}/2 row groups selected\n")
+                result = probe.observe(self.last_carriers["false-bounds"], "point-group", response, null_last=True)
+                self.assertEqual(result["selection_vs_declared_bounds"], "UNDETERMINED")
+                self.assertEqual(result["checks"]["result_integrity"], "PASS")
+
+    def test_null_last_fresh_process_rebuild_requires_explicit_family_and_no_control(self):
+        original = (self.last_source / "false-bounds.parquet").read_bytes()
+        expected = (self.last_source / "correct-bounds.parquet").read_bytes()
+        rebuilt = self.last_source / "rebuilt-bounds.parquet"; rebuilt.unlink()
+        (self.last_source / "correct-bounds.parquet").unlink()
+        for flags in ({}, {"null_first": True}, {"null_first": True, "null_last": True}):
+            with self.subTest(flags=flags), self.assertRaises(ValueError):
+                probe.rebuild_fixture(self.last_source, **flags)
+            self.assertFalse(rebuilt.exists())
+        subprocess.run([sys.executable, "-c", "import sys; from pathlib import Path; "
+            "from tools.experiments.geoparquet import run_gdal_false_bounds_probe as p; "
+            "p.rebuild_fixture(Path(sys.argv[1]), null_last=True)", str(self.last_source)],
+            cwd=probe.common.ROOT, check=True, capture_output=True, text=True, timeout=10)
+        self.assertEqual(rebuilt.read_bytes(), expected)
+        self.assertEqual((self.last_source / "false-bounds.parquet").read_bytes(), original)
+
+    def test_null_last_rejects_other_families_and_ambiguous_generation_without_writes(self):
+        path = self.last_source / "false-bounds.parquet"
+        for other in (self.source, self.null_source):
+            with self.subTest(other=other.name):
+                path.write_bytes((other / path.name).read_bytes())
+                with self.assertRaises(ValueError):
+                    probe.inspect_carrier(self.last_source, "false-bounds", null_last=True)
+        empty = self.root / "ambiguous"; empty.mkdir()
+        with self.assertRaises(ValueError):
+            probe.generate_cases(empty, null_first=True, null_last=True)
+        self.assertEqual(list(empty.iterdir()), [])
+
+    def test_null_last_negative_observation_and_repair_remain_separate(self):
+        _, revision = self.packet()
+        with patch.object(probe.common, "identity", return_value=revision):
+            result = validate(self.root)
+        self.assertEqual(result["validation"], "PASS", result)
+        self.assertEqual(result["null_last_qualification"]["outcome"], "FAIL")
+        self.assertEqual(len(result["null_last_qualification"]["failed_checks"]), 3)
+        self.assertEqual(result["null_last_repair_qualification"]["outcome"], "PARTIAL")
+
+    def test_null_last_rebuilt_read_cannot_drop_trailing_nulls_and_pass_either_cli(self):
+        packet, revision = self.packet()
+        family = packet["null_last"]; key = "rebuilt-bounds--full-read"
+        command = probe.query_command(self.last_source, "rebuilt-bounds", "full-read", null_last=True)
+        response = self.record(f"null-last--{key}", command, self.geojson([1, 2], null_last=True))
+        family["queries"][key] = probe.observe(self.last_carriers["rebuilt-bounds"], "full-read", response, null_last=True)
+        family["qualification"] = probe.qualification(family["queries"])
+        family["repair"] = probe.repair_observation(self.last_source, family["queries"], null_last=True)
+        probe.common.write_json(self.output / "manifest.json", packet)
+        with patch.object(probe.common, "identity", return_value=revision), patch("sys.argv", ["validate", "--root", str(self.root)]):
+            result = validate(self.root)
+            self.assertEqual(result["validation"], "PASS", result)
+            self.assertEqual(result["null_last_repair_qualification"]["outcome"], "FAIL")
+            self.assertEqual(result["null_first_repair_qualification"]["outcome"], "PARTIAL")
+            self.assertEqual(validator.main(), 1)
+        with patch.object(probe, "run", return_value=packet), patch.object(probe.common, "write_json"), patch("sys.argv", ["probe", "--output", str(self.root)]):
+            self.assertEqual(probe.main(), 1)
+
+    def test_forged_or_missing_null_last_family_cannot_pass_replay(self):
+        original, revision = self.packet()
+        changes = [lambda p: p.pop("null_last"),
+                   lambda p: p.update(profile="kfm.geoparquet-gdal-false-bounds-observation.v3"),
+                   lambda p: p["null_last"].update(source_subdirectory="null-first"),
+                   lambda p: p["null_last"]["mutation"].update(affected_row_groups=[1]),
+                   lambda p: p["null_last"]["carriers"]["correct-bounds"]["groups"][1].update(decoded_null_count=0),
+                   lambda p: p["null_last"]["carriers"]["correct-bounds"]["groups"][1].update(declared_bounds=None),
+                   lambda p: p["null_last"]["queries"]["correct-bounds--point-group"]["expected"].update(predicted_groups_from_declared_bounds=[0]),
+                   lambda p: p["null_last"]["qualification"].update(outcome="PARTIAL"),
+                   lambda p: p["null_last"]["repair"]["qualification"].update(outcome="FAIL")]
+        for change in changes:
+            with self.subTest(change=change):
+                packet = copy.deepcopy(original); change(packet)
+                probe.common.write_json(self.output / "manifest.json", packet)
+                with patch.object(probe.common, "identity", return_value=revision):
+                    self.assertEqual(validate(self.root)["validation"], "ERROR")
+
+    def test_null_last_execution_error_is_retained_and_fails_both_clis(self):
+        packet, revision = self.packet()
+        family = packet["null_last"]; key = "false-bounds--full-read"
+        command = probe.query_command(self.last_source, "false-bounds", "full-read", null_last=True)
+        record, stdout, stderr = self.record(f"null-last--{key}", command, "")
+        record["returncode"] = 124
+        probe.common.write_json(self.output / f"null-last--{key}.command.json", record)
+        family["queries"][key] = probe.observe(self.last_carriers["false-bounds"], "full-read", (record, stdout, stderr), null_last=True)
+        family["qualification"] = probe.qualification(family["queries"])
+        probe.common.write_json(self.output / "manifest.json", packet)
+        with patch.object(probe.common, "identity", return_value=revision), patch("sys.argv", ["validate", "--root", str(self.root)]):
+            result = validate(self.root)
+            self.assertEqual(result["validation"], "PASS", result)
+            self.assertEqual(result["null_last_qualification"]["outcome"], "ERROR")
+            self.assertEqual(result["null_last_repair_qualification"]["outcome"], "PARTIAL")
+            self.assertEqual(validator.main(), 1)
+        with patch.object(probe, "run", return_value=packet), patch.object(probe.common, "write_json"), patch("sys.argv", ["probe", "--output", str(self.root)]):
+            self.assertEqual(probe.main(), 1)
+
+    def test_null_last_command_mount_and_stream_are_bound_to_its_family(self):
+        _, revision = self.packet()
+        key = "null-last--correct-bounds--point-group"
+        path = self.output / f"{key}.command.json"; saved = path.read_bytes()
+        command = json.loads(saved)
+        command["command"] = probe.query_command(self.null_source, "correct-bounds", "point-group", null_last=True)
+        probe.common.write_json(path, command)
+        with patch.object(probe.common, "identity", return_value=revision):
+            self.assertEqual(validate(self.root)["validation"], "ERROR")
+        path.write_bytes(saved)
+        (self.output / f"{key}.stdout.txt").write_text(self.geojson([3, 4], null_first=True))
         with patch.object(probe.common, "identity", return_value=revision):
             self.assertEqual(validate(self.root)["validation"], "ERROR")

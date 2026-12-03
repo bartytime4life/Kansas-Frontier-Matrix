@@ -184,10 +184,11 @@ jobs:
                       repair = json.loads(path.read_text())["repair"]["qualification"]
                       summary.write(f"\nSeparate rebuilt-file qualification: **{repair['outcome']}**; all five rebuilt queries must pass.\n\n")
                       summary.write("```json\n" + json.dumps(repair, indent=2) + "\n```\n")
-                      null_first = json.loads(path.read_text())["null_first"]
-                      summary.write(f"\nAll-null-first qualification: **{null_first['qualification']['outcome']}**.\n\n")
-                      summary.write("```json\n" + json.dumps(null_first["qualification"], indent=2) + "\n```\n")
-                      null_repair = null_first["repair"]["qualification"]
-                      summary.write(f"\nAll-null-first rebuilt qualification: **{null_repair['outcome']}**; all five reads, including both null rows in the full read, must pass.\n\n")
-                      summary.write("```json\n" + json.dumps(null_repair, indent=2) + "\n```\n")
+                      for field, family_label in (("null_first", "All-null-first"), ("null_last", "All-null-last")):
+                          family = json.loads(path.read_text())[field]
+                          summary.write(f"\n{family_label} qualification: **{family['qualification']['outcome']}**.\n\n")
+                          summary.write("```json\n" + json.dumps(family["qualification"], indent=2) + "\n```\n")
+                          null_repair = family["repair"]["qualification"]
+                          summary.write(f"\n{family_label} rebuilt qualification: **{null_repair['outcome']}**; all five reads, including both null rows in the full read, must pass.\n\n")
+                          summary.write("```json\n" + json.dumps(null_repair, indent=2) + "\n```\n")
           PY

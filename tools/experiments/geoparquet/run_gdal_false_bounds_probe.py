@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Observe false bounds and full-read rebuilds of two fixed four-row fixtures."""
+"""Observe false bounds and full-read rebuilds of three fixed four-row fixtures."""
 from __future__ import annotations
 
 import argparse
@@ -17,13 +17,15 @@ from tools.experiments.geoparquet import run_gdal_pruning_probe as pruning
 
 common = pruning.common
 generator = pruning.generator
-PROFILE = "kfm.geoparquet-gdal-false-bounds-observation.v3"
+PROFILE = "kfm.geoparquet-gdal-false-bounds-observation.v4"
 REBUILT = "rebuilt-bounds"
 CARRIERS = ("correct-bounds", "no-statistics", "false-bounds", REBUILT)
 DONOR = "translated-donor"
 DONOR_POINTS = [[20.0, 20.0], [21.0, 21.0], None, [-1.0, 2.0]]
 NULL_FIRST_POINTS = [None, None, [0.0, 0.0], [1.0, 1.0]]
 NULL_FIRST_DONOR_POINTS = [None, None, [20.0, 20.0], [21.0, 21.0]]
+NULL_LAST_POINTS = [[0.0, 0.0], [1.0, 1.0], None, None]
+NULL_LAST_DONOR_POINTS = [[20.0, 20.0], [21.0, 21.0], None, None]
 QUERIES = {
     "full-read": None,
     "original-group": [-0.25, -0.25, 1.25, 1.25],
@@ -54,19 +56,41 @@ REMAINING = (
 )
 
 
-def metadata(*, null_first: bool = False) -> dict[bytes, bytes]:
+def _null_layout(*, null_first: bool, null_last: bool) -> str | None:
+    if null_first and null_last:
+        raise ValueError("select only one null-group layout")
+    return "null-first" if null_first else "null-last" if null_last else None
+
+
+def _coordinates(*, donor: bool, null_first: bool, null_last: bool) -> list:
+    layout = _null_layout(null_first=null_first, null_last=null_last)
+    if layout == "null-first":
+        return NULL_FIRST_DONOR_POINTS if donor else NULL_FIRST_POINTS
+    if layout == "null-last":
+        return NULL_LAST_DONOR_POINTS if donor else NULL_LAST_POINTS
+    return DONOR_POINTS if donor else common.consumer.COORDINATES
+
+
+def _query_windows(*, null_first: bool, null_last: bool) -> dict:
+    # Both null layouts query the same Point windows; their expected IDs differ.
+    return NULL_FIRST_QUERIES if _null_layout(null_first=null_first, null_last=null_last) else QUERIES
+
+
+def metadata(*, null_first: bool = False, null_last: bool = False) -> dict[bytes, bytes]:
+    layout = _null_layout(null_first=null_first, null_last=null_last)
+    suffix = b":" + layout.encode() if layout else b""
+    correction = b"-" + layout.encode() if layout else b""
     return {b"geo": generator._geo_metadata("2.0.0-rc.1", generator.LEGACY_PROJJSON),
-            b"kfm.synthetic": b"true",
-            b"kfm.source": b"fixture-only:false-bounds:null-first" if null_first else b"fixture-only:false-bounds",
-            b"kfm.correction_identity": b"gdal-false-bounds-null-first-v1" if null_first else b"gdal-false-bounds-v1"}
+            b"kfm.synthetic": b"true", b"kfm.source": b"fixture-only:false-bounds" + suffix,
+            b"kfm.correction_identity": b"gdal-false-bounds" + correction + b"-v1"}
 
 
-def write_carrier(path: Path, points: list, statistics: bool, *, null_first: bool = False) -> None:
+def write_carrier(path: Path, points: list, statistics: bool, *, null_first: bool = False, null_last: bool = False) -> None:
     geometry = pa.ExtensionArray.from_storage(
         generator.GeoArrowWkbType({"crs": "OGC:CRS84", "edges": "planar"}),
         pa.array([None if p is None else struct.pack("<BIdd", 1, 1, *p) for p in points], type=pa.binary()))
     table = pa.Table.from_arrays([pa.array(generator.IDS), pa.array(generator.LABELS), geometry],
-                                names=["feature_id", "label", "geometry"]).replace_schema_metadata(metadata(null_first=null_first))
+                                names=["feature_id", "label", "geometry"]).replace_schema_metadata(metadata(null_first=null_first, null_last=null_last))
     pq.write_table(table, path, version="2.6", compression="NONE", use_dictionary=False,
                    write_statistics=statistics, row_group_size=2, store_schema=True, write_page_checksum=True)
 
@@ -84,21 +108,21 @@ def file_parts(path: Path) -> tuple[bytes, bytes]:
     return raw[:start], raw[start:]
 
 
-def generate_cases(source: Path, *, null_first: bool = False) -> None:
+def generate_cases(source: Path, *, null_first: bool = False, null_last: bool = False) -> None:
     if pa.__version__ != "25.0.0":
         raise ValueError("exact PyArrow 25.0.0 required")
     generator._register_geoarrow_type()
-    points = NULL_FIRST_POINTS if null_first else common.consumer.COORDINATES
-    donor_points = NULL_FIRST_DONOR_POINTS if null_first else DONOR_POINTS
-    write_carrier(source / "correct-bounds.parquet", points, True, null_first=null_first)
-    write_carrier(source / "no-statistics.parquet", points, False, null_first=null_first)
-    write_carrier(source / f"{DONOR}.parquet", donor_points, True, null_first=null_first)
+    points = _coordinates(donor=False, null_first=null_first, null_last=null_last)
+    donor_points = _coordinates(donor=True, null_first=null_first, null_last=null_last)
+    write_carrier(source / "correct-bounds.parquet", points, True, null_first=null_first, null_last=null_last)
+    write_carrier(source / "no-statistics.parquet", points, False, null_first=null_first, null_last=null_last)
+    write_carrier(source / f"{DONOR}.parquet", donor_points, True, null_first=null_first, null_last=null_last)
     data, footer = file_parts(source / "correct-bounds.parquet")
     donor_data, donor_footer = file_parts(source / f"{DONOR}.parquet")
     if len(data) != len(donor_data) or len(footer) != len(donor_footer):
         raise ValueError("donor layout differs; no footer substitution is allowed")
     (source / "false-bounds.parquet").write_bytes(data + donor_footer)
-    rebuild_fixture(source, null_first=null_first)
+    rebuild_fixture(source, null_first=null_first, null_last=null_last)
 
 
 def _full_scan_rewrite(raw: bytes) -> bytes:
@@ -119,9 +143,9 @@ def _full_scan_rewrite(raw: bytes) -> bytes:
     return output.getvalue()
 
 
-def rebuild_fixture(source: Path, *, null_first: bool = False) -> None:
+def rebuild_fixture(source: Path, *, null_first: bool = False, null_last: bool = False) -> None:
     """Create a separate repair candidate for this known synthetic fixture only."""
-    inspect_carrier(source, "false-bounds", null_first=null_first)
+    inspect_carrier(source, "false-bounds", null_first=null_first, null_last=null_last)
     path = source / "false-bounds.parquet"
     original = path.read_bytes()
     rebuilt = _full_scan_rewrite(original)
@@ -132,7 +156,7 @@ def rebuild_fixture(source: Path, *, null_first: bool = False) -> None:
         raise ValueError("original false-bounds fixture changed during rebuild")
 
 
-def inspect_carrier(source: Path, name: str, *, null_first: bool = False) -> dict[str, Any]:
+def inspect_carrier(source: Path, name: str, *, null_first: bool = False, null_last: bool = False) -> dict[str, Any]:
     path = source / f"{name}.parquet"
     data, footer = file_parts(path)
     file = pq.ParquetFile(path, arrow_extensions_enabled=False, page_checksum_verification=True)
@@ -141,8 +165,7 @@ def inspect_carrier(source: Path, name: str, *, null_first: bool = False) -> dic
         raise ValueError("carrier exceeds the fixed four-record layout")
     table = file.read()
     points = [common._point(v) for v in common._storage(table)]
-    expected = (NULL_FIRST_DONOR_POINTS if name == DONOR else NULL_FIRST_POINTS) if null_first else (
-        DONOR_POINTS if name == DONOR else common.consumer.COORDINATES)
+    expected = _coordinates(donor=name == DONOR, null_first=null_first, null_last=null_last)
     if (points != expected or table.column("feature_id").to_pylist() != list(generator.IDS)
             or table.column("label").to_pylist() != list(generator.LABELS)):
         raise ValueError("decoded fixture identity or coordinates changed")
@@ -152,7 +175,7 @@ def inspect_carrier(source: Path, name: str, *, null_first: bool = False) -> dic
             or logical.get("crs", "OGC:CRS84") != "OGC:CRS84"):
         raise ValueError("native Geometry or CRS changed")
     actual_metadata = file.metadata.metadata or {}
-    expected_metadata = metadata(null_first=null_first)
+    expected_metadata = metadata(null_first=null_first, null_last=null_last)
     if (set(actual_metadata) != {*expected_metadata, b"ARROW:schema"}
             or any(actual_metadata.get(k) != v for k, v in expected_metadata.items())):
         raise ValueError("inline metadata or provenance changed")
@@ -187,8 +210,8 @@ def inspect_carrier(source: Path, name: str, *, null_first: bool = False) -> dic
             "bounds_preflight": "ACCEPT" if all(g["bounds_cover_decoded_points"] for g in groups) else "REJECT"}
 
 
-def inspect_sources(source: Path, *, null_first: bool = False) -> tuple[dict, dict]:
-    carriers = {name: inspect_carrier(source, name, null_first=null_first) for name in (*CARRIERS, DONOR)}
+def inspect_sources(source: Path, *, null_first: bool = False, null_last: bool = False) -> tuple[dict, dict]:
+    carriers = {name: inspect_carrier(source, name, null_first=null_first, null_last=null_last) for name in (*CARRIERS, DONOR)}
     control_data, control_footer = file_parts(source / "correct-bounds.parquet")
     false_data, false_footer = file_parts(source / "false-bounds.parquet")
     _, donor_footer = file_parts(source / f"{DONOR}.parquet")
@@ -214,8 +237,8 @@ def inspect_sources(source: Path, *, null_first: bool = False) -> tuple[dict, di
                       "affected_row_groups": [1 if null_first else 0]}
 
 
-def expected_query(carrier: dict, query: str, *, null_first: bool = False) -> dict:
-    bbox = (NULL_FIRST_QUERIES if null_first else QUERIES)[query]
+def expected_query(carrier: dict, query: str, *, null_first: bool = False, null_last: bool = False) -> dict:
+    bbox = _query_windows(null_first=null_first, null_last=null_last)[query]
     ids = [ident for ident, point in zip(generator.IDS, carrier["coordinates"])
            if bbox is None or point is not None and bbox[0] <= point[0] <= bbox[2] and bbox[1] <= point[1] <= bbox[3]]
     # An all-null bounds object does not determine whether this engine scans the group.
@@ -229,8 +252,8 @@ def expected_query(carrier: dict, query: str, *, null_first: bool = False) -> di
             "predicted_groups_from_declared_bounds": predicted}
 
 
-def query_command(source: Path, name: str, query: str, *, null_first: bool = False) -> list[str]:
-    bbox = (NULL_FIRST_QUERIES if null_first else QUERIES)[query]
+def query_command(source: Path, name: str, query: str, *, null_first: bool = False, null_last: bool = False) -> list[str]:
+    bbox = _query_windows(null_first=null_first, null_last=null_last)[query]
     spatial = [] if bbox is None else ["-spat", *[format(v, ".17g") for v in bbox]]
     return [*common.consumer._docker_run(source), "ogr2ogr", "--config", "CPL_DEBUG", "PARQUET",
             "--config", "OGR2OGR_USE_ARROW_API", "NO", "-q", "-f", "GeoJSON", *spatial,
@@ -262,9 +285,9 @@ def values_match(stdout: str, ids: list[int], *, coordinates: list | None = None
         return False
 
 
-def observe(carrier: dict, query: str, response: tuple, *, null_first: bool = False) -> dict:
+def observe(carrier: dict, query: str, response: tuple, *, null_first: bool = False, null_last: bool = False) -> dict:
     record, stdout, stderr = response
-    expected = expected_query(carrier, query, null_first=null_first)
+    expected = expected_query(carrier, query, null_first=null_first, null_last=null_last)
     correct = values_match(stdout, expected["feature_ids_from_full_scan"], coordinates=carrier["coordinates"])
     code = record["returncode"]
     checks = {"result_integrity": "PASS" if code == 0 and correct else "FAIL"}
@@ -307,7 +330,7 @@ def qualification(queries: dict) -> dict:
             "failed_checks": failed, "unproved_queries": unproved, "reason_codes": list(REMAINING)}
 
 
-def repair_observation(source: Path, queries: dict, *, null_first: bool = False) -> dict:
+def repair_observation(source: Path, queries: dict, *, null_first: bool = False, null_last: bool = False) -> dict:
     """Replay the full scan, preserved bytes and separately qualified reads."""
     original = source / "false-bounds.parquet"
     repaired = source / f"{REBUILT}.parquet"
@@ -317,18 +340,18 @@ def repair_observation(source: Path, queries: dict, *, null_first: bool = False)
                             page_checksum_verification=True) for value in (raw, rebuilt)]
     tables = [file.read() for file in files]
     checks = {
-        "original_false_bounds_retained": inspect_carrier(source, "false-bounds", null_first=null_first)["bounds_preflight"] == "REJECT",
+        "original_false_bounds_retained": inspect_carrier(source, "false-bounds", null_first=null_first, null_last=null_last)["bounds_preflight"] == "REJECT",
         "full_scan_rewrite_reproduced": rebuilt == _full_scan_rewrite(raw),
         "correct_control_bytes_recovered": rebuilt == (source / "correct-bounds.parquet").read_bytes(),
         "data_region_preserved": file_parts(original)[0] == file_parts(repaired)[0],
         "all_metadata_preserved": files[0].metadata.metadata == files[1].metadata.metadata,
         "schema_and_rows_preserved": tables[0].equals(tables[1], check_metadata=True),
-        "rebuilt_bounds_cover_data": inspect_carrier(source, REBUILT, null_first=null_first)["bounds_preflight"] == "ACCEPT",
+        "rebuilt_bounds_cover_data": inspect_carrier(source, REBUILT, null_first=null_first, null_last=null_last)["bounds_preflight"] == "ACCEPT",
     }
     if not all(checks.values()):
         raise ValueError("full-scan rebuild changed data, metadata or failed to recover correct bounds")
     selected = {f"{REBUILT}--{query}": queries[f"{REBUILT}--{query}"]
-                for query in (NULL_FIRST_QUERIES if null_first else QUERIES)}
+                for query in _query_windows(null_first=null_first, null_last=null_last)}
     return {"operation": "fixed-fixture-full-scan-pyarrow-rewrite", "input_path": original.name,
             "output_path": repaired.name, "input_sha256": common.digest(original),
             "output_sha256": common.digest(repaired), "checks": checks,
@@ -357,19 +380,26 @@ def run(root: Path) -> dict:
             command = query_command(source, name, query)
             common.capture(output, key, command)
             queries[key] = observe(carriers[name], query, pruning.crs.command_record(output, key, command))
-    null_source = source / "null-first"
-    null_source.mkdir()
-    generate_cases(null_source, null_first=True)
-    null_carriers, null_mutation = inspect_sources(null_source, null_first=True)
-    null_queries = {}
-    for name in CARRIERS:
-        for query in NULL_FIRST_QUERIES:
-            key = f"{name}--{query}"
-            capture_key = f"null-first--{key}"
-            command = query_command(null_source, name, query, null_first=True)
-            common.capture(output, capture_key, command)
-            null_queries[key] = observe(null_carriers[name], query,
-                pruning.crs.command_record(output, capture_key, command), null_first=True)
+    families = {}
+    for field, flags in (("null_first", {"null_first": True}), ("null_last", {"null_last": True})):
+        subdirectory = field.replace("_", "-")
+        null_source = source / subdirectory
+        null_source.mkdir()
+        generate_cases(null_source, **flags)
+        null_carriers, null_mutation = inspect_sources(null_source, **flags)
+        null_queries = {}
+        for name in CARRIERS:
+            for query in NULL_FIRST_QUERIES:
+                key = f"{name}--{query}"
+                capture_key = f"{subdirectory}--{key}"
+                command = query_command(null_source, name, query, **flags)
+                common.capture(output, capture_key, command)
+                null_queries[key] = observe(null_carriers[name], query,
+                    pruning.crs.command_record(output, capture_key, command), **flags)
+        families[field] = {"fixture": "all-" + subdirectory, "source_subdirectory": subdirectory,
+                           "carriers": null_carriers, "mutation": null_mutation, "queries": null_queries,
+                           "repair": repair_observation(null_source, null_queries, **flags),
+                           "qualification": qualification(null_queries)}
     return {"profile": PROFILE, "declared_default": "1.1.0", "candidate_version": "2.0.0-rc.1",
             "revision": revision, "source_root": str(source),
             "source_manifest_sha256": common.digest(source / "manifest.json"),
@@ -379,10 +409,7 @@ def run(root: Path) -> dict:
             "tolerance_degrees": pruning.crs.TOLERANCE_DEGREES,
             "carriers": carriers, "mutation": mutation, "queries": queries,
             "repair": repair_observation(source, queries),
-            "null_first": {"fixture": "all-null-first", "source_subdirectory": "null-first",
-                           "carriers": null_carriers, "mutation": null_mutation, "queries": null_queries,
-                           "repair": repair_observation(null_source, null_queries, null_first=True),
-                           "qualification": qualification(null_queries)},
+            **families,
             "qualification": qualification(queries), "governance": common.GOVERNANCE}
 
 
@@ -395,11 +422,15 @@ def main() -> int:
     print(json.dumps({"observation": "RECORDED", "qualification": packet["qualification"],
                       "repair_qualification": packet["repair"]["qualification"],
                       "null_first_qualification": packet["null_first"]["qualification"],
-                      "null_first_repair_qualification": packet["null_first"]["repair"]["qualification"]}, sort_keys=True))
+                      "null_first_repair_qualification": packet["null_first"]["repair"]["qualification"],
+                      "null_last_qualification": packet["null_last"]["qualification"],
+                      "null_last_repair_qualification": packet["null_last"]["repair"]["qualification"]}, sort_keys=True))
     return 1 if (packet["qualification"]["outcome"] == "ERROR"
                  or packet["repair"]["qualification"]["outcome"] != "PARTIAL"
                  or packet["null_first"]["qualification"]["outcome"] == "ERROR"
-                 or packet["null_first"]["repair"]["qualification"]["outcome"] != "PARTIAL") else 0
+                 or packet["null_first"]["repair"]["qualification"]["outcome"] != "PARTIAL"
+                 or packet["null_last"]["qualification"]["outcome"] == "ERROR"
+                 or packet["null_last"]["repair"]["qualification"]["outcome"] != "PARTIAL") else 0
 
 
 if __name__ == "__main__":

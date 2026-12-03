@@ -1,6 +1,6 @@
 # Can incorrect spatial bounds hide unchanged features?
 
-Status: **PROPOSED / FIXTURE_ONLY** · Profile: `kfm.geoparquet-gdal-false-bounds-observation.v3`
+Status: **PROPOSED / FIXTURE_ONLY** · Profile: `kfm.geoparquet-gdal-false-bounds-observation.v4`
 
 A successful file read does not establish that its spatial statistics describe
 its features. This profile changes the first row group's bounds while preserving
@@ -8,11 +8,11 @@ every data-page byte. It compares filtered native reads with a full scan of the
 actual Point records. The v2 repair arm reads every row of that known malformed
 fixture and writes a separate carrier with rebuilt statistics. Both the original
 failure and the repair's native results remain visible. GeoParquet **1.1 remains
-the default**. Version 3 retains that fixture and adds a separately named
-`null-first/` family: two null rows followed by two Points. It tests the same
-mutation and rebuild while keeping empty native bounds distinct from absent
-statistics. These are expected invariants; actual native outcomes come from the
-retained packet, not this contract.
+the default**. Version 4 retains that fixture and the `null-first/` family,
+then adds `null-last/`: two Points followed by two null rows. Each family tests
+the same mutation and rebuild while keeping empty native bounds distinct from
+absent statistics. These are expected invariants; actual native outcomes come
+from the retained packet, not this contract.
 
 ```mermaid
 flowchart TD
@@ -73,8 +73,9 @@ statistics without scanning the data.
 ## Rebuild from rows, retain the original failure
 
 `rebuild_fixture` accepts only the selected exact synthetic four-record layout.
-The original family remains the default; the all-null-first family requires
-the explicit `null_first=True` argument. A file from the other family is rejected.
+The original family remains the default. The all-null-first family requires
+`null_first=True`; the all-null-last family requires `null_last=True`.
+Selecting both flags or supplying a file from another family is rejected.
 It reads
 the complete malformed file with page checksum verification and no spatial
 predicate, then uses PyArrow **25.0.0** to write a new file with native statistics,
@@ -103,7 +104,7 @@ replay. A native omission from the rebuilt file is retained as a repair failure
 and makes the CLI/workflow fail, even when the original malformed observation is
 otherwise valid.
 
-This is a bounded repair experiment for two known synthetic files. It is not a
+This is a bounded repair experiment for three known synthetic files. It is not a
 generic repair service or an admission gate. An unknown input still requires
 validation of geometry, metadata, provenance, completeness and resource bounds;
 rewriting its statistics alone cannot establish correctness or release authority.
@@ -163,15 +164,16 @@ zero-area rectangle at the origin, an empty Point geometry, or a missing row
 group. A bounds check is vacuously satisfied for that group; it does not establish
 anything about the engine's scan behavior.
 
-Each of this family's four queried files has five additional native reads:
+Each null layout's four queried files has these five native reads. The windows
+are identical, but the expected identities follow the actual Point rows:
 
-| Read | Expected IDs from all decoded rows |
-| --- | --- |
-| Full read, no spatial filter | 1, 2, 3, 4 |
-| Point-group window | 3, 4 |
-| First-point window | 3 |
-| All-features window | 3, 4 |
-| Donor window | None |
+| Read | Null-first expected IDs | Null-last expected IDs |
+| --- | --- | --- |
+| Full read, no spatial filter | 1, 2, 3, 4 | 1, 2, 3, 4 |
+| Point-group window | 3, 4 | 1, 2 |
+| First-point window | 3 | 1 |
+| All-features window | 3, 4 | 1, 2 |
+| Donor window | None | None |
 
 These checks distinguish a complete full read from a spatial query that excludes
 null geometry. A full read that silently loses either null row fails, even if all
@@ -187,6 +189,29 @@ streams have a `null-first--` prefix, and replay requires the separate read-only
 fixture mount. Tampered null counts, substituted families, forged predictions
 and changed command/stream bytes invalidate replay.
 
+## A separate family ends with two null rows
+
+The five `source/null-last/` files retain IDs **1 and 2** as Points `(0, 0)`
+and `(1, 1)`; IDs **3 and 4 have null geometry**. Distinct source and correction
+metadata bind this layout. Only the first group's eight finite-bound bytes are
+displaced. The trailing group's all-null bounds, both null rows and every data
+page stay unchanged. The rebuilt file must recover the exact correct-control
+bytes, including both trailing nulls, even in a fresh interpreter without the
+control file available.
+
+The `null_last` packet and `null-last--` command/stream prefixes keep the twenty
+reads and their repair qualification separate. Replay rejects family substitution,
+wrong mounts, missing null rows, changed streams and forged predictions or
+qualifications. The all-null-last group has the same distinction between present
+empty bounds and absent statistics as the leading-null group. Its position does
+not establish a scan count, group selection or a fallback mechanism.
+
+Both earlier families and all ten of their carrier files remain unchanged.
+This third layout adds a bounded observation; its result must be measured by the
+native run and must not be inferred from the all-null-first result.
+
+## Reading observed outcomes
+
 | Observed behavior | Qualification meaning |
 | --- | --- |
 | Correct results, including a full-scan fallback | Bounded result check passes; overall scope remains PARTIAL |
@@ -200,9 +225,10 @@ A green observation workflow requires valid replay **and all five rebuilt-file
 queries in each family to pass**. Overall compatibility can still be **FAIL** because the
 original malformed file omits records. `repair.qualification` contains only the
 five rebuilt-file results and remains **PARTIAL** when they pass, reflecting its
-bounded scope. `null_first.repair.qualification` independently covers the five
-new rebuilt reads. An execution error in either family, or failed/unproved
-rebuilt results in either family, fails the CLI/workflow. No failed original
+bounded scope. `null_first.repair.qualification` and
+`null_last.repair.qualification` each cover five additional rebuilt reads.
+An execution error in any family, or failed/unproved rebuilt results in any
+family, fails the CLI/workflow. No failed original
 result is rewritten as passing interoperability.
 
 ## Execution and replay
@@ -210,7 +236,7 @@ result is rewritten as passing interoperability.
 The existing workflow authenticates the immutable GDAL **3.13.2** image and
 hash-locked PyArrow **25.0.0** wheel using the original 1.1/2.0-RC controls.
 The packet binds a clean commit/tree and **28 source inputs**, and retains
-**40 native reads** across the two false-bounds families. Each command
+**60 native reads** across the three false-bounds families. Each command
 uses the ordinary feature path, a read-only fixture mount and root filesystem,
 unprivileged UID, disabled container network and existing resource limits.
 It retains command arguments, exit status, stdout and stderr with a
@@ -232,11 +258,13 @@ streams are synthetic; native execution evidence is retained separately.
 The [pinned GDAL reader source](https://github.com/OSGeo/gdal/blob/b40672525acf3f5c4f29d8541aa7dcff1e18eb92/ogr/ogrsf_frmts/parquet/ogrparquetlayer.cpp)
 provides implementation context. Source inspection does not replace execution.
 The producer, CRS, ordinary pruning and false-bounds packets keep separate
-scopes and qualifications. This v3 profile replaces the current false-bounds
+scopes and qualifications. This v4 profile replaces the current false-bounds
 execution contract at the same paths. The v1 packet and authoring receipt remain
 bound to historical commit `4047d2a14ff986eef73d030c67f534a4e455f47d`; v2 repair
 and registration evidence remains at `72d5fea07bed8853ed2cdcd6b77e52e6d9020142`
-and `ce92623eb52167c498ac4d27b60639d4305ee7e8` respectively.
+and `ce92623eb52167c498ac4d27b60639d4305ee7e8` respectively. The preceding v3
+profile and its two-family evidence remain replayable at their recorded revisions,
+including `31823069a948a712fb37b7d8f6b9d03ed6078761`.
 
 ## Remaining scope and recovery
 
