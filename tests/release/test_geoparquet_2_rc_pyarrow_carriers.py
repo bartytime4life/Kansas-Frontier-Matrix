@@ -42,6 +42,38 @@ NATIVE_CRS_CONFLICTS = (
     {}, '{"private_fixture_marker":', '[]',
     ' {"id":{"authority":"EPSG","code":3857}}',
 )
+LABEL_CASES = ("missing", "altered", "null", "wrong_type", "reordered")
+
+
+def changed_label_carrier(root: Path, key: str, case: str) -> dict[str, bytes]:
+    """Bind readable carriers with unchanged identities and WKB, but wrong labels."""
+    manifest = generate(root)
+    originals = {path.name: path.read_bytes() for path in root.iterdir()}
+    entry = manifest["carriers"][key]
+    path = root / entry["path"]
+    with pq.ParquetFile(path) as file:
+        table = file.read(use_threads=False)
+    if case == "missing":
+        table = table.drop(["label"])
+    else:
+        values = {
+            "altered": ["private_fixture_marker", *generator.LABELS[1:]],
+            "null": [None, *generator.LABELS[1:]],
+            "wrong_type": [1, 2, 3, 4],
+            "reordered": list(reversed(generator.LABELS)),
+        }[case]
+        table = table.set_column(table.schema.get_field_index("label"), "label", pa.array(values))
+    generator._write(table, path)
+    version = "1.1.0" if key == "geoparquet_1_1" else "2.0.0-rc.1"
+    manifest["carriers"][key] = generator._carrier_summary(path, version)
+    (root / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    with pq.ParquetFile(path) as file:
+        actual = file.read(use_threads=False)
+        geometry = actual.column("geometry").combine_chunks()
+        storage = geometry.storage if isinstance(geometry, pa.ExtensionArray) else geometry
+        assert actual.column("feature_id").to_pylist() == list(generator.IDS)
+        assert storage.to_pylist() == list(generator.GEOMETRIES)
+    return originals
 
 
 def native_crs_carrier(root: Path, crs, *, edges: str = "planar"):
@@ -114,6 +146,60 @@ def malformed_carrier(root: Path, key: str, case: str) -> dict[str, bytes]:
 
 
 class GeoParquet2RcPyArrowCarrierProbeTests(unittest.TestCase):
+    def test_labels_api_rejects_changes_and_recovers(self) -> None:
+        for key in CARRIER_KEYS:
+            for case in LABEL_CASES:
+                with self.subTest(carrier=key, case=case), tempfile.TemporaryDirectory() as temp:
+                    root = Path(temp)
+                    originals = changed_label_carrier(root, key, case)
+                    before = {path.name: path.read_bytes() for path in root.iterdir()}
+                    result = validate(root, root / "manifest.json")
+                    reason = "CARRIER_UNREADABLE" if case == "missing" else "LABEL_MISMATCH"
+                    self.assertEqual(result.as_dict(), {"outcome": "ERROR", "reason_codes": [reason]})
+                    self.assertEqual(before, {path.name: path.read_bytes() for path in root.iterdir()})
+                    for name, raw in originals.items():
+                        (root / name).write_bytes(raw)
+                    recovered = validate(root, root / "manifest.json")
+                    self.assertEqual(recovered.as_dict(), {
+                        "outcome": "PARTIAL", "reason_codes": list(EXPECTED_REASONS),
+                    })
+
+    def test_labels_cli_rejects_changes_without_input_diagnostics(self) -> None:
+        for key in CARRIER_KEYS:
+            for case in LABEL_CASES:
+                with self.subTest(carrier=key, case=case), tempfile.TemporaryDirectory() as temp:
+                    root = Path(temp)
+                    changed_label_carrier(root, key, case)
+                    before = {path.name: path.read_bytes() for path in root.iterdir()}
+                    result = subprocess.run(
+                        [sys.executable, "-m", VALIDATOR, "--root", str(root),
+                         "--manifest", str(root / "manifest.json")],
+                        cwd=Path(__file__).resolve().parents[2], capture_output=True,
+                        text=True, timeout=30, check=False,
+                    )
+                    reason = "CARRIER_UNREADABLE" if case == "missing" else "LABEL_MISMATCH"
+                    self.assertEqual(result.returncode, 1, (result.stdout, result.stderr))
+                    self.assertEqual(result.stderr, "")
+                    self.assertEqual(json.loads(result.stdout), {
+                        "outcome": "ERROR", "reason_codes": [reason],
+                    })
+                    self.assertEqual(before, {path.name: path.read_bytes() for path in root.iterdir()})
+
+    def test_labels_mismatch_preserves_prior_digest_findings(self) -> None:
+        for key in CARRIER_KEYS:
+            with self.subTest(carrier=key), tempfile.TemporaryDirectory() as temp:
+                root = Path(temp)
+                changed_label_carrier(root, key, "altered")
+                manifest_path = root / "manifest.json"
+                manifest = json.loads(manifest_path.read_text())
+                manifest["carriers"][key]["sha256"] = "sha256:" + "0" * 64
+                manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+                result = validate(root, manifest_path)
+                self.assertEqual(result.outcome, "ERROR")
+                self.assertEqual(result.reason_codes, (
+                    "CARRIER_DECLARATION_MISMATCH", "CARRIER_DIGEST_MISMATCH", "LABEL_MISMATCH",
+                ))
+
     def test_generated_carriers_validate_as_partial(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

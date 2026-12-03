@@ -25,7 +25,7 @@ PROJJSON identity in optional `geo` metadata.
 ## Finite result
 
 - `PARTIAL` — both actual carriers are generated, digest-bound, readable, retain
-  stable feature identity and WKB, and the 2.0-RC footer exposes the expected
+  stable feature identity, labels and WKB, and the 2.0-RC footer exposes the expected
   native logical type; cross-engine and geospatial-pruning proof remain absent.
 - `ERROR` — carrier bytes, digests, schema/footer, WKB, CRS, metadata,
   toolchain, declared result, or governance boundaries disagree.
@@ -35,23 +35,24 @@ PROJJSON identity in optional `geo` metadata.
 ### Reading failures and recovery
 
 A readable Parquet container is not necessarily a valid carrier for this
-profile. Both fixture roles must provide the required `geometry` and
-`feature_id` columns and readable `geo` metadata whose `columns.geometry`
+profile. Both fixture roles must provide the required `geometry`, `feature_id`
+and `label` columns and readable `geo` metadata whose `columns.geometry`
 entry is an object.
 
 ```mermaid
 flowchart TD
     M[Validate the manifest] --> P[Read the two Parquet files]
-    P --> I[Inspect structured types, native and inline CRS, identities and WKB]
+    P --> I[Inspect structured types, native and inline CRS, identities, labels and WKB]
     P -->|Cannot decode| E[ERROR with CARRIER_UNREADABLE]
     I -->|Cannot inspect the required structure| E
-    I -->|A declared value disagrees| D[ERROR with the existing mismatch codes]
+    I -->|A declared value disagrees| D[ERROR with finite mismatch codes]
     I -->|All fixture checks agree| R[PARTIAL: wider interoperability remains open]
 ```
 
 | Input or observation | Result | Next action |
 |---|---|---|
 | Missing required column; missing, invalid UTF-8, invalid JSON or deeply nested `geo`; missing or non-object `columns.geometry` | `ERROR` with `CARRIER_UNREADABLE`; command exits 1 | Preserve the failing bytes and replace or regenerate the synthetic fixture through its producer. |
+| A present `label` column has altered, null, non-string or reordered values | `ERROR` with `LABEL_MISMATCH`; command exits 1 | Restore the labels declared by the fixed fixture, then check both carriers again. |
 | A digest mismatch followed by an inspection failure | Both findings remain in the sorted, unique reason list | Check the manifest binding as well as the carrier structure. |
 | The original valid pair is restored and checked again | `PARTIAL`, with the existing cross-engine and pruning reasons | Continue the separately governed interoperability work. |
 
@@ -66,6 +67,13 @@ validator only; it does not prove production-data correction or release rollback
 The [focused regression suite](../../tests/release/test_geoparquet_2_rc_pyarrow_carriers.py)
 uses actual Parquet files for both roles and checks the API, command output,
 input preservation and a subsequent valid read.
+
+The four labels must match the manifest's schema-constrained
+`expected_semantics.labels` in feature order. A fresh carrier digest and a
+matching footer declaration do not make changed labels acceptable. Label
+findings are retained alongside prior digest/declaration findings. This checks
+the two fixed synthetic carriers; it does not establish arbitrary non-geometry
+column equivalence or broader producer-consumer interoperability.
 
 ### Native type and CRS agreement
 
