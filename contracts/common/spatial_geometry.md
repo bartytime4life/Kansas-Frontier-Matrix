@@ -2,11 +2,11 @@
 doc_id: kfm://contract/common/spatial-geometry
 title: contracts/common/spatial_geometry.md — SpatialGeometry Contract
 type: contract
-version: v0.3
+version: v0.4
 status: draft
 owners: OWNER_TBD — Contract steward · Schema steward · GIS steward · Policy steward · Validation steward · Release steward · Docs steward
 created: 2026-06-20
-updated: 2026-08-10
+updated: 2026-12-03
 policy_label: public; contracts; common; spatial-geometry; semantic-contract; shared-kernel; geoprivacy-aware
 owning_root: contracts/
 responsibility: Define the shared semantic meaning and authority limits of the SpatialGeometry carrier while deferring canonical machine shape, validation implementation, domain meaning, evidence, policy, review, release, and public use to their owning roots.
@@ -350,6 +350,28 @@ Before relying on this contract, verify:
 - policy behavior for sensitive/high-precision geometry exists in an accepted policy root;
 - public-release contexts check sensitivity, rights, audience, review state, redaction/geoprivacy receipts, and release state before exposing geometry;
 - downstream consumers do not treat schema-valid geometry as source-authoritative or release-approved by itself.
+
+### Command-line input selection
+
+Run the [validator](../../tools/validators/validate_spatial_geometry.py) from the
+repository root. Choose one input mode; `candidate.json` below denotes a file
+you supply. Candidate paths use the current working directory; the schema and
+reviewed fixture profile use the validator's repository root.
+
+| Selection | Example | Exit behavior |
+|---|---|---|
+| One or more candidates | `python tools/validators/validate_spatial_geometry.py candidate.json` | `0` when every candidate passes; `1` for a candidate FAIL or ERROR |
+| Reviewed fixture profile | `python tools/validators/validate_spatial_geometry.py --fixtures` | `0` when the complete profile matches; `1` for replay failure |
+| Fixture profile plus candidate paths | `python tools/validators/validate_spatial_geometry.py --fixtures candidate.json` | Usage status `2` before fixture replay or candidate validation |
+| Neither mode | `python tools/validators/validate_spatial_geometry.py` | Usage status `2` |
+
+The two input modes are exclusive in either argument order. An explicitly empty
+path or multiple paths still count as supplied candidate arguments. The mixed-mode
+usage diagnostic does not echo paths or geometry values. The [focused regression
+suite](../../tests/validators/test_validate_spatial_geometry.py) checks rejection
+before either dispatch branch. Ordinary candidate and fixture diagnostics retain
+their distinct meanings and existing exit statuses; a fixture replay does not
+validate another candidate or authorize public geometry use.
 
 ---
 

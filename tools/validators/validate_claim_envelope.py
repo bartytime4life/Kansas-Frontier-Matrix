@@ -184,6 +184,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("path", nargs="?", type=Path)
     parser.add_argument("--fixtures", action="store_true")
     args = parser.parse_args(argv)
+    if args.fixtures and args.path is not None:
+        parser.error("--fixtures cannot be combined with an input path")
     if args.fixtures: return run_fixtures()
     if args.path is None: parser.error("path is required unless --fixtures is used")
     result = validate(args.path)

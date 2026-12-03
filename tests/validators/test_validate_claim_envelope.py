@@ -9,6 +9,7 @@ import tempfile
 from pathlib import Path
 from unittest import mock
 
+import pytest
 from jsonschema import Draft202012Validator, FormatChecker
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -105,3 +106,30 @@ def test_cli_exit_codes_are_finite():
     for path, expected in cases:
         completed = subprocess.run([sys.executable, str(VALIDATOR), str(path)], cwd=ROOT, text=True, capture_output=True, check=False)
         assert completed.returncode == expected, completed.stdout + completed.stderr
+
+
+@pytest.mark.parametrize("fixture_first", [True, False])
+@pytest.mark.parametrize("selection", ["valid", "malformed", "missing", "empty"])
+def test_cli_rejects_mixed_inputs_before_dispatch(tmp_path, capsys, selection, fixture_first):
+    valid = tmp_path / "SYNTHETIC_PRIVATE_VALID.json"
+    malformed = tmp_path / "SYNTHETIC_PRIVATE_MALFORMED.json"
+    missing = tmp_path / "SYNTHETIC_PRIVATE_MISSING.json"
+    valid.write_bytes((FIXTURES / "valid/valid_supported_draft.json").read_bytes())
+    malformed.write_text("{SYNTHETIC_PRIVATE_PAYLOAD\n", encoding="utf-8")
+    original = {path: path.read_bytes() for path in (valid, malformed)}
+    path = {"valid": str(valid), "malformed": str(malformed), "missing": str(missing), "empty": ""}[selection]
+    arguments = ["--fixtures", path] if fixture_first else [path, "--fixtures"]
+
+    with mock.patch.object(MODULE, "run_fixtures") as replay, mock.patch.object(MODULE, "validate") as validate:
+        with pytest.raises(SystemExit) as caught:
+            MODULE.main(arguments)
+        replay.assert_not_called()
+        validate.assert_not_called()
+
+    assert caught.value.code == 2
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "--fixtures cannot be combined" in captured.err
+    assert "SYNTHETIC_PRIVATE" not in captured.err
+    assert {path: path.read_bytes() for path in original} == original
+    assert not missing.exists()

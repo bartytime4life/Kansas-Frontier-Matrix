@@ -1,0 +1,142 @@
+{
+  "receipt_id": "genrec:claim-spatial-cli-selection:20261203",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "tools/validators/validate_claim_envelope.py",
+    "tools/validators/validate_spatial_geometry.py",
+    "tests/validators/test_validate_claim_envelope.py",
+    "tests/validators/test_validate_spatial_geometry.py",
+    "contracts/evidence/claim_envelope.md",
+    "contracts/common/spatial_geometry.md"
+  ],
+  "artifact_hashes": {
+    "tools/validators/validate_claim_envelope.py": "sha256:7b2f32848558252bd555b9bfac1b7db4ae101bb0e9e574ba9ad7fb7b40318cca",
+    "tools/validators/validate_spatial_geometry.py": "sha256:e8ec06a4468f9f2bbedf7836a2257c1592e506ccbf8bfbb0fb4440b4347876db",
+    "tests/validators/test_validate_claim_envelope.py": "sha256:acf8ce284819c7afc4f3f6e4d30a0aec5e2df925970c481b5106d13bc41d2689",
+    "tests/validators/test_validate_spatial_geometry.py": "sha256:eb9a2b62146d4510d63c81608db0c180bee867327e0c128ebcbc42286c568c15",
+    "contracts/evidence/claim_envelope.md": "sha256:c5df0508e3f03cef5f0580699854e5188f9ca6616ed1755c089c023c7f951068",
+    "contracts/common/spatial_geometry.md": "sha256:18bb447b05cccd6ff3b7facab5ca154e97bac70f5d2637da238735f8b5302658"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "GPT-6 (Codex)",
+    "version": "exact served build not exposed"
+  },
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null
+  },
+  "inputs": {
+    "attached_docs": [
+      "CONTRIBUTING.md",
+      "docs/doctrine/directory-rules.md",
+      "docs/doctrine/ai-build-operating-contract.md",
+      ".github/workflows/claim-envelope-validation.yml",
+      ".github/workflows/spatial-geometry-validator.yml",
+      ".github/workflows/catalog-matrix-claim-closure.yml",
+      "schemas/contracts/v1/evidence/claim_envelope.schema.json",
+      "schemas/contracts/v1/common/spatial_geometry.schema.json",
+      "tools/validators/README.md",
+      "tests/validators/README.md",
+      "contracts/common/README.md",
+      "contracts/evidence/README.md"
+    ],
+    "evidence_hashes": [
+      "sha256:7ddcc32632aa2fad1dd8900ab32a0dbc891806e55dd7e5ba4018c042f89e0e9b",
+      "sha256:44f7e94344cb42b630008eb0bc03a13fcb97dbdfba6f3e56579693a272571e6e",
+      "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+      "sha256:2db8b3a4a9f7bc739d94a9770e0053d0557b7d4fa613daec9b903bf5416ae3e2",
+      "sha256:c1086b08d74201b1212d2306c090f4e691d7f19d2ac8395bdc3b369cf3d166c5",
+      "sha256:cc39cccd77efa91bac920937acec7a5bded4e08fdfeafce5023416f3fb0e23e5",
+      "sha256:8de7f5808a933c1dfa66f070fe04b0e2385ee7f7c0ba7c69c007fdd444861f2f",
+      "sha256:527bdce781ddf13d24dbb16901b4517924f427b84acc34cbcb3c3ec199137521",
+      "sha256:ba278afa855e588767ef0002609687a9cb4cd55e9a998e2d6ece25989bd34347",
+      "sha256:7fcd745a3e3965d1d98333845732d49458845e081863c9de380025eb876df5e7",
+      "sha256:f2248eee2c3fdb88a0cd1060d6dca7cd6fe942d0f95d57a26b244018b197141d",
+      "sha256:adaab56e4fb8ccb9147431a5200207d5713a00a6e089b3b8b6eb9f2ae7001fd1"
+    ],
+    "evidence_refs": [
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/commit/14668804c2b56cc36a9ef6e4f4d72f36e8941917",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/4416"
+    ]
+  },
+  "truth_labels": {
+    "tools/validators/validate_claim_envelope.py": "PROPOSED",
+    "tools/validators/validate_spatial_geometry.py": "PROPOSED",
+    "tests/validators/test_validate_claim_envelope.py": "PROPOSED",
+    "tests/validators/test_validate_spatial_geometry.py": "PROPOSED",
+    "contracts/evidence/claim_envelope.md": "PROPOSED",
+    "contracts/common/spatial_geometry.md": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "baseline reproduction",
+      "outcome": "PASS",
+      "reason": "Twenty-eight actual-process probes identify eighteen mixed-mode fixture-success bypasses and ten ordinary controls across the two selected entry points. The new regressions fail eight pytest parameter cases and ten unittest subcases on original source; nineteen pre-existing tests were deselected. The unittest parent contributes the aggregate one-pass count, not a passing selection case."
+    },
+    {
+      "gate": "focused conformance",
+      "outcome": "PASS",
+      "reason": "Focused modules pass 28 tests and 10 subtests on Python 3.12.14. The native SpatialGeometry unittest collection passes all 12 methods, including the new regression. Valid, malformed, missing and explicitly empty candidates reject before either dispatch branch in both argument orders; SpatialGeometry also covers multiple paths."
+    },
+    {
+      "gate": "preservation and consumer compatibility",
+      "outcome": "PASS",
+      "reason": "Both source ASTs differ only by their new selection guard. All eighteen mixed process probes now return usage 2 with empty stdout and no supplied path/value echo. All ten ordinary stdout/stderr/status triples remain byte-identical. Synthetic inputs, schemas, fixtures and workflows remain unchanged. The importing CatalogMatrix ClaimEnvelope closure passes 9 tests and its 16-case fixture profile."
+    },
+    {
+      "gate": "repository validation",
+      "outcome": "PASS",
+      "reason": "make validate passes all 29 registered validators in the canonical full profile and 516 schema/contract tests with 53 subtests."
+    },
+    {
+      "gate": "documentation quality",
+      "outcome": "PASS",
+      "reason": "Required metadata checks improve from seven inherited ClaimEnvelope omissions to zero errors or warnings across both contracts. All 21 local targets pass. Original headings, explicit anchors, fences and badge links are retained; each contract gains one input-mode section with a comparison table. Remote badges and rendered layout were not verified."
+    },
+    {
+      "gate": "historical provenance replay",
+      "outcome": "PASS",
+      "reason": "The unchanged ClaimEnvelope authoring receipt binds all 19 artifacts at 5723dfa2d83d942f2d1ba7bdecf12e8b78a0e622, review pending. Initial replay found one missing historical Git blob in the local object store; the exact blob was recovered from GitHub and independently matched against its Git SHA and receipt SHA-256 before successful replay. Current workflow bytes were not changed."
+    },
+    {
+      "gate": "native candidate CI",
+      "outcome": "SKIPPED",
+      "reason": "Pending draft creation at emission. Existing workflow wiring collects both changed test modules and the affected CatalogMatrix consumer; actual candidate/test-merge results are observed separately."
+    },
+    {
+      "gate": "independent and operational acceptance",
+      "outcome": "SKIPPED",
+      "reason": "Independent review, retained real-source evidence and governed consumer/operator acceptance remain unresolved. Local tests and provenance do not establish these later transitions; publication holds persist."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "claim-cli-regression",
+      "validated": true,
+      "evidence_ref": "repo:tests/validators/test_validate_claim_envelope.py"
+    },
+    {
+      "id": "spatial-cli-regression",
+      "validated": true,
+      "evidence_ref": "repo:tests/validators/test_validate_spatial_geometry.py"
+    }
+  ],
+  "human_review": {
+    "state": "pending",
+    "reviewer_ids": [],
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-12-03T00:32:01.472994Z",
+  "emitter": "Codex",
+  "links": {
+    "pr_number": null,
+    "adr_link": null,
+    "drift_register_entry": null
+  },
+  "notes": "Seven-path cross-cutting input-selection correction, regression coverage, existing contract guidance and provenance. Discovery examined 669 Python files and found 269 literal fixture-plus-positional parsers; heuristic guard wording is not a defect classification. Only the two selected entry points are fixed here. Ordinary mode semantics, schema/fixture/workflow bytes, dependencies, source/scheduler/settings state, lifecycle and deployment remain unchanged. No independent approval or issue closure is claimed. Revert this seven-file contribution together."
+}
