@@ -215,6 +215,8 @@ def validate(root: Path, manifest_path: Path) -> Result:
                 reasons.append("ROW_GROUP_LAYOUT_MISMATCH")
             if any(table.column("feature_id").to_pylist() != IDS for table in tables):
                 reasons.append("IDENTITY_MISMATCH")
+            if any(table.column("label").to_pylist() != manifest["expected_semantics"]["labels"] for table in tables):
+                reasons.append("LABEL_MISMATCH")
             if any(_storage(table) != WKB for table in tables):
                 reasons.append("WKB_MISMATCH")
 
