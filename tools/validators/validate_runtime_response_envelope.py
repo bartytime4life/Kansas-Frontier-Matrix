@@ -72,7 +72,7 @@ def _load(path: Path) -> tuple[Mapping[str, object] | None, str | None]:
         return None, "JSON_DUPLICATE_KEY"
     except NonFiniteNumberError:
         return None, "JSON_NONFINITE_NUMBER"
-    except (UnicodeDecodeError, json.JSONDecodeError):
+    except (ValueError, RecursionError):
         return None, "JSON_INVALID"
     except OSError:
         return None, "FILE_READ_ERROR"
