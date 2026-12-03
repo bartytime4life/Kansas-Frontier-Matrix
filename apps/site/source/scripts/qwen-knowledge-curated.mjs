@@ -19,6 +19,13 @@ export const QWEN_KNOWLEDGE_PRINCIPLES = Object.freeze([
   "Release, review, and publication state change only through governed review; model language cannot change them.",
 ]);
 
+/**
+ * Sent with the science tool and API connection metadata, and only with it:
+ * the rule travels with the entries it governs.
+ */
+export const QWEN_KNOWLEDGE_SITE_SURFACE_BOUNDARY =
+  "These are other surfaces of this Site, not map layers. This metadata says what each offers and its limits. Their values are not in the map context: never state, estimate, or summarize them; point to the surface instead.";
+
 export const QWEN_KNOWLEDGE_GLOSSARY = Object.freeze({
   outcomes: Object.freeze({
     ANSWER: "Released, policy-safe, citation-valid support exists for the bounded question.",

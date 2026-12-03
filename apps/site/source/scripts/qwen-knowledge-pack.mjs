@@ -14,6 +14,9 @@ export const QWEN_KNOWLEDGE_PACK = deepFreeze({
   "derivedFrom": [
     "app/live-context.ts#OFFICIAL_CONTEXT_SOURCES",
     "app/external-context-sources.ts#EXTERNAL_CONTEXT_SOURCES",
+    "app/science/science-handoff.mjs#SCIENCE_TOOLS",
+    "app/labs/*/snapshot-manifest.json",
+    "app/api-connections-runtime/connections.mjs#PROVIDERS",
     "scripts/qwen-knowledge-curated.mjs"
   ],
   "principles": [
@@ -1691,6 +1694,244 @@ export const QWEN_KNOWLEDGE_PACK = deepFreeze({
       "boundary": "Rendered relief is contextual. The Site does not sample or export elevations as KFM evidence, accuracy claims, survey results, or an admitted 3DEP product.",
       "fallback": "A failed DEM request removes terrain and preserves the 2D map, selection, evidence, and reporting path.",
       "evidenceRole": "DISPLAY_CONTEXT_ONLY"
+    }
+  ],
+  "siteSurfaceBoundary": "These are other surfaces of this Site, not map layers. This metadata says what each offers and its limits. Their values are not in the map context: never state, estimate, or summarize them; point to the surface instead.",
+  "scienceTools": [
+    {
+      "id": "weather",
+      "title": "Heat & Rain",
+      "path": "/labs/heat-and-rain",
+      "question": "Explore daily heat and precipitation",
+      "support": "Three NOAA weather stations; select a station inside the lab.",
+      "provider": "NOAA NCEI GHCN-Daily",
+      "period": "2020-01-01 to 2025-12-31",
+      "scope": "provider-context"
+    },
+    {
+      "id": "drought",
+      "title": "County Drought",
+      "path": "/labs/county-drought",
+      "question": "Compare county drought assessments",
+      "support": "105 Kansas counties; weekly assessed area, not drought days.",
+      "provider": "U.S. Drought Monitor",
+      "period": "2020-01-01 to 2025-12-31",
+      "scope": "provider-context"
+    },
+    {
+      "id": "soil",
+      "title": "Soil Profile",
+      "path": "/labs/soil-profile",
+      "question": "Inspect measured soil moisture and temperature",
+      "support": "Two NOAA stations and five measured depths; gaps remain visible.",
+      "provider": "NOAA NCEI U.S. Climate Reference Network",
+      "period": "2020-01-01 to 2025-12-31",
+      "scope": "provider-context"
+    },
+    {
+      "id": "air",
+      "title": "Daily Air Quality",
+      "path": "/labs/daily-air-quality",
+      "question": "Inspect reported daily air quality",
+      "support": "Twelve reporting counties; coverage varies and exposure is not inferred.",
+      "provider": "U.S. EPA AirData AQS",
+      "period": "2020-01-01 to 2025-12-31",
+      "scope": "provider-context"
+    },
+    {
+      "id": "sunlight",
+      "title": "Sunlight & Sky",
+      "path": "/labs/sunlight-and-sky",
+      "question": "Compare modeled daily sunlight energy",
+      "support": "Three NASA POWER query points on a nominal 1° radiation grid.",
+      "provider": "NASA POWER",
+      "period": "2020-01-01 to 2025-12-31",
+      "scope": "provider-context"
+    },
+    {
+      "id": "comparison",
+      "title": "Year comparison",
+      "path": "/science/compare",
+      "question": "Compare two years in a Kansas area",
+      "support": "Topeka, Wichita and Dodge City with their associated county summaries, station observations and modeled sunlight."
+    }
+  ],
+  "connections": [
+    {
+      "id": "nass-quick-stats",
+      "title": "USDA NASS Quick Stats",
+      "kind": "county statistics",
+      "cadence": "At most one stored capture per query each day.",
+      "access": "Needs an owner-held API key; the owner must first confirm the provider's terms.",
+      "boundary": "County Survey and Census estimates differ. (D), (Z), (NA) and other suppressed tokens remain source strings; they are never zero. No farm-level inference.",
+      "documentation": "https://quickstats.nass.usda.gov/api",
+      "releaseState": "unreleased",
+      "evidenceRole": "EXTERNAL_CONTEXT_ONLY"
+    },
+    {
+      "id": "usdm-statistics",
+      "title": "U.S. Drought Monitor",
+      "kind": "weekly area classification",
+      "cadence": "At most one stored capture per query each week.",
+      "access": "No API key.",
+      "boundary": "Weekly classification and percentages of Kansas area. Cumulative and nonoverlapping categories differ. Statistics supply no spatial polygons or daily soil-moisture measurements.",
+      "documentation": "https://droughtmonitor.unl.edu/DmData/DataDownload/WebServiceInfo.aspx",
+      "releaseState": "unreleased",
+      "evidenceRole": "EXTERNAL_CONTEXT_ONLY"
+    },
+    {
+      "id": "dasc-imagery",
+      "title": "DASC Kansas imagery",
+      "kind": "dated raster",
+      "cadence": "At most one stored capture per query each day.",
+      "access": "No API key.",
+      "boundary": "NG911 2024 natural-color service. Service vintage is not per-pixel acquisition time or positional accuracy. Retain coverage gaps; no blanket imagery-rights clearance.",
+      "documentation": "https://hub.kansasgis.org/",
+      "releaseState": "unreleased",
+      "evidenceRole": "EXTERNAL_CONTEXT_ONLY"
+    },
+    {
+      "id": "usgs-transect",
+      "title": "USGS 3DEP / NLDI transect",
+      "kind": "terrain cross-section",
+      "cadence": "At most one stored capture per query each day.",
+      "access": "No API key.",
+      "boundary": "21 selected land-surface elevation samples along a geographic transect. Native resolution, datum, acquisition metadata and missing samples remain explicit. 3DEP reports actual raster resolution; the resolution control applies only to NLDI. No bathymetry, water depth, velocity or flood model. NLDI execution currently reports an upstream elevation timeout.",
+      "documentation": "https://api.water.usgs.gov/docs/nldi-pygeoapi/xsatendpts/",
+      "releaseState": "unreleased",
+      "evidenceRole": "EXTERNAL_CONTEXT_ONLY"
+    },
+    {
+      "id": "planetary-stac",
+      "title": "Planetary Computer STAC",
+      "kind": "scene discovery",
+      "cadence": "At most one stored capture per query each day.",
+      "access": "No API key.",
+      "boundary": "Up to five scene metadata records and footprints. Acquisition, cloud cover and original-publisher rights remain item-specific. Footprints are not rendered pixels; proprietary catalog tags and linked public-domain policies need review. Signed assets are never persisted in receipts.",
+      "documentation": "https://planetarycomputer.microsoft.com/docs/reference/stac/",
+      "releaseState": "unreleased",
+      "evidenceRole": "EXTERNAL_CONTEXT_ONLY"
+    },
+    {
+      "id": "usda-sda",
+      "title": "USDA Soil Data Access",
+      "kind": "soil horizon properties",
+      "cadence": "At most one stored capture per query each day.",
+      "access": "No API key.",
+      "boundary": "Map components are alternative soil descriptions weighted by map-unit proportion, not measurements at the pointer. Depths in cm below soil surface. AWC in cm/cm, organic matter in percent; pH uses reported method. No historical reconstruction.",
+      "documentation": "https://sdmdataaccess.sc.egov.usda.gov/WebServiceHelp.aspx",
+      "releaseState": "unreleased",
+      "evidenceRole": "EXTERNAL_CONTEXT_ONLY"
+    },
+    {
+      "id": "osm-overpass",
+      "title": "OpenStreetMap Overpass",
+      "kind": "mapped roads and buildings",
+      "cadence": "At most one stored capture per query each day.",
+      "access": "No API key.",
+      "boundary": "© OpenStreetMap contributors, ODbL. Small-AOI mapping completeness and dates vary. Building heights remain unavailable unless explicitly tagged; geometry does not establish ownership or surveyed accuracy. Sensitive POI classes are excluded.",
+      "documentation": "https://wiki.openstreetmap.org/wiki/Overpass_API",
+      "releaseState": "unreleased",
+      "evidenceRole": "EXTERNAL_CONTEXT_ONLY"
+    },
+    {
+      "id": "census-acs",
+      "title": "Census ACS 5-year",
+      "kind": "county estimates and margins of error",
+      "cadence": "At most one stored capture per query each day.",
+      "access": "Needs an owner-held API key.",
+      "boundary": "This product uses the Census Bureau Data API but is not endorsed or certified by the Census Bureau. Five-year estimates, margins of error and annotations. Negative jam/suppression tokens stay unchanged, never zero. Geography is the selected vintage; county aggregates do not describe individuals.",
+      "documentation": "https://www.census.gov/data/developers/data-sets/acs-5year.html",
+      "releaseState": "unreleased",
+      "evidenceRole": "EXTERNAL_CONTEXT_ONLY"
+    },
+    {
+      "id": "eia-electricity",
+      "title": "EIA Open Data v2",
+      "kind": "Kansas monthly generation",
+      "cadence": "At most one stored capture per query each day.",
+      "access": "Needs an owner-held API key.",
+      "boundary": "State-level monthly electricity generation by source and reported units. Aggregate region and state series differ. No individual plant operations or real-time grid inference. Partial pages remain partial.",
+      "documentation": "https://www.eia.gov/opendata/documentation.php",
+      "releaseState": "unreleased",
+      "evidenceRole": "EXTERNAL_CONTEXT_ONLY"
+    },
+    {
+      "id": "noaa-ncei",
+      "title": "NOAA NCEI Access Data Service",
+      "kind": "station weather and climate",
+      "cadence": "At most one stored capture per query each day.",
+      "access": "No API key.",
+      "boundary": "Native source values, units and flags retained. Normals describe 1991–2020; monthly/yearly summaries differ from daily observations. Dates bound one selected product; incomplete station coverage stays missing. Capture does not expand the older by-station pilot approval.",
+      "documentation": "https://www.ncei.noaa.gov/access/search/documentation/data-service/",
+      "releaseState": "unreleased",
+      "evidenceRole": "EXTERNAL_CONTEXT_ONLY"
+    },
+    {
+      "id": "water-quality-portal",
+      "title": "Water Quality Portal WQX 3.0",
+      "kind": "discrete water chemistry",
+      "cadence": "At most one stored capture per query each day.",
+      "access": "No API key.",
+      "boundary": "Discrete NWIS samples, not a continuous or interpolated concentration field. Preserve media, method, fraction, units, qualifiers and detection limits. Blank results do not establish safe water. FullPhysChem WQX 3.0 replaces the stale 2.2 profile for recent USGS data.",
+      "documentation": "https://www.waterqualitydata.us/webservices_documentation/",
+      "releaseState": "unreleased",
+      "evidenceRole": "EXTERNAL_CONTEXT_ONLY"
+    },
+    {
+      "id": "nrcs-scan",
+      "title": "NRCS SCAN / AWDB",
+      "kind": "station soil-moisture series",
+      "cadence": "At most one stored capture per query each day.",
+      "access": "No API key.",
+      "boundary": "Daily station sensor aggregation at source depth and unit, with QC/QA and original values. heightDepth is in inches; negatives indicate below surface. Derived daily readings are not continuous field or statewide soil moisture. Tribal SCAN excluded.",
+      "documentation": "https://wcc.sc.egov.usda.gov/awdbRestApi/swagger-ui/index.html",
+      "releaseState": "unreleased",
+      "evidenceRole": "EXTERNAL_CONTEXT_ONLY"
+    },
+    {
+      "id": "air-quality",
+      "title": "AirNow / EPA AQS",
+      "kind": "AQI and monitored concentrations",
+      "cadence": "At most one stored capture per query each hour.",
+      "access": "Needs an owner-held API key; the owner must first confirm the provider's terms.",
+      "boundary": "AirNow current reporting-area AQI and EPA AQS historical daily PM2.5 concentrations are separate products. Retain local observed time, method, qualifiers, units and revision state. AQI is not concentration; no personal exposure or health diagnosis. AirNow archive use requires provider authorization.",
+      "documentation": "https://docs.airnowapi.org/webservices",
+      "releaseState": "unreleased",
+      "evidenceRole": "EXTERNAL_CONTEXT_ONLY"
+    },
+    {
+      "id": "library-of-congress",
+      "title": "Library of Congress",
+      "kind": "historical map discovery",
+      "cadence": "At most one stored capture per query each day.",
+      "access": "No API key.",
+      "boundary": "Ten catalog items per page. Publication date is not the date of every depicted feature. Item-specific access, rights and georeferencing need review. No asset download or invented map overlay.",
+      "documentation": "https://www.loc.gov/apis/json-and-yaml/requests/",
+      "releaseState": "unreleased",
+      "evidenceRole": "EXTERNAL_CONTEXT_ONLY"
+    },
+    {
+      "id": "iem-asos",
+      "title": "IEM historical ASOS",
+      "kind": "airport weather observations",
+      "cadence": "At most one stored capture per query each day.",
+      "access": "No API key.",
+      "boundary": "Airport observations with minimal archive quality control. Temperature Fahrenheit, wind speed knots, direction degrees, elevation metres; times requested in UTC. M and trace T remain source tokens. End timestamp is exclusive. Historical IEM records are distinct from NOAA climate summaries.",
+      "documentation": "https://mesonet.agron.iastate.edu/api/",
+      "releaseState": "unreleased",
+      "evidenceRole": "EXTERNAL_CONTEXT_ONLY"
+    },
+    {
+      "id": "kdot-kanplan",
+      "title": "KDOT KanPlan",
+      "kind": "transport geometry and traffic counts",
+      "cadence": "At most one stored capture per query each day.",
+      "access": "No API key; the owner must first confirm the provider's terms.",
+      "boundary": "Small-AOI published roads, rail or traffic-count features. Geometry and AADT reference dates remain provider attributes; no operational or traffic-time inference. Empty copyright metadata is not rights clearance. Capped results remain partial.",
+      "documentation": "https://kanplan.ksdot.gov/arcgis_web_adaptor/rest/services/",
+      "releaseState": "unreleased",
+      "evidenceRole": "EXTERNAL_CONTEXT_ONLY"
     }
   ]
 });

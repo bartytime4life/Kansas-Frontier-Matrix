@@ -1,4 +1,15 @@
-> **Dependency parity — 2026-12-02:** the [dependency overlay receipt](../../data/receipts/generated/site-v268-npm-security-tests-overlay-20261202.json)
+> **Mirror selector — 2026-12-03:** the parity check selects the full receipt
+> [site-v268-qwen-site-surfaces-knowledge-overlay-20261203.json](../../data/receipts/generated/site-v268-qwen-site-surfaces-knowledge-overlay-20261203.json).
+> Its predecessor, [site-v268-merged-npm-security-tests-overlay-20261203.json](../../data/receipts/generated/site-v268-merged-npm-security-tests-overlay-20261203.json),
+> records the two npm files and the minimatch regression that were already
+> merged, so the dependency overlay binding described below is retired and its
+> receipt is kept as history. The newer receipt records six proposed paths: the
+> local Qwen knowledge pack now names the Site's science tools and owner API
+> connections as metadata only. Source identity, withheld paths and the pending
+> review declaration are unchanged. Content parity is not review, hosted
+> equivalence, deployment or release.
+
+> **Dependency parity — 2026-12-02 (historical; binding retired 2026-12-03):** the [dependency overlay receipt](../../data/receipts/generated/site-v268-npm-security-tests-overlay-20261202.json)
 > binds the two npm files changed by [#6303](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6303)
 > and the existing minimatch regression to the immutable full mirror receipt.
 > The parity check requires the exact predecessor digest and the listed file

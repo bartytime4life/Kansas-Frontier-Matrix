@@ -3825,3 +3825,44 @@ def test_daily_archive_read_contract_successor_preserves_source_holds_and_shared
         {'app/daily-archive-store.ts', 'app/daily-archive/workspace.tsx', 'tests/daily-archive.test.mjs', 'app/daily-archive.ts', 'tests/daily-archive-recovery.test.mjs'},
         '1ba4e0df008c18422f3b5c3364d0fb23e5f49ce4',
     )
+
+
+def test_merged_npm_security_successor_records_merged_bytes_and_retires_the_dependency_overlay():
+    _assert_transport_successor(
+        "site-v268-merged-npm-security-tests-overlay-20261203.json",
+        "site-v268-climate-events-daily-archive-overlay-20261130.json",
+        "3ebd3a092d3eedf3623b6c57920cbed7707c0fdbc5361a1e6f01ee5e8ae892c9",
+        {"package.json", "package-lock.json", "tests/minimatch-security.test.mjs"},
+        "82789f88f360a2e7236feab7b7c599673680a9d0",
+        already_merged=True,
+    )
+    directory = ROOT / "data/receipts/generated"
+    recorded = json.loads((directory / "site-v268-merged-npm-security-tests-overlay-20261203.json").read_text())["comparison"]
+    retired = json.loads((directory / "site-v268-npm-security-tests-overlay-20261202.json").read_text())
+    # The full receipt holds exactly the bytes the retired companion bound to its predecessor.
+    assert retired["predecessor_sha256"] == "sha256:3ebd3a092d3eedf3623b6c57920cbed7707c0fdbc5361a1e6f01ee5e8ae892c9"
+    assert retired["digests"] == {name: "sha256:" + recorded[name]["mirror_sha256"] for name in retired["digests"]}
+    assert TOOL.DEPENDENCY_OVERLAY_RECEIPTS == {}
+
+
+def test_qwen_site_surfaces_successor_changes_only_the_knowledge_pack_paths_and_keeps_all_holds():
+    _assert_transport_successor(
+        "site-v268-qwen-site-surfaces-knowledge-overlay-20261203.json",
+        "site-v268-merged-npm-security-tests-overlay-20261203.json",
+        "17d262c550fefd4a1e92a2ebea64f42ce15b85d7edcd4340498b24558d851421",
+        {
+            "README.md",
+            "scripts/build-qwen-knowledge-pack.mjs",
+            "scripts/qwen-knowledge-curated.mjs",
+            "scripts/qwen-knowledge-pack.mjs",
+            "scripts/qwen-knowledge.mjs",
+            "tests/qwen-knowledge.test.mjs",
+        },
+        "82789f88f360a2e7236feab7b7c599673680a9d0",
+    )
+    # The companion's bridge, contract and context validator are untouched: only knowledge metadata moved.
+    current = json.loads((ROOT / "data/receipts/generated/site-v268-qwen-site-surfaces-knowledge-overlay-20261203.json").read_text())
+    previous = json.loads((ROOT / "data/receipts/generated/site-v268-merged-npm-security-tests-overlay-20261203.json").read_text())
+    for name in ("scripts/local-qwen-bridge.mjs", "scripts/qwen-local-contract.mjs", "app/api/qwen/route.ts",
+                 "app/api-connections-runtime/connections.mjs", "app/science/science-handoff.mjs"):
+        assert current["comparison"][name] == previous["comparison"][name], name

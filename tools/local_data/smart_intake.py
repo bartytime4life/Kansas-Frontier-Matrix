@@ -21,22 +21,81 @@ from tools.local_data.manage import canonical, utc_now
 ADMIN = 'KFM owner (scheduled local Qwen review)'
 BACKUP_UNITS = ('kfm-initial-backup.service','kfm-files-backup.service',
     'kfm-bulk-snapshot.service','kfm-sql-snapshot.service')
+# One entry per folder under data/raw/sql-feeds/ (the feed's name) and per hourly capture lane:
+# (suggested domain, or '' when only the content should decide; collection label of 4-95 characters).
+# A label names the collection a path belongs to. It is a hint for the reviewer, never a rights grant.
 PROVIDERS = {
+    'air-quality': ('atmosphere', 'EPA AirData daily monitor summaries for Kansas'),
+    'airports': ('roads-rail-trade', 'FAA NASR airport master records for Kansas'),
+    'archive-texts': ('', 'Archive catalog record and OCR text; historical statements are unverified'),
     'asos-5min': ('atmosphere', 'ASOS station observation archive'),
+    'banks': ('settlements-infrastructure', 'FDIC BankFind institutions, offices, structure history and failures for Kansas'),
+    'bridges': ('roads-rail-trade', 'FHWA National Bridge Inventory yearly Kansas files'),
+    'cdc-places': ('', 'CDC PLACES modelled health estimates for Kansas areas; not individual records'),
+    'ceded-lands': ('', 'Indian land cession areas and schedule for Kansas; cultural context needs human review'),
     'census-acs': ('settlements-infrastructure', 'Census ACS tabular capture'),
-    'fema': ('hazards', 'FEMA mitigation program records'),
+    'census-decennial': ('settlements-infrastructure', '2020 Census P.L. 94-171 and DHC tables and layouts for Kansas'),
+    'climdiv': ('atmosphere', 'NOAA nClimDiv monthly climate division series'),
+    'congress-kansas': ('', 'Members of Congress from Kansas; biographical records'),
+    'county-boundaries': ('settlements-infrastructure', 'Atlas of Historical County Boundaries files for Kansas'),
+    'dams': ('settlements-infrastructure', 'USACE National Inventory of Dams records for Kansas'),
+    'drought': ('hazards', 'U.S. Drought Monitor area statistics for Kansas'),
+    'earthquakes': ('hazards', 'USGS ComCat earthquake catalog for the Kansas box'),
+    'eia-seds': ('settlements-infrastructure', 'EIA State Energy Data System series for Kansas'),
+    'epa-facilities': ('settlements-infrastructure', 'EPA Facility Registry Service records for Kansas'),
+    'exempt-orgs': ('settlements-infrastructure', 'IRS exempt organizations extract for Kansas'),
+    'fema': ('hazards', 'OpenFEMA Kansas extracts: declarations, NFIP claims and policies, assistance and mitigation'),
     'gbif': ('', 'GBIF occurrence capture; taxonomy and sensitive locations require content review'),
     'ghcnd': ('atmosphere', 'GHCN daily station records'),
+    'gnis-names': ('settlements-infrastructure', 'USGS GNIS geographic names for Kansas'),
+    'grade-crossings': ('roads-rail-trade', 'FRA highway-rail grade crossing inventory for Kansas'),
+    'historical-topo-maps': ('', 'USGS historical topographic map inventory records overlapping Kansas'),
+    'idigbio-fossils': ('geology', 'iDigBio fossil specimen records from Kansas'),
     'iem-wind': ('atmosphere', 'IEM wind observation capture'),
+    'kgs-oil-gas': ('geology', 'Kansas Geological Survey oil and gas wells, leases, tops, production and WWC5 water wells'),
+    'loc-kansas': ('', 'Library of Congress Kansas items and newspaper indexes; catalog statements are unverified'),
+    'macrostrat': ('geology', 'Macrostrat stratigraphic columns and units for Kansas'),
+    'mines': ('geology', 'USGS and MSHA mine and mineral site records for Kansas'),
+    'museums-libraries': ('settlements-infrastructure', 'IMLS museum and public library records for Kansas'),
+    'nass': ('agriculture', 'USDA NASS Quick Stats bulk statistics cut to Kansas'),
+    'neotoma': ('', 'Neotoma paleoecology sites and datasets for Kansas'),
+    'newspaper-directory': ('', 'Library of Congress directory of Kansas newspaper titles'),
     'newspaper-text': ('', 'Newspaper catalog or OCR capture'),
+    'nps-places': ('', 'National Park Service places in Kansas'),
+    'nrhp': ('', 'National Register of Historic Places listings for Kansas; restricted site locations need review'),
     'nwm': ('hydrology', 'National Water Model output capture'),
+    'nws-warnings': ('hazards', 'NWS watch, warning and advisory events for Kansas from the IEM archive'),
+    'obstacles': ('roads-rail-trade', 'FAA Digital Obstacle File records for Kansas'),
+    'osm-kansas': ('settlements-infrastructure', 'OpenStreetMap Kansas extract and derived layer manifests'),
+    'pbdb': ('geology', 'Paleobiology Database collections, occurrences, taxa and references for Kansas'),
+    'plss-grid': ('settlements-infrastructure', 'BLM Public Land Survey System grid for Kansas'),
+    'post-offices': ('settlements-infrastructure', 'Historical post office records for Kansas'),
+    'prism': ('atmosphere','PRISM saved BIL raster archive and provider metadata'),
+    'radiocarbon': ('archaeology', 'p3k14c radiocarbon dates for Kansas; archaeological site data needs human review'),
+    'rail-lines': ('roads-rail-trade', 'BTS and FRA North American Rail Network lines in Kansas'),
+    'railroads-history': ('roads-rail-trade', 'Atack historical railroad lines for Kansas'),
+    'schools': ('settlements-infrastructure', 'NCES school and college directories for Kansas'),
+    'storm-events': ('hazards', 'NOAA Storm Events Database records for Kansas'),
+    'tornadoes': ('hazards', 'SPC Severe Weather Database tornado segments touching Kansas'),
+    'towers': ('settlements-infrastructure', 'FCC Antenna Structure Registration records for Kansas'),
     'usgs-daily': ('hydrology', 'USGS daily water observations'),
     'usgs-groundwater': ('hydrology', 'USGS groundwater measurements'),
+    'usgs-peaks': ('hydrology', 'USGS annual peak streamflow records'),
+    'usgs-samples': ('hydrology', 'USGS Samples Data discrete water-quality results for Kansas'),
+    'water-quality': ('hydrology', 'Water Quality Portal results for Kansas'),
+    'wikidata-kansas': ('', 'Wikidata Kansas places, people and events; community-edited statements are unverified'),
+    # Hourly capture lanes under data/raw/<lane>/, loaded into SQL by the "captures" feed.
     'usgs-streamflow': ('hydrology', 'USGS streamflow capture'),
     'usgs-earthquakes': ('hazards', 'USGS earthquake capture'),
     'nws-alerts': ('hazards', 'NWS alert capture'),
-    'archive-texts': ('', 'Archive catalog record and OCR text; historical statements are unverified'),
-    'prism': ('atmosphere','PRISM saved BIL raster archive and provider metadata'),
+}
+CAPTURE_LANES = ('usgs-streamflow', 'usgs-earthquakes', 'nws-alerts')
+# Registered feeds that keep no folder of their own, and the folder whose files carry their captures.
+FEED_FOLDERS = {
+    'captures': None,                          # loads the hourly capture lanes above
+    'census-acs-full': 'census-acs',           # every ACS table, kept beside the daily feed's files
+    'census-decennial-full': 'census-decennial',
+    'newspaper-text-rebuild': 'newspaper-text',  # reloads kept copies; writes no raw file
 }
 
 

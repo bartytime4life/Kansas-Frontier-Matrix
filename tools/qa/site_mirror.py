@@ -11,11 +11,11 @@ ROOT = Path(__file__).resolve().parents[2]
 # Keep exactly one RECEIPT binding: mirror checks and ADR-0048 topology read it.
 # Resolve conflicts to the successor matching the merged bytes; never delete it.
 # Content parity does not approve overlays, activation, or publication.
-RECEIPT = ROOT / "data/receipts/generated/site-v268-climate-events-daily-archive-overlay-20261130.json"
-DEPENDENCY_OVERLAY_RECEIPTS = {
-    "site-v268-climate-events-daily-archive-overlay-20261130.json":
-        "data/receipts/generated/site-v268-npm-security-tests-overlay-20261202.json",
-}
+RECEIPT = ROOT / "data/receipts/generated/site-v268-qwen-site-surfaces-knowledge-overlay-20261203.json"
+# Maps a full receipt's file name to a small companion that binds later npm bytes.
+# Empty since 2026-12-03: the selected full receipt records those bytes itself.
+# The retired companion, site-v268-npm-security-tests-overlay-20261202.json, is kept as history.
+DEPENDENCY_OVERLAY_RECEIPTS = {}
 DESTINATION = ROOT / "apps/site/source"
 
 

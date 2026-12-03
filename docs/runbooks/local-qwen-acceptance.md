@@ -2,11 +2,11 @@
 doc_id: kfm://doc/runbooks/local-qwen-acceptance
 title: Local Qwen smart acceptance in Working Data
 type: runbook
-version: v1.1
+version: v1.2
 status: candidate; isolated synthetic verification; installation not verified
 owners: ["@bartytime4life"]
 created: 2026-11-08
-updated: 2026-11-18
+updated: 2026-12-03
 policy_label: public-documentation
 owning_root: docs/
 responsibility: Explain admin-requested local AI descriptions, batch acceptance, attribution and resumable processing.
@@ -35,7 +35,8 @@ The reviewer receives a bounded evidence packet: profiled format/structure,
 extent and time metadata, declared provenance, flags, and a bounded text sample
 where supported. Files sent from Studio include the verified saved review and
 available OCR. Images/PDFs without extracted content require separate review.
-For `.txt.gz` files identified as gzip, a streaming in-memory reader inspects the
+For gzip text (`.txt`, `.csv`, `.tsv`, `.json`, `.jsonl`, `.ndjson`, `.geojson`
+or `.dat` followed by `.gz`), a streaming in-memory reader inspects the
 first member. It reads at most 256 KiB compressed, expands at most 48 KiB, and
 supplies at most 6,000 text characters in numbered evidence blocks. It writes no
 unpacked files and does not traverse archives or execute contents. Empty, binary,
@@ -45,7 +46,27 @@ when Qwen recommends acceptance with high confidence. Metadata-only descriptions
 can contain unsupported filename-based interpretations and need admin checking.
 This is not full-content or record-by-record dataset validation.
 
-Plain-text, CSV and GeoJSON reviews use the standard prompt, which asks for
+A zip capture gets the same bounded treatment for one plain-text member. The
+reader lists the central directory and takes the first member named `.csv`,
+`.txt`, `.tsv`, `.tab`, `.dat`, `.json`, `.jsonl`, `.ndjson` or `.geojson`. It
+inflates that member in memory under the gzip limits (256 KiB compressed,
+48 KiB expanded, 6,000 characters), checks the local header against the
+directory, and validates the member's CRC only when the whole member was read.
+It writes no unpacked file and never uses a member name as a path. The
+extraction record states the member name, the number of files in the zip and
+how much was read, and the description repeats that measured scope.
+
+These zips stay held as `ZIP_EXTRACTION_REQUIRES_ADMIN`: an encrypted member, a
+compression method other than stored or deflate, a corrupt or truncated member,
+a CRC mismatch, text that is not UTF-8, and any zip with more than one file,
+because the other members were not read. The member name and header row pass
+through the same name rules as a plain table, so a zipped table with person or
+owner columns keeps `SENSITIVITY_REVIEW_REQUIRED`. A zip with no plain-text
+member (a workbook, a shapefile bundle, a binary grid) stays metadata-only and
+held as `ARCHIVE_CONTENT_NOT_INSPECTED`.
+
+Plain-text, CSV, CSV point table, JSON, GeoJSON and KML reviews use the standard
+prompt with a bounded text sample, which asks for
 format-specific inspection limits. They must not borrow gzip trailer or OCR
 limitations from compressed historical text. Compressed text keeps its separate
 grounded rendering prompt. Query limits are not returned counts, and query

@@ -13,14 +13,18 @@ import urllib.error
 import urllib.request
 import uuid
 
-from tools.local_data import intake, intake_review, intake_route
+from tools.local_data import intake, intake_profile, intake_review, intake_route
 from tools.local_data.file_io import check_directory, hash_regular, open_regular, read_regular, write_new
 from tools.local_data.manage import canonical, utc_now
 from tools.local_data.acquisition import validate_root
 from tools.local_data import grounded_review, text_sample, raster_archive
 
-PROMPT_VERSION = "kfm-local-acceptance-v6-raster-archive"
-GZIP_TEXT_SUFFIXES = ('.txt.gz', '.csv.gz', '.tsv.gz', '.json.gz', '.jsonl.gz', '.ndjson.gz', '.geojson.gz')
+PROMPT_VERSION = "kfm-local-acceptance-v7-feed-formats"
+# Names the local feeds give gzip-compressed plain text. ".dat.gz" is the Census ACS table files,
+# the FAA obstacle file, the FCC tower registrations and the ASOS five-minute pages.
+GZIP_TEXT_SUFFIXES = ('.txt.gz', '.csv.gz', '.tsv.gz', '.json.gz', '.jsonl.gz', '.ndjson.gz', '.geojson.gz', '.dat.gz')
+# Plain-text kinds whose first bytes are supplied as a sample. csv-points is a CSV with coordinate columns.
+SAMPLED_TEXT_KINDS = frozenset({"csv", "csv-points", "geojson", "json", "kml", "text"})
 ACTIVE = {"running", "pausing", "cancelling"}
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS ai_acceptance_jobs (
@@ -98,7 +102,9 @@ def prompt_sha():
         'rendering':grounded_review.VERSION,'extraction':text_sample.VERSION,
         'raster_rendering':grounded_review.ARCHIVE_VERSION,'raster_prompt':grounded_review.ARCHIVE_SYSTEM,
         'text_availability':grounded_review.AVAILABILITY_VERSION,
-        'raster_extraction':raster_archive.VERSION,'gzip_text_suffixes':GZIP_TEXT_SUFFIXES})).hexdigest()
+        'raster_extraction':raster_archive.VERSION,'gzip_text_suffixes':GZIP_TEXT_SUFFIXES,
+        'zip_extraction':text_sample.ZIP_VERSION,'zip_text_suffixes':text_sample.ZIP_TEXT_SUFFIXES,
+        'sampled_text_kinds':sorted(SAMPLED_TEXT_KINDS)})).hexdigest()
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -256,7 +262,23 @@ def packet_for(root, item):
         coverage = ("metadata plus a bounded gzip text prefix: up to 256 KiB compressed, "
                     "48 KiB expanded, 6000 text characters; not every page or record; "
                     "see gzip_inspection for truncation and CRC scope")
-    elif profile["format"]["kind"] in {"csv","geojson","json","text"}:
+    elif profile["format"]["kind"] == "zip":
+        sample = text_sample.zip_text(path)
+        inspection = sample["inspection"]
+        # A zip with no plain-text member stays a metadata-only packet, held as uninspected.
+        if inspection["member_name"]:
+            # The profiler flags a plain CSV by its column names. Apply the same name rules to the
+            # member's name and first line, so zipping a table cannot skip that review.
+            header = sample["text"].split("\n",1)[0][:2000]
+            inspection["name_review_flags"] = intake_profile.classification_hints(
+                inspection["member_name"]+" "+header,{},[])["review_flags"]
+            fact("zip_inspection",inspection)
+            for offset in range(0,len(sample["text"]),1000):
+                fact("zip_text_"+str(offset//1000+1),sample["text"][offset:offset+1000],1000)
+            coverage = ("metadata plus a bounded prefix of one plain-text zip member: up to 256 KiB compressed, "
+                        "48 KiB expanded, 6000 text characters; not every record or member; "
+                        "see zip_inspection for member count, truncation and CRC scope")
+    elif profile["format"]["kind"] in SAMPLED_TEXT_KINDS:
         fd = open_regular(path)
         with os.fdopen(fd,"rb") as stream:
             sample = stream.read(12001)
@@ -264,8 +286,8 @@ def packet_for(root, item):
         coverage = "metadata plus the first bounded text bytes; not every record"
     packet={"review_time":utc_now(),"facts":facts,"coverage":coverage,
             "allowed_domains":["unassigned",*intake_review.DOMAINS],"purpose":"private local-use acceptance only"}
-    if any(f['id']=='gzip_inspection' for f in facts):
-        packet['description_policy']=(grounded_review.VERSION if any(f['id'].startswith('gzip_text_') and f['text'].strip() for f in facts)
+    if any(f['id'] in grounded_review.TEXT_INSPECTIONS for f in facts):
+        packet['description_policy']=(grounded_review.VERSION if any(f['id'].startswith(grounded_review.TEXT_BLOCKS) and f['text'].strip() for f in facts)
             else grounded_review.AVAILABILITY_VERSION)
     if any(f['id']=='archive_inspection' for f in facts): packet['description_policy']=grounded_review.ARCHIVE_VERSION
     return packet
@@ -283,11 +305,16 @@ def gates(item, review, packet):
         reasons.append("CONTENT_SENSITIVITY_REQUIRES_ADMIN")
     if item["profile"]["format"]["family"] == "unknown": reasons.append("FORMAT_UNRECOGNIZED")
     if (item["profile"]["format"]["family"] == "archive"
-            and not any((f["id"] in {"sample","ocr"} or f["id"].startswith(("gzip_text_","archive_text_"))) and f["text"].strip() for f in packet["facts"])):
+            and not any((f["id"] in {"sample","ocr"} or f["id"].startswith(("gzip_text_","zip_text_","archive_text_"))) and f["text"].strip() for f in packet["facts"])):
         reasons.append("ARCHIVE_CONTENT_NOT_INSPECTED")
     for fact in packet["facts"]:
         if fact["id"] == "gzip_inspection" and json.loads(fact["text"])["issues"]:
             reasons.append("GZIP_EXTRACTION_REQUIRES_ADMIN")
+        if fact["id"] == "zip_inspection":
+            inspection = json.loads(fact["text"])
+            if inspection["issues"]: reasons.append("ZIP_EXTRACTION_REQUIRES_ADMIN")
+            if inspection.get("name_review_flags") and "SENSITIVITY_REVIEW_REQUIRED" not in reasons:
+                reasons.append("SENSITIVITY_REVIEW_REQUIRED")
         if fact['id']=='archive_inspection' and not json.loads(fact['text']).get('structure_validated'):
             reasons.append('RASTER_ARCHIVE_REQUIRES_REVIEW')
     if (declared.get("rights") or {}).get("redistribution") in {"restricted","denied"}: reasons.append("CAPTURE_RIGHTS_RESTRICTED")
@@ -557,7 +584,7 @@ class Manager:
             "input_path":f"data/work/intake/ai-context/{hashlib.sha256(canonical(packet)).hexdigest()}.json",
             "response_sha256":response_hash,"coverage":packet["coverage"],"review":review,
             "generated_at":getattr(self.client,'last_generated_at',None) or utc_now(),"options":{"temperature":0,"num_ctx":8192,"num_predict":800,"think":False}}
-        inspection = next((json.loads(f["text"]) for f in packet["facts"] if f["id"]=="gzip_inspection"),None)
+        inspection = next((json.loads(f["text"]) for f in packet["facts"] if f["id"] in grounded_review.TEXT_INSPECTIONS),None)
         if inspection is not None:
             attribution["text_extraction"] = inspection
         archive=next((json.loads(f['text']) for f in packet['facts'] if f['id']=='archive_inspection'),None)

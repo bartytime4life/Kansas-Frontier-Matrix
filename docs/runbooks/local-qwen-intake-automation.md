@@ -109,11 +109,38 @@ metadata and receipts remain immutable; a changed acceptance record receives a
 hash-qualified filename. An interruption after acceptance resumes metadata
 organization without adding a duplicate operator review.
 
+## SQL feed capture shapes
+
+The v7 acceptance prompt (`kfm-local-acceptance-v7-feed-formats`) covers the raw
+shapes the SQL feeds write under `data/raw/sql-feeds/<feed>/`.
+`tests/local_data/test_feed_review_coverage.py` builds one synthetic capture
+per shape and runs the real profiler, packet builder and gates:
+
+| Raw shape | Example feeds | What the reviewer reads |
+| --- | --- | --- |
+| `.csv.gz`, `.txt.gz`, `.jsonl.gz` | `usgs-daily`, `climdiv`, `gbif`, `plss-grid` | Bounded prefix of the first gzip member. |
+| `.dat.gz` | `census-acs`, `obstacles`, `towers`, `asos-5min` | The same gzip reader; before v7 these were held as uninspected archives. |
+| `.zip` with one text member | `kgs-oil-gas` | Bounded prefix of that member, with CRC scope stated. The WWC5 water-well table is still held for sensitivity because its columns name owners. |
+| `.tar.gz` BIL | `prism` | The raster archive reader below. |
+| `.xlsx`, `.htm.gz`, `.osm.pbf` | `census-decennial`, `osm-kansas` | Not read. Held as `ARCHIVE_CONTENT_NOT_INSPECTED` or `FORMAT_UNRECOGNIZED`. |
+
+`smart_intake.PROVIDERS` holds one hint per feed folder: a plain label and a
+suggested subject domain, or an empty domain where one feed spans several
+subjects. A hint is a starting point for the description. It is not source
+admission, and the reviewer and gates still decide. The same test fails when a
+feed registered in `sql_feeds.FEEDS` has neither a hint nor an entry in
+`FEED_FOLDERS`, which names the feeds that write into another feed's folder or
+into `captures/`.
+
+Changing the prompt version changes the prompt fingerprint, so items still in
+review are reviewed again on later batches under v7. Accepted items are not
+reopened.
+
 ## Bounded PRISM raster archive descriptions
 
-The v6 acceptance prompt distinguishes `.tar.gz` BIL archives from gzip UTF-8
-text (`.txt`, `.csv`, `.tsv`, `.json`, `.jsonl`, `.ndjson` and `.geojson` followed
-by `.gz`). Other gzip names remain uninspected. The declared capture name selects
+The acceptance prompt distinguishes `.tar.gz` BIL archives from gzip UTF-8
+text (`.txt`, `.csv`, `.tsv`, `.json`, `.jsonl`, `.ndjson`, `.geojson` and `.dat`
+followed by `.gz`). Other gzip names remain uninspected. The declared capture name selects
 the reader, while only the native content-addressed payload is opened.
 `raster_archive.py` checks a single complete gzip member, CRC, tar member
 types and paths, matching BIL/HDR files, float32 shape, byte order, grid spacing,
