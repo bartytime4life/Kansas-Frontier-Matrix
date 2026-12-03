@@ -351,6 +351,11 @@ Before relying on this contract, verify:
 - public-release contexts check sensitivity, rights, audience, review state, redaction/geoprivacy receipts, and release state before exposing geometry;
 - downstream consumers do not treat schema-valid geometry as source-authoritative or release-approved by itself.
 
+Ring area and segment intersections use exact arithmetic over the parsed
+binary64 XY coordinates. Full-position comparisons still determine ring closure
+and distinctness. The aggregate 10,000-position limit precedes ring checks.
+The nonadjacent segment scan can take quadratic time within that limit.
+
 ### Command-line input selection
 
 Run the [validator](../../tools/validators/validate_spatial_geometry.py) from the
