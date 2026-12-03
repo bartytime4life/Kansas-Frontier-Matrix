@@ -16,14 +16,21 @@ export function leaseKansasSkyTerrain(map:MapLibreMap):()=>void{
   let lease=terrainFocusLeases.get(map);
   if(!lease){
     let requested:SkyTerrain|null=null,changing=false;
+    const setFocusedTerrain=(terrain:SkyTerrain)=>{
+      // MapLibre resets elevation on terrain attachment even for a free camera.
+      // Each write preserves the current owner's height, never the entry snapshot.
+      const elevation=map.getCenterClampedToGround()?null:map.getCenterElevation();
+      map.setTerrain(terrain);
+      if(elevation!==null&&Number.isFinite(elevation)&&!map.getCenterClampedToGround())map.setCenterElevation(elevation,{kfmTerrainElevationRestore:true});
+    };
     const reconcile=()=>{
       if(changing)return;
       const current=map.getTerrain?.();requested=current?{...current}:null;
-      if(current&&(current.exaggeration??1)!==1){changing=true;try{map.setTerrain({...current,exaggeration:1});}finally{changing=false;}}
+      if(current&&(current.exaggeration??1)!==1){changing=true;try{setFocusedTerrain({...current,exaggeration:1});}finally{changing=false;}}
     };
     const styleChanged=()=>{const current=map.getTerrain?.();if(!current||current.source!==requested?.source||(current.exaggeration??1)!==1)reconcile();};
     map.on("terrain",reconcile);map.on("style.load",styleChanged);reconcile();
-    lease={owners:0,release:()=>{map.off("terrain",reconcile);map.off("style.load",styleChanged);const current=map.getTerrain?.();if(current&&requested&&current.source===requested.source&&(current.exaggeration??1)===1)map.setTerrain(requested);}};
+    lease={owners:0,release:()=>{map.off("terrain",reconcile);map.off("style.load",styleChanged);const current=map.getTerrain?.();if(current&&requested&&current.source===requested.source&&(current.exaggeration??1)===1)setFocusedTerrain(requested);}};
     terrainFocusLeases.set(map,lease);
   }
   lease.owners++;let active=true;

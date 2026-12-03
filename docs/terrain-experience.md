@@ -205,3 +205,29 @@ Placement reuses this standalone composition's existing `app/`, `tests/` and
 ADR-0029. Source elevations, measurements, provider records, data stores and
 release gates are unchanged. Rollback reverts the camera repair and its tests
 together, then reruns the same focused checks; no data migration applies.
+
+
+### Flight focus terrain handoff — 2026-12-02
+
+A follow-up source reproduction at integration candidate
+`a38fb40bab86e7c8814662f102aa06b07a5602a0` found the same renderer reset in the
+flight focus lease's direct terrain writes. With reduced motion, explicit flight
+entry creates one static aircraft-height frame before **Focus on flight** changes
+the display terrain to 1×. The reset then displaced that frame without another
+Follow/Orbit update to repair it. Leaving focus could also overwrite a newer
+free camera height while restoring the requested terrain scale.
+
+Each focus-owned terrain write now preserves the current finite height of an
+unclamped camera, including zero and negative heights, with the same internal
+maintenance marker. Focus exit reads the current height rather than restoring
+an entry snapshot. Ground-clamped cameras retain the renderer's ground height;
+reference-counted focus owners, latest requested source/scale, disabled terrain,
+context paint and flight restrictions retain their existing behavior.
+
+The Kansas Sky regression executes the actual one-shot frame and focus callbacks
+with the installed MapLibre camera and `Map.setTerrain` method. Only GPU terrain
+objects use a deterministic DEM sampler. It checks static entry, a newer free
+height at exit, zero/negative heights, reclamping, shared focus owners, and real
+navigation alongside maintenance. This does not establish rendered acceptance,
+provider accuracy, or deployed behavior. The existing focused command and
+source-only rollback procedure above apply to this follow-up.
