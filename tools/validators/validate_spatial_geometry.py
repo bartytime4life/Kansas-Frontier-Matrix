@@ -224,6 +224,13 @@ def _position_array(
 
 def _orientation(a: Sequence[float], b: Sequence[float], c: Sequence[float]) -> int:
     value = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+    if not math.isfinite(value):
+        # Preserve orientation when differences or products of finite positions overflow.
+        exact = (
+            (Fraction(b[0]) - Fraction(a[0])) * (Fraction(c[1]) - Fraction(a[1]))
+            - (Fraction(b[1]) - Fraction(a[1])) * (Fraction(c[0]) - Fraction(a[0]))
+        )
+        return 0 if exact == 0 else (1 if exact > 0 else -1)
     return 0 if value == 0 else (1 if value > 0 else -1)
 
 
@@ -308,6 +315,7 @@ def _geometry_findings(candidate: Mapping[str, Any]) -> list[Finding]:
     findings: list[Finding] = []
     dimensions: set[int] = set()
     position_count = 0
+    rings: list[tuple[list[tuple[float, ...]], str]] = []
 
     if not isinstance(crs, str) or EPSG_IDENTIFIER.fullmatch(crs) is None:
         findings.append(Finding("CRS_IDENTIFIER_UNSUPPORTED", "/crs"))
@@ -344,7 +352,7 @@ def _geometry_findings(candidate: Mapping[str, Any]) -> list[Finding]:
         for index, item in enumerate(value):
             ring_field = f"{field}/{index}"
             ring = positions(item, ring_field, 4)
-            findings.extend(_ring_findings(ring, ring_field))
+            rings.append((ring, ring_field))
 
     if geometry_type == "Point":
         point, point_findings = _position(
@@ -376,6 +384,10 @@ def _geometry_findings(candidate: Mapping[str, Any]) -> list[Finding]:
         findings.append(Finding("GEOMETRY_DIMENSION_MIXED", "/geometry/coordinates"))
     if position_count > MAX_POSITIONS:
         findings.append(Finding("GEOMETRY_TOO_COMPLEX", "/geometry/coordinates"))
+    else:
+        # Apply the aggregate position budget before any quadratic ring checks.
+        for ring, ring_field in rings:
+            findings.extend(_ring_findings(ring, ring_field))
     return findings
 
 
