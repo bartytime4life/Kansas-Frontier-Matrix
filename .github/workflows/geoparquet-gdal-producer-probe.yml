@@ -107,7 +107,10 @@ jobs:
             data/receipts/generated/genrec-geoparquet-gdal-bounds-registration-20261130.json --repo-root . \
             --artifact-git-ref ce92623eb52167c498ac4d27b60639d4305ee7e8
           python tools/validators/validate_generated_receipt.py \
-            data/receipts/generated/genrec-geoparquet-gdal-null-group-20261130.json --repo-root .
+            data/receipts/generated/genrec-geoparquet-gdal-null-group-20261130.json --repo-root . \
+            --artifact-git-ref 45402dc9c0768763c83f40d0b973b4dad3f84c58
+          python tools/validators/validate_generated_receipt.py \
+            data/receipts/generated/genrec-geoparquet-gdal-null-group-last-20261203.json --repo-root .
       - name: Generate and validate both synthetic input carriers
         run: |
           set -euo pipefail
@@ -127,7 +130,7 @@ jobs:
         run: |
           python -m tools.experiments.geoparquet.run_gdal_pruning_probe \
             --output "$KFM_GDAL_OBSERVATIONS/pruning"
-      - name: Observe both false-bounds families and verify full-read rebuilds
+      - name: Observe all three false-bounds families and verify full-read rebuilds
         run: |
           python -m tools.experiments.geoparquet.run_gdal_false_bounds_probe \
             --output "$KFM_GDAL_OBSERVATIONS/false-bounds"

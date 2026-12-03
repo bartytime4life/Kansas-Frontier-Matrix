@@ -10,7 +10,7 @@
     "tools/validators/release/validate_geoparquet_gdal_false_bounds_observation.py"
   ],
   "artifact_hashes": {
-    ".github/workflows/geoparquet-gdal-producer-probe.yml": "sha256:4b8ea0f0d543284dd2dc34eb0ec22dc444572b76ae9d32576f44ca2ac2489155",
+    ".github/workflows/geoparquet-gdal-producer-probe.yml": "sha256:1e589fad36726facfc8617f016f3be3cfc80d101bd7b6b7e50842e69d55a7919",
     "contracts/release/geoparquet_gdal_false_bounds_observation.md": "sha256:f941c64964e3a27c847a44ab823d6f9d418e310726b03ef4749ec7298e3b7cc3",
     "schemas/contracts/v1/release/geoparquet_gdal_false_bounds_observation.schema.json": "sha256:959579f78abac480136a08ac33145441167cddf91039e818dfb7b2fc6f6c01c9",
     "tests/release/test_geoparquet_gdal_false_bounds_observation.py": "sha256:5d2633b2939f0ce684b60f7565183d66b900bee8b03e9d040f4425bb4d751174",
@@ -71,7 +71,7 @@
     {
       "gate": "documentation and workflow QA",
       "outcome": "PASS",
-      "reason": "The comparison table distinguishes expected IDs for both null layouts. Original headings and both Mermaid diagrams are preserved; actual Mermaid rendering is NOT_RUN. Present-profile metadata has zero errors/warnings and the existing metadata-block absence remains. Local link checking passes; one unchanged external GitHub target is unverified. Workflow structure is unchanged except its summary, whose Python syntax validates."
+      "reason": "The comparison table distinguishes expected IDs for both null layouts. Original headings and both Mermaid diagrams are preserved; actual Mermaid rendering is NOT_RUN. Present-profile metadata has zero errors/warnings and the existing metadata-block absence remains. Local link checking passes; one unchanged external GitHub target is unverified. Workflow summary Python syntax validates. The preceding null-first receipt is replayed at its original 45402dc9 revision and this successor receipt validates current files; tool pins, permissions and native execution controls are unchanged."
     },
     {
       "gate": "native candidate execution and independent acceptance",
@@ -107,5 +107,5 @@
     "adr_link": null,
     "drift_register_entry": null
   },
-  "notes": "Additive v4 synthetic observation: a separate all-null-last four-record family adds twenty native reads and its own repair qualification. Both preceding families remain visible and their bytes unchanged. The exact image, wheel, container isolation, deadlines and resource controls remain unchanged. The v3 packet stays bound to its historical revision. GeoParquet 1.1 remains default. This does not create a general repair/admission service, authenticate real sources, resolve producer/CRS failures, or authorize migration, activation, release, deployment or publication. Revert this seven-file contribution together to recover v3."
+  "notes": "Additive v4 synthetic observation: a separate all-null-last four-record family adds twenty native reads and its own repair qualification. Both preceding families remain visible and their bytes unchanged. The exact image, wheel, container isolation, deadlines and resource controls remain unchanged. The v3 packet stays bound to its historical revision. GeoParquet 1.1 remains default. This does not create a general repair/admission service, authenticate real sources, resolve producer/CRS failures, or authorize migration, activation, release, deployment or publication. Revert this seven-file contribution together to recover v3. The first hosted run stopped at historical receipt validation before native execution; the workflow now binds that unchanged receipt to its original 45402dc9 revision and validates this successor against current files."
 }
