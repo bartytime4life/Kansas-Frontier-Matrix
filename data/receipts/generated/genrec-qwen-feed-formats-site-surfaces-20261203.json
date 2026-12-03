@@ -1,0 +1,209 @@
+{
+  "receipt_id": "genrec-qwen-feed-formats-site-surfaces-20261203",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "tools/local_data/text_sample.py",
+    "tools/local_data/ai_acceptance.py",
+    "tools/local_data/grounded_review.py",
+    "tools/local_data/smart_intake.py",
+    "tools/local_data/intake_desk/desk.js",
+    "tests/local_data/test_text_sample.py",
+    "tests/local_data/test_ai_acceptance.py",
+    "tests/local_data/test_feed_review_coverage.py",
+    "apps/site/source/scripts/build-qwen-knowledge-pack.mjs",
+    "apps/site/source/scripts/qwen-knowledge-curated.mjs",
+    "apps/site/source/scripts/qwen-knowledge-pack.mjs",
+    "apps/site/source/scripts/qwen-knowledge.mjs",
+    "apps/site/source/tests/qwen-knowledge.test.mjs",
+    "apps/site/source/README.md",
+    "apps/site/README.md",
+    "tools/qa/site_mirror.py",
+    "tests/qa/test_site_mirror.py",
+    "data/receipts/generated/site-v268-merged-npm-security-tests-overlay-20261203.json",
+    "data/receipts/generated/site-v268-qwen-site-surfaces-knowledge-overlay-20261203.json",
+    "docs/runbooks/local-qwen-acceptance.md",
+    "docs/runbooks/local-qwen-intake-automation.md",
+    "docs/runbooks/sql-feeds.md",
+    "CHANGELOG.md"
+  ],
+  "artifact_hashes": {
+    "tools/local_data/text_sample.py": "sha256:a3b5348103cd4520b9b5e857aaf99349631d20ac9f97a6e923c8b0ca1530f5bf",
+    "tools/local_data/ai_acceptance.py": "sha256:902e3c4f67bf51bce2fe4cc435dd60527644bc537dccee4cee79a1f0e97bc393",
+    "tools/local_data/grounded_review.py": "sha256:a2930e5f71b72d71fa6feda2c59bf920dc3f8569ba9937d4f3ba105674640d8e",
+    "tools/local_data/smart_intake.py": "sha256:911e15c3a9162055788d5b0c80d248a679d456be33d4ff51addab85a4d48fd69",
+    "tools/local_data/intake_desk/desk.js": "sha256:ad08f99c32f668a6f70d615e6cd0fd01f302f696c72a32363d51e17648f90197",
+    "tests/local_data/test_text_sample.py": "sha256:061b368805708fe9485897f6f6f673cd3fd4e846c42265cfa59c247498da64b7",
+    "tests/local_data/test_ai_acceptance.py": "sha256:c2eb3212364c8902d7ed586e592e03aa149d690d557a9137c2c18b31e0a24198",
+    "tests/local_data/test_feed_review_coverage.py": "sha256:e1b92dbd3626e22973841bba6a08f8602618c31d3531f23b082f246823c29d8b",
+    "apps/site/source/scripts/build-qwen-knowledge-pack.mjs": "sha256:38e62a39da38a688df2335942e6ebd05306f73b787452db8469b65a42ae5f85c",
+    "apps/site/source/scripts/qwen-knowledge-curated.mjs": "sha256:4957fec7927a8b16237873e3df78384724925bbd27f613c8ab53a94babeac112",
+    "apps/site/source/scripts/qwen-knowledge-pack.mjs": "sha256:be0d5059b56c5121eb750ddfd1c4f711ce5d62cc20e8bef5ccaf9929dde165f1",
+    "apps/site/source/scripts/qwen-knowledge.mjs": "sha256:bb5ade65420d633f7efb3a51fb0ea269f397e59745c92b38d81fe7ee459f9648",
+    "apps/site/source/tests/qwen-knowledge.test.mjs": "sha256:036c3cbb336443f1d5b556eb040cf51599dbe9848ee170731c47943eae1aa2f9",
+    "apps/site/source/README.md": "sha256:eab65deb72d5452d432a073de5bb81e0c9199522161f773f15a71b2109136e69",
+    "apps/site/README.md": "sha256:407e2f7dd4f32afc3b19e098a68409f8b8c65da122b7522e716a7072ea321c44",
+    "tools/qa/site_mirror.py": "sha256:7ab3c9a99d177db624b19876ecd38b4af182440917362bb7913fe510c5231289",
+    "tests/qa/test_site_mirror.py": "sha256:13e784d77e6d53a7f6bb5c31aef1638554fdf250aa40a3df22cc9ac3931204a3",
+    "data/receipts/generated/site-v268-merged-npm-security-tests-overlay-20261203.json": "sha256:17d262c550fefd4a1e92a2ebea64f42ce15b85d7edcd4340498b24558d851421",
+    "data/receipts/generated/site-v268-qwen-site-surfaces-knowledge-overlay-20261203.json": "sha256:4fe7412eff652c131d8d4be3166b24b13e45b9b0506d4937795946dfc08fccb6",
+    "docs/runbooks/local-qwen-acceptance.md": "sha256:159ff53a0bd655f685eba4e0e04d74f17ed3f05293e309552cd3e0a157c52d3c",
+    "docs/runbooks/local-qwen-intake-automation.md": "sha256:59ecd87832b67d8a2df93e89b6ed6b4c16a41829b8d335e89121bf73f3fa18a6",
+    "docs/runbooks/sql-feeds.md": "sha256:669bc5349dcd5c797efbfeb5777abf77311d05da8c954f1f7336203c3abe487b",
+    "CHANGELOG.md": "sha256:3a783b90c25a89b14fa54e6e49c12a3de4dae9e1c3a62cdedebd24f2c85b0ffe"
+  },
+  "model_identity": {
+    "provider": "Anthropic",
+    "model": "Claude Code session (model identifier withheld by session policy)",
+    "version": "Runtime build identifier not exposed"
+  },
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null,
+    "max_tokens": null,
+    "tools_enabled": [
+      "repository read and edit",
+      "local test execution",
+      "GitHub REST readback"
+    ]
+  },
+  "inputs": {
+    "evidence_hashes": [
+      "sha256:8506f32da1d68b831241ac18853014603de9aaffa43d713f26f66b2b703a3aef",
+      "sha256:b5f598e05dfdd6f6a7bc7013c48df18db99b86857b80dd1a9d8ed066b8312730",
+      "sha256:b446c75a4dbf8d98d07a7d685f7a4ef18b89f5150a329f0cc4e07d5ea7c6ceda",
+      "sha256:3ebd3a092d3eedf3623b6c57920cbed7707c0fdbc5361a1e6f01ee5e8ae892c9",
+      "sha256:14d8016d103b5696e87d80616a2aa118766b297a34e1c6a97f4a7fdecd1baf2b"
+    ],
+    "attached_docs": [
+      "docs/doctrine/ai-build-operating-contract.md",
+      "docs/doctrine/directory-rules.md",
+      "docs/adr/ADR-0048-external-mirror-names-are-externally-fixed.md",
+      "docs/runbooks/sql-feeds.md",
+      "docs/runbooks/local-qwen-acceptance.md"
+    ],
+    "evidence_refs": [
+      "repo:commit@82789f88f360a2e7236feab7b7c599673680a9d0"
+    ]
+  },
+  "truth_labels": {
+    "tools/local_data/text_sample.py": "PROPOSED",
+    "tools/local_data/ai_acceptance.py": "PROPOSED",
+    "tools/local_data/grounded_review.py": "PROPOSED",
+    "tools/local_data/smart_intake.py": "PROPOSED",
+    "tools/local_data/intake_desk/desk.js": "PROPOSED",
+    "tests/local_data/test_text_sample.py": "PROPOSED",
+    "tests/local_data/test_ai_acceptance.py": "PROPOSED",
+    "tests/local_data/test_feed_review_coverage.py": "PROPOSED",
+    "apps/site/source/scripts/build-qwen-knowledge-pack.mjs": "PROPOSED",
+    "apps/site/source/scripts/qwen-knowledge-curated.mjs": "PROPOSED",
+    "apps/site/source/scripts/qwen-knowledge-pack.mjs": "PROPOSED",
+    "apps/site/source/scripts/qwen-knowledge.mjs": "PROPOSED",
+    "apps/site/source/tests/qwen-knowledge.test.mjs": "PROPOSED",
+    "apps/site/source/README.md": "PROPOSED",
+    "apps/site/README.md": "PROPOSED",
+    "tools/qa/site_mirror.py": "PROPOSED",
+    "tests/qa/test_site_mirror.py": "PROPOSED",
+    "data/receipts/generated/site-v268-merged-npm-security-tests-overlay-20261203.json": "PROPOSED",
+    "data/receipts/generated/site-v268-qwen-site-surfaces-knowledge-overlay-20261203.json": "PROPOSED",
+    "docs/runbooks/local-qwen-acceptance.md": "PROPOSED",
+    "docs/runbooks/local-qwen-intake-automation.md": "PROPOSED",
+    "docs/runbooks/sql-feeds.md": "PROPOSED",
+    "CHANGELOG.md": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "local-data-check",
+      "outcome": "PASS",
+      "reason": "make local-data-check: 1254 passed, 48 skipped, 823 subtests. Includes the synthetic feed-shape matrix, zip reader limits and negative cases."
+    },
+    {
+      "gate": "local-data-loopback-check",
+      "outcome": "PASS",
+      "reason": "make local-data-loopback-check: 33 passed on 127.0.0.1 only."
+    },
+    {
+      "gate": "offline-pipeline-check",
+      "outcome": "PASS",
+      "reason": "make offline-pipeline-check: 474 passed, 3 skipped."
+    },
+    {
+      "gate": "site-tests",
+      "outcome": "PASS",
+      "reason": "Site npm test (verified build, then node --test tests/*.test.mjs): 2268 tests, 2266 pass, 2 skipped, 0 fail. ESLint reports 0 errors; tsc --noEmit exits 0."
+    },
+    {
+      "gate": "mirror-parity",
+      "outcome": "PASS",
+      "reason": "python tools/qa/site_mirror.py --check passes for 1111 tracked files and 262 withheld paths; tests/qa/test_site_mirror.py passes 158 tests including both new chain tests."
+    },
+    {
+      "gate": "repository-checks",
+      "outcome": "PASS",
+      "reason": "tests/qa (420 passed), make gap-scan, make scaffold-inventory and make docs-critical-structure exit 0. The topology validator reports 0 new drift and its 92 tests pass once the commit one test replays is fetched into the shallow clone."
+    },
+    {
+      "gate": "ci-installer-ancestry",
+      "outcome": "FAIL",
+      "reason": "Three tests in tests/ci/test_install_python_ci.py fail in this session's shallow clone because an ancestor commit is not present locally. The same three fail on the untouched base commit in the same clone, and no file under tools/ci, tests/ci or .github is changed. The other 284 tests in tests/ci pass. Hosted CI with full history is the authority."
+    },
+    {
+      "gate": "live-model",
+      "outcome": "SKIPPED",
+      "reason": "No Qwen or Ollama model is available in the authoring session. Every model-facing check uses a stub or static input. A batch against the pinned model on the pipeline PC is pending."
+    },
+    {
+      "gate": "dynamic-security-scan",
+      "outcome": "SKIPPED",
+      "reason": "The scanner CLI, a reachable container daemon and its credential were all unavailable. The change adds no HTTP route."
+    },
+    {
+      "gate": "human-review",
+      "outcome": "SKIPPED",
+      "reason": "Independent review and hosted checks at the exact pull request head are pending."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "sql-feed-registry-and-raw-names",
+      "validated": true,
+      "evidence_ref": "tools/local_data/sql_feeds.py"
+    },
+    {
+      "id": "site-science-tool-registry",
+      "validated": true,
+      "evidence_ref": "apps/site/source/app/science/science-handoff.mjs"
+    },
+    {
+      "id": "site-api-connection-registry",
+      "validated": true,
+      "evidence_ref": "apps/site/source/app/api-connections-runtime/connections.mjs"
+    },
+    {
+      "id": "mirror-selector-predecessor",
+      "validated": true,
+      "evidence_ref": "data/receipts/generated/site-v268-climate-events-daily-archive-overlay-20261130.json"
+    },
+    {
+      "id": "installed-timer-schedule",
+      "validated": false,
+      "evidence_ref": "docs/runbooks/sql-feeds.md"
+    }
+  ],
+  "human_review": {
+    "reviewer_ids": [],
+    "state": "pending",
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-12-03T17:10:09Z",
+  "emitter": "Claude Code repository-authoring session",
+  "links": {
+    "pr_number": 6355,
+    "adr_link": "docs/adr/ADR-0048-external-mirror-names-are-externally-fixed.md",
+    "drift_register_entry": null
+  },
+  "notes": "The local Qwen intake reviewer reads two more SQL feed capture shapes (.dat.gz text and one plain-text zip member) under the existing byte limits, and carries a provider hint for every feed folder. The Site's local Qwen knowledge pack names the science tools and owner API connections as metadata only. Two Site mirror successor receipts record the merged npm bytes and the six knowledge-pack paths; the dependency overlay binding is retired and its receipt kept. No model was run: every check used stubs or static inputs. No source admission, review decision, deployment, release or publication is made or implied."
+}

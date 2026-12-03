@@ -49,6 +49,13 @@ The previous changelog recorded only the initial implementation milestones throu
 
 ### Added
 
+- Local Qwen intake review reads more SQL feed captures (`tools/local_data`; [#6355](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6355)): `.dat.gz` gzip text and one plain-text member of a zip, under the existing 256 KiB / 48 KiB / 6,000-character limits.
+  - Multi-member, encrypted, corrupt and non-UTF-8 zips stay held. Workbooks, `.htm.gz` and `.osm.pbf` captures stay unread and held.
+  - Every SQL feed folder has a provider hint, and a test fails when a registered feed has none.
+  - Validated with synthetic captures and a model stub only; no model run or installed-machine result is claimed.
+- Explorer local Qwen companion (`apps/site/source`; [#6355](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6355)): the knowledge pack names the six science tools and sixteen owner API connections as metadata only.
+  - No value, coordinate, query default, credential name or contact address is copied.
+  - The section uses only prompt space the map sources leave, and is omitted when anything else is trimmed.
 - Explorer third coverage pass (`apps/site/source`; [note](apps/site/source/docs/explorer-old-and-new-data-2026-11-18.md#third-coverage-pass-after-merge)): starters for the remaining layers that had neither a starter nor a guide.
   - Starters for the water table and wells, eastern Kansas aquifers, slopes and landforms, fire detections up close, and survey divisions up close.
   - A new guide for slopes and landforms.
@@ -102,6 +109,8 @@ The previous changelog recorded only the initial implementation milestones throu
 
 ### Changed
 
+- Local Qwen acceptance prompt is `kfm-local-acceptance-v7-feed-formats` ([#6355](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6355)): items still in review are reviewed again on later batches; accepted items are not reopened.
+- Explorer mirror selector ([#6355](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6355)): `tools/qa/site_mirror.py` selects `site-v268-qwen-site-surfaces-knowledge-overlay-20261203.json`. Its predecessor records the npm bytes already merged, so the dependency overlay binding is retired and its receipt kept. Content parity only.
 - Explorer topics and catalog (`apps/site/source`): trail layers also appear under Transportation, rainfall estimates and forecasts under Hazards, and SSURGO soils under Engineering. `/topics` links related guides and marks internal links with →. The hazard hold notes now state which storm and drought layers are available. NEW markers expire on January 1, 2027.
 - One catalog category per official source (`apps/site/source`; commit `8c40a378`): an exhaustive category map replaces a fallback that put unlisted sources under "Weather & hazards".
 - Explorer Next runtime 16.4.2 → 16.4.6 by Dependabot ([#5876](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/5876)), with water conformance reconciled to the committed runtime ([#5883](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/5883)).
@@ -124,6 +133,7 @@ The previous changelog recorded only the initial implementation milestones throu
 
 ### Fixed
 
+- `docs/runbooks/sql-feeds.md` listed the `census-decennial` timer twice ([#6355](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6355)); the copy among the weekly rows is removed.
 - Follow-up to the Explorer older-and-newer layers change (`apps/site/source`; [note](apps/site/source/docs/explorer-old-and-new-data-2026-11-18.md#follow-up-corrections-after-merge)). Two fixes:
   - The owner release console no longer treats an unreadable successful reply as "no package active". Before, that enabled activation while the real state was unknown.
   - KDWP paging keeps the pages it already read when the shared time budget cuts a later page short.
