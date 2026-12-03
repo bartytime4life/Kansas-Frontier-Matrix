@@ -272,13 +272,12 @@ button:disabled { cursor: not-allowed; opacity: .42; }
 .map-guide-actions .map-guide-start:last-child { background: rgba(115,199,210,.08); border-color: rgba(115,199,210,.35); color: var(--water); }
 
 .repository-overlay { position: fixed; z-index: 240; inset: 0; display: grid; place-items: center; background: rgba(1,10,12,.72); padding: 24px; backdrop-filter: blur(12px); }
-.repository-overlay[hidden] { display: none; }
 .repository-briefing { display: flex; flex-direction: column; width: min(1100px, 100%); max-height: min(850px, calc(100dvh - 48px)); overflow: hidden; border: 1px solid rgba(224,186,109,.32); border-radius: 22px; background: #081b1d; box-shadow: 0 45px 140px rgba(0,0,0,.62); }
 .repository-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 22px; flex: none; border-bottom: 1px solid var(--line-strong); background: radial-gradient(circle at 8% -30%, rgba(115,199,210,.12), transparent 38%), linear-gradient(120deg, rgba(224,186,109,.06), transparent 55%); padding: 24px 26px 20px; }
 .repository-heading h2 { margin: 7px 0 8px; font-size: clamp(25px, 3vw, 38px); line-height: .98; letter-spacing: -.05em; }
 .repository-heading > div > p:last-child { max-width: 650px; margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
 .repository-heading .icon-close { flex: none; }
-.repository-snapshot { display: grid; grid-template-columns: minmax(220px, .8fr) 1.2fr; gap: 18px; flex: none; border-bottom: 1px solid var(--line); background: rgba(255,255,255,.012); padding: 15px 26px; }
+.repository-snapshot { display: grid; grid-template-columns: minmax(220px, .8fr) 1.2fr; gap: 18px; margin: -24px -26px 0; border-bottom: 1px solid var(--line); background: rgba(255,255,255,.012); padding: 15px 26px; }
 .snapshot-identity { display: grid; align-content: center; grid-template-columns: auto 1fr; gap: 3px 10px; }
 .snapshot-identity span { color: var(--water); font-size: 12px; font-weight: 950; letter-spacing: .13em; }
 .snapshot-identity strong { grid-row: 1 / 3; grid-column: 2; align-self: center; color: var(--gold-soft); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
@@ -321,11 +320,11 @@ button:disabled { cursor: not-allowed; opacity: .42; }
 .repository-connection button { min-width: 72px; min-height: 34px; border: 1px solid var(--line-strong); border-radius: 7px; background: rgba(255,255,255,.025); color: var(--ink); font-weight: 850; }
 .repository-connection small, .repository-connection footer { grid-column: 1 / -1; }
 .repository-connection footer { border-top: 1px solid var(--line); padding-top: 6px; color: var(--dim); }
-.repository-scroll { min-height: 0; overflow-y: auto; padding: 24px 26px 28px; scrollbar-color: rgba(224,186,109,.35) transparent; }
-.repository-tabs { position: sticky; z-index: 5; top: -24px; display: grid; grid-template-columns: repeat(7,1fr); gap: 6px; margin: -24px -26px 24px; border-bottom: 1px solid var(--line-strong); background: rgba(8,27,29,.96); padding: 12px 26px; backdrop-filter: blur(14px); }
+.repository-scroll { min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; scroll-padding-top: 64px; padding: 24px 26px 28px; scrollbar-color: rgba(224,186,109,.35) transparent; }
+.repository-tabs { position: sticky; z-index: 5; top: 0; display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 6px; margin: 0 -26px 24px; border-bottom: 1px solid var(--line-strong); background: rgba(8,27,29,.96); padding: 12px 26px; backdrop-filter: blur(14px); }
 .repository-tabs button { display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 39px; border: 1px solid var(--line); border-radius: 10px; background: rgba(255,255,255,.018); color: var(--muted); font-size: 12px; font-weight: 850; }
 .repository-tabs button[aria-selected="true"] { border-color: rgba(224,186,109,.45); background: rgba(224,186,109,.08); color: var(--gold-soft); }
-.repository-tabs b { display: grid; place-items: center; min-width: 20px; height: 20px; border-radius: 999px; background: rgba(255,255,255,.06); color: var(--water); font-size: 12px; }
+.repository-tabs b { flex: none; display: grid; place-items: center; min-width: 20px; height: 20px; border-radius: 999px; background: rgba(255,255,255,.06); color: var(--water); font-size: 12px; }
 .repository-update-section, .function-registry-section, .feature-radar, .transition-section, .readiness-section, .runtime-lab-section, .source-observatory, .planning-scenario-section { display: grid; gap: 14px; }
 .repository-section-heading { display: flex; align-items: end; justify-content: space-between; gap: 18px; }
 .repository-section-heading > div { display: grid; gap: 5px; }
@@ -1824,14 +1823,14 @@ input[type="range"] { accent-color: var(--gold); }
   .repository-briefing { width: 100%; height: 100dvh; max-height: none; border: 0; border-radius: 0; }
   .repository-heading { padding: 18px 16px 15px; }
   .repository-heading h2 { font-size: 27px; }
-  .repository-snapshot { grid-template-columns: 1fr; gap: 12px; padding: 13px 16px; }
+  .repository-snapshot { grid-template-columns: 1fr; gap: 12px; margin: -18px -16px 0; padding: 13px 16px; }
   .repository-snapshot dl { grid-template-columns: repeat(2,1fr); }
   .status-map-actions { grid-template-columns: 1fr; }
   .repository-connection { grid-template-columns: 1fr; }
   .repository-connection button { justify-self: start; }
-  .repository-scroll { padding: 18px 16px 24px; }
-  .repository-tabs { top: -18px; margin: -18px -16px 20px; padding: 10px 16px; }
-  .repository-tabs button { min-height: 42px; font-size: 12px; }
+  .repository-scroll { scroll-padding-top: 8px; padding: 18px 16px 24px; }
+  .repository-tabs { position: static; grid-template-columns: repeat(4,minmax(0,1fr)); margin: 0 -16px 20px; padding: 10px 16px; }
+  .repository-tabs button { flex-direction: column; gap: 3px; min-height: 44px; padding: 4px 2px; font-size: 12px; }
   .site-identity-strip { grid-template-columns: 1fr; }
   .planning-scenario-review-grid, .planning-scenario-details > div { grid-template-columns: 1fr; }
   .planning-scenario-authority { grid-template-columns: repeat(2,1fr); }
@@ -1885,14 +1884,6 @@ input[type="range"] { accent-color: var(--gold); }
   .feature-catalog-controls { grid-template-columns: 1fr; }
   .feature-catalog-controls label:first-child, .feature-catalog-controls > span { grid-column: auto; }
   .repository-section-heading > small { display: none; }
-  .repository-tabs span { display: none; }
-  .repository-tabs button:nth-child(1)::before { content: "Updates"; }
-  .repository-tabs button:nth-child(2)::before { content: "Functions"; }
-  .repository-tabs button:nth-child(3)::before { content: "Scenario"; }
-  .repository-tabs button:nth-child(4)::before { content: "API"; }
-  .repository-tabs button:nth-child(5)::before { content: "State"; }
-  .repository-tabs button:nth-child(6)::before { content: "Gates"; }
-  .repository-tabs button:nth-child(7)::before { content: "Sources"; }
   .planning-scenario-modes, .planning-scenario-scope { grid-template-columns: 1fr 1fr; }
   .repository-toolbar { grid-template-columns: 1fr; }
   .repository-toolbar > span { grid-column: auto; }
