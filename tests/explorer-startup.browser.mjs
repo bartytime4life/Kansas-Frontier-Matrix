@@ -4913,6 +4913,40 @@ for(const [width,height] of [[1440,900],[390,844]])test(`optional chat downloads
  assert.equal(requests.filter(url=>url===path).length,1,'reopening reuses the same module');
 });
 
+for (const moveFocus of [false, true]) {
+  test(`deferred farm controls ${moveFocus ? 'preserve a newer focus choice' : 'transfer loading focus to the ready control'}`, { timeout: 60000 }, async t => {
+    const b = await browser(t), held = [];
+    const p = await pageSession(b, 393, 852, {
+      setup: call => call('Fetch.enable', { patterns: [
+        { urlPattern: origin.origin + '/api/*' },
+        { urlPattern: origin.origin + '/assets/field-decision-tools-*.js' },
+      ] }),
+      intercept: async params => {
+        if (!/\/assets\/field-decision-tools-(?!loader-)[^/]+\.js$/.test(new URL(params.request.url).pathname)) return false;
+        held.push(params.requestId);
+        return true;
+      },
+    });
+    await p.open('/?motion=off'); await readyWelcome(p);
+    await revealControl(p, '.topic-agriculture');
+    await p.evaluate("document.querySelector('.topic-agriculture').focus()"); await p.key('Enter', 'Enter', 13);
+    await p.wait("!document.querySelector('.living-welcome') && document.querySelector('.map-topic-edit')?.textContent.includes('Agriculture')", 'agriculture map opens');
+    await openCategoryTool(p, 'Farm planning & markets');
+    await p.wait(`document.activeElement?.matches('[data-category-tool-loading="farm-planning"]')`, 'the held loading control owns focus');
+    assert.equal(held.length, 1, 'one implementation request is waiting');
+    if (moveFocus) await p.evaluate("document.querySelector('.category-map-dock-close').focus()");
+    await p.call('Fetch.continueRequest', { requestId: held[0] });
+    await p.wait(`!!document.querySelector('summary[data-category-tool="farm-planning"]')`, 'the actual farm controls load');
+    const expected = moveFocus ? '.category-map-dock-close' : 'summary[data-category-tool="farm-planning"]';
+    await p.wait(`document.activeElement?.matches(${JSON.stringify(expected)})`, 'readiness respects the current focus choice');
+    if (process.env.KFM_WORKSPACE_SCREENSHOTS) {
+      await mkdir(process.env.KFM_WORKSPACE_SCREENSHOTS, { recursive: true });
+      const shot = await p.call('Page.captureScreenshot', { format: 'png' });
+      await writeFile(join(process.env.KFM_WORKSPACE_SCREENSHOTS, `farm-deferred-${moveFocus ? 'moved' : 'requested'}-393.png`), Buffer.from(shot.data, 'base64'));
+    }
+  });
+}
+
 for (const [width,height] of [[1440,900],[393,852]]) {
   test(`farm planning compares harvests and per-acre cash scenarios at ${width}x${height}`,{timeout:120000},async t=>{
     const b=await browser(t), p=await pageSession(b,width,height);
