@@ -1,5 +1,19 @@
 # Layer lifecycle and performance — October 11, 2026
 
+## On-demand Reports and Stories — December 3, 2026
+
+Explorer loads the Reports and Stories implementation when a visitor opens
+either workspace. Both entry points share the same module. The loading view
+provides a Return to map button and responds to Escape. If the download fails,
+the same view reports the failure and keeps the return control available.
+A completed download transfers focus from the loading view to the editor
+heading when focus still belongs to that workspace.
+
+Explorer captures the selected map context at the point of entry, before
+loading the editor. The existing editor owns draft persistence, evidence
+presentation, and export decisions. Returning to the map during loading
+leaves the editor unmounted. Rollback restores the eager import.
+
 ## Ambient map frames
 
 The shared curtain, night-sky and flowing-water frame loop cancels its pending

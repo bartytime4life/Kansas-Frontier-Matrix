@@ -3382,6 +3382,78 @@ for (const [width, height] of [[1280, 800], [390, 844], [568, 320]]) {
 }
 
 
+for (const outcome of ['slow', 'failed']) {
+  test(`Reports and Stories load on demand with a ${outcome} download`, { timeout: 45000 }, async t => {
+    const response = await fetch(origin);
+    assert.equal(response.status, 200);
+    const html = await response.text();
+    const modules = [...html.matchAll(/<link rel="modulepreload" href="([^"]+)"/g)];
+    let path;
+    for (const [, name] of modules) {
+      const code = await readFile('dist/client' + name, 'utf8');
+      const match = /import\(`\.\/(report-story-workspaces-[^`]+\.js)`\)/.exec(code);
+      if (match) { path = '/assets/' + match[1]; break; }
+    }
+    assert.ok(path, 'find the workspace import in Explorer startup');
+    assert.ok(!modules.some(([, name]) => name === path), 'the editor is not a startup modulepreload');
+
+    const b = await browser(t, 'default');
+    let requests = 0;
+    let handlePause;
+    const waiting = new Promise(resolve => { handlePause = resolve; });
+    const p = await pageSession(b, outcome === 'slow' ? 1440 : 390, outcome === 'slow' ? 900 : 844, {
+      setup: call => call('Fetch.enable', { patterns: [{ urlPattern: origin.origin + '/api/*' }, { urlPattern: origin.origin + path }] }),
+      intercept: async ({ requestId, request }, call) => {
+        if (new URL(request.url).pathname !== path) return false;
+        requests++;
+        if (outcome === 'failed') await call('Fetch.fulfillRequest', { requestId, responseCode: 503 });
+        else handlePause(requestId);
+        return true;
+      },
+    });
+    await p.open('/', '1');
+    assert.equal(requests, 0, 'opening the map does not fetch either workspace editor');
+    const more = '.header-overflow-menu > summary';
+    const workspace = '.primary-workspace-surface';
+    const heading = '#primary-workspace-title';
+    const mapOwnsFocus = "document.activeElement?.closest('#map-canvas')";
+    const enter = async expression => {
+      await p.evaluate(expression);
+      await p.key('Enter', 'Enter', 13);
+    };
+    const open = async name => {
+      await enter(`document.querySelector('${more}').focus()`);
+      await enter(`[...document.querySelectorAll('.header-overflow-workspaces button')].find(node => node.textContent === ${JSON.stringify(name)}).focus()`);
+    };
+    await open('Reports');
+
+    if (outcome === 'failed') {
+      await p.wait(`document.querySelector('${workspace} [role=alert]')?.textContent === 'The workspace could not load.'`, 'failed editor download leaves a visible recovery view');
+      await p.key('Tab', 'Tab', 9);
+      assert.equal(await p.evaluate("document.activeElement?.textContent"), 'Return to map');
+      await p.key('Enter', 'Enter', 13);
+      await p.wait(`!document.querySelector('${workspace}') && ${mapOwnsFocus}`, 'keyboard recovery returns to the map');
+      assert.ok(requests > 0, 'the test intercepted the requested workspace');
+      return;
+    }
+    await p.wait(`document.activeElement?.matches('${heading}') && document.querySelector('${workspace} [role=status]')?.textContent.includes('Loading the report workspace')`, 'the pending workspace has a focused heading');
+    const requestId = await waiting;
+    await p.key('Escape', 'Escape', 27);
+    await p.wait(`!document.querySelector('${workspace}') && ${mapOwnsFocus}`, 'Escape cancels entry during download');
+    await open('Stories');
+    await p.wait(`document.querySelector('${workspace} [role=status]')?.textContent.includes('Loading the story workspace')`, 'the new entry shares the pending download');
+    await p.evaluate(`document.querySelector('${more}').focus()`);
+    await p.call('Fetch.continueRequest', { requestId });
+    await p.wait(`document.querySelector('${heading}')?.textContent === 'Guided story builder'`, 'only the current workspace opens after download');
+    assert.equal(await p.evaluate(`document.activeElement?.matches('${more}')`), true, 'the completed download respects focus moved to the header');
+    await enter(`document.querySelector('${workspace} .return-map').focus()`);
+    await p.wait(`!document.querySelector('${workspace}')`, 'the loaded workspace returns to the map');
+    await open('Reports');
+    await p.wait(`document.activeElement?.textContent === 'Evidence report builder'`, 'the cached editor focuses normally on reentry');
+    assert.equal(requests, 1, 'both workspaces share the same download');
+  });
+}
+
 test('knowledge recovery distinguishes real HTTP failures and preserves a report draft', { timeout: 90000 }, async t => {
   const b = await browser(t);
   const route = '/api/governed/v1/knowledge';

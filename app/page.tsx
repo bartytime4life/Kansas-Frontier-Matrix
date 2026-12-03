@@ -298,7 +298,7 @@ import {
 } from "./places-trail";
 import { PlacesSaveControls, type PlacesControlContext, type PlacesFocusRequest } from "./places-save-controls";
 import placesStyles from "./places-save-controls.module.css";
-import ReportStoryWorkspaces from "./report-story-workspaces";
+import ReportStoryWorkspaces from "./report-story-workspaces-loader";
 import {captureTerrainReport,type TerrainReportContext} from "./terrain-report";
 import { KDOT_HISTORIC_STATE_MAPS_URL, KDOT_PAST_COUNTY_MAPS_URL, ROAD_MAP_EDITIONS } from "./road-map-editions";
 import { applyRoadStudyLayers, inspectRoadStudyFile as inspectRoadStudyGeoJson, ROAD_STUDY_COLORS, ROAD_STUDY_MAX_LAYERS, type RoadStudyLayer } from "./road-year-study";
