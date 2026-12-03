@@ -2,17 +2,17 @@
 doc_id: kfm://doc/tests-validators-readme
 title: tests/validators/ — Validator Test Lane
 type: README
-version: v0.16
+version: v0.17
 status: draft; repository-grounded; executable-test-index; mixed-workflow-coverage; non-authoritative
 owners: ["OWNER_TBD — validator and QA stewardship remains unverified"]
 created: 2026-07-07
-updated: 2026-11-30
+updated: 2026-12-03
 supersedes: https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/9e5a8d1415b3620598d69e47cb39f7441262d79b/tests/validators/README.md
 prior_supersedes_note: v0.15 documentation at the same path; no test, validator, registry, workflow, fixture, or authority state is superseded
 policy_label: public-doc; tests; validators; deterministic; no-network-default; fail-closed; non-authoritative
 owning_root: tests/
 responsibility: index executable validator tests, current registry and compatibility execution surfaces, failure interpretation, maintenance obligations, and authority limits
-truth_posture: CONFIRMED 433 tracked files, 402 test modules, 17 direct child directories, 26 registered validators, four named registry profiles, and a nine-validator historical compatibility aggregate at the pinned main snapshot / UNKNOWN complete collected case count, coverage, mutation score, flake rate, required-check status, production parity, accountable ownership, correction propagation, and operational rollback
+truth_posture: CONFIRMED historical inventory at evidence_base_commit and current command/workflow wiring at execution_base_commit; full aggregate selection has 29 validators while the legacy fixture inventory has nine families / UNKNOWN complete accepted coverage, mutation score, flake rate, required-check status, production parity, accountable ownership, correction propagation, and operational rollback
 evidence_repository: bartytime4life/Kansas-Frontier-Matrix
 evidence_base_ref: main
 evidence_base_commit: 5d835798e09a4dd14735779cb44206a8a3e8b2d3
@@ -23,6 +23,8 @@ test_module_count: 402
 direct_child_directory_count: 17
 registered_validator_count: 26
 legacy_compatibility_validator_count: 9
+execution_base_commit: 14668804c2b56cc36a9ef6e4f4d72f36e8941917
+execution_registered_validator_count: 29
 related:
   - ../README.md
   - ../../docs/doctrine/directory-rules.md
@@ -35,9 +37,11 @@ related:
   - ../../pyproject.toml
   - ../../.github/workflows/validator-suite.yml
   - ../../.github/workflows/schema-validation.yml
+  - ../../.github/workflows/full-python-suite.yml
 notes:
   - "v0.14 replaces the stale seven-entry, focused-lane snapshot with a bounded current inventory and registry-driven execution map."
   - "Counts describe tracked source paths at the pinned tree; they are not collected-test, coverage, required-check, or production-parity claims."
+  - "v0.17 preserves the older inventory fields and refreshes command/workflow descriptions at execution_base_commit. make schemas runs the canonical full profile; the nine-family export is a separate fixture-shape inventory."
   - "The canonical registry and its reports coordinate checks but do not become evidence, policy, review, release, deployment, or publication authority."
 [/KFM_META_BLOCK_V2] -->
 
@@ -105,7 +109,7 @@ make validator-release-profile
 make validator-full
 ```
 
-Run the historical schema-fixture compatibility surface:
+Run the historical command entrypoint, which now selects the canonical full profile:
 
 ```bash
 make schemas
@@ -124,10 +128,13 @@ python -m pytest tests/validators -q
 
 ## Snapshot and scope
 
-This README is grounded in
+The historical inventory below is grounded in
 `main@5d835798e09a4dd14735779cb44206a8a3e8b2d3` and the
 `tests/validators/` tree
 `2852d7576bc72c1aa5b35efb90a9a7a52351ee98`.
+Its counts and metadata fields remain an earlier observation. Current command
+and workflow descriptions are checked separately at
+`main@14668804c2b56cc36a9ef6e4f4d72f36e8941917` (December 3, 2026 UTC).
 
 | Inventory fact | Confirmed value | Boundary |
 |---|---:|---|
@@ -136,11 +143,12 @@ This README is grounded in
 | Direct child directories | 17 | Nested homes group primary assertions; they are not new authority roots. |
 | Markdown files | 17 | Documentation does not substitute for executable checks. |
 | Canonical registry entries | 26 | Registry membership is bounded coordination metadata. |
-| Historical compatibility entries | 9 | `make schemas` intentionally selects only this reviewed subset. |
+| Historical compatibility entries | 9 | Retained legacy fixture inventory; current aggregate execution is described below. |
 
-The previous README described a seven-entry aggregate and a much smaller direct
-lane. Both claims are stale. The compatibility aggregate now selects nine
-validator IDs, while the canonical registry-driven orchestrator owns 26 entries.
+The earlier seven-entry aggregate and smaller direct-lane description were
+superseded by this pinned nine-entry/26-entry inventory. The current execution
+snapshot has 29 registered validators; the nine legacy families remain a
+separate exported inventory for generic fixture-shape checks.
 
 ## Directory inventory
 
@@ -203,14 +211,15 @@ entrypoint. Its implementation lives in
 and executable selection metadata lives in
 [`validator_registry.json`](../../tools/validators/validator_registry.json).
 
-The pinned registry contains 26 validators and four named profiles:
+At the current execution snapshot, the registry contains 29 validators and
+four named profiles:
 
 | Profile | Registered IDs | Selection behavior |
 |---|---:|---|
 | `focused` | 4 | Small trust-spine subset declared by the registry. |
 | `changed-area` | 0 fixed IDs | Selects entries whose registered globs match supplied changed paths. |
 | `release-dry-run` | 13 | Release-adjacent evidence, receipt, catalog, and release-support checks. |
-| `full` | 26 | Every registered validator exactly once in registry order. |
+| `full` | 29 | Every registered validator exactly once in registry order. |
 
 The orchestrator emits deterministic JSON by default and distinguishes:
 
@@ -230,9 +239,13 @@ For complete operating details, use the
 ## Historical compatibility surface
 
 [`tools/validators/_common/run_all.py`](../../tools/validators/_common/run_all.py)
-remains the implementation behind `make schemas`. It delegates to the
-canonical orchestrator engine but explicitly requests these nine reviewed
-fixture-capable validator IDs:
+remains the implementation behind `make schemas`. Its `main()` delegates to
+the canonical orchestrator with `profile="full"`. The existing
+[scope regression](test_legacy_schema_runner_scope.py) checks that selection.
+
+The module separately exports `RUNNER_VALIDATORS`, derived from these nine
+legacy fixture-capable IDs. `schema-validation` uses the export to bind its
+generic schema/fixture inventory checks:
 
 1. `source-descriptor`
 2. `evidence-ref`
@@ -244,13 +257,14 @@ fixture-capable validator IDs:
 8. `run-receipt`
 9. `ingest-receipt`
 
-This compatibility command does not equal the `full` profile. In particular,
-it does not silently add catalog-closure, release-support, dependency,
-workflow-security, or topology validators.
+The export's nine families do not constrain command execution. `make schemas`
+runs the full profile, including registered catalog, release-support,
+dependency, workflow-security and topology checks. Registry membership and
+the explicit full-profile selection determine that scope.
 
 New operator-facing use should select a canonical profile or explicit
-registered IDs. Existing workflow-compatible use of `make schemas` remains a
-bounded historical surface.
+registered IDs. Existing workflow-compatible use of `make schemas` retains
+the historical command name and full-profile behavior.
 
 ## Make targets
 
@@ -262,9 +276,21 @@ bounded historical surface.
 | `make validator-release-profile` | Run the 13-entry release-dry-run profile. |
 | `make validator-full` or `make validators` | Run every registered validator. |
 | `make validator-changed-area CHANGED_PATH_FILE=<file>` | Select validators from a newline-delimited path list. |
-| `make schemas` | Run the nine-entry compatibility schema-fixture aggregate. |
+| `make schemas` | Run the canonical full profile through the compatibility entrypoint; 29 entries at this execution snapshot. |
 | `make test` | Run `tests/schemas` and `tests/contracts`; it does not collect this lane. |
-| `make validate` | Run `make schemas` and `make test`; it still does not collect all 402 validator test modules. |
+| `make validate` | Run `make schemas` and `make test`; the pytest step collects `tests/schemas` and `tests/contracts`. |
+
+```mermaid
+flowchart TD
+  Validate["make validate"] --> Schemas["make schemas"]
+  Validate --> Test["make test"]
+  Schemas --> Wrapper["_common/run_all.py main()"]
+  Wrapper --> Full["Canonical full profile: 29 validators"]
+  Direct["make validator-full / make validators"] --> Full
+  Test --> FocusedTests["pytest tests/schemas tests/contracts"]
+  Inventory["RUNNER_VALIDATORS: nine legacy families"] --> ShapeChecks["schema-validation generic fixture-shape checks"]
+  PythonWorkflow["full-python-suite workflow"] --> PythonTests["pytest tests: Python 3.12 and 3.15"]
+```
 
 Do not use a green `make schemas`, `make test`, or `make validate` result as
 evidence that the entire validator test tree ran.
@@ -278,24 +304,44 @@ pull requests, pushes to `main`, and manual dispatch. Its current bounded work
 includes:
 
 - canonical registry validation;
-- workflow-security and repository-topology ratchets;
+- critical-document structure, workflow-security and repository-topology ratchets;
 - a nonempty, unique, resolvable compatibility inventory check;
 - focused shared JSON Schema runner tests;
 - focused generated-receipt tests and fixture polarity;
 - focused MaterialChangeAssessment tests and fixture polarity;
-- `make schemas`;
+- `make schemas` with the canonical full profile;
+- historical and current authoring-receipt integrity checks;
 - one reviewed invalid EvidenceBundle canary.
 
-The workflow does not collect all 402 modules and emits no canonical validation
+The workflow's focused test steps do not collect this entire subtree. It emits no canonical validation
 report, receipt, proof, policy decision, lifecycle record, release record, or
 published artifact.
 
 ### `schema-validation`
 
 [`schema-validation.yml`](../../.github/workflows/schema-validation.yml)
-checks schema JSON structure, canonical schema identity, the nine configured
-compatibility fixture families, and the schema/contract test lane. It is not the
-canonical full validator profile and does not prove complete direct coverage.
+checks schema JSON structure, canonical schema identity and the nine configured
+legacy fixture families. It also runs focused DatasetVersion and aggregate
+selection regressions, `make schemas` (the full validator profile), the
+MapLibre performance-envelope contract and the schema/contract test lane.
+These stages have separate scopes; none establishes complete test coverage.
+
+### `full-python-suite`
+
+[`full-python-suite.yml`](../../.github/workflows/full-python-suite.yml) runs
+on every pull request, push to `main` and manual dispatch without a path filter.
+Its Python 3.12 and 3.15 jobs run `python -m pytest -q -p no:cacheprovider -rs tests`,
+which includes this subtree. Python 3.12 installs the complete local bundle;
+3.15 omits the CPython-3.12-only PyArrow 25 experiment, whose module skips there.
+Actual collection, skips and results must be read from the candidate's job logs.
+
+The workflow then runs tracked test directories outside `tests/` separately.
+`pipelines/domains/soil/crop_casma_tiles` is routed to its dedicated
+[`crop-casma-tile-compatibility` workflow](../../.github/workflows/crop-casma-tile-compatibility.yml)
+with its own dependency lock. Empty collections are reported explicitly;
+other nonzero results fail the job. A final step requires a clean checkout.
+This Python collection does not establish browser/device coverage, all-language
+repository coverage, independent review or operational acceptance.
 
 Other focused workflows collect particular modules or directories. Workflow
 presence and a green result do not establish required-check status or release
@@ -323,7 +369,7 @@ python tools/validate_all.py --validate-registry
 python tools/validate_all.py --profile focused
 ```
 
-Historical compatibility boundary:
+Compatibility entrypoint and legacy inventory boundary:
 
 ```bash
 python -m unittest discover \
@@ -422,7 +468,7 @@ workflows change:
 5. verify nonempty fixture polarity and safe paths;
 6. run the narrowest affected tests;
 7. run registry validation and the affected profile;
-8. run `make schemas` when the nine-entry compatibility surface changes;
+8. run `make schemas` when the aggregate entrypoint or its full-profile selection changes, and the relevant fixture-inventory checks when the nine-family export changes;
 9. inspect the exact-head workflow outcome and any skipped work;
 10. update this README when inventory, commands, or workflow bindings change;
 11. preserve correction and rollback visibility;
@@ -435,9 +481,9 @@ entrypoints and tests consume them.
 
 The following remain unverified or incomplete:
 
-- complete collected test-case count across 402 modules;
+- a current accepted coverage map and candidate-bound collected-case/skip accounting beyond the historical 402-module inventory;
 - coverage, mutation score, runtime budget, and flake rate;
-- a single hosted workflow that collects the complete subtree;
+- browser/device and all-language repository coverage beyond the full Python workflow;
 - complete mapping from every executable validator to registry membership,
   focused tests, fixtures, workflows, and exclusions;
 - required-check and branch-protection significance;
@@ -457,7 +503,7 @@ or release claim.
 | `VAL-TST-001` | Who is accountable for this lane and its review route? | NEEDS VERIFICATION |
 | `VAL-TST-002` | Which tests should remain shared versus owner-local? | NEEDS VERIFICATION |
 | `VAL-TST-003` | Does the registry cover every executable validator intended for orchestration? | UNKNOWN |
-| `VAL-TST-004` | Which validators must remain in the nine-entry compatibility surface? | NEEDS VERIFICATION |
+| `VAL-TST-004` | What reviewed compatibility and retirement obligations apply to the nine-family fixture inventory export? | NEEDS VERIFICATION |
 | `VAL-TST-005` | Which executable validators are intentionally excluded, and why? | UNKNOWN |
 | `VAL-TST-006` | Which shared helper APIs and output contracts are compatibility-sensitive? | UNKNOWN |
 | `VAL-TST-007` | Which exit-code contracts are accepted and versioned? | NEEDS VERIFICATION |
