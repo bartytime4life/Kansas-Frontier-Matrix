@@ -221,8 +221,15 @@ def validate(root: Path, manifest_path: Path) -> Result:
                 reasons.append("IDENTITY_MISMATCH")
             if any(table.column("label").to_pylist() != manifest["expected_semantics"]["labels"] for table in tables):
                 reasons.append("LABEL_MISMATCH")
-            if any(_storage(table) != WKB for table in tables):
+            geometries = tuple(_storage(table) for table in tables)
+            if any(values != WKB for values in geometries):
                 reasons.append("WKB_MISMATCH")
+            if any(
+                [None if value is None else f"sha256:{hashlib.sha256(value).hexdigest()}" for value in values]
+                != manifest["expected_semantics"]["geometry_wkb_sha256"]
+                for values in geometries
+            ):
+                reasons.append("WKB_DIGEST_DECLARATION_MISMATCH")
 
             baseline_geo, baseline_metadata = _metadata(baseline)
             rc_geo, rc_metadata = _metadata(rc)
