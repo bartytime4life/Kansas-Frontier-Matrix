@@ -14,6 +14,7 @@ from __future__ import annotations
 import ast
 from copy import deepcopy
 from datetime import datetime
+from decimal import Decimal, localcontext
 import json
 from pathlib import Path
 import re
@@ -56,6 +57,10 @@ TOP_ALLOWED = TOP_REQUIRED | {"precision_actually_used"}
 ID_RE = re.compile(r"^[a-z][a-z0-9_:.-]*$")
 SHA256_RE = re.compile(r"^sha256:[a-f0-9]{64}$")
 RECEIPT_REF_RE = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:[^\s]+$")
+RFC3339 = re.compile(
+    r"[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt](?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]"
+    r"(?:\.([0-9]+))?(?:[Zz]|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])"
+)
 EVIDENCE_KINDS = frozenset({"measurement", "record", "dataset", "artifact"})
 SPATIAL_REPRESENTATIONS = frozenset(
     {"point", "line", "polygon", "grid", "raster", "aggregate", "none"}
@@ -88,14 +93,25 @@ def _is_unique(values: object) -> bool:
     )
 
 
-def _is_datetime(value: object) -> bool:
+def _instant(value: object) -> tuple[int, Decimal] | None:
     if not isinstance(value, str):
-        return False
+        return None
+    match = RFC3339.fullmatch(value)
+    if match is None:
+        return None
     try:
-        instant = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        instant = datetime.fromisoformat(value[:-1] + "+00:00" if value[-1] in "Zz" else value)
     except ValueError:
-        return False
-    return instant.tzinfo is not None
+        return None
+    offset = instant.utcoffset()
+    assert offset is not None
+    # Compare whole UTC seconds and the complete declared fraction separately.
+    seconds = instant.toordinal() * 86400 + instant.hour * 3600 + instant.minute * 60 + instant.second
+    return seconds - int(offset.total_seconds()), Decimal("0." + (match[1] or "0"))
+
+
+def _is_datetime(value: object) -> bool:
+    return _instant(value) is not None
 
 
 def _bounded_text(value: object) -> bool:
@@ -197,16 +213,10 @@ def _precision_findings(
             assert isinstance(interval, dict)
             start = interval.get("start")
             end = interval.get("end")
-            if not _is_datetime(start) or not _is_datetime(end):
+            start_instant, end_instant = _instant(start), _instant(end)
+            if start_instant is None or end_instant is None:
                 findings.add("TEMPORAL_PRECISION_INVALID")
             else:
-                assert isinstance(start, str) and isinstance(end, str)
-                start_instant = datetime.fromisoformat(
-                    start.replace("Z", "+00:00")
-                )
-                end_instant = datetime.fromisoformat(
-                    end.replace("Z", "+00:00")
-                )
                 if start_instant > end_instant:
                     findings.add("PRECISION_INTERVAL_INVERTED")
 
@@ -445,6 +455,61 @@ class FiniteRuntimeEnvelopeTests(unittest.TestCase):
             "PRECISION_INTERVAL_INVERTED",
             _shape_findings(inverted),
         )
+
+    def test_precision_clock_order_is_exact_without_external_packages(self) -> None:
+        tail = "0" * 40
+        cases = [
+            ("2026-12-03T00:00:00.0000002Z", "2026-12-03T00:00:00.0000001Z", True),
+            (f"2026-12-03T00:00:00.{tail}2Z", f"2026-12-03T00:00:00.{tail}1Z", True),
+            ("2026-12-02T18:00:00.0000002-06:00", "2026-12-03T00:00:00.0000001Z", True),
+            ("2026-12-03t00:00:02z", "2026-12-03t00:00:01z", True),
+            ("2026-12-03T00:00:00.0000001Z", "2026-12-03T00:00:00.0000002Z", False),
+            ("2026-12-02T18:00:00.1000000000-06:00", "2026-12-03T00:00:00.1Z", False),
+            ("0001-01-01T00:00:00+23:59", "0001-01-01T00:00:00Z", False),
+            ("9999-12-31T23:59:59-23:59", "9999-12-31T23:59:59Z", True),
+        ]
+        answer = _load_json(FIXTURE_ROOT / "valid/valid_2.json")
+        for precision in (2, 28):
+            with localcontext() as context:
+                context.prec = precision
+                for start, end, inverted in cases:
+                    with self.subTest(start=start, end=end, precision=precision):
+                        value = deepcopy(answer)
+                        value["precision_actually_used"]["temporal"]["observation_interval"] = {
+                            "start": start, "end": end,
+                        }
+                        self.assertEqual(
+                            _shape_findings(value),
+                            ["PRECISION_INTERVAL_INVERTED"] if inverted else [],
+                        )
+
+    def test_timestamp_grammar_matches_the_existing_schema_profile(self) -> None:
+        cases = [
+            ("2026-12-03t00:00:00z", True),
+            ("2026-12-03T00:00:00-00:00", True),
+            ("2026-12-03 00:00:00Z", False),
+            ("2026-12-03T00:00:00,1Z", False),
+            ("2026-W49-4T00:00:00Z", False),
+            ("2026-12-03T00:00:00+00:00:30", False),
+            ("2026-12-03T00:00:60Z", False),
+            ("2026-02-30T00:00:00Z", False),
+            ("2026-12-03T00:00:00", False),
+            ("2026-12-03T00:00:00Z\n", False),
+        ]
+        answer = _load_json(FIXTURE_ROOT / "valid/valid_2.json")
+        for timestamp, valid in cases:
+            for field in ("issued_at", "observation_interval"):
+                with self.subTest(timestamp=timestamp, field=field):
+                    value = deepcopy(answer)
+                    if field == "issued_at":
+                        value[field] = timestamp
+                        expected = "ISSUED_AT_INVALID"
+                    else:
+                        value["precision_actually_used"]["temporal"][field] = {
+                            "start": timestamp, "end": timestamp,
+                        }
+                        expected = "TEMPORAL_PRECISION_INVALID"
+                    self.assertEqual(_shape_findings(value), [] if valid else [expected])
 
     def test_canonical_validator_source_remains_wired(self) -> None:
         validator_text = VALIDATOR_PATH.read_text(encoding="utf-8")
