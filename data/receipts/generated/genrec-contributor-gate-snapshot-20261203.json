@@ -1,0 +1,127 @@
+{
+  "receipt_id": "genrec:contributor-gate-snapshot:20261203",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "CONTRIBUTING.md",
+    ".github/PULL_REQUEST_TEMPLATE.md"
+  ],
+  "artifact_hashes": {
+    "CONTRIBUTING.md": "sha256:f8ccf92b31e5f0977876660269f0e02424878a79feac002a384c28f14193d113",
+    ".github/PULL_REQUEST_TEMPLATE.md": "sha256:347ee14b74defe0aef4b02be61789de11f0e7758bd367f8ba76f2cfd7e184bc1"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "GPT-6 (Codex)",
+    "version": "exact served build not exposed"
+  },
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null
+  },
+  "inputs": {
+    "attached_docs": [
+      "docs/doctrine/directory-rules.md",
+      "docs/doctrine/ai-build-operating-contract.md",
+      ".github/CODEOWNERS",
+      ".github/workflows/codeql.yml",
+      ".github/workflows/godaddy-public-site.yml",
+      ".github/workflows/docs-build.yml",
+      "docs/governance/repository_transition_control_source.md",
+      "docs/runbooks/documentation-maintenance.md"
+    ],
+    "evidence_hashes": [
+      "sha256:44f7e94344cb42b630008eb0bc03a13fcb97dbdfba6f3e56579693a272571e6e",
+      "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+      "sha256:f21ebe9996da58a798247090cd478ec5388d6f74041c6091b30368b62ff2b0c6",
+      "sha256:7c9ccae0feabddd909fc7ca4ea6f3ad40f6c5e274f1cd2317372e105c3b0b7ee",
+      "sha256:a0aac6fa019e3879e05e3d62baae2ffee70c8de28e4462ed1d32b3f58d8f30c3",
+      "sha256:8938fe5b3ba4b552dacfbcee666bffb133683cd993d06cb99ca71c4c8b64d507",
+      "sha256:88f4d625a777a1d25ea47e2a45b01806933a56f8e7741e16b700e8406485edd9",
+      "sha256:5638998261aa0ac02aad1de2f10f04f30282ecde1a80be4eb7de17b34c03973d",
+      "sha256:fffa39fd1de03252644bc31ea80a323c9e4a65f82fefa2149aa0d2bd6b83aa9b",
+      "sha256:9c3b7d50130dfef95311b93abffab10adb1c60442782b8995ce7ec6e493e9217",
+      "sha256:e11b24039b02258a759dab7c7f95a39706d006f5f9bb0575e5addeaa2e83438a",
+      "sha256:68a070d128fc161e472d4300115a51e90ad21dabd89d865c559fc8ce40cb3b79"
+    ],
+    "evidence_refs": [
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/commit/8655d7c42a11206e1f6217f29210bdd94aa8bcb4",
+      "https://api.github.com/repos/bartytime4life/Kansas-Frontier-Matrix/rulesets/15484585",
+      "https://api.github.com/repos/bartytime4life/Kansas-Frontier-Matrix/rulesets?includes_parents=true&per_page=100"
+    ]
+  },
+  "truth_labels": {
+    "CONTRIBUTING.md": "PROPOSED",
+    ".github/PULL_REQUEST_TEMPLATE.md": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "dated platform and source facts",
+      "outcome": "PASS",
+      "reason": "December 2 CST readback binds four required contexts and integration ID 15368 to active default-branch ruleset 15484585. Review settings, owner bypass and current CODEOWNERS are reported with scoped limits; historical September retirement remains historical. Source facts are pinned to main 8655d7c42a11206e1f6217f29210bdd94aa8bcb4. No settings or approval policy changed."
+    },
+    {
+      "gate": "documentation quality",
+      "outcome": "PASS",
+      "reason": "Existing critical-structure checker reports no findings. Offline link validation checks two documents and 62 local targets without failures; two external links are classified unverified by that offline checker. Metadata present profile passes with two pre-existing missing blocks, not required-profile conformance. All existing headings, checklists, 22 PR-template H2 sections and contract version 3.0.0 are preserved. Complete bounded diff inspected; whitespace clean."
+    },
+    {
+      "gate": "combined protection enforcement",
+      "outcome": "SKIPPED",
+      "reason": "UNKNOWN: classic main protection returns 403 Resource not accessible by integration, and effective branch-rules route is unsupported by the connector. Conditional unattributed-change approval behavior and bypass use were not exercised or inferred."
+    },
+    {
+      "gate": "rendered documentation",
+      "outcome": "SKIPPED",
+      "reason": "Markdown structure and equivalent prose/table inspected. Browser rendering not run; repository docs-build workflow retains an explicit generator HOLD."
+    },
+    {
+      "gate": "native candidate CI",
+      "outcome": "SKIPPED",
+      "reason": "Not yet run at emission. Later exact-candidate results belong in the PR and a separate audit record."
+    },
+    {
+      "gate": "independent and operational acceptance",
+      "outcome": "SKIPPED",
+      "reason": "No independent review or operational acceptance established. A settings readback, green or skipped check, or receipt does not establish either."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "protect-ruleset-20261202-cst",
+      "validated": true,
+      "evidence_ref": "https://api.github.com/repos/bartytime4life/Kansas-Frontier-Matrix/rulesets/15484585"
+    },
+    {
+      "id": "current-codeowners",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/8655d7c42a11206e1f6217f29210bdd94aa8bcb4/.github/CODEOWNERS"
+    },
+    {
+      "id": "codeql-workflow",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/8655d7c42a11206e1f6217f29210bdd94aa8bcb4/.github/workflows/codeql.yml"
+    },
+    {
+      "id": "conditional-public-site-build",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/8655d7c42a11206e1f6217f29210bdd94aa8bcb4/.github/workflows/godaddy-public-site.yml"
+    }
+  ],
+  "human_review": {
+    "state": "pending",
+    "reviewer_ids": [],
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-12-03T03:03:50.113493Z",
+  "emitter": "Codex",
+  "links": {
+    "pr_number": null,
+    "adr_link": null,
+    "drift_register_entry": null
+  },
+  "notes": "Correct stale required-check and CODEOWNERS descriptions in the two current contributor intake surfaces. This receipt binds those Markdown artifacts only. Preserve prior inventory/ref records and every existing trust-sensitive approval gate. No workflows, code, tests, schemas, policies, rulesets, lifecycle, scheduler, source admission, deployment or publication state changes. Revert these two documents and this additive receipt together. This bounded readback is not a blanket refresh of the contribution guide inventory."
+}
