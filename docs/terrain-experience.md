@@ -161,3 +161,73 @@ Adjoining tile progress keeps the selected profile station only while the exact 
 A bounded station summary offers the lowest/highest raw reading and counts distinct source cells separately from repeated line stations. The support strip describes station support along the line, not area coverage or continuous surveyed coverage. Missing heights remain gaps; source references are not harmonized. Independent graph axes are explicit beside the chart.
 
 The profile instrument now provides a free station CSV directly beside JSON and report creation. It reuses the existing validated report snapshot and spreadsheet-safe CSV serializer, preserving exact heights, blanks, source coordinates, request keys, hashes, acquisition/reference metadata and pending tile count. Location privacy and paused/unsupported profiles block CSV capture. No extra data acquisition, worker job, persistent cache, service, setting or dependency is introduced.
+
+## Camera height and ownership repair — 2026-12-02
+
+Source inspection and synthetic regressions at hosted base
+`0df118501f2c257bc79d1116e20cfe101e15aa0a` identified two remaining camera
+errors. These are source-level reproductions, not observations of a published
+GoDaddy build or physical-device rendering.
+
+MapLibre 6.9.0 resets the center elevation when terrain is attached, including
+when another control owns an unclamped camera. The temporary DEM hold now
+checks ownership before that reset. A changed elevation or clamp setting
+releases the old hold and its render/idle listeners. An independent finite
+center height is restored unchanged, including zero or a negative height;
+terrain display exaggeration applies only to a hold that still owns its center.
+Internal height restoration is identified to Kansas Sky so it does not end
+Follow/Orbit as though the visitor had navigated. Actual camera navigation and
+canvas gestures retain their existing release behavior.
+
+**Tilt 3D** and **Inspect landscape in 3D** also now apply an explicit height
+target with `jumpTo`. The pinned renderer ignores `elevation` in `easeTo`, even
+with `duration: 0`, so the previous call could leave the camera aimed at its old
+reference instead of the supported height prism. Inspection without an explicit
+height target retains the existing easing and reduced-motion behavior. Current
+geographic center and zoom remain unchanged by this tilt operation.
+
+The focused checks are:
+
+```sh
+node --test tests/wind-arrow-terrain.test.mjs tests/terrain-camera.test.mjs tests/kansas-lidar-controls.test.mjs tests/kansas-sky-picking.test.mjs
+```
+
+The terrain ownership controls reproduce provider replacement and scale changes
+after another camera owner takes over, plus continued ownership, reclamping,
+late events and teardown. The inspection regression executes the installed
+MapLibre camera with the actual application callback across desktop/mobile
+dimensions, ground-clamped/free cameras and terrain present/absent. These checks
+do not establish DEM registration, source accuracy, provider availability,
+rendered desktop/mobile acceptance, or deployed identity.
+
+Placement reuses this standalone composition's existing `app/`, `tests/` and
+`docs/` responsibilities under its `AGENTS.md`, Directory Rules v2 and accepted
+ADR-0029. Source elevations, measurements, provider records, data stores and
+release gates are unchanged. Rollback reverts the camera repair and its tests
+together, then reruns the same focused checks; no data migration applies.
+
+
+### Flight focus terrain handoff — 2026-12-02
+
+A follow-up source reproduction at integration candidate
+`a38fb40bab86e7c8814662f102aa06b07a5602a0` found the same renderer reset in the
+flight focus lease's direct terrain writes. With reduced motion, explicit flight
+entry creates one static aircraft-height frame before **Focus on flight** changes
+the display terrain to 1×. The reset then displaced that frame without another
+Follow/Orbit update to repair it. Leaving focus could also overwrite a newer
+free camera height while restoring the requested terrain scale.
+
+Each focus-owned terrain write now preserves the current finite height of an
+unclamped camera, including zero and negative heights, with the same internal
+maintenance marker. Focus exit reads the current height rather than restoring
+an entry snapshot. Ground-clamped cameras retain the renderer's ground height;
+reference-counted focus owners, latest requested source/scale, disabled terrain,
+context paint and flight restrictions retain their existing behavior.
+
+The Kansas Sky regression executes the actual one-shot frame and focus callbacks
+with the installed MapLibre camera and `Map.setTerrain` method. Only GPU terrain
+objects use a deterministic DEM sampler. It checks static entry, a newer free
+height at exit, zero/negative heights, reclamping, shared focus owners, and real
+navigation alongside maintenance. This does not establish rendered acceptance,
+provider accuracy, or deployed behavior. The existing focused command and
+source-only rollback procedure above apply to this follow-up.
