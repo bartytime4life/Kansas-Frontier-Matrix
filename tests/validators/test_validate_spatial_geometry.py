@@ -277,6 +277,87 @@ class SpatialGeometryValidatorTests(unittest.TestCase):
                     self.assertNotIn("SYNTHETIC_PRIVATE_VALUE", completed.stdout)
                     self.assertEqual(path.read_bytes(), original)
 
+    def test_collinear_projected_rings_fail_after_area_overflow(self) -> None:
+        for scale in (1e160, 1e200, 1e300):
+            rings = {
+                "rising": [[scale, scale], [2 * scale, 2 * scale], [3 * scale, 3 * scale], [scale, scale]],
+                "falling": [[scale, -scale], [2 * scale, -2 * scale], [3 * scale, -3 * scale], [scale, -scale]],
+                "vertical": [[scale, scale], [scale, 2 * scale], [scale, 3 * scale], [scale, scale]],
+                "horizontal": [[scale, scale], [2 * scale, scale], [3 * scale, scale], [scale, scale]],
+            }
+            for label, ring in rings.items():
+                for reverse in (False, True):
+                    ordered = list(reversed(ring)) if reverse else ring
+                    for geometry_type in ("Polygon", "MultiPolygon"):
+                        with self.subTest(scale=scale, ring=label, reverse=reverse, geometry_type=geometry_type):
+                            coordinates = [ordered] if geometry_type == "Polygon" else [[ordered]]
+                            spatial = candidate(geometry_type, coordinates)
+                            spatial["crs"] = "EPSG:3857"
+                            original = json.dumps(spatial, sort_keys=True)
+                            result = MODULE.validate_candidate(spatial)
+                            field = "/geometry/coordinates/0" if geometry_type == "Polygon" else "/geometry/coordinates/0/0"
+                            self.assertFalse(result.ok)
+                            self.assertFalse(result.error)
+                            self.assertEqual(
+                                {(finding.code, finding.field) for finding in result.findings},
+                                {("GEOMETRY_DEGENERATE", field)},
+                            )
+                            rendered = MODULE._serialize("synthetic", result)
+                            self.assertEqual(json.loads(rendered)["outcome"], "FAIL")
+                            self.assertNotIn(str(scale), rendered)
+                            self.assertEqual(json.dumps(spatial, sort_keys=True), original)
+
+    def test_valid_projected_triangles_survive_area_overflow(self) -> None:
+        for scale in (1e160, 1e200, 1e300):
+            ring = [[scale, scale], [2 * scale, scale], [scale, 2 * scale], [scale, scale]]
+            for reverse in (False, True):
+                ordered = list(reversed(ring)) if reverse else ring
+                for geometry_type in ("Polygon", "MultiPolygon"):
+                    with self.subTest(scale=scale, reverse=reverse, geometry_type=geometry_type):
+                        coordinates = [ordered] if geometry_type == "Polygon" else [[ordered]]
+                        spatial = candidate(geometry_type, coordinates)
+                        spatial["crs"] = "EPSG:3857"
+                        original = json.dumps(spatial, sort_keys=True)
+                        result = MODULE.validate_candidate(spatial)
+                        self.assertTrue(result.ok)
+                        self.assertEqual(result.findings, ())
+                        self.assertEqual(json.dumps(spatial, sort_keys=True), original)
+
+    def test_area_overflow_cli_has_bounded_outcomes(self) -> None:
+        scale = 1e200
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "candidate.json"
+            for degenerate in (True, False):
+                ring = (
+                    [[scale, scale], [2 * scale, 2 * scale], [3 * scale, 3 * scale], [scale, scale]]
+                    if degenerate
+                    else [[scale, scale], [2 * scale, scale], [scale, 2 * scale], [scale, scale]]
+                )
+                for geometry_type in ("Polygon", "MultiPolygon"):
+                    with self.subTest(degenerate=degenerate, geometry_type=geometry_type):
+                        coordinates = [ring] if geometry_type == "Polygon" else [[ring]]
+                        spatial = candidate(geometry_type, coordinates)
+                        spatial["crs"] = "EPSG:3857"
+                        original = (json.dumps(spatial, sort_keys=True) + "\n").encode("utf-8")
+                        path.write_bytes(original)
+                        completed = subprocess.run(
+                            [sys.executable, str(VALIDATOR_PATH), str(path)],
+                            cwd=REPO_ROOT,
+                            check=False,
+                            capture_output=True,
+                            text=True,
+                        )
+                        self.assertEqual(completed.returncode, 1 if degenerate else 0)
+                        self.assertEqual(completed.stderr, "")
+                        payload = json.loads(completed.stdout)
+                        self.assertEqual(payload["outcome"], "FAIL" if degenerate else "PASS")
+                        self.assertEqual(
+                            {finding["code"] for finding in payload["findings"]},
+                            {"GEOMETRY_DEGENERATE"} if degenerate else set(),
+                        )
+                        self.assertNotIn(str(scale), completed.stdout)
+                        self.assertEqual(path.read_bytes(), original)
+
     def test_validator_has_no_network_or_geometry_repair_dependency(self) -> None:
         source = VALIDATOR_PATH.read_text(encoding="utf-8")
         for denied in (
