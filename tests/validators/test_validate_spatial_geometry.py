@@ -386,6 +386,47 @@ class SpatialGeometryValidatorTests(unittest.TestCase):
                             self.assertEqual(json.loads(rendered)["outcome"], "FAIL" if invalid else "PASS")
                             self.assertEqual(json.dumps(spatial, sort_keys=True), original)
 
+    def test_ring_topology_with_finite_rounding_error(self) -> None:
+        cases = {
+            "simple_near_collinear": (
+                [[2, 1.9999999999999996], [8, 7.9999999999999964],
+                 [7, 7], [1, 1.0000000000000004]],
+                (),
+            ),
+            "crossing_near_collinear": (
+                [[1, 0.9999999999999993], [4, 4.0000000000000036],
+                 [3, 3.0000000000000013], [8, 8.000000000000007]],
+                ("POLYGON_SELF_INTERSECTION",),
+            ),
+            "translated_square": (
+                [[1e12, 1e12], [1e12 + 2, 1e12], [1e12 + 2, 1e12 + 2], [1e12, 1e12 + 2]],
+                (),
+            ),
+            "tiny_triangle": ([[0, 0], [1e-200, 0], [0, 1e-200]], ()),
+            "tiny_simple_quad": (
+                [[6.999999999999999e-200, 6.999999999999999e-200],
+                 [3e-200, 2.999999999999998e-200], [3e-200, 3.000000000000001e-200],
+                 [5e-200, 5.000000000000001e-200]],
+                (),
+            ),
+        }
+        for name, (points, expected_codes) in cases.items():
+            for vertices in (points, list(reversed(points))):
+                ring = [*vertices, vertices[0]]
+                for geometry_type, coordinates, field in (
+                    ("Polygon", [ring], "/geometry/coordinates/0"),
+                    ("MultiPolygon", [[ring]], "/geometry/coordinates/0/0"),
+                ):
+                    with self.subTest(case=name, vertices=vertices, geometry_type=geometry_type):
+                        spatial = candidate(geometry_type, coordinates)
+                        spatial["crs"] = "EPSG:3857"
+                        original = json.dumps(spatial, sort_keys=True, allow_nan=False)
+                        result = MODULE.validate_candidate(spatial)
+                        expected = tuple(MODULE.Finding(code, field) for code in expected_codes)
+                        self.assertEqual(result.findings, expected)
+                        self.assertFalse(result.error)
+                        self.assertEqual(json.dumps(spatial, sort_keys=True), original)
+
     def test_finite_positions_with_overflowing_differences(self) -> None:
         cases = [
             ([[-9, -9], [9, 9], [-5, 7], [8, -4], [-9, -9]], True),
