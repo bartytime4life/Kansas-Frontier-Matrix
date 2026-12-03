@@ -233,6 +233,13 @@ def validate(root: Path, manifest_path: Path) -> Result:
 
             baseline_geo, baseline_metadata = _metadata(baseline)
             rc_geo, rc_metadata = _metadata(rc)
+            if any(
+                geo.get("primary_column") != "geometry"
+                or geo["columns"]["geometry"].get("encoding") != "WKB"
+                or geo["columns"]["geometry"].get("geometry_types") != ["Point"]
+                for geo in (baseline_geo, rc_geo)
+            ):
+                reasons.append("GEOMETRY_METADATA_MISMATCH")
             for metadata, correction in zip((baseline_metadata, rc_metadata), CORRECTION_IDENTITIES):
                 if (metadata.get(b"kfm.source") != b"fixture-only:no-source"
                         or metadata.get(b"kfm.correction_identity") != correction):

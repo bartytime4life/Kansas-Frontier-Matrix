@@ -52,6 +52,7 @@ flowchart TD
 | Input or observation | Result | Next action |
 |---|---|---|
 | Missing required column; missing, invalid UTF-8, invalid JSON or deeply nested `geo`; missing or non-object `columns.geometry` | `ERROR` with `CARRIER_UNREADABLE`; command exits 1 | Preserve the failing bytes and replace or regenerate the synthetic fixture through its producer. |
+| Inline `geo.primary_column`, geometry `encoding` or `geometry_types` is missing, malformed or disagrees with this fixed Point-WKB fixture | `ERROR` with `GEOMETRY_METADATA_MISMATCH`; command exits 1 | Restore the geometry-column, WKB and Point declarations, then rebind the manifest to the retained carrier bytes. |
 | A present `label` column has altered, null, non-string or reordered values | `ERROR` with `LABEL_MISMATCH`; command exits 1 | Restore the labels declared by the fixed fixture, then check both carriers again. |
 | `expected_semantics.geometry_wkb_sha256` disagrees with either carrier's ordered geometry hashes or null positions | `ERROR` with `WKB_DIGEST_DECLARATION_MISMATCH`; command exits 1 | Regenerate the manifest from the retained synthetic pair; check the geometry bytes as well as the whole-file digests. |
 | Missing, changed or empty `kfm.source` or `kfm.correction_identity` | `ERROR` with `PROVENANCE_METADATA_MISMATCH`; command exits 1 | Regenerate the synthetic pair through its unchanged producer and verify both fixture identities. |
@@ -69,6 +70,17 @@ validator only; it does not prove production-data correction or release rollback
 The [focused regression suite](../../tests/release/test_geoparquet_2_rc_pyarrow_carriers.py)
 uses actual Parquet files for both roles and checks the API, command output,
 input preservation and a subsequent valid read.
+
+For these two fixed carriers, inline `geo` metadata must name `geometry` as
+`primary_column`, declare that column's `encoding` as `WKB`, and give
+`geometry_types` as `["Point"]`. Matching file digests and copied footer
+declarations cannot make a nonexistent primary column, a different encoding
+or a Polygon declaration agree with the actual Point WKB. Missing, null,
+empty or incorrectly typed declarations also fail this fixed-fixture check.
+Unrelated optional metadata remains allowed. Prior digest/declaration findings
+remain visible, and restoring the original pair returns `PARTIAL` in the same
+process. This checks the known fixture declarations; it is not a general
+GeoParquet schema validator or a rule for arbitrary mixed or unknown geometry.
 
 The four labels must match the manifest's schema-constrained
 `expected_semantics.labels` in feature order. A fresh carrier digest and a
