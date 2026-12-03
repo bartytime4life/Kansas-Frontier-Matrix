@@ -2,12 +2,15 @@ from __future__ import annotations
 
 import copy
 import importlib.util
+import io
 import json
 import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import ExitStack, redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 MODULE_PATH = REPO_ROOT / "tools/validators/validate_runtime_response_envelope.py"
@@ -97,6 +100,50 @@ class RuntimeResponsePrecisionTests(unittest.TestCase):
         )
         self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
         self.assertIn("EXPECTED_FAIL", completed.stdout)
+
+    def test_fixture_mode_rejects_explicit_files(self) -> None:
+        valid = self.fixture_root / "valid/valid_2.json"
+        invalid = sorted((self.fixture_root / "invalid").glob("*.json"))[0]
+        with tempfile.TemporaryDirectory() as directory:
+            missing = Path(directory) / "missing.json"
+            for paths in ([valid], [invalid], [missing], [valid, invalid]):
+                for args in (["--fixtures", *map(str, paths)], [*map(str, paths), "--fixtures"]):
+                    with self.subTest(args=args):
+                        completed = subprocess.run(
+                            [sys.executable, str(MODULE_PATH), *args], cwd=REPO_ROOT,
+                            capture_output=True, text=True, check=False,
+                        )
+                        self.assertEqual(completed.returncode, 2, completed.stdout + completed.stderr)
+                        self.assertEqual(completed.stdout, "")
+                        self.assertIn("--fixtures cannot be combined with input files", completed.stderr)
+                        self.assertNotIn("Traceback", completed.stderr)
+
+    def test_fixture_conflict_precedes_configuration_and_dispatch(self) -> None:
+        for args in (["--fixtures", "one.json", "two.json"], ["one.json", "two.json", "--fixtures"]):
+            with self.subTest(args=args), ExitStack() as stack:
+                for name in ("_validator", "_run_fixtures", "_run_files"):
+                    stack.enter_context(patch.object(validator_module, name, side_effect=AssertionError("unexpected work")))
+                stdout, stderr = io.StringIO(), io.StringIO()
+                with redirect_stdout(stdout), redirect_stderr(stderr), self.assertRaises(SystemExit) as raised:
+                    validator_module.main(args)
+                self.assertEqual(raised.exception.code, 2)
+                self.assertEqual(stdout.getvalue(), "")
+
+    def test_file_cli_retains_single_and_multiple_input_validation(self) -> None:
+        valid = self.fixture_root / "valid/valid_2.json"
+        invalid = sorted((self.fixture_root / "invalid").glob("*.json"))[0]
+        with tempfile.TemporaryDirectory() as directory:
+            cases = [([valid], 0), ([invalid], 1), ([Path(directory) / "missing.json"], 1),
+                     ([valid, valid], 0), ([valid, invalid], 1)]
+            for paths, expected_code in cases:
+                with self.subTest(paths=paths):
+                    completed = subprocess.run(
+                        [sys.executable, str(MODULE_PATH), *map(str, paths)], cwd=REPO_ROOT,
+                        capture_output=True, text=True, check=False,
+                    )
+                    self.assertEqual(completed.returncode, expected_code, completed.stdout + completed.stderr)
+                    self.assertEqual(len(completed.stdout.splitlines()), len(paths))
+                    self.assertEqual(completed.stderr, "")
 
 
 if __name__ == "__main__":
