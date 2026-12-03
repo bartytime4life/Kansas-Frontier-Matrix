@@ -2099,7 +2099,38 @@ test('terrain detail successful 3DEP and manual provider recovery (synthetic DEM
   const b = await browser(t), p = await pageSession(b, 1280, 844, fixtures);
   await p.open('/?base=midnight&scene=elevation-3d&c=-98,38.5&z=12&p=58&motion=off&panel=scene');
   const ready = provider => `document.querySelector('.terrain-mode-source')?.textContent.includes('${provider} · DEM ready') && document.querySelector('.screenreader-status')?.textContent.includes('interactions proven') && !document.querySelector('.runtime-degraded-banner')`;
-  await p.wait(ready('USGS 3DEP'), 'automatic successful 3DEP is runtime ready');
+  try {
+    await p.wait(ready('USGS 3DEP'), 'automatic successful 3DEP is runtime ready');
+  } catch (error) {
+    // Preserve the failed readiness assertion. Capture its actual conditions
+    // before browser cleanup; generic navigation diagnostics omit these states.
+    try {
+      const observed = await p.evaluate(`(()=>{
+        const m=window.__terrainAcceptanceMap, source=m?.getSource('kfm-terrain-dem');
+        const text=selector=>document.querySelector(selector)?.textContent.slice(0,1000)??null;
+        return {
+          terrain:text('.terrain-mode-source'),runtime:text('.screenreader-status'),degraded:text('.runtime-degraded-banner'),
+          announcements:(window.__terrainAcceptanceAnnouncements??[]).slice(-8).map(value=>value.slice(0,300)),
+          map:m?{styleLoaded:m.isStyleLoaded(),tilesLoaded:m.areTilesLoaded(),loaded:m.loaded(),moving:m.isMoving(),
+            zoom:m.getZoom(),pitch:m.getPitch(),terrain:m.getTerrain(),terrainSourceLoaded:source?m.isSourceLoaded('kfm-terrain-dem'):null,
+            terrainTiles:source?.serialize()?.tiles?.slice(0,2)??[],
+            sources:Object.keys(m.getStyle()?.sources??{}).slice(0,64).map(id=>({id,loaded:m.isSourceLoaded(id)}))}:null
+        };
+      })()`);
+      const diagnostic = { phase: 'automatic-3dep-readiness', transport: 'synthetic elevations; no provider I/O', hits: { ...fixtures.hits }, observed };
+      t.diagnostic(JSON.stringify(diagnostic));
+      if (process.env.KFM_WORKSPACE_SCREENSHOTS) {
+        await mkdir(process.env.KFM_WORKSPACE_SCREENSHOTS, { recursive: true });
+        const name = join(process.env.KFM_WORKSPACE_SCREENSHOTS, 'terrain-detail-readiness-failure');
+        await writeFile(name + '.json', JSON.stringify(diagnostic, null, 2));
+        const shot = await p.call('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
+        await writeFile(name + '.png', Buffer.from(shot.data, 'base64'));
+      }
+    } catch (diagnosticError) {
+      t.diagnostic('Terrain readiness evidence capture failed: ' + String(diagnosticError).slice(0,1000));
+    }
+    throw error;
+  }
   assert.match(await p.evaluate(`document.querySelector('.maplibregl-ctrl-attrib').textContent`), /3D Elevation Program/);
   const choose = async provider => p.evaluate(`(()=>{const e=document.querySelector('[aria-label="Terrain elevation source"]');e.value=${JSON.stringify(provider)};e.dispatchEvent(new Event('change',{bubbles:true}));})()`);
   await choose('mapzen'); await p.wait(ready('Mapzen'), 'manual Mapzen choice is ready');
