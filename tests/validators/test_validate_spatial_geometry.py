@@ -3,6 +3,7 @@ from __future__ import annotations
 import importlib.util
 import io
 import json
+import math
 import subprocess
 import sys
 import tempfile
@@ -357,6 +358,124 @@ class SpatialGeometryValidatorTests(unittest.TestCase):
                         )
                         self.assertNotIn(str(scale), completed.stdout)
                         self.assertEqual(path.read_bytes(), original)
+
+    def test_scaled_ring_intersections_keep_their_findings(self) -> None:
+        rings = {
+            "crossing": ([[1, 1], [5, 5], [2, 4], [4, 2.5], [1, 1]], True),
+            "touching": ([[1, 1], [5, 5], [1, 5], [3, 3], [5, 2], [1, 1]], True),
+            "overlapping": ([[1, 1], [5, 5], [2, 2], [4, 1], [1, 1]], True),
+            "convex": ([[1, 1], [5, 2], [6, 5], [2, 4], [1, 1]], False),
+        }
+        for scale in (1.0, 1e160, 1e200, 1e300):
+            for label, (ring, invalid) in rings.items():
+                scaled = [[x * scale, y * scale] for x, y in ring]
+                for reverse in (False, True):
+                    ordered = list(reversed(scaled)) if reverse else scaled
+                    for geometry_type in ("Polygon", "MultiPolygon"):
+                        with self.subTest(scale=scale, ring=label, reverse=reverse, geometry_type=geometry_type):
+                            coordinates = [ordered] if geometry_type == "Polygon" else [[ordered]]
+                            spatial = candidate(geometry_type, coordinates)
+                            spatial["crs"] = "EPSG:3857"
+                            original = json.dumps(spatial, sort_keys=True)
+                            result = MODULE.validate_candidate(spatial)
+                            field = "/geometry/coordinates/0" if geometry_type == "Polygon" else "/geometry/coordinates/0/0"
+                            expected = {("POLYGON_SELF_INTERSECTION", field)} if invalid else set()
+                            self.assertEqual({(finding.code, finding.field) for finding in result.findings}, expected)
+                            self.assertFalse(result.error)
+                            rendered = MODULE._serialize("synthetic", result)
+                            self.assertEqual(json.loads(rendered)["outcome"], "FAIL" if invalid else "PASS")
+                            self.assertEqual(json.dumps(spatial, sort_keys=True), original)
+
+    def test_finite_positions_with_overflowing_differences(self) -> None:
+        cases = [
+            ([[-9, -9], [9, 9], [-5, 7], [8, -4], [-9, -9]], True),
+            ([[-9, -9], [9, -8], [8, 9], [-8, 8], [-9, -9]], False),
+        ]
+        for ring, invalid in cases:
+            scaled = [[x * 1e307, y * 1e307] for x, y in ring]
+            self.assertTrue(all(math.isfinite(value) for position in scaled for value in position))
+            self.assertFalse(math.isfinite(scaled[1][0] - scaled[0][0]))
+            for reverse in (False, True):
+                ordered = list(reversed(scaled)) if reverse else scaled
+                for geometry_type in ("Polygon", "MultiPolygon"):
+                    with self.subTest(invalid=invalid, reverse=reverse, geometry_type=geometry_type):
+                        coordinates = [ordered] if geometry_type == "Polygon" else [[ordered]]
+                        spatial = candidate(geometry_type, coordinates)
+                        spatial["crs"] = "EPSG:3857"
+                        original = json.dumps(spatial, sort_keys=True)
+                        result = MODULE.validate_candidate(spatial)
+                        self.assertEqual({finding.code for finding in result.findings}, {"POLYGON_SELF_INTERSECTION"} if invalid else set())
+                        self.assertFalse(result.error)
+                        self.assertEqual(json.dumps(spatial, sort_keys=True), original)
+
+    def test_position_budget_precedes_any_ring_checks(self) -> None:
+        def ring(count: int) -> list[list[float]]:
+            return [[float(index), 0.0] for index in range(count - 1)] + [[0.0, 0.0]]
+
+        for excess in (0, 1):
+            whole = ring(MODULE.MAX_POSITIONS + excess)
+            first = ring(MODULE.MAX_POSITIONS // 2)
+            second = ring(MODULE.MAX_POSITIONS - len(first) + excess)
+            cases = [
+                ("Polygon", [whole], 1),
+                ("Polygon", [first, second], 2),
+                ("MultiPolygon", [[whole]], 1),
+                ("MultiPolygon", [[first], [second]], 2),
+            ]
+            for geometry_type, coordinates, ring_count in cases:
+                with self.subTest(excess=excess, geometry_type=geometry_type, rings=ring_count):
+                    spatial = candidate(geometry_type, coordinates)
+                    spatial["crs"] = "EPSG:3857"
+                    original = json.dumps(spatial, sort_keys=True)
+                    with mock.patch.object(MODULE, "_ring_findings", return_value=[]) as check_ring:
+                        if excess:
+                            check_ring.side_effect = AssertionError("over-budget carrier reached ring checks")
+                        result = MODULE.validate_candidate(spatial)
+                    if excess:
+                        check_ring.assert_not_called()
+                        self.assertEqual(result.findings, (MODULE.Finding("GEOMETRY_TOO_COMPLEX", "/geometry/coordinates"),))
+                    else:
+                        self.assertEqual(check_ring.call_count, ring_count)
+                        self.assertTrue(result.ok)
+                    self.assertEqual(json.dumps(spatial, sort_keys=True), original)
+
+    def test_ring_boundaries_cli_outcomes(self) -> None:
+        crossing = [[1, 1], [5, 5], [2, 4], [4, 2.5], [1, 1]]
+        convex = [[1, 1], [5, 2], [6, 5], [2, 4], [1, 1]]
+        cases = []
+        for scale in (1.0, 1e200):
+            for ring, invalid in ((crossing, True), (convex, False)):
+                spatial = candidate("Polygon", [[[x * scale, y * scale] for x, y in ring]])
+                spatial["crs"] = "EPSG:3857"
+                cases.append((spatial, "POLYGON_SELF_INTERSECTION" if invalid else None))
+        points = [[math.cos(index * 2 * math.pi / MODULE.MAX_POSITIONS), math.sin(index * 2 * math.pi / MODULE.MAX_POSITIONS)] for index in range(MODULE.MAX_POSITIONS)]
+        whole = points + [points[0]]
+        first, second = points[:MODULE.MAX_POSITIONS // 2], points[MODULE.MAX_POSITIONS // 2:]
+        for geometry_type, coordinates in (("Polygon", [whole]), ("MultiPolygon", [[first + [first[0]]], [second + [second[0]]]])):
+            spatial = candidate(geometry_type, coordinates)
+            spatial["crs"] = "EPSG:3857"
+            cases.append((spatial, "GEOMETRY_TOO_COMPLEX"))
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "candidate.json"
+            for index, (spatial, expected_code) in enumerate(cases):
+                with self.subTest(case=index):
+                    original = (json.dumps(spatial, sort_keys=True, allow_nan=False) + "\n").encode("utf-8")
+                    self.assertLess(len(original), MODULE.MAX_FILE_BYTES)
+                    path.write_bytes(original)
+                    completed = subprocess.run(
+                        [sys.executable, str(VALIDATOR_PATH), str(path)],
+                        cwd=REPO_ROOT,
+                        check=False,
+                        capture_output=True,
+                        text=True,
+                        timeout=10,
+                    )
+                    self.assertEqual(completed.returncode, 1 if expected_code else 0)
+                    self.assertEqual(completed.stderr, "")
+                    payload = json.loads(completed.stdout)
+                    self.assertEqual(payload["outcome"], "FAIL" if expected_code else "PASS")
+                    self.assertEqual({finding["code"] for finding in payload["findings"]}, {expected_code} if expected_code else set())
+                    self.assertEqual(path.read_bytes(), original)
 
     def test_validator_has_no_network_or_geometry_repair_dependency(self) -> None:
         source = VALIDATOR_PATH.read_text(encoding="utf-8")
