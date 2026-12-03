@@ -445,6 +445,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
+    if args.fixtures and args.paths:
+        parser.error("--fixtures cannot be combined with input paths")
     if args.fixtures:
         lines, profile_ok = _fixture_lines()
         for line in lines:

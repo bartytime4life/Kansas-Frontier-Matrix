@@ -1,11 +1,16 @@
 <!-- [KFM_META_BLOCK_V2]
 doc_id: kfm://contract/evidence/claim-envelope
 title: ClaimEnvelope Contract
-class: semantic-contract
-version: 0.1.0
+type: contract
+version: 0.1.1
 status: proposed
+owners: OWNER_TBD
+created: 2026-08-09
+updated: 2026-12-03
+policy_label: public; contracts; evidence; claim-envelope
 truth_posture: cite-or-abstain
-responsibility_root: contracts/
+owning_root: contracts/
+responsibility: Define the bounded claim carrier and its semantic limits while keeping evidence resolution, policy, review, release, and public use with their owning surfaces.
 related:
   - contracts/evidence/README.md
   - contracts/evidence/evidence_ref.md
@@ -76,6 +81,29 @@ The validator fails closed when these local conditions do not hold. A local PASS
 | `PASS` | The file is schema-valid and satisfies the bounded local semantic rules. |
 | `FAIL` | The file is readable, but one or more schema or semantic rules fail. |
 | `ERROR` | The file cannot be safely evaluated, such as malformed JSON, duplicate keys, a missing schema, an oversized file, or a denied symlink. |
+
+## Command-line input selection
+
+Run the [validator](../../tools/validators/validate_claim_envelope.py) from the
+repository root. Choose one input mode; `candidate.json` below denotes a file
+you supply. Candidate paths are interpreted relative to the current working
+directory, while the schema and reviewed fixtures use the validator's repository
+root.
+
+| Selection | Example | Exit behavior |
+|---|---|---|
+| Candidate file | `python tools/validators/validate_claim_envelope.py candidate.json` | `0` for PASS, `1` for FAIL, `2` for ERROR |
+| Reviewed fixture replay | `python tools/validators/validate_claim_envelope.py --fixtures` | `0` when all expected outcomes and findings match; nonzero for replay failure |
+| Fixture replay plus a candidate | `python tools/validators/validate_claim_envelope.py --fixtures candidate.json` | Usage status `2` before fixture replay or candidate validation |
+| Neither mode | `python tools/validators/validate_claim_envelope.py` | Usage status `2` |
+
+Mixed selection is rejected in either argument order, including an explicitly
+empty candidate argument. Its usage diagnostic does not echo the supplied path
+or payload. This usage error is separate from a candidate's `ERROR` outcome,
+even though both use exit status `2`. The [focused regression suite](../../tests/validators/test_validate_claim_envelope.py)
+covers rejection before either dispatch branch. A successful fixture replay
+does not validate a separately supplied candidate or establish evidence,
+policy, review, release, or publication authority.
 
 ## Lifecycle and trust membrane
 

@@ -1,12 +1,15 @@
 from __future__ import annotations
 
 import importlib.util
+import io
 import json
 import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 from hypothesis import given, seed, settings, strategies as st
 from jsonschema import Draft202012Validator
@@ -83,6 +86,44 @@ class SpatialGeometryValidatorTests(unittest.TestCase):
         profile = json.loads(FIXTURE_PATH.read_text(encoding="utf-8"))
         self.assertEqual(len(lines), len(profile["cases"]))
         self.assertNotIn("FIXTURE_POLARITY_ERROR", completed.stdout)
+
+    def test_cli_rejects_mixed_inputs_before_dispatch(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            valid = root / "SYNTHETIC_PRIVATE_VALID.json"
+            malformed = root / "SYNTHETIC_PRIVATE_MALFORMED.json"
+            missing = root / "SYNTHETIC_PRIVATE_MISSING.json"
+            valid.write_text(json.dumps(candidate("Point", [0, 0])), encoding="utf-8")
+            malformed.write_text("{SYNTHETIC_PRIVATE_PAYLOAD\n", encoding="utf-8")
+            original = {path: path.read_bytes() for path in (valid, malformed)}
+            cases = {
+                "valid": [str(valid)],
+                "malformed": [str(malformed)],
+                "missing": [str(missing)],
+                "empty": [""],
+                "multiple": [str(valid), str(missing)],
+            }
+            for selection, paths in cases.items():
+                for fixture_first in (True, False):
+                    with self.subTest(selection=selection, fixture_first=fixture_first):
+                        arguments = ["--fixtures", *paths] if fixture_first else [*paths, "--fixtures"]
+                        stdout, stderr = io.StringIO(), io.StringIO()
+                        with (
+                            mock.patch.object(MODULE, "_fixture_lines", return_value=([], True)) as replay,
+                            mock.patch.object(MODULE, "validate_spatial_geometry") as validate,
+                            redirect_stdout(stdout),
+                            redirect_stderr(stderr),
+                            self.assertRaises(SystemExit) as caught,
+                        ):
+                            MODULE.main(arguments)
+                        self.assertEqual(caught.exception.code, 2)
+                        self.assertEqual(stdout.getvalue(), "")
+                        self.assertIn("--fixtures cannot be combined", stderr.getvalue())
+                        self.assertNotIn("SYNTHETIC_PRIVATE", stderr.getvalue())
+                        replay.assert_not_called()
+                        validate.assert_not_called()
+                        self.assertEqual({path: path.read_bytes() for path in original}, original)
+                        self.assertFalse(missing.exists())
 
     @seed(20260810)
     @settings(max_examples=80, deadline=None)
