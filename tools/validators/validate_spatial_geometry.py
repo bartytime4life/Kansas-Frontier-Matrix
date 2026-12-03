@@ -178,7 +178,11 @@ def _position(
 ) -> tuple[tuple[float, ...] | None, list[Finding]]:
     if not isinstance(value, list) or len(value) not in {2, 3}:
         return None, [Finding("GEOMETRY_POSITION_INVALID", field)]
-    if not all(_is_number(item) and math.isfinite(item) for item in value):
+    try:
+        finite = all(_is_number(item) and math.isfinite(item) for item in value)
+    except OverflowError:
+        finite = False
+    if not finite:
         return None, [Finding("GEOMETRY_POSITION_INVALID", field)]
 
     position = tuple(float(item) for item in value)
@@ -300,7 +304,7 @@ def _geometry_findings(candidate: Mapping[str, Any]) -> list[Finding]:
         findings.append(Finding("CRS_IDENTIFIER_UNSUPPORTED", "/crs"))
     epsg4326 = crs == "EPSG:4326"
 
-    if geometry_type not in SUPPORTED_TYPES:
+    if not isinstance(geometry_type, str) or geometry_type not in SUPPORTED_TYPES:
         findings.append(Finding("GEOMETRY_TYPE_UNSUPPORTED", "/geometry/type"))
         return findings
 

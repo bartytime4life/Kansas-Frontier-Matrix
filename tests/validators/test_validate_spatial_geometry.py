@@ -59,7 +59,7 @@ def rectangles(draw: st.DrawFn) -> list[list[float]]:
     ]
 
 
-def candidate(geometry_type: str, coordinates: object) -> dict[str, object]:
+def candidate(geometry_type: object, coordinates: object) -> dict[str, object]:
     return {
         "geometry": {"type": geometry_type, "coordinates": coordinates},
         "crs": "EPSG:4326",
@@ -195,6 +195,87 @@ class SpatialGeometryValidatorTests(unittest.TestCase):
             )
             result = MODULE.validate_spatial_geometry(path)
         self.assertEqual({finding.code for finding in result.findings}, {"JSON_NONFINITE_NUMBER"})
+
+    def test_unhashable_geometry_types_have_finite_findings(self) -> None:
+        invalid_types = [[], {}, ["SYNTHETIC_PRIVATE_VALUE"], {"SYNTHETIC_PRIVATE_VALUE": "Point"}]
+        for index, geometry_type in enumerate(invalid_types):
+            with self.subTest(case=index):
+                spatial = candidate(geometry_type, [0, 0])
+                original = json.dumps(spatial, sort_keys=True)
+                result = MODULE.validate_candidate(spatial)
+                self.assertEqual(
+                    {(finding.code, finding.field) for finding in result.findings},
+                    {("SCHEMA_INVALID", "/geometry/type"), ("GEOMETRY_TYPE_UNSUPPORTED", "/geometry/type")},
+                )
+                self.assertFalse(result.error)
+                rendered = MODULE._serialize("synthetic", result)
+                self.assertEqual(json.loads(rendered)["outcome"], "FAIL")
+                self.assertNotIn("SYNTHETIC_PRIVATE_VALUE", rendered)
+                self.assertEqual(json.dumps(spatial, sort_keys=True), original)
+
+    def test_unrepresentable_integer_coordinates_have_finite_findings(self) -> None:
+        for sign in (-1, 1):
+            value = sign * 10**309
+            ring = [[value, 0], [1, 0], [1, 1], [value, 0]]
+            cases = [
+                ("point-x", "Point", [value, 0]),
+                ("point-y", "Point", [0, value]),
+                ("point-z", "Point", [0, 0, value]),
+                ("multi-point", "MultiPoint", [[value, 0]]),
+                ("line", "LineString", [[value, 0], [0, 1]]),
+                ("multi-line", "MultiLineString", [[[value, 0], [0, 1]]]),
+                ("polygon", "Polygon", [ring]),
+                ("multi-polygon", "MultiPolygon", [[ring]]),
+            ]
+            for crs in ("EPSG:4326", "EPSG:3857"):
+                for label, geometry_type, coordinates in cases:
+                    with self.subTest(case=label, crs=crs, sign=sign):
+                        spatial = candidate(geometry_type, coordinates)
+                        spatial["crs"] = crs
+                        original = json.dumps(spatial, sort_keys=True)
+                        result = MODULE.validate_candidate(spatial)
+                        self.assertFalse(result.ok)
+                        self.assertFalse(result.error)
+                        self.assertEqual({finding.code for finding in result.findings}, {"GEOMETRY_POSITION_INVALID"})
+                        self.assertTrue(all(finding.field.startswith("/geometry/coordinates") for finding in result.findings))
+                        rendered = MODULE._serialize("synthetic", result)
+                        self.assertEqual(json.loads(rendered)["outcome"], "FAIL")
+                        self.assertNotIn(str(value), rendered)
+                        self.assertEqual(json.dumps(spatial, sort_keys=True), original)
+
+    def test_malformed_candidates_emit_finite_cli_diagnostics(self) -> None:
+        projected = candidate("Point", [1e308, -1e308])
+        projected["crs"] = "EPSG:3857"
+        cases = [
+            (candidate(["SYNTHETIC_PRIVATE_VALUE"], [0, 0]), "GEOMETRY_TYPE_UNSUPPORTED"),
+            (candidate({"SYNTHETIC_PRIVATE_VALUE": "Point"}, [0, 0]), "GEOMETRY_TYPE_UNSUPPORTED"),
+            (candidate("Point", [10**309, 0]), "GEOMETRY_POSITION_INVALID"),
+            (candidate("Point", [0, 0, -(10**309)]), "GEOMETRY_POSITION_INVALID"),
+            (projected, None),
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "candidate.json"
+            for index, (spatial, expected_code) in enumerate(cases):
+                with self.subTest(case=index):
+                    original = (json.dumps(spatial, sort_keys=True) + "\n").encode("utf-8")
+                    path.write_bytes(original)
+                    completed = subprocess.run(
+                        [sys.executable, str(VALIDATOR_PATH), str(path)],
+                        cwd=REPO_ROOT,
+                        check=False,
+                        capture_output=True,
+                        text=True,
+                    )
+                    self.assertEqual(completed.returncode, 1 if expected_code else 0)
+                    self.assertEqual(completed.stderr, "")
+                    payload = json.loads(completed.stdout)
+                    self.assertEqual(payload["outcome"], "FAIL" if expected_code else "PASS")
+                    if expected_code:
+                        self.assertIn(expected_code, {finding["code"] for finding in payload["findings"]})
+                    else:
+                        self.assertEqual(payload["findings"], [])
+                    self.assertNotIn("SYNTHETIC_PRIVATE_VALUE", completed.stdout)
+                    self.assertEqual(path.read_bytes(), original)
 
     def test_validator_has_no_network_or_geometry_repair_dependency(self) -> None:
         source = VALIDATOR_PATH.read_text(encoding="utf-8")
