@@ -16,6 +16,7 @@ import math
 import re
 import sys
 from dataclasses import dataclass
+from fractions import Fraction
 from itertools import islice
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
@@ -269,7 +270,15 @@ def _ring_findings(positions: list[tuple[float, ...]], field: str) -> list[Findi
         left[0] * right[1] - right[0] * left[1]
         for left, right in zip(positions, positions[1:])
     )
-    if area_twice == 0:
+    zero_area = area_twice == 0
+    if not math.isfinite(area_twice):
+        # Check the parsed positions exactly when shoelace products overflow.
+        zero_area = sum(
+            Fraction(left[0]) * Fraction(right[1])
+            - Fraction(right[0]) * Fraction(left[1])
+            for left, right in zip(positions, positions[1:])
+        ) == 0
+    if zero_area:
         findings.append(Finding("GEOMETRY_DEGENERATE", field))
 
     segment_count = len(positions) - 1
