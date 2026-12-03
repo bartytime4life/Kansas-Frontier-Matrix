@@ -4541,6 +4541,10 @@ for (const [width, height] of [[320,568],[390,844],[568,320],[1280,800]]) {
     const mapYear=`${inspector} select`;
     await p.wait(`document.querySelector(${JSON.stringify(scrubber)})?.value==='2024'`,'the timeline starts on the active map year');
     await p.wait(`document.querySelector(${JSON.stringify(preview)})?.textContent.includes('Corn (1)')`,'timeline starts with the exact source class');
+    // The first raster request may arrive after the inspector is ready. Bind
+    // the unchanged-year baseline to that request before using the timeline.
+    for(let attempt=0;attempt<100&&!tileYears.has('2024');attempt++)await pause(50);
+    assert.deepEqual([...tileYears],['2024'],'the active crop raster is requested before previewing another year');
     const prePreviewTiles=[...tileYears];
     await p.evaluate(`document.querySelector(${JSON.stringify(scrubber)}).focus()`);
     await p.key('ArrowLeft','ArrowLeft',37);
@@ -4840,11 +4844,18 @@ for (const [width, height] of [[1440, 900], [390, 844], [320, 568]]) {
 for(const [width,height] of [[1440,900],[390,844]])test(`optional chat downloads on demand and keeps its draft at ${width}px`,{timeout:90000},async t=>{
  const {default:manifest}=await import('../dist/server/ssr/__vite_rsc_assets_manifest.js');
  let loader;
- for(const deps of Object.values(manifest.clientReferenceDeps)){
-  const candidate=deps.js.find(path=>/\/assistant-panel-[^/]+\.js$/.test(path));
-  if(candidate){const code=await readFile('dist/client'+candidate,'utf8');if(code.includes('Opening Chat with KFM')){loader=code;break;}}
+ // Shared chunks can own the loader after another workspace becomes lazy.
+ // Use the current build's manifest and emitted assets, not a chunk basename.
+ const assets=new Set((await readdir('dist/client/assets')).map(name=>'/assets/'+name));
+ for(const candidate of new Set(Object.values(manifest.clientReferenceDeps).flatMap(deps=>deps.js))){
+  if(!assets.has(candidate))continue;
+  const code=await readFile('dist/client'+candidate,'utf8');
+  if(code.includes('Opening Chat with KFM')){
+   assert.equal(loader,undefined,'the current client references one chat loader');
+   loader=code;
+  }
  }
- assert.ok(loader,'production loader is a separate small module');
+ assert.ok(loader,'the production client references the emitted chat loader');
  const path='/assets/'+loader.match(/import\(\x60\.\/(workspace-[^`]+\.js)\x60\)/)?.[1];
  assert.ok(!path.endsWith('undefined'),'locate actual dynamically imported workspace');
  const b=await browser(t),requests=[],held=[];
