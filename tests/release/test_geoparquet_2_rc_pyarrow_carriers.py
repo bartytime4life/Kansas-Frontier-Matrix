@@ -45,6 +45,88 @@ NATIVE_CRS_CONFLICTS = (
 LABEL_CASES = ("missing", "altered", "null", "wrong_type", "reordered")
 PROVENANCE_FIELDS = (b"kfm.source", b"kfm.correction_identity")
 PROVENANCE_CASES = ("missing", "altered", "empty")
+WKB_DIGEST_CASES = ("altered", "reordered", "null_replaced", "false_null", "all_null", "invalid_text")
+
+
+GEOMETRY_METADATA_FIELDS = ("primary_column", "encoding", "geometry_types")
+GEOMETRY_METADATA_CASES = ("missing", "null", "wrong_type", "conflict", "empty")
+
+
+def changed_geometry_metadata_carrier(root: Path, key: str, field: str, case: str) -> dict[str, bytes]:
+    """Keep the fixed rows while rebinding a changed inline geometry declaration."""
+    manifest = generate(root)
+    originals = {path.name: path.read_bytes() for path in root.iterdir()}
+    path = root / manifest["carriers"][key]["path"]
+    with pq.ParquetFile(path) as file:
+        table = file.read(use_threads=False)
+    metadata = dict(table.schema.metadata)
+    geo = json.loads(metadata[b"geo"])
+    geometry = geo["columns"]["geometry"]
+    owner = geo if field == "primary_column" else geometry
+    if case == "missing":
+        owner.pop(field)
+    elif case == "extra":
+        geo["fixture_note"] = geometry["fixture_note"] = "retained-review-control"
+    elif case == "null":
+        owner[field] = None
+    elif case == "wrong_type":
+        owner[field] = "Point" if field == "geometry_types" else ["private_fixture_marker"]
+    elif case == "conflict":
+        owner[field] = ["Polygon"] if field == "geometry_types" else "private_fixture_marker"
+    elif case == "empty":
+        owner[field] = [] if field == "geometry_types" else ""
+    else:
+        raise AssertionError(case)
+    metadata[b"geo"] = json.dumps(geo).encode("utf-8")
+    generator._write(table.replace_schema_metadata(metadata), path)
+    version = "1.1.0" if key == "geoparquet_1_1" else "2.0.0-rc.1"
+    manifest["carriers"][key] = generator._carrier_summary(path, version)
+    (root / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    with pq.ParquetFile(path) as file:
+        actual = file.read(use_threads=False)
+        geometry = actual.column("geometry").combine_chunks()
+        storage = geometry.storage if isinstance(geometry, pa.ExtensionArray) else geometry
+        assert actual.column("feature_id").to_pylist() == list(generator.IDS)
+        assert actual.column("label").to_pylist() == list(generator.LABELS)
+        assert storage.to_pylist() == list(generator.GEOMETRIES)
+    return originals
+
+
+def changed_wkb_digest_manifest(root: Path, case: str) -> dict[str, bytes]:
+    manifest = generate(root)
+    originals = {path.name: path.read_bytes() for path in root.iterdir()}
+    hashes = manifest["expected_semantics"]["geometry_wkb_sha256"]
+    if case == "altered":
+        hashes[0] = "sha256:" + "0" * 64
+    elif case == "reordered":
+        hashes[0], hashes[1] = hashes[1], hashes[0]
+    elif case == "null_replaced":
+        hashes[2] = "sha256:" + hashlib.sha256(b"").hexdigest()
+    elif case == "false_null":
+        hashes[0] = None
+    elif case == "all_null":
+        hashes[:] = [None] * 4
+    elif case == "invalid_text":
+        hashes[0] = "private_fixture_marker"
+    else:
+        raise AssertionError(case)
+    (root / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    return originals
+
+
+def rewrite_first_geometry(root: Path, manifest: dict, key: str) -> None:
+    path = root / manifest["carriers"][key]["path"]
+    with pq.ParquetFile(path) as file:
+        table = file.read(use_threads=False)
+    geometry = table.column("geometry").combine_chunks()
+    values = [generator.GEOMETRIES[1], *generator.GEOMETRIES[1:]]
+    replacement = pa.array(values, type=pa.binary())
+    if isinstance(geometry, pa.ExtensionArray):
+        replacement = pa.ExtensionArray.from_storage(geometry.type, replacement)
+    table = table.set_column(table.schema.get_field_index("geometry"), "geometry", replacement)
+    generator._write(table, path)
+    version = "1.1.0" if key == "geoparquet_1_1" else "2.0.0-rc.1"
+    manifest["carriers"][key] = generator._carrier_summary(path, version)
 
 
 def changed_provenance_carrier(root: Path, key: str, field: bytes, case: str) -> dict[str, bytes]:
@@ -176,6 +258,150 @@ def malformed_carrier(root: Path, key: str, case: str) -> dict[str, bytes]:
 
 
 class GeoParquet2RcPyArrowCarrierProbeTests(unittest.TestCase):
+    def test_geometry_metadata_api_rejects_and_recovers(self) -> None:
+        for key in CARRIER_KEYS:
+            for field in GEOMETRY_METADATA_FIELDS:
+                for case in GEOMETRY_METADATA_CASES:
+                    with self.subTest(carrier=key, field=field, case=case), tempfile.TemporaryDirectory() as temp:
+                        root = Path(temp)
+                        originals = changed_geometry_metadata_carrier(root, key, field, case)
+                        before = {path.name: path.read_bytes() for path in root.iterdir()}
+                        self.assertEqual(validate(root, root / "manifest.json").as_dict(), {
+                            "outcome": "ERROR", "reason_codes": ["GEOMETRY_METADATA_MISMATCH"],
+                        })
+                        self.assertEqual(before, {path.name: path.read_bytes() for path in root.iterdir()})
+                        for name, raw in originals.items():
+                            (root / name).write_bytes(raw)
+                        self.assertEqual(validate(root, root / "manifest.json").as_dict(), {
+                            "outcome": "PARTIAL", "reason_codes": list(EXPECTED_REASONS),
+                        })
+
+    def test_geometry_metadata_cli_refuses_without_input_diagnostics(self) -> None:
+        for key in CARRIER_KEYS:
+            for field in GEOMETRY_METADATA_FIELDS:
+                for case in GEOMETRY_METADATA_CASES:
+                    with self.subTest(carrier=key, field=field, case=case), tempfile.TemporaryDirectory() as temp:
+                        root = Path(temp)
+                        changed_geometry_metadata_carrier(root, key, field, case)
+                        before = {path.name: path.read_bytes() for path in root.iterdir()}
+                        result = subprocess.run(
+                            [sys.executable, "-m", VALIDATOR, "--root", str(root),
+                             "--manifest", str(root / "manifest.json")],
+                            cwd=Path(__file__).resolve().parents[2], capture_output=True,
+                            text=True, timeout=30, check=False,
+                        )
+                        self.assertEqual(result.returncode, 1, (result.stdout, result.stderr))
+                        self.assertEqual(result.stderr, "")
+                        self.assertEqual(json.loads(result.stdout), {
+                            "outcome": "ERROR", "reason_codes": ["GEOMETRY_METADATA_MISMATCH"],
+                        })
+                        self.assertEqual(before, {path.name: path.read_bytes() for path in root.iterdir()})
+
+    def test_geometry_metadata_keeps_prior_digest_findings(self) -> None:
+        for key in CARRIER_KEYS:
+            with self.subTest(carrier=key), tempfile.TemporaryDirectory() as temp:
+                root = Path(temp)
+                changed_geometry_metadata_carrier(root, key, "encoding", "conflict")
+                path = root / "manifest.json"
+                manifest = json.loads(path.read_text())
+                manifest["carriers"][key]["sha256"] = "sha256:" + "0" * 64
+                path.write_text(json.dumps(manifest), encoding="utf-8")
+                self.assertEqual(validate(root, path).as_dict(), {
+                    "outcome": "ERROR",
+                    "reason_codes": ["CARRIER_DECLARATION_MISMATCH", "CARRIER_DIGEST_MISMATCH",
+                                     "GEOMETRY_METADATA_MISMATCH"],
+                })
+
+    def test_geometry_metadata_extra_properties_remain_partial(self) -> None:
+        for key in CARRIER_KEYS:
+            with self.subTest(carrier=key), tempfile.TemporaryDirectory() as temp:
+                root = Path(temp)
+                changed_geometry_metadata_carrier(root, key, "geometry_types", "extra")
+                before = {path.name: path.read_bytes() for path in root.iterdir()}
+                self.assertEqual(validate(root, root / "manifest.json").as_dict(), {
+                    "outcome": "PARTIAL", "reason_codes": list(EXPECTED_REASONS),
+                })
+                self.assertEqual(before, {path.name: path.read_bytes() for path in root.iterdir()})
+
+
+    def test_declared_wkb_digests_api_reject_and_recover(self) -> None:
+        for case in WKB_DIGEST_CASES:
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as temp:
+                root = Path(temp)
+                originals = changed_wkb_digest_manifest(root, case)
+                before = {path.name: path.read_bytes() for path in root.iterdir()}
+                self.assertEqual(validate(root, root / "manifest.json").as_dict(), {
+                    "outcome": "ERROR", "reason_codes": ["WKB_DIGEST_DECLARATION_MISMATCH"],
+                })
+                self.assertEqual(before, {path.name: path.read_bytes() for path in root.iterdir()})
+                self.assertEqual({k: v for k, v in before.items() if k.endswith(".parquet")},
+                                 {k: v for k, v in originals.items() if k.endswith(".parquet")})
+                (root / "manifest.json").write_bytes(originals["manifest.json"])
+                self.assertEqual(validate(root, root / "manifest.json").as_dict(), {
+                    "outcome": "PARTIAL", "reason_codes": list(EXPECTED_REASONS),
+                })
+
+    def test_declared_wkb_digests_cli_are_finite(self) -> None:
+        for case in WKB_DIGEST_CASES:
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as temp:
+                root = Path(temp)
+                changed_wkb_digest_manifest(root, case)
+                before = {path.name: path.read_bytes() for path in root.iterdir()}
+                result = subprocess.run(
+                    [sys.executable, "-m", VALIDATOR, "--root", str(root),
+                     "--manifest", str(root / "manifest.json")],
+                    cwd=Path(__file__).resolve().parents[2], capture_output=True,
+                    text=True, timeout=30, check=False,
+                )
+                self.assertEqual(result.returncode, 1, (result.stdout, result.stderr))
+                self.assertEqual(result.stderr, "")
+                self.assertEqual(json.loads(result.stdout), {
+                    "outcome": "ERROR", "reason_codes": ["WKB_DIGEST_DECLARATION_MISMATCH"],
+                })
+                self.assertEqual(before, {path.name: path.read_bytes() for path in root.iterdir()})
+
+    def test_declared_wkb_digests_keep_prior_digest_findings(self) -> None:
+        for key in CARRIER_KEYS:
+            with self.subTest(carrier=key), tempfile.TemporaryDirectory() as temp:
+                root = Path(temp)
+                changed_wkb_digest_manifest(root, "altered")
+                path = root / "manifest.json"
+                manifest = json.loads(path.read_text())
+                manifest["carriers"][key]["sha256"] = "sha256:" + "0" * 64
+                path.write_text(json.dumps(manifest), encoding="utf-8")
+                self.assertEqual(validate(root, path).as_dict(), {
+                    "outcome": "ERROR", "reason_codes": [
+                        "CARRIER_DECLARATION_MISMATCH", "CARRIER_DIGEST_MISMATCH",
+                        "WKB_DIGEST_DECLARATION_MISMATCH",
+                    ],
+                })
+
+    def test_wkb_digests_compare_each_actual_carrier(self) -> None:
+        for key in CARRIER_KEYS:
+            with self.subTest(carrier=key), tempfile.TemporaryDirectory() as temp:
+                root = Path(temp)
+                manifest = generate(root)
+                rewrite_first_geometry(root, manifest, key)
+                path = root / "manifest.json"
+                path.write_text(json.dumps(manifest), encoding="utf-8")
+                self.assertEqual(validate(root, path).as_dict(), {
+                    "outcome": "ERROR", "reason_codes": ["WKB_DIGEST_DECLARATION_MISMATCH", "WKB_MISMATCH"],
+                })
+
+    def test_matching_wkb_digests_cannot_override_fixed_geometry(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            manifest = generate(root)
+            for key in CARRIER_KEYS:
+                rewrite_first_geometry(root, manifest, key)
+            hashes = manifest["expected_semantics"]["geometry_wkb_sha256"]
+            hashes[0] = hashes[1]
+            path = root / "manifest.json"
+            path.write_text(json.dumps(manifest), encoding="utf-8")
+            self.assertEqual(validate(root, path).as_dict(), {
+                "outcome": "ERROR", "reason_codes": ["WKB_MISMATCH"],
+            })
+
     def test_provenance_api_rejects_changes_and_recovers(self) -> None:
         for key in CARRIER_KEYS:
             for field in PROVENANCE_FIELDS:

@@ -1,0 +1,105 @@
+{
+  "receipt_id": "genrec:geoparquet-carrier-geometry-metadata:20261203",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "tools/validators/release/validate_geoparquet_2_rc_pyarrow_carriers.py",
+    "tests/release/test_geoparquet_2_rc_pyarrow_carriers.py",
+    "contracts/release/geoparquet_2_rc_pyarrow_carrier_probe.md"
+  ],
+  "artifact_hashes": {
+    "tools/validators/release/validate_geoparquet_2_rc_pyarrow_carriers.py": "sha256:fe76844cf34cbd95e1fd0a2d999cf25d9cb5be246416961d4c366364b74b6a70",
+    "tests/release/test_geoparquet_2_rc_pyarrow_carriers.py": "sha256:1f2a27d6dc0d9eefe07c3925372c509a4bca2f7d3d720b2ea4d53ea0f70ba02d",
+    "contracts/release/geoparquet_2_rc_pyarrow_carrier_probe.md": "sha256:9e071e2440aed724f1cd304af804ae196d2b34bc41b3372c296468d9fcb73c5a"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "GPT-6 (Codex)",
+    "version": "exact served build not exposed"
+  },
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null
+  },
+  "inputs": {
+    "attached_docs": [
+      "docs/doctrine/directory-rules.md",
+      "docs/doctrine/ai-build-operating-contract.md"
+    ],
+    "evidence_hashes": [
+      "sha256:44f7e94344cb42b630008eb0bc03a13fcb97dbdfba6f3e56579693a272571e6e",
+      "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+      "sha256:1a07bbe2bff6ab2ed71ff6da1b7485912cc098f8a4582df424ae3e20d20cd3ba"
+    ],
+    "evidence_refs": [
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/2907",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6354",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/commit/6abb79778c9c0c794400650e8f2138824615020f"
+    ]
+  },
+  "truth_labels": {
+    "tools/validators/release/validate_geoparquet_2_rc_pyarrow_carriers.py": "PROPOSED",
+    "tests/release/test_geoparquet_2_rc_pyarrow_carriers.py": "PROPOSED",
+    "contracts/release/geoparquet_2_rc_pyarrow_carrier_probe.md": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "original-code regression",
+      "outcome": "PASS",
+      "reason": "Actual-carrier reproduction returns six false PARTIAL results for conflicting primary column, encoding and geometry type across both roles. Final regressions produce 62 failing subtests on the original validator; four parent tests and two optional-metadata control subtests pass."
+    },
+    {
+      "gate": "focused and related local tests",
+      "outcome": "PASS",
+      "reason": "Python 3.12.14 / PyArrow 25.0.0: the carrier module passes 32 tests / 227 subtests; six related GeoParquet modules pass 111 tests / 160 subtests. Includes finite API/CLI denial, both roles, unchanged bytes, valid recovery, prior findings and optional-metadata controls."
+    },
+    {
+      "gate": "fixture and historical-input preservation",
+      "outcome": "PASS",
+      "reason": "40 selected generator, schema, workflow, lock, fixture and receipt files match preceding source 6abb79778c9c0c794400650e8f2138824615020f. Original and current generators produce three byte-identical files, including both carriers. The preceding WKB-digest receipt is retained as historical."
+    },
+    {
+      "gate": "repository baseline",
+      "outcome": "PASS",
+      "reason": "make validate with the existing project environment on PATH passes 29 validators and 516 tests / 53 subtests. No dependencies were installed."
+    },
+    {
+      "gate": "documentation QA",
+      "outcome": "PASS",
+      "reason": "Eight headings, one valid local link and the existing fenced diagram are unchanged. One H1 and final newline remain. Present-profile metadata check passes with zero findings and the pre-existing absent metadata block; registry comparison and diagram rendering were not run."
+    },
+    {
+      "gate": "hosted candidate and independent acceptance",
+      "outcome": "SKIPPED",
+      "reason": "Exact-source hosted checks await this draft update at authoring time. Independent review, broader interoperability, real-source qualification, physical pruning and operational acceptance remain open."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "carrier-profile",
+      "validated": true,
+      "evidence_ref": "repo:contracts/release/geoparquet_2_rc_pyarrow_carrier_probe.md"
+    },
+    {
+      "id": "actual-carrier-regressions",
+      "validated": true,
+      "evidence_ref": "repo:tests/release/test_geoparquet_2_rc_pyarrow_carriers.py"
+    }
+  ],
+  "human_review": {
+    "state": "pending",
+    "reviewer_ids": [],
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-12-03T15:02:16.349147Z",
+  "emitter": "Codex",
+  "links": {
+    "pr_number": 6354,
+    "adr_link": null,
+    "drift_register_entry": null
+  },
+  "notes": "Follow-up to the existing inactive fixed-carrier probe. Inline geo metadata must name the actual geometry column, WKB encoding and Point type. Missing, null, empty, malformed or conflicting declarations emit finite GEOMETRY_METADATA_MISMATCH even after refreshing the carrier digest and footer declaration. Optional unrelated metadata remains allowed; both roles retain prior findings, exact input bytes and valid recovery. This is not general GeoParquet validation or real-source authentication. GeoParquet 1.1 remains default. No schema, generator, binary fixture, workflow, toolchain, dependency or historical receipt changes. No merge, migration, deployment, activation, held publication or operational approval. Revert the three modified artifacts and this receipt for follow-up rollback. Human review remains pending."
+}
