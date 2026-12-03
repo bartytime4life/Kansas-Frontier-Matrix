@@ -74,6 +74,8 @@ test("renders the map-first Kansas explorer shell", async () => {
     .filter(link => link.includes('rel="modulepreload"'));
   assert.ok(!preloads.some(link => /\/assets\/field-decision-tools-(?!loader-)[^"]+\.js/.test(link)),
     "Explorer startup leaves the farm planning implementation for Agriculture tools");
+  assert.ok(!preloads.some(link => /\/assets\/(?:report-story-workspaces-|scientific-report-)[^"]+\.js/.test(link)),
+    "Explorer startup leaves the editors and report renderer for Reports and Stories");
   assertHeaderWorkflowOrder(html);
   assert.match(html, /https:\/\/kansasfrontiermatrix\.com\/og-guided\.png/);
   assert.doesNotMatch(html, /untrusted\.example/);
