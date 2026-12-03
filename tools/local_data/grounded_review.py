@@ -5,6 +5,9 @@ import json
 VERSION = "source-passages-v2-provider-metadata"
 ARCHIVE_VERSION = "source-passages-v3-raster-metadata"
 AVAILABILITY_VERSION = "source-passages-v3-text-availability"
+# Facts written by the bounded compressed-text readers: a gzip's first member or one zip member.
+TEXT_INSPECTIONS = ('gzip_inspection','zip_inspection')
+TEXT_BLOCKS = ('gzip_text_','zip_text_')
 CONCERNS = {
     "noisy_text":"OCR wording, names or dates need checking against the original scan.",
     "unclear_subject":"The selected text does not establish a clear subject or catalog domain.",
@@ -43,8 +46,8 @@ def is_extractive(packet):
 
 
 def inspection_for(packet):
-    key='archive_inspection' if packet.get('description_policy')==ARCHIVE_VERSION else 'gzip_inspection'
-    return next(json.loads(f['text']) for f in packet['facts'] if f['id']==key)
+    keys=('archive_inspection',) if packet.get('description_policy')==ARCHIVE_VERSION else TEXT_INSPECTIONS
+    return next(json.loads(f['text']) for f in packet['facts'] if f['id'] in keys)
 
 
 def normalized(text):
@@ -52,7 +55,7 @@ def normalized(text):
 
 
 def choices(packet):
-    blocks=[f for f in packet['facts'] if f['id'].startswith(('gzip_text_','archive_text_'))]
+    blocks=[f for f in packet['facts'] if f['id'].startswith((*TEXT_BLOCKS,'archive_text_'))]
     raw=''.join(f['text'] for f in blocks)
     text=normalized(raw)
     titles={}
@@ -128,6 +131,19 @@ def scope(inspection):
             f"{x['metadata_text_characters']} metadata characters were supplied"
             + (' as a bounded prefix. ' if x['metadata_text_truncated'] else '. ')
             + 'These are saved-file checks; climate values, dates and units are not independently certified.')
+    if x.get('format')=='zip-text-member':
+        amount=(f"KFM supplied {x['text_characters']} text characters from {x['expanded_bytes']} expanded bytes of "
+                +('the only file in the zip; ' if x['member_count']==1 else f"one of {x['member_count']} files in the zip; the others were not read; ")
+                +f"{x['compressed_bytes_read']} compressed bytes were read.")
+        remainder=(' The supplied text is a bounded prefix; the remainder is unchecked.' if x['text_truncated']
+                   else ' The supplied text covers that whole member.')
+        if x['crc_validated']:
+            crc=" That member's CRC was validated."
+        elif 'ZIP_MEMBER_INVALID_OR_TRUNCATED' in x['issues']:
+            crc=' A zip error, incomplete member or CRC mismatch was encountered.'
+        else:
+            crc=" That member's CRC was not reached and was not validated."
+        return amount+remainder+crc
     amount=(f"KFM supplied {x['text_characters']} text characters from {x['expanded_bytes']} expanded bytes; "
             f"{x['compressed_bytes_read']} compressed bytes were read.")
     remainder=(' The supplied text is a bounded prefix; the remainder is unchecked.' if x['text_truncated']

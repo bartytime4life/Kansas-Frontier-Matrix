@@ -1003,6 +1003,21 @@ browser cannot alter it. Its digest is recorded in `/health` and in every
 interpretation receipt. `tests/qwen-knowledge.test.mjs` fails when the
 committed pack drifts from the registries; regenerate it after editing either.
 
+The pack also names the Site's other data surfaces, so the companion can point
+to them instead of guessing: the science tools in `SCIENCE_TOOLS` (each lab's
+provider, period and scope come from its `snapshot-manifest.json`) and the owner
+API connections in `app/api-connections-runtime/connections.mjs` (kind, capture
+cadence, whether an owner key or terms confirmation is needed, and the
+provider limitation). It copies no value, coordinate, query default,
+credential name or contact address. For each question the bridge adds a
+`siteSurfaces` section: full limits for the tools and at most three
+connections the question names, then a one-line index of the rest, with a
+boundary sentence telling the model that their values are not in the map
+context. That section only uses room the map sources leave. It never takes the
+knowledge payload past 24 KiB, and it is omitted whenever anything else had to
+be trimmed. Regenerate the pack after editing a science tool, a lab manifest
+or a connection spec.
+
 To check the installed companion against the real model, start the bridge and
 Ollama, then run `npm run eval:qwen-local` (`node scripts/qwen-local-eval.mjs`).
 It sends a fixed set of questions through the loopback bridge only:

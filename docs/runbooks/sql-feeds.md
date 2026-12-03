@@ -263,7 +263,6 @@ The installed timers run at these local times:
 | `tornadoes` | Wednesdays at 11:05 |
 | `cdc-places` | Thursdays at 11:35 |
 | `eia-seds` | Fridays at 12:05 |
-| `census-decennial` | 16:35 |
 | `usgs-peaks` | Sundays at 17:05 |
 
 None runs during the 02:30 backup. The large loads are spaced so that two

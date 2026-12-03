@@ -50,6 +50,7 @@ const AI_HOLD_TEXT = {
   ARCHIVE_CONTENT_NOT_INSPECTED: "Archive contents need inspection.",
   RASTER_ARCHIVE_REQUIRES_REVIEW: "The archive structure needs review.",
   GZIP_EXTRACTION_REQUIRES_ADMIN: "The compressed text extraction needs review.",
+  ZIP_EXTRACTION_REQUIRES_ADMIN: "The zip text extraction needs review.",
 };
 
 const $ = (id) => document.getElementById(id);

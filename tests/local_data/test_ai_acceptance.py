@@ -129,7 +129,8 @@ class AcceptanceTests(unittest.TestCase):
         self.path.unlink()
         archive=self.root/'data/raw/hydrology.zip'
         with zipfile.ZipFile(archive,'w') as bundle:
-            bundle.writestr('notes.txt','Synthetic river water notes, QA only.')
+            # No plain-text member: a single text member is read by the bounded zip reader instead.
+            bundle.writestr('grid.bin',b'\x00\x01Synthetic river water grid, QA only.')
         intake.analyze(self.root)
         identity=intake.item_id('raw','hydrology.zip')
         self.assertEqual(self.run_batch()['counts'],{'held':1})
