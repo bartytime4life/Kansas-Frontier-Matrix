@@ -42,7 +42,7 @@ entry is an object.
 ```mermaid
 flowchart TD
     M[Validate the manifest] --> P[Read the two Parquet files]
-    P --> I[Inspect structured types, native and inline CRS, identities, labels and WKB]
+    P --> I[Inspect types, CRS, values and fixture identities]
     P -->|Cannot decode| E[ERROR with CARRIER_UNREADABLE]
     I -->|Cannot inspect the required structure| E
     I -->|A declared value disagrees| D[ERROR with finite mismatch codes]
@@ -53,6 +53,7 @@ flowchart TD
 |---|---|---|
 | Missing required column; missing, invalid UTF-8, invalid JSON or deeply nested `geo`; missing or non-object `columns.geometry` | `ERROR` with `CARRIER_UNREADABLE`; command exits 1 | Preserve the failing bytes and replace or regenerate the synthetic fixture through its producer. |
 | A present `label` column has altered, null, non-string or reordered values | `ERROR` with `LABEL_MISMATCH`; command exits 1 | Restore the labels declared by the fixed fixture, then check both carriers again. |
+| Missing, changed or empty `kfm.source` or `kfm.correction_identity` | `ERROR` with `PROVENANCE_METADATA_MISMATCH`; command exits 1 | Regenerate the synthetic pair through its unchanged producer and verify both fixture identities. |
 | A digest mismatch followed by an inspection failure | Both findings remain in the sorted, unique reason list | Check the manifest binding as well as the carrier structure. |
 | The original valid pair is restored and checked again | `PARTIAL`, with the existing cross-engine and pruning reasons | Continue the separately governed interoperability work. |
 
@@ -74,6 +75,21 @@ matching footer declaration do not make changed labels acceptable. Label
 findings are retained alongside prior digest/declaration findings. This checks
 the two fixed synthetic carriers; it does not establish arbitrary non-geometry
 column equivalence or broader producer-consumer interoperability.
+
+The fixed source and correction metadata must also retain their original
+values. A fresh digest or a preserved `kfm.synthetic=true` marker cannot
+substitute for those identities:
+
+| Metadata key | GeoParquet 1.1 control | GeoParquet 2.0-RC fixture |
+|---|---|---|
+| `kfm.source` | `fixture-only:no-source` | `fixture-only:no-source` |
+| `kfm.correction_identity` | `synthetic-geoparquet-1.1-crs-v2` | `synthetic-geoparquet-carriers-v1` |
+
+Provenance findings remain alongside prior digest/declaration findings.
+Unrelated extra metadata does not invalidate the pair. This is a comparison
+of the two known fixture identities, not arbitrary metadata equivalence,
+authentication of a real source, or a repair of GDAL's separately observed
+provenance loss. The original producer and carrier bytes remain unchanged.
 
 ### Native type and CRS agreement
 

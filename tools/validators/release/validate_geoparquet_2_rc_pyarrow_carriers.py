@@ -29,6 +29,10 @@ EXPECTED_REASONS = (
     "GEOSPATIAL_ROW_GROUP_PRUNING_NOT_PROVED",
 )
 IDS = [1, 2, 3, 4]
+CORRECTION_IDENTITIES = (
+    b"synthetic-geoparquet-1.1-crs-v2",
+    b"synthetic-geoparquet-carriers-v1",
+)
 WKB = [
     struct.pack("<BIdd", 1, 1, 0.0, 0.0),
     struct.pack("<BIdd", 1, 1, 1.0, 1.0),
@@ -220,8 +224,12 @@ def validate(root: Path, manifest_path: Path) -> Result:
             if any(_storage(table) != WKB for table in tables):
                 reasons.append("WKB_MISMATCH")
 
-            baseline_geo, _ = _metadata(baseline)
-            rc_geo, _ = _metadata(rc)
+            baseline_geo, baseline_metadata = _metadata(baseline)
+            rc_geo, rc_metadata = _metadata(rc)
+            for metadata, correction in zip((baseline_metadata, rc_metadata), CORRECTION_IDENTITIES):
+                if (metadata.get(b"kfm.source") != b"fixture-only:no-source"
+                        or metadata.get(b"kfm.correction_identity") != correction):
+                    reasons.append("PROVENANCE_METADATA_MISMATCH")
             if baseline_geo.get("version") != "1.1.0" or rc_geo.get("version") != "2.0.0-rc.1":
                 reasons.append("GEOPARQUET_VERSION_METADATA_MISMATCH")
             crs_values = [geo["columns"]["geometry"].get("crs") for geo in (baseline_geo, rc_geo)]

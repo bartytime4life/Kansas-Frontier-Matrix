@@ -43,6 +43,36 @@ NATIVE_CRS_CONFLICTS = (
     ' {"id":{"authority":"EPSG","code":3857}}',
 )
 LABEL_CASES = ("missing", "altered", "null", "wrong_type", "reordered")
+PROVENANCE_FIELDS = (b"kfm.source", b"kfm.correction_identity")
+PROVENANCE_CASES = ("missing", "altered", "empty")
+
+
+def changed_provenance_carrier(root: Path, key: str, field: bytes, case: str) -> dict[str, bytes]:
+    """Keep readable geometry and labels while changing a fixed provenance value."""
+    manifest = generate(root)
+    originals = {path.name: path.read_bytes() for path in root.iterdir()}
+    path = root / manifest["carriers"][key]["path"]
+    with pq.ParquetFile(path) as file:
+        table = file.read(use_threads=False)
+    metadata = dict(table.schema.metadata)
+    if case == "missing":
+        metadata.pop(field)
+    elif case == "extra":
+        metadata[b"unrelated.fixture.note"] = b"retained-review-control"
+    else:
+        metadata[field] = b"private_fixture_marker" if case == "altered" else b""
+    generator._write(table.replace_schema_metadata(metadata), path)
+    version = "1.1.0" if key == "geoparquet_1_1" else "2.0.0-rc.1"
+    manifest["carriers"][key] = generator._carrier_summary(path, version)
+    (root / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    with pq.ParquetFile(path) as file:
+        actual = file.read(use_threads=False)
+        geometry = actual.column("geometry").combine_chunks()
+        storage = geometry.storage if isinstance(geometry, pa.ExtensionArray) else geometry
+        assert actual.column("feature_id").to_pylist() == list(generator.IDS)
+        assert actual.column("label").to_pylist() == list(generator.LABELS)
+        assert storage.to_pylist() == list(generator.GEOMETRIES)
+    return originals
 
 
 def changed_label_carrier(root: Path, key: str, case: str) -> dict[str, bytes]:
@@ -146,6 +176,72 @@ def malformed_carrier(root: Path, key: str, case: str) -> dict[str, bytes]:
 
 
 class GeoParquet2RcPyArrowCarrierProbeTests(unittest.TestCase):
+    def test_provenance_api_rejects_changes_and_recovers(self) -> None:
+        for key in CARRIER_KEYS:
+            for field in PROVENANCE_FIELDS:
+                for case in PROVENANCE_CASES:
+                    with self.subTest(carrier=key, field=field, case=case), tempfile.TemporaryDirectory() as temp:
+                        root = Path(temp)
+                        originals = changed_provenance_carrier(root, key, field, case)
+                        before = {path.name: path.read_bytes() for path in root.iterdir()}
+                        result = validate(root, root / "manifest.json")
+                        self.assertEqual(result.as_dict(), {
+                            "outcome": "ERROR", "reason_codes": ["PROVENANCE_METADATA_MISMATCH"],
+                        })
+                        self.assertEqual(before, {path.name: path.read_bytes() for path in root.iterdir()})
+                        for name, raw in originals.items():
+                            (root / name).write_bytes(raw)
+                        self.assertEqual(validate(root, root / "manifest.json").as_dict(), {
+                            "outcome": "PARTIAL", "reason_codes": list(EXPECTED_REASONS),
+                        })
+
+    def test_provenance_cli_rejects_changes_without_input_diagnostics(self) -> None:
+        for key in CARRIER_KEYS:
+            for field in PROVENANCE_FIELDS:
+                for case in PROVENANCE_CASES:
+                    with self.subTest(carrier=key, field=field, case=case), tempfile.TemporaryDirectory() as temp:
+                        root = Path(temp)
+                        changed_provenance_carrier(root, key, field, case)
+                        before = {path.name: path.read_bytes() for path in root.iterdir()}
+                        result = subprocess.run(
+                            [sys.executable, "-m", VALIDATOR, "--root", str(root),
+                             "--manifest", str(root / "manifest.json")],
+                            cwd=Path(__file__).resolve().parents[2], capture_output=True,
+                            text=True, timeout=30, check=False,
+                        )
+                        self.assertEqual(result.returncode, 1, (result.stdout, result.stderr))
+                        self.assertEqual(result.stderr, "")
+                        self.assertEqual(json.loads(result.stdout), {
+                            "outcome": "ERROR", "reason_codes": ["PROVENANCE_METADATA_MISMATCH"],
+                        })
+                        self.assertEqual(before, {path.name: path.read_bytes() for path in root.iterdir()})
+
+    def test_provenance_mismatch_preserves_prior_digest_findings(self) -> None:
+        for key in CARRIER_KEYS:
+            with self.subTest(carrier=key), tempfile.TemporaryDirectory() as temp:
+                root = Path(temp)
+                changed_provenance_carrier(root, key, b"kfm.correction_identity", "altered")
+                path = root / "manifest.json"
+                manifest = json.loads(path.read_text())
+                manifest["carriers"][key]["sha256"] = "sha256:" + "0" * 64
+                path.write_text(json.dumps(manifest), encoding="utf-8")
+                result = validate(root, path)
+                self.assertEqual(result.outcome, "ERROR")
+                self.assertEqual(result.reason_codes, (
+                    "CARRIER_DECLARATION_MISMATCH", "CARRIER_DIGEST_MISMATCH", "PROVENANCE_METADATA_MISMATCH",
+                ))
+
+    def test_provenance_does_not_reject_unrelated_metadata(self) -> None:
+        for key in CARRIER_KEYS:
+            with self.subTest(carrier=key), tempfile.TemporaryDirectory() as temp:
+                root = Path(temp)
+                changed_provenance_carrier(root, key, b"kfm.source", "extra")
+                before = {path.name: path.read_bytes() for path in root.iterdir()}
+                self.assertEqual(validate(root, root / "manifest.json").as_dict(), {
+                    "outcome": "PARTIAL", "reason_codes": list(EXPECTED_REASONS),
+                })
+                self.assertEqual(before, {path.name: path.read_bytes() for path in root.iterdir()})
+
     def test_labels_api_rejects_changes_and_recovers(self) -> None:
         for key in CARRIER_KEYS:
             for case in LABEL_CASES:
