@@ -114,18 +114,27 @@ def zip_text(path):
                 info["issues"].append("ZIP_OTHER_MEMBERS_NOT_INSPECTED")
             source.seek(member.header_offset)
             header = source.read(30)
+            # The directory name chose this member and feeds the name rules, so the local header
+            # must name the same file. zipfile refuses such a member too.
+            local_name = None
+            if len(header) == 30 and header[:4] == b"PK\x03\x04":
+                local_flags, = struct.unpack("<H",header[6:8])
+                name_length, extra_length = struct.unpack("<HH",header[26:30])
+                try:
+                    local_name = source.read(name_length).decode("utf-8" if local_flags & 0x800 else "cp437")
+                except UnicodeDecodeError:
+                    pass
             if member.flag_bits & 0x1:
                 info["stop_reason"] = "encrypted_member"
                 info["issues"].append("ZIP_MEMBER_ENCRYPTED")
             elif member.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED):
                 info["stop_reason"] = "unsupported_compression"
                 info["issues"].append("ZIP_MEMBER_COMPRESSION_UNSUPPORTED")
-            elif (len(header) != 30 or header[:4] != b"PK\x03\x04"
+            elif (local_name is None or local_name != member.orig_filename
                     or struct.unpack("<H",header[8:10])[0] != member.compress_type):
                 info["stop_reason"] = "invalid_member"
                 info["issues"].append("ZIP_MEMBER_INVALID_OR_TRUNCATED")
             else:
-                name_length, extra_length = struct.unpack("<HH",header[26:30])
                 source.seek(member.header_offset + 30 + name_length + extra_length)
                 available = min(member.compress_size, COMPRESSED_LIMIT)
                 stored = member.compress_type == zipfile.ZIP_STORED

@@ -184,6 +184,28 @@ class ZipTextSampleTests(unittest.TestCase):
         self.assertEqual(inspection['issues'],['ZIP_MEMBER_INVALID_OR_TRUNCATED'])
         self.assertEqual(inspection['expanded_bytes'],0)
 
+    def test_local_header_naming_another_file_is_refused_like_the_standard_reader(self):
+        valid=zipped({'notes.txt':'owner,address\nSynthetic,QA only\n'})
+        self.assertEqual(valid[30:39],b'notes.txt')
+        utf8_name=bytes([valid[7]|0x08])  # general-purpose bit 11: the local name is UTF-8
+        cases={
+            'another name':valid[:30]+b'owner.txt'+valid[39:],
+            'undecodable name':valid[:7]+utf8_name+valid[8:30]+b'\xff\xfeotes.tx'+valid[39:],
+        }
+        for label,content in cases.items():
+            with self.subTest(label):
+                value=self.extract(content)
+                with self.assertRaises((zipfile.BadZipFile,UnicodeDecodeError)):
+                    zipfile.ZipFile(self.path).read('notes.txt')
+                self.assertEqual(value['text'],'')
+                inspection=value['inspection']
+                # The directory name is still reported; it is never trusted on its own.
+                self.assertEqual(inspection['member_name'],'notes.txt')
+                self.assertEqual(inspection['issues'],['ZIP_MEMBER_INVALID_OR_TRUNCATED'])
+                self.assertEqual(inspection['stop_reason'],'invalid_member')
+                self.assertEqual(inspection['expanded_bytes'],0)
+                self.assertFalse(inspection['crc_validated'] or inspection['whole_archive_complete'])
+
     def test_binary_disguised_as_text_is_not_supplied_to_the_model(self):
         value=self.extract(zipped({'table.csv':b'water\0\xff'*100}))
         self.assertEqual(value['text'],'')

@@ -50,15 +50,17 @@ A zip capture gets the same bounded treatment for one plain-text member. The
 reader lists the central directory and takes the first member named `.csv`,
 `.txt`, `.tsv`, `.tab`, `.dat`, `.json`, `.jsonl`, `.ndjson` or `.geojson`. It
 inflates that member in memory under the gzip limits (256 KiB compressed,
-48 KiB expanded, 6,000 characters), checks the local header against the
-directory, and validates the member's CRC only when the whole member was read.
+48 KiB expanded, 6,000 characters), checks the local header's file name and
+compression method against the directory, and validates the member's CRC only
+when the whole member was read.
 It writes no unpacked file and never uses a member name as a path. The
 extraction record states the member name, the number of files in the zip and
 how much was read, and the description repeats that measured scope.
 
 These zips stay held as `ZIP_EXTRACTION_REQUIRES_ADMIN`: an encrypted member, a
 compression method other than stored or deflate, a corrupt or truncated member,
-a CRC mismatch, text that is not UTF-8, and any zip with more than one file,
+a local header that names a different file than the directory, a CRC mismatch,
+text that is not UTF-8, and any zip with more than one file,
 because the other members were not read. The member name and header row pass
 through the same name rules as a plain table, so a zipped table with person or
 owner columns keeps `SENSITIVITY_REVIEW_REQUIRED`. A zip with no plain-text

@@ -27,14 +27,14 @@
     "CHANGELOG.md"
   ],
   "artifact_hashes": {
-    "tools/local_data/text_sample.py": "sha256:a3b5348103cd4520b9b5e857aaf99349631d20ac9f97a6e923c8b0ca1530f5bf",
+    "tools/local_data/text_sample.py": "sha256:2ffbdbe26a5e53971ff46bfd6de57c4d353ef97884778128f877d509f54f0307",
     "tools/local_data/ai_acceptance.py": "sha256:902e3c4f67bf51bce2fe4cc435dd60527644bc537dccee4cee79a1f0e97bc393",
     "tools/local_data/grounded_review.py": "sha256:a2930e5f71b72d71fa6feda2c59bf920dc3f8569ba9937d4f3ba105674640d8e",
     "tools/local_data/smart_intake.py": "sha256:911e15c3a9162055788d5b0c80d248a679d456be33d4ff51addab85a4d48fd69",
     "tools/local_data/intake_desk/desk.js": "sha256:ad08f99c32f668a6f70d615e6cd0fd01f302f696c72a32363d51e17648f90197",
-    "tests/local_data/test_text_sample.py": "sha256:061b368805708fe9485897f6f6f673cd3fd4e846c42265cfa59c247498da64b7",
+    "tests/local_data/test_text_sample.py": "sha256:52de2015f9939a1ccc03a83d42cc671570501d2beae41b7377006579e3bae5bb",
     "tests/local_data/test_ai_acceptance.py": "sha256:c2eb3212364c8902d7ed586e592e03aa149d690d557a9137c2c18b31e0a24198",
-    "tests/local_data/test_feed_review_coverage.py": "sha256:e1b92dbd3626e22973841bba6a08f8602618c31d3531f23b082f246823c29d8b",
+    "tests/local_data/test_feed_review_coverage.py": "sha256:44147fc75640f4e3ed2ddb64cee34b8c4ecdee7b1a41501b6e9c64faaee17ccc",
     "apps/site/source/scripts/build-qwen-knowledge-pack.mjs": "sha256:38e62a39da38a688df2335942e6ebd05306f73b787452db8469b65a42ae5f85c",
     "apps/site/source/scripts/qwen-knowledge-curated.mjs": "sha256:4957fec7927a8b16237873e3df78384724925bbd27f613c8ab53a94babeac112",
     "apps/site/source/scripts/qwen-knowledge-pack.mjs": "sha256:be0d5059b56c5121eb750ddfd1c4f711ce5d62cc20e8bef5ccaf9929dde165f1",
@@ -46,7 +46,7 @@
     "tests/qa/test_site_mirror.py": "sha256:13e784d77e6d53a7f6bb5c31aef1638554fdf250aa40a3df22cc9ac3931204a3",
     "data/receipts/generated/site-v268-merged-npm-security-tests-overlay-20261203.json": "sha256:17d262c550fefd4a1e92a2ebea64f42ce15b85d7edcd4340498b24558d851421",
     "data/receipts/generated/site-v268-qwen-site-surfaces-knowledge-overlay-20261203.json": "sha256:4fe7412eff652c131d8d4be3166b24b13e45b9b0506d4937795946dfc08fccb6",
-    "docs/runbooks/local-qwen-acceptance.md": "sha256:159ff53a0bd655f685eba4e0e04d74f17ed3f05293e309552cd3e0a157c52d3c",
+    "docs/runbooks/local-qwen-acceptance.md": "sha256:c20306a139394f85745341d0c35362282045ac26794ecf10bb635d455c6cfc5b",
     "docs/runbooks/local-qwen-intake-automation.md": "sha256:59ecd87832b67d8a2df93e89b6ed6b4c16a41829b8d335e89121bf73f3fa18a6",
     "docs/runbooks/sql-feeds.md": "sha256:669bc5349dcd5c797efbfeb5777abf77311d05da8c954f1f7336203c3abe487b",
     "CHANGELOG.md": "sha256:3a783b90c25a89b14fa54e6e49c12a3de4dae9e1c3a62cdedebd24f2c85b0ffe"
@@ -116,7 +116,7 @@
     {
       "gate": "local-data-check",
       "outcome": "PASS",
-      "reason": "make local-data-check: 1254 passed, 48 skipped, 823 subtests. Includes the synthetic feed-shape matrix, zip reader limits and negative cases."
+      "reason": "make local-data-check: 1256 passed, 48 skipped, 825 subtests. Includes the synthetic feed-shape matrix, zip reader limits and negative cases, among them a member whose local header names a different file than the directory."
     },
     {
       "gate": "local-data-loopback-check",
@@ -159,6 +159,11 @@
       "reason": "The scanner CLI, a reachable container daemon and its credential were all unavailable. The change adds no HTTP route."
     },
     {
+      "gate": "automated-review-finding",
+      "outcome": "PASS",
+      "reason": "An automated review of the pull request reported that a zip member whose local header names a different file than the central directory was read and could be accepted. The finding was reproduced, the reader now refuses such a member as the standard library does, and reader-level and review-level regression tests cover it."
+    },
+    {
       "gate": "human-review",
       "outcome": "SKIPPED",
       "reason": "Independent review and hosted checks at the exact pull request head are pending."
@@ -198,7 +203,7 @@
     "timestamp": null
   },
   "override_record": null,
-  "created_at": "2026-12-03T17:10:09Z",
+  "created_at": "2026-12-03T17:20:04Z",
   "emitter": "Claude Code repository-authoring session",
   "links": {
     "pr_number": 6355,

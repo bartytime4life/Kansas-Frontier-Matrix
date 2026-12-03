@@ -177,6 +177,15 @@ class ZipReviewTests(Store):
         flags = self.item(packed)["ai_review"]["attribution"]["text_extraction"]["name_review_flags"]
         self.assertEqual(flags, ["possible_living_persons"])
 
+    def test_zip_whose_local_header_names_another_file_is_held_and_never_quoted(self):
+        # The directory says notes.txt; the local header says owner.txt. The standard reader refuses it.
+        valid = zipped({"notes.txt": b"owner,address\nSynthetic,QA only\n"})
+        job, item = self.review("renamed.zip", valid[:30] + b"owner.txt" + valid[39:])
+        self.assertEqual(job["counts"], {"held": 1})
+        self.assertIn("ZIP_EXTRACTION_REQUIRES_ADMIN", item["ai_review"]["holds"])
+        self.assertNotIn("Synthetic,QA only", item["ai_review"]["description"])
+        self.assertEqual(item["review_history"], [])
+
     def test_corrupt_member_stays_held_even_if_some_text_was_extracted(self):
         valid = zipped({"notes.txt": "Synthetic Kansas water notes, QA only. " * 40})
         start = 30 + len("notes.txt")
