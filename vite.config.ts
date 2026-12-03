@@ -5,6 +5,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { welcomeDemoCapturePlugin } from "./scripts/welcome-demos/capture-sink.mjs";
 import { copyBuildPublicFiles } from "./scripts/stage-public-client-assets.mjs";
+import { rscManifestAfterCssPlugin } from "./scripts/rsc-manifest-order.mjs";
 
 // Replace this one pinned Vinext transport helper in dev and production. Its
 // text-only normalizer corrupts length-framed Flight binary and long-text rows.
@@ -59,6 +60,6 @@ export default defineConfig(({ command }) => {
   },
   server: { host: recorderEnabled ? "127.0.0.1" : "0.0.0.0" },
   environments: { client: { build: { copyPublicDir: false } } },
-  plugins: [buildPublicFiles(), ...(storyPreview ? [storyPreviewPlugin(storyPreview)] : []), vinext(), ...(recorderEnabled ? [welcomeDemoCapturePlugin()] : [])],
+  plugins: [rscManifestAfterCssPlugin(), buildPublicFiles(), ...(storyPreview ? [storyPreviewPlugin(storyPreview)] : []), vinext(), ...(recorderEnabled ? [welcomeDemoCapturePlugin()] : [])],
   };
 });

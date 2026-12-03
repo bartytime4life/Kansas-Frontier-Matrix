@@ -1,5 +1,40 @@
 # Browser files kept from earlier builds: how much room is left (2026-11-22)
 
+## Preload only final build assets — 2026-12-03
+
+Opening the Terrain lab could request a missing `record-lab-*.js` file even
+though the production build succeeded. With the pinned Vite 8.2.4 and
+`@vitejs/plugin-rsc` 0.5.26, the RSC manifest collected dependencies before
+Vite removed empty JavaScript placeholders created during CSS extraction.
+React then emitted a module preload for a file that was never written.
+
+`scripts/rsc-manifest-order.mjs` runs the existing RSC manifest hook in
+`generateBundle`'s `post` phase, after Vite's CSS cleanup. It retains the
+original handler and options. The manifest therefore includes the final
+JavaScript graph and extracted styles. No retained assets are removed.
+
+```mermaid
+flowchart LR
+    C[Extract CSS] --> R[Remove empty JavaScript placeholders]
+    R --> M[Collect RSC preload dependencies]
+    M --> V[Verify scripts and styles exist in client output]
+```
+
+The compatibility hook fails the build if its expected upstream plugin or
+handler disappears. When upgrading Vite or the RSC plugin, review this hook
+and remove it once the upstream manifest runs after CSS cleanup. Verify a
+production build with:
+
+```sh
+npm run build
+node --test tests/rsc-asset-manifest.test.mjs
+```
+
+The regression checks every referenced script and stylesheet in
+`dist/client`, and checks that record lab client references keep their CSS.
+The same tests run in the ordinary Node suite. Local build and browser checks
+do not establish the deployed source or authorize GoDaddy publication.
+
 ## Keep durable runtime files out of client builds — 2026-12-03
 
 The client build copies normal public resources and previously staged hashed
