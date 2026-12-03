@@ -250,7 +250,9 @@ export function KansasSkyControl({mapRef,styleReady,enabled,envelope,feedState,f
     // MapLibre resize emits movestart even when only the Layers panel closed.
     // A resize in this synchronous event batch is not camera navigation.
     const resize=()=>{resizeVersion++;};
-    const move=()=>{if(ownCameraMove.current)return;const version=resizeVersion;queueMicrotask(()=>{if(active&&version===resizeVersion)release();});};
+    // Restoring an unchanged camera target after a DEM reset emits movement
+    // events too; it is internal terrain maintenance, not navigation.
+    const move=(event?:{type?:string;kfmTerrainElevationRestore?:unknown})=>{if(ownCameraMove.current||event?.kfmTerrainElevationRestore===true)return;const version=resizeVersion;queueMicrotask(()=>{if(active&&version===resizeVersion)release();});};
     map.on("movestart",move);map.on("resize",resize);
     const canvas=map.getCanvas();canvas.addEventListener("pointerdown",release);canvas.addEventListener("wheel",release,{passive:true});canvas.addEventListener("keydown",release);
     return()=>{active=false;map.off("movestart",move);map.off("resize",resize);canvas.removeEventListener("pointerdown",release);canvas.removeEventListener("wheel",release);canvas.removeEventListener("keydown",release);};

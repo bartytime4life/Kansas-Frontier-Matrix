@@ -458,17 +458,25 @@ function alignBasemapReliefSource(map: MapLibreMap, dem: SourceSpecification): v
 // MapLibre finds no terrain tile in view, never reads a height, and the map
 // stays empty. Keep the height the view already had until the attached DEM
 // gives its own reading at the center.
-type CenterElevationHold = { release: () => void; rescale: (exaggeration: number) => void };
+type CenterElevationHold = { ownsCenter: () => boolean; release: () => void; rescale: (exaggeration: number) => void };
 const carriedCenterElevation = new WeakMap<MapLibreMap, CenterElevationHold>();
-/** Source-scale center height of the attached terrain, or zero when there is none to keep. */
-const centerElevationToCarry = (map: MapLibreMap): number => {
+/** Keep terrain-relative heights distinct from another feature's camera target. */
+const centerElevationToCarry = (map: MapLibreMap): { sourceElevation: number; independentElevation: number | null } => {
+  const empty = { sourceElevation: 0, independentElevation: null };
   try {
+    const held = carriedCenterElevation.get(map);
+    // Check ownership before setTerrain replaces the renderer's center height.
+    if (held && !held.ownsCenter()) held.release();
+    const elevation = map.getCenterElevation();
+    if (!map.getCenterClampedToGround() && !carriedCenterElevation.has(map)) {
+      return { sourceElevation: 0, independentElevation: Number.isFinite(elevation) ? elevation : null };
+    }
     const terrain = map.getTerrain(), exaggeration = Number(terrain?.exaggeration ?? 1);
-    if (!terrain || !(exaggeration > 0) || !(map.getCenterClampedToGround() || carriedCenterElevation.has(map))) return 0;
-    const elevation = map.getCenterElevation() / exaggeration;
-    return Number.isFinite(elevation) && elevation > 0 ? elevation : 0;
+    if (!terrain || !(exaggeration > 0)) return empty;
+    const sourceElevation = elevation / exaggeration;
+    return { sourceElevation: Number.isFinite(sourceElevation) && sourceElevation > 0 ? sourceElevation : 0, independentElevation: null };
   } catch {
-    return 0;
+    return empty;
   }
 };
 const carryCenterElevation = (map: MapLibreMap, sourceElevation: number, exaggeration: number): void => {
@@ -478,12 +486,13 @@ const carryCenterElevation = (map: MapLibreMap, sourceElevation: number, exagger
     let held = sourceElevation * exaggeration;
     map.setCenterClampedToGround(false);
     map.setCenterElevation(held);
+    const ownsCenter = () => !map.getCenterClampedToGround() && map.getCenterElevation() === held;
     const release = () => {
       map.off("render", settle);
       map.off("idle", release);
       carriedCenterElevation.delete(map);
       // Leave the camera alone if another owner has since taken the center.
-      try { if (!map.getCenterClampedToGround() && map.getCenterElevation() === held) map.setCenterClampedToGround(true); }
+      try { if (ownsCenter()) map.setCenterClampedToGround(true); }
       catch { /* The map was removed. */ }
     };
     const settle = () => {
@@ -492,6 +501,7 @@ const carryCenterElevation = (map: MapLibreMap, sourceElevation: number, exagger
       if (reading !== null && reading > 0) release();
     };
     carriedCenterElevation.set(map, {
+      ownsCenter,
       release,
       // The held height follows a display scale chosen before the DEM reads.
       rescale: next => {
@@ -574,9 +584,15 @@ export const setTerrainPresentation = (
     }
     const safeExaggeration = Math.max(0.1, Math.min(3, Number.isFinite(exaggeration) ? exaggeration : 1));
     map.setTerrain({ source: TERRAIN_SOURCE_ID, exaggeration: safeExaggeration });
-    const held = carriedCenterElevation.get(map);
-    if (held) held.rescale(safeExaggeration);
-    else if (carried > 0) carryCenterElevation(map, carried, safeExaggeration);
+    if (carried.independentElevation !== null && !map.getCenterClampedToGround()) {
+      // MapLibre also resets an unclamped camera on attachment. Restore its
+      // existing target without applying terrain exaggeration to another owner.
+      map.setCenterElevation(carried.independentElevation, { kfmTerrainElevationRestore: true });
+    } else {
+      const held = carriedCenterElevation.get(map);
+      if (held) held.rescale(safeExaggeration);
+      else if (carried.sourceElevation > 0) carryCenterElevation(map, carried.sourceElevation, safeExaggeration);
+    }
     return "LOADING";
   } catch {
     return "ERROR";
