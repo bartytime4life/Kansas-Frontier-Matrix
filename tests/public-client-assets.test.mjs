@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
-import {CLIENT_ASSET_ENTRY_LIMIT,CLIENT_ASSET_BYTE_LIMIT,inventoryPublicClientAssets,stagePublicClientAssets} from '../scripts/stage-public-client-assets.mjs';
+import {CLIENT_ASSET_ENTRY_LIMIT,CLIENT_ASSET_BYTE_LIMIT,copyBuildPublicFiles,inventoryPublicClientAssets,stagePublicClientAssets} from '../scripts/stage-public-client-assets.mjs';
 import {gunzipSync,brotliDecompressSync} from 'node:zlib';
 async function fixture(){
  const root=await mkdtemp(join(tmpdir(),'kfm-client-assets-'));
@@ -197,6 +197,52 @@ test('refuses source symlinks, unexpected files, empty builds and destination di
   }finally{await f.close();}
  }
 });
+test('client output preserves static resources and older hashed assets while excluding runtime files',async t=>{
+ const f=await fixture();t.after(f.close);
+ const publicRoot=join(f.root,'public');
+ const clientRoot=join(f.root,'dist/client');
+ const path='kfm-archive-cache-v1';
+ await mkdir(join(f.target,path));
+ await writeFile(join(f.target,path,'result.json'),'synthetic runtime data');
+ await writeFile(join(f.target,'operator-kept.bin'),'durable storage');
+ await writeFile(join(f.target,'older-12345678.js'),'older tab');
+ await writeFile(join(f.target,'older-12345678.js.gz'),'older transport sibling');
+ await writeFile(join(f.target,'index-12345678.js'),'different retained bytes');
+ await writeFile(join(f.source,'index-12345678.js'),'fresh emitted bytes');
+ await mkdir(join(publicRoot,'data'));
+ await writeFile(join(publicRoot,'data','snapshot.json'),'public static resource');
+ await symlink(join(publicRoot,'data','snapshot.json'),join(f.target,'linked-12345678.js'));
+
+ await copyBuildPublicFiles(publicRoot,clientRoot);
+
+ assert.deepEqual((await readdir(f.source)).sort(),['index-12345678.js','older-12345678.js','older-12345678.js.gz']);
+ assert.equal(await readFile(join(f.source,'older-12345678.js'),'utf8'),'older tab');
+ assert.equal(await readFile(join(f.source,'index-12345678.js'),'utf8'),'fresh emitted bytes');
+ assert.equal(await readFile(join(clientRoot,'data','snapshot.json'),'utf8'),'public static resource');
+ assert.equal(await readFile(join(f.target,path,'result.json'),'utf8'),'synthetic runtime data');
+ assert.equal(await readFile(join(f.target,'operator-kept.bin'),'utf8'),'durable storage');
+ await assert.rejects(stagePublicClientAssets(f.root),/CLIENT_ASSET_IMMUTABLE_CONFLICT/);
+});
+
+test('prebuild recovers browser files from legacy copies while postbuild refuses to stage runtime entries',async t=>{
+ const f=await fixture();t.after(f.close);
+ const path='kfm-terrain-cache-v1';
+ for(const directory of [f.source,f.target]){
+  await mkdir(join(directory,path));
+  await writeFile(join(directory,path,'result.json'),'legacy runtime data');
+  await writeFile(join(directory,'operator-kept.bin'),'durable storage');
+ }
+ await writeFile(join(f.source,'index-12345678.js'),'previous build');
+ await assert.rejects(stagePublicClientAssets(f.root),/CLIENT_ASSET_NAME_UNSAFE/);
+ assert.deepEqual(await stagePublicClientAssets(f.root,{ifBuilt:true}),{files:1,bytes:14,added:1,retained:0});
+ assert.equal(await readFile(join(f.target,'index-12345678.js'),'utf8'),'previous build');
+ assert.equal(await readFile(join(f.source,path,'result.json'),'utf8'),'legacy runtime data');
+ assert.equal(await readFile(join(f.target,path,'result.json'),'utf8'),'legacy runtime data');
+
+ await mkdir(join(f.source,'unmatched'));
+ await assert.rejects(stagePublicClientAssets(f.root,{ifBuilt:true}),/CLIENT_ASSET_NAME_UNSAFE/);
+});
+
 test('prebuild may skip an absent build but never an existing malformed one',async()=>{
  const f=await fixture();try{
   await rm(join(f.root,'dist'),{recursive:true});
