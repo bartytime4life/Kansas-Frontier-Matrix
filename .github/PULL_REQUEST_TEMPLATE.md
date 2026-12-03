@@ -1,8 +1,9 @@
 <!--
 KFM Pull Request Template
-Template version: v1.7
+Template version: v1.8
 Pinned contract: CONTRACT_VERSION = "3.0.0"
-Bounded repository readback for this revision: main@89f83d38aad66e4b9369d33fa7d99aa38316009f
+Bounded source readback for this platform-snapshot revision: main@8655d7c42a11206e1f6217f29210bdd94aa8bcb4
+Historical v1.7 repository readback: main@89f83d38aad66e4b9369d33fa7d99aa38316009f
 Historical v1.6 evidence snapshot: main@858842359642d8edf5ba0c4112b7999298a17fde
 Alignment inputs:
 - Google Drive "KFM Repository Build-Out & Markdown Modernization
@@ -48,11 +49,17 @@ Use a bounded overlap search before the first commit and immediately before the
 final remote mutation. Record plausible path or behavior overlap; unrelated or
 historical work is not a blanket authoring blocker.
 
-As of the 2026-09-25 platform readback, the retired repository-transition
-workflow is not a required status context. Ruleset 15484585 retains PR and
-review-thread protection with zero required approvals, an owner bypass, and no
-required-status-check rule. Re-read GitHub settings before relying on that
-snapshot. A red check remains a red check even when GitHub does not require it.
+The 2026-12-02 CST platform readback lists four required contexts in active
+default-branch ruleset 15484585: codeql-scan (actions), codeql-scan
+(javascript-typescript), codeql-scan (python), and build, each bound to
+integration ID 15368. The ordinary required approval count is zero, but the
+separate extra-approval setting for unattributed changes is enabled. Review-thread
+resolution is required and an owner always-bypass entry is listed. Combined
+enforcement remains UNKNOWN because classic protection was inaccessible and the
+effective branch-rules endpoint is unsupported by the connector. See Remote
+checks in CONTRIBUTING.md for the scoped source mapping and limits. The former
+transition context remains absent from this list. Re-read current settings and
+actual check conclusions; a red check remains red even when not required.
 -->
 
 ## Goal:
@@ -369,12 +376,14 @@ NEEDS VERIFICATION unless current exact-head platform evidence establishes them.
 A completed template, green check, receipt, review, merge, release, deployment,
 promotion, and publication are separate states.
 
-At the 2026-09-25 platform readback, the former transition-check requirement
-is retired; the current `Protect` ruleset has no required-status-check rule.
-This is a dated observation, not a waiver of a failing check or human review.
-See `CONTRIBUTING.md` and the repository transition retirement record for
-the source and recheck boundary.
+At the 2026-12-02 CST platform readback, the active default-branch `Protect`
+ruleset lists three CodeQL contexts and `build` as required checks. The former
+transition-check requirement remains retired. See
+[Remote checks in CONTRIBUTING.md](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/CONTRIBUTING.md#remote-checks)
+for exact contexts, review settings and the **UNKNOWN** combined-enforcement
+boundary. This dated observation does not waive failing checks or human review;
+a skipped build is not evidence that the build executed.
 
-Template v1.7 adds exact-head failure attribution and a dated platform-state
-boundary while preserving the core evidence and trust-sensitive gates.
+Template v1.8 refreshes the dated platform snapshot while preserving v1.7's
+exact-head failure attribution and the core evidence and trust-sensitive gates.
 </sub>
