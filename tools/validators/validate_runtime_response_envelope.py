@@ -10,8 +10,10 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import re
 import sys
 from datetime import datetime
+from decimal import Decimal
 from pathlib import Path
 from typing import Iterable, Mapping, Sequence
 
@@ -21,6 +23,10 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 SCHEMA_PATH = REPO_ROOT / "schemas/contracts/v1/runtime/runtime_response_envelope.schema.json"
 FIXTURES_ROOT = REPO_ROOT / "fixtures/contracts/v1/runtime/runtime_response_envelope"
 MAX_JSON_BYTES = 256 * 1024
+RFC3339 = re.compile(
+    r"[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt](?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]"
+    r"(?:\.([0-9]+))?(?:[Zz]|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])"
+)
 
 sys.path.insert(0, str(REPO_ROOT))
 from tools.validators._common.local_resolver import build_registry  # noqa: E402
@@ -85,6 +91,28 @@ def _canonical_ref(value: object) -> str:
     return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
 
 
+def _instant(value: str) -> tuple[int, Decimal]:
+    match = RFC3339.fullmatch(value)
+    if match is None:
+        raise ValueError("expected RFC3339 date-time")
+    parsed = datetime.fromisoformat(value[:-1] + "+00:00" if value[-1] in "Zz" else value)
+    offset = parsed.utcoffset()
+    assert offset is not None
+    # Keep fractions exact without Decimal-context rounding or UTC-calendar overflow.
+    seconds = parsed.toordinal() * 86400 + parsed.hour * 3600 + parsed.minute * 60 + parsed.second
+    return seconds - int(offset.total_seconds()), Decimal("0." + (match[1] or "0"))
+
+
+def _is_datetime(value: object) -> bool:
+    if not isinstance(value, str):
+        return True  # JSON Schema type validation handles nonstrings.
+    try:
+        _instant(value)
+    except ValueError:
+        return False
+    return True
+
+
 def semantic_findings(value: Mapping[str, object]) -> list[str]:
     findings: list[str] = []
     if value.get("outcome") != "ANSWER":
@@ -114,8 +142,8 @@ def semantic_findings(value: Mapping[str, object]) -> list[str]:
             start, end = interval.get("start"), interval.get("end")
             if isinstance(start, str) and isinstance(end, str):
                 try:
-                    start_instant = datetime.fromisoformat(start.replace("Z", "+00:00"))
-                    end_instant = datetime.fromisoformat(end.replace("Z", "+00:00"))
+                    start_instant = _instant(start)
+                    end_instant = _instant(end)
                 except ValueError:
                     pass  # The schema format checker reports malformed date-times.
                 else:
@@ -126,10 +154,12 @@ def semantic_findings(value: Mapping[str, object]) -> list[str]:
 
 def _validator() -> Draft202012Validator:
     schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+    formats = FormatChecker()
+    formats.checks("date-time")(_is_datetime)
     return Draft202012Validator(
         schema,
         registry=build_registry(REPO_ROOT),
-        format_checker=FormatChecker(),
+        format_checker=formats,
     )
 
 
