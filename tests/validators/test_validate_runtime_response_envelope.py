@@ -8,7 +8,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from unittest import mock
+from unittest.mock import patch
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 MODULE_PATH = REPO_ROOT / "tools/validators/validate_runtime_response_envelope.py"
@@ -141,7 +141,7 @@ class RuntimeResponsePrecisionTests(unittest.TestCase):
         valid = self.fixture_root / "valid/valid_2.json"
         for error in (ValueError("integer limit"), RecursionError("decoder depth")):
             with self.subTest(error=type(error).__name__):
-                with mock.patch.object(validator_module.json, "loads", side_effect=error):
+                with patch.object(validator_module.json, "loads", side_effect=error):
                     self.assertEqual(validator_module.validate_path(valid, self.validator), ["JSON_INVALID"])
 
     def test_json_error_classifications_remain_distinct(self) -> None:
