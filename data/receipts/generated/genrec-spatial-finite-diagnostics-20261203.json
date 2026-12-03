@@ -1,0 +1,122 @@
+{
+  "receipt_id": "genrec:spatial-finite-diagnostics:20261203",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "tools/validators/validate_spatial_geometry.py",
+    "tests/validators/test_validate_spatial_geometry.py"
+  ],
+  "artifact_hashes": {
+    "tools/validators/validate_spatial_geometry.py": "sha256:eb31579979234743e3d50c85553d00e9267fd21f264cc3ad9af7ac78a1356352",
+    "tests/validators/test_validate_spatial_geometry.py": "sha256:621119c6a53bde5a4420945082c25de7c079ad72c2be599d2639f940b933db68"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "GPT-6 (Codex)",
+    "version": "exact served build not exposed"
+  },
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null
+  },
+  "inputs": {
+    "attached_docs": [
+      "CONTRIBUTING.md",
+      "docs/doctrine/directory-rules.md",
+      "docs/doctrine/ai-build-operating-contract.md",
+      "tools/validators/README.md",
+      "tests/validators/README.md",
+      "contracts/common/spatial_geometry.md",
+      "schemas/contracts/v1/common/spatial_geometry.schema.json",
+      ".github/workflows/spatial-geometry-validator.yml",
+      "fixtures/contracts/v1/common/spatial_geometry/cases.json",
+      "data/receipts/generated/genrec-claim-spatial-cli-selection-20261203.json"
+    ],
+    "evidence_hashes": [
+      "sha256:7ddcc32632aa2fad1dd8900ab32a0dbc891806e55dd7e5ba4018c042f89e0e9b",
+      "sha256:44f7e94344cb42b630008eb0bc03a13fcb97dbdfba6f3e56579693a272571e6e",
+      "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+      "sha256:ba278afa855e588767ef0002609687a9cb4cd55e9a998e2d6ece25989bd34347",
+      "sha256:7fcd745a3e3965d1d98333845732d49458845e081863c9de380025eb876df5e7",
+      "sha256:18bb447b05cccd6ff3b7facab5ca154e97bac70f5d2637da238735f8b5302658",
+      "sha256:527bdce781ddf13d24dbb16901b4517924f427b84acc34cbcb3c3ec199137521",
+      "sha256:c1086b08d74201b1212d2306c090f4e691d7f19d2ac8395bdc3b369cf3d166c5",
+      "sha256:a6958b88f06028d2354d6952641fac4902b1b62ba5099374f065b5422ae43c43",
+      "sha256:bd83de7eb2b645bf32e783559ef7301aa1e721a10d90a9af6bae83aaa09c027e"
+    ],
+    "evidence_refs": [
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/commit/edf929d18739f73879bfe44446cb62e05187bbce",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6338",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/4416"
+    ]
+  },
+  "truth_labels": {
+    "tools/validators/validate_spatial_geometry.py": "PROPOSED",
+    "tests/validators/test_validate_spatial_geometry.py": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "baseline reproduction",
+      "outcome": "PASS",
+      "reason": "Thirty-four actual-process probes reproduce four unhashable-type crashes and 24 integer-overflow crashes, with six bounded ordinary controls. Forty newly added negative subcases fail on original source; twelve pre-existing methods are deselected and the large finite projected-point control passes. The three aggregate parent passes are not passing negative subcases."
+    },
+    {
+      "gate": "focused conformance",
+      "outcome": "PASS",
+      "reason": "The corrected SpatialGeometry suite passes 15 tests and 51 subtests on Python 3.12.14; native unittest discovery passes all 15 methods. Direct candidate and process tests require finite existing findings, empty CLI stderr, no payload-value echo and unchanged synthetic inputs. Oversized integers cover all six geometry types, both signs, two CRS modes and all Point coordinate axes."
+    },
+    {
+      "gate": "actual-process preservation",
+      "outcome": "PASS",
+      "reason": "All 28 crashing probes now emit JSON FAIL with existing finding codes and exit 1. All six ordinary stdout/stderr/status triples and all 14 reviewed fixture output lines remain byte-identical. Input bytes remain unchanged. Production AST differences are confined to _position and _geometry_findings; schemas, fixtures, contracts and workflows are unchanged."
+    },
+    {
+      "gate": "repository validation",
+      "outcome": "PASS",
+      "reason": "Canonical make validate passes all 29 registered validators and 516 schema/contract tests with 53 subtests."
+    },
+    {
+      "gate": "parent provenance preservation",
+      "outcome": "PASS",
+      "reason": "The unchanged six-artifact receipt from PR 6338 replays successfully against its exact authoring commit edf929d18739f73879bfe44446cb62e05187bbce. Its review state remains pending. The parent source branch and prior sealed audit packets are unchanged."
+    },
+    {
+      "gate": "native successor CI",
+      "outcome": "SKIPPED",
+      "reason": "Pending successor draft creation at emission. Existing SpatialGeometry workflow uses unittest discovery and fixture replay. Parent-head CI is separate evidence and does not substitute for successor candidate checks."
+    },
+    {
+      "gate": "independent and operational acceptance",
+      "outcome": "SKIPPED",
+      "reason": "Human review, retained real-source recovery evidence and operational acceptance remain unresolved. No new geometric meaning, topology repair, exact-arithmetic guarantee, source or survey authority, release or public-use permission is established."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "spatial-finite-negative-regressions",
+      "validated": true,
+      "evidence_ref": "repo:tests/validators/test_validate_spatial_geometry.py"
+    },
+    {
+      "id": "spatial-carrier-contract",
+      "validated": true,
+      "evidence_ref": "repo:contracts/common/spatial_geometry.md"
+    }
+  ],
+  "human_review": {
+    "state": "pending",
+    "reviewer_ids": [],
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-12-03T01:10:44.551437Z",
+  "emitter": "Codex",
+  "links": {
+    "pr_number": null,
+    "adr_link": null,
+    "drift_register_entry": null
+  },
+  "notes": "Three-path successor based on open draft PR 6338, targeted to its branch to avoid replacing the parent revision or interrupting its native CI. The successor changes only the finite handling of non-string unhashable geometry types and unrepresentable integer coordinates, plus tests and this receipt. Existing geometry promises and finding vocabulary already cover these invalid cases; no contract/schema/workflow change is needed. Other numeric-topology and resource-limit hypotheses remain unverified and outside scope. No Ready, approval, merge, issue closure, held publication, source activation, scheduler/settings change or deployment. Revert this successor contribution together, preserving the parent guards."
+}
