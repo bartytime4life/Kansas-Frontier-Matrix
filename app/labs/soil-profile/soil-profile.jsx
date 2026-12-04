@@ -5,7 +5,7 @@ import Link from "next/link";
 import ScienceNav from "../../science/science-nav";
 import NativeScienceNotebook from "../NativeScienceNotebook.jsx";
 import { loadSoilSnapshot } from "./snapshot-loader.mjs";
-import { analyseSoil, soilCsv, soilReceipt, soilReadingLabel } from "./soil-model.mjs";
+import { analyseSoil, compareSoilStations, soilCsv, soilReceipt, soilReadingLabel } from "./soil-model.mjs";
 import styles from "./soil-profile.module.css";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -193,12 +193,91 @@ function downloadText(text, type, filename) {
   setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
 }
 
+function SoilStationPairs({ analysis, descriptor, other, date, citation }) {
+  const [result, setResult] = useState(null);
+  const [retry, setRetry] = useState(0);
+  const [exportError, setExportError] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    loadSoilSnapshot(other, { signal: controller.signal }).then((snapshot) => {
+      if (!controller.signal.aborted) setResult({ snapshot });
+    }).catch(() => {
+      if (!controller.signal.aborted) setResult({ error: true });
+    });
+    return () => controller.abort();
+  }, [other, retry]);
+  const comparison = useMemo(() => result?.snapshot ? compareSoilStations(analysis, result.snapshot) : null, [analysis, result]);
+  const { depth, variable, year, month } = analysis.settings;
+  const format = (value) => {
+    return Number.isFinite(value)
+      ? value.toLocaleString("en-US", { maximumFractionDigits: digits(variable) + 1 }) + " " + unit(variable)
+      : "—";
+  };
+  const signed = (value) => (value > 0 ? "+" : "") + format(value);
+
+  if (!result) return <p role="status">Verifying {other.name} observations…</p>;
+  if (result.error) return <><p role="alert">The {other.name} snapshot could not be loaded.</p><button type="button" onClick={() => {
+    setResult(null);
+    setRetry(value => value + 1);
+  }}>Retry comparison snapshot</button></>;
+
+  const day = comparison.days.find((entry) => entry.date === date);
+  const direction = descriptor.name + " minus " + other.name;
+  function download() {
+    try {
+      const source = (station) => ({
+        id: station.id, name: station.name, utcOffsetHours: station.utcOffsetHours,
+        snapshot: { url: station.url, sha256: station.sha256, bytes: station.bytes },
+        original: station.sources.find(item => item.year === year),
+      });
+      const receipt = {
+        schema: "kfm.soil-station-pairs/v1",
+        scope: "provider-context",
+        primary: source(descriptor),
+        other: source(other),
+        period: analysis.period,
+        settings: analysis.settings,
+        inspectedDate: date,
+        unit: unit(variable),
+        method: "Match local-standard calendar dates at the selected depth. Daily difference is primary minus other. Compute medians using only dates with both readings. Unpaired dates retain their reading states.",
+        citation,
+        ...comparison,
+      };
+      downloadText(JSON.stringify(receipt, null, 2) + "\n", "application/json",
+        ["kfm-soil-pairs", descriptor.id, other.id, year, month || "all", variable, depth + "cm"].join("-") + ".json");
+      setExportError(false);
+    } catch {
+      setExportError(true);
+    }
+  }
+  return <>
+    <p>{variableLabel(variable)} at {depth} cm. Both stations reported on <strong>{comparison.pairedDays} of {comparison.expectedDays} dates</strong>.</p>
+    <dl className={styles.pairMetrics}>
+      <div><dt>{descriptor.name} median</dt><dd>{format(comparison.primaryMedian)}</dd></div>
+      <div><dt>{other.name} median</dt><dd>{format(comparison.otherMedian)}</dd></div>
+      <div><dt>Median daily difference</dt><dd>{signed(comparison.medianDifference)}</dd></div>
+    </dl>
+    <p>All three medians use the same dates. Daily difference is {direction}.</p>
+    {day && <div className={styles.pairDate}>
+      <h3>{dateLabel(day.date)}</h3>
+      <dl className={styles.pairMetrics}>
+        <div><dt>{descriptor.name}</dt><dd>{soilReadingLabel(day.primary, variable)}</dd></div>
+        <div><dt>{other.name}</dt><dd>{soilReadingLabel(day.other, variable)}</dd></div>
+        <div><dt>Daily difference</dt><dd>{day.difference === null ? "No paired reading" : signed(day.difference)}</dd></div>
+      </dl>
+    </div>}
+    <button type="button" onClick={download}>Download paired observations JSON</button>
+    {exportError && <p role="alert" className={styles.errorText}>The comparison download could not be created.</p>}
+  </>;
+}
+
 export default function SoilProfile({ manifest }) {
   const search = useSyncExternalStore(subscribeLocation, locationSearch, serverSearch);
   const selection = useMemo(() => soilSelection(manifest, search), [manifest, search]);
   const descriptor = manifest.stations.find((station) => station.id === selection.station);
   const [result, setResult] = useState(null);
   const [retry, setRetry] = useState(0);
+  const [compareStations, setCompareStations] = useState(false);
   const requestId = useRef(0);
   const [recordsPage, setRecordsPage] = useState({ key: "", page: 0 });
   const [shareStatus, setShareStatus] = useState("");
@@ -228,6 +307,7 @@ export default function SoilProfile({ manifest }) {
   const pageDays = days.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE);
   const loading = !currentResult;
   const periodLabel = `${selection.month ? `${MONTHS[selection.month - 1]} ` : ""}${selection.year}`;
+  const otherStation = manifest.stations.find((station) => station.id !== descriptor.id);
 
   function updateSelection(patch) {
     const next = soilSelection(manifest, new URL(soilLink(window.location.href, { ...selection, ...patch })).search);
@@ -285,6 +365,16 @@ export default function SoilProfile({ manifest }) {
         <details className={styles.records}><summary>Inspect daily source records<span>All five depths · raw tokens and states</span></summary><div className={styles.recordsBody}><p>Each cell retains its raw source token and interpretation. Missing moisture (−99.000) and temperature (−9999.0) are not zero. Out-of-range values are withheld. Download the CSV for all depths and dates together.</p><div className={styles.tableScroll} role="region" aria-label="Daily soil source records, horizontally scrollable" tabIndex={0}><table className={styles.recordsTable}><caption>{descriptor.name} · {periodLabel} · {variableLabel(selection.variable)} · page {pageCount ? currentPage + 1 : 0} of {pageCount}</caption><thead><tr><th scope="col">Observation date</th>{DEPTHS.map((depth) => <th key={depth} scope="col">{depth} cm · {unit(selection.variable)}</th>)}<th scope="col">Version</th></tr></thead><tbody>{pageDays.map((day) => <tr key={day.date}><th scope="row"><time dateTime={day.date}>{day.date}</time></th>{day[selection.variable].map((reading, index) => <td key={DEPTHS[index]} data-state={reading.state}>{soilReadingLabel(reading, selection.variable)}<small>Raw {reading.raw ?? "absent"} · {reading.state}</small></td>)}<td>{day.version ?? "—"}</td></tr>)}</tbody></table></div><div className={styles.pagination}><button type="button" disabled={currentPage === 0} onClick={() => setRecordsPage({ key: analysisKey, page: currentPage - 1 })}>← Previous</button><span>{days.length ? `${currentPage * PAGE_SIZE + 1}–${Math.min((currentPage + 1) * PAGE_SIZE, days.length)} of ${days.length} dates` : "No dates"}</span><button type="button" disabled={currentPage + 1 >= pageCount} onClick={() => setRecordsPage({ key: analysisKey, page: currentPage + 1 })}>Next →</button></div></div></details>
       </>}
     </section>
+
+    {otherStation && <details className={styles.records} onToggle={event => setCompareStations(event.currentTarget.open)}>
+      <summary>Compare two stations<span>Match observations by day and depth</span></summary>
+      <div className={styles.stationPairs}>
+        <p>Readings use the same local standard day (UTC−6). Soil and site conditions can differ between stations.</p>
+        {compareStations && (analysis
+          ? <SoilStationPairs key={otherStation.id} analysis={analysis} descriptor={descriptor} other={otherStation} date={selection.date} citation={manifest.citation} />
+          : <p role="status">{loading ? "Verifying the selected station snapshot…" : "Load the selected station to compare readings."}</p>)}
+      </div>
+    </details>}
 
     <section className={styles.evidence} id="soil-evidence" aria-labelledby="soil-evidence-heading"><div className={styles.sectionHeader}><div><span className={styles.eyebrow}>03 / Keep the evidence</span><h2 id="soil-evidence-heading">Every reading has roots.</h2></div><span className={styles.evidenceTag}>Provider context · review pending</span></div><div className={styles.downloads}><button type="button" disabled={!analysis || !days.length} onClick={() => exportAnalysis("csv")}>Download daily CSV ↓</button><button type="button" disabled={!analysis || !days.length} onClick={() => exportAnalysis("receipt")}>Download analysis receipt ↓</button><a href={manifest.documentation} target="_blank" rel="noreferrer">NOAA documentation ↗</a></div><p className={styles.downloadNote}>The CSV contains both measurements, raw tokens and states for all five depths. The JSON records coverage, summaries, settings and the inspected date. Both include NOAA citations and source capture details.</p>{exportError && <p role="alert" className={styles.errorText}>{exportError}</p>}
       <div className={styles.evidenceGrid}><div><h3>A station point, in its place.</h3><dl className={styles.sourceFacts}><div><dt>Station</dt><dd>{descriptor.name} · WBAN {descriptor.id}</dd></div><div><dt>Coordinates</dt><dd>{number(descriptor.latitude, 2)}°, {number(descriptor.longitude, 2)}°</dd></div><div><dt>Provider</dt><dd>{manifest.provider}</dd></div><div><dt>Snapshot period</dt><dd>{manifest.period.from} through {manifest.period.to}</dd></div><div><dt>Observation day</dt><dd>Local standard time · UTC−6 all year</dd></div><div><dt>Measurement depths</dt><dd>5, 10, 20, 50 and 100 cm</dd></div></dl></div><div className={styles.limitations}><h3>Understand the soil, and the limits.</h3><p>Daily averages come from hourly sensors at five separate depths. These are station observations, not a county average, a satellite pixel or a continuous 0–100 cm water profile.</p><p>NOAA may suppress moisture observations near freezing. Missing data alone does not identify the cause. A daily mean at or below 0 °C does not count every brief freeze.</p><p>Differences between depths or stations can reflect soil and site conditions. Curves alone do not establish infiltration or rainfall effects. Six years do not establish a climate normal.</p></div></div>
