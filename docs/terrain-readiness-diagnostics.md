@@ -114,3 +114,15 @@ retry timing or application source.
 Implementation references: [workflow](../.github/workflows/public-core-repair.yml),
 [browser case](../tests/explorer-startup.browser.mjs) and
 [passive observer and transport](../tests/terrain-detail-browser-fixtures.mjs).
+
+## Automatic retry and unrelated map warnings
+
+The separate [hosted retry case](../tests/terrain-retry.browser.mjs) checks
+automatic recovery of the same loaded Mapzen source after a controlled 503.
+Its fixture also returns 503 for unrelated non-style providers. A basemap
+warning can therefore remain after the DEM has recovered. Readiness requires
+the terrain-ready label, no terrain-unavailable warning, a loaded DEM source,
+and native actor/DEM data on every loaded in-view tile. It does not require
+unrelated map warnings to disappear. The subsequent source identity, recovered
+tile identity, decoded height, unchanged camera and error-history assertions
+remain required. This synthetic result does not qualify a live provider.
