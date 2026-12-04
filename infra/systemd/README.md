@@ -39,3 +39,5 @@ The [runbook](../../docs/runbooks/crime-justice.md) describes source coverage, d
 The refresh service uses `KFM_CRIME_JUSTICE_VOLUME` for the data mount point, `KFM_CRIME_JUSTICE_STORE` for the private snapshot directory, and `KFM_CRIME_JUSTICE_SCRATCH` for a staging directory on the same volume. Set absolute paths on the adopted host. Verify disk identity before adopting the units and use `systemd-analyze --user verify` on the rendered configuration.
 
 The optional backup hook assumes `kfm-files-backup.service` already copies the store after coordinating writers with an on-volume lock. Configure the mount point, copied store, and shared lock with `KFM_CRIME_JUSTICE_BACKUP_VOLUME`, `KFM_CRIME_JUSTICE_BACKUP_STORE`, and `KFM_CRIME_JUSTICE_BACKUP_LOCK`. The verifier shares that lock, checks the database and archived source files, and reports whether the verified copy matches the current live snapshot.
+
+The access template uses `KFM_CRIME_JUSTICE_STORE` to locate the sealed database and serves it read-only on `127.0.0.1:8786`. Run the refresh and verify the store before enabling browser access.
