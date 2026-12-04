@@ -45,6 +45,7 @@ export function soilSelection(manifest, search = "") {
     depth: DEPTHS.includes(Number(query.get("depth"))) ? Number(query.get("depth")) : 20,
     variable: query.get("variable") === "temperature" ? "temperature" : "moisture",
     date,
+    compare: manifest.stations.length > 1 && query.get("compare") === "1",
   };
 }
 
@@ -53,6 +54,7 @@ export function soilLink(href, selection) {
   url.search = "";
   url.hash = "";
   for (const key of ["station", "year", "month", "depth", "variable", "date"]) url.searchParams.set(key, String(selection[key]));
+  if (selection.compare) url.searchParams.set("compare", "1");
   return url.toString();
 }
 
@@ -299,7 +301,6 @@ export default function SoilProfile({ manifest }) {
   const descriptor = manifest.stations.find((station) => station.id === selection.station);
   const [result, setResult] = useState(null);
   const [retry, setRetry] = useState(0);
-  const [compareStations, setCompareStations] = useState(false);
   const requestId = useRef(0);
   const [recordsPage, setRecordsPage] = useState({ key: "", page: 0 });
   const [shareStatus, setShareStatus] = useState("");
@@ -348,7 +349,10 @@ export default function SoilProfile({ manifest }) {
     try {
       if (!navigator.clipboard?.writeText) throw new Error("Clipboard unavailable");
       await navigator.clipboard.writeText(link);
-      if (id === shareId.current) { setShareStatus("Analysis link copied, including the inspected date."); setShareFallback(""); }
+      if (id === shareId.current) {
+        setShareStatus(selection.compare ? "Comparison link copied, including the inspected date." : "Analysis link copied, including the inspected date.");
+        setShareFallback("");
+      }
     } catch {
       if (id === shareId.current) { setShareFallback(link); setShareStatus("Select and copy the analysis link below."); }
     }
@@ -388,11 +392,14 @@ export default function SoilProfile({ manifest }) {
       </>}
     </section>
 
-    {otherStation && <details className={styles.records} onToggle={event => setCompareStations(event.currentTarget.open)}>
+    {otherStation && <details className={styles.records} open={selection.compare} onToggle={event => {
+      const open = event.currentTarget.open;
+      if (open !== selection.compare) updateSelection({ compare: open });
+    }}>
       <summary>Compare two stations<span>Match observations by day and depth</span></summary>
       <div className={styles.stationPairs}>
         <p>Readings use the same local standard day (UTC−6). Soil and site conditions can differ between stations.</p>
-        {compareStations && (analysis
+        {selection.compare && (analysis
           ? <SoilStationPairs key={otherStation.id} analysis={analysis} descriptor={descriptor} other={otherStation} date={selection.date} citation={manifest.citation} />
           : <p role="status">{loading ? "Verifying the selected station snapshot…" : "Load the selected station to compare readings."}</p>)}
       </div>
