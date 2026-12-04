@@ -220,6 +220,16 @@ def source_path(root, item):
     return root / relative
 
 
+def nass_quick_stats(item):
+    return (item["lane"] == "raw" and not item.get("declared")
+            and Path(item.get("store_path") or "").parts[:4] == ("data", "raw", "sql-feeds", "nass"))
+
+
+def input_policy_versions(item):
+    """Invalidate prepared and recorded cache keys only for changed input formats."""
+    return (text_sample.NASS_VERSION,) if nass_quick_stats(item) else ()
+
+
 def packet_for(root, item):
     path = source_path(root,item)
     # The original name selects the reader; it is never a filesystem locator.
@@ -255,7 +265,7 @@ def packet_for(root, item):
             fact('archive_text_'+str(offset//1000+1),archive['text'][offset:offset+1000],1000)
         coverage='bounded saved tar.gz BIL archive, text sidecars and grid structure; no independent climate validation'
     elif profile["format"]["kind"] == "gzip" and original_name.lower().endswith(GZIP_TEXT_SUFFIXES):
-        sample = text_sample.gzip_text(path)
+        sample = text_sample.gzip_text(path, nass_quick_stats=nass_quick_stats(item))
         fact("gzip_inspection",sample["inspection"])
         for offset in range(0,len(sample["text"]),1000):
             fact("gzip_text_"+str(offset//1000+1),sample["text"][offset:offset+1000],1000)
@@ -454,7 +464,8 @@ class Manager:
                             if original is not None and (item["status"] != "review" or item.get("sha256") != original[item["id"]] or not item["present"]):
                                 raise ValueError("AI_SOURCE_BATCH_FILE_CHANGED_OR_REVIEWED")
                             context = intake_review.context(item)
-                            key = hashlib.sha256(canonical([item["id"],context,self.client.digest,PROMPT_VERSION,prompt_sha()])).hexdigest()
+                            key = hashlib.sha256(canonical([item["id"], context, self.client.digest, PROMPT_VERSION,
+                                                            prompt_sha(), *input_policy_versions(item)])).hexdigest()
                             with self.db() as db:
                                 exists = db.execute("SELECT 1 FROM ai_acceptance_results WHERE cache_key=?",(key,)).fetchone()
                             if exists and not value["retryHeld"]:
