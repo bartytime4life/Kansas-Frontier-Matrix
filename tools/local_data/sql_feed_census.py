@@ -102,7 +102,7 @@ tables. Tables: ``kfm_eia_seds_series`` (the 13 series fields), ``kfm_eia_seds_v
 from __future__ import annotations
 
 from collections import deque
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from datetime import date
 import gzip
 import io
@@ -113,6 +113,7 @@ import re
 import time
 import xml.etree.ElementTree as ET
 import zipfile
+import zlib
 
 from tools.local_data import sql_feeds as core
 from tools.local_data.sql_feeds import FeedError
@@ -1195,12 +1196,13 @@ CREATE INDEX IF NOT EXISTS kfm_eia_seds_category_series_id ON kfm_eia_seds_categ
 def _seds_cut(archive: Path, kept_path: Path) -> tuple[list, list, list, list]:
     """Kansas series and every category line, byte for byte; returns (series, values, categories, category series)."""
     series, values, categories, children = [], [], [], []
-    try:
-        z = zipfile.ZipFile(archive)
-        src = z.open("SEDS.txt")
-    except (zipfile.BadZipFile, KeyError):
-        raise FeedError("SEDS_FORMAT_CHANGED") from None
-    with z, src, _gz_out(kept_path) as out:
+    with ExitStack() as stack:
+        z = stack.enter_context(zipfile.ZipFile(archive))
+        try:
+            src = stack.enter_context(z.open("SEDS.txt"))
+        except KeyError:
+            raise FeedError("SEDS_FORMAT_CHANGED missing SEDS.txt") from None
+        out = stack.enter_context(_gz_out(kept_path))
         for n, line in enumerate(src, 1):
             try:
                 item = json.loads(line)
@@ -1244,8 +1246,16 @@ def eia_seds(ctx, min_days: int = 30) -> dict:
             return {"state": "current", "last_updated": updated, "checked": state["checked"]}
         archive, kept_path = core.temp_path(ctx, "SEDS.zip"), core.temp_path(ctx, "SEDS-kansas.txt.gz")
         try:
-            fetched = core.download(ctx, SEDS_URL, archive, limit=SEDS_LIMIT, timeout=900)
-            series, values, categories, members = _seds_cut(archive, kept_path)
+            for attempt in range(2):
+                fetched = core.download(ctx, SEDS_URL, archive, limit=SEDS_LIMIT, timeout=900)
+                try:
+                    series, values, categories, members = _seds_cut(archive, kept_path)
+                except (zipfile.BadZipFile, EOFError, zlib.error):
+                    if attempt:
+                        raise FeedError("SEDS_ARCHIVE_UNREADABLE") from None
+                    ctx.note("feed_download_retry", feed="eia-seds", reason="SEDS_ARCHIVE_UNREADABLE")
+                else:
+                    break
             if not series:
                 raise FeedError("SEDS_KANSAS_EMPTY")
             path, digest = core.store_raw(ctx, "eia-seds", f"seds/kansas-SEDS-{core.file_sha256(kept_path)[:12]}.txt.gz", kept_path,

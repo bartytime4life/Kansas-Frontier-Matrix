@@ -590,6 +590,9 @@ and saved progress. The in-flight load transaction rolls back, and a later
 scheduled run resumes from the retained checkpoints. Common reasons:
 
 - `HTTP_<code>`, `FETCH_FAILED`: the provider was unavailable.
+- `SEDS_ARCHIVE_UNREADABLE`: EIA returned an unreadable ZIP on both download
+  attempts. SQL retains the previous validated release. `SEDS_FORMAT_CHANGED`
+  identifies a readable ZIP whose member or data layout needs review.
 - `STORM_COLUMNS_CHANGED`: NCEI removed or renamed a column.
 - `RAW_OBJECT_CHANGED`: a provider's bytes changed under a name already kept.
 - `CACHED_RAW_PATH_INVALID`: a migrated water capture's receipt path cannot safely
