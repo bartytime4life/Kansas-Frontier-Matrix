@@ -138,6 +138,45 @@ class DailyTests(FeedCase):
         states = self.q("SELECT state FROM kfm_sql_sources WHERE source_id='usgs-daily-record' AND receipt_json LIKE ? ORDER BY file_id", f"%{Q_DESOTO}%")
         self.assertEqual(states, [("superseded",), ("complete",)])
 
+    def test_a_cancelled_modification_query_resumes_across_observation_dates(self):
+        w.usgs_daily(self.ctx, max_records=0)
+        self.modified = [value(Q_DESOTO, DESOTO, day, reading, modified="2026-11-04 12:00:00+00:00")
+                         for day, reading in [("2025-12-31", "1"), ("2026-01-01", "2")]]
+
+        def cancel_unbounded(url):
+            if "time" not in qs(url):
+                error = core.FeedError("HTTP_400 " + url)
+                error.provider_message = "Long running query has been cancelled."
+                raise error
+            return self.daily(url)
+
+        self.web.routes[w.OGC + "daily/items?"] = cancel_unbounded
+        self.ctx.now = lambda: datetime(2026, 11, 5, 15, tzinfo=timezone.utc)
+        partial = w.usgs_daily(self.ctx, max_records=0, max_modified_requests=1)
+        self.assertEqual(partial["modified_pending"], 2)
+        self.assertEqual(partial["modified_through"], "2026-11-04T15:00:00.000000Z")
+        self.assertEqual(self.values(), [])
+
+        complete = w.usgs_daily(self.ctx, max_records=0, max_modified_requests=2)
+        self.assertEqual(complete["modified_pending"], 0)
+        self.assertEqual(complete["modified_through"], "2026-11-05T15:00:00.000000Z")
+        self.assertEqual([(row[1], row[2]) for row in self.values()], [("2025-12-31", "1"), ("2026-01-01", "2")])
+        queries = [qs(url) for url in self.web.calls if "&last_modified=" in url]
+        self.assertEqual([query.get("time") for query in queries], [None, "2026-01-01/..", "../2025-12-31"])
+        self.assertEqual(len({query["last_modified"] for query in queries}), 1)
+
+    def test_a_malformed_modification_query_still_fails(self):
+        w.usgs_daily(self.ctx, max_records=0)
+
+        def invalid(url):
+            error = core.FeedError("HTTP_400 " + url)
+            error.provider_message = "Invalid filter"
+            raise error
+
+        self.web.routes[w.OGC + "daily/items?"] = invalid
+        with self.assertRaisesRegex(core.FeedError, "HTTP_400"):
+            w.usgs_daily(self.ctx, max_records=0)
+
     def test_a_full_modification_page_is_cut_and_carried_to_the_next_run(self):
         w.usgs_daily(self.ctx)
         self.modified = [value(Q_DESOTO, DESOTO, f"2026-10-{d:02d}", str(d), modified=f"2026-11-04 0{d % 9}:00:00.000000+00:00") for d in range(1, 11)]
