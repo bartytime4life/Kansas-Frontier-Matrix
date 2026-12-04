@@ -1,0 +1,305 @@
+"""Read-only research across KFM's installed Kansas archives."""
+from calendar import monthrange
+from collections import defaultdict
+from contextlib import closing
+from datetime import date, datetime, timezone
+import json
+from pathlib import Path
+import sqlite3
+import time
+from urllib.parse import parse_qs, urlencode, urlsplit
+
+from tools.local_data.intake import item_id
+from tools.local_data.sql_feeds import BULK_FEEDS, FEEDS
+
+ASSETS = {"/workspace/research.js": ("research.js", "application/javascript"),
+          "/workspace/research.css": ("research.css", "text/css"),
+          "/workspace/research-icon.svg": ("icon.svg", "image/svg+xml")}
+OBS = Path("data/work/sql-enrichment/20261031/observations.sqlite")
+TIGER = OBS.with_name("kansas-tiger-2025.gpkg")
+BULK = Path("bulk-sql/kfm-bulk.sqlite")
+INDEX = Path("data/work/intake/index.sqlite")
+PREFIX = "data/raw/sql-feeds/"
+FIRST_YEAR = 2000
+
+TOPICS = {
+    "Weather, water & land": ("captures iem-wind ghcnd asos-5min prism nwm usgs-daily usgs-peaks usgs-groundwater "
+                             "water-quality climdiv drought nass dams usgs-samples"),
+    "Air, hazards & energy": ("air-quality kgs-oil-gas fema earthquakes tornadoes nws-warnings storm-events "
+                             "eia-seds epa-facilities"),
+    "People, places & infrastructure": ("cdc-places census-acs census-decennial census-acs-full census-decennial-full "
+                                        "airports obstacles grade-crossings rail-lines bridges towers banks exempt-orgs "
+                                        "museums-libraries schools osm-kansas"),
+    "History & cultural records": ("gnis-names post-offices county-boundaries ceded-lands railroads-history "
+                                    "congress-kansas nps-places nrhp historical-topo-maps wikidata-kansas plss-grid "
+                                    "newspaper-text newspaper-text-rebuild archive-texts newspaper-directory loc-kansas"),
+    "Fossils, geology & biodiversity": "mines pbdb macrostrat radiocarbon neotoma idigbio-fossils gbif",
+}
+LABELS = {
+    "air-quality": "EPA AirData", "drought": "U.S. Drought Monitor", "storm-events": "NOAA Storm Events",
+    "nwm": "NOAA National Water Model", "ghcnd": "NOAA GHCN-Daily", "climdiv": "NOAA Climate Divisions",
+    "pbdb": "Paleobiology Database", "gbif": "GBIF biodiversity records", "nass": "USDA Quick Stats",
+    "mines": "Mine and mineral inventories", "towers": "FCC antenna registrations",
+    "loc-kansas": "Library of Congress Kansas catalogs", "archive-texts": "Internet Archive books and OCR",
+    "newspaper-text": "Chronicling America pages", "census-acs": "American Community Survey (selected fields)",
+    "census-acs-full": "American Community Survey (full extract)", "eia-seds": "EIA State Energy Data System",
+    "historical-topo-maps": "USGS historical topographic maps", "osm-kansas": "OpenStreetMap Kansas",
+    "usgs-groundwater": "USGS groundwater and monitoring wells",
+    "usgs-daily": "USGS river and stream observations", "usgs-peaks": "USGS historical peak streamflow",
+    "kgs-oil-gas": "Kansas Geological Survey oil and gas wells", "water-quality": "Water Quality Portal stations and samples",
+}
+
+# All evidence queries use fixed tables and typed parameters. Request data never
+# supplies SQL, local paths or provider URLs.
+TIMELINE = {
+    "drought": {
+        "label": "Land in severe drought or worse", "unit": "% land area",
+        "provider": "U.S. Drought Monitor", "url": "https://droughtmonitor.unl.edu/DmData/DataDownload/WebServiceInfo.aspx",
+        "method": "Mean of the available weekly cumulative D2 percentages, grouped by the map's Tuesday date. Coverage is observed Tuesdays out of calendar Tuesdays.",
+    },
+    "air": {
+        "label": "Reported days above AQI 100", "unit": "% monitored days",
+        "provider": "EPA AirData", "url": "https://www.epa.gov/outdoor-air-quality-data/about-airdata-reports",
+        "method": "Number of county-days above AQI 100 divided by days that reported a valid AQI. Monitoring coverage is reported days out of calendar days.",
+    },
+    "flood": {
+        "label": "Flood and flash flood reports", "unit": "NOAA event records",
+        "provider": "NOAA Storm Events", "url": "https://www.ncei.noaa.gov/access/storm-events-database/",
+        "method": "Distinct event IDs whose records use this county code and begin in the month. Weather-zone records are outside this selection. A zero counts reports between the first and last recorded months of the retained statewide archive.",
+    },
+}
+
+INVENTORIES = (
+    ("Fossil occurrences", "pbdb", "PBDB collection identity and exact modern county name",
+     "An occurrence is a reported fossil identification. Counts reflect collection and reporting effort.",
+     """SELECT o.file_id,o.occurrence_no FROM kfm_pbdb_occurrences o
+        JOIN (SELECT DISTINCT c.collection_no FROM kfm_pbdb_collections c JOIN kfm_sql_sources s USING(file_id)
+              WHERE s.state='complete' AND c.state='Kansas' AND c.cc='US' AND lower(c.county)=lower(:name)) c USING(collection_no)
+        JOIN kfm_sql_sources s ON s.file_id=o.file_id
+        WHERE s.state='complete' AND o.occurrence_no<>''""",
+     ("pbdb-occurrences", "pbdb-collections")),
+    ("Newspaper titles", "newspaper-directory", "Exact modern county name in the Library of Congress directory",
+     "Distinct cataloged title IDs. A title may be linked to multiple places or have few digitized issues.",
+     """SELECT n.file_id,n.lccn FROM kfm_loc_newspaper_directory n JOIN kfm_sql_sources s USING(file_id)
+        WHERE s.state='complete' AND lower(n.county)=lower(:name) AND n.lccn<>''""", ("loc-newspaper-directory",)),
+    ("Registered mines", "mines", "MSHA Kansas state and county codes",
+     "Distinct mine IDs across the registry's operating statuses, including abandoned mines.",
+     """SELECT m.file_id,m.mine_id FROM kfm_msha_mines m JOIN kfm_sql_sources s USING(file_id)
+        WHERE s.state='complete' AND m.state='KS' AND m.fips_cnty_cd=:county AND m.mine_id<>''""", ("msha-mines-kansas",)),
+    ("Bank offices", "banks", "FDIC five-digit county code",
+     "Distinct branch identifiers in the retained FDIC locations inventory.",
+     """SELECT b.file_id,b.uninum FROM kfm_fdic_locations b JOIN kfm_sql_sources s USING(file_id)
+        WHERE s.state='complete' AND b.stcnty=:fips AND b.uninum IS NOT NULL""", ("fdic-locations",)),
+    ("Rail crossings", "grade-crossings", "FRA Kansas state and county codes",
+     "Distinct crossing IDs across statuses in the retained FRA Form 71 inventory.",
+     """SELECT f.file_id,f.crossingid FROM kfm_fra_crossings f JOIN kfm_sql_sources s USING(file_id)
+        WHERE s.state='complete' AND f.statecode='20' AND f.countycode=:fips AND f.crossingid<>''""", ("fra-crossings-kansas",)),
+    ("Mapped antenna registrations", "towers", "Reported coordinates within the TIGER county boundary",
+     "Distinct constructed and granted registrations from Esri's FCC snapshot with KFM-validated geometry.",
+     """SELECT t.file_id,t.registration_number FROM kfm_asr_active_snapshot t JOIN kfm_sql_sources s USING(file_id)
+        WHERE s.state='complete' AND t.coordinate_county_fips=:fips AND t.geometry_geojson IS NOT NULL""", ("esri-fcc-asr-active",)),
+    ("Stream monitoring sites", "usgs-daily", "USGS monitoring inventory state and county codes",
+     "Distinct stream-site IDs. The inventory includes sites with different periods and types of measurement.",
+     """SELECT a.file_id,a.monitoring_location_id FROM kfm_usgs_sites a JOIN kfm_sql_sources s USING(file_id)
+        WHERE s.state='complete' AND a.state_code='20' AND a.county_code=:county AND a.site_type_code='ST'
+        AND a.monitoring_location_id<>''""", ("usgs-sites",)),
+    ("Groundwater monitoring sites", "usgs-groundwater", "USGS monitoring inventory state and county codes",
+     "Distinct groundwater-site IDs in the shared monitoring inventory. Coverage varies over time and by parameter.",
+     """SELECT a.file_id,a.monitoring_location_id FROM kfm_usgs_sites a JOIN kfm_sql_sources s USING(file_id)
+        WHERE s.state='complete' AND a.state_code='20' AND a.county_code=:county AND a.site_type_code='GW'
+        AND a.monitoring_location_id<>''""", ("usgs-sites",)),
+)
+
+
+def readonly(path):
+    if not path.is_file():
+        raise FileNotFoundError(path)
+    db = sqlite3.connect(path.as_uri() + "?mode=ro", uri=True, timeout=2)
+    db.execute("PRAGMA query_only=ON")
+    deadline = time.monotonic() + 8
+    db.set_progress_handler(lambda: time.monotonic() > deadline, 10_000)
+    return closing(db)
+
+
+def checked_at():
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def counties(root):
+    with readonly(root / TIGER) as db:
+        return dict(db.execute("SELECT geoid,name FROM us_county WHERE geoid LIKE '20%' ORDER BY name"))
+
+
+def working_search(feed):
+    return "/working-data?" + urlencode({"text": "sql-feeds/" + feed + "/"})
+
+
+def archive_inventory(root):
+    last_checks = {}
+    available = []
+    for name in (OBS, BULK):
+        if not (root / name).is_file():
+            continue
+        with readonly(root / name) as db:
+            for feed, checked in db.execute("SELECT feed,updated_at FROM kfm_feed_state"):
+                last_checks[feed] = max(checked, last_checks.get(feed, ""))
+            available.append("Bulk data" if name == BULK else "Observations")
+    with readonly(root / INDEX) as db:
+        indexed = dict(db.execute("SELECT status,count(*) FROM items WHERE present=1 GROUP BY status"))
+    feed_root = root / PREFIX
+    folders = {path.name for path in feed_root.iterdir() if not path.is_symlink() and path.is_dir()} if feed_root.is_dir() else set()
+    topics = {feed: title for title, ids in TOPICS.items() for feed in ids.split()}
+    entries = []
+    for feed in sorted(set(FEEDS) | last_checks.keys() | folders):
+        entries.append({
+            "id": feed, "label": LABELS.get(feed, feed.replace("-", " ").capitalize()),
+            "topic": topics.get(feed, "Other sources"), "store": "Bulk data" if feed in BULK_FEEDS else "Observations",
+            "hasArchive": feed in folders, "lastChecked": last_checks.get(feed),
+            "href": working_search(feed),
+        })
+    return {"checkedAt": checked_at(), "counties": [{"fips": key, "name": value} for key, value in counties(root).items()],
+            "topics": list(TOPICS), "feeds": entries, "indexed": indexed, "availableStores": available,
+            "firstYear": FIRST_YEAR, "latestYear": date.today().year}
+
+
+def unique_values(rows, value_range):
+    """Keep each date once, exclude conflicting or invalid measurements."""
+    found = defaultdict(set)
+    file_ids = set()
+    for key, value, file_id in rows:
+        found[key].add(value)
+        file_ids.add(file_id)
+    accepted = {}
+    rejected = []
+    for key, values in found.items():
+        value = next(iter(values))
+        if len(values) == 1 and type(value) in (int, float) and value_range[0] <= value <= value_range[1]:
+            accepted[key] = value
+        else:
+            rejected.append(key)
+    return accepted, sorted(rejected), file_ids
+
+
+def source_rows(db, index, ids):
+    if not ids:
+        return []
+    placeholders = ",".join("?" for _ in ids)
+    result = []
+    for path, sha, url, receipt in db.execute(
+        f"SELECT source_path,sha256,source_url,receipt_json FROM kfm_sql_sources WHERE file_id IN ({placeholders}) ORDER BY source_id,source_path",
+        sorted(ids),
+    ):
+        _, sep, relative = path.partition(PREFIX)
+        if sep:
+            ident = item_id("raw", "sql-feeds/" + relative)
+            item = index.execute("SELECT id,status FROM items WHERE id=? AND sha256=? AND present=1", (ident, sha)).fetchone()
+            feed = relative.split("/", 1)[0]
+            href = "/working-data?" + urlencode({"item": item[0]}) if item else working_search(feed)
+        else:
+            item = None
+            feed = "legacy-archive"
+            href = "/library?" + urlencode({"text": Path(path).name})
+        retrieved = json.loads(receipt or "{}").get("retrieved_at")
+        result.append({"file": Path(path).name, "feed": feed, "sha256": sha,
+                       "provider": urlsplit(url or "").hostname, "retrieved": retrieved,
+                       "itemStatus": item[1] if item else None,
+                       "href": href})
+    return result
+
+
+def timeline(db, fips, year):
+    start, end = f"{year:04d}-01-01", f"{year+1:04d}-01-01"
+    drought, drought_rejected, drought_ids = unique_values(db.execute("""
+        SELECT d.map_date,d.d2,d.file_id FROM kfm_usdm_county_stats d JOIN kfm_sql_sources s USING(file_id)
+        WHERE s.state='complete' AND fips=? AND map_date>=? AND map_date<?
+        AND measure='area_percent' AND statistic_format_id=1
+    """, (fips, start.replace("-", ""), end.replace("-", ""))), (0, 100))
+    air, air_rejected, air_ids = unique_values(db.execute("""
+        SELECT a.date,a.aqi,a.file_id FROM kfm_aqs_daily_aqi_county a JOIN kfm_sql_sources s USING(file_id)
+        WHERE s.state='complete' AND state_code='20' AND county_code=? AND a.date>=? AND a.date<?
+    """, (fips[2:], start, end)), (0, 500))
+    storm_rows = db.execute("""
+        SELECT e.file_id,e.begin_yearmonth,e.event_id,e.cz_type,e.cz_fips,e.event_type
+        FROM kfm_storm_event_details e
+        WHERE e.file_id IN (SELECT file_id FROM kfm_sql_sources WHERE source_id='noaa-storm-events-details'
+                            AND state='complete' AND source_url LIKE ?)
+              AND e.state_fips='20' AND e.year=?
+    """, (f"%StormEvents_details-ftp%_d{year}_c%", str(year))).fetchall()
+    # Use the latest recorded statewide month as an observed archive horizon.
+    # An empty county selection alone says nothing about statewide coverage.
+    valid_months = {f"{year}{month:02}" for month in range(1, 13)}
+    available = {r[1] for r in storm_rows} & valid_months
+    event_months = defaultdict(set)
+    for _, key, identity, zone, code, kind in storm_rows:
+        if key in valid_months and identity and zone == "C" and code == fips[2:] and kind in {"Flood", "Flash Flood"}:
+            event_months[identity].add(key)
+    flood = defaultdict(int)
+    for dates in event_months.values():
+        if len(dates) == 1:
+            flood[next(iter(dates))] += 1
+    first = min(available, default="999999")
+    last = max(available, default="000000")
+    rows = []
+    for month in range(1, 13):
+        key = f"{year}-{month:02d}"
+        days = monthrange(year, month)[1]
+        compact = key.replace("-", "")
+        d2 = [v for day, v in drought.items() if day.startswith(compact)]
+        aqi = [v for day, v in air.items() if day.startswith(key)]
+        elevated = sum(value > 100 for value in aqi)
+        rows.append({"month": key, "drought": round(sum(d2) / len(d2), 2) if d2 else None,
+                     "droughtWeeks": len(d2), "calendarWeeks": sum(date(year, month, day).weekday() == 1 for day in range(1, days + 1)),
+                     "air": round(100 * elevated / len(aqi), 2) if aqi else None,
+                     "airElevated": elevated if aqi else None, "airDays": len(aqi), "calendarDays": days,
+                     "flood": flood[compact] if first <= compact <= last else None})
+    return rows, {"drought": drought_rejected, "air": air_rejected}, {
+        "drought": drought_ids, "air": air_ids, "flood": {r[0] for r in storm_rows},
+    }
+
+
+def county_profile(root, fips, year):
+    area = counties(root)
+    if fips not in area or not FIRST_YEAR <= year <= date.today().year:
+        raise ValueError("Choose a Kansas county and a year in the offered range.")
+    with readonly(root / OBS) as db, readonly(root / INDEX) as index:
+        # A snapshot across all queries in a database keeps counts and receipts
+        # on the same version during a scheduled import.
+        db.execute("BEGIN")
+        index.execute("BEGIN")
+        rows, rejected, ids = timeline(db, fips, year)
+        measures = {key: {**info, "sources": source_rows(db, index, ids[key])} for key, info in TIMELINE.items()}
+        places = []
+        available_tables = {name for (name,) in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        for label, feed, key, method, query, provider_ids in INVENTORIES:
+            allowed = ",".join("?" for _ in provider_ids)
+            active = {fid for (fid,) in db.execute(
+                f"SELECT file_id FROM kfm_sql_sources WHERE state='complete' AND source_id IN ({allowed})", provider_ids)}
+            table = query.split("FROM ", 1)[1].split()[0]
+            has_inventory = bool(active and table in available_tables)
+            records = db.execute(query, {"fips": fips, "county": fips[2:], "name": area[fips]}).fetchall() if has_inventory else []
+            places.append({"label": label, "feed": feed, "count": len({r[1] for r in records}) if has_inventory else None,
+                           "relationship": key, "method": method, "sources": source_rows(db, index, active)})
+    return {"schema": "kfm.county-research/v1", "checkedAt": checked_at(), "county": {"fips": fips, "name": area[fips]},
+            "year": year, "months": rows, "measures": measures, "excludedDates": rejected, "inventories": places}
+
+
+def dispatch(request, method, store, parsed):
+    if not request.guard(header="X-KFM-Session"):
+        return
+    if method != "GET":
+        return request.respond(405, {"error": "Research is read-only."})
+    if store.kfm_root is None:
+        return request.respond(503, {"error": "The local research archive is unavailable."})
+    try:
+        store.check_volume()
+        if parsed.path == "/api/workspace/research/catalog" and not parsed.query:
+            return request.respond(200, archive_inventory(store.kfm_root))
+        if parsed.path == "/api/workspace/research/county":
+            params = parse_qs(parsed.query, max_num_fields=2, strict_parsing=True)
+            if set(params) == {"fips", "year"} and all(len(v) == 1 for v in params.values()):
+                return request.respond(200, county_profile(store.kfm_root, params["fips"][0], int(params["year"][0])))
+    except (ValueError, OverflowError):
+        return request.respond(400, {"error": "Choose a Kansas county and a year in the offered range."})
+    except (OSError, RuntimeError, sqlite3.Error):
+        return request.respond(503, {"error": "Local sources are unavailable. Try again after the data drive or pipeline is ready."})
+    return request.respond(404, {"error": "Research view was not found."})

@@ -97,6 +97,9 @@ class Workspace:
 
     def dispatch(self, request, method):
         parsed = urlsplit(request.path)
+        if parsed.path.startswith("/api/workspace/research/"):
+            from tools.local_data.intake_studio import research
+            return research.dispatch(request, method, self.store, parsed)
         if parsed.path.startswith("/api/workspace/acceptance/"):
             from tools.local_data.intake_studio.acceptance import dispatch
             return dispatch(request, method, self.store)
@@ -160,7 +163,7 @@ class Workspace:
 
 
 def page(name):
-    _, title, active = VIEWS[name]
+    _, title, active = ("/research", "Research", "research-nav") if name == "research" else VIEWS[name]
     studio = (APP / "local-web/index.html").read_text()
     sidebar = re.search(r'<aside class="sidebar">.*?</aside>', studio, re.S).group()
     sidebar = sidebar.replace('<span id="count">0</span>', '')
@@ -168,14 +171,21 @@ def page(name):
     sidebar = re.sub(r'<a\b[^>]*id="' + active + r'"[^>]*>',
                      lambda m: m[0].replace('class="nav-item"', 'class="nav-item active" aria-current="page"'), sidebar)
     sidebar = sidebar.replace('Connecting to local storage…', 'Private files and catalogs on this PC')
-    desk = (DESK / "index.html").read_text().split('<body>', 1)[1].rsplit('</body>', 1)[0]
-    desk = desk.replace('<main>', '<div class="desk-content">').replace('</main>', '</div>')
-    desk = desk.replace('src="/desk.js"', 'src="/workspace/desk.js"').replace('src="/reviews.js"', 'src="/workspace/reviews.js"')
-    desk = desk.replace('src="/ai-review.js"','src="/workspace/ai-review.js"')
+    if name == "research":
+        desk = (APP / "local-web/research.html").read_text()
+        css = "/workspace/research.css"
+        icon = '<link rel="icon" href="/workspace/research-icon.svg" type="image/svg+xml">'
+    else:
+        desk = (DESK / "index.html").read_text().split('<body>', 1)[1].rsplit('</body>', 1)[0]
+        desk = desk.replace('<main>', '<div class="desk-content">').replace('</main>', '</div>')
+        desk = desk.replace('src="/desk.js"', 'src="/workspace/desk.js"').replace('src="/reviews.js"', 'src="/workspace/reviews.js"')
+        desk = desk.replace('src="/ai-review.js"','src="/workspace/ai-review.js"')
+        css = "/workspace/desk.css"
+        icon = ""
     return f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light"><title>KFM · {title}</title>
-<link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/workspace/desk.css"></head>
+<link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="{css}">{icon}</head>
 <body data-kfm-workspace="{name}"><a class="skip" href="#data-main">Skip to workspace</a>{sidebar}
 <main id="data-main" class="data-main"><header class="topbar"><span>WORKSPACE / {title.upper()}</span>
 <span class="local-badge" id="workspace-connection">Connecting locally…</span></header>

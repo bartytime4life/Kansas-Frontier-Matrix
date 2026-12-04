@@ -67,6 +67,22 @@ so held reviews can be sent to Working Data. See the
 [administrator quick start](../../../docs/runbooks/private-studio-accounts-recovery.md#administrator-quick-start--local-admin-program).
 Tests live in `tests/local_data/test_studio_admin.py`.
 
+## Research
+
+Open **Research** in Studio when the Working Data root contains the Kansas
+observations database and 2025 TIGER county layer. The county timeline places
+weekly drought assessments, monitored EPA AQI and NOAA county-coded flood
+reports on a shared calendar. The evidence download contains the original
+source fingerprints, measurement rules and monthly coverage. Place records use
+their own archive editions and document the geographic or provider keys that
+connect them to the county.
+
+The local source directory combines the registered feeds, observed pipeline
+state and archive folders. Its links open a prefiltered Working Data view.
+Related labs lead to the existing public KFM workspaces. Research uses read-only
+SQLite connections and the Studio session. County and year remain in the local
+URL for bookmarking.
+
 ## Regression checks
 
 The Studio, handoff and Workspace tests use temporary local accounts and real

@@ -658,7 +658,10 @@ async function boot() {
       $("workspace-connection").textContent = "● Local only · Connected";
       if (!state.catalogOnly) document.querySelector(".data-workspace .brand strong").textContent = "Working Data";
     }
-    const requested = new URLSearchParams(location.search).get("item");
+    const bookmark = new URLSearchParams(location.search);
+    const requested = bookmark.get("item");
+    const text = bookmark.get("text");
+    if (WORKSPACE && text) $("f-text").value = text.slice(0, 120);
     if (WORKSPACE === "working" && !state.catalogOnly) $("working-jumps").hidden = false;
     if (WORKSPACE && requested && FILE_ID.test(requested)) void openItem(requested);
     await refresh(); poll();
