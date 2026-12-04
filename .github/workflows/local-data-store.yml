@@ -70,4 +70,7 @@ jobs:
       - name: Check loopback-only local-data HTTP boundaries
         env:
           KFM_NO_NETWORK: "0"
-        run: make local-data-loopback-check
+        run: |
+          make local-data-loopback-check
+          python -m pytest -q -p no:cacheprovider --strict-config --strict-markers \
+            tests/local_data/test_crime_justice_access.py::JusticeAccessTests::test_loopback_pages_exports_and_error_paths
