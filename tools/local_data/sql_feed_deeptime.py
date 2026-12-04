@@ -19,7 +19,7 @@ references (``occs/refs``, 2,060). PBDB answers with a four-line count block bef
 that "Records Found" equals "Records Returned" and the rows parsed, keeps the rows re-serialized (header included,
 duplicate ``cc``/``formation`` columns and all) and loads them under one key per file (``collections``,
 ``occurrences``, ``taxa``, ``references``). Ma ages and coordinates are REAL; everything else is PBDB's text. The
-header must still start with the table's columns (``PBDB_COLUMNS_CHANGED``). Checked every 6 days; PBDB revises
+header must still contain the table's named columns (``PBDB_COLUMNS_CHANGED``). Checked every 6 days; PBDB revises
 continuously, so a weekly timer refreshes all four files (about 13 MB).
 
 ``macrostrat``: Macrostrat (https://macrostrat.org/api/v2/; CC-BY 4.0; Peters, Husson and Czaplewski 2018,
@@ -309,6 +309,7 @@ PBDB_FILES = {   # key: (service path, query additions, table, indexes)
                    "kfm_pbdb_references", (("reference_no",),)),
 }
 PBDB_DDL = "".join(table_ddl(table, PBDB_COLUMNS[key], indexes) for key, (_, _, table, indexes) in PBDB_FILES.items())
+PBDB_EXTRA_COLUMNS = {"occurrences": {"subspecies_name", "subspecies_reso"}}
 
 
 def pbdb_url(key: str) -> str:
@@ -340,7 +341,9 @@ def pbdb_positions(header: list, key: str) -> list[int]:
     seen = {}
     for i, name in enumerate(header):
         seen.setdefault(name, i)
-    if [name for name in dict.fromkeys(header)] != wanted:
+    received = set(seen)
+    required = set(wanted)
+    if not required <= received or received - required - PBDB_EXTRA_COLUMNS.get(key, set()):
         raise FeedError(f"PBDB_COLUMNS_CHANGED {key}")
     return [seen[name] for name in wanted]
 
