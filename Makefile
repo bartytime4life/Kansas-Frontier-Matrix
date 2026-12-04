@@ -11,7 +11,7 @@ VALIDATOR_ORCHESTRATOR := python tools/validate_all.py
 
 .PHONY: normalized-summary-check
 
-.PHONY: local-data-check local-data-loopback-check local-data-doctor
+.PHONY: local-data-check local-data-doctor
 
 .PHONY: offline-pipeline-check native-explorer-check site-check
 
@@ -59,8 +59,7 @@ local-data-loopback-check:
 		"tests/local_data/test_studio_accounts_recovery.py::GatewayTests" \
 		"tests/local_data/test_intake_studio.py::Tests::test_http_boundaries" \
 		"tests/local_data/test_intake_studio_integrity.py::IntegrityHTTPTests" \
-		"tests/local_data/test_intake_studio_security.py::HeaderTests::test_production_routes_do_not_reflect_upload_names_into_headers" \
-		"tests/local_data/test_crime_justice_access.py::JusticeAccessTests::test_loopback_pages_exports_and_error_paths"
+		"tests/local_data/test_intake_studio_security.py::HeaderTests::test_production_routes_do_not_reflect_upload_names_into_headers"
 
 local-data-doctor:
 	python3 tools/local_data/doctor.py

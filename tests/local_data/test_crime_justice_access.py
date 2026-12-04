@@ -145,7 +145,7 @@ class JusticeAccessTests(unittest.TestCase):
 
     @unittest.skipIf(
         os.environ.get('KFM_NO_NETWORK') == '1',
-        'Loopback HTTP is tested separately under local-data-loopback-check',
+        'Loopback HTTP is tested separately by the local-data-store workflow',
     )
     def test_loopback_pages_exports_and_error_paths(self):
         server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
