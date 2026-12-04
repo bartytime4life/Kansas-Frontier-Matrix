@@ -35,11 +35,14 @@ CAPTURE_NOTE = ("Automatic review under the owner's 2026-11-01 approval for thes
                 "empty responses and original properties are preserved.")
 
 
-def _capture_receipts(ctx):
-    receipts = defaultdict(list)
-    for path in (ctx.root / "data/receipts/ingest/pc-pipeline").glob("*.json"):
-        r = json.loads(path.read_text())
-        receipts[(r.get("sourceId"), r.get("sha256"))].append(r)
+def _read_capture_receipts(directory, known=None):
+    known = known or {}
+    receipts = {}
+    for path in directory.glob("*.json"):
+        try:
+            receipts[path] = known[path] if path in known else json.loads(path.read_text())
+        except FileNotFoundError:
+            continue
     return receipts
 
 
@@ -52,11 +55,11 @@ def _feature_collection(raw: bytes) -> dict:
     return payload
 
 
-def review_captures(ctx) -> dict:
+def review_captures(ctx, receipts) -> dict:
     """Record the review the Oct 31 one-off script recorded by hand, for every new capture that passes."""
     from tools.local_data import intake, intake_review, intake_route
 
-    receipts, budget, reviewed, held = _capture_receipts(ctx), intake_route.load_budget(), 0, []
+    budget, reviewed, held = intake_route.load_budget(), 0, []
     # This policy updates the live Working Data catalogue as it runs.
     with intake.open_index(ctx.root) as conn:
         ids = [r[0] for r in conn.execute("SELECT id FROM items WHERE present=1 AND status='review'")]
@@ -89,11 +92,11 @@ def review_captures(ctx) -> dict:
     return {"reviewed": reviewed, "held": len(held), "held_reasons": sorted({h["reason"] for h in held})}
 
 
-def load_captures(ctx, db) -> int:
+def load_captures(ctx, db, receipts) -> int:
     """Reviewed captures into kfm_environmental_features, one transaction per capture file."""
     from tools.local_data import intake
 
-    receipts, files = _capture_receipts(ctx), 0
+    files = 0
     with intake.open_index(ctx.root) as conn:
         items = [dict(zip(("relative_path", "store_path", "sha256"), r)) for r in
                  conn.execute("SELECT relative_path, store_path, sha256 FROM items WHERE present=1 AND status IN ('reviewed','ready')")]
@@ -125,11 +128,18 @@ def load_captures(ctx, db) -> int:
 
 
 def captures(ctx) -> dict:
+    directory = ctx.root / "data/receipts/ingest/pc-pipeline"
+    # Most receipts are immutable history. Read them before taking the shared writer lock.
+    scanned = _read_capture_receipts(directory)
     with core.pipeline_lock(ctx):
-        review = review_captures(ctx)
+        # Include receipts published while the history scan was in progress.
+        receipts = defaultdict(list)
+        for receipt in _read_capture_receipts(directory, scanned).values():
+            receipts[(receipt.get("sourceId"), receipt.get("sha256"))].append(receipt)
+        review = review_captures(ctx, receipts)
         db = core.open_db(ctx)
         try:
-            files = load_captures(ctx, db)
+            files = load_captures(ctx, db, receipts)
         finally:
             db.close()
     return {**review, "files_loaded": files}

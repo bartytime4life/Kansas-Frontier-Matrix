@@ -391,6 +391,9 @@ copy, a bounding box over 2.26 million OSM elements took 11.7 s by scan and
   transactions. Install the [priority example](../../infra/systemd/usgs-daily-io-priority.conf.example)
   as `io-priority.conf` in the `kfm-sql-feed@usgs-daily.service.d` user unit
   directory to give those transactions low best-effort disk priority.
+- The hourly capture feed reads historical receipts before taking the shared
+  writer lock. It checks newly published receipts after acquiring the lock,
+  then reviews captures and writes SQL under that lock.
 - A reader treats a sidecar as stale when the table's greatest `file_id` differs
   from the record, and refuses the collection (`DATASET_NOT_READY`) until the
   next refresh.
