@@ -5,7 +5,7 @@ import { createHash, webcrypto } from 'node:crypto';
 import { createServer } from 'node:http';
 import { gzipSync, brotliCompressSync } from 'node:zlib';
 import { analyseDrought, assessmentDates, droughtCategories, droughtCsv, droughtReceipt, validateDroughtSnapshot } from '../app/labs/county-drought/drought-model.mjs';
-import { analyseSoil, soilReading, soilReadingLabel, soilCsv, soilReceipt, validateSoilSnapshot } from '../app/labs/soil-profile/soil-model.mjs';
+import { analyseSoil, compareSoilStations, soilReading, soilReadingLabel, soilCsv, soilReceipt, validateSoilSnapshot } from '../app/labs/soil-profile/soil-model.mjs';
 import { loadDroughtSnapshot } from '../app/labs/county-drought/snapshot-loader.mjs';
 import { loadSoilSnapshot } from '../app/labs/soil-profile/snapshot-loader.mjs';
 
@@ -117,6 +117,50 @@ test('soil missing and invalid days do not fill curves or enter medians or cold-
   assert.equal(a.days[26].moisture[2].state, 'absent');
   a = analyseSoil(s, { year: 2024, month: 1, variable: 'temperature' });
   assert.ok(a.valid > 0);
+});
+
+test('paired soil statistics use the same dates and take the median after finding each daily difference', () => {
+  const manhattan = JSON.parse(soilData[0].bytes);
+  const oakleyAnalysis = analyseSoil(oakley, { year: 2025, depth: 20 });
+  const result = compareSoilStations(oakleyAnalysis, manhattan);
+  assert.equal(result.expectedDays, 365);
+  assert.equal(result.pairedDays, 329);
+  assert.equal(result.primaryMedian, 0.236);
+  assert.equal(result.otherMedian, 0.462);
+  assert.equal(result.medianDifference, -0.213);
+  assert.deepEqual(result.days.find(day => day.date === '2025-07-15'), {
+    date: '2025-07-15',
+    primary: soilReading('0.170', 'moisture'),
+    other: soilReading('0.465', 'moisture'),
+    difference: -0.295,
+  });
+  const swapped = compareSoilStations(analyseSoil(manhattan), oakley);
+  assert.equal(swapped.pairedDays, result.pairedDays);
+  assert.equal(swapped.medianDifference, 0.213);
+  const february = compareSoilStations(analyseSoil(oakley, { year: 2024, month: 2, depth: 50, variable: 'temperature' }), manhattan);
+  assert.equal(february.expectedDays, 29);
+  assert.equal(february.pairedDays, 19);
+  assert.equal(february.medianDifference, -1.3);
+});
+
+test('soil pairing preserves real zero and never treats missing or withheld readings as differences', () => {
+  const manhattan = JSON.parse(soilData[0].bytes);
+  const analysis = analyseSoil(oakley, { year: 2025, month: 7 });
+  manhattan.records = [
+    { date: '2025-07-16', moisture: ['0.000', '0.000', '1.001'] },
+    { date: '2025-07-15', moisture: ['0.000', '0.000', '0.000'] },
+  ];
+  const result = compareSoilStations(analysis, manhattan);
+  assert.equal(result.pairedDays, 1);
+  assert.equal(result.medianDifference, 0.170);
+  assert.equal(result.days.find(day => day.date === '2025-07-01').other.state, 'absent');
+  const withheld = result.days.find(day => day.date === '2025-07-16');
+  assert.equal(withheld.other.state, 'out-of-range');
+  assert.equal(withheld.difference, null);
+  const none = compareSoilStations(analysis, { ...manhattan, records: [] });
+  assert.equal(none.pairedDays, 0);
+  assert.equal(none.medianDifference, null);
+  assert.throws(() => compareSoilStations(analysis, oakley), /different stations/);
 });
 
 test('soil schema binds station, depth order, exact calendar, raw tokens and source receipts', () => {
