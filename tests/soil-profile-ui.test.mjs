@@ -31,13 +31,30 @@ test("share links retain the exact validated soil selection including the inspec
   assert.equal(baseline.station, "03067");
   assert.equal(baseline.date, "2025-07-15");
   const selection = ui.soilSelection(manifest, "?station=53974&year=2024&month=2&depth=50&variable=temperature&date=2024-02-29");
-  assert.deepEqual(selection, { station: "53974", year: 2024, month: 2, depth: 50, variable: "temperature", date: "2024-02-29" });
+  assert.deepEqual(selection, { station: "53974", year: 2024, month: 2, depth: 50, variable: "temperature", date: "2024-02-29", compare: false });
   const link = new URL(ui.soilLink("https://example.test/labs/soil-profile?unrelated=old#old", selection));
   assert.deepEqual(ui.soilSelection(manifest, link.search), selection);
   assert.equal(link.hash, "");
   assert.equal(link.searchParams.has("unrelated"), false);
+  assert.equal(link.searchParams.has("compare"), false);
   assert.deepEqual(ui.soilSelection(manifest, "?station=bad&year=2026&month=13&depth=30&variable=percent&date=2025-02-30"), baseline);
   assert.equal(ui.soilSelection(manifest, "?year=2024&month=2&date=2024-03-01").date, "2024-02-15");
+});
+
+test("a shared soil comparison restores both the inspected date and the open panel", () => {
+  const scope = "?station=53974&year=2024&month=2&depth=50&variable=temperature&date=2024-02-29";
+  const selection = ui.soilSelection(manifest, `${scope}&compare=1`);
+  assert.equal(selection.compare, true);
+  assert.equal(selection.date, "2024-02-29");
+  const link = new URL(ui.soilLink("https://example.test/labs/soil-profile", selection));
+  assert.equal(link.searchParams.get("compare"), "1");
+  assert.deepEqual(ui.soilSelection(manifest, link.search), selection);
+
+  const closed = new URL(ui.soilLink(link.href, { ...selection, compare: false }));
+  assert.equal(closed.searchParams.has("compare"), false);
+  assert.equal(ui.soilSelection(manifest, closed.search).compare, false);
+  assert.equal(ui.soilSelection(manifest, `${scope}&compare=true`).compare, false);
+  assert.equal(ui.soilSelection({ stations: [manifest.stations[0]] }, link.search).compare, false);
 });
 
 test("headline metrics expose independent moisture and temperature denominators", () => {
