@@ -9,6 +9,7 @@ import unittest
 from unittest.mock import patch
 
 from tools.local_data import text_sample as sample
+from tools.local_data.sql_feed_nass import ALPHA, COLUMNS, FIPS
 
 
 class TextSampleTests(unittest.TestCase):
@@ -69,6 +70,34 @@ class TextSampleTests(unittest.TestCase):
         value=self.extract(gzip.compress(b'water\0\xff'*100))
         self.assertEqual(value['text'],'')
         self.assertIn('GZIP_TEXT_NOT_PLAINTEXT_UTF8',value['inspection']['issues'])
+
+    def test_nass_tsv_normalizes_only_null_fields_and_drops_partial_row(self):
+        header = "\t".join(COLUMNS).encode("ascii")
+        row = [b""] * len(COLUMNS)
+        row[ALPHA], row[FIPS], row[-1] = b"KS", b"20", b"\0"
+        data = header + b"\n" + b"\t".join(row) + b"\n"
+        self.path.write_bytes(gzip.compress(data + b"partial row beyond the prefix"))
+        with patch.object(sample, "EXPANDED_LIMIT", len(data) + 11):
+            value = sample.gzip_text(self.path, nass_quick_stats=True)
+            generic = sample.gzip_text(self.path)
+        self.assertEqual(value["text"], data.replace(b"\0", b"").decode("ascii"))
+        self.assertEqual(value["inspection"]["null_fields_normalized"], 1)
+        self.assertEqual(value["inspection"]["issues"], [])
+        self.assertTrue(value["inspection"]["text_truncated"])
+        self.assertFalse(value["inspection"]["crc_validated"])
+        self.assertIn("GZIP_TEXT_NOT_PLAINTEXT_UTF8", generic["inspection"]["issues"])
+
+    def test_nass_flag_cannot_hide_embedded_null_or_unexpected_header(self):
+        header = "\t".join(COLUMNS).encode("ascii")
+        row = [b""] * len(COLUMNS)
+        row[ALPHA], row[FIPS], row[-1] = b"KS", b"20", b"embedded\0null"
+        malformed = header + b"\n" + b"\t".join(row) + b"\n"
+        for data in (malformed, b"INVALID\tHEADER\nKS\t\0\n"):
+            with self.subTest(data=data[:12]):
+                self.path.write_bytes(gzip.compress(data))
+                value = sample.gzip_text(self.path, nass_quick_stats=True)
+                self.assertEqual(value["text"], "")
+                self.assertIn("GZIP_TEXT_NOT_PLAINTEXT_UTF8", value["inspection"]["issues"])
 
     def test_utf8_code_point_cut_at_the_output_bound_is_not_a_decode_error(self):
         with patch.object(sample,'EXPANDED_LIMIT',11):

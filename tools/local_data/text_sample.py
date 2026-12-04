@@ -9,6 +9,7 @@ import zlib
 from tools.local_data.file_io import open_regular
 
 VERSION = "gzip-text-prefix-v1"
+NASS_VERSION = "gzip-nass-tsv-prefix-v1"
 ZIP_VERSION = "zip-text-member-prefix-v1"
 COMPRESSED_LIMIT = 256 * 1024
 EXPANDED_LIMIT = 48 * 1024
@@ -37,7 +38,29 @@ def _plain_text(output, complete, info, prefix):
     return text, decoded_length
 
 
-def gzip_text(path):
+def _nass_sample(output, complete, info):
+    """Match the native Quick Stats schema before interpreting its NULL fields."""
+    from tools.local_data.sql_feed_nass import ALPHA, COLUMNS, FIPS
+
+    data = bytes(output)
+    if not complete:
+        data = data.rpartition(b"\n")[0]
+    lines = data.splitlines()
+    if len(lines) < 2 or lines[0] != "\t".join(COLUMNS).encode("ascii"):
+        return output
+    rows = [line.split(b"\t") for line in lines[1:]]
+    if any(len(row) != len(COLUMNS) or row[ALPHA] != b"KS" or row[FIPS] != b"20" for row in rows):
+        return output
+    normalized = [[b"" if cell == b"\0" else cell for cell in row] for row in rows]
+    count = sum(row.count(b"\0") for row in rows)
+    if not count or any(b"\0" in cell for row in normalized for cell in row):
+        return output
+    info["version"] = NASS_VERSION
+    info["null_fields_normalized"] = count
+    return b"\n".join([lines[0], *(b"\t".join(row) for row in normalized)]) + b"\n"
+
+
+def gzip_text(path, *, nass_quick_stats=False):
     """Never unpack to disk, follow names, traverse members, or expand unboundedly."""
     info = {"version":VERSION,"method":"gzip UTF-8 first-member prefix",
         "compressed_byte_limit":COMPRESSED_LIMIT,"expanded_byte_limit":EXPANDED_LIMIT,
@@ -71,6 +94,8 @@ def gzip_text(path):
             info["stop_reason"] = "invalid_stream"
             info["issues"].append("GZIP_INVALID_OR_TRUNCATED")
     info["expanded_bytes"] = len(output)
+    if nass_quick_stats and b"\0" in output:
+        output = _nass_sample(output, info["first_member_complete"], info)
     text, decoded_length = _plain_text(output, info["first_member_complete"], info, "GZIP")
     info["text_truncated"] = not info["whole_file_complete"] or len(text) < decoded_length
     info["text_sha256"] = hashlib.sha256(text.encode()).hexdigest()
