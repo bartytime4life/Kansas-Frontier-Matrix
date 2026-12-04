@@ -1,10 +1,11 @@
 """Private daily feed recovery, using journal fixtures and disposable checkpoints."""
 
 from contextlib import redirect_stdout
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import io
 import json
 from pathlib import Path
+import re
 import sqlite3
 import tempfile
 import unittest
@@ -14,6 +15,17 @@ from tools.local_data import sql_feed_recovery as recovery, sql_feeds as core
 
 
 NOW = datetime(2026, 11, 27, 18, tzinfo=timezone.utc)
+EXPECTED_DEFAULTS = {
+    "air-quality", "asos-5min", "captures", "census-acs", "census-decennial",
+    "climdiv", "drought", "earthquakes", "fema", "ghcnd", "iem-wind",
+    "kgs-oil-gas", "nass", "nwm", "nws-warnings", "prism", "usgs-daily",
+    "usgs-groundwater", "water-quality",
+}
+OMITTED_DAILY_FEEDS = {
+    "usgs-groundwater", "asos-5min", "nws-warnings", "fema", "kgs-oil-gas",
+    "census-acs", "census-decennial",
+}
+EXPECTED_WEEKLY = {"storm-events", "tornadoes", "cdc-places", "eia-seds", "usgs-peaks"}
 
 
 def event(feed, event_kind, at, **fields):
@@ -117,6 +129,154 @@ class RecoveryReportTests(unittest.TestCase):
         payload = json.loads(stdout.getvalue())
         self.assertEqual(payload["format"], "kfm-sql-feed-recovery-v1")
         self.assertEqual(payload["feeds"][0]["status"], "missing-evidence")
+
+    def test_default_profile_covers_exact_primary_hourly_daily_set(self):
+        self.assertEqual(set(recovery.DEFAULT_RECOVERY_FEEDS), EXPECTED_DEFAULTS)
+        self.assertEqual(len(recovery.DEFAULT_RECOVERY_FEEDS), 19)
+        self.assertEqual(recovery.DEFAULT_RECOVERY_FEEDS, tuple(sorted(EXPECTED_DEFAULTS)))
+        self.assertEqual(recovery.DAILY_LAB_FEEDS, recovery.DEFAULT_RECOVERY_FEEDS)
+        self.assertTrue(OMITTED_DAILY_FEEDS <= set(recovery.DEFAULT_RECOVERY_FEEDS))
+        self.assertFalse(EXPECTED_WEEKLY & set(recovery.DEFAULT_RECOVERY_FEEDS))
+        self.assertTrue(set(recovery.RECOVERY_CADENCE_HOURS) <= set(core.FEEDS))
+        # Additional narrative/backfill schedules are not silently claimed by this profile.
+        self.assertFalse({"archive-texts", "gbif", "loc-kansas", "census-acs-full",
+                          "census-decennial-full", "newspaper-directory", "towers"}
+                         & set(recovery.RECOVERY_CADENCE_HOURS))
+
+    def test_reporting_cadences_match_runbook_primary_table_without_duplicates(self):
+        path = Path(__file__).resolve().parents[2] / "docs/runbooks/sql-feeds.md"
+        table = path.read_text(encoding="utf-8").split("The installed timers run at these local times:", 1)[1]
+        table = table.split("\n\nNone runs during", 1)[0]
+        cadences = {}
+        for line in table.splitlines():
+            match = re.fullmatch(r"\| `([^`]+)` \| ([^|]+) \|", line)
+            if match is None:
+                self.assertIn(line.strip(), {"", "| Feed | Runs |", "|---|---|"})
+                continue
+            feed, schedule = match.groups()
+            self.assertNotIn(feed, cadences, "duplicate feed in primary schedule")
+            if re.fullmatch(r"hourly at :[0-5][0-9]", schedule):
+                cadence = 1
+            elif re.fullmatch(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]", schedule):
+                cadence = 24
+            else:
+                self.assertRegex(schedule, r"\A(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)days at (?:[01][0-9]|2[0-3]):[0-5][0-9]\Z")
+                cadence = 168
+            cadences[feed] = cadence
+        self.assertEqual(cadences, recovery.RECOVERY_CADENCE_HOURS)
+        self.assertEqual({feed for feed, hours in cadences.items() if hours <= 24}, EXPECTED_DEFAULTS)
+        self.assertEqual({feed for feed, hours in cadences.items() if hours == 168}, EXPECTED_WEEKLY)
+
+    def test_default_cli_reports_missing_evidence_without_ingestion_or_store_creation(self):
+        absent = self.root / "uncreated-store"
+        stdout = io.StringIO()
+        with patch("sys.stdin", io.TextIOWrapper(journal())), redirect_stdout(stdout), \
+                patch.object(core, "resolve", side_effect=AssertionError("handler resolved")), \
+                patch.object(core, "http_fetch", side_effect=AssertionError("provider fetch")), \
+                patch.object(core, "http_download", side_effect=AssertionError("provider download")), \
+                patch.object(recovery.sqlite3, "connect", side_effect=AssertionError("database opened")):
+            result = core.main(["--root", str(absent), "--db", str(absent / "missing.sqlite"), "recovery-report"])
+        self.assertEqual(result, 0)
+        payload = json.loads(stdout.getvalue())
+        self.assertEqual([row["feed"] for row in payload["feeds"]], sorted(EXPECTED_DEFAULTS))
+        self.assertTrue(all(row["status"] == "missing-evidence" for row in payload["feeds"]))
+        self.assertFalse(absent.exists())
+
+    def test_all_seven_omissions_retain_success_failure_and_missing_evidence(self):
+        for feed in sorted(OMITTED_DAILY_FEEDS):
+            for kind, expected in ((None, "missing-evidence"), ("feed_done", "completed"),
+                                   ("feed_failed", "review-required")):
+                with self.subTest(feed=feed, kind=kind):
+                    records = () if kind is None else (
+                        event(feed, kind, "2026-11-27T17:00:00Z",
+                              reason="RAW_OBJECT_CHANGED /private/path?credential=secret"),)
+                    row = self.report(journal(*records), feed)["feeds"][0]
+                    self.assertEqual(row["status"], expected)
+                    self.assertEqual((row["cadence_hours"], row["max_age_hours"], row["max_age_source"]),
+                                     (24, 36, "runbook-cadence"))
+                    self.assertNotIn("secret", json.dumps(row))
+                    self.assertNotIn("/private", json.dumps(row))
+
+    def test_exact_execution_age_boundaries_for_every_documented_cadence(self):
+        for feed, cadence in recovery.RECOVERY_CADENCE_HOURS.items():
+            hours = {1: 3, 24: 36, 168: 192}[cadence]
+            for delta, expected in ((-1, "completed"), (0, "completed"), (1, "overdue")):
+                with self.subTest(feed=feed, delta_microseconds=delta):
+                    at = recovery.iso(NOW - timedelta(hours=hours, microseconds=delta))
+                    row = self.report(journal(event(feed, "feed_done", at)), feed)["feeds"][0]
+                    self.assertEqual((row["max_age_hours"], row["status"]), (hours, expected))
+
+    def test_explicit_weekly_feeds_are_not_held_to_a_daily_interval(self):
+        at = recovery.iso(NOW - timedelta(hours=48))
+        records = [event(feed, "feed_done", at) for feed in sorted(EXPECTED_WEEKLY)]
+        rows = self.report(journal(*records), *EXPECTED_WEEKLY)["feeds"]
+        for row in rows:
+            with self.subTest(feed=row["feed"]):
+                self.assertEqual(row["status"], "completed")
+                self.assertEqual((row["cadence_hours"], row["max_age_hours"]), (168, 192))
+
+    def test_mixed_cadences_and_override_are_applied_per_row(self):
+        selected = ("captures", "usgs-groundwater", "storm-events", "osm-kansas")
+        at = recovery.iso(NOW - timedelta(hours=48))
+        records = [event(feed, "feed_done", at) for feed in selected]
+        rows = {row["feed"]: row for row in self.report(journal(*records), *selected)["feeds"]}
+        for feed, limit, status in (("captures", 3, "overdue"), ("usgs-groundwater", 36, "overdue"),
+                                    ("storm-events", 192, "completed"), ("osm-kansas", 36, "overdue")):
+            self.assertEqual((rows[feed]["max_age_hours"], rows[feed]["status"]), (limit, status))
+        self.assertIsNone(rows["osm-kansas"]["cadence_hours"])
+        self.assertEqual(rows["osm-kansas"]["max_age_source"], "legacy-fallback")
+        override = recovery.report(journal(*records), selected=selected, observations=None, bulk=None,
+                                   bulk_feeds=core.BULK_FEEDS, now=NOW, max_age_hours=24)
+        for row in override["feeds"]:
+            self.assertEqual((row["max_age_hours"], row["max_age_source"], row["status"]),
+                             (24, "explicit-override", "overdue"))
+
+    def test_explicit_cli_selection_replaces_defaults_and_deduplicates(self):
+        stdout = io.StringIO()
+        with patch("sys.stdin", io.TextIOWrapper(journal())), redirect_stdout(stdout):
+            result = core.main(["--root", str(self.root), "--db", str(self.db), "recovery-report",
+                                "--feed", "usgs-groundwater", "--feed", "storm-events",
+                                "--feed", "usgs-groundwater", "--max-age-hours", "192"])
+        self.assertEqual(result, 0)
+        rows = json.loads(stdout.getvalue())["feeds"]
+        self.assertEqual([row["feed"] for row in rows], ["storm-events", "usgs-groundwater"])
+        self.assertTrue(all(row["max_age_hours"] == 192 and row["max_age_source"] == "explicit-override"
+                            for row in rows))
+
+    def test_daily_not_due_completion_does_not_claim_checkpoint_progress_or_clear_capture_holds(self):
+        old = "2020-01-01T00:00:00Z"
+        self.make_database(self.db, ("census-decennial", old))
+        before = self.db.read_bytes()
+        result = self.report(journal(
+            event("census-decennial", "feed_done", "2026-11-27T17:00:00Z", not_due=True),
+            event("captures", "feed_done", "2026-11-27T17:00:00Z", held=2,
+                  held_reasons=["missing matching provenance receipt", "file blockers"]),
+        ), "census-decennial", "captures", "census-acs")
+        rows = {row["feed"]: row for row in result["feeds"]}
+        self.assertEqual(rows["census-decennial"]["status"], "completed")
+        self.assertEqual(rows["census-decennial"]["last_sql_checkpoint_at"], old)
+        self.assertEqual(rows["census-acs"]["status"], "missing-evidence")
+        self.assertEqual(rows["captures"]["status"], "completed")
+        self.assertEqual(rows["captures"]["hold"]["reason_codes"], ["FILE_BLOCKERS", "PROVENANCE_RECEIPT_MISSING"])
+        self.assertEqual(rows["captures"]["hold"]["next_action"], "review-blockers-before-admission")
+        self.assertEqual(self.db.read_bytes(), before)
+
+    def test_daily_and_weekly_failures_and_inflight_attempts_keep_precedence(self):
+        for feed in ("usgs-groundwater", "storm-events"):
+            for record, expected in (
+                    (event(feed, "feed_failed", "2026-11-27T17:00:00Z", reason="HTTP_429 private"), "retryable-failure"),
+                    (event(feed, "feed_started", "2026-11-27T17:00:00Z"), "in-progress"),
+                    (event(feed, "feed_started", "2026-11-27T09:00:00Z"), "missing-terminal-event")):
+                with self.subTest(feed=feed, expected=expected):
+                    row = self.report(journal(record), feed)["feeds"][0]
+                    self.assertEqual(row["status"], expected)
+
+    def test_journal_only_report_never_opens_sqlite(self):
+        with patch.object(recovery.sqlite3, "connect", side_effect=AssertionError("database opened")):
+            result = recovery.report(journal(), selected=recovery.DEFAULT_RECOVERY_FEEDS,
+                                     observations=None, bulk=None, bulk_feeds=core.BULK_FEEDS, now=NOW)
+        self.assertEqual(result["databases"], {"observations": "not-configured"})
+        self.assertEqual(len(result["feeds"]), 19)
 
     def test_run_writes_correlated_evidence_for_handled_and_unexpected_errors(self):
         args = ["--root", str(self.root), "--db", str(self.db), "run", "ghcnd"]
