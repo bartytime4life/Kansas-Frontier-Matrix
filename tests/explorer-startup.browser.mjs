@@ -2095,42 +2095,52 @@ for (const width of [1280, 390]) {
 }
 
 test('terrain detail successful 3DEP and manual provider recovery (synthetic DEM transport)', { timeout: 150000 }, async t => {
-  const fixtures = await terrainBrowserFixtures(origin, { fail3dep: false });
+  const fixtures = await terrainBrowserFixtures(origin, { fail3dep: false, traceReadiness: true });
   const b = await browser(t), p = await pageSession(b, 1280, 844, fixtures);
   await p.open('/?base=midnight&scene=elevation-3d&c=-98,38.5&z=12&p=58&motion=off&panel=scene');
   const ready = provider => `document.querySelector('.terrain-mode-source')?.textContent.includes('${provider} · DEM ready') && document.querySelector('.screenreader-status')?.textContent.includes('interactions proven') && !document.querySelector('.runtime-degraded-banner')`;
-  try {
-    await p.wait(ready('USGS 3DEP'), 'automatic successful 3DEP is runtime ready');
-  } catch (error) {
-    // Preserve the failed readiness assertion. Capture its actual conditions
-    // before browser cleanup; generic navigation diagnostics omit these states.
-    try {
-      const observed = await p.evaluate(`(()=>{
-        const m=window.__terrainAcceptanceMap, source=m?.getSource('kfm-terrain-dem');
-        const text=selector=>document.querySelector(selector)?.textContent.slice(0,1000)??null;
-        return {
-          terrain:text('.terrain-mode-source'),runtime:text('.screenreader-status'),degraded:text('.runtime-degraded-banner'),
-          announcements:(window.__terrainAcceptanceAnnouncements??[]).slice(-8).map(value=>value.slice(0,300)),
-          map:m?{styleLoaded:m.isStyleLoaded(),tilesLoaded:m.areTilesLoaded(),loaded:m.loaded(),moving:m.isMoving(),
-            zoom:m.getZoom(),pitch:m.getPitch(),terrain:m.getTerrain(),terrainSourceLoaded:source?m.isSourceLoaded('kfm-terrain-dem'):null,
-            terrainTiles:source?.serialize()?.tiles?.slice(0,2)??[],
-            sources:Object.keys(m.getStyle()?.sources??{}).slice(0,64).map(id=>({id,loaded:m.isSourceLoaded(id)}))}:null
-        };
-      })()`);
-      const diagnostic = { phase: 'automatic-3dep-readiness', transport: 'synthetic elevations; no provider I/O', hits: { ...fixtures.hits }, observed };
-      t.diagnostic(JSON.stringify(diagnostic));
-      if (process.env.KFM_WORKSPACE_SCREENSHOTS) {
-        await mkdir(process.env.KFM_WORKSPACE_SCREENSHOTS, { recursive: true });
-        const name = join(process.env.KFM_WORKSPACE_SCREENSHOTS, 'terrain-detail-readiness-failure');
-        await writeFile(name + '.json', JSON.stringify(diagnostic, null, 2));
+  const captureReadiness = async result => {
+    const observed = await p.evaluate(`(()=>{
+      const m=window.__terrainAcceptanceMap, source=m?.getSource('kfm-terrain-dem');
+      const text=selector=>document.querySelector(selector)?.textContent.slice(0,1000)??null;
+      return {
+        terrain:text('.terrain-mode-source'),runtime:text('.screenreader-status'),degraded:text('.runtime-degraded-banner'),
+        announcements:(window.__terrainAcceptanceAnnouncements??[]).slice(-8).map(value=>value.slice(0,300)),
+        trace:window.__terrainAcceptanceTrace??null,
+        map:m?{styleLoaded:m.isStyleLoaded(),tilesLoaded:m.areTilesLoaded(),loaded:m.loaded(),moving:m.isMoving(),
+          zoom:m.getZoom(),pitch:m.getPitch(),terrain:m.getTerrain(),terrainSourceLoaded:source?m.isSourceLoaded('kfm-terrain-dem'):null,
+          terrainTiles:source?.serialize()?.tiles?.slice(0,2)??[],
+          sources:Object.keys(m.getStyle()?.sources??{}).slice(0,64).map(id=>({id,loaded:m.isSourceLoaded(id)}))}:null
+      };
+    })()`);
+    const diagnostic = { phase: 'automatic-3dep-readiness', result, transport: 'synthetic elevations; no provider I/O',
+      responses: fixtures.transport, hits: { ...fixtures.hits }, observed };
+    t.diagnostic(JSON.stringify(diagnostic));
+    if (process.env.KFM_WORKSPACE_SCREENSHOTS) {
+      await mkdir(process.env.KFM_WORKSPACE_SCREENSHOTS, { recursive: true });
+      const name = join(process.env.KFM_WORKSPACE_SCREENSHOTS, 'terrain-detail-readiness-' + result);
+      await writeFile(name + '.json', JSON.stringify(diagnostic, null, 2));
+      if (result === 'failure') {
         const shot = await p.call('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
         await writeFile(name + '.png', Buffer.from(shot.data, 'base64'));
       }
+    }
+    return observed.trace;
+  };
+  try {
+    await p.wait(ready('USGS 3DEP'), 'automatic successful 3DEP is runtime ready');
+  } catch (error) {
+    // Preserve the failed readiness assertion, including when capture fails.
+    try {
+      await captureReadiness('failure');
     } catch (diagnosticError) {
       t.diagnostic('Terrain readiness evidence capture failed: ' + String(diagnosticError).slice(0,1000));
     }
     throw error;
   }
+  const initialTrace = await captureReadiness('ready');
+  assert.ok(initialTrace.events.some(event => event.currentTerrain?.provider === 'usgs-3dep' && event.currentTerrain.loaded), 'trace observes real initial DEM readiness');
+  assert.deepEqual(initialTrace.observationErrors, [], 'passive readiness observation remains healthy');
   assert.match(await p.evaluate(`document.querySelector('.maplibregl-ctrl-attrib').textContent`), /3D Elevation Program/);
   const choose = async provider => p.evaluate(`(()=>{const e=document.querySelector('[aria-label="Terrain elevation source"]');e.value=${JSON.stringify(provider)};e.dispatchEvent(new Event('change',{bubbles:true}));})()`);
   await choose('mapzen'); await p.wait(ready('Mapzen'), 'manual Mapzen choice is ready');
@@ -2145,6 +2155,10 @@ test('terrain detail successful 3DEP and manual provider recovery (synthetic DEM
   await p.evaluate(`[...document.querySelectorAll('button')].find(e=>e.textContent==='Use display DEM').click()`);
   await p.wait(ready('Mapzen'), 'explicit display DEM action restores terrain and runtime');
   assert.match(await p.evaluate(`document.querySelector('.maplibregl-ctrl-attrib').textContent`), /Mapzen/);
+  const recoveredTrace = await p.evaluate('window.__terrainAcceptanceTrace');
+  assert.ok(recoveredTrace.errors.some(event => event.eventProvider === 'usgs-3dep' && event.error.status === 503), 'trace retains the controlled failed provider event');
+  assert.deepEqual(recoveredTrace.observationErrors, []);
+  assert.ok(recoveredTrace.events.length <= 256 && recoveredTrace.errors.length <= 64 && fixtures.transport.responses.length <= 256, 'trace storage remains bounded');
 });
 
 // Synthetic native-source transport; real installed WebGL2 shaders, color/ID
