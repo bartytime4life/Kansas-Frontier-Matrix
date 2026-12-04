@@ -128,6 +128,12 @@ test('paired soil statistics use the same dates and take the median after findin
   assert.equal(result.primaryMedian, 0.236);
   assert.equal(result.otherMedian, 0.462);
   assert.equal(result.medianDifference, -0.213);
+  assert.equal(result.months.length, 12);
+  assert.equal(result.months.reduce((total, month) => total + month.expectedDays, 0), 365);
+  assert.equal(result.months.reduce((total, month) => total + month.pairedDays, 0), 329);
+  assert.deepEqual(result.months[1], { month: 2, expectedDays: 28, pairedDays: 5, medianDifference: -0.332 });
+  assert.deepEqual(result.months[6], { month: 7, expectedDays: 31, pairedDays: 30, medianDifference: -0.3805 });
+  assert.deepEqual(result.months[9], { month: 10, expectedDays: 31, pairedDays: 31, medianDifference: 0.044 });
   assert.deepEqual(result.days.find(day => day.date === '2025-07-15'), {
     date: '2025-07-15',
     primary: soilReading('0.170', 'moisture'),
@@ -141,6 +147,10 @@ test('paired soil statistics use the same dates and take the median after findin
   assert.equal(february.expectedDays, 29);
   assert.equal(february.pairedDays, 19);
   assert.equal(february.medianDifference, -1.3);
+  assert.deepEqual(february.months, [{ month: 2, expectedDays: 29, pairedDays: 19, medianDifference: -1.3 }]);
+  const deep = compareSoilStations(analyseSoil(oakley, { depth: 100 }), manhattan);
+  assert.deepEqual(deep.months[0], { month: 1, expectedDays: 31, pairedDays: 0, medianDifference: null });
+  assert.deepEqual(deep.months[11], { month: 12, expectedDays: 31, pairedDays: 10, medianDifference: -0.1615 });
 });
 
 test('soil pairing preserves real zero and never treats missing or withheld readings as differences', () => {
