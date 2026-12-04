@@ -89,13 +89,25 @@ export function compareSoilStations(analysis, otherSnapshot) {
     return { date: day.date, primary, other, difference };
   });
   const pairs = days.filter(day => day.difference !== null);
+  const medianDifference = entries => entries.length
+    ? median(entries.map(day => Math.round(day.difference * scale))) / scale : null;
+  const byMonth = new Map();
+  for (const day of days) {
+    const month = Number(day.date.slice(5, 7));
+    if (!byMonth.has(month)) byMonth.set(month, []);
+    byMonth.get(month).push(day);
+  }
   return {
     days,
     pairedDays: pairs.length,
     expectedDays: days.length,
     primaryMedian: median(pairs.map(day => day.primary.value)),
     otherMedian: median(pairs.map(day => day.other.value)),
-    medianDifference: median(pairs.map(day => day.difference)),
+    medianDifference: medianDifference(pairs),
+    months: Array.from(byMonth, ([month, dates]) => {
+      const matched = dates.filter(day => day.difference !== null);
+      return { month, expectedDays: dates.length, pairedDays: matched.length, medianDifference: medianDifference(matched) };
+    }),
   };
 }
 

@@ -82,6 +82,10 @@ date before taking the median. A date without a pair retains the original
 reading states. The optional comparison loads the second verified snapshot
 when opened. Its JSON download includes both sets of source fingerprints,
 the selected window and depth, and the paired and unpaired daily observations.
+The full-year view also shows a count and median difference for each calendar
+month. The year median uses all paired daily differences in the selected
+year. Months with zero paired readings have no median. The JSON includes the
+same monthly results for the exported window.
 
 ## Reproduce the display
 

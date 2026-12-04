@@ -193,6 +193,27 @@ function downloadText(text, type, filename) {
   setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
 }
 
+export function SoilPairMonths({ months, year, signed }) {
+  const limit = Math.max(0, ...months.map(row => Math.abs(row.medianDifference ?? 0)));
+  return <section className={styles.pairMonths} aria-labelledby="soil-months-heading">
+    <h3 id="soil-months-heading">Monthly differences in {year}</h3>
+    <p>Each month uses its own paired dates.{limit > 0 && <> Bars extend left or right from zero on a shared scale from {signed(-limit)} to {signed(limit)}.</>}</p>
+    <table className={styles.pairMonthTable} aria-labelledby="soil-months-heading">
+      <thead><tr><th scope="col">Month</th><th scope="col">Days paired</th><th scope="col">Median daily difference</th></tr></thead>
+      <tbody>{months.map(row => <tr key={row.month}>
+        <th scope="row">{MONTHS[row.month - 1]}</th>
+        <td>{row.pairedDays} / {row.expectedDays}</td>
+        <td>{signed(row.medianDifference)}{limit > 0 && row.medianDifference !== null &&
+          <span className={styles.pairBarTrack} aria-hidden="true">
+            <i data-positive={row.medianDifference > 0} style={{ width: `${50 * Math.abs(row.medianDifference) / limit}%` }} />
+          </span>}
+        </td>
+      </tr>)}</tbody>
+    </table>
+    <p className={styles.coverageNote}>A dash marks a month without any paired readings.</p>
+  </section>;
+}
+
 function SoilStationPairs({ analysis, descriptor, other, date, citation }) {
   const [result, setResult] = useState(null);
   const [retry, setRetry] = useState(0);
@@ -258,6 +279,7 @@ function SoilStationPairs({ analysis, descriptor, other, date, citation }) {
       <div><dt>Median daily difference</dt><dd>{signed(comparison.medianDifference)}</dd></div>
     </dl>
     <p>All three medians use the same dates. Daily difference is {direction}.</p>
+    {!month && <SoilPairMonths months={comparison.months} year={year} signed={signed} />}
     {day && <div className={styles.pairDate}>
       <h3>{dateLabel(day.date)}</h3>
       <dl className={styles.pairMetrics}>

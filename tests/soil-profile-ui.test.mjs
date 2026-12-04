@@ -68,6 +68,21 @@ test("soil series preserve reported zero and break the line on a missing observa
   assert.match(html, /role="group" aria-label="Choose highlighted depth"/);
 });
 
+test("the monthly pair chart preserves signed differences, zero and absent support", () => {
+  const months = [
+    { month: 1, expectedDays: 31, pairedDays: 0, medianDifference: null },
+    { month: 2, expectedDays: 28, pairedDays: 28, medianDifference: 0 },
+    { month: 3, expectedDays: 31, pairedDays: 5, medianDifference: -0.25 },
+    { month: 4, expectedDays: 30, pairedDays: 20, medianDifference: 0.125 },
+  ];
+  const signed = value => value === null ? "—" : (value > 0 ? "+" : "") + value + " m³/m³";
+  const html = render(ui.SoilPairMonths, { months, year: 2025, signed });
+  assert.match(html, /January<\/th><td>0 \/ 31<\/td><td>—<\/td>/);
+  assert.match(html, /February<\/th><td>28 \/ 28<\/td><td>0 m³\/m³/);
+  assert.match(html, /data-positive="false" style="width:50%"/);
+  assert.match(html, /data-positive="true" style="width:25%"/);
+});
+
 test("selected-day profile retains source readings and datalogger version text", () => {
   const { snapshot } = captured.find(({ descriptor }) => descriptor.id === "03067");
   const analysis = analyseSoil(snapshot, { year: 2020 });
