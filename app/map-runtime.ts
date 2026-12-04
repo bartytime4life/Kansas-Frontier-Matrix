@@ -562,10 +562,13 @@ export const setTerrainPresentation = (
       encoding: source.encoding,
       attribution: source.attribution,
     });
-    alignBasemapReliefSource(map, demSource());
+    // MapLibre updates tile managers in insertion order and shares a bounded
+    // image queue. Register the mesh before rebinding decorative relief so its
+    // tiles can load within the startup budget instead of queuing behind shade.
     if (!map.getSource(TERRAIN_SOURCE_ID)) {
       map.addSource(TERRAIN_SOURCE_ID, demSource());
     }
+    alignBasemapReliefSource(map, demSource());
     if (!map.getSource(TERRAIN_HILLSHADE_SOURCE_ID)) map.addSource(TERRAIN_HILLSHADE_SOURCE_ID, demSource());
     if (!map.getLayer(TERRAIN_HILLSHADE_LAYER_ID)) {
       const overlay = map.getStyle().layers?.find(layer => layer.id !== "kfm-background" && (layer.id.startsWith("kfm-") || layer.id.startsWith("external-") || layer.type === "symbol"))?.id;

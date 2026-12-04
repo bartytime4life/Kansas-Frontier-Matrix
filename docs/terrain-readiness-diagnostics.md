@@ -78,6 +78,13 @@ Mapzen selection, a controlled 3DEP failure and explicit recovery; its later
 in-memory error-history assertions do not expand the earlier saved JSON into a
 complete record of that later sequence.
 
+When a provider change replaces the basemap relief source, the application
+registers the terrain mesh first. MapLibre updates tile managers in insertion
+order and shares a bounded image queue; decorative relief must not consume that
+queue ahead of the mesh whose readiness controls startup fallback. This ordering
+preserves the providers, layer order and paint, source limits, startup deadline
+and explicit recovery behavior. A slow or failed provider can still fall back.
+
 ## Run the same case locally
 
 Use the repository's pinned dependencies and a built application. In one terminal:
