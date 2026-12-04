@@ -265,7 +265,8 @@ def packet_for(root, item):
             fact('archive_text_'+str(offset//1000+1),archive['text'][offset:offset+1000],1000)
         coverage='bounded saved tar.gz BIL archive, text sidecars and grid structure; no independent climate validation'
     elif profile["format"]["kind"] == "gzip" and original_name.lower().endswith(GZIP_TEXT_SUFFIXES):
-        sample = text_sample.gzip_text(path, nass_quick_stats=nass_quick_stats(item))
+        sample = (text_sample.gzip_text(path, nass_quick_stats=True) if nass_quick_stats(item)
+                  else text_sample.gzip_text(path))
         fact("gzip_inspection",sample["inspection"])
         for offset in range(0,len(sample["text"]),1000):
             fact("gzip_text_"+str(offset//1000+1),sample["text"][offset:offset+1000],1000)
