@@ -222,6 +222,7 @@ def http_download(url: str, dest: Path, *, limit: int, timeout: int = 600, missi
     """GET url into the file dest (replaced), with a byte ceiling, for downloads too large to hold in memory.
     The returned Fetched has an empty body."""
     def read(response):
+        expected = getattr(response, "length", None)
         total = 0
         with open(dest, "wb") as out:
             while chunk := response.read(1 << 20):
@@ -229,6 +230,9 @@ def http_download(url: str, dest: Path, *, limit: int, timeout: int = 600, missi
                 if total > limit:
                     raise FeedError(f"RESPONSE_TOO_LARGE {url}")
                 out.write(chunk)
+        # HTTPResponse.read(size) can return early EOF without raising IncompleteRead.
+        if expected is not None and total != expected:
+            raise http.client.HTTPException(f"Incomplete download: expected {expected} bytes, received {total}")
         return Fetched(url, b"", response.headers.get("Last-Modified"), response.headers.get("ETag"))
     return _get(url, read, timeout=timeout, missing_ok=missing_ok, attempts=attempts)
 

@@ -265,6 +265,23 @@ class CoreTests(FeedCase):
                 self.assertRaisesRegex(core.FeedError, "FETCH_FAILED https://x/file"):
             core.http_fetch("https://x/file", limit=10)
 
+    def test_streamed_download_retries_clean_eof_before_content_length(self):
+        class Socket:
+            def __init__(self, body):
+                self.wire = io.BytesIO(b"HTTP/1.1 200 OK\r\nContent-Length: 6\r\n\r\n" + body)
+
+            def makefile(self, *_):
+                return self.wire
+
+        replies = [http.client.HTTPResponse(Socket(body)) for body in (b"ab", b"abcdef")]
+        for response in replies:
+            response.begin()
+        dest = self.root / "download.bin"
+        with patch("urllib.request.urlopen", side_effect=replies) as opened, patch("time.sleep"):
+            core.http_download("https://x/file", dest, limit=10)
+        self.assertEqual(opened.call_count, 2)
+        self.assertEqual(dest.read_bytes(), b"abcdef")
+
     def test_a_refused_answer_carries_the_providers_retry_after(self):
         def refuse(code, **headers):
             message = email.message.Message()
