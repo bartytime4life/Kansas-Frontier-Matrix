@@ -33,12 +33,8 @@ CORRECTION_IDENTITIES = (
     b"synthetic-geoparquet-1.1-crs-v2",
     b"synthetic-geoparquet-carriers-v1",
 )
-WKB = [
-    struct.pack("<BIdd", 1, 1, 0.0, 0.0),
-    struct.pack("<BIdd", 1, 1, 1.0, 1.0),
-    None,
-    struct.pack("<BIdd", 1, 1, -1.0, 2.0),
-]
+FIXTURE_POINTS = [(0.0, 0.0), (1.0, 1.0), None, (-1.0, 2.0)]
+WKB = [None if point is None else struct.pack("<BIdd", 1, 1, *point) for point in FIXTURE_POINTS]
 
 
 @dataclass(frozen=True)
@@ -103,6 +99,24 @@ def _native_crs(logical: Mapping[str, Any]) -> str | None:
 def _storage(table: pa.Table) -> list[bytes | None]:
     array = table.column("geometry").combine_chunks()
     return (array.storage if isinstance(array, pa.ExtensionArray) else array).to_pylist()
+
+
+def _bbox_contains_fixture(value: Any) -> bool:
+    """A declared CRS84 extent must include each non-null 2D fixture point."""
+    if not isinstance(value, list) or len(value) != 4 or any(type(v) not in (int, float) for v in value):
+        return False
+    west, south, east, north = value
+    if not (-180 <= west <= 180 and -180 <= east <= 180 and -90 <= south <= north <= 90):
+        return False
+    for point in FIXTURE_POINTS:
+        if point is None:
+            continue
+        lon, lat = point
+        # A west bound beyond the east bound crosses the antimeridian.
+        inside_lon = west <= lon <= east if west <= east else (lon >= west or lon <= east)
+        if not inside_lon or not south <= lat <= north:
+            return False
+    return True
 
 
 def _column(file: pq.ParquetFile) -> dict[str, Any]:
@@ -217,7 +231,8 @@ def validate(root: Path, manifest_path: Path) -> Result:
                 reasons.append("CARRIER_METADATA_DECLARATION_MISMATCH")
             if any(file.metadata.num_row_groups != 2 for file in files):
                 reasons.append("ROW_GROUP_LAYOUT_MISMATCH")
-            if any(table.column("feature_id").to_pylist() != IDS for table in tables):
+            identities = (table.column("feature_id") for table in tables)
+            if any(not pa.types.is_integer(column.type) or column.to_pylist() != IDS for column in identities):
                 reasons.append("IDENTITY_MISMATCH")
             if any(table.column("label").to_pylist() != manifest["expected_semantics"]["labels"] for table in tables):
                 reasons.append("LABEL_MISMATCH")
@@ -233,6 +248,11 @@ def validate(root: Path, manifest_path: Path) -> Result:
 
             baseline_geo, baseline_metadata = _metadata(baseline)
             rc_geo, rc_metadata = _metadata(rc)
+            for geo in (baseline_geo, rc_geo):
+                geometry = geo["columns"]["geometry"]
+                if "bbox" in geometry and not _bbox_contains_fixture(geometry["bbox"]):
+                    reasons.append("GEOMETRY_BBOX_MISMATCH")
+                    break
             if any(
                 geo.get("primary_column") != "geometry"
                 or geo["columns"]["geometry"].get("encoding") != "WKB"
