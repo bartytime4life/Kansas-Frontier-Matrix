@@ -1,0 +1,15 @@
+[Unit]
+Description=Refresh private KFM Kansas crime and justice aggregates
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/.local/share/kfm/source
+EnvironmentFile=%h/.config/kfm/crime-justice.env
+ExecStartPre=/usr/bin/mountpoint -q ${KFM_CRIME_JUSTICE_VOLUME}
+ExecStart=/usr/bin/python3 -B -m tools.local_data.crime_justice.pipeline --store ${KFM_CRIME_JUSTICE_STORE} refresh --scratch ${KFM_CRIME_JUSTICE_SCRATCH}
+TimeoutStartSec=15min
+Nice=10
+IOSchedulingClass=idle
+UMask=0077
+NoNewPrivileges=yes

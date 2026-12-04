@@ -31,3 +31,11 @@ Static verification cannot prove a host's installed/enabled/active state.
 Rollback before adoption is removal of the candidate units; after authorized
 adoption, stop/disable only the specifically installed units and restore the
 reviewed prior configuration. Preserve all source bytes and receipts.
+
+## Private crime and justice
+
+The [runbook](../../docs/runbooks/crime-justice.md) describes source coverage, database verification, and rollback. The templates expect the reviewed checkout at `%h/.local/share/kfm/source` and operator configuration in `%h/.config/kfm/crime-justice.env`. Adjust the checkout location in a unit override if needed.
+
+The refresh service uses `KFM_CRIME_JUSTICE_VOLUME` for the data mount point, `KFM_CRIME_JUSTICE_STORE` for the private snapshot directory, and `KFM_CRIME_JUSTICE_SCRATCH` for a staging directory on the same volume. Set absolute paths on the adopted host. Verify disk identity before adopting the units and use `systemd-analyze --user verify` on the rendered configuration.
+
+The optional backup hook assumes `kfm-files-backup.service` already copies the store after coordinating writers with an on-volume lock. Configure the mount point, copied store, and shared lock with `KFM_CRIME_JUSTICE_BACKUP_VOLUME`, `KFM_CRIME_JUSTICE_BACKUP_STORE`, and `KFM_CRIME_JUSTICE_BACKUP_LOCK`. The verifier shares that lock, checks the database and archived source files, and reports whether the verified copy matches the current live snapshot.
