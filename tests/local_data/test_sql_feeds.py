@@ -523,6 +523,36 @@ class CaptureTests(FeedCase):
                                                             "featureCount": len(features), "sourceUrl": f"https://{source}.example/api"}))
         return digest
 
+    def test_capture_reads_existing_receipts_once_before_taking_writer_lock(self):
+        init_store(self.root)
+        budget = fixtures.budget(github_limit_bytes=10**12, reserved_for_code_and_interface_bytes=10**11, committed=[])
+        directory = self.root / "data/receipts/ingest/pc-pipeline"
+        feature = {"type": "Feature", "geometry": {"type": "Point", "coordinates": [-98, 38]}, "properties": {}}
+        first = directory / (self.capture("usgs-earthquakes", [{**feature, "id": "quake"}]) + ".json")
+        late = directory / (self.capture("usgs-streamflow", [{**feature, "id": "gauge"}]) + ".json")
+        intake.analyze(self.root, budget=budget)
+        late_receipt = late.read_bytes()
+        late.unlink()
+        observed = []
+        read_text, pipeline_lock = Path.read_text, core.pipeline_lock
+
+        def record_read(path, *args, **kwargs):
+            if path in {first, late}:
+                observed.append((path, self.ctx.lock_depth))
+            return read_text(path, *args, **kwargs)
+
+        def publish_before_lock(ctx, *args, **kwargs):
+            if not late.exists():
+                late.write_bytes(late_receipt)
+            return pipeline_lock(ctx, *args, **kwargs)
+
+        with patch.object(Path, "read_text", new=record_read), \
+                patch.object(core, "pipeline_lock", side_effect=publish_before_lock), \
+                patch.object(intake_route, "load_budget", return_value=budget):
+            result = feeds.captures(self.ctx)
+        self.assertEqual(observed, [(first, 0), (late, 1)])
+        self.assertEqual((result["reviewed"], result["held"], result["files_loaded"]), (2, 0, 2))
+
     def test_capture_policy_uses_live_catalog_with_an_open_wal(self):
         init_store(self.root)
         budget = fixtures.budget(github_limit_bytes=10**12, reserved_for_code_and_interface_bytes=10**11, committed=[])
