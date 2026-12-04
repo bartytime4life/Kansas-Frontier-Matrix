@@ -32,3 +32,15 @@ The [systemd templates](../../infra/systemd/README.md#private-crime-and-justice)
 Include the complete private store in the normal files backup. Keep staging outside the copied tree. If that backup uses a shared on-volume writer lock, the verification unit can use the same lock to check the backup on a separate volume. The optional `OnSuccess` drop-in invokes verification after a successful backup job. A valid backup may represent an earlier snapshot. `matches_live_database` indicates an exact match with the current live file.
 
 For a restore drill, copy the database and `sources/` into an isolated directory and run `verify` against that copy. To roll back a template adoption, disable the refresh timer and restore the previous units. Preserve the store and its source receipts.
+
+## Browse and export on the host
+
+The private browser shows reporting periods, last refresh results, and the latest measured FBI participation. Use **Show up to N rows** to expand capped results while keeping the filters. The **Sources and refresh status** page links to publisher releases and annual watch evidence.
+
+```sh
+python3 -B -m tools.local_data.crime_justice.access --database "$KFM_CRIME_JUSTICE_STORE/crime-justice.sqlite" serve
+python3 -B -m tools.local_data.crime_justice.access --database "$KFM_CRIME_JUSTICE_STORE/crime-justice.sqlite" \
+  query courts --year 2026 --district 3 --format csv
+```
+
+Open [the overview](http://127.0.0.1:8786/) on the host running the browser. The access service uses the sealed database in read-only mode. Keep this service on loopback and outside public site routing. The systemd access template uses the same environment file as the refresh service. Stop the access unit to disable browser access while preserving the snapshot.
