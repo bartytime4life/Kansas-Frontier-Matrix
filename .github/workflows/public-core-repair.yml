@@ -329,6 +329,20 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+      # Keep the original workspace artifact above. Its many screenshots can
+      # exceed a client's download limit even when the readiness trace is small.
+      - name: Terrain readiness diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: terrain-readiness-diagnostics
+          path: |
+            ${{ runner.temp }}/workspace-screenshots/terrain-detail-readiness-ready.json
+            ${{ runner.temp }}/workspace-screenshots/terrain-detail-readiness-failure.json
+            ${{ runner.temp }}/workspace-screenshots/terrain-detail-readiness-failure.png
+          if-no-files-found: warn
+          retention-days: 14
+
   labs-scroll:
     # Keep Labs navigation and the real snapshot deadline in the same shard
     # so their evidence is available independent of the Explorer matrix.

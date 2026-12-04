@@ -1,0 +1,116 @@
+# Reading the synthetic terrain readiness trace
+
+The Explorer browser case **terrain detail successful 3DEP and manual provider
+recovery (synthetic DEM transport)** records why its initial automatic 3DEP
+readiness assertion passed or failed. The actual application and MapLibre run
+with synthetic elevation responses. This does not test live USGS or Mapzen
+delivery and does not establish provider, independent or operational acceptance.
+
+## Find the evidence
+
+In the **Public core repair candidate** workflow, open the **explorer-browser**
+job and its `terrain-readiness-diagnostics` artifact. It contains only the
+existing readiness JSON and, when captured, the initial failure screenshot.
+The separate `workspace-browser-acceptance` artifact retains the complete
+workspace screenshots and server log.
+
+This separate download avoids requiring the entire workspace archive to inspect
+the trace. For example, the earlier workspace artifact at source
+`6e7db77ee23c6abff19946b28c795abd1572e247` was **33,560,215 bytes**, 5,783 bytes
+above a client's 32 MiB download ceiling. The original artifact was retained;
+the additional upload neither trims nor rewrites the evidence files.
+
+| File | What it records |
+| --- | --- |
+| `terrain-detail-readiness-ready.json` | The initial automatic 3DEP readiness assertion passed. Later manual-provider recovery assertions can still fail; read the job result. |
+| `terrain-detail-readiness-failure.json` | The initial readiness wait failed. The original assertion still fails the test. |
+| `terrain-detail-readiness-failure.png` | The visible state after that failure, if screenshot capture succeeded. |
+| No readiness file | The case may not have run, may have failed before capture, or capture itself may have failed. Absence is not a passing result. |
+
+Uploads run even after a failing test and retain the same 14-day lifetime as the
+workspace artifact. Missing files produce a warning. Read any capture-error
+diagnostic in the job log, and retain needed evidence before expiration.
+
+Before comparing runs, record the workflow run and attempt, artifact ID and
+archive digest, reported head SHA, and the commit actually checked out in the
+job log. The workflow explicitly checks out the PR head; do not substitute a
+later branch head or a different run. The JSON is an observation, not a signed
+source or acceptance certificate.
+
+## Read the timeline
+
+Start with the top-level `result`, `hits`, `responses` and `observed` fields.
+Within `observed.trace`, compare the event's source with the source currently
+attached to terrain:
+
+| Field | Interpretation |
+| --- | --- |
+| `events[].type` | Observer attachment, source loading/data, style changes or visible terrain/toast changes. |
+| `currentTerrain.instance` and `.provider` | Identity of the source object currently returned for `kfm-terrain-dem`. A replacement gets a new local instance number. |
+| `eventProvider` and `sourceId` | Provider/source reported by the event. An event can refer to an older source while a replacement is current. |
+| `currentTerrain.loaded`, `attachedTerrain` | Whether the current source reports loaded and which source the map attaches as terrain. |
+| `surface.terrain` and `.announcement` | Bounded visible text captured when the terrain label or toast changes. |
+| `errors[]` | Separate bounded source-error history, including status and a redacted message. A later successful event does not erase it. |
+| `observationErrors` and `dropped` | Observer failures and omitted records. Nonempty/nonzero values limit what the timeline can establish. |
+| `responses.responses[]` | Synthetic transport request/completion times, provider and response status; `responses.dropped` counts omitted transport records. |
+
+Browser `elapsedMs` uses a monotonic clock starting when the observer attaches.
+Browser `at` and transport `requestedAt`/`completedAt` use wall-clock milliseconds.
+Do not subtract a transport wall time from `elapsedMs`, or treat wall-clock
+ordering across processes as a precise duration. Source identity and event order
+provide context; a successful HTTP response alone does not prove that decoding,
+source loading or visible readiness finished before the deadline.
+
+Use the trace to distinguish a recorded provider/source error from a late
+readiness transition. A fallback announcement by itself does not establish its
+cause. A successful trace from another run cannot explain an earlier intermittent
+failure, and missing error records do not prove that no error occurred.
+
+The observer retains at most 256 ordinary events, 64 source errors and eight
+observation errors. The transport retains at most 256 responses. Ordinary event,
+error and transport overflow preserves the first half and most recent half and
+increments its corresponding dropped count. Observation errors are capped without
+a separate overflow counter. Instance numbers are local to one observer; do not
+compare their numeric values across runs.
+
+The saved snapshot covers initial readiness. The case subsequently checks manual
+Mapzen selection, a controlled 3DEP failure and explicit recovery; its later
+in-memory error-history assertions do not expand the earlier saved JSON into a
+complete record of that later sequence.
+
+When a provider change replaces the basemap relief source, the application
+registers the terrain mesh first. MapLibre updates tile managers in insertion
+order and shares a bounded image queue; decorative relief must not consume that
+queue ahead of the mesh whose readiness controls startup fallback. This ordering
+preserves the providers, layer order and paint, source limits, startup deadline
+and explicit recovery behavior. A slow or failed provider can still fall back.
+
+## Run the same case locally
+
+Use the repository's pinned dependencies and a built application. In one terminal:
+
+```bash
+npm ci
+npm run build
+NODE_ENV=production PORT=5182 node server/start.mjs
+```
+
+In another terminal at the same checkout:
+
+```bash
+KFM_NODE_TEST_ORIGIN=http://127.0.0.1:5182 \
+KFM_WORKSPACE_SCREENSHOTS=/tmp/kfm-terrain-readiness \
+node --test \
+  --test-name-pattern='^terrain detail successful 3DEP and manual provider recovery' \
+  tests/explorer-startup.browser.mjs
+```
+
+Use a fresh output directory for each run. The existing browser harness and
+fixture isolate unrelated providers; no live-provider response is substituted
+for the synthetic proof. The instrumentation is inserted only into the opted-in
+disposable browser response. It does not change production readiness, fallback,
+retry timing or application source.
+
+Implementation references: [workflow](../.github/workflows/public-core-repair.yml),
+[browser case](../tests/explorer-startup.browser.mjs) and
+[passive observer and transport](../tests/terrain-detail-browser-fixtures.mjs).
