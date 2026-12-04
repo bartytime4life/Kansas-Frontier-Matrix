@@ -385,6 +385,12 @@ copy, a bounding box over 2.26 million OSM elements took 11.7 s by scan and
   database's sidecars after a successful run: superseded files' entries are
   deleted by key range, new files' entries added. A failure is logged as
   `spatial_index_failed` and does not fail the feed.
+- USGS Daily stores observation values, series metadata, and site coordinates
+  in tables without R-tree sidecars. Its scheduled run skips the database-wide
+  spatial reconciliation and takes the shared writer lock for its ingestion
+  transactions. Install the [priority example](../../infra/systemd/usgs-daily-io-priority.conf.example)
+  as `io-priority.conf` in the `kfm-sql-feed@usgs-daily.service.d` user unit
+  directory to give those transactions low best-effort disk priority.
 - A reader treats a sidecar as stale when the table's greatest `file_id` differs
   from the record, and refuses the collection (`DATASET_NOT_READY`) until the
   next refresh.
