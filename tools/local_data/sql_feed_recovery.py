@@ -6,9 +6,40 @@ import re
 import sqlite3
 
 
-# These feeds appear in the installed daily schedule documented in the runbook.
-DAILY_LAB_FEEDS = ("air-quality", "captures", "climdiv", "drought", "earthquakes",
-                   "ghcnd", "iem-wind", "nass", "nwm", "prism", "usgs-daily", "water-quality")
+# Reporting expectations for the primary "Install and run" table in
+# docs/runbooks/sql-feeds.md. This is not an installed-timer inventory or a
+# provider freshness policy. Additional narrative/backfill schedules stay
+# explicit until their monitoring policy is reconciled with the host.
+RECOVERY_CADENCE_HOURS = {
+    "air-quality": 24,
+    "asos-5min": 24,
+    "captures": 1,
+    "cdc-places": 168,
+    "census-acs": 24,
+    "census-decennial": 24,
+    "climdiv": 24,
+    "drought": 24,
+    "earthquakes": 24,
+    "eia-seds": 168,
+    "fema": 24,
+    "ghcnd": 24,
+    "iem-wind": 24,
+    "kgs-oil-gas": 24,
+    "nass": 24,
+    "nwm": 24,
+    "nws-warnings": 24,
+    "prism": 24,
+    "storm-events": 168,
+    "tornadoes": 168,
+    "usgs-daily": 24,
+    "usgs-groundwater": 24,
+    "usgs-peaks": 168,
+    "water-quality": 24,
+}
+CADENCE_MAX_AGE_HOURS = {1: 3, 24: 36, 168: 192}
+DEFAULT_RECOVERY_FEEDS = tuple(sorted(feed for feed, hours in RECOVERY_CADENCE_HOURS.items() if hours <= 24))
+# Compatibility name for callers of the original 12-feed reporting profile.
+DAILY_LAB_FEEDS = DEFAULT_RECOVERY_FEEDS
 MAX_JOURNAL_BYTES = 32 * 1024 * 1024
 MAX_JOURNAL_LINE = 1024 * 1024
 FEED_EVENTS = {"feed_started", "feed_done", "feed_failed"}
@@ -144,8 +175,13 @@ def _feed_report(feed, entries, checkpoint, *, now, max_age_hours, run_timeout, 
     # Order by invocation start so an older overlapping attempt cannot replace a newer one.
     latest = max(entries, key=lambda e: (e["started_at"], e["at"], e["kind"] != "feed_started"), default=None)
     success = max((event["at"] for event in entries if event["kind"] == "feed_done"), default=None)
+    cadence = RECOVERY_CADENCE_HOURS.get(feed)
+    age_source = "explicit-override" if max_age_hours is not None else (
+        "runbook-cadence" if cadence is not None else "legacy-fallback")
+    if max_age_hours is None:
+        max_age_hours = CADENCE_MAX_AGE_HOURS.get(cadence, 36)
     row = {"feed": feed, "last_completed_at": iso(success), "last_sql_checkpoint_at": iso(checkpoint),
-           "max_age_hours": max_age_hours}
+           "max_age_hours": max_age_hours, "cadence_hours": cadence, "max_age_source": age_source}
     if latest is None:
         status = "missing-evidence"
     else:
@@ -179,6 +215,6 @@ def report(stream, *, selected, observations, bulk, bulk_feeds, now=None,
     return {"format": "kfm-sql-feed-recovery-v1", "checked_at": iso(now), "databases": databases,
             "run_timeout_hours": run_timeout_hours, "hold_age_hours": hold_age_hours,
             "feeds": [_feed_report(feed, entries[feed], checkpoints.get(feed), now=now,
-                                   max_age_hours=max_age_hours or (3 if feed == "captures" else 36),
+                                   max_age_hours=max_age_hours,
                                    run_timeout=timedelta(hours=run_timeout_hours),
                                    hold_age=timedelta(hours=hold_age_hours)) for feed in selected]}

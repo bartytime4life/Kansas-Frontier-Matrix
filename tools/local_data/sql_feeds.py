@@ -657,9 +657,11 @@ def main(argv=None) -> int:
     sub.add_parser("status")
     from tools.local_data import sql_feed_recovery
 
-    recovery = sub.add_parser("recovery-report", help="Report feed attempts and checkpoint freshness from journal messages on stdin")
-    recovery.add_argument("--feed", action="append", choices=sorted(FEEDS), help="Feed to monitor; repeat to select several")
-    recovery.add_argument("--max-age-hours", type=sql_feed_recovery.positive_hours)
+    recovery = sub.add_parser("recovery-report", help="Report feed attempts and checkpoint timestamps from journal messages on stdin")
+    recovery.add_argument("--feed", action="append", choices=sorted(FEEDS),
+                          help="Replace the 19-feed primary hourly/daily profile; repeat to select several")
+    recovery.add_argument("--max-age-hours", type=sql_feed_recovery.positive_hours,
+                          help="Override the successful-execution age limit for every selected feed")
     recovery.add_argument("--run-timeout-hours", type=sql_feed_recovery.positive_hours, default=8)
     recovery.add_argument("--hold-age-hours", type=sql_feed_recovery.positive_hours, default=24)
     snap = sub.add_parser("snapshot", help="Verified copy of the database on the backup volume, keeping the newest --keep")
@@ -698,7 +700,7 @@ def main(argv=None) -> int:
     if args.command == "recovery-report":
         try:
             result = sql_feed_recovery.report(
-                sys.stdin.buffer, selected=args.feed or sql_feed_recovery.DAILY_LAB_FEEDS, observations=args.db,
+                sys.stdin.buffer, selected=args.feed or sql_feed_recovery.DEFAULT_RECOVERY_FEEDS, observations=args.db,
                 bulk=args.bulk_db, bulk_feeds=BULK_FEEDS, now=ctx.now(), max_age_hours=args.max_age_hours,
                 run_timeout_hours=args.run_timeout_hours, hold_age_hours=args.hold_age_hours,
             )

@@ -522,12 +522,35 @@ journalctl --user -u 'kfm-sql-feed@*' --since '3 days ago' --all --no-pager -o c
   pc-pipeline-data/runtime/sql-feed.sh recovery-report
 ```
 
-The default selection covers daily science feeds and hourly captures, with
-freshness thresholds of 36 and three hours, respectively. Use
-`--feed FEED` repeatedly for another group. For a weekly feed, extend both the
-journal lookback and expected interval, for example `--since '10 days ago'`
-and `recovery-report --feed storm-events --max-age-hours 192`. Use a journal
-window longer than the freshness and hold thresholds. The report bounds journal
+The default selection covers the 19 unique hourly/daily feeds in the primary
+[Install and run table](#install-and-run), including `usgs-groundwater`,
+`asos-5min`, `nws-warnings`, `fema`, `kgs-oil-gas`, `census-acs` and
+`census-decennial`. It is a reporting profile, not proof that those timers are
+installed or active. The additional narrative/backfill schedules for
+`archive-texts`, `gbif`, `loc-kansas`, `census-acs-full`, `census-decennial-full`
+and `newspaper-directory` remain explicit selections; this profile is not an
+inventory of every scheduled feed on the PC.
+
+Successful-execution age limits are three hours for the hourly `captures` feed,
+36 hours for the table's daily feeds, and 192 hours for its five weekly feeds
+(`storm-events`, `tornadoes`, `cdc-places`, `eia-seds`, `usgs-peaks`). Weekly
+feeds remain explicit selections. `--feed FEED` replaces the default group;
+repeat it to select several. For a weekly feed, use a longer journal lookback,
+for example `--since '10 days ago'` and `recovery-report --feed storm-events`.
+An explicit `--max-age-hours` overrides the limit for every selected feed.
+
+Each row adds `cadence_hours` (1, 24, 168, or null) and `max_age_source`
+(`runbook-cadence`, `explicit-override`, or `legacy-fallback`) to the existing
+`kfm-sql-feed-recovery-v1` fields and status values. For an explicitly selected
+feed outside this table, the backward-compatible limit remains 36 hours,
+labelled `legacy-fallback` with null cadence. That fallback is unverified:
+inspect its effective host timer and set `--max-age-hours` deliberately.
+These elapsed-time limits include grace; they do not validate exact wall-clock
+slots, timezone, timer overrides, or every expected invocation.
+
+Use a journal window longer than the execution-age and hold thresholds. A
+journal command failure or truncated acquisition invalidates the report even
+if the downstream JSON looks well formed. The report itself bounds journal
 input and returns a nonzero exit code for unreadable input sizes.
 
 Retain full fields when archiving JSON journal evidence too: use
@@ -545,7 +568,10 @@ The November 27 readback recovered five Wikidata HTTP 431 messages this way.
 | Held captures | Check the exact blockers in the intake review queue. A stalled hold indicates repeated non-empty queue observations over the hold window. A stale observation lacks recent evidence. Neither identifies a particular file as stalled. |
 
 `last_completed_at` is a successful execution, which can legitimately find no
-new provider files. `last_sql_checkpoint_at` is the feed's stored processing
+new provider files, including a `not_due` result. A slow source refresh policy
+does not remove a daily service from recovery coverage. Successful execution
+does not prove backfill progress, source freshness, admission, or publication.
+`last_sql_checkpoint_at` is the feed's stored processing
 checkpoint where available. To verify the data itself, compare the corresponding
 source receipt and observation date. Check public snapshot publication
 separately. Use the installed launcher only after its release contains this
