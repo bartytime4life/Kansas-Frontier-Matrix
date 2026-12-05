@@ -1117,3 +1117,148 @@
  .living-welcome[data-builder=true][data-carousel=true] .welcome-discovery-layout{position:relative;left:auto;right:auto;bottom:auto;margin:180px -12px 0;height:auto}
  .living-welcome[data-builder=true][data-carousel=true] .discovery-field--grouped{width:100%;--card-width:min(86vw,348px);touch-action:pan-x pan-y pinch-zoom}
 }
+/* Card pictures and the chosen-map showcase (2026-12-05).
+   Every card shows its own map: a saved frame of that card's welcome preview, with the three-colour
+   sketch behind it as the fallback. On the desktop atlas the chosen-map panel opens on the same frame
+   at full width, carries the heading on it, lists the topic's recorded tours as picture tiles and sums
+   the topic up in three small meters. Pictures are dated samples; tours still load only on a press. */
+.living-welcome .topic-thumb{position:relative;display:block;flex:none;overflow:hidden;pointer-events:none;background:linear-gradient(135deg,var(--m0,#123c4a),var(--m1,#0f3647) 58%,var(--m2,#0a2d3d))}
+.living-welcome .topic-thumb img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;user-select:none;-webkit-user-drag:none;transition:transform .8s cubic-bezier(.16,1,.3,1),filter .4s}
+.living-welcome .topic-thumb :is(b,i){position:absolute;z-index:1;bottom:8px;padding:2px 8px;border:1px solid #e6c77a99;border-radius:999px;background:#061f2bdb;color:#f3e2b8;font-size:10px;font-style:normal;font-weight:650;letter-spacing:.04em;line-height:1.5}
+.living-welcome .topic-thumb b{right:8px}
+.living-welcome .topic-thumb i{left:8px;border-color:#9fd4c480;color:#cfeee4}
+/* Tablet grid: the picture is the card's banner. */
+.living-welcome[data-builder=true]:not([data-layout=atlas]):not([data-carousel=true]) .topic-choice .topic-callout{flex-direction:column;align-items:stretch;gap:0;padding:0}
+.living-welcome[data-builder=true]:not([data-layout=atlas]):not([data-carousel=true]) .topic-thumb{width:100%;aspect-ratio:2.3/1}
+.living-welcome[data-builder=true]:not([data-layout=atlas]):not([data-carousel=true]) .topic-thumb:after{content:'';position:absolute;inset:auto 0 0;height:46%;background:linear-gradient(180deg,transparent,#0a2d3de0)}
+.living-welcome[data-builder=true]:not([data-layout=atlas]):not([data-carousel=true]) .topic-copy{flex:1;padding:13px 16px 15px}
+.living-welcome[data-builder=true]:not([data-layout=atlas]):not([data-carousel=true]) .topic-choice:is(:hover,:has(:focus-visible)) .topic-thumb img{transform:scale(1.07)}
+/* Phone carousel: a picture at the head of each card; the card's height is unchanged. */
+.living-welcome[data-builder=true][data-carousel=true] .topic-choice .topic-callout{align-items:stretch;gap:0;padding:0}
+.living-welcome[data-builder=true][data-carousel=true] .topic-thumb{width:92px}
+.living-welcome[data-builder=true][data-carousel=true] .topic-thumb :is(b,i){display:none}
+.living-welcome[data-builder=true][data-carousel=true] .topic-thumb:after{content:'';position:absolute;inset:0;box-shadow:inset -14px 0 16px -10px #061f2bd9}
+.living-welcome[data-builder=true][data-carousel=true] .topic-copy{min-width:0;padding:15px 15px 14px 14px}
+.living-welcome[data-builder=true][data-carousel=true] .topic-choice[data-centered=true] .topic-thumb img{transform:scale(1.08)}
+/* Desktop atlas rail: the card's picture stands beside its text at the card's full height, and the map's colours run under the chosen card. */
+.living-welcome[data-layout=atlas] .topic-choice .topic-callout{gap:0;padding:0}
+.living-welcome[data-layout=atlas] .topic-thumb{width:108px}
+.living-welcome[data-layout=atlas] .topic-thumb b{right:auto;left:7px;bottom:7px;padding:1px 7px;font-size:9px}
+.living-welcome[data-layout=atlas] .topic-copy{min-width:0;padding:12px 14px 12px 13px}
+.living-welcome[data-layout=atlas] .topic-thumb:after{content:'';position:absolute;inset:0;box-shadow:inset -10px 0 12px -8px #061f2bcc;transition:box-shadow .3s}
+.living-welcome[data-layout=atlas] .topic-choice:is(:hover,:has(.topic-callout.is-active),:has(:focus-visible)) .topic-thumb img{transform:scale(1.16)}
+.living-welcome[data-layout=atlas] .topic-choice:after{content:'';position:absolute;left:0;right:0;bottom:0;height:2px;pointer-events:none;background:linear-gradient(90deg,var(--m0,#e6c77a),var(--m1,#e6c77a),var(--m2,#e6c77a));transform:scaleX(0);transform-origin:left;transition:transform .55s cubic-bezier(.16,1,.3,1)}
+.living-welcome[data-layout=atlas] .topic-choice:is([data-shown=true],:has(.topic-callout.is-active)):after{transform:scaleX(1)}
+/* The row whose map is on screen keeps a quiet marker after the pointer moves on. */
+.living-welcome[data-layout=atlas] .topic-choice[data-shown=true]{border-color:#d9c48cb3;background:#0d3546e6}
+.living-welcome[data-layout=atlas] .topic-choice[data-shown=true] .topic-thumb:before{content:'';position:absolute;z-index:1;left:6px;top:6px;width:7px;height:7px;border-radius:50%;background:#8fe0c2;box-shadow:0 0 0 2px #061f2b99;animation:focus-live 1.8s ease-out infinite}
+@media(min-width:1101px) and (max-width:1233px){.living-welcome[data-layout=atlas] .topic-thumb{width:88px}}
+/* Full-window preview: each "next story" card carries a faded picture of its map. */
+.living-welcome .welcome-rail-card{position:relative;overflow:hidden}
+.living-welcome .welcome-rail-card:before{content:'';position:absolute;inset:0 0 0 42%;background:var(--thumb,none) center/cover no-repeat;opacity:.5;-webkit-mask-image:linear-gradient(90deg,transparent,#000 60%);mask-image:linear-gradient(90deg,transparent,#000 60%);transition:opacity .25s;pointer-events:none}
+.living-welcome .welcome-rail-card>*{position:relative}
+.living-welcome .welcome-rail-card :is(strong,small){text-shadow:0 1px 6px #06202b,0 0 2px #06202b}
+.living-welcome .welcome-rail-card:is(:hover,[aria-pressed=true]):before{opacity:.85}
+
+/* The chosen-map showcase. */
+.living-welcome[data-layout=atlas] .focus-showcase{margin:-14px -16px 10px}
+.living-welcome[data-layout=atlas] .focus-hero{position:relative;display:grid;min-height:180px;overflow:hidden;isolation:isolate;background:linear-gradient(135deg,var(--m0,#123c4a),var(--m1,#0f3647) 58%,var(--m2,#0a2d3d))}
+.living-welcome[data-layout=atlas] .focus-hero:before{content:'';position:absolute;z-index:3;inset:0 0 auto;height:3px;pointer-events:none;background:linear-gradient(90deg,var(--m0,#e6c77a),var(--m1,#8fe0c2),var(--m2,#e6c77a),var(--m0,#e6c77a));background-size:200% 100%;animation:focus-spectrum 9s linear infinite}
+.living-welcome[data-layout=atlas] .focus-showcase[data-playing=false] .focus-hero:after{content:'';position:absolute;z-index:1;inset:0;pointer-events:none;background:linear-gradient(180deg,#061f2b4d 0,#061f2b00 22%,#061f2b0a 46%,#061f2bb8 76%,#061f2bf7 100%)}
+.living-welcome[data-layout=atlas] .focus-hero-open{position:absolute;inset:0;padding:0;overflow:hidden;cursor:zoom-in}
+.living-welcome[data-layout=atlas] .focus-hero-open img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;user-select:none;-webkit-user-drag:none;transform-origin:50% 42%;filter:saturate(1.08) contrast(1.04);animation:focus-reveal .8s cubic-bezier(.16,1,.3,1) both,focus-drift 24s ease-in-out infinite alternate}
+.living-welcome[data-layout=atlas] .focus-hero-open:focus-visible{outline:3px solid #f3d38e;outline-offset:-3px}
+.living-welcome[data-layout=atlas] .focus-hero-cue,.living-welcome[data-layout=atlas] .focus-hero-date{position:absolute;z-index:2;top:11px;padding:2px 8px;border:1px solid #ffffff33;border-radius:999px;background:#061f2bcc;font-size:9px;font-weight:600;letter-spacing:.08em;line-height:1.7;text-transform:uppercase;color:#dbe8ee;pointer-events:none}
+.living-welcome[data-layout=atlas] .focus-hero-date{right:10px}
+.living-welcome[data-layout=atlas] .focus-hero-cue{left:10px;border-color:#e6c77ab3;color:#f3e2b8;opacity:0;transform:translateY(-3px);transition:opacity .25s,transform .25s}
+.living-welcome[data-layout=atlas] .focus-hero-open:is(:hover,:focus-visible)~.focus-hero-cue{opacity:1;transform:none}
+.living-welcome[data-layout=atlas] .focus-showcase[data-playing=false] .focus-head{position:relative;z-index:2;align-self:end;padding:38px 16px 9px;pointer-events:none;text-shadow:0 1px 10px #00121c,0 0 2px #00121c}
+.living-welcome[data-layout=atlas] .focus-showcase[data-playing=false] .focus-head .welcome-focus-map{margin:0}
+.living-welcome[data-layout=atlas] .focus-showcase[data-playing=true] .focus-head{padding:10px 16px 0}
+.living-welcome[data-layout=atlas] .focus-showcase[data-playing=true] .focus-head .welcome-focus-map{margin:0}
+/* A pressed tour plays in the same frame, with its source clock and limitation under it. */
+.living-welcome[data-layout=atlas] .focus-hero .capability-preview{background:#031823}
+.living-welcome[data-layout=atlas] .focus-hero .capability-preview figcaption{gap:3px;padding:9px 16px 10px;font-size:11px;line-height:1.4;background:#06202bf2}
+.living-welcome[data-layout=atlas] .focus-hero .capability-preview figcaption strong{font-size:13px}
+.living-welcome[data-layout=atlas] .focus-hero .capability-preview figcaption small{font-size:10.5px}
+.living-welcome[data-layout=atlas] .focus-hero .capability-preview-label{font-size:9px}
+.living-welcome[data-layout=atlas] .focus-hero .capability-preview-play{left:8px;bottom:8px;font-size:11.5px}
+.living-welcome[data-layout=atlas] .focus-hero-close{position:absolute;z-index:4;top:8px;right:8px;width:44px;height:44px;display:grid;place-items:center;border:1px solid #cbb57e;border-radius:50%;background:#072635ed;color:#f3d69b;font-size:20px;line-height:1}
+.living-welcome[data-layout=atlas] .focus-hero-close:focus-visible{outline:3px solid #f3d69b;outline-offset:2px}
+.living-welcome[data-layout=atlas] .focus-tours{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:8px 16px 0}
+.living-welcome[data-layout=atlas] .focus-tour-tile{position:relative;display:flex;align-items:flex-end;min-height:54px;padding:0;overflow:hidden;isolation:isolate;border:1px solid #6f8f9b99;border-radius:8px;background:#0b2c3b;text-align:left;transition:border-color .22s,transform .22s cubic-bezier(.16,1,.3,1)}
+.living-welcome[data-layout=atlas] .focus-tour-tile img{position:absolute;z-index:-2;inset:0;display:block;width:100%;height:100%;object-fit:cover;transition:transform .8s cubic-bezier(.16,1,.3,1)}
+.living-welcome[data-layout=atlas] .focus-tour-tile:before{content:'';position:absolute;z-index:-1;inset:0;background:linear-gradient(90deg,#061f2be6 0,#061f2bad 55%,#061f2b40 100%)}
+.living-welcome[data-layout=atlas] .focus-tour-copy{display:grid;gap:1px;min-width:0;padding:5px 8px 6px;text-shadow:0 1px 6px #00121c,0 0 2px #00121c}
+.living-welcome[data-layout=atlas] .focus-tour-copy small{font-size:9px;letter-spacing:.07em;text-transform:uppercase;color:#e6c77a}
+.living-welcome[data-layout=atlas] .focus-tour-copy strong{font-size:11px;font-weight:600;line-height:1.25;color:#f1f6f8;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.living-welcome[data-layout=atlas] .focus-tour-tile:is(:hover,:focus-visible){border-color:#e6c77a;transform:translateY(-2px)}
+.living-welcome[data-layout=atlas] .focus-tour-tile:is(:hover,:focus-visible) img{transform:scale(1.1)}
+.living-welcome[data-layout=atlas] .focus-tour-tile:focus-visible{outline:3px solid #f3d38e;outline-offset:2px}
+.living-welcome[data-layout=atlas] .focus-tour-tile[aria-pressed=true]{border-color:#f0cf87;box-shadow:inset 0 0 0 1px #f0cf87}
+/* The chosen map at a glance. The record: one mark per collection filed under the topic, lit where it has map
+   geometry, on a scale set by the fullest topic. Then each layer the preview map is showing now, in its own words. */
+.living-welcome[data-layout=atlas] .focus-glance{display:grid;gap:6px;margin:8px 0 2px}
+.living-welcome[data-layout=atlas] .focus-glance p{display:flex;align-items:baseline;gap:9px;height:15px;margin:0;font-size:10.5px;line-height:14px;white-space:nowrap;color:#c7dce6}
+.living-welcome[data-layout=atlas] .focus-glance p>span{margin-right:auto;font-size:8.5px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:#a9c4ce}
+.living-welcome[data-layout=atlas] .focus-glance em{font-style:normal}
+.living-welcome[data-layout=atlas] .focus-glance strong{font-size:13px;font-weight:650;color:#f5ead0;font-variant-numeric:tabular-nums}
+.living-welcome[data-layout=atlas] .focus-glance .focus-fact-word{font-size:11.5px}
+.living-welcome[data-layout=atlas] .focus-record em:before{content:'';display:inline-block;width:6px;height:6px;margin-right:4px;border-radius:1.5px;background:#7fa3b0}
+.living-welcome[data-layout=atlas] .focus-record em[data-lit]:before{background:linear-gradient(90deg,#e6c77a,#8fe0c2);box-shadow:0 0 6px #8fe0c280}
+.living-welcome[data-layout=atlas] .focus-ticks{display:block;height:8px;margin-top:3px;border-radius:2px;background:linear-gradient(90deg,#e6c77a,#8fe0c2) 0 0/calc(var(--mapped,0)*100%) 100% no-repeat,linear-gradient(#7fa3b0,#7fa3b0) 0 0/calc(var(--total,0)*100%) 100% no-repeat,#ffffff17;-webkit-mask-image:repeating-linear-gradient(90deg,#000 0 calc(100%/var(--slots,1) - 1px),#0000 0 calc(100%/var(--slots,1)));mask-image:repeating-linear-gradient(90deg,#000 0 calc(100%/var(--slots,1) - 1px),#0000 0 calc(100%/var(--slots,1)));animation:focus-ticks 1s cubic-bezier(.16,1,.3,1) .15s both}
+/* Room for every declared layer is held from the start, so the panel does not move when readings arrive. */
+.living-welcome[data-layout=atlas] .focus-now{min-height:calc(15px + var(--rows,0)*15px + min(var(--rows,0),1)*1px)}
+.living-welcome[data-layout=atlas] .focus-now ul{display:grid;gap:1px;margin:2px 0 0;padding:0;list-style:none}
+.living-welcome[data-layout=atlas] .focus-now li[data-pending]>span{height:6px;width:calc(96px + 22px*var(--i,0));border-radius:3px;background:linear-gradient(90deg,#ffffff14,#ffffff2e,#ffffff14);background-size:200% 100%;animation:focus-bone 1.4s linear infinite}
+.living-welcome[data-layout=atlas] .focus-now li[data-pending]:nth-child(2)>span{--i:1}
+.living-welcome[data-layout=atlas] .focus-now li[data-pending]:nth-child(3)>span{--i:-1}
+.living-welcome[data-layout=atlas] .focus-now li{display:grid;grid-template-columns:auto minmax(0,auto) minmax(10px,1fr) auto;align-items:center;gap:6px;font-size:10.5px;line-height:14px;color:#dbe8ee;animation:focus-row .5s cubic-bezier(.16,1,.3,1) both}
+.living-welcome[data-layout=atlas] .focus-now li:nth-child(2){animation-delay:.07s}
+.living-welcome[data-layout=atlas] .focus-now li:nth-child(n+3){animation-delay:.14s}
+.living-welcome[data-layout=atlas] .focus-now li>i{display:block;width:7px;height:7px;border-radius:50%;border:1px solid #a9c4ce}
+.living-welcome[data-layout=atlas] .focus-now li>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.living-welcome[data-layout=atlas] .focus-now li:after{content:'';order:2;border-bottom:1px dotted #8db5c066}
+.living-welcome[data-layout=atlas] .focus-now li>b{order:3;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;color:#bfeede}
+.living-welcome[data-layout=atlas] .focus-now li[data-tone=on]>i{border-color:#8fe0c2;background:#8fe0c2;box-shadow:0 0 7px #8fe0c2b3}
+.living-welcome[data-layout=atlas] .focus-now li[data-tone=wait]>i{border-color:#e6c77a;background:#e6c77a;animation:focus-pulse .9s ease-in-out infinite alternate}
+.living-welcome[data-layout=atlas] .focus-now li[data-tone=aged]>i{border-color:#e6c77a;background:#e6c77a}
+.living-welcome[data-layout=atlas] .focus-now li:is([data-tone=wait],[data-tone=aged])>b{color:#eed9a4}
+.living-welcome[data-layout=atlas] .focus-now li[data-tone=off]>i{border-color:#e39a86;background:#e39a86}
+.living-welcome[data-layout=atlas] .focus-now li[data-tone=off]>b,.living-welcome[data-layout=atlas] .focus-now[data-state=unavailable] .focus-fact-word{color:#f0b7a6}
+.living-welcome[data-layout=atlas] .focus-now li[data-tone=none]>b{font-weight:500;color:#a9c4ce}
+.living-welcome[data-layout=atlas] .focus-hero-date[data-partial]{border-color:#e39a86b3;color:#f6d3c8}
+/* Reading the record gives the room back: the picture becomes a banner, and the tour tiles and the glance
+   (which the record repeats in full) step aside until the disclosure closes. */
+.living-welcome[data-layout=atlas] .welcome-focus:has(.welcome-focus-more[open]) .focus-showcase[data-playing=false] .focus-hero{min-height:0}
+.living-welcome[data-layout=atlas] .welcome-focus:has(.welcome-focus-more[open]) .focus-glance{display:none}
+.living-welcome[data-layout=atlas] .welcome-focus:has(.welcome-focus-more[open]) .focus-showcase[data-playing=false] .focus-tours{display:none}
+@media(max-height:879px){.living-welcome[data-layout=atlas] .focus-hero{min-height:120px}}
+@media(max-height:780px){.living-welcome[data-layout=atlas] .focus-showcase[data-playing=false] .focus-hero{min-height:0}.living-welcome[data-layout=atlas] .focus-glance{display:none}}
+/* Room to spare: a wider frame for the picture. */
+@media(min-width:1500px) and (min-height:900px){.living-welcome[data-layout=atlas] .welcome-focus{width:min(384px,calc(100vw - var(--atlas-rail) - 3 * var(--atlas-gutter) - 24px))}.living-welcome[data-layout=atlas] .focus-hero{min-height:212px}}
+/* A very short window keeps the panel it had: the heading alone, with tours under Preview. */
+@media(max-height:660px){
+ .living-welcome[data-layout=atlas] .focus-showcase[data-playing=false] :is(.focus-hero-open,.focus-hero-cue,.focus-hero-date),.living-welcome[data-layout=atlas] .focus-showcase[data-playing=false] .focus-hero:before,.living-welcome[data-layout=atlas] .focus-showcase[data-playing=false] .focus-hero:after,.living-welcome[data-layout=atlas] .focus-showcase[data-playing=false] .focus-tours{display:none}
+ .living-welcome[data-layout=atlas] .focus-showcase[data-playing=false] .focus-hero{background:none}
+ .living-welcome[data-layout=atlas] .focus-showcase[data-playing=false] .focus-head{padding:14px 16px 0;text-shadow:none;pointer-events:auto}
+}
+@keyframes focus-drift{from{transform:scale(1.03) translate3d(-1.2%,0,0)}to{transform:scale(1.15) translate3d(1.6%,-1.6%,0)}}
+@keyframes focus-spectrum{to{background-position:-200% 0}}
+@keyframes focus-reveal{from{opacity:0;filter:blur(10px) saturate(1.08) contrast(1.04)}}
+@keyframes focus-live{0%{box-shadow:0 0 0 2px #061f2b99,0 0 0 2px #8fe0c2b3}70%,100%{box-shadow:0 0 0 2px #061f2b99,0 0 0 9px #8fe0c200}}
+@keyframes focus-ticks{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+@keyframes focus-row{from{opacity:0;transform:translateX(-6px)}}
+@keyframes focus-bone{to{background-position:-200% 0}}
+@keyframes focus-pulse{from{opacity:.35}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){
+ .living-welcome .topic-thumb img,.living-welcome .welcome-rail-card:before,.living-welcome[data-layout=atlas] .topic-choice:after,.living-welcome[data-layout=atlas] :is(.focus-hero-cue,.focus-tour-tile,.focus-tour-tile img){transition:none}
+ .living-welcome[data-layout=atlas] .focus-hero:before,.living-welcome[data-layout=atlas] .focus-hero-open img,.living-welcome[data-layout=atlas] .focus-ticks,.living-welcome[data-layout=atlas] .focus-now li,.living-welcome[data-layout=atlas] .focus-now li>i,.living-welcome[data-layout=atlas] .focus-now li[data-pending]>span,.living-welcome[data-layout=atlas] .topic-choice[data-shown=true] .topic-thumb:before{animation:none}
+ .living-welcome[data-layout=atlas] .focus-hero-open img{transform:scale(1.03)}
+}
+.living-welcome[data-motion=paused] .topic-thumb img,.living-welcome[data-motion=paused] .welcome-rail-card:before,.living-welcome[data-layout=atlas][data-motion=paused] .topic-choice:after,.living-welcome[data-layout=atlas][data-motion=paused] :is(.focus-hero-cue,.focus-tour-tile,.focus-tour-tile img){transition:none}
+.living-welcome[data-layout=atlas][data-motion=paused] .focus-hero:before,.living-welcome[data-layout=atlas][data-motion=paused] .focus-hero-open img,.living-welcome[data-layout=atlas][data-motion=paused] .focus-ticks,.living-welcome[data-layout=atlas][data-motion=paused] .focus-now li,.living-welcome[data-layout=atlas][data-motion=paused] .focus-now li>i,.living-welcome[data-layout=atlas][data-motion=paused] .focus-now li[data-pending]>span,.living-welcome[data-layout=atlas][data-motion=paused] .topic-choice[data-shown=true] .topic-thumb:before{animation:none}
+.living-welcome[data-layout=atlas][data-motion=paused] .focus-hero-open img{transform:scale(1.03)}
+.living-welcome .welcome-card-still-note{font-size:13px;line-height:1.55;color:#c7dce6}
+.living-welcome[data-layout=atlas] .welcome-focus{border-color:color-mix(in srgb,var(--m1,#8db5c0) 34%,#8db5c070);box-shadow:0 24px 70px #00101a99,0 0 54px -22px var(--m1,#00101a),inset 0 1px 0 #ffffff14}
+.living-welcome[data-layout=atlas] .topic-thumb img{filter:saturate(1.08) contrast(1.04)}

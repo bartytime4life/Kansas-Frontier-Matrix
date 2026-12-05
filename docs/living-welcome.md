@@ -1303,3 +1303,141 @@ Implementation, tests and this document stay in their existing ownership
 roots under Directory Rules / ADR-0029. No new source, schema, data release or
 runtime authority is introduced. Revert this focused source/test/document
 change to roll back; deployment and publication remain separate.
+
+## Card pictures and the chosen-map showcase — 2026-12-05
+
+The owner reported on 2026-12-04 that the main page had "lost its neat preview
+of what each card will do visually", asked for it to be fixed and made "even
+better", and then asked for "a truly enticing and dazzling experience, just
+like pulling up all the information and showing it in amazing visuals", "even
+fancier and informative visually". That request supersedes, for this panel, the
+2026-11-06 preference for the smallest possible chosen-map panel; the live map
+remains the page, and every earlier control, hook and source boundary is kept.
+
+What had gone missing: the cards themselves showed no picture, the recorded
+Explorer tours were reachable only through Preview → Source notes &
+demonstrations, and eight topics had no visual at all outside the live map.
+
+What each card now shows:
+
+- **A picture of its own map.** `scripts/welcome-demos/capture-card-stills.mjs`
+  opens each card's full-window preview in the production build, waits for the
+  map and its starter layers, and saves that frame (640 × 360 WebP, plus a 160 px
+  reduction) under `public/welcome/cards/`. `app/living-welcome/card-stills.json`
+  records each frame's capture time, map name, the layer line the preview showed
+  and the file's size and SHA-256. Cards load the picture lazily; the three-colour
+  sketch stays behind it, so a picture that fails to load leaves the sketch.
+- **Desktop atlas rail:** the picture stands beside the card's text at the card's
+  full height, with the number of recorded tours on it. The card whose map is on
+  screen keeps a quiet marker after the pointer moves on, because the panel and
+  the map otherwise had no visible tie to a card.
+- **Tablet grid:** the picture is the card's banner, with the number of recorded
+  tours on it. The card's own text carries its count of catalogued collections.
+- **Phone carousel:** a picture at the head of each card; card height is unchanged.
+- The Research workspace card is a set of tools, not a map, and has no picture.
+- **Full-window preview:** each "choose your next story" card carries a faded
+  picture of its map. It is a CSS background; the rail's layout is unchanged.
+
+The chosen-map panel (`app/living-welcome/FocusShowcase.jsx`) now:
+
+- opens on the chosen card's picture, labelled "Sample · <capture date> ·
+  <capture time, Central>", with the panel's existing heading on it; pressing
+  the picture opens the same full-window live preview as the Preview action. A
+  picture saved while one of its sources did not answer reads "source missing"
+  in place of the time;
+- lists the topic's recorded tours as picture tiles. A tour's video is still
+  requested only when its tile is pressed (`CapabilityPreview` gained an
+  `autoPlay` prop used only for that press), it plays in the picture's frame with
+  its source clock and limitation, and reused captures are labelled "Related
+  tour". With motion paused or reduced, a pressed tile shows the captured still
+  and its disabled control, as the Source notes dialog already did;
+- sums the topic up from what is actually there (`FocusFacts`), in two parts.
+  *In the catalogue*: one mark for every collection the data library files
+  under the topic, lit where the collection has map geometry, on a scale set by
+  the fullest topic, with the count beside it and, where any have geometry,
+  that count too — the wording the panel's record list already uses. A topic
+  with nothing filed shows no catalogue line rather than a row of zeroes. *On the map now*: one row
+  for each layer the preview map is showing, in the stage caption's own words —
+  a dated frame's source clock ("scan 10:35 AM CST", "GeoColor 9:40 AM CST"),
+  the calculation time of a calculated layer, the number of records the provider
+  returned, or the plain reason nothing is drawn ("no records returned",
+  "closer zoom needed", "loading…", "unavailable"). The rows read the same
+  `onPreviewState` report as the map caption, are shown only for the chosen
+  topic once its preview map is ready, say "map preview unavailable" when that
+  map failed, and name the view when a map has no starter layers. The airspace
+  preview reports its FAA edition there; an edition that is not current is
+  drawn, counted and marked as aged, never shown as current.
+
+Truthfulness. A card picture is a dated sample of provider context, never a
+current observation: the manifest carries `authority: "NONE"` and `live: false`,
+the large picture carries its capture date and time where it is shown, and Map
+notes explains it. The live map behind the cards is unchanged and remains the
+current view; the "On the map now" rows report that live map, not the picture,
+and every value in them is one the map engine reported — nothing is estimated,
+and a count is the number of records the provider returned, not a claim about
+how many exist. Record counts are the counts of the links the panel already
+listed; the welcome still admits no data. No tour bytes are requested by
+opening, hovering or choosing a card.
+
+Room. The panel is taller than before on tall windows. It gives the room back
+in steps so nothing that fitted before now scrolls: opening "About this map &
+its records" turns the picture into a banner and sets the tour tiles and the
+glance aside until it closes; below 880 px of window height the picture is shorter;
+below 781 px it is a banner and the glance is hidden; below 661 px the panel is
+the heading-only panel it was. At 1500 × 900 and larger the panel is 384 px wide.
+Measured closed and expanded heights for all 22 topics fit without inner
+scrolling at 1363 × 936; every closed panel fits at 1280 × 800.
+
+Bytes. 22 pictures (8–75 kB each), 22 reductions (1–6 kB) and 16 tour tiles
+(1–5 kB): about 0.7 MB in total, of which a desktop visit loads the 22
+reductions and one large picture per chosen card.
+
+Refreshing the pictures: `npm run build`, then
+`node scripts/welcome-demos/capture-card-stills.mjs [topic ...]`. The tool
+refuses a frame whose layers are still loading or unavailable and keeps the
+previous picture. `tests/welcome-card-stills.test.mjs` fails if a file and the
+manifest disagree.
+
+Accuracy pass, 2026-12-05. The owner asked that the preview carry "the most
+accurate data along with imagination". Findings and what was done:
+
+- The first set of pictures was saved shortly after midnight. Twenty were saved
+  again in daylight the same morning with current provider data (fuller radar
+  and alert areas, a daylight GeoColor frame, the day side of the sky globe).
+  Geology keeps its 12:19 AM frame: the morning frame caught its record card
+  cut by the top edge. Crime & justice keeps its earlier frame (below).
+- The three-meter row reported a calculated layer (the sky globe's daylight
+  band) as "nothing to draw", and reduced every layer to a dot. It is replaced
+  by the per-layer rows above, so the panel states the live map's own values.
+- The airspace reference pinned in this build is NASR cycle 2026-10-29, which
+  the app's own edition check reports as expired on 2026-12-05. The panel now
+  shows that as "expired edition · NASR 2026-10-29". Replacing the pinned FAA
+  reference is outside this change.
+- NOAA's newest GeoColor frame was older than the app's 90-minute freshness
+  limit for part of the morning; the preview correctly reported the layer as
+  unavailable then, and the picture was saved once a fresh frame arrived.
+
+Two pictures carry a known qualification, both recorded in the manifest:
+
+- **Terrain & elevation** keeps the upper middle of its preview (`frame` in its
+  manifest entry). In the capture browser one USGS 3DEP elevation tile request
+  returned 503 on each attempt and left a flat gap in the steeply pitched
+  foreground; the kept part is the same view where the relief was fully drawn.
+- **Crime & justice** (`public-safety`) shows its Wichita basemap without report cells.
+  The DeFlock / OpenStreetMap Overpass source answered "unavailable" on every
+  attempt on 2026-12-04 and 2026-12-05 (the public Overpass server answered
+  "at capacity" when asked directly), and its layer line says so. The panel
+  labels that picture "source missing", and its live row reads "unavailable"
+  while the source is down. Re-run the tool for `public-safety` when that
+  source answers; nothing else depends on it.
+
+Verification on 2026-12-05 (local production build, headless Chrome):
+`tests/welcome-card-stills.test.mjs` (new) and `tests/living-welcome.test.mjs`
+pass, as do the capability, playback, demo-asset and other `welcome-*` unit
+suites. Browser journeys and their results are listed in the pull request. No
+deployment or publication was made.
+
+Placement stays within `app/living-welcome/`, `public/welcome/`,
+`scripts/welcome-demos/`, `tests/` and `docs/`. Rollback is a revert of this
+change; no data, stored preference, provider setting, hosting configuration or
+publication state is touched.
