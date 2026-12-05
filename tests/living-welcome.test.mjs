@@ -926,11 +926,42 @@ test('topic filtering keeps desktop preview and matching cards in agreement',asy
   filter(tree).props.onChange({target:{value:'notebook'}});tree=h.render();
   assert.ok(findNode(tree,node=>node.type==='a'&&node.props.href==='/labs/notebook#saved-title'),'a research-only result opens its existing saved workspace');
   assert.equal(findNode(tree,node=>node.props?.className==='welcome-focus'),undefined,'workspace-only results do not advertise an unrelated chosen map');
+  assert.equal(findNode(tree,n=>n.type==='domain-stage').props.topic,null,'workspace-only results do not retain the previous map backdrop');
   assert.equal(gridCard(tree,'water'),undefined);
   assert.deepEqual(h.calls,[],'finding a workspace does not activate a map or create research');
   filter(tree).props.onChange({target:{value:'no matching topic'}});tree=h.render();
   assert.equal(findNode(tree,n=>n.props?.className==='welcome-focus'),undefined,'no unrelated chosen-map action beside empty results');
+  assert.equal(findNode(tree,n=>n.type==='domain-stage').props.topic,null,'empty results do not retain a map outside the filter');
  }finally{h.harness.dispose();}
+});
+
+test('research filters choose a matching map after Weather or source inspection and preserve combined selections',async()=>{
+ for(const previous of ['weather','evidence']) for(const chosen of ['science','sky']){
+  const h=await welcome(false,{window:wideWindow});h.props.initialTopics=['water','evidence'];
+  try{
+   let tree=h.render();
+   if(previous==='evidence'){
+    tree=previewAnyCategory(h,tree,'evidence');
+    assert.equal(findNode(tree,n=>n.type==='domain-stage').props.topic,'evidence','the full-screen rail retains source inspection');
+    byText(tree,'Return to categories').props.onClick();tree=h.render();
+   }
+   findNode(tree,n=>n.type==='select'&&n.props['aria-describedby']==='topic-search-results').props.onChange({target:{value:'Research & reference'}});tree=h.render();
+   assert.equal(findNode(tree,n=>n.props?.className==='topic-result-count').props.children.join(''),'3 / 22');
+   assert.ok(findNode(tree,n=>n.type==='a'&&n.props.href==='/labs/observatory'),'research remains a direct workspace link');
+   assert.ok(gridCard(tree,'science'));assert.ok(gridCard(tree,'sky'));assert.equal(gridCard(tree,'weather'),undefined);
+   assert.equal(focusPanel(tree).props['data-topic'],'science','the chosen map belongs to the visible research results');
+   assert.equal(findNode(tree,n=>n.type==='domain-stage').props.topic,'science','the backdrop agrees with the chosen map');
+   assert.equal(rootOf(tree).props['data-selected-count'],2,'filtering preserves the separate combined-map selection');
+   assert.deepEqual(h.calls,[],'filtering does not open a map');
+   if(chosen==='sky'){
+    gridCard(tree,'sky').props.onFocus({currentTarget:{matches:()=>true}});tree=h.render();
+   }
+   assert.equal(focusPanel(tree).props['data-topic'],chosen);
+   assert.equal(findNode(tree,n=>n.type==='domain-stage').props.topic,chosen);
+   findNode(focusPanel(tree),n=>n.props?.className==='welcome-primary').props.onClick();
+   assert.deepEqual(h.calls,[['map',chosen],['close',false]],'the chosen-map action opens the matching visible map');
+  }finally{h.harness.dispose();}
+ }
 });
 
 test('clearing topic filters restores the group, preserves selection and returns focus',async()=>{

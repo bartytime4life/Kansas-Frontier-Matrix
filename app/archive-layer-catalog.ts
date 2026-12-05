@@ -53,5 +53,6 @@ export const ARCHIVE_DATASET_USES = {
   'wind-observations':'station wind readings', 'wind-daily':'daily station summaries', 'asos-5min':'five named airports, joined by exact station identifier',
   'storm-events':'reported begin locations and unlocated record list', 'nws-alerts':'historical provider polygons', 'usgs-earthquakes':'captured epicentres',
   'usgs-streamflow-sites':'gauge locations', 'usgs-streamflow':'gauge readings', 'prism-county':'dated county climate summaries',
+  'nass-wheat':'tabular county / harvest-year USDA NASS annual SURVEY winter-wheat estimates: yield and planted/harvested area; no map geometry; Dev reader, named index and retained captures require verification',
   'nwm-reaches':'v3.0 reference geometry', 'nwm-streamflow':'spatial hold: v3.1 values / v3.0 geometry correspondence unverified',
 } as const;

@@ -30,6 +30,15 @@ test('every existing public dataset and TIGER layer has an explicit map use or a
  assert.equal(catalog.ARCHIVE_LAYERS.some(l=>l.dataset==='nwm-streamflow'),false);
  assert.deepEqual(catalog.normalizeArchiveSelection(['bad','archive-wind','archive-wind']),['archive-wind']);
 });
+test('annual county wheat estimates have a tabular use without inventing a map layer or readiness',()=>{
+ const dataset=DATASETS.get('nass-wheat');
+ assert.deepEqual(dataset.parse({county:'20009',year:'2023'}),{county:'20009',year:2023});
+ const use=catalog.ARCHIVE_DATASET_USES['nass-wheat'];
+ assert.match(use,/tabular.*county.*harvest-year.*annual SURVEY winter-wheat/);
+ assert.match(use,/no map geometry/);
+ assert.match(use,/reader.*index.*captures require verification/);
+ assert.equal(catalog.ARCHIVE_LAYERS.some(layer=>layer.dataset==='nass-wheat'),false);
+});
 test('all layer queries conform to the gateway allowlist and its bounded geographic contract',()=>{
  for(const layer of catalog.ARCHIVE_LAYERS){const q=data.archiveQuery(layer,data.archiveArea([-98.5,38.5]),'2026-09','ppt');assert.doesNotThrow(()=>DATASETS.get(layer.dataset).parse(q),layer.id);}
  assert.throws(()=>data.archiveArea([0,0]));assert.throws(()=>data.archiveQuery(get('prism'),'','2026-13','ppt'));
