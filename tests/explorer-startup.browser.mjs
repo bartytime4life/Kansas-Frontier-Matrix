@@ -1340,16 +1340,24 @@ for(const [width,height] of [[320,568],[390,690],[390,844],[640,360]]){
    // Short landscape layouts scroll vertically. Measure the visible rail after
    // revealing it so native touch input cannot land below the viewport.
    await p.evaluate(`document.querySelector('.discovery-field--grouped').scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})`);
+   await p.wait(`(()=>{const card=document.querySelector('.topic-choice[data-centered="true"]').getBoundingClientRect(),rail=document.querySelector('.discovery-field--grouped').getBoundingClientRect();return Math.abs(card.x+card.width/2-rail.x-rail.width/2)<=1;})()`,'native carousel snap settles before the next swipe');
    const r=await p.evaluate(`(()=>{
     const rail=document.querySelector('.discovery-field--grouped'),box=rail.getBoundingClientRect(),host=rail.closest('.living-welcome').getBoundingClientRect();
+    const cards=[...rail.querySelectorAll('.topic-choice')],index=cards.findIndex(card=>card.dataset.centered==='true'),current=cards[index]?.getBoundingClientRect(),next=cards[index+(${direction})]?.getBoundingClientRect();
+    if(!current||!next)return {error:'the centered card and its requested neighbor must exist'};
+    const stride=Math.abs(next.left+next.width/2-current.left-current.width/2),distance=Math.min(box.width*.68,stride*.8);
     const left=Math.max(0,box.left,host.left),right=Math.min(innerWidth,box.right,host.right),top=Math.max(0,box.top,host.top),bottom=Math.min(innerHeight,box.bottom,host.bottom);
-    const start=box.left+box.width*.84,end=box.left+box.width*.16,y=top+(bottom-top)*.4;
-    return {start,end,y,visible:bottom>top&&end>=left&&start<right,hitStart:rail.contains(document.elementFromPoint(start,y)),hitEnd:rail.contains(document.elementFromPoint(end,y))};
+    const start=box.left+box.width*${direction>0?.84:.16},end=start-(${direction})*distance,y=top+(bottom-top)*.4;
+    return {start,end,y,stride,distance,visible:bottom>top&&distance>0&&Math.min(start,end)>=left&&Math.max(start,end)<right,hitStart:rail.contains(document.elementFromPoint(start,y)),hitEnd:rail.contains(document.elementFromPoint(end,y))};
    })()`);
    assert.ok(r.visible&&r.hitStart&&r.hitEnd,'swipe endpoints are visible and hit the category rail: '+JSON.stringify(r));
-   const [start,end]=direction>0?[r.start,r.end]:[r.end,r.start];
+   t.diagnostic('native category swipe: '+JSON.stringify({direction,...r}));
+   const {start,end}=r;
    await p.call('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:start,y:r.y}]});
    for(let i=1;i<=12;i++){await p.call('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:start+(end-start)*i/12,y:r.y}]});await pause(25);}
+   // This scenario selects one adjacent card, rather than testing fling
+   // distance. Holding the endpoint prevents momentum from skipping a card.
+   await pause(150);
    await p.call('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   };
   await swipe(1);
@@ -1632,7 +1640,15 @@ for (const [width, height] of [[1280, 800], [390, 844]]) {
     assert.equal(await p.evaluate(`document.querySelector('.explorer-shell').inert`),true,'the welcome excludes covered map controls');
     // Activate a card at its first hydrated frame, while arrival is running.
     const at=await revealControl(p,'.topic-engineering');
-    assert.equal(await p.evaluate(`document.querySelector('.topic-engineering').getAnimations().some(a=>a.playState==='running'||a.pending)`),false,'topic controls have no entrance animation blocking input');
+    const inputState=await p.evaluate(`(()=>{
+      const card=document.querySelector('.topic-engineering'),style=getComputedStyle(card),point=${JSON.stringify(at)},hit=document.elementFromPoint(point.x,point.y);
+      return {point,bounds:card.getBoundingClientRect().toJSON(),hit:card.contains(hit),hitClass:hit?.getAttribute('class'),
+        computed:{animationName:style.animationName,transitionProperty:style.transitionProperty,transform:style.transform,opacity:style.opacity,pointerEvents:style.pointerEvents},
+        animations:card.getAnimations().map(a=>({type:a.constructor.name,name:a.animationName??null,property:a.transitionProperty??null,playState:a.playState,pending:a.pending,
+          target:a.effect?.target?.getAttribute?.('class')??null,pseudoElement:a.effect?.pseudoElement??null,timing:a.effect?.getComputedTiming(),keyframes:a.effect?.getKeyframes()}))};
+    })()`);
+    t.diagnostic('startup card before native input: '+JSON.stringify(inputState));
+    assert.equal(inputState.animations.some(a=>a.playState==='running'||a.pending),false,'topic controls have no entrance animation blocking input: '+JSON.stringify(inputState));
     if(width<600){
       await p.call('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
       await p.call('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{...at,id:1,radiusX:2,radiusY:2,force:1}]});
