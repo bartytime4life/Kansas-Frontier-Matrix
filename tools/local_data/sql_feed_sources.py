@@ -144,12 +144,15 @@ def captures(ctx) -> dict:
     with intake.open_index(ctx.root) as catalog:
         catalog.execute(CAPTURE_ITEM_INDEX_SQL)
     registered = register_recent_captures(ctx, scanned)
-    if registered:
-        ctx.note("capture_intake_registered", registered=registered)
     with core.pipeline_lock(ctx):
         # Include receipts published while the history scan was in progress.
+        refreshed = _read_capture_receipts(directory, scanned)
+        arrivals = {path: receipt for path, receipt in refreshed.items() if path not in scanned}
+        registered += register_recent_captures(ctx, arrivals)
+        if registered:
+            ctx.note("capture_intake_registered", registered=registered)
         receipts = defaultdict(list)
-        for receipt in _read_capture_receipts(directory, scanned).values():
+        for receipt in refreshed.values():
             receipts[(receipt.get("sourceId"), receipt.get("sha256"))].append(receipt)
         review = review_captures(ctx, receipts)
         db = core.open_db(ctx)

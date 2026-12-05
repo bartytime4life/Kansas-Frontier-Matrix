@@ -63,6 +63,9 @@ def register_recent_captures(ctx: sql_feeds.Context, scanned: dict[Path, dict]) 
     budget = intake_route.load_budget()
     run = ctx.now().strftime("hourly-capture-%Y%m%dT%H%M%S.%fZ")
     with sql_feeds.pipeline_lock(ctx), intake.writer_lock(ctx.root), intake.open_index(ctx.root) as conn:
+        binding = conn.execute("SELECT value FROM meta WHERE key='quarantine_binding_version'").fetchone()
+        if binding is not None and binding != (intake.QUARANTINE_BINDING_VERSION,):
+            raise intake.IntakeError("INTAKE_REANALYSIS_REQUIRED")
         for identity, (receipt_path, receipt, relative, digest) in missing.items():
             if (_has_declarations(ctx.root, receipt["sourceId"])
                     or conn.execute("SELECT 1 FROM items WHERE id=? AND present=1", (identity,)).fetchone()):
@@ -87,4 +90,8 @@ def register_recent_captures(ctx: sql_feeds.Context, scanned: dict[Path, dict]) 
             decision = intake_review.decision(conn, item, profile, budget)
             intake._upsert(conn, item, info, profile, decision, run)
             registered += 1
+        if registered and binding is None:
+            # Initialize fresh bindings in the same transaction as the first quarantine rows.
+            conn.execute("INSERT INTO meta(key, value) VALUES ('quarantine_binding_version', ?)",
+                         (intake.QUARANTINE_BINDING_VERSION,))
     return registered
