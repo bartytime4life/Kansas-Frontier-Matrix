@@ -258,6 +258,46 @@ def malformed_carrier(root: Path, key: str, case: str) -> dict[str, bytes]:
 
 
 class GeoParquet2RcPyArrowCarrierProbeTests(unittest.TestCase):
+    def test_extent_and_identity_follow_carrier_bytes(self) -> None:
+        cases = (
+            ({"bbox": [30, 40, 31, 41]}, None, ["GEOMETRY_BBOX_MISMATCH"]),
+            ({"bbox": [0, 0, 1, 2]}, None, ["GEOMETRY_BBOX_MISMATCH"]),
+            ({"bbox": [1, 0, -1, 2]}, None, ["GEOMETRY_BBOX_MISMATCH"]),  # excludes origin
+            ({"bbox": [-1, False, 1, 2]}, None, ["GEOMETRY_BBOX_MISMATCH"]),
+            ({"bbox": None}, None, ["GEOMETRY_BBOX_MISMATCH"]),
+            ({"bbox": [-1, 0, 0, 1, 2, 3]}, None, ["GEOMETRY_BBOX_MISMATCH"]),
+            ({}, pa.float64(), ["IDENTITY_MISMATCH"]),
+            ({}, pa.decimal128(10, 0), ["IDENTITY_MISMATCH"]),
+            ({"bbox": [30, 40, 31, 41]}, pa.float64(), ["GEOMETRY_BBOX_MISMATCH", "IDENTITY_MISMATCH"]),
+            ({"bbox": [-1, 0.0, 1.0, 2]}, pa.int32(), []),
+            ({"bbox": [-180, -90, 180, 90]}, pa.uint64(), []),
+            ({"bbox": [0, 0, -1, 2]}, None, []),  # wrapped extent contains all three points
+        )
+        for key, version in zip(CARRIER_KEYS, ("1.1.0", "2.0.0-rc.1"), strict=True):
+            with tempfile.TemporaryDirectory() as temp:
+                root = Path(temp)
+                manifest = generate(root)
+                manifest_path = root / "manifest.json"
+                path = root / manifest["carriers"][key]["path"]
+                with pq.ParquetFile(path) as file:
+                    original = file.read(use_threads=False)
+                for properties, id_type, reasons in cases:
+                    with self.subTest(key=key, properties=properties, id_type=id_type):
+                        metadata = dict(original.schema.metadata)
+                        geo = json.loads(metadata[b"geo"])
+                        geo["columns"]["geometry"].update(properties)
+                        metadata[b"geo"] = json.dumps(geo).encode()
+                        table = original.replace_schema_metadata(metadata)
+                        if id_type is not None:
+                            index = table.schema.get_field_index("feature_id")
+                            table = table.set_column(index, "feature_id", pa.array(generator.IDS, type=id_type))
+                        generator._write(table, path)
+                        manifest["carriers"][key] = generator._carrier_summary(path, version)
+                        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+                        result = validate(root, manifest_path)
+                        self.assertEqual(result.outcome, "ERROR" if reasons else "PARTIAL")
+                        self.assertEqual(result.reason_codes, tuple(reasons) if reasons else EXPECTED_REASONS)
+
     def test_geometry_metadata_api_rejects_and_recovers(self) -> None:
         for key in CARRIER_KEYS:
             for field in GEOMETRY_METADATA_FIELDS:

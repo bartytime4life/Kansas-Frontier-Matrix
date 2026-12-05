@@ -1,0 +1,70 @@
+{
+  "receipt_id": "genrec:geoparquet-carrier-extent-and-identity:20261204",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "contracts/release/geoparquet_2_rc_pyarrow_carrier_probe.md",
+    "tests/release/test_geoparquet_2_rc_pyarrow_carriers.py",
+    "tools/validators/release/validate_geoparquet_2_rc_pyarrow_carriers.py"
+  ],
+  "artifact_hashes": {
+    "contracts/release/geoparquet_2_rc_pyarrow_carrier_probe.md": "sha256:931bd233fce76dd10776fea1cbde05a726cbf0cc201607f0c217a72944a59860",
+    "tests/release/test_geoparquet_2_rc_pyarrow_carriers.py": "sha256:6981c6ce857f984c1caecdbd0e7a091d0b79bf7f85f9807894fe66d4c35c6eb2",
+    "tools/validators/release/validate_geoparquet_2_rc_pyarrow_carriers.py": "sha256:5d741b9705d4ddeb028ca0bcc147536014fc8a7e056a05265736a20bc587a392"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "GPT-6.2 Astra (Codex)",
+    "version": "gpt-6.2-astra"
+  },
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "parameters": {},
+  "inputs": {
+    "attached_docs": [
+      "docs/doctrine/ai-build-operating-contract.md",
+      "docs/doctrine/directory-rules.md"
+    ],
+    "evidence_hashes": [
+      "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+      "sha256:44f7e94344cb42b630008eb0bc03a13fcb97dbdfba6f3e56579693a272571e6e",
+      "sha256:e121296f0ed761f3c050132e06a2962b50d1bdbc5e3f3dd8a67a9da57e7ce754"
+    ],
+    "evidence_refs": [
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/2907",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/3374",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/78905f7ffa30fbd3adef57b336a7cbb11fb4b214/tools/experiments/geoparquet/generate_pyarrow_25_carriers.py"
+    ]
+  },
+  "truth_labels": {
+    "contracts/release/geoparquet_2_rc_pyarrow_carrier_probe.md": "PROPOSED",
+    "tests/release/test_geoparquet_2_rc_pyarrow_carriers.py": "PROPOSED",
+    "tools/validators/release/validate_geoparquet_2_rc_pyarrow_carriers.py": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "Regression against main",
+      "outcome": "PASS",
+      "reason": "On the pinned base, 18 negative subcases failed and six positive controls passed across both fixture roles."
+    },
+    {
+      "gate": "Focused PyArrow suite",
+      "outcome": "PASS",
+      "reason": "All 33 tests and 251 subtests passed with PyArrow 25.0.0. The CLI also returned both mismatch reasons for each carrier and retained both findings with stale digests. Input byte comparisons passed."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "fixed-synthetic-carrier-pair",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/78905f7ffa30fbd3adef57b336a7cbb11fb4b214/tools/experiments/geoparquet/generate_pyarrow_25_carriers.py"
+    }
+  ],
+  "human_review": {
+    "state": "pending",
+    "reviewer_ids": [],
+    "timestamp": null
+  },
+  "created_at": "2026-12-04T23:52:15.277668Z",
+  "emitter": "Codex",
+  "notes": "This change checks integer feature identity and optional geometry-column bounds in the fixed four-row CRS84 carrier profile. Wider producer and consumer qualification is tracked in #2907 and #3374."
+}
