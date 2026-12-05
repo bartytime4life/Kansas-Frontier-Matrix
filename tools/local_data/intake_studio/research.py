@@ -9,7 +9,7 @@ from math import isfinite
 from pathlib import Path
 import re
 import sqlite3
-from statistics import StatisticsError, correlation
+from statistics import StatisticsError, correlation, median
 import time
 from urllib.parse import parse_qs, urlencode, urlsplit
 
@@ -28,6 +28,16 @@ PREFIX = "data/raw/sql-feeds/"
 FIRST_YEAR = 2000
 PRISM_NORMAL_YEARS = "1991–2020"
 PRISM_NORMALS = "https://prism.oregonstate.edu/normals/"
+GAUGE_REFERENCE = (1991, 2020)
+GAUGE_TABLES = {"kfm_usgs_sites", "kfm_usgs_series", "kfm_usgs_daily_values"}
+GAUGE_METHODS = {
+    "flow": "USGS discharge (00060), daily mean (00003), in cubic feet per second. Each displayed month needs valid daily means for every calendar day. "
+            "Provisional daily values can enter the current monthly median and remain labeled.",
+    "reference": "The reference is the median of the complete same-month medians from 1991 through 2020 at the selected gauge. "
+                 "It uses approved daily values and gives each qualifying year equal weight.",
+    "place": "The gauge is located in the selected county. Its flow reflects the upstream drainage area and can be influenced by storage, diversions and releases. "
+             "PRISM describes precipitation falling within the county boundary.",
+}
 
 TOPICS = {
     "Weather, water & land": ("captures iem-wind ghcnd asos-5min prism nwm usgs-daily usgs-peaks usgs-groundwater "
@@ -213,8 +223,8 @@ def source_rows(db, index, ids):
         return []
     placeholders = ",".join("?" for _ in ids)
     result = []
-    for path, sha, url, receipt in db.execute(
-        f"SELECT source_path,sha256,source_url,receipt_json FROM kfm_sql_sources WHERE file_id IN ({placeholders}) ORDER BY source_id,source_path",
+    for file_id, path, sha, url, receipt in db.execute(
+        f"SELECT file_id,source_path,sha256,source_url,receipt_json FROM kfm_sql_sources WHERE file_id IN ({placeholders}) ORDER BY source_id,source_path",
         sorted(ids),
     ):
         _, sep, relative = path.partition(PREFIX)
@@ -228,7 +238,7 @@ def source_rows(db, index, ids):
             feed = "legacy-archive"
             href = "/library?" + urlencode({"text": Path(path).name})
         retrieved = json.loads(receipt or "{}").get("retrieved_at")
-        result.append({"file": Path(path).name, "feed": feed, "sha256": sha,
+        result.append({"fileId": file_id, "file": Path(path).name, "feed": feed, "sha256": sha,
                        "provider": urlsplit(url or "").hostname, "retrieved": retrieved,
                        "itemStatus": item[1] if item else None,
                        "href": href})
@@ -360,6 +370,113 @@ def add_precipitation(db, index, root, fips, year, months):
     return {**PRISM_MEASURE, "sources": sources}
 
 
+def river_gauges(db, fips, year):
+    """Find county stream gauges with a primary mean-discharge series in the selected year."""
+    gauges = {}
+    conflicts = set()
+    for row in db.execute("""
+        SELECT s.site_no,s.name,s.drainage_area,s.contributing_drainage_area,s.hydrologic_unit_code,
+               t.time_series_id,t.sublocation_identifier,s.file_id,t.file_id
+        FROM kfm_usgs_sites s JOIN kfm_usgs_series t USING(monitoring_location_id)
+        JOIN kfm_sql_sources a ON a.file_id=s.file_id JOIN kfm_sql_sources b ON b.file_id=t.file_id
+        WHERE a.state='complete' AND b.state='complete' AND a.source_id='usgs-sites' AND b.source_id='usgs-series'
+          AND s.state_code='20' AND s.county_code=? AND s.agency_code='USGS' AND s.site_type_code='ST'
+          AND s.monitoring_location_id='USGS-' || s.site_no AND t.data_type='Daily values'
+          AND t.primary_flag='Primary' AND t.parameter_code='00060' AND t.statistic_id='00003' AND t.unit_of_measure='ft^3/s'
+          AND EXISTS (SELECT 1 FROM kfm_usgs_daily_values d
+                      WHERE d.time_series_id=t.time_series_id AND d.time>=? AND d.time<?)
+        ORDER BY s.name,s.site_no,t.time_series_id
+    """, (fips[2:], f"{year}-01-01", f"{year+1}-01-01")):
+        site, name, area, contributing, huc, series, section, site_file, series_file = row
+        if not site or not series or not re.fullmatch(r"[0-9]{8,15}", site) or not re.fullmatch(r"[a-f0-9]{32}", series) or not name:
+            continue
+        gauge = {"site": site, "name": name, "series": series, "subLocation": section, "drainageSqMi": area,
+                 "contributingSqMi": contributing, "subbasinCode": huc, "metadataFileIds": [site_file, series_file],
+                 "url": f"https://waterdata.usgs.gov/monitoring-location/USGS-{site}/"}
+        if series in gauges and gauges[series] != gauge:
+            conflicts.add(series)
+        gauges[series] = gauge
+    return [gauge for series, gauge in gauges.items() if series not in conflicts]
+
+
+def gauge_days(db, gauge, first, last, *, approved_only=False):
+    values = defaultdict(dict)
+    daily = []
+    files = set()
+    for time, raw, status, qualifier, file_id in db.execute("""
+        SELECT d.time,d.value,d.approval_status,d.qualifier,d.file_id
+        FROM kfm_usgs_daily_values d JOIN kfm_sql_sources s USING(file_id)
+        WHERE d.time_series_id=? AND d.monitoring_location_id=? AND d.time>=? AND d.time<?
+          AND d.parameter_code='00060' AND d.statistic_id='00003' AND d.unit_of_measure='ft^3/s'
+          AND s.source_id IN ('usgs-daily-record','usgs-daily-modified') AND s.state='complete'
+        ORDER BY d.time
+    """, (gauge["series"], "USGS-" + gauge["site"], first, last)):
+        try:
+            day = date.fromisoformat(time)
+        except (ValueError, TypeError):
+            continue
+        if day.isoformat() != time:
+            continue
+        try:
+            value = float(raw)
+        except (ValueError, TypeError):
+            value = None
+        usable = (value is not None and isfinite(value) and status in ("Approved", "Provisional")
+                  and not any(code.strip() == "UNAVAIL" for code in (qualifier or "").split(",")))
+        if approved_only and (not usable or status != "Approved"):
+            continue
+        record = {"date": time, "valueCfs": value if usable else None, "approval": status, "qualifier": qualifier, "fileId": file_id}
+        files.add(file_id)
+        if not approved_only:
+            daily.append(record)
+        if usable:
+            values[day.year, day.month][day.day] = record
+    return values, daily, files
+
+
+def gauge_months(observed, historical, year):
+    def complete(record, y, m):
+        return len(record) == monthrange(y, m)[1]
+
+    months = []
+    for number in range(1, 13):
+        days = observed.get((year, number), {})
+        amount = [row["valueCfs"] for row in days.values()]
+        reference = []
+        for y in range(GAUGE_REFERENCE[0], GAUGE_REFERENCE[1] + 1):
+            dates = historical.get((y, number), {})
+            if complete(dates, y, number):
+                reference.append({"year": y, "medianCfs": median(row["valueCfs"] for row in dates.values())})
+        full = complete(days, year, number)
+        months.append({"month": f"{year}-{number:02}", "days": len(days), "calendarDays": monthrange(year, number)[1],
+                       "provisionalDays": sum(row["approval"] == "Provisional" for row in days.values()),
+                       "qualifiedDays": sum(bool(row["qualifier"]) for row in days.values()),
+                       "medianCfs": median(amount) if full else None,
+                       "highestDailyMeanCfs": max(amount) if full else None,
+                       "referenceCfs": median(row["medianCfs"] for row in reference) if reference else None,
+                       "referenceYears": reference})
+    return months
+
+
+def river_profile(root, fips, year, series):
+    area = counties(root)
+    if fips not in area or not FIRST_YEAR <= year <= date.today().year:
+        raise ValueError("County or year is out of range.")
+    with readonly(root / OBS) as db, readonly(root / INDEX) as index:
+        db.execute("BEGIN")
+        index.execute("BEGIN")
+        gauge = next((gauge for gauge in river_gauges(db, fips, year) if gauge["series"] == series), None)
+        if gauge is None:
+            raise ValueError("Choose a gauge in the selected county and year.")
+        values, daily, observed = gauge_days(db, gauge, f"{year}-01-01", f"{year+1}-01-01")
+        historical, _, reference = gauge_days(db, gauge, f"{GAUGE_REFERENCE[0]}-01-01", f"{GAUGE_REFERENCE[1]+1}-01-01", approved_only=True)
+        sources = {label: source_rows(db, index, ids) for label, ids in
+                   (("values", observed), ("reference", reference), ("metadata", gauge["metadataFileIds"]))}
+    return {"schema": "kfm.river-gauge/v1", "checkedAt": checked_at(), "year": year, "county": {"fips": fips, "name": area[fips]},
+            "gauge": gauge, "unit": "ft³/s", "referencePeriod": GAUGE_REFERENCE,
+            "methods": GAUGE_METHODS, "months": gauge_months(values, historical, year), "daily": daily, "sources": sources}
+
+
 def county_profile(root, fips, year):
     area = counties(root)
     if fips not in area or not FIRST_YEAR <= year <= date.today().year:
@@ -373,6 +490,7 @@ def county_profile(root, fips, year):
         measures = {key: {**info, "sources": source_rows(db, index, ids[key])} for key, info in TIMELINE.items()}
         places = []
         available_tables = {name for (name,) in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        gauges = river_gauges(db, fips, year) if GAUGE_TABLES <= available_tables else []
         if {"kfm_prism_grids", "kfm_prism_county_stats"} <= available_tables:
             measures["precip"] = add_precipitation(db, index, root, fips, year, rows)
         for label, feed, key, method, query, provider_ids in INVENTORIES:
@@ -385,7 +503,8 @@ def county_profile(root, fips, year):
             places.append({"label": label, "feed": feed, "count": len({r[1] for r in records}) if has_inventory else None,
                            "relationship": key, "method": method, "sources": source_rows(db, index, active)})
     return {"schema": "kfm.county-research/v1", "checkedAt": checked_at(), "county": {"fips": fips, "name": area[fips]},
-            "year": year, "months": rows, "measures": measures, "excludedDates": rejected, "inventories": places}
+            "year": year, "months": rows, "measures": measures, "excludedDates": rejected, "inventories": places,
+            "riverGauges": gauges}
 
 
 def nass_number(values):
@@ -485,12 +604,17 @@ def dispatch(request, method, store, parsed):
             params = parse_qs(parsed.query, max_num_fields=1, strict_parsing=True)
             if set(params) == {"year"} and re.fullmatch(r"[0-9]{4}", params["year"][0]):
                 return request.respond(200, wheat_profile(store.kfm_root, int(params["year"][0])))
+        if parsed.path == "/api/workspace/research/river":
+            params = parse_qs(parsed.query, max_num_fields=3, strict_parsing=True)
+            if (set(params) == {"fips", "year", "series"} and all(len(v) == 1 for v in params.values())
+                    and re.fullmatch(r"[0-9]{4}", params["year"][0]) and re.fullmatch(r"[a-f0-9]{32}", params["series"][0])):
+                return request.respond(200, river_profile(store.kfm_root, params["fips"][0], int(params["year"][0]), params["series"][0]))
         if parsed.path == "/api/workspace/research/county":
             params = parse_qs(parsed.query, max_num_fields=2, strict_parsing=True)
             if set(params) == {"fips", "year"} and all(len(v) == 1 for v in params.values()):
                 return request.respond(200, county_profile(store.kfm_root, params["fips"][0], int(params["year"][0])))
     except (ValueError, OverflowError):
-        return request.respond(400, {"error": "Choose a Kansas county and a year in the offered range."})
+        return request.respond(400, {"error": "Choose a Kansas county, year, or gauge offered in this workspace."})
     except (OSError, RuntimeError, sqlite3.Error):
         return request.respond(503, {"error": "Local sources are unavailable. Try again after the data drive or pipeline is ready."})
     return request.respond(404, {"error": "Research view was not found."})

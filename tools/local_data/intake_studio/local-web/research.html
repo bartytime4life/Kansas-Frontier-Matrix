@@ -13,12 +13,14 @@
     <div class="research-examples">
       <a href="/research?fips=20173&amp;year=2025">Sedgwick · flood reports</a>
       <a href="/research?fips=20055&amp;year=2026#county-year">Finney · precipitation &amp; drought</a>
+      <a href="/research?fips=20045&amp;year=2026#river-gauge">Douglas · streamflow</a>
       <a href="/research?fips=20045&amp;year=2025#county-inventories">Douglas · local history</a>
       <a href="/research?wheatYear=2025#harvest">Kansas · wheat &amp; drought</a>
     </div>
   </div>
   <nav class="research-jumps" aria-label="Research sections">
     <a href="#county-year">County timeline</a>
+    <a href="#river-gauge">River gauge</a>
     <a href="#county-inventories">Place records</a>
     <a href="#harvest">Wheat &amp; drought</a>
     <a href="#local-sources">Local sources</a>
@@ -35,6 +37,22 @@
       <summary>Monthly values, coverage and source receipts</summary>
       <div id="research-months" class="research-table" role="region" aria-label="Monthly evidence" tabindex="0"></div>
       <div id="research-methods"></div>
+    </details>
+  </section>
+  <section id="river-gauge" class="research-section" aria-labelledby="river-gauge-heading">
+    <div class="research-section-head">
+      <div><h2 id="river-gauge-heading">River gauge</h2><p>Compare flow at a gauge in the selected county with its own historical record.</p></div>
+      <button class="button secondary" id="river-download" type="button" disabled>Download river evidence</button>
+    </div>
+    <div class="research-filters">
+      <label><span id="river-select-label">USGS gauge and series</span><select id="river-select" aria-labelledby="river-select-label" disabled></select></label>
+    </div>
+    <p id="river-status" role="status">Choose a county and year to find stream gauges.</p>
+    <div id="river-result" class="research-card research-river" hidden></div>
+    <details id="river-detail" hidden>
+      <summary>Monthly flow, precipitation and source receipts</summary>
+      <div id="river-table" class="research-table" role="region" aria-label="Monthly river-gauge evidence" tabindex="0"></div>
+      <div id="river-methods"></div>
     </details>
   </section>
   <section id="county-inventories" class="research-section" aria-labelledby="research-inventory-heading">
