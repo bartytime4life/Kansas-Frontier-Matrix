@@ -91,6 +91,14 @@ same-calendar months at that gauge. The export pairs month-level flow with
 the separate county PRISM precipitation summary, and records the contributing
 daily values, qualifiers and source fingerprints.
 
+**Water samples and same-day flow** adds routine USGS surface-water samples
+from the local modern Samples archive. The first view covers turbidity, nitrate
+as nitrogen, dissolved oxygen, specific conductance, ammonia and ammonium as
+nitrogen, and orthophosphate as phosphorus. A match requires the same
+monitoring-location identifier and calendar date. The view keeps sample
+fractions, measurement units and methods distinct. Detection limits,
+qualified values and missing flow stay visible in the table and export.
+
 The local source directory combines the registered feeds, observed pipeline
 state and archive folders. Its links open a prefiltered Working Data view.
 Related labs lead to the existing public KFM workspaces. Research uses read-only

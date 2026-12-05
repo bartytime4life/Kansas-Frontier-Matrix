@@ -68,6 +68,9 @@
 .research-card canvas { width: 100%; max-width: 420px; height: auto; display: block; margin: .6rem auto; }
 .research-river { margin: .9rem 0; }
 .research-river canvas { max-width: 700px; margin-left: 0; }
+.research-samples { margin-top: 1rem; border-top: 1px solid var(--research-rule); scroll-margin-top: 1rem; }
+.research-samples .research-section-head { margin: .65rem 0; }
+.research-samples select { max-width: min(32rem, 75vw); }
 .research-card .research-number { font: 400 2.25rem Georgia, serif; font-variant-numeric: tabular-nums; }
 .research-card .research-empty { padding: 1rem 0; }
 .research summary { padding: .6rem 0; cursor: pointer; font-weight: 700; }

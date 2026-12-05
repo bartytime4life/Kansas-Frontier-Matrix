@@ -12,6 +12,58 @@ from tools.local_data.intake_studio.workspace import page
 
 
 class ResearchTests(unittest.TestCase):
+    def test_surface_samples_preserve_qualified_rows_and_only_pair_exact_dates(self):
+        columns = """file_id row_number activity_start_date activity_start_time activity_start_time_zone
+                    activity_activity_identifier result_measure_identifier usgs_pcode result_characteristic
+                    result_measure_unit result_method_speciation result_sample_fraction result_analytical_method_identifier_context
+                    result_analytical_method_identifier result_measure result_measure_status_identifier
+                    result_measure_qualifier_code result_result_detection_condition detection_limit_type_a
+                    detection_limit_measure_a detection_limit_measure_unit_a detection_limit_type_b
+                    detection_limit_measure_b detection_limit_measure_unit_b result_measure_type location_identifier
+                    activity_media activity_media_subdivision activity_type_code""".split()
+        with sqlite3.connect(":memory:") as db:
+            db.executescript("""
+                CREATE TABLE kfm_sql_sources(file_id,source_id,state);
+                INSERT INTO kfm_sql_sources VALUES(1,'usgs-samples-results','complete'),
+                    (2,'usgs-samples-results','superseded'),(3,'wqp-results','complete');
+            """)
+            db.execute("CREATE TABLE kfm_usgs_samples_results (" + ",".join(columns) + ")")
+            def sample(row_number, **changes):
+                data = dict(file_id=1,row_number=row_number,activity_start_date="2026-01-02",
+                            activity_start_time="11:15",activity_start_time_zone="CST",
+                            activity_activity_identifier=f"activity-{row_number}",result_measure_identifier=f"result-{row_number}",
+                            usgs_pcode="00618",result_characteristic="Nitrate",result_measure_unit="mg/L",
+                            result_method_speciation="as N",result_sample_fraction="Filtered field and/or lab",
+                            result_analytical_method_identifier_context="USDOI/USGS",result_analytical_method_identifier="METHOD",
+                            result_measure="1.2",result_measure_status_identifier="Accepted",result_measure_type="Actual",
+                            location_identifier="USGS-01234567",activity_media="Water",activity_media_subdivision="Surface water",
+                            activity_type_code="Sample-Routine")
+                data.update(changes)
+                return [data.get(name) for name in columns]
+            db.executemany("INSERT INTO kfm_usgs_samples_results VALUES(" + ",".join("?" for _ in columns) + ")", [
+                sample(1),
+                sample(2,result_measure=None,result_measure_unit=None,result_result_detection_condition="Not Detected",
+                       detection_limit_type_a="Reporting limit",detection_limit_measure_a="0.02",detection_limit_measure_unit_a="mg/L"),
+                sample(3,activity_start_date="2026-01-03"),
+                sample(4,result_sample_fraction="Unfiltered",result_measure_qualifier_code="Estimated"),
+                sample(5,location_identifier="USGS-01234568"),
+                sample(6,activity_media_subdivision="Groundwater"),
+                sample(7,activity_type_code="Quality Control Sample-Concurrent Replicate"),
+                sample(8,file_id=2), sample(9,file_id=3),
+            ])
+            reported_flow = {"date":"2026-01-02","valueCfs":40,"approval":"Approved","fileId":200}
+            groups, sample_files, flow_files = research.surface_samples(db, {"site":"01234567"}, 2026,
+                                                                       {"2026-01-02":reported_flow})
+        self.assertEqual((sample_files, flow_files), ({1}, {200}))
+        self.assertEqual(len(groups), 2)
+        standard = groups[0]["rows"]
+        self.assertEqual([row["rowNumber"] for row in standard], [1, 2, 3])
+        self.assertEqual((standard[0]["value"], standard[0]["flow"]), (1.2, reported_flow))
+        self.assertEqual((standard[1]["value"], standard[1]["detection"]), (None, "Not Detected"))
+        self.assertEqual(standard[1]["detectionLimits"][0]["value"], "0.02")
+        self.assertIsNone(standard[2]["flow"])
+        self.assertIsNone(groups[1]["rows"][0]["value"])
+
     def test_gauge_months_compare_complete_calendar_months_and_keep_coverage(self):
         current = {(2026, 1): {i: {"valueCfs": float(i), "approval": "Approved" if i < 30 else "Provisional",
                                 "qualifier": "ESTIMATED" if i == 2 else None} for i in range(1, 32)},

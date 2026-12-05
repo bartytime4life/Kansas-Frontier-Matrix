@@ -38,6 +38,19 @@ GAUGE_METHODS = {
     "place": "The gauge is located in the selected county. Its flow reflects the upstream drainage area and can be influenced by storage, diversions and releases. "
              "PRISM describes precipitation falling within the county boundary.",
 }
+SAMPLE_PARAMETERS = {
+    "63680": ("Turbidity", "FNU"),
+    "00618": ("Nitrate as nitrogen", "mg/L"),
+    "00300": ("Dissolved oxygen", "mg/L"),
+    "00095": ("Specific conductance", "uS/cm"),
+    "00608": ("Ammonia and ammonium as nitrogen", "mg/L"),
+    "00671": ("Orthophosphate as phosphorus", "mg/L"),
+}
+SAMPLE_METHOD = (
+    "Routine USGS surface-water samples align with mean daily discharge at the exact same monitoring location and calendar date. "
+    "The flow represents the day and the sample represents a collection time. The comparison describes those observations."
+)
+SAMPLE_DOC = "https://waterdata.usgs.gov/download-samples"
 
 TOPICS = {
     "Weather, water & land": ("captures iem-wind ghcnd asos-5min prism nwm usgs-daily usgs-peaks usgs-groundwater "
@@ -166,6 +179,11 @@ def checked_at():
 def counties(root):
     with readonly(root / TIGER) as db:
         return dict(db.execute("SELECT geoid,name FROM us_county WHERE geoid LIKE '20%' ORDER BY name"))
+
+
+def location_options(root):
+    return {"counties": [{"fips": code, "name": name} for code, name in counties(root).items()],
+            "firstYear": FIRST_YEAR, "latestYear": date.today().year}
 
 
 def working_search(feed):
@@ -399,6 +417,16 @@ def river_gauges(db, fips, year):
     return [gauge for series, gauge in gauges.items() if series not in conflicts]
 
 
+def gauge_options(root, fips, year):
+    area = counties(root)
+    if fips not in area or not FIRST_YEAR <= year <= date.today().year:
+        raise ValueError("County or year is out of range.")
+    with readonly(root / OBS) as db:
+        tables = {name for (name,) in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        gauges = river_gauges(db, fips, year) if GAUGE_TABLES <= tables else []
+    return {"county": {"fips": fips, "name": area[fips]}, "year": year, "riverGauges": gauges}
+
+
 def gauge_days(db, gauge, first, last, *, approved_only=False):
     values = defaultdict(dict)
     daily = []
@@ -475,6 +503,85 @@ def river_profile(root, fips, year, series):
     return {"schema": "kfm.river-gauge/v1", "checkedAt": checked_at(), "year": year, "county": {"fips": fips, "name": area[fips]},
             "gauge": gauge, "unit": "ft³/s", "referencePeriod": GAUGE_REFERENCE,
             "methods": GAUGE_METHODS, "months": gauge_months(values, historical, year), "daily": daily, "sources": sources}
+
+
+def surface_samples(db, gauge, year, flows):
+    """Keep methods, sample fractions and measurement bases separate."""
+    groups = {}
+    sample_files, flow_files = set(), set()
+    args = (f"USGS-{gauge['site']}", f"{year}-01-01", f"{year+1}-01-01", *SAMPLE_PARAMETERS)
+    codes = ",".join("?" for _ in SAMPLE_PARAMETERS)
+    rows = db.execute(f"""
+        SELECT a.file_id,a.row_number,a.activity_start_date,a.activity_start_time,a.activity_start_time_zone,
+               a.activity_activity_identifier,a.result_measure_identifier,a.usgs_pcode,a.result_characteristic,
+               a.result_measure_unit,a.result_method_speciation,a.result_sample_fraction,a.result_analytical_method_identifier_context,
+               a.result_analytical_method_identifier,a.result_measure,a.result_measure_status_identifier,
+               a.result_measure_qualifier_code,a.result_result_detection_condition,a.detection_limit_type_a,
+               a.detection_limit_measure_a,a.detection_limit_measure_unit_a,a.detection_limit_type_b,
+               a.detection_limit_measure_b,a.detection_limit_measure_unit_b,a.result_measure_type
+        FROM kfm_usgs_samples_results a JOIN kfm_sql_sources s USING(file_id)
+        WHERE a.location_identifier=? AND a.activity_start_date>=? AND a.activity_start_date<?
+          AND a.activity_media='Water' AND a.activity_media_subdivision='Surface water' AND a.activity_type_code='Sample-Routine'
+          AND a.usgs_pcode IN ({codes}) AND s.source_id='usgs-samples-results' AND s.state='complete'
+        ORDER BY a.activity_start_date,a.activity_start_time,a.file_id,a.row_number
+    """, args)
+    for (file, number, day, time, zone, activity, result, code, characteristic, unit, speciation, fraction, namespace, method,
+         raw, status, qualifier, detection, kind_a, limit_a, unit_a, kind_b, limit_b, unit_b, measurement_type) in rows:
+        try:
+            if date.fromisoformat(day).isoformat() != day:
+                continue
+        except (TypeError, ValueError):
+            continue
+        limits = [{"type": kind, "value": value, "unit": units} for kind, value, units in
+                  [(kind_a, limit_a, unit_a), (kind_b, limit_b, unit_b)] if kind or value or units]
+        name, expected_unit = SAMPLE_PARAMETERS[code]
+        units_from_limits = {limit["unit"] for limit in limits if limit["unit"]}
+        # A nondetect can have a limit and units even when the result has no value.
+        effective_unit = unit or (expected_unit if detection and units_from_limits == {expected_unit} else None)
+        key = (code, characteristic, effective_unit, speciation, fraction, namespace, method, measurement_type)
+        if key not in groups:
+            groups[key] = {"label": name, "parameterCode": code, "characteristic": characteristic, "unit": effective_unit,
+                           "speciation": speciation, "fraction": fraction, "methodContext": namespace,
+                           "method": method, "measurementType": measurement_type, "rows": []}
+        try:
+            numeric = float(raw)
+        except (TypeError, ValueError):
+            numeric = None
+        unqualified = (numeric is not None and isfinite(numeric) and numeric >= 0 and unit == expected_unit
+                       and not qualifier and not detection and status in {"Accepted", "Provisional"})
+        flow = flows.get(day)
+        groups[key]["rows"].append({"date": day, "time": time, "timeZone": zone, "sampleId": activity,
+                                    "resultId": result, "fileId": file, "rowNumber": number, "reportedValue": raw,
+                                    "qualifier": qualifier, "detection": detection, "detectionLimits": limits,
+                                    "status": status, "value": numeric if unqualified else None,
+                                    "flow": flow})
+        sample_files.add(file)
+        if flow:
+            flow_files.add(flow["fileId"])
+    order = {code: rank for rank, code in enumerate(SAMPLE_PARAMETERS)}
+    ranked = sorted(groups.values(), key=lambda group: (order[group["parameterCode"]],
+                    -sum(row["value"] is not None and row["flow"] is not None for row in group["rows"])))
+    return ranked, sample_files, flow_files
+
+
+def samples_profile(root, fips, year, series):
+    if fips not in counties(root) or not FIRST_YEAR <= year <= date.today().year:
+        raise ValueError("County or year is out of range.")
+    with readonly(root / OBS) as db, readonly(root / INDEX) as index:
+        db.execute("BEGIN")
+        index.execute("BEGIN")
+        gauge = next((g for g in river_gauges(db, fips, year) if g["series"] == series), None)
+        if gauge is None:
+            raise ValueError("Choose a gauge in the selected county and year.")
+        available = db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='kfm_usgs_samples_results'").fetchone()
+        groups, sample_files, flow_files = [], set(), set()
+        if available:
+            _, daily, _ = gauge_days(db, gauge, f"{year}-01-01", f"{year+1}-01-01")
+            flows = {row["date"]: row for row in daily if row["valueCfs"] is not None}
+            groups, sample_files, flow_files = surface_samples(db, gauge, year, flows)
+        sources = {"samples": source_rows(db, index, sample_files), "dailyFlow": source_rows(db, index, flow_files)}
+    return {"schema": "kfm.river-samples/v1", "checkedAt": checked_at(), "year": year, "countyFips": fips, "gauge": gauge,
+            "groups": groups, "sources": sources, "method": SAMPLE_METHOD, "documentation": SAMPLE_DOC}
 
 
 def county_profile(root, fips, year):
@@ -600,19 +707,26 @@ def dispatch(request, method, store, parsed):
         store.check_volume()
         if parsed.path == "/api/workspace/research/catalog" and not parsed.query:
             return request.respond(200, archive_inventory(store.kfm_root))
+        if parsed.path == "/api/workspace/research/locations" and not parsed.query:
+            return request.respond(200, location_options(store.kfm_root))
         if parsed.path == "/api/workspace/research/wheat":
             params = parse_qs(parsed.query, max_num_fields=1, strict_parsing=True)
             if set(params) == {"year"} and re.fullmatch(r"[0-9]{4}", params["year"][0]):
                 return request.respond(200, wheat_profile(store.kfm_root, int(params["year"][0])))
-        if parsed.path == "/api/workspace/research/river":
+        river_routes = {"/api/workspace/research/river": river_profile,
+                        "/api/workspace/research/river-samples": samples_profile}
+        if parsed.path in river_routes:
             params = parse_qs(parsed.query, max_num_fields=3, strict_parsing=True)
             if (set(params) == {"fips", "year", "series"} and all(len(v) == 1 for v in params.values())
                     and re.fullmatch(r"[0-9]{4}", params["year"][0]) and re.fullmatch(r"[a-f0-9]{32}", params["series"][0])):
-                return request.respond(200, river_profile(store.kfm_root, params["fips"][0], int(params["year"][0]), params["series"][0]))
-        if parsed.path == "/api/workspace/research/county":
+                profile = river_routes[parsed.path](store.kfm_root, params["fips"][0], int(params["year"][0]), params["series"][0])
+                return request.respond(200, profile)
+        county_routes = {"/api/workspace/research/county": county_profile, "/api/workspace/research/gauges": gauge_options}
+        if parsed.path in county_routes:
             params = parse_qs(parsed.query, max_num_fields=2, strict_parsing=True)
             if set(params) == {"fips", "year"} and all(len(v) == 1 for v in params.values()):
-                return request.respond(200, county_profile(store.kfm_root, params["fips"][0], int(params["year"][0])))
+                profile = county_routes[parsed.path](store.kfm_root, params["fips"][0], int(params["year"][0]))
+                return request.respond(200, profile)
     except (ValueError, OverflowError):
         return request.respond(400, {"error": "Choose a Kansas county, year, or gauge offered in this workspace."})
     except (OSError, RuntimeError, sqlite3.Error):

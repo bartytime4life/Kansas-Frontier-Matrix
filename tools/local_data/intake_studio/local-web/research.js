@@ -3,6 +3,7 @@
 (() => {
   const byId = id => document.getElementById(id);
   const params = new URLSearchParams(location.search);
+  let sampleBookmarkPending = location.hash === "#river-samples";
   const config = { data: null, request: null };
   const ui = {
     select: byId("research-select"), county: byId("research-county"), year: byId("research-year"),
@@ -22,6 +23,11 @@
     select: byId("river-select"), status: byId("river-status"), result: byId("river-result"),
     download: byId("river-download"), detail: byId("river-detail"), table: byId("river-table"),
     methods: byId("river-methods"), request: null, data: null,
+  };
+  const samples = {
+    detail: byId("river-samples"), select: byId("sample-series"), download: byId("sample-download"),
+    status: byId("sample-status"), chart: byId("sample-chart"), table: byId("sample-table"), sources: byId("sample-sources"),
+    gauge: null, data: null, request: null,
   };
   const numbers = new Intl.NumberFormat("en-US", {maximumFractionDigits: 2});
   const count = value => numbers.format(value);
@@ -255,7 +261,8 @@
     river.result.append(link(`USGS gauge ${gauge.site} ↗`, gauge.url, true));
     river.result.hidden = false;
 
-    const precipitation = new Map(county.months.map(row => [row.month, row]));
+    const context = config.data?.county.fips === county.county.fips && config.data.year === county.year ? config.data : null;
+    const precipitation = new Map((context?.months || []).map(row => [row.month, row]));
     const table = node("table", null);
     table.append(node("caption", "Gauge flow and county precipitation aligned by month. — indicates unavailable data."));
     const head = node("thead", null), header = node("tr", null), body = node("tbody", null);
@@ -282,12 +289,155 @@
       river.methods.append(details);
     }
     river.detail.hidden = false;
-    const rain = county.measures.precip;
+    const rain = context?.measures.precip;
     river.data = {...data, countyPrecipitation: rain ? {
-      checkedAt: county.checkedAt, measure: rain,
-      months: county.months.map(row => ({month:row.month, depthMm:row.precipDepthMm, normalMm:row.precipNormalMm, departureMm:row.precip})),
+      checkedAt: context.checkedAt, measure: rain,
+      months: context.months.map(row => ({month:row.month, depthMm:row.precipDepthMm, normalMm:row.precipNormalMm, departureMm:row.precip})),
     } : null};
     river.download.disabled = false;
+  }
+
+  function resetSamples(message) {
+    samples.request?.abort();
+    samples.request = samples.gauge = samples.data = null;
+    samples.select.disabled = samples.download.disabled = true;
+    samples.chart.hidden = samples.table.hidden = true;
+    samples.select.replaceChildren();
+    samples.sources.replaceChildren();
+    samples.status.textContent = message;
+  }
+
+  function selectSampleGauge(county, series) {
+    const current = samples.gauge;
+    if (current?.county.fips === county.county.fips && current.year === county.year && current.gauge.series === series) return;
+    resetSamples("Open to load samples for this gauge.");
+    samples.gauge = {county: county.county, year: county.year, gauge: {series}};
+    if (location.hash === "#river-samples") samples.detail.open = true;
+    if (samples.detail.open) void openSamples();
+  }
+
+  function sampleScatter(group, pairs) {
+    const canvas = node("canvas", null, {role: "img", "aria-label":
+      `${group.label} matched to mean daily flow. Exact pairs are listed in the table.`});
+    const width = matchMedia("(max-width: 640px)").matches ? 340 : 640;
+    const height = 206, left = 61, right = width - 17, top = 26, bottom = 154;
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = width * ratio;
+    canvas.height = height * ratio;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return canvas;
+    ctx.scale(ratio, ratio);
+    ctx.font = "11px system-ui";
+    const xmin = Math.min(0, ...pairs.map(row => row.flow.valueCfs));
+    const xmax = Math.max(1, ...pairs.map(row => row.flow.valueCfs));
+    const ymax = Math.max(.01, ...pairs.map(row => row.value));
+    const xy = (flow, value) => [left + (flow - xmin) / (xmax - xmin) * (right - left), bottom - value / ymax * (bottom - top)];
+    for (let i = 0; i <= 4; i += 2) {
+      const value = i / 4 * ymax;
+      const flow = xmin + i / 4 * (xmax - xmin);
+      const [x, y] = xy(flow, value);
+      ctx.strokeStyle = "#d3dbd0";
+      ctx.beginPath();
+      ctx.moveTo(left, y);
+      ctx.lineTo(right, y);
+      ctx.moveTo(x, top);
+      ctx.lineTo(x, bottom);
+      ctx.stroke();
+      ctx.fillStyle = "#3d5549";
+      ctx.fillText(count(value), 4, y + 4);
+      const stamp = count(flow);
+      ctx.fillText(stamp, Math.min(width - ctx.measureText(stamp).width, x - 8), bottom + 18);
+    }
+    ctx.fillStyle = "#3d5549";
+    ctx.fillText(`${group.label} (${group.unit})`, left, 13);
+    ctx.fillText("Mean daily flow (ft³/s)", left, 199);
+    for (const row of pairs) {
+      const [x, y] = xy(row.flow.valueCfs, row.value);
+      const provisional = row.status === "Provisional" || row.flow.approval === "Provisional";
+      ctx.beginPath();
+      ctx.arc(x, y, 4, 0, 2 * Math.PI);
+      if (provisional) {
+        ctx.strokeStyle = "#a04e1a";
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = "#246049";
+        ctx.fill();
+      }
+    }
+    return canvas;
+  }
+
+  function showSampleGroup(group) {
+    const plotted = group.rows.filter(row => row.value != null && row.flow);
+    const dates = new Set(plotted.map(row => row.date));
+    const censored = group.rows.filter(row => row.detection).length;
+    const unmatched = group.rows.filter(row => !row.flow).length;
+    samples.status.textContent = `${group.rows.length} results · ${plotted.length} plottable pairs across ${dates.size} dates · ${censored} with detection qualifiers · ${unmatched} without a flow match`;
+    samples.chart.replaceChildren(node("h3", `${group.label} and streamflow`));
+    if (plotted.length) {
+      samples.chart.append(sampleScatter(group, plotted),
+        node("p", "Open circles include provisional data. The table retains detection limits and other qualified results.", {class: "research-note"}));
+    } else {
+      samples.chart.append(node("p", "There are no unqualified numeric results with a same-day flow value in this group."));
+    }
+    samples.chart.hidden = false;
+    const table = node("table", null), head = node("thead", null), header = node("tr", null), body = node("tbody", null);
+    table.append(node("caption", "Each row is a reported sample result. Results collected on the same date share that day's flow."));
+    for (const label of ["Sample date and time", "Result", "Result status and limits", "Daily flow (ft³/s)", "Flow status"]) {
+      header.append(node("th", label, {scope:"col"}));
+    }
+    head.append(header);
+    table.append(head);
+    for (const row of group.rows) {
+      const tr = node("tr", null);
+      const limits = row.detectionLimits.map(limit => [limit.type, limit.value, limit.unit].filter(Boolean).join(" "));
+      tr.append(node("th", [row.date, row.time, row.timeZone].filter(Boolean).join(" "), {scope:"row"}),
+        node("td", [row.reportedValue, row.reportedValue != null ? group.unit : null].filter(Boolean).join(" ") || "—"),
+        node("td", [row.status, row.qualifier, row.detection, ...limits].filter(Boolean).join(" · ") || "—"),
+        node("td", row.flow ? count(row.flow.valueCfs) : "—"),
+        node("td", row.flow ? [row.flow.approval, row.flow.qualifier].filter(Boolean).join(" · ") : "Unavailable"));
+      body.append(tr);
+    }
+    table.append(body);
+    samples.table.replaceChildren(table);
+    samples.table.hidden = false;
+  }
+
+  async function openSamples() {
+    if (!samples.gauge || samples.data || samples.request) return;
+    const {county, year, gauge} = samples.gauge;
+    const controller = new AbortController();
+    samples.request = controller;
+    samples.status.textContent = "Looking up samples at this gauge…";
+    try {
+      const query = new URLSearchParams({fips: county.fips, year, series: gauge.series});
+      const data = await read("river-samples?" + query, controller.signal);
+      if (samples.request !== controller) return;
+      samples.data = data;
+      if (!data.groups.length) {
+        samples.status.textContent = "No routine USGS samples for these measurements at this gauge and year in the local archive.";
+        return;
+      }
+      samples.select.replaceChildren(...data.groups.map((group, index) => {
+        const labels = [group.label, group.unit, group.parameterCode, group.fraction,
+                        [group.methodContext, group.method].filter(Boolean).join(" "), group.measurementType];
+        return node("option", labels.filter(Boolean).join(" · "), {value: String(index)});
+      }));
+      samples.select.disabled = samples.download.disabled = false;
+      samples.select.onchange = () => showSampleGroup(data.groups[Number(samples.select.value)]);
+      samples.select.onchange();
+      samples.sources.replaceChildren(node("p", data.method), link("USGS discrete sample documentation ↗", data.documentation, true));
+      for (const [key, label] of [["samples", "Sample source receipts"], ["dailyFlow", "Gauge source receipts"]]) {
+        const details = node("details", null);
+        details.append(node("summary", label), receipts(data.sources[key]));
+        samples.sources.append(details);
+      }
+    } catch (error) {
+      if (samples.request === controller) samples.status.textContent = error.message;
+    } finally {
+      if (samples.request === controller) samples.request = null;
+    }
   }
 
   function clearRiver(message, clearSelection = false) {
@@ -299,6 +449,7 @@
     if (clearSelection) {
       river.select.disabled = true;
       river.select.replaceChildren();
+      resetSamples("Choose a river gauge to look for samples.");
     }
     river.status.textContent = message;
   }
@@ -306,6 +457,7 @@
   async function openRiver(county) {
     const series = river.select.value;
     clearRiver("Reading the selected river gauge…");
+    selectSampleGauge(county, series);
     const controller = new AbortController();
     river.request = controller;
     const query = new URLSearchParams({fips: county.county.fips, year: county.year, series});
@@ -431,7 +583,7 @@
     if (status) status.textContent = "Local archive connected";
     config.data = data;
     ui.download.disabled = false;
-    setGauges(data);
+    if (river.data) showRiver(river.data, data);
   }
 
   async function openProfile() {
@@ -450,6 +602,18 @@
     const selection = {fips: ui.county.value, year: ui.year.value};
     const query = new URLSearchParams(selection);
     bookmark(selection);
+    if (sampleBookmarkPending && selection.fips === params.get("fips") && selection.year === params.get("year")) {
+      const exact = params.get("gauge");
+      if (exact && /^[a-f0-9]{32}$/.test(exact)) {
+        selectSampleGauge({county:{fips: selection.fips}, year:Number(selection.year)}, exact);
+      }
+    }
+    sampleBookmarkPending = false;
+    void read("gauges?" + query, controller.signal).then(result => {
+      if (config.request === controller) setGauges(result);
+    }).catch(error => {
+      if (config.request === controller) river.status.textContent = error.message;
+    });
     try {
       const result = await read("county?" + query, controller.signal);
       if (config.request === controller) showProfile(result);
@@ -671,6 +835,12 @@
   river.download.addEventListener("click", () => {
     if (river.data) downloadEvidence(river.data, `kfm-river-${river.data.gauge.site}-${river.data.year}.json`);
   });
+  samples.detail.addEventListener("toggle", () => {
+    if (samples.detail.open) void openSamples();
+  });
+  samples.download.addEventListener("click", () => {
+    if (samples.data) downloadEvidence(samples.data, `kfm-water-samples-${samples.data.gauge.site}-${samples.data.year}.json`);
+  });
   harvest.form.addEventListener("submit", event => {
     event.preventDefault();
     void openHarvest();
@@ -679,8 +849,10 @@
     if (harvest.data) downloadEvidence(harvest.data, `kfm-wheat-drought-${harvest.data.year}.json`);
   });
 
-  read("catalog").then(catalog => {
-    showCatalog(catalog);
+  read("catalog").then(showCatalog).catch(() => {
+    ui.summary.textContent = "Local feed index unavailable. Refresh this page to retry.";
+  });
+  read("locations").then(catalog => {
     for (const county of catalog.counties) ui.county.append(node("option", county.name, {value: county.fips}));
     for (let year = catalog.latestYear; year >= catalog.firstYear; year--) ui.year.append(node("option", String(year)));
     ui.county.value = catalog.counties.some(c => c.fips === params.get("fips")) ? params.get("fips") : "20173";
@@ -695,6 +867,6 @@
     return openProfile();
   }).catch(error => {
     ui.status.textContent = error.message;
-    ui.summary.textContent = "Local feed index unavailable. Refresh this page to retry.";
+    clearRiver("County options are unavailable. Refresh this page to retry.", true);
   });
 })();
