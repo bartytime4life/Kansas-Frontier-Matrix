@@ -1,0 +1,495 @@
+{
+ "stills": {
+  "engineering": {
+   "src": "/welcome/cards/engineering.webp",
+   "capturedAt": "2026-12-05T06:18:05.011Z",
+   "map": "Structures in relief",
+   "key": null,
+   "layers": "Bridges · state highways",
+   "credit": "Road hierarchy, route numbers, rail and bridges · OpenFreeMap · OpenMapTiles · OpenStreetMap · display context",
+   "bytes": 30456,
+   "sha256": "65d359cef4ba4d0ce6a0aad9cb1ee400c24d4df476f52026fc0a3253d71c1e85",
+   "small": {
+    "src": "/welcome/cards/engineering-160.webp",
+    "bytes": 4134,
+    "sha256": "d21774519ac45959ad11a23a113d5b1e6718f203c11bf4e78f31586327e0d15c"
+   }
+  },
+  "transport": {
+   "src": "/welcome/cards/transport.webp",
+   "capturedAt": "2026-12-05T06:27:07.010Z",
+   "map": "Network map",
+   "key": null,
+   "layers": "Roads & highways · Railroads · active",
+   "credit": "Road hierarchy, route numbers, rail and bridges · OpenFreeMap · OpenMapTiles · OpenStreetMap · display context",
+   "bytes": 21032,
+   "sha256": "14b33dde71688a7474e26c1b6a7eabb920e7c01fd5e5ab599f0ca620e7fb5123",
+   "small": {
+    "src": "/welcome/cards/transport-160.webp",
+    "bytes": 2838,
+    "sha256": "8d33d1371010de6b3f78f3049ad1932a900c1a20c561b910e200cbfdf7d66a92"
+   }
+  },
+  "aviation": {
+   "src": "/welcome/cards/aviation.webp",
+   "capturedAt": "2026-12-05T06:18:25.449Z",
+   "map": "Aviation chart",
+   "key": null,
+   "layers": null,
+   "credit": "Sectional-style relief, runways and airport identifiers · OpenFreeMap · OpenMapTiles · OpenStreetMap · Terrarium relief · display context · not for navigation",
+   "bytes": 25672,
+   "sha256": "8e96e0479f6f2153f6a8a8d5681ab08ea16a330e5ed6eae2bb786c3cf3d88a89",
+   "small": {
+    "src": "/welcome/cards/aviation-160.webp",
+    "bytes": 2416,
+    "sha256": "fa0ce9e66cf932609220ac5be3fde46040e332f064995ace275e890b560dcf3b"
+   }
+  },
+  "weather": {
+   "src": "/welcome/cards/weather.webp",
+   "capturedAt": "2026-12-05T06:18:36.099Z",
+   "map": "Storm desk",
+   "key": null,
+   "layers": "Active alert areas · NOAA radar loop · scan 12:12 AM CST",
+   "credit": "Neutral dark ground with towns and the state line so weather colours stay true · OpenFreeMap · OpenMapTiles · display context",
+   "bytes": 16572,
+   "sha256": "1a65d09edd8463b7e1dc1a78258f176f761f1e76a73a404805cbb837f1d4a4e3",
+   "small": {
+    "src": "/welcome/cards/weather-160.webp",
+    "bytes": 2074,
+    "sha256": "6125f955f024d1600a39112819599403121f0211360fe361c4793d2fbbca37e8"
+   }
+  },
+  "disaster": {
+   "src": "/welcome/cards/disaster.webp",
+   "capturedAt": "2026-12-05T06:18:45.567Z",
+   "map": "Hazard watch",
+   "key": null,
+   "layers": "Active alert areas · Fire detections · details · no records returned · Fire news · reports",
+   "credit": "Neutral dark ground with towns and the state line so weather colours stay true · OpenFreeMap · OpenMapTiles · display context",
+   "bytes": 8872,
+   "sha256": "f99d2c92205b39e12ca5d73eb3c48ccb32271ed574544005e2b97983be10037d",
+   "small": {
+    "src": "/welcome/cards/disaster-160.webp",
+    "bytes": 1116,
+    "sha256": "67e06334be7f6c629079abe1ce02b59920e9cab71344ed2b8388b9d496e0c76e"
+   }
+  },
+  "water": {
+   "src": "/welcome/cards/water.webp",
+   "capturedAt": "2026-12-05T06:18:55.305Z",
+   "map": "River network",
+   "key": null,
+   "layers": "WBD watersheds",
+   "credit": "Rivers, streams, lakes and wetlands on a deep-water ground · OpenFreeMap · OpenMapTiles · OpenStreetMap · Terrarium relief · display context",
+   "bytes": 11222,
+   "sha256": "e9b82b945c378f253f97beb3ae62bc2274dd931f85946d358477decd11fd27c2",
+   "small": {
+    "src": "/welcome/cards/water-160.webp",
+    "bytes": 1322,
+    "sha256": "ed7ee9b6d20ffe83f67ff2f680a826bdaf7c8cda6144d2442069f1080e88cf09"
+   }
+  },
+  "groundwater": {
+   "src": "/welcome/cards/groundwater.webp",
+   "capturedAt": "2026-12-05T06:19:04.993Z",
+   "map": "Aquifer map",
+   "key": null,
+   "layers": "Saturated thickness · 2022–2024",
+   "credit": "Low-glare earthen local style · Census Kansas boundary over Terrarium shaded relief; the outline works offline",
+   "bytes": 16566,
+   "sha256": "5138f617cfe7992c3f7af4e8e1e725979b45435ceba468b3c22418be2ae9968f",
+   "small": {
+    "src": "/welcome/cards/groundwater-160.webp",
+    "bytes": 2142,
+    "sha256": "4387cb6d09bfe8c082c5b1894a6582caee319e6aefb683b4c90635e965e29275"
+   }
+  },
+  "geology": {
+   "src": "/welcome/cards/geology.webp",
+   "capturedAt": "2026-12-05T06:19:14.818Z",
+   "map": "Geology & subsurface",
+   "key": null,
+   "layers": "Recent earthquakes · no records returned",
+   "credit": "Hypsometric elevation tint and strong hillshade · Terrarium DEM · OpenFreeMap · OpenMapTiles · display context",
+   "bytes": 19420,
+   "sha256": "7715a5be64c6f23a5e2cffecc97d4c8a71f6bc56f6454c27fce5326373c78d03",
+   "small": {
+    "src": "/welcome/cards/geology-160.webp",
+    "bytes": 2018,
+    "sha256": "3fd20cb850a1047015fdf2504ba5d2d258643d97ad1f8f4ab8cc402d7f7a7309"
+   }
+  },
+  "terrain": {
+   "src": "/welcome/cards/terrain.webp",
+   "capturedAt": "2026-12-05T07:40:39.673Z",
+   "map": "Relief model",
+   "key": "USGS 3DEP · mixed-date ground model · 1.5× display",
+   "layers": null,
+   "credit": "Hypsometric elevation tint and strong hillshade · Terrarium DEM · OpenFreeMap · OpenMapTiles · display context",
+   "frame": {
+    "x": 0.18,
+    "y": 0.03,
+    "size": 0.58
+   },
+   "bytes": 10736,
+   "sha256": "aad5ad8c51d472213f8eee5e5f291c3e28ad026e58857a89913cd8778f354d13",
+   "small": {
+    "src": "/welcome/cards/terrain-160.webp",
+    "bytes": 1822,
+    "sha256": "237da7166c63bd25d1c1c81a44d022025fa50d75a39cab45abc8460c0506d4dc"
+   }
+  },
+  "ecology": {
+   "src": "/welcome/cards/ecology.webp",
+   "capturedAt": "2026-12-05T06:23:38.957Z",
+   "map": "Big Blue River landscape",
+   "key": "NLCD 2021 · 30 m + USGS watershed boundaries",
+   "layers": "WBD watersheds · USGS NLCD 2021 · land cover · 30 m",
+   "credit": "Esri World Imagery · display context · not evidence",
+   "bytes": 75324,
+   "sha256": "beb06a8ba2730fb16a753325431aff111f3d0dcb8613b056ff6d521684964550",
+   "small": {
+    "src": "/welcome/cards/ecology-160.webp",
+    "bytes": 5494,
+    "sha256": "33f0a5da0fc4192b82c69609ddc0007f80547b72bcbcdbad3f9df6abd5d72ffb"
+   }
+  },
+  "agriculture": {
+   "src": "/welcome/cards/agriculture.webp",
+   "capturedAt": "2026-12-05T06:23:55.083Z",
+   "map": "Field view",
+   "key": null,
+   "layers": "USDA NASS CDL 2024 · crop classes · 30 m",
+   "credit": "2024 leaf-off acquisition (February–April), approximately 1-foot source imagery. The exact local flight date is unresolved; this is not live and is independent of map time. Display context, not KFM evidence. Zooming beyond source resolution adds no measured detail.",
+   "bytes": 59910,
+   "sha256": "6467f3549a9fc137aab1622888c98c33b55bd41fd3615470e6b55a808589fda9",
+   "small": {
+    "src": "/welcome/cards/agriculture-160.webp",
+    "bytes": 6344,
+    "sha256": "25c3c5514e7e98f08e8eccf4326b1727c84afa9788a114d36a84f39be9fce9ea"
+   }
+  },
+  "flora": {
+   "src": "/welcome/cards/flora.webp",
+   "capturedAt": "2026-12-05T06:24:06.700Z",
+   "map": "Flint Hills vegetation",
+   "key": "NLCD 2021 · 30 m · grassland / forest / water",
+   "layers": "USGS NLCD 2021 · land cover · 30 m",
+   "credit": "2024 leaf-off acquisition (February–April), approximately 1-foot source imagery. The exact local flight date is unresolved; this is not live and is independent of map time. Display context, not KFM evidence. Zooming beyond source resolution adds no measured detail.",
+   "bytes": 49430,
+   "sha256": "9b3465272985782b1eab4e4c3f76f6db65b331e431c5304feadd9966a5a3d58d",
+   "small": {
+    "src": "/welcome/cards/flora-160.webp",
+    "bytes": 4378,
+    "sha256": "f75414122a2fff7e624694476beb3a44622ab259fced31f07e9e2477f3701dbe"
+   }
+  },
+  "fauna": {
+   "src": "/welcome/cards/fauna.webp",
+   "capturedAt": "2026-12-05T06:28:23.736Z",
+   "map": "Kansas animal records",
+   "key": "GBIF · 2025 · coarse record density, not animal abundance",
+   "layers": "GBIF Animalia · 2025 · coarse occurrence records",
+   "credit": "OpenFreeMap · OpenMapTiles · OpenStreetMap · display context · not evidence",
+   "bytes": 24052,
+   "sha256": "d643c67d13a9d416652c489a1981b90303583d1b57a7aca9972addcd519b86aa",
+   "small": {
+    "src": "/welcome/cards/fauna-160.webp",
+    "bytes": 3096,
+    "sha256": "36cb579343b9ee119451016966a3f64d95983fcb27265f7e74a1e5e76643efed"
+   }
+  },
+  "history": {
+   "src": "/welcome/cards/history.webp",
+   "capturedAt": "2026-12-05T06:20:13.245Z",
+   "map": "Abilene–Salina routes",
+   "key": "KDOT · 1918 roads + abandoned rail reference",
+   "layers": "Historical roads · 1918 · Railroads · abandoned",
+   "credit": "Parchment atlas ground with railroads and towns · OpenFreeMap · OpenMapTiles · OpenStreetMap · Terrarium relief · display context · present-day geography",
+   "bytes": 15626,
+   "sha256": "9225dff734276e0ba4bb3714d9d84fd57fffcc0140652709737aa9cf8b05cac7",
+   "small": {
+    "src": "/welcome/cards/history-160.webp",
+    "bytes": 1876,
+    "sha256": "b19745fd18ce6679125f82e37c0d4daf02ca607592daa7f6ac19c13e4b448579"
+   }
+  },
+  "land": {
+   "src": "/welcome/cards/land.webp",
+   "capturedAt": "2026-12-05T06:20:22.884Z",
+   "map": "Survey sections on the land",
+   "key": "BLM PLSS · townships + sections · not property lines",
+   "layers": "BLM survey townships · BLM survey sections",
+   "credit": "2024 leaf-off acquisition (February–April), approximately 1-foot source imagery. The exact local flight date is unresolved; this is not live and is independent of map time. Display context, not KFM evidence. Zooming beyond source resolution adds no measured detail.",
+   "bytes": 44054,
+   "sha256": "eaae4401268b8d64c3e2ff468bda95d26a0e1f6f3c2a84c0bfa0e6755e65e349",
+   "small": {
+    "src": "/welcome/cards/land-160.webp",
+    "bytes": 4052,
+    "sha256": "e3b021aae6dd62b2284dd04e5b6366cc0bc614a912493bcb661ab9e85fa67985"
+   }
+  },
+  "people": {
+   "src": "/welcome/cards/people.webp",
+   "capturedAt": "2026-12-05T06:20:33.163Z",
+   "map": "Population in 3D",
+   "key": null,
+   "layers": "Counties + population",
+   "credit": "State, county and city boundaries with their places · OpenFreeMap · OpenMapTiles · OpenStreetMap · display context · not legal boundaries",
+   "bytes": 19566,
+   "sha256": "4590429c7e15c56334c238b3238044e08dd7ae8f86468c10844cc4d9cb85141f",
+   "small": {
+    "src": "/welcome/cards/people-160.webp",
+    "bytes": 2604,
+    "sha256": "22c4e29ff7877af6693e11b2e724b47629a088d81ca9f945050157384883c2e7"
+   }
+  },
+  "government": {
+   "src": "/welcome/cards/government.webp",
+   "capturedAt": "2026-12-05T06:20:42.864Z",
+   "map": "Kansas representation",
+   "key": null,
+   "layers": "U.S. House district history",
+   "credit": "State, county and city boundaries with their places · OpenFreeMap · OpenMapTiles · OpenStreetMap · display context · not legal boundaries",
+   "bytes": 12596,
+   "sha256": "09a85a3a2346778b609ae2acb082f739bed06353c8407147e61aa3d0ee9acd02",
+   "small": {
+    "src": "/welcome/cards/government-160.webp",
+    "bytes": 1640,
+    "sha256": "89400e56924b204edb6397dfdb16970e83dba87436c817ee7516e27d456bc562"
+   }
+  },
+  "places": {
+   "src": "/welcome/cards/places.webp",
+   "capturedAt": "2026-12-05T06:20:52.348Z",
+   "map": "Reference map",
+   "key": null,
+   "layers": "Counties + population · WBD watersheds",
+   "credit": "State, county and city boundaries with their places · OpenFreeMap · OpenMapTiles · OpenStreetMap · display context · not legal boundaries",
+   "bytes": 14264,
+   "sha256": "fc237e2a1fe9916ec5784e4bee494a1a375f026fb98f90bf9500dfdf04ce26e3",
+   "small": {
+    "src": "/welcome/cards/places-160.webp",
+    "bytes": 1618,
+    "sha256": "f5dcc617e18a277efb206e483bebbaa9c2e63f8e931d1091a3e428908b4d8587"
+   }
+  },
+  "public-safety": {
+   "src": "/welcome/cards/public-safety.webp",
+   "capturedAt": "2026-12-05T06:21:02.028Z",
+   "map": "Wichita reported ALPR areas",
+   "key": "DeFlock / OSM · 0.05° report cells · not live activity",
+   "layers": "DeFlock · reported ALPR areas · unavailable",
+   "credit": "Neutral dark ground with towns and the state line so weather colours stay true · OpenFreeMap · OpenMapTiles · display context",
+   "bytes": 7938,
+   "sha256": "204e4313efffde7655812e1874c6bfa694af00523f343a110d6ecaf031359b49",
+   "small": {
+    "src": "/welcome/cards/public-safety-160.webp",
+    "bytes": 1198,
+    "sha256": "93bd3a62a5943ac01054592ccbc3e280ff2339642fc54575246a6a7db4edb6d7"
+   }
+  },
+  "science": {
+   "src": "/welcome/cards/science.webp",
+   "capturedAt": "2026-12-05T06:21:11.875Z",
+   "map": "Satellite view",
+   "key": null,
+   "layers": "NOAA satellite imagery · GeoColor 11:20 PM CST",
+   "credit": "OpenFreeMap · OpenMapTiles · OpenStreetMap · display context · not evidence",
+   "bytes": 30772,
+   "sha256": "3029bd8a88a36ddd569f4bc294e6104dce1fa748c8b358598aa4d32bb51cbb8d",
+   "small": {
+    "src": "/welcome/cards/science-160.webp",
+    "bytes": 3514,
+    "sha256": "a3991e00ae91796868065178ecf0f88618a96d9aa1fe585233716939351d90db"
+   }
+  },
+  "sky": {
+   "src": "/welcome/cards/sky.webp",
+   "capturedAt": "2026-12-05T06:21:21.783Z",
+   "map": "Sky globe",
+   "key": null,
+   "layers": "Calculated daylight + twilight · calculated for 12:21 AM CST",
+   "credit": "OpenFreeMap · OpenMapTiles · OpenStreetMap · display context · not evidence",
+   "bytes": 6752,
+   "sha256": "ace47ff319b2cb480e553aae0117421daa7571b6d52552efd77eb087fc7e97eb",
+   "small": {
+    "src": "/welcome/cards/sky-160.webp",
+    "bytes": 1208,
+    "sha256": "4ccfeec0742d7077e5083d955236895f293bd178f7eb4e499a8a3ec5fb84833e"
+   }
+  },
+  "evidence": {
+   "src": "/welcome/cards/evidence.webp",
+   "capturedAt": "2026-12-05T06:21:31.474Z",
+   "map": "Shawnee County source record",
+   "key": "Census 2020 · actual boundary + population record",
+   "layers": "Counties + population",
+   "credit": "State, county and city boundaries with their places · OpenFreeMap · OpenMapTiles · OpenStreetMap · display context · not legal boundaries",
+   "bytes": 12286,
+   "sha256": "b44342b4d1345fd9b7bb9485bd303faa0db6231ca6589b8ffee916035d2da8a0",
+   "small": {
+    "src": "/welcome/cards/evidence-160.webp",
+    "bytes": 1542,
+    "sha256": "4244cc49a2c5efe8648dcc3164a4e3f17030d94305312919bd72708a784606d1"
+   }
+  }
+ },
+ "kind": "WELCOME_CARD_STILL",
+ "authority": "NONE",
+ "live": false,
+ "width": 640,
+ "height": 360,
+ "note": "Each still is the card’s own welcome map preview as the production renderer drew it at the recorded time. Sample provider context only; not a current observation or a KFM release.",
+ "small": {
+  "width": 160,
+  "height": 90
+ },
+ "tours": {
+  "weather-1": {
+   "src": "/welcome/cards/tour-weather-1.webp",
+   "width": 128,
+   "height": 88,
+   "source": "/welcome/demos/weather-1.jpg",
+   "sourceSha256": "679b0706cfb22a4d4f8af80677ff76d8570f8228d2c2fbfe163a1467bebe45ec",
+   "bytes": 878,
+   "sha256": "327fe84302e60787e2975dabb7ede2a18c58d3a8fa0a2ce2f0fee07de5c77ba1"
+  },
+  "weather-2": {
+   "src": "/welcome/cards/tour-weather-2.webp",
+   "width": 128,
+   "height": 88,
+   "source": "/welcome/demos/weather-2.jpg",
+   "sourceSha256": "694d3ef6adad0516a1180811508f478219d30720a1e64afb764373d63ad90189",
+   "bytes": 2000,
+   "sha256": "60140ca45bec3bf18bfa674ddb023f97c27d385b1cc06af4dce5aa1f761339d2"
+  },
+  "rivers-1": {
+   "src": "/welcome/cards/tour-rivers-1.webp",
+   "width": 128,
+   "height": 88,
+   "source": "/welcome/demos/rivers-1.jpg",
+   "sourceSha256": "3709b30d39b0bb4ca43cf281a4c91ac3d85a4d3c8724c1743be06f0c79b1a826",
+   "bytes": 4484,
+   "sha256": "101ddfad18114551f7c2d284354009c912a50db6a6569f6ae5d0356869ad4cc7"
+  },
+  "rivers-2": {
+   "src": "/welcome/cards/tour-rivers-2.webp",
+   "width": 128,
+   "height": 88,
+   "source": "/welcome/demos/rivers-2.jpg",
+   "sourceSha256": "16c59242dd51cc7049de1674e7bfd3d8c7df757f886b389f1c69c25b76d9816f",
+   "bytes": 3944,
+   "sha256": "1539dc527e37f42a735771447819f307008523421f3c930b4aa41ffb90eb3434"
+  },
+  "science-1": {
+   "src": "/welcome/cards/tour-science-1.webp",
+   "width": 128,
+   "height": 88,
+   "source": "/welcome/demos/science-1.jpg",
+   "sourceSha256": "4bc43cf6eae0a1b3456c68e5a0618cf7ad42d3a85cfa0e9091417f1457ac55e4",
+   "bytes": 2974,
+   "sha256": "8f425b8c979b95b490c2a830dde7bbc11cfd6c34676fa04965e955b3dc1e8188"
+  },
+  "science-2": {
+   "src": "/welcome/cards/tour-science-2.webp",
+   "width": 128,
+   "height": 88,
+   "source": "/welcome/demos/science-2.jpg",
+   "sourceSha256": "6954adae9713bdfaf5f72dedd68784628a7ca64fb50720de953f4f8f13f69a05",
+   "bytes": 2116,
+   "sha256": "5437ada52f6f2f2e84c465e931d5c7bdfd439a0aa11f21379f59ad74a0c29dee"
+  },
+  "underground-1": {
+   "src": "/welcome/cards/tour-underground-1.webp",
+   "width": 128,
+   "height": 88,
+   "source": "/welcome/demos/underground-1.jpg",
+   "sourceSha256": "dc7304dbb6c4dbb609d9e6308f125a44d32cc3bef29369828b5b98da05ea1970",
+   "bytes": 3744,
+   "sha256": "7dded5f24da00e5e65396abcab4955896213c1e0bd87c1e284f8863e071e9e02"
+  },
+  "underground-2": {
+   "src": "/welcome/cards/tour-underground-2.webp",
+   "width": 128,
+   "height": 88,
+   "source": "/welcome/demos/underground-2.jpg",
+   "sourceSha256": "b4d3d0ebf44674e5bb538433b325042c74bd645faa700bd7461322bfc3a3848f",
+   "bytes": 4040,
+   "sha256": "af25764b044c81104a41028b0fd4e4eb3387097d7364eb846ae8c4ccf9cd0b75"
+  },
+  "history-1": {
+   "src": "/welcome/cards/tour-history-1.webp",
+   "width": 128,
+   "height": 88,
+   "source": "/welcome/demos/history-1.jpg",
+   "sourceSha256": "fcfc1688d687c77662976e05659654c20ee80858b36d3d816da5784a7edfb2d1",
+   "bytes": 2598,
+   "sha256": "a05aa4f890b71f9d7f36677ba7ddc9093c8c10996390485bf330946c3bc19e23"
+  },
+  "history-2": {
+   "src": "/welcome/cards/tour-history-2.webp",
+   "width": 128,
+   "height": 88,
+   "source": "/welcome/demos/history-2.jpg",
+   "sourceSha256": "c7aa8e61fc62bbfc754b15046af0bec719fc5b63164166639b4a5728e1316e74",
+   "bytes": 2830,
+   "sha256": "d7a0e2fc89b1074a3cffbc95a1f44a705b258c019a71e81e75f9b2ab8e8a3985"
+  },
+  "transport-1": {
+   "src": "/welcome/cards/tour-transport-1.webp",
+   "width": 128,
+   "height": 88,
+   "source": "/welcome/demos/transport-1.jpg",
+   "sourceSha256": "bac044f2f6cfedf7870b38d2bfe8b5cd6585cc34dd363ca82fad14e708126df2",
+   "bytes": 4588,
+   "sha256": "50403f9a8b3a07375d2fbf7b3ff5796da1de20843ab68aad66da5804f0640b3d"
+  },
+  "transport-2": {
+   "src": "/welcome/cards/tour-transport-2.webp",
+   "width": 128,
+   "height": 88,
+   "source": "/welcome/demos/transport-2.jpg",
+   "sourceSha256": "ef7f1c8ede40ec50d99c6b391d6da55aed7f0173becdb3dcf552f080c01b86de",
+   "bytes": 4758,
+   "sha256": "aa9f79f8340415106e00fc7f6817f3d299a7023a5b673430b31210b72baa62d9"
+  },
+  "farming-1": {
+   "src": "/welcome/cards/tour-farming-1.webp",
+   "width": 128,
+   "height": 88,
+   "source": "/welcome/demos/farming-1.jpg",
+   "sourceSha256": "c51705eea9bb6141982a437dcb96988afe4596046d93a7a123a23ecff338c459",
+   "bytes": 1930,
+   "sha256": "cbfbd650a21bed3c23b738c44f14a9732d2ff276fc740d2b33bd6fce34a75a7b"
+  },
+  "farming-2": {
+   "src": "/welcome/cards/tour-farming-2.webp",
+   "width": 128,
+   "height": 88,
+   "source": "/welcome/demos/farming-2.jpg",
+   "sourceSha256": "476f597ca3746139bcf71147d3df01b6fb2dc596ca7543ab8bfac76efca2cfb6",
+   "bytes": 2910,
+   "sha256": "9786ef1ed73d7c1ece5c79beb25c4b1d654bf3d22ad1ea8b728a0811935f34ee"
+  },
+  "government-1": {
+   "src": "/welcome/cards/tour-government-1.webp",
+   "width": 128,
+   "height": 88,
+   "source": "/welcome/demos/government-1.jpg",
+   "sourceSha256": "cb57ec8d6a1053b8d3b81ff4dbda9c062647b87a54c90600ce2a7a68863bccae",
+   "bytes": 2008,
+   "sha256": "aa9fe2c9f2fb462fc4ecfa244bd0ee5ec5a8a161c469be38749aad85a3c6f4a1"
+  },
+  "government-2": {
+   "src": "/welcome/cards/tour-government-2.webp",
+   "width": 128,
+   "height": 88,
+   "source": "/welcome/demos/government-2.jpg",
+   "sourceSha256": "45e68fbe9f4077cb3fb1f42801ce879a9675dece2911f2c50821b9e440d689b2",
+   "bytes": 3568,
+   "sha256": "64a1feb0a4cbb13ae5a05bdbb2bef66a35bf94094074ba55a7f6b974deee3b60"
+  }
+ }
+}

@@ -11,6 +11,7 @@ import { SCENES, CATEGORY_IDS, HISTORY_ERAS, sceneArt } from '../app/living-welc
 import { MOTION_CLIPS, motionClip } from '../app/living-welcome/motion-catalog.mjs';
 
 import { capabilityPreviews, capabilityNote, categoryGlimpse } from '../app/living-welcome/capability-catalog.mjs';
+import * as cardStills from '../app/living-welcome/card-stills.mjs';
 const topicModule={};
 new Function('exports',ts.transpileModule(await readFile('app/layer-workspaces.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(topicModule);
 const {TOPIC_STRUCTURE,TOPIC_GROUPS}=topicModule;
@@ -28,7 +29,7 @@ async function welcome(reduced=false,globals={}){
  const env={...environment(reduced),...globals},calls=[];
  const harness=await componentHarness('app/living-welcome/welcome.jsx',{
   './topic-search.mjs':topicSearch,
-  './card-carousel.mjs':carouselGeometry,'./record-links.mjs':recordLinks,'react-dom':{createPortal:content=>content},'../layer-workspaces':{TOPIC_STRUCTURE,TOPIC_GROUPS},'../category-maps':categoryModule,'./capability-catalog.mjs':{capabilityPreviews,capabilityNote,categoryGlimpse},'./CapabilityPreview.jsx':{CapabilityPreview:'capability-preview'},'./DomainStage.jsx':{DomainStage:'domain-stage'},'../welcome-map-view':welcomeViewModule,'./catalog.mjs':{SCENES,HISTORY_ERAS,sceneArt},'./motion-catalog.mjs':{MOTION_CLIPS,motionClip},
+  './card-carousel.mjs':carouselGeometry,'./record-links.mjs':recordLinks,'react-dom':{createPortal:content=>content},'../layer-workspaces':{TOPIC_STRUCTURE,TOPIC_GROUPS},'../category-maps':categoryModule,'./capability-catalog.mjs':{capabilityPreviews,capabilityNote,categoryGlimpse},'./CapabilityPreview.jsx':{CapabilityPreview:'capability-preview'},'./FocusShowcase.jsx':{FocusShowcase:'focus-showcase',FocusFacts:'focus-facts'},'./card-stills.mjs':cardStills,'./DomainStage.jsx':{DomainStage:'domain-stage'},'../welcome-map-view':welcomeViewModule,'./catalog.mjs':{SCENES,HISTORY_ERAS,sceneArt},'./motion-catalog.mjs':{MOTION_CLIPS,motionClip},
   './FeatureGuide.jsx':{WelcomeFeatureGuide:'feature-guide'},'../modal-background':{isolateModalBackground:()=>{env.isolated=true;return()=>{env.isolated=false;};},modalFocusableElements:panel=>env.focusCandidates?.(panel)||[]},
  },env);
  const props={onClose:value=>calls.push(['close',value]),onAction:value=>calls.push(['action',value]),onMore:()=>calls.push(['help']),onSearch:value=>calls.push(['search',value]),onTopic:value=>calls.push(['topic',value]),onMap:value=>calls.push(['map',value])};
@@ -1227,5 +1228,70 @@ test('phone Terrain uses the normal card deck and map action without hidden pilo
   assert.equal(rootOf(tree).props['data-terrain-entry'],undefined,'Terrain no longer reserves a separate pilot deck');assert.equal(pilotDestination(tree),undefined);assert.ok(previewCard(tree,'terrain')&&addCard(tree,'terrain'),'original touch controls remain');
   findNode(topicChoice(tree,'water'),n=>n.type==='button'&&n.props.className?.includes('topic-callout')).props.onFocus({currentTarget:{matches:()=>true}});tree=h.render();assert.equal(rootOf(tree).props['data-terrain-entry'],undefined);
   findNode(tree,n=>n.type==='input'&&n.props['aria-describedby']==='topic-search-results').props.onChange({target:{value:'water'}});tree=h.render();assert.equal(topicChoice(tree,'terrain'),undefined);assert.equal(pilotDestination(tree),undefined);assert.deepEqual(h.calls,[]);
+ }finally{h.harness.dispose();}
+});
+
+// Card pictures: every card shows its own map, and the chosen-map panel opens on the same picture.
+const allNodes=(node,predicate,found=[])=>{if(!node||typeof node!=='object')return found;if(predicate(node))found.push(node);for(const child of [node.props?.children].flat(Infinity))allNodes(child,predicate,found);return found;};
+test('every card carries a lazy picture of its own map and mounts no player',async()=>{
+ const h=await welcome(false,{window:wideWindow});
+ try{
+  const tree=h.render();
+  const thumbs=allNodes(tree,node=>node.props?.className==='topic-thumb');
+  assert.equal(thumbs.length,TOPIC_STRUCTURE.length,'one picture frame per card');
+  assert.ok(thumbs.every(thumb=>thumb.props['aria-hidden']==='true'),'pictures are decoration; the card keeps its own name');
+  for(const topic of TOPIC_STRUCTURE){
+   const card=topicChoice(tree,topic.id),picture=findNode(card,node=>node.type==='img');
+   assert.equal(picture.props.src,`/welcome/cards/${topic.id}-160.webp`,topic.id);
+   assert.equal(picture.props.srcSet,`/welcome/cards/${topic.id}-160.webp 160w, /welcome/cards/${topic.id}.webp 640w`);
+   assert.equal(picture.props.loading,'lazy');assert.equal(picture.props.alt,'');
+   const button=findNode(card,node=>node.type==='button'&&node.props.className?.includes('topic-callout'));
+   assert.ok(findNode(button,node=>node.props?.className==='topic-thumb'),'the picture is part of the card that opens the map');
+   const tours=capabilityPreviews(topic.id).length,badge=findNode(card,node=>node.type==='b');
+   assert.equal(badge?[badge.props.children].flat().join(''):undefined,tours?`▶ ${tours} ${tours===1?'tour':'tours'}`:undefined,`${topic.id}: the tour badge states only recorded tours`);
+   const count=recordLinks.recordLinksFor(topic.id).total,chip=findNode(findNode(card,node=>node.props?.className==='topic-thumb'),node=>node.type==='i');
+   assert.equal(chip?[chip.props.children].flat().join(''):undefined,count?`${count} ${count===1?'collection':'collections'}`:undefined);
+  }
+  assert.equal(allNodes(tree,node=>node.type==='video'||node.type==='capability-preview').length,0,'choosing a card requests no tour');
+  // A picture that fails to load hides itself and leaves the colour sketch behind it.
+  const target={hidden:false};findNode(topicChoice(tree,'water'),node=>node.type==='img').props.onError({currentTarget:target});assert.equal(target.hidden,true);
+ }finally{h.harness.dispose();}
+});
+test('the chosen-map panel shows the chosen card\'s picture, tours and meters, and marks its row',async()=>{
+ const h=await welcome(false,{window:wideWindow});
+ try{
+  let tree=h.render(),panel=focusPanel(tree);
+  const show=()=>findNode(panel,node=>node.type==='focus-showcase'),facts=()=>findNode(panel,node=>node.type==='focus-facts');
+  assert.equal(show().props.still.src,'/welcome/cards/weather.webp');
+  assert.deepEqual(show().props.tours.map(tour=>tour.id),capabilityPreviews('weather').map(tour=>tour.id));
+  assert.equal(show().props.title,TOPIC_STRUCTURE.find(t=>t.id==='weather').title);
+  assert.ok(findNode(show(),node=>node.type==='h2')&&findNode(show(),node=>node.props?.className==='welcome-kicker')&&findNode(show(),node=>node.props?.className==='welcome-focus-map'),'the heading rides on the picture');
+  assert.deepEqual(facts().props.record,recordLinks.recordLinksFor('weather'));
+  assert.equal(facts().props.most,Math.max(...TOPIC_STRUCTURE.map(t=>recordLinks.recordLinksFor(t.id).total)));
+  assert.equal(facts().props.layers,null,'layers are not reported before the preview map answers');
+  assert.equal(topicChoice(tree,'weather').props['data-shown'],true,'the row whose map is on screen is marked');
+  assert.equal(allNodes(tree,node=>node.props?.['data-shown']===true).length,1);
+  // The preview map reports its layers for the chosen topic only.
+  const stage=findNode(tree,node=>node.type==='domain-stage'),sources=[{id:'nws-radar',label:'NOAA radar loop',state:'dated-frame'}];
+  stage.props.onPreviewState({topic:'weather',mapState:'ready',sources});tree=h.render();panel=focusPanel(tree);
+  assert.equal(facts().props.layers,sources);
+  stage.props.onPreviewState({topic:'water',mapState:'ready',sources});tree=h.render();panel=focusPanel(tree);
+  assert.equal(facts().props.layers,null,'another topic\'s layers are never shown for this one');
+  stage.props.onPreviewState({topic:'weather',mapState:'loading',sources:[]});tree=h.render();panel=focusPanel(tree);
+  assert.equal(facts().props.layers,null);
+  // The picture opens the same full-window preview as the Preview action.
+  show().props.onPreview();tree=h.render();
+  assert.equal(rootOf(tree).props['data-fullscreen'],true);
+  assert.equal(railCard(tree,'water').props.style['--thumb'],'url(/welcome/cards/water-160.webp)','each next-story card carries its picture');
+  assert.equal(allNodes(tree,node=>node.props?.['data-shown']===true).length,0,'the marker belongs to the atlas only');
+ }finally{h.harness.dispose();}
+});
+test('a tall or narrow window keeps the pictures on the cards without the desktop panel',async()=>{
+ const h=await welcome();
+ try{
+  const tree=h.render();
+  assert.equal(focusPanel(tree),undefined);assert.equal(findNode(tree,node=>node.type==='focus-showcase'),undefined);
+  assert.equal(allNodes(tree,node=>node.props?.className==='topic-thumb').length,TOPIC_STRUCTURE.length);
+  assert.equal(allNodes(tree,node=>node.props?.['data-shown']!==undefined).length,0);
  }finally{h.harness.dispose();}
 });
