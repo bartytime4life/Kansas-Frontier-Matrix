@@ -264,25 +264,28 @@ export function WinterWheatNassSources({ years, entries }) {
 export function WinterWheatNassComparison({ county, firstYear, secondYear }) {
   const [result, setResult] = useState(null);
   const [retry, setRetry] = useState(0);
-  const key = `${county.id}:${firstYear}:${secondYear}`;
+  // A new token also distinguishes returning to an earlier selection from its old read.
+  const request = useMemo(() => ({ countyId: county.id, firstYear, secondYear, retry }), [county.id, firstYear, secondYear, retry]);
   useEffect(() => {
     let current = true;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 20_000);
-    const years = [...new Set([firstYear, secondYear])];
-    setResult({ key, entries: Object.fromEntries(years.map(year => [year, { status: "loading" }])) });
+    const years = [...new Set([request.firstYear, request.secondYear])];
     const update = (year, entry) => {
-      if (current) setResult(previous => previous?.key === key ? { key, entries: { ...previous.entries, [year]: entry } } : previous);
+      if (current) setResult(previous => current ? {
+        request,
+        entries: { ...(previous?.request === request ? previous.entries : {}), [year]: entry },
+      } : previous);
     };
-    Promise.all(years.map(year => loadNassWheatYear(county.id, year, controller.signal, fetchArchive)
+    Promise.all(years.map(year => loadNassWheatYear(request.countyId, year, controller.signal, fetchArchive)
       .then(row => update(year, { status: "ready", row }))
       .catch(() => update(year, { status: "unavailable" }))
     )).finally(() => clearTimeout(timer));
     return () => { current = false; controller.abort(); clearTimeout(timer); };
-  }, [county.id, firstYear, secondYear, key, retry]);
+  }, [request]);
   const years = [firstYear, secondYear];
   // Hide prior results immediately, before the effect for a new selection runs.
-  const entries = result?.key === key ? result.entries : {};
+  const entries = result?.request === request ? result.entries : {};
   const loading = years.some(year => !entries[year] || entries[year].status === "loading");
   const unavailable = years.filter((year, index) => years.indexOf(year) === index && entries[year]?.status === "unavailable");
   const stale = years.filter((year, index) => years.indexOf(year) === index && entries[year]?.row?.cache?.state === "stale");
