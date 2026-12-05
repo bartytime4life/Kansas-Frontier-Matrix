@@ -77,6 +77,13 @@ source fingerprints, measurement rules and monthly coverage. Place records use
 their own archive editions and document the geographic or provider keys that
 connect them to the county.
 
+The precipitation chart uses the latest retained 800 m PRISM all-networks
+monthly grid for each calendar month and the corresponding 1991–2020 normal.
+Both county means use cell centers inside the same Census county boundaries.
+Departure requires equal valid-cell counts. The annual or year-to-date summary
+sums consecutive paired months beginning in January, and the evidence includes
+each selected grid edition and available Kansas capture receipt.
+
 The local source directory combines the registered feeds, observed pipeline
 state and archive folders. Its links open a prefiltered Working Data view.
 Related labs lead to the existing public KFM workspaces. Research uses read-only

@@ -68,10 +68,12 @@
     for (const file of files) {
       const item = node("li", null);
       item.append(link(file.file, file.href));
-      const date = file.retrieved ? file.retrieved.slice(0, 10) : "Capture date unavailable";
+      const date = file.retrieved ? "Retrieved " + file.retrieved.slice(0, 10)
+        : file.processed ? "Processed " + file.processed.slice(0, 10) : "Capture date unavailable";
       const state = {reviewed:"Accepted locally", review:"Held for review", blocked:"Blocked", ready:"Ready for routing"}[file.itemStatus];
-      item.append(node("small", [file.provider, date, state].filter(Boolean).join(" · ")),
+      item.append(node("small", [file.month, file.product, file.provider, date, state].filter(Boolean).join(" · ")),
         node("code", file.sha256));
+      if (file.clipSha256) item.append(node("small", "Hash shown for the publisher archive. The download also includes the Kansas clip hash."));
       list.append(item);
     }
     return list;
@@ -122,20 +124,76 @@
     return canvas;
   }
 
+  function precipitationPlot(rows) {
+    const canvas = node("canvas", null, {role: "img", "aria-label":
+      "Monthly precipitation departure from the 1991–2020 normal in millimeters. Positive means wetter, negative means drier, and × marks a gap."});
+    const width = 360, height = 132, center = 58, span = 43, left = 35;
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = width * ratio;
+    canvas.height = height * ratio;
+    const context = canvas.getContext("2d");
+    if (!context) return canvas;
+    context.scale(ratio, ratio);
+    context.font = "10px system-ui";
+    const ceiling = Math.max(10, Math.ceil(Math.max(...rows.map(row => Math.abs(row.precip ?? 0))) / 10) * 10);
+    for (const [delta, y] of [[ceiling, center - span], [0, center], [-ceiling, center + span]]) {
+      context.strokeStyle = delta === 0 ? "#748278" : "#d7dfd4";
+      context.beginPath();
+      context.moveTo(left - 3, y);
+      context.lineTo(width - 5, y);
+      context.stroke();
+      context.fillStyle = "#4b5c51";
+      context.fillText(delta > 0 ? "+" + delta : String(delta), 0, y + 3);
+    }
+    for (const [index, row] of rows.entries()) {
+      const x = left + index * 26;
+      if (row.precip == null) {
+        context.fillStyle = "#68776a";
+        context.fillText("×", x + 5, center - 4);
+      } else {
+        const bar = Math.max(1, Math.abs(row.precip) / ceiling * span);
+        context.fillStyle = row.precip > 0 ? "#31577c" : row.precip < 0 ? "#a04e1a" : "#4b5c51";
+        context.fillRect(x, row.precip > 0 ? center - bar : center, 18, bar);
+      }
+      if ([0, 3, 6, 9, 11].includes(index)) {
+        context.fillStyle = "#4b5c51";
+        context.fillText(month(row.month), x, 124);
+      }
+    }
+    return canvas;
+  }
+
+  function precipitationSummary(rows) {
+    const gap = rows.findIndex(row => row.precip == null);
+    const through = gap < 0 ? rows : rows.slice(0, gap);
+    if (!through.length) return "The local series has a gap at the start of the year.";
+    const depth = through.reduce((sum, row) => sum + row.precipDepthMm, 0);
+    const normal = through.reduce((sum, row) => sum + row.precipNormalMm, 0);
+    const qualifier = through.length === 12 ? "Calendar year" : `Through ${month(through.at(-1).month)}`;
+    return `${qualifier} · ${count(depth)} mm compared with ${count(normal)} mm normally.`;
+  }
+
   function showProfile(data) {
     const rows = data.months;
     ui.place.textContent = `${data.county.name} County · ${data.year}`;
     ui.description.textContent = "The sources share county and calendar month. Each chart uses its own unit. × marks months without a usable value.";
     ui.series.replaceChildren();
+    ui.series.classList.toggle("with-precipitation", Boolean(data.measures.precip));
     ui.months.replaceChildren();
     ui.methods.replaceChildren();
     ui.inventories.replaceChildren();
 
-    for (const [key, measure] of Object.entries(data.measures)) {
+    for (const key of ["drought", "precip", "air", "flood"]) {
+      const measure = data.measures[key];
+      if (!measure) continue;
       const card = node("article", null, {class: "research-card"});
       const shown = rows.filter(row => row[key] != null);
       card.append(node("h3", measure.label), node("p", `${measure.unit} · ${shown.length} of 12 months`, {class: "research-note"}));
-      if (shown.length) {
+      if (shown.length && key === "precip") {
+        card.append(precipitationPlot(rows),
+          node("p", "Above zero is wetter · Below zero is drier", {class: "research-note"}),
+          node("p", precipitationSummary(rows)));
+      } else if (shown.length) {
         const max = Math.max(...shown.map(row => row[key]));
         const peak = shown.find(row => row[key] === max);
         const maximum = count(max) + (key === "flood" ? " reports" : "%");
@@ -150,7 +208,11 @@
       article.append(node("h3", measure.label), node("p", measure.method));
       const rejected = data.excludedDates[key] || [];
       if (rejected.length) article.append(node("p", `Excluded ${rejected.length} dates with conflicting or invalid values. See the evidence download for those dates.`));
-      if (measure.sources.length) article.append(receipts(measure.sources));
+      if (measure.normalUrl) {
+        const details = node("details", null);
+        details.append(node("summary", "PRISM precipitation and normal grids"), receipts(measure.sources));
+        article.append(link("PRISM 1991–2020 climate normals", measure.normalUrl, true), details);
+      } else if (measure.sources.length) article.append(receipts(measure.sources));
       ui.methods.append(article);
     }
 
@@ -158,7 +220,9 @@
     table.append(node("caption", "Same county and calendar month. — indicates unavailable data."));
     const head = node("thead", null);
     const headers = node("tr", null);
-    for (const label of ["Month", "D2+ land area", "Drought weeks", "Days AQI >100", "Air days reported", "Flood reports"]) {
+    const baseHeaders = ["Month", "D2+ land area", "Drought weeks"];
+    const climateHeaders = data.measures.precip ? ["Precipitation (mm)", "Normal (mm)", "From normal (mm)"] : [];
+    for (const label of [...baseHeaders, ...climateHeaders, "Days AQI >100", "Air days reported", "Flood reports"]) {
       headers.append(node("th", label, {scope: "col"}));
     }
     head.append(headers);
@@ -167,8 +231,9 @@
     for (const row of rows) {
       const tr = node("tr", null);
       tr.append(node("th", month(row.month), {scope: "row"}));
+      const climate = data.measures.precip ? [row.precipDepthMm, row.precipNormalMm, row.precip].map(value => value == null ? "—" : count(value)) : [];
       const values = [row.drought == null ? "—" : count(row.drought) + "%",
-        `${row.droughtWeeks}/${row.calendarWeeks}`,
+        `${row.droughtWeeks}/${row.calendarWeeks}`, ...climate,
         row.air == null ? "—" : `${row.airElevated} days (${count(row.air)}%)`,
         `${row.airDays}/${row.calendarDays}`, row.flood == null ? "—" : count(row.flood)];
       for (const value of values) tr.append(node("td", value));
@@ -190,7 +255,10 @@
       ui.inventories.append(article);
     }
     const shared = rows.filter(row => Object.keys(data.measures).every(key => row[key] != null)).length;
-    ui.status.textContent = `${shared} of 12 months have values from all three sources. Check coverage before comparing patterns.`;
+    const pairedClimate = data.measures.precip ? rows.filter(row => row.precip != null && row.droughtWeeks === row.calendarWeeks).length : null;
+    ui.status.textContent = pairedClimate == null
+      ? `${shared} of 12 months have values from all sources.`
+      : `${pairedClimate} of 12 months pair precipitation with complete drought observations. ${shared} months have values from all sources.`;
     const status = byId("workspace-connection");
     if (status) status.textContent = "Local archive connected";
     config.data = data;

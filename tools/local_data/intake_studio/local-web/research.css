@@ -54,6 +54,7 @@
 .research-section h2 { font: 400 clamp(1.7rem, 3.4vw, 3rem) Georgia, serif; letter-spacing: -.025em; }
 .research-section-head p, .research-note, #research-status, #research-results { color: var(--research-muted); }
 .research-grid, .research-tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; margin: .9rem 0; }
+.research-grid.with-precipitation { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .research-card, .research-tools > section {
   min-width: 0;
   padding: 1.05rem;
@@ -95,7 +96,7 @@
   .research-grid, .research-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 640px) {
-  .research-grid, .research-tools, .harvest-results { grid-template-columns: minmax(0, 1fr); }
+  .research-grid, .research-grid.with-precipitation, .research-tools, .harvest-results { grid-template-columns: minmax(0, 1fr); }
   .research-select label:first-child { flex: 1 1 100%; }
   .research-filters label { min-width: 0; max-width: 100%; }
 }
