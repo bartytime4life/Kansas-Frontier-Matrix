@@ -63,6 +63,10 @@ test('the picture helpers return dated pictures and nothing for an unknown card'
  assert.equal(weather.small, '/welcome/cards/weather-160.webp');
  assert.equal(weather.srcSet, '/welcome/cards/weather-160.webp 160w, /welcome/cards/weather.webp 640w');
  assert.match(weather.capturedOn, /^[A-Z][a-z]{2} \d{1,2}, \d{4}$/);
+ assert.match(weather.capturedTime, /^\d{1,2}:\d{2} [AP]M C[SD]T$/, 'the capture clock is Central time, zone named');
+ // A picture saved while one of its sources did not answer is flagged, never passed off as complete.
+ for (const topic of TOPIC_IDS) assert.equal(cardStill(topic).partial, /· unavailable(?: ·|$)/.test(manifest.stills[topic].layers ?? ''), topic);
+ assert.equal(cardStill('terrain').key, manifest.stills.terrain.key);
  assert.deepEqual({ width: weather.width, height: weather.height }, { ...CARD_STILL_SIZE });
  assert.deepEqual(CARD_STILL_SIZE, { width: 640, height: 360 });
  assert.equal(CARD_STILL_NOTE, manifest.note);
@@ -88,10 +92,10 @@ test('the chosen-map picture opens the live preview and requests no tour until a
   assert.equal(findNode(tree, node => node.type === 'video'), undefined);
   const open = findNode(tree, node => node.props?.className === 'focus-hero-open');
   assert.equal(open.props['aria-label'], 'Open the full-screen live preview of Water & watersheds');
-  assert.match(open.props.title, /^Sample view saved [A-Z][a-z]{2} \d{1,2}, \d{4}: River network/);
+  assert.match(open.props.title, /^Sample view saved [A-Z][a-z]{2} \d{1,2}, \d{4} at \d{1,2}:\d{2} [AP]M C[SD]T: River network/);
   const picture = findNode(open, node => node.type === 'img');
   assert.equal(picture.props.src, '/welcome/cards/water.webp'); assert.equal(picture.props.alt, '');
-  assert.match(findNode(tree, node => node.props?.className === 'focus-hero-date').props.children.join(''), /^Sample view · [A-Z][a-z]{2} \d{1,2}, \d{4}$/, 'the picture is labelled as a dated sample');
+  assert.match(findNode(tree, node => node.props?.className === 'focus-hero-date').props.children.join(''), /^Sample · [A-Z][a-z]{2} \d{1,2}, \d{4} · \d{1,2}:\d{2} [AP]M C[SD]T$/, 'the picture is labelled as a sample with its date and clock');
   assert.equal(findNode(findNode(tree, node => node.props?.className === 'focus-hero'), node => node.type === 'h2'), heading, 'the heading sits on the picture');
   open.props.onClick(); assert.deepEqual(calls, ['preview']);
   assert.deepEqual(tiles(tree).map(tile => [tile.props['data-tour'], tile.props['aria-pressed']]), tours.map(tour => [tour.id, false]));
@@ -132,29 +136,91 @@ test('a card without recorded tours shows its picture alone, and a missing pictu
  } finally { bare.h.dispose(); }
 });
 
-test('the three meters report the record and the preview layers without inventing either', async () => {
+test('a picture saved while a source was unavailable says so on its frame', async () => {
+ const still = { ...cardStill('water'), partial: true };
+ const { h, render } = await showcase({ title: 'Water & watersheds', still, tours: [], onPreview() {}, children: heading });
+ try {
+  const date = findNode(render(), node => node.props?.className === 'focus-hero-date');
+  assert.equal(date.props['data-partial'], true);
+  assert.match(date.props.children.join(''), /^Sample · [A-Z][a-z]{2} \d{1,2}, \d{4} · source missing$/);
+ } finally { h.dispose(); }
+});
+
+test('the glance reports the record and each preview layer in its own words, inventing neither', async () => {
  const h = await componentHarness('app/living-welcome/FocusShowcase.jsx', { './CapabilityPreview.jsx': { CapabilityPreview: 'capability-preview' }, './card-stills.mjs': { cardStill, tourPicture } });
  const facts = props => h.render(h.exports.FocusFacts, props);
- const cells = tree => every(tree, node => node.type === 'div');
- const number = cell => [findNode(cell, node => node.type === 'strong').props.children].flat(Infinity).map(part => typeof part === 'object' ? [part.props.children].flat().join('') : part).join('');
- const fill = cell => findNode(cell, node => node.props?.className === 'focus-meter').props.style['--fill'];
+ const text = node => [node?.props?.children].flat(Infinity).map(part => part && typeof part === 'object' ? text(part) : typeof part === 'boolean' || part == null ? '' : part).join('');
+ const part = (tree, name) => findNode(tree, node => node.props?.className === name);
+ const rows = tree => every(tree, node => node.type === 'li').map(row => [row.props['data-tone'], text(findNode(row, node => node.type === 'span')), text(findNode(row, node => node.type === 'b'))]);
+ const reading = layer => ({ ...h.exports.layerReading(layer) });
  try {
-  const layers = [{ id: 'a', label: 'Radar', state: 'dated-frame' }, { id: 'b', label: 'Alerts', state: 'records' }, { id: 'c', label: 'Gauges', state: 'loading' }, { id: 'd', label: 'Fires', state: 'empty' }, { id: 'e', label: 'Smoke', state: 'unavailable' }, { id: 'f', label: 'Off', state: 'hidden' }];
-  let tree = facts({ record: { total: 10, mapped: 4 }, most: 40, layers, scene: '2D map' });
-  const [collections, mapped, drawn] = cells(tree);
-  assert.equal(number(collections), '10'); assert.equal(fill(collections), .25, 'scaled against the fullest topic');
-  assert.equal(number(mapped), '4'); assert.equal(fill(mapped), .4, 'the share of this topic\'s collections with geometry');
-  assert.equal(number(drawn), '2 / 5', 'hidden layers are not counted and only drawn layers count as drawn');
-  assert.deepEqual(every(drawn, node => node.type === 'i').map(dot => dot.props['data-tone']), ['on', 'on', 'wait', 'none', 'off']);
-  assert.equal(drawn.props.title, 'Radar: drawn · Alerts: drawn · Gauges: loading · Fires: nothing to draw at this view · Smoke: unavailable');
+  // Each state reads as the stage caption words it; a count is the number the provider returned.
+  assert.deepEqual(reading({ state: 'dated-frame', observedAt: '2026-12-05T16:12:00Z', product: 'radar' }), { tone: 'on', value: 'scan 10:12 AM CST' });
+  assert.deepEqual(reading({ state: 'dated-frame', observedAt: '2026-07-04T18:30:00Z', product: 'geocolor' }), { tone: 'on', value: 'GeoColor 1:30 PM CDT' });
+  assert.deepEqual(reading({ state: 'dated-frame', observedAt: '2026-12-05T16:12:00Z', product: 'visible' }), { tone: 'on', value: 'visible-band 10:12 AM CST' });
+  assert.deepEqual(reading({ state: 'calculated', observedAt: '2026-12-05T06:21:00Z', product: 'calculated' }), { tone: 'on', value: 'calculated for 12:21 AM CST' }, 'a calculated layer is showing, not empty');
+  assert.deepEqual(reading({ state: 'records', count: 1 }), { tone: 'on', value: '1 record returned' });
+  assert.deepEqual(reading({ state: 'records', count: 3526 }), { tone: 'on', value: '3,526 records returned' });
+  assert.deepEqual(reading({ state: 'records' }), { tone: 'on', value: 'on the map' }, 'no count is made up');
+  assert.deepEqual(reading({ state: 'map-layer', product: 'classification' }), { tone: 'on', value: 'on the map' });
+  assert.deepEqual(reading({ state: 'loading', count: 5 }), { tone: 'wait', value: 'loading…' });
+  assert.deepEqual(reading({ state: 'empty', count: 0 }), { tone: 'none', value: 'no records returned' });
+  assert.deepEqual(reading({ state: 'zoom-in' }), { tone: 'none', value: 'closer zoom needed' });
+  assert.deepEqual(reading({ state: 'unavailable', observedAt: '2026-12-05T16:12:00Z' }), { tone: 'off', value: 'unavailable' }, 'a failed layer never shows a clock');
+  assert.deepEqual(reading({ state: 'something-new' }), { tone: 'none', value: 'something-new' }, 'an unknown state is named, not dressed up');
 
-  tree = facts({ record: { total: 0, mapped: 0 }, most: 40, layers: [], scene: '3D terrain' });
-  assert.equal(fill(cells(tree)[1]), 0, 'no division by an empty record');
-  assert.equal(number(cells(tree)[2]), '3D terrain', 'a map with no starter layers names its view instead of a count');
+  const layers = [{ id: 'a', label: 'Radar', state: 'dated-frame', observedAt: '2026-12-05T16:12:00Z', product: 'radar' }, { id: 'b', label: 'Alerts', state: 'records', count: 7 }, { id: 'c', label: 'Gauges', state: 'loading' }, { id: 'd', label: 'Fires', state: 'empty', count: 0 }, { id: 'e', label: 'Smoke', state: 'unavailable' }, { id: 'f', label: 'Off', state: 'hidden' }];
+  let tree = facts({ record: { total: 10, mapped: 4 }, most: 40, layers, state: 'ready', scene: '2D map' });
+  assert.equal(tree.props.className, 'focus-glance');
+  assert.equal(text(findNode(part(tree, 'focus-record'), node => node.type === 'p')), 'In the record10 collections4 on the map');
+  assert.deepEqual({ ...part(tree, 'focus-ticks').props.style }, { '--slots': 40, '--total': .25, '--mapped': .1 }, 'one mark per collection, on the fullest topic\'s scale');
+  assert.equal(part(tree, 'focus-ticks').props['aria-hidden'], 'true');
+  assert.equal(part(tree, 'focus-now').props['data-state'], 'layers');
+  assert.deepEqual({ ...part(tree, 'focus-now').props.style }, { '--rows': 5 });
+  assert.equal(text(findNode(part(tree, 'focus-now'), node => node.type === 'p')), 'On the map now2 of 5 showing', 'hidden layers are not counted; only showing layers count');
+  assert.deepEqual(every(tree, node => node.type === 'li').map(row => row.props.title).slice(0, 2), ['Radar: scan 10:12 AM CST', 'Alerts: 7 records returned'], 'a shortened label keeps its full reading');
+  assert.deepEqual(rows(tree), [['on', 'Radar', 'scan 10:12 AM CST'], ['on', 'Alerts', '7 records returned'], ['wait', 'Gauges', 'loading…'], ['none', 'Fires', 'no records returned'], ['off', 'Smoke', 'unavailable']]);
+
+  // A topic with nothing filed under it shows no record line rather than a row of zeroes.
+  tree = facts({ record: { total: 0, mapped: 0 }, most: 40, layers: [], state: 'ready', scene: '3D terrain' });
+  assert.equal(part(tree, 'focus-record'), undefined);
+  assert.equal(part(tree, 'focus-now').props['data-state'], 'view');
+  assert.equal(text(part(tree, 'focus-now')), 'View3D terrain', 'a map with no starter layers names its view instead of a count');
+  // Marks never overrun the scale, and never show more mapped than filed.
   tree = facts({ record: { total: 50, mapped: 60 }, most: 40, layers: null, scene: '2D map' });
-  assert.equal(fill(cells(tree)[0]), 1); assert.equal(fill(cells(tree)[1]), 1, 'meters never overrun');
-  assert.equal(number(cells(tree)[2]), '…', 'layers are not reported before the preview map is ready');
-  assert.equal(cells(facts({ record: null, layers: null, scene: 'Globe' })).length, 1, 'no record, no record meters');
+  assert.deepEqual({ ...part(tree, 'focus-ticks').props.style }, { '--slots': 50, '--total': 1, '--mapped': 1 });
+  assert.equal(text(findNode(part(tree, 'focus-record'), node => node.type === 'p')), 'In the record50 collections50 on the map');
+  assert.equal(text(facts({ record: { total: 1, mapped: 0 }, most: 40, layers: null }).props.children[0]), 'In the record1 collection0 on the map');
+  // Nothing is reported before the preview map answers, and a failed map is said plainly.
+  assert.equal(part(tree, 'focus-now').props['data-state'], 'waiting');
+  assert.equal(text(part(tree, 'focus-now')), 'On the map nowreading the map…');
+  // While the map is read, each declared layer holds a row that reports nothing; the room never changes.
+  tree = facts({ record: null, layers: null, state: 'loading', expect: 3, scene: '2D map' });
+  const held = every(tree, node => node.type === 'li');
+  assert.equal(held.length, 3); assert.ok(held.every(row => row.props['data-pending'] === '' && row.props['data-tone'] === 'wait' && text(row) === 'loading…'));
+  assert.equal(findNode(tree, node => node.type === 'ul').props['aria-hidden'], 'true', 'placeholders are not announced as layers');
+  assert.deepEqual({ ...part(tree, 'focus-now').props.style }, { '--rows': 3 });
+  assert.deepEqual({ ...part(facts({ record: null, layers: layers.slice(0, 2), state: 'ready', expect: 3 }), 'focus-now').props.style }, { '--rows': 3 }, 'the held room is kept when fewer layers report');
+  tree = facts({ record: null, layers: null, state: 'unavailable', expect: 3 });
+  assert.equal(every(tree, node => node.type === 'li').length, 0, 'a failed map shows no placeholder rows');
+  assert.deepEqual({ ...part(tree, 'focus-now').props.style }, { '--rows': 3 });
+  assert.equal(rows(facts({ record: null, layers, state: 'loading' })).length, 0, 'layers from a map that is not ready are not shown');
+  tree = facts({ record: null, layers: null, state: 'unavailable', scene: 'Globe' });
+  assert.equal(part(tree, 'focus-now').props['data-state'], 'unavailable');
+  assert.equal(text(part(tree, 'focus-now')), 'On the map nowmap preview unavailable');
+  assert.equal(part(tree, 'focus-record'), undefined, 'no record, no record line');
+
+  // The airspace preview reports its edition; one that is not current is not shown as current.
+  const plane = (aviation, extra = []) => rows(facts({ record: null, layers: extra, aviation, state: 'ready', scene: '3D map' }));
+  assert.deepEqual(plane({ state: 'ready', edition: { state: 'CURRENT' }, cycle: '2026-11-26', volumes: 61 }), [['on', 'FAA airspace', 'current edition · NASR 2026-11-26']]);
+  assert.deepEqual(plane({ state: 'ready', edition: { state: 'EXPIRED' }, cycle: '2026-10-01', volumes: 61 }), [['aged', 'FAA airspace', 'expired edition · NASR 2026-10-01']]);
+  const count = aviation => text(findNode(part(facts({ record: null, layers: [], aviation, state: 'ready' }), 'focus-now'), node => node.type === 'p'));
+  assert.equal(count({ state: 'ready', edition: { state: 'EXPIRED' }, cycle: '2026-10-01' }), 'On the map now1 of 1 showing', 'an aged edition is drawn, so it counts, but it is marked');
+  assert.equal(count({ state: 'unavailable' }), 'On the map now0 of 1 showing');
+  assert.deepEqual(plane({ state: 'loading' }), [['wait', 'FAA airspace', 'loading…']]);
+  assert.deepEqual(plane({ state: 'unavailable' }), [['off', 'FAA airspace', 'unavailable']]);
+  assert.deepEqual(plane({ state: 'hidden' }), []);
+  assert.deepEqual(plane(null, [layers[1]]), [['on', 'Alerts', '7 records returned']]);
  } finally { h.dispose(); }
 });
 

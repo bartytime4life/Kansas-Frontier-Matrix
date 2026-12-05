@@ -360,7 +360,7 @@ export default function LivingWelcome({onClose,onAction,onMore,onSearch,onTopic,
           <button type="button" aria-pressed={selectedTopics.includes(control)} onClick={()=>toggleTopic(control)}>{selectedTopics.includes(control)?'✓ In my map':'+ Add to my map'}</button>
         </div>
         {control==='terrain'&&<p className="welcome-source-note">Ground, Surface, Canopy height and LiDAR points open in the map controls. Native layers load only when you select them.</p>}
-        <FocusFacts record={record} most={MOST_COLLECTIONS} layers={previewState?.topic===control&&previewState.mapState==='ready'?previewState.sources??[]:null} scene={atlasTopic.look?categorySceneLabel(atlasTopic.look.scene):''}/>
+        <FocusFacts record={record} most={MOST_COLLECTIONS} state={previewState?.topic===control?previewState.mapState:'loading'} layers={previewState?.topic===control&&previewState.mapState==='ready'?previewState.sources??[]:null} aviation={previewState?.topic===control?previewState.aviation??null:null} expect={(welcomeView(control).starters?.length??0)+(welcomeView(control).scientificLayers?.length??0)+(control==='aviation'?1:0)} scene={atlasTopic.look?categorySceneLabel(atlasTopic.look.scene):''}/>
         {/* The map keeps the screen: facets, the glimpse and the record fold away under one disclosure, their hooks unchanged. */}
         <details className="welcome-focus-more"><summary>About this map &amp; its records</summary>
         <ul className="welcome-focus-facets" aria-label="What this map covers">{atlasTopic.facets.map(facet=><li key={facet}>{facet}</li>)}</ul>

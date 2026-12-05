@@ -23,12 +23,12 @@ export function FocusShowcase({ title, still = null, tours = [], paused = false,
     <CapabilityPreview key={tour.id} demo={tour} paused={paused} autoPlay className="focus-tour"/>
     <button type="button" className="focus-hero-close" aria-label="Close the tour and show the map picture" onClick={() => setPlaying(null)}><span aria-hidden="true">×</span></button>
    </> : <>
-    <button type="button" className="focus-hero-open" aria-label={`Open the full-screen live preview of ${title}`} title={still ? `Sample view saved ${still.capturedOn}: ${[still.map, still.layers].filter(Boolean).join(' · ')}` : undefined} onClick={onPreview}>
+    <button type="button" className="focus-hero-open" aria-label={`Open the full-screen live preview of ${title}`} title={still ? `Sample view saved ${still.capturedOn} at ${still.capturedTime}: ${[still.map, still.key, still.layers].filter(Boolean).join(' · ')}` : undefined} onClick={onPreview}>
      {/* eslint-disable-next-line @next/next/no-img-element -- Exact saved frame of this card's map; a dated sample, not a live layer. */}
      {still && <img src={still.src} srcSet={still.srcSet} sizes="340px" width={still.width} height={still.height} alt="" decoding="async" draggable={false} onError={dropPicture}/>}
     </button>
-    <span className="focus-hero-cue" aria-hidden="true">Live preview ⤢</span>
-    {still && <span className="focus-hero-date">Sample view · {still.capturedOn}</span>}
+    <span className="focus-hero-cue" aria-hidden="true">Preview ⤢</span>
+    {still && <span className="focus-hero-date" data-partial={still.partial || undefined}>Sample · {still.capturedOn} · {still.partial ? 'source missing' : still.capturedTime}</span>}
     <div className="focus-head">{children}</div>
    </>}
   </div>
@@ -46,34 +46,62 @@ export function FocusShowcase({ title, still = null, tours = [], paused = false,
  </div>;
 }
 
-// How each preview-layer state reads as a dot: drawn, still loading, nothing to draw, or failed.
-const LAYER_TONE = { 'dated-frame': 'on', records: 'on', 'map-layer': 'on', loading: 'wait', empty: 'none', 'zoom-in': 'none', unavailable: 'off' };
-const LAYER_WORD = { on: 'drawn', wait: 'loading', none: 'nothing to draw at this view', off: 'unavailable' };
+const CLOCK = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
+// How each preview-layer state reads: showing, still loading, nothing to draw, or failed.
+const LAYER_TONE = { 'dated-frame': 'on', records: 'on', 'map-layer': 'on', calculated: 'on', loading: 'wait', empty: 'none', 'zoom-in': 'none', unavailable: 'off' };
+const FRAME_WORD = { calculated: 'calculated for', visible: 'visible-band', geocolor: 'GeoColor' };
 
 /**
- * The chosen map at a glance: how much of the public record sits under the
- * topic, how much of that has map geometry, and whether the preview's starter
- * layers have drawn. Counts are links' counts, not data admitted by the welcome.
+ * What one preview layer is showing right now, in the stage caption's own words:
+ * its source clock when it has one, the number of records its provider returned,
+ * or the plain reason nothing is drawn. Nothing here is estimated.
  */
-export function FocusFacts({ record = null, most = 0, layers = null, scene = '' }) {
- const shown = layers ? layers.filter(layer => layer.state !== 'hidden') : null;
- const tones = shown?.map(layer => LAYER_TONE[layer.state] ?? 'none') ?? [];
- const drawn = tones.filter(tone => tone === 'on').length;
+export function layerReading(layer) {
+ const tone = LAYER_TONE[layer.state] ?? 'none', at = Date.parse(layer.observedAt ?? '');
+ const value = layer.state === 'unavailable' ? 'unavailable' : layer.state === 'loading' ? 'loading…' : layer.state === 'empty' ? 'no records returned' : layer.state === 'zoom-in' ? 'closer zoom needed'
+  : Number.isFinite(at) ? `${FRAME_WORD[layer.product] ?? 'scan'} ${CLOCK.format(at)}`
+  : layer.state === 'records' && Number.isInteger(layer.count) ? `${layer.count.toLocaleString('en-US')} ${layer.count === 1 ? 'record' : 'records'} returned`
+  : layer.state === 'calculated' ? 'calculated' : tone === 'on' ? 'on the map' : String(layer.state ?? 'not reported');
+ return { tone, value };
+}
+
+// The airspace preview reports an edition, not a layer state. An edition that is not current is
+// still drawn, so it counts as showing, but it is marked as aged rather than passed off as current.
+function aviationReading(aviation) {
+ if (!aviation || aviation.state === 'hidden') return null;
+ const label = 'FAA airspace';
+ if (aviation.state === 'unavailable') return { id: 'aviation', label, tone: 'off', value: 'unavailable' };
+ if (aviation.state !== 'ready' || !aviation.edition) return { id: 'aviation', label, tone: 'wait', value: 'loading…' };
+ return { id: 'aviation', label, tone: aviation.edition.state === 'CURRENT' ? 'on' : 'aged', value: `${String(aviation.edition.state).toLowerCase()} edition · NASR ${aviation.cycle}` };
+}
+
+/**
+ * The chosen map at a glance, from what is actually there.
+ * The record: one mark for every collection the public data library files under the
+ * topic, lit where the collection has map geometry, on a scale set by the fullest topic.
+ * The map: each layer the preview map is showing now, with its own source clock or the
+ * count its provider returned. Counts are links' counts, not data admitted by the welcome.
+ * `expect` is how many layers the topic's preview declares: their room is held from the
+ * start, so the panel does not move when the readings arrive.
+ */
+export function FocusFacts({ record = null, most = 0, layers = null, aviation = null, state = 'loading', expect = 0, scene = '' }) {
+ const ready = state === 'ready' && Boolean(layers), plane = ready ? aviationReading(aviation) : null;
+ const rows = ready ? [...layers.filter(layer => layer.state !== 'hidden').map(layer => ({ id: layer.id, label: layer.label, ...layerReading(layer) })), ...(plane ? [plane] : [])] : [];
+ const showing = rows.filter(row => row.tone === 'on' || row.tone === 'aged').length;
  const share = (part, whole) => whole > 0 ? Math.max(0, Math.min(1, part / whole)) : 0;
- return <dl className="focus-facts">
-  {record && <div title={`${record.total} of the public data library's collections are filed under this topic.`}>
-   <dt>Collections</dt>
-   <dd><strong>{record.total}</strong><i className="focus-meter" aria-hidden="true" style={{ '--fill': share(record.total, most) }}/></dd>
+ const slots = Math.max(most, record?.total ?? 0), mapped = Math.min(record?.mapped ?? 0, record?.total ?? 0);
+ return <div className="focus-glance">
+  {record?.total > 0 && <div className="focus-record" title={`${record.total} of the public data library's collections are filed under this topic; ${mapped} of them have map geometry. One mark for each collection, on a scale of ${slots}, the fullest topic.`}>
+   <p><span>In the record</span><em><strong>{record.total}</strong> {record.total === 1 ? 'collection' : 'collections'}</em><em data-lit=""><strong>{mapped}</strong> on the map</em></p>
+   <i className="focus-ticks" aria-hidden="true" style={{ '--slots': slots, '--total': share(record.total, slots), '--mapped': share(mapped, slots) }}/>
   </div>}
-  {record && <div title={`${record.mapped} of those ${record.total} have map geometry.`}>
-   <dt>On the map</dt>
-   <dd><strong>{record.mapped}</strong><i className="focus-meter" aria-hidden="true" style={{ '--fill': share(record.mapped, record.total) }}/></dd>
-  </div>}
-  <div className="focus-fact-layers" title={shown?.length ? shown.map((layer, index) => `${layer.label}: ${LAYER_WORD[tones[index]]}`).join(' · ') : undefined}>
-   <dt>{shown?.length ? 'Preview layers' : 'View'}</dt>
-   {shown?.length
-    ? <dd><strong>{drawn}<span> / {shown.length}</span></strong><span className="focus-dots" aria-hidden="true">{tones.map((tone, index) => <i key={shown[index].id ?? index} data-tone={tone}/>)}</span></dd>
-    : <dd><strong className="focus-fact-word">{layers ? scene : '…'}</strong></dd>}
+  <div className="focus-now" data-state={state === 'unavailable' ? 'unavailable' : !ready ? 'waiting' : rows.length ? 'layers' : 'view'} style={{ '--rows': Math.max(expect, rows.length) }}>
+   {rows.length > 0
+    ? <><p><span>On the map now</span><em><strong>{showing}</strong> of {rows.length} showing</em></p>
+     <ul aria-label="Layers on the preview map now">{rows.map((row, index) => <li key={row.id ?? index} data-tone={row.tone} title={`${row.label}: ${row.value}`}><i aria-hidden="true"/><span>{row.label}</span><b>{row.value}</b></li>)}</ul></>
+    : <><p><span>{ready ? 'View' : 'On the map now'}</span><em><strong className="focus-fact-word">{state === 'unavailable' ? 'map preview unavailable' : ready ? scene : 'reading the map…'}</strong></em></p>
+     {/* Until the map answers, each declared layer holds its row; nothing is reported for it yet. */}
+     {state !== 'unavailable' && !ready && expect > 0 && <ul aria-hidden="true">{Array.from({ length: expect }, (_, index) => <li key={index} data-tone="wait" data-pending=""><i/><span/><b>loading…</b></li>)}</ul>}</>}
   </div>
- </dl>;
+ </div>;
 }

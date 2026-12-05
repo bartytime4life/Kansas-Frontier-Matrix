@@ -1269,16 +1269,25 @@ test('the chosen-map panel shows the chosen card\'s picture, tours and meters, a
   assert.deepEqual(facts().props.record,recordLinks.recordLinksFor('weather'));
   assert.equal(facts().props.most,Math.max(...TOPIC_STRUCTURE.map(t=>recordLinks.recordLinksFor(t.id).total)));
   assert.equal(facts().props.layers,null,'layers are not reported before the preview map answers');
+  assert.equal(facts().props.state,'loading');assert.equal(facts().props.aviation,null);
+  // The room for the topic's declared preview layers is held before the map answers, so the panel does not move.
+  {const view=welcomeViewModule.welcomeView('weather');assert.equal(facts().props.expect,view.starters.length+view.scientificLayers.length);assert.ok(facts().props.expect>0);}
   assert.equal(topicChoice(tree,'weather').props['data-shown'],true,'the row whose map is on screen is marked');
   assert.equal(allNodes(tree,node=>node.props?.['data-shown']===true).length,1);
   // The preview map reports its layers for the chosen topic only.
   const stage=findNode(tree,node=>node.type==='domain-stage'),sources=[{id:'nws-radar',label:'NOAA radar loop',state:'dated-frame'}];
   stage.props.onPreviewState({topic:'weather',mapState:'ready',sources});tree=h.render();panel=focusPanel(tree);
   assert.equal(facts().props.layers,sources);
+  assert.equal(facts().props.state,'ready');
   stage.props.onPreviewState({topic:'water',mapState:'ready',sources});tree=h.render();panel=focusPanel(tree);
   assert.equal(facts().props.layers,null,'another topic\'s layers are never shown for this one');
   stage.props.onPreviewState({topic:'weather',mapState:'loading',sources:[]});tree=h.render();panel=focusPanel(tree);
   assert.equal(facts().props.layers,null);
+  // A preview map that failed is passed on as failed, and the airspace edition only for its own topic.
+  stage.props.onPreviewState({topic:'weather',mapState:'unavailable',sources:[],aviation:{state:'ready'}});tree=h.render();panel=focusPanel(tree);
+  assert.equal(facts().props.state,'unavailable');assert.equal(facts().props.layers,null);assert.deepEqual(facts().props.aviation,{state:'ready'});
+  stage.props.onPreviewState({topic:'aviation',mapState:'ready',sources:[],aviation:{state:'ready'}});tree=h.render();panel=focusPanel(tree);
+  assert.equal(facts().props.state,'loading');assert.equal(facts().props.aviation,null,'another topic\'s airspace status is never shown for this one');
   // The picture opens the same full-window preview as the Preview action.
   show().props.onPreview();tree=h.render();
   assert.equal(rootOf(tree).props['data-fullscreen'],true);

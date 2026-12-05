@@ -5,6 +5,9 @@ import manifest from './card-stills.json' with { type: 'json' };
 // A still is a dated sample of provider context. It admits no data, starts no
 // request beyond its own image and is never presented as a current observation.
 const DAY = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', month: 'short', day: 'numeric', year: 'numeric' });
+const CLOCK = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
+// A source that did not answer when a picture was saved is missing from it, and the picture says so.
+const MISSING = /· unavailable(?: ·|$)/;
 
 export const CARD_STILL_NOTE = manifest.note;
 export const CARD_STILL_SIZE = Object.freeze({ width: manifest.width, height: manifest.height });
@@ -15,7 +18,8 @@ export function cardStill(topic) {
  if (!entry) return null;
  return {
   topic, src: entry.src, small: entry.small?.src ?? entry.src, srcSet: entry.small ? `${entry.small.src} ${manifest.small.width}w, ${entry.src} ${manifest.width}w` : undefined,
-  map: entry.map, layers: entry.layers, credit: entry.credit, capturedAt: entry.capturedAt, capturedOn: DAY.format(new Date(entry.capturedAt)), ...CARD_STILL_SIZE,
+  map: entry.map, layers: entry.layers, credit: entry.credit, capturedAt: entry.capturedAt, capturedOn: DAY.format(new Date(entry.capturedAt)), capturedTime: CLOCK.format(new Date(entry.capturedAt)),
+  key: entry.key ?? null, partial: MISSING.test(entry.layers ?? ''), ...CARD_STILL_SIZE,
  };
 }
 
