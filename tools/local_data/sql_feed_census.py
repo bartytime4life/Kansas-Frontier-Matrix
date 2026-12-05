@@ -65,11 +65,14 @@ title, universe).
 
 census-acs-full and census-decennial-full: every table, for the bulk database (``--bulk-db``, ``BULK_DATABASE_REQUIRED``
 otherwise, because observations.sqlite has tables and state rows of the same names). They share the curated feeds' providers,
-files, table layouts, keys, source ids and kept-file names, so a cut with the same bytes is kept once, and their state is the
+files, table layouts, keys, source ids and kept-file names and reuse the retained cut for the same file. Their state is the
 bulk database's own ``census-acs`` and ``census-decennial`` rows. census-acs-full reads every listed table of 2024, 2023, 2022
 and 2021 (1,198, 1,193, 1,182 and 1,145 tables; 192 GB of national files). The allocation tables (B98…, B99…) publish estimates
-without margins, so their margin_of_error is NULL. PR tables and national-only tables have no Kansas rows. Sized 2026-11-03 from
-the listings and a stratified sample of 32 tables: about 415 million values, 43 GB. census-decennial-full reads every table and
+without margins, so their margin_of_error is NULL. When two ACS vintages have the same Kansas cut, the second uses its
+vintage-specific filename in the gzip header so that both vintages retain distinct SQL source identities. The receipt binds
+the second object to the original download and the shared cut's digest. PR tables and national-only tables have no Kansas rows.
+Sized 2026-11-03 from the listings and a stratified sample of 32 tables: about 415 million values, 43 GB.
+census-decennial-full reads every table and
 iteration of both products at DEC_FULL_LEVELS. The geography selection is the recovered state's: DEC_LEVELS and the blocks, which
 are summary level 750 in the PL and 100 in the DHC. So PL's 6 tables are 53.8 million values and the DHC's 249 are 580.0 million
 (counted from the real zip; 533.8 million are block values; 30 of the 44 segments have no block rows), at 104 bytes a row with
@@ -110,6 +113,7 @@ from itertools import islice
 import json
 from pathlib import Path
 import re
+import shutil
 import time
 import xml.etree.ElementTree as ET
 import zipfile
@@ -146,9 +150,9 @@ def _listing(body: bytes) -> dict[str, str]:
 
 
 @contextmanager
-def _gz_out(path: Path):
-    """A gzip writer with no name or time in its header, so the same content always gives the same bytes."""
-    with open(path, "wb") as raw, gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0) as out:
+def _gz_out(path: Path, member_name: str = ""):
+    """Write a deterministic gzip member. Legacy cuts have an empty member name."""
+    with open(path, "wb") as raw, gzip.GzipFile(filename=member_name, mode="wb", fileobj=raw, mtime=0) as out:
         yield out
 
 
@@ -185,8 +189,23 @@ def _load_cut(ctx, db, *, feed, url, temp, limit, cut, raw_name, key, source_id,
         path, digest = core.store_raw(ctx, feed, raw_name(core.file_sha256(kept_path)[:12]), kept_path, url=fetched.url, fetched=fetched,
                                       original=full, extra={"key": key, "kansas_rows": kept, **extra})
         if loader is not None:
-            return loader(db, ctx, source_id=source_id, key=key, path=path, digest=digest, url=fetched.url, table=table,
-                          rows=rows(path), width=width)
+            try:
+                return loader(db, ctx, source_id=source_id, key=key, path=path, digest=digest, url=fetched.url, table=table,
+                              rows=rows(path), width=width)
+            except _Shared:
+                if source_id != "census-acs5":
+                    raise
+            # Vintage is stored with each SQL value but is absent from the Kansas cut.
+            member = "kansas-" + url.rsplit("/", 1)[1]
+            with gzip.open(path, "rb") as source, _gz_out(kept_path, member) as out:
+                shutil.copyfileobj(source, out)
+            binding = {**extra, "key": key, "kansas_rows": kept, "gzip_member": member, "shared_cut_sha256": digest}
+            path, digest = core.store_raw(ctx, feed, raw_name(core.file_sha256(kept_path)[:12]), kept_path,
+                                          url=fetched.url, fetched=fetched, original=full, extra=binding)
+            result = loader(db, ctx, source_id=source_id, key=key, path=path, digest=digest, url=fetched.url,
+                            table=table, rows=rows(path), width=width)
+            summary["shared"].append(key)
+            return result
         with core.pipeline_lock(ctx):
             return core.load_version(db, ctx, source_id=source_id, key=key, path=path, digest=digest, url=fetched.url, table=table,
                                      rows=rows(path), width=width)
@@ -860,7 +879,9 @@ def _load_chunked(db, ctx, *, source_id, key, path, digest, url, table, rows, wi
                              (source_id, key)).fetchall()
         if (digest, "complete") in {(sha, state) for _, sha, state in records}:
             return {"state": "unchanged", "rows": 0, "superseded": 0}
-        file_id = next((f for f, sha, state in records if sha == digest and state == "loading"), None)
+        # A provider can restore an earlier revision. Its retained rows are a valid prefix
+        # because chunk removal starts at the end. Resume under the original receipt.
+        file_id = next((f for f, sha, state in records if sha == digest and state in {"loading", "superseded"}), None)
         replaced = [f for f, _, state in records if state != "superseded" and f != file_id]
         if file_id is None and core.loaded(db, digest):
             raise _Shared(f"SOURCE_CONTENT_SHARED {key}")   # as in load_version
@@ -869,6 +890,7 @@ def _load_chunked(db, ctx, *, source_id, key, path, digest, url, table, rows, wi
         else:
             db.execute("BEGIN IMMEDIATE")
         try:
+            db.execute("UPDATE kfm_sql_sources SET state='loading' WHERE file_id=? AND state='superseded'", (file_id,))
             db.executemany("UPDATE kfm_sql_sources SET state='superseded' WHERE file_id=?", [(f,) for f in replaced])
             db.execute("COMMIT")
         except BaseException:
@@ -1012,9 +1034,6 @@ def _acs_full_vintage(ctx, db, state: dict, vintage: int, summary: dict, budget:
                                width=6, extra={"vintage": vintage, "table_id": table, "listed": listed[table]}, summary=summary, loader=loader)
         except _Rejected:
             summary["rejected"].append(key)   # left due, so every run asks for it again
-            continue
-        except _Shared:
-            summary["shared"].append(key)     # a small table the same in two releases must not hold back the rest
             continue
         if result is None:
             summary["missing"].append(key)

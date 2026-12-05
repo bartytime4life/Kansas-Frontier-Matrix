@@ -19,6 +19,7 @@ import time
 import urllib.parse
 
 from tools.local_data import sql_feeds as core
+from tools.local_data.capture_catalog import CAPTURE_ITEM_INDEX_SQL, CAPTURE_ITEM_SCOPE
 from tools.local_data.sql_feeds import FeedError
 
 # --- Captures: automatic review of the owner-approved hourly sources, then SQL ---------------------
@@ -33,6 +34,11 @@ CAPTURE_NOTE = ("Automatic review under the owner's 2026-11-01 approval for thes
                 "SHA-256, byte count, GeoJSON structure and {n} features. Public provider environmental data; no personal records. "
                 "Accepted for local SQL processing and the owner-approved public local-data API. Provisional values, source clocks, "
                 "empty responses and original properties are preserved.")
+_CAPTURE_REVIEW_SQL = f"SELECT id FROM items WHERE status='review' AND {CAPTURE_ITEM_SCOPE}"
+_CAPTURE_LOAD_SQL = (
+    "SELECT relative_path, store_path, sha256 FROM items "
+    f"WHERE status IN ('reviewed','ready') AND {CAPTURE_ITEM_SCOPE}"
+)
 
 
 def _read_capture_receipts(directory, known=None):
@@ -62,7 +68,7 @@ def review_captures(ctx, receipts) -> dict:
     budget, reviewed, held = intake_route.load_budget(), 0, []
     # This policy updates the live Working Data catalogue as it runs.
     with intake.open_index(ctx.root) as conn:
-        ids = [r[0] for r in conn.execute("SELECT id FROM items WHERE present=1 AND status='review'")]
+        ids = [r[0] for r in conn.execute(_CAPTURE_REVIEW_SQL)]
     for identity in ids:
         item = intake.get_item(ctx.root, identity)
         source = item["relative_path"].split("/")[0]
@@ -99,7 +105,7 @@ def load_captures(ctx, db, receipts) -> int:
     files = 0
     with intake.open_index(ctx.root) as conn:
         items = [dict(zip(("relative_path", "store_path", "sha256"), r)) for r in
-                 conn.execute("SELECT relative_path, store_path, sha256 FROM items WHERE present=1 AND status IN ('reviewed','ready')")]
+                 conn.execute(_CAPTURE_LOAD_SQL)]
     for item in items:
         source = item["relative_path"].split("/")[0]
         matching = receipts.get((source, item["sha256"]))
@@ -128,9 +134,18 @@ def load_captures(ctx, db, receipts) -> int:
 
 
 def captures(ctx) -> dict:
+    from tools.local_data import intake
+    from tools.local_data.capture_registration import register_recent_captures
+
     directory = ctx.root / "data/receipts/ingest/pc-pipeline"
     # Most receipts are immutable history. Read them before taking the shared writer lock.
     scanned = _read_capture_receipts(directory)
+    # Existing catalogs can build the partial index once without holding the pipeline lock.
+    with intake.open_index(ctx.root) as catalog:
+        catalog.execute(CAPTURE_ITEM_INDEX_SQL)
+    registered = register_recent_captures(ctx, scanned)
+    if registered:
+        ctx.note("capture_intake_registered", registered=registered)
     with core.pipeline_lock(ctx):
         # Include receipts published while the history scan was in progress.
         receipts = defaultdict(list)

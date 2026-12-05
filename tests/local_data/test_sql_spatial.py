@@ -212,12 +212,14 @@ class BuildTests(SpatialCase):
         self.assertEqual(self.logs[-1]["event"], "spatial_index_failed")
         self.assertEqual(self.logs[-1]["feed"], "demo")
 
-    def test_usgs_daily_skips_the_shared_spatial_refresh(self):
-        with (patch.object(spatial.sqlite3, "connect") as connect,
-              patch.object(spatial, "pipeline_lock") as lock):
-            spatial.refresh_after_feed(self.ctx, "usgs-daily")
-        connect.assert_not_called()
-        lock.assert_not_called()
+    def test_feeds_without_sidecars_skip_the_shared_spatial_refresh(self):
+        for feed in ("usgs-daily", "census-acs-full", "captures"):
+            with self.subTest(feed=feed):
+                with (patch.object(spatial.sqlite3, "connect") as connect,
+                      patch.object(spatial, "pipeline_lock") as lock):
+                    spatial.refresh_after_feed(self.ctx, feed)
+                connect.assert_not_called()
+                lock.assert_not_called()
         self.assertEqual(self.logs, [])
 
     def test_the_spatial_subcommand_builds_then_checks_and_reports_stale_with_exit_one(self):
