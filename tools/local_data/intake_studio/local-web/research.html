@@ -1,0 +1,73 @@
+<section class="research" aria-labelledby="research-heading">
+  <script defer src="/workspace/research.js"></script>
+  <div class="research-hero">
+    <div class="research-title">
+      <h1 id="research-heading">Kansas in context</h1>
+      <p>Follow a place across the records. Compare drought, monitored air and flood reports on the same calendar, then trace the county’s archives and infrastructure.</p>
+    </div>
+    <form id="research-select" class="research-select">
+      <label><span id="research-county-label">County</span><select id="research-county" aria-labelledby="research-county-label" name="fips" disabled required></select></label>
+      <label><span id="research-year-label">Year</span><select id="research-year" aria-labelledby="research-year-label" name="year" disabled required></select></label>
+      <button class="button primary" type="submit" disabled>Explore</button>
+    </form>
+    <div class="research-examples">
+      <a href="/research?fips=20173&amp;year=2025">Sedgwick · flood reports</a>
+      <a href="/research?fips=20055&amp;year=2022">Finney · drought</a>
+      <a href="/research?fips=20045&amp;year=2025#county-inventories">Douglas · local history</a>
+    </div>
+  </div>
+  <nav class="research-jumps" aria-label="Research sections">
+    <a href="#county-year">County timeline</a>
+    <a href="#county-inventories">Place records</a>
+    <a href="#local-sources">Local sources</a>
+    <a href="#continue-research">Related labs</a>
+  </nav>
+  <section id="county-year" class="research-section" aria-labelledby="research-place">
+    <div class="research-section-head">
+      <div><h2 id="research-place">County timeline</h2><p id="research-place-description">Choose a county and year to see the months recorded by each source.</p></div>
+      <button class="button secondary" type="button" id="research-download" disabled>Download evidence</button>
+    </div>
+    <p role="status" id="research-status">Reading the local archive…</p>
+    <div id="research-timelines" class="research-grid"></div>
+    <details id="research-month-details" hidden>
+      <summary>Monthly values, coverage and source receipts</summary>
+      <div id="research-months" class="research-table" role="region" aria-label="Monthly evidence" tabindex="0"></div>
+      <div id="research-methods"></div>
+    </details>
+  </section>
+  <section id="county-inventories" class="research-section" aria-labelledby="research-inventory-heading">
+    <h2 id="research-inventory-heading">Place records</h2>
+    <p>These inventories share the selected county. Each has its own edition and counts a different kind of record.</p>
+    <div id="research-inventories" class="research-grid"></div>
+  </section>
+  <section id="local-sources" class="research-section" aria-labelledby="research-catalog-heading">
+    <div class="research-section-head">
+      <div><h2 id="research-catalog-heading">Local sources</h2><p id="research-catalog-summary" role="status">Reading the feed and Working Data indexes…</p></div>
+      <a href="/working-data#indexing-workspace">Browse Working Data ↗</a>
+    </div>
+    <div class="research-filters">
+      <label>Find a source <input type="search" id="research-search" placeholder="Try wells, GBIF or Census" maxlength="160"></label>
+      <label>Topic <select id="research-topic"><option value="">All topics</option></select></label>
+    </div>
+    <p id="research-results" role="status"></p>
+    <div id="research-feeds"></div>
+  </section>
+  <section id="continue-research" class="research-section" aria-labelledby="research-labs-heading">
+    <h2 id="research-labs-heading">Continue in a lab or workspace</h2>
+    <div class="research-tools">
+      <section><h3>County &amp; time</h3><p>Follow population and infrastructure across counties, or compare annual climate, energy and river records.</p>
+        <a href="https://kansasfrontiermatrix.com/labs/observatory" rel="noreferrer">County Observatory ↗</a>
+        <a href="https://kansasfrontiermatrix.com/labs/signals" rel="noreferrer">Signal Studio ↗</a>
+      </section>
+      <section><h3>Weather, water &amp; land</h3><p>Inspect daily weather and air, weekly drought, soil depths and modeled sunlight with the existing lab controls.</p>
+        <a href="https://kansasfrontiermatrix.com/science#find-a-lab" rel="noreferrer">Science &amp; Labs ↗</a>
+        <a href="https://kansasfrontiermatrix.com/science/compare" rel="noreferrer">Compare years ↗</a>
+      </section>
+      <section><h3>Records &amp; evidence</h3><p>Read the source collections, keep research notes, or explore county crime and statewide justice statistics on dev.</p>
+        <a href="https://kansasfrontiermatrix.com/data-library" rel="noreferrer">Public archive ↗</a>
+        <a href="/library">Private Data Library ↗</a>
+        <a href="http://127.0.0.1:8786/" rel="noreferrer">Crime &amp; Justice on dev ↗</a>
+      </section>
+    </div>
+  </section>
+</section>

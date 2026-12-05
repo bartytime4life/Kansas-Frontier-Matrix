@@ -87,16 +87,24 @@ class WorkspaceTests(unittest.TestCase):
         self.assertEqual(workspace.ai.status()['preparation']['prepared'],3)
 
     def test_shared_shell_navigation_uses_one_origin_without_frames(self):
-        for route, active in (("/working-data", "working-nav"), ("/library", "library-nav")):
+        for route, active in (("/working-data", "working-nav"), ("/library", "library-nav"), ("/research", "research-nav")):
             code, body, headers = self.request(route, headers=self.auth)
             self.assertEqual(code, 200)
             text = body.decode()
             self.assertIn('href="/working-data"', text)
             self.assertIn('href="/library"', text)
+            self.assertIn('href="/research"', text)
             self.assertIn('aria-current="page" id="' + active + '"', text)
             self.assertNotIn('<iframe', text)
             self.assertNotIn(self.server.token, text)
             self.assertEqual(headers['Content-Type'], 'text/html')
+
+    def test_research_uses_the_studio_account_gate(self):
+        code, _, headers = self.request("/research")
+        self.assertEqual(code, 303)
+        self.assertEqual(headers["Location"], "/sign-in")
+        code, _, _ = self.request("/api/workspace/research/catalog")
+        self.assertEqual(code, 401)
 
     def test_workspace_data_require_session_host_and_origin(self):
         for route in ("/api/workspace/working/overview", "/api/workspace/library/items?limit=1"):
