@@ -64,7 +64,7 @@ test('the catalog carries readiness and freshness from one cached health trip, a
  // The PC goes away while the health answer is still fresh by age alone.
  relay.down=true;relay.lastSeen=now-LOCAL_DATA_CACHE.workerSeenMs-1;
  ({body}=await get());
- assert.equal(body.online,false);assert.equal(body.status.state,'stale');assert.equal(body.datasets.length,22);
+ assert.equal(body.online,false);assert.equal(body.status.state,'stale');assert.equal(body.datasets.length,23);
  assert.equal(body.datasets.find(d=>d.id==='storm-events').freshness.file,14);
 
  // Beyond staleMs nothing is left to serve: the catalog without status, as before.
@@ -82,7 +82,7 @@ test('a catalog asked while the PC has never answered has no status and takes no
  const service=createLocalDataService({config,relay,clock});
  const body=await (await service.catalog(new Request(SITE+'/api/local-data'))).json();
  assert.equal(body.online,false);assert.equal('status' in body,false);assert.equal(relay.calls,0);
- assert.equal(body.datasets.length,22);
+ assert.equal(body.datasets.length,23);
 });
 
 test('the website filters a previously registered collection from an older gateway health reply',async()=>{

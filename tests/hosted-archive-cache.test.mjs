@@ -25,7 +25,7 @@ function fixture(id='ghcndex-indices',input={}){
 }
 function signedRelay(c,clock,value){let calls=0;return {get calls(){return calls;},get lastSeen(){return clock();},async submit({method,path,body}){calls++;const requestHeaders=signRequest({keyId:c.keyId,secret:c.secret,method,path,body}),bytes=Buffer.from(JSON.stringify({...value,gateway:LOCAL_DATA_GATEWAY}));return {status:200,bytes,requestHeaders,headers:new Headers({'content-type':'application/json',[RESPONSE_SIGNATURE_HEADER]:signResponse({secret:c.secret,requestHeaders,method,path,requestBody:body,status:200,body:bytes})})};}};}
 const offline={lastSeen:0,submit(){assert.fail('offline must not submit');}};
-const stripped=({cache,...v})=>v;
+const stripped=value=>{const publicValue={...value};delete publicValue.cache;return publicValue;};
 test('public archive answers survive restart, retain exact source values and original times, and expire without refreshing their own age',async t=>{
  const c=await setup(t),value=fixture(),relay=signedRelay(c.config,c.clock,value),req=new Request(origin+'/api/local-data/ghcndex-indices');
  const make=rel=>createLocalDataService({config:c.config,clock:c.clock,archiveCache:createHostedArchiveCache(c.options),relay:rel});

@@ -50,6 +50,7 @@ export const WARM_QUESTIONS=Object.freeze({
  'archive-search':[{q:'tornado',source:'newspapers',facets:1,limit:5},{q:'kansas',source:'texts',facets:1,limit:5}],
  'near-observations':{collection:near('observations'),bbox:WICHITA_BOX,limit:5},
  'near-bulk':{collection:near('bulk'),bbox:WICHITA_BOX,limit:5},
+ 'nass-wheat':{county:'20009',year:'2023'},
 });
 
 /** The questions for one dataset, always as a list. */

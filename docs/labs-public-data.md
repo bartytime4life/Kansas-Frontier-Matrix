@@ -121,6 +121,26 @@ records the exact URLs, retrieval times, raw byte counts and SHA-256 hashes.
 The generated manifest binds each shipping filename, size and SHA-256. The
 browser verifies the file before accepting its data. Build validation rejects
 unexpected files in the four manifest data directories, invalid contracts and modified bytes.
+Each Lab snapshot attempt has one 15-second budget covering headers, the complete
+body and integrity verification. A stalled or failed read becomes unavailable;
+the instrument offers **Retry snapshot** without a page reload. County Observatory
+retries only its unavailable inputs through **Retry public sources**; Signal Studio
+keeps its existing missing-source retry. Verified inputs and current investigation
+settings remain in place. Retries are explicit and repeat the existing size, hash
+and contract checks. Shared story-hook consumers share in-flight work for the same story. Unmounted consumers
+release their request; abandoned completions cannot replace newer results. No
+retry changes a held source into released data or falls through from the public
+snapshot allowlist to private PC data.
+
+The `labs-scroll` CI job runs the Earthquake Catalog recovery journey at
+1440 × 900 and 390 × 844 with the built application. The test waits for the
+full deadline, rejects tampered bytes, then uses keyboard Retry to load the
+shipped snapshot while retaining the investigation settings. The
+`labs-scroll-acceptance` artifact includes a phase report and screenshot for
+each viewport. These loopback observations establish candidate behavior.
+Matching the published build and verifying physical-device behavior are
+separate acceptance checks.
+
 The bridge instrument has an explicit 16 MB / 40,000-record bound; other instruments
 retain the 3 MB / 10,000-record bound. No generic request can enlarge these limits.
 
@@ -223,7 +243,8 @@ the explicitly downloaded receipt and local notebook.
 
 ### Portable science notebooks
 
-`/labs/notebook` searches both workspaces, inspects saved source fingerprints and
+`/labs/notebook` searches County Observatory, Signal Studio and the six native
+science tools, inspects saved source fingerprints and
 attachment metadata, and opens an investigation using a local identifier only.
 The JSON export can be imported in another browser. Import previews additions,
 identical duplicates, changed sources and private attachment counts before an
@@ -237,8 +258,11 @@ with the same numeric/FIPS boundaries as local CSVs. Nothing is uploaded.
 Reopening validates workspace-specific controls and compares source fingerprints
 before applying settings. A changed fingerprint requires an explicit choice to
 use current sources; the original saved entry remains. Unsupported settings do
-not reopen. The science notebook format is `kfm-science-notebook-v1`; `/data-lab`
-keeps its separate Record Lab bundle workflow and limits.
+not reopen. Legacy-only books retain `kfm-science-notebook-v1`; books containing
+native science entries use the versioned v2 envelope in the same store. Older
+clients refuse v2 edits. [Science notebook compatibility and recovery](science-notebook.md)
+describes exact controls, verified-file readiness and backup/rollback boundaries.
+`/data-lab` keeps its separate Record Lab bundle workflow and limits.
 
 The notebook's starter shelf opens three source-bound questions without saving
 anything automatically: Finney/Riley population and poverty histories, Sedgwick

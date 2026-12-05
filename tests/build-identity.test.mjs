@@ -15,8 +15,9 @@ test('the normal hot-reload command creates identity before Vite on a fresh sour
   await writeFile(join(root, 'package.json'), JSON.stringify({ type: 'module', scripts: pkg.scripts }));
   await mkdir(join(root, 'scripts'));
   await writeFile(join(root, 'scripts/build-identity.mjs'), await readFile('scripts/build-identity.mjs'));
-  // Asset preparation is independent of the prerequisite being exercised here.
-  for (const name of ['prepare-maplibre-assets.mjs', 'prepare-lightning-reader.mjs']) {
+  // Dependency/asset preparation has separate tests; this fixture checks that
+  // the real development command creates identity before handing off to Vite.
+  for (const name of ['apply-maplibre-dem-retry.mjs', 'prepare-maplibre-assets.mjs', 'prepare-lightning-reader.mjs']) {
     await writeFile(join(root, 'scripts', name), '');
   }
   await mkdir(join(root, 'node_modules/.bin'), { recursive: true });
@@ -250,18 +251,17 @@ test('a build records how much of the kept browser files limit it started with, 
   await writeFile(join(root, 'public/assets/page-AbCdEf123456.js.br'), 'y'.repeat(300));
   await writeFile(join(root, 'public/assets/page-ZyXwVu987654.js'), 'z'.repeat(1700));
   const kept = await retainedClientAssets(root);
-  assert.deepEqual(kept, { entries: 3, bytes: 4000, entryLimit: 4096, byteLimit: 256 * 1024 * 1024 });
+  assert.deepEqual(kept, { entries: 3, bytes: 4000, entryLimit: 8192, byteLimit: 256 * 1024 * 1024 });
   assert.deepEqual([kept.entryLimit, kept.byteLimit], [CLIENT_ASSET_ENTRY_LIMIT, CLIENT_ASSET_BYTE_LIMIT], 'the limits are the ones the staging step enforces');
-  const staging = await readFile('scripts/stage-public-client-assets.mjs', 'utf8');
-  assert.equal(staging.match(/CLIENT_ASSET_ENTRY_LIMIT\)fail\('CLIENT_ASSET_COUNT_LIMIT'\)/g).length, 2);
-  assert.equal(staging.match(/CLIENT_ASSET_BYTE_LIMIT\)fail\('CLIENT_ASSET_BYTE_LIMIT'\)/g).length, 2);
+  // Actual source/retained capacity boundaries are exercised by
+  // public-client-assets.test.mjs, rather than counting source-code clauses.
 
   // The comparable identity is unchanged by kept files; only the file written for this build carries the counts.
   const before = await applicationIdentity(root);
   assert.ok(!('retainedClientAssets' in before));
   const script = fileURLToPath(new URL('../scripts/build-identity.mjs', import.meta.url));
   const log = execFileSync('node', [script], { cwd: root, encoding: 'utf8', timeout: 20000 });
-  assert.match(log, /Browser files kept from earlier builds: 3 of 4096 entries, 0 of 256 MB/);
+  assert.match(log, /Browser files kept from earlier builds: 3 of 8192 entries, 0 of 256 MB/);
   const written = JSON.parse(await readFile(join(root, 'app/build-info.generated.json'), 'utf8'));
   assert.deepEqual(written.retainedClientAssets, kept);
   assert.equal(written.sourceDigest, before.sourceDigest);

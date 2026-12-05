@@ -2,6 +2,18 @@ const TOKEN = /^[\p{L}\p{N}]{1,40}$/u;
 const normalize = text => text.normalize('NFKC').toLowerCase();
 export const MAX_INDEXED_PAGES = 24;
 
+// Each starter word is present in both issues of the Reflector snapshot.
+export const TOPIC_COMPARISONS = [
+  { label: 'Schools & education', terms: ['school', 'teacher'] },
+  { label: 'Elections & local government', terms: ['election', 'council'] },
+  { label: 'Health & medicine', terms: ['hospital', 'fever'] },
+  { label: 'Community life', terms: ['wedding', 'church'] },
+  { label: 'Local business', terms: ['bank', 'merchants'] },
+  { label: 'Weather & storms', terms: ['snow', 'storm'] },
+  { label: 'Farming & livestock', terms: ['wheat', 'cattle'] },
+  { label: 'Rail & travel', terms: ['railroad', 'depot'] },
+];
+
 export function normalizeWord(value) {
   if (typeof value !== 'string' || value.length > 80) return null;
   const word = normalize(value.trim());

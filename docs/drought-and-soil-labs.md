@@ -74,6 +74,22 @@ including NOAA's `-9.000` missing-version token. Medians, minima and maxima use
 only reported values at the chosen depth, variable and calendar window. There
 is no interpolation, cross-depth averaging or causal rainfall interpretation.
 
+**Copy analysis link** preserves the selected station and measurement settings,
+the inspected date, and whether the comparison is open.
+
+Open **Compare two stations** to match the selected measurement and depth on
+the same dates at Manhattan and Oakley. Both station medians and the median
+daily difference use only dates with two valid readings. The difference is
+the selected station minus the other station, calculated for each matching
+date before taking the median. A date without a pair retains the original
+reading states. The optional comparison loads the second verified snapshot
+when opened. Its JSON download includes both sets of source fingerprints,
+the selected window and depth, and the paired and unpaired daily observations.
+The full-year view also shows a count and median difference for each calendar
+month. The year median uses all paired daily differences in the selected
+year. Months with zero paired readings have no median. The JSON includes the
+same monthly results for the exported window.
+
 ## Reproduce the display
 
 The preparation script uses only the Python standard library. Its fixed plan

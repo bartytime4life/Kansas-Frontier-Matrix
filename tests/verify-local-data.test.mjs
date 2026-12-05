@@ -9,12 +9,13 @@ const PRIVATE_FIXTURE='synthetic record text never printed by the verifier';
 const at='2026-11-22T12:00:00.000Z';
 
 function fixture({damaged=false}={}) {
-  const calls=[];
-  return {calls,fetcher:async (url, options) => {
+  const calls=[],questions=[];
+  return {calls,questions,fetcher:async (url, options) => {
     assert.equal(url.origin,ORIGIN);
     assert.equal(options.redirect,'error');
     assert.equal(options.method,undefined);
     calls.push(url.pathname);
+    questions.push(new URL(url));
     if (url.pathname === '/api/build') return Response.json({sourceDigest:'sha256:'+'a'.repeat(64),note:PRIVATE_FIXTURE});
     if (url.pathname === '/api/local-data') {
       return Response.json({format:'kfm-local-data-catalog-v1',online:true,
@@ -46,6 +47,8 @@ test('acceptance verifier checks every registered public reader and reports meta
   assert.deepEqual(report.failures,[]);
   assert.deepEqual(report.routes,{expected:DATASETS.size,verified:DATASETS.size});
   for(const id of DATASETS.keys())assert.ok(mock.calls.includes('/api/local-data/'+id),id);
+  const wheat=mock.questions.find(url=>url.pathname==='/api/local-data/nass-wheat');
+  assert.deepEqual(Object.fromEntries(wheat.searchParams),{county:'20009',year:'2023'});
   assert.ok(!JSON.stringify(report).includes(PRIVATE_FIXTURE));
   assert.ok(report.evidence.every(item=>!Object.hasOwn(item,'body')));
 });

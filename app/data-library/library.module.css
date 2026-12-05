@@ -25,3 +25,22 @@
  .searchForm .grow{flex-basis:100%}
  .searchForm .grow input{width:100%}
 }
+
+.summary { align-items: center; }
+.library .searchJump {
+ display: inline-flex;
+ align-items: center;
+ min-height: 44px;
+ margin-inline-start: auto;
+ padding: 8px 14px;
+ border: 1px solid #86c4b5;
+ border-radius: 8px;
+ background: #173f43;
+ color: #e6faf4;
+ font-weight: 650;
+ text-decoration: none;
+}
+.library .searchJump:hover { background: #215157; }
+@media (max-width: 700px) {
+ .library .searchJump { margin-inline-start: 0; }
+}

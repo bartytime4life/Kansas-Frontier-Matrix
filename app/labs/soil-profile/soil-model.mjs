@@ -72,6 +72,45 @@ export function analyseSoil(snapshot, { year = 2025, month = 0, depth = 20, vari
     valid: selected.valid, missing: selected.missing, min: selected.min, median: selected.median, max: selected.max,
     meanColdDays: selected.meanColdDays, temperatureValid: selected.temperatureValid, depths, days, sources: snapshot.sources };
 }
+
+export function compareSoilStations(analysis, otherSnapshot) {
+  if (analysis.station.id === otherSnapshot.station.id || analysis.station.utcOffsetHours !== otherSnapshot.station.utcOffsetHours) {
+    throw new Error('Soil comparisons require different stations with the same local standard day.');
+  }
+  const { depth, variable } = analysis.settings;
+  const index = DEPTHS_CM.indexOf(depth);
+  const scale = variable === 'moisture' ? 1000 : 10;
+  const byDate = new Map(otherSnapshot.records.map(record => [record.date, record]));
+  const days = analysis.days.map(day => {
+    const primary = day[variable][index];
+    const other = soilReading(byDate.get(day.date)?.[variable][index] ?? null, variable);
+    const difference = primary.value === null || other.value === null ? null :
+      (Math.round(primary.value * scale) - Math.round(other.value * scale)) / scale;
+    return { date: day.date, primary, other, difference };
+  });
+  const pairs = days.filter(day => day.difference !== null);
+  const medianDifference = entries => entries.length
+    ? median(entries.map(day => Math.round(day.difference * scale))) / scale : null;
+  const byMonth = new Map();
+  for (const day of days) {
+    const month = Number(day.date.slice(5, 7));
+    if (!byMonth.has(month)) byMonth.set(month, []);
+    byMonth.get(month).push(day);
+  }
+  return {
+    days,
+    pairedDays: pairs.length,
+    expectedDays: days.length,
+    primaryMedian: median(pairs.map(day => day.primary.value)),
+    otherMedian: median(pairs.map(day => day.other.value)),
+    medianDifference: medianDifference(pairs),
+    months: Array.from(byMonth, ([month, dates]) => {
+      const matched = dates.filter(day => day.difference !== null);
+      return { month, expectedDays: dates.length, pairedDays: matched.length, medianDifference: medianDifference(matched) };
+    }),
+  };
+}
+
 export function soilCsv(analysis, citation) {
   const s = analysis.settings;
   const rows = [['station_wban', 'station_name', 'latitude', 'longitude', 'local_standard_date', 'utc_offset_hours', 'depth_cm', 'moisture_source_token',

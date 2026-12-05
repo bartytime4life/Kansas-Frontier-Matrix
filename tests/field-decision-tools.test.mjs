@@ -52,6 +52,49 @@ test('deferred farm tools preserve the requested control and never take focus fr
   }
 });
 
+test('deferred farm tools retain focus acquired between import resolution and the ready commit', async t => {
+  for (const destination of ['requested', 'another control', 'page background', 'another farm tool']) {
+    await t.test(destination, async () => {
+      class HTMLElement {
+        constructor(tool) { this.dataset = { categoryToolLoading: tool }; }
+      }
+      const body = {}, elsewhere = {}, loading = new HTMLElement('farm-planning');
+      const nextLoading = new HTMLElement('field-almanac'), focused = [];
+      const document = { body, activeElement: body };
+      const Tools = () => null;
+      let imports = 0;
+      const h = await componentHarness('app/field-decision-tools-loader.tsx', {
+        get './field-decision-tools'() { imports++; return { FieldDecisionTools: Tools }; },
+      }, { HTMLElement, document });
+      const render = () => h.render(h.exports.FieldDecisionToolsLoader, { point: null, year: 2024, frost: null });
+      const shell = render();
+      shell.props.ref.current = {
+        contains: node => node === loading || node === nextLoading,
+        querySelector: selector => ({ scrollIntoView() {}, focus: () => focused.push(selector) }),
+      };
+      h.commit(); await settle();
+      assert.equal(imports, 1, 'the import resolves before the old controls are replaced');
+      document.activeElement = loading;
+      shell.props.onFocusCapture?.({ target: loading });
+      if (destination !== 'requested') {
+        shell.props.onBlurCapture?.({ target: loading });
+        document.activeElement = destination === 'another control' ? elsewhere : body;
+        if (destination === 'another farm tool') {
+          document.activeElement = nextLoading;
+          shell.props.onFocusCapture?.({ target: nextLoading });
+        }
+      }
+      // Removing a focused placeholder leaves the browser's active element on body.
+      if (document.activeElement === loading || document.activeElement === nextLoading) document.activeElement = body;
+      render(); h.commit();
+      const tool = destination === 'requested' ? 'farm-planning'
+        : destination === 'another farm tool' ? 'field-almanac' : null;
+      assert.deepEqual(focused, tool ? [`[data-category-tool="${tool}"]`] : []);
+      h.dispose();
+    });
+  }
+});
+
 test('failed farm tools render an inline notice and an explicit reload', async () => {
   let reloads = 0;
   const h = await componentHarness('app/field-decision-tools-loader.tsx', {

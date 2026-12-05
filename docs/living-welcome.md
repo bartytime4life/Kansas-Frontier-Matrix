@@ -1,5 +1,21 @@
 # Capability welcome · 2026-10-21 candidate
 
+## Browser regression checks for chooser scrolling and notices
+
+The hydrated Explorer suite exercises the chosen-map disclosure at 1280 × 800, 1363 × 936 and 1440 × 720. At 1440 × 720 it also sends wheel input in both directions at the panel's left edge, beside it and directly below it. The assertions track both scroll positions and check that the same explanation remains reachable in its existing expanded or collapsed state. The expanded panel consumes its own available scroll range and passes wheel input to the chooser at its boundaries.
+
+A separate check opens Engineering & infrastructure at 681 × 468 and 390 × 844 and records the live notice and mobile action row bounds as soon as the notice appears. The notice must be readable immediately and clear the action row. The 681 × 468 test reproduces the effective CSS viewport of the November 15 observation. Native browser zoom and physical iPhone Safari still require their own runs.
+
+Run against the built loopback application with the suite's provider isolation.
+
+```sh
+KFM_NODE_TEST_ORIGIN=http://127.0.0.1:5182 node --test \
+  --test-name-pattern='welcome categories scroll through the chosen-map panel|category notice clears the mobile map actions' \
+  tests/explorer-startup.browser.mjs
+```
+
+Record the exact tested commit, Chromium version, viewport and case diagnostics. When `KFM_WORKSPACE_SCREENSHOTS` is set, the scroll journey saves the disclosure at both states and on exit. For a failed case, retain the measured target and scroll or overlap geometry. Keep hosted observations and release decisions in the browser acceptance record.
+
 ## Keep the newer desktop atlas — November 19, 2026
 
 The owner requested retaining the newer atlas presentation after a 1280 × 720
@@ -112,6 +128,11 @@ checks constrained inner consumption and handoff. Native horizontal input and
 synthetic modifier events check noninterception; synthetic events do not
 establish browser zoom. The existing touch-carousel matrix includes 390 × 844.
 All cases retain the `welcome categories scroll` focused CI prefix.
+
+Keyboard focus inside the chosen-map panel keeps that topic selected when the
+pointer passes over another card. This keeps the open map notes and their focus
+in place. Pointer previews resume on the next card entry after focus leaves the
+panel. Clicking a card still opens its map.
 
 For PR #5867, local validation passed the 119-test focused suite, production
 build and TypeScript verification. Local Chromium aborted before page creation

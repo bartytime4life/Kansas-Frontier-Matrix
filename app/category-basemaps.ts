@@ -301,7 +301,7 @@ function networkLayers(): LayerSpecification[] {
 
 function historicLayers(): LayerSpecification[] {
   const omt = OPENMAPTILES_SOURCE_ID;
-  const ink = "#4a3523", sepia = "#8c6d47";
+  const ink = "#4a3523";
   return [
     { id: "kfm-background", type: "background", paint: { "background-color": "#efe4c8" } },
     hillshade(0.42, "#7a5c38", "#fbf3dd", "#9c7a4c"),

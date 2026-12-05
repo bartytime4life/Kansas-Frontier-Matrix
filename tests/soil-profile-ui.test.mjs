@@ -11,7 +11,8 @@ const manifest = JSON.parse(await readFile(new URL("snapshot-manifest.json", rou
 const source = (await readFile(new URL("soil-profile.jsx", route), "utf8"))
   .replace('import styles from "./soil-profile.module.css";', 'const styles = new Proxy({}, { get: (_target, name) => String(name) });')
   .replace('import Link from "next/link";', 'const Link = "a";')
-  .replace('import ScienceNav from "../../science/science-nav";', 'const ScienceNav = () => null;');
+  .replace('import ScienceNav from "../../science/science-nav";', 'const ScienceNav = () => null;')
+  .replace('import NativeScienceNotebook from "../NativeScienceNotebook.jsx";', 'const NativeScienceNotebook = () => null;');
 let javascript = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
   fileName: "soil-profile.jsx",
@@ -30,13 +31,30 @@ test("share links retain the exact validated soil selection including the inspec
   assert.equal(baseline.station, "03067");
   assert.equal(baseline.date, "2025-07-15");
   const selection = ui.soilSelection(manifest, "?station=53974&year=2024&month=2&depth=50&variable=temperature&date=2024-02-29");
-  assert.deepEqual(selection, { station: "53974", year: 2024, month: 2, depth: 50, variable: "temperature", date: "2024-02-29" });
+  assert.deepEqual(selection, { station: "53974", year: 2024, month: 2, depth: 50, variable: "temperature", date: "2024-02-29", compare: false });
   const link = new URL(ui.soilLink("https://example.test/labs/soil-profile?unrelated=old#old", selection));
   assert.deepEqual(ui.soilSelection(manifest, link.search), selection);
   assert.equal(link.hash, "");
   assert.equal(link.searchParams.has("unrelated"), false);
+  assert.equal(link.searchParams.has("compare"), false);
   assert.deepEqual(ui.soilSelection(manifest, "?station=bad&year=2026&month=13&depth=30&variable=percent&date=2025-02-30"), baseline);
   assert.equal(ui.soilSelection(manifest, "?year=2024&month=2&date=2024-03-01").date, "2024-02-15");
+});
+
+test("a shared soil comparison restores both the inspected date and the open panel", () => {
+  const scope = "?station=53974&year=2024&month=2&depth=50&variable=temperature&date=2024-02-29";
+  const selection = ui.soilSelection(manifest, `${scope}&compare=1`);
+  assert.equal(selection.compare, true);
+  assert.equal(selection.date, "2024-02-29");
+  const link = new URL(ui.soilLink("https://example.test/labs/soil-profile", selection));
+  assert.equal(link.searchParams.get("compare"), "1");
+  assert.deepEqual(ui.soilSelection(manifest, link.search), selection);
+
+  const closed = new URL(ui.soilLink(link.href, { ...selection, compare: false }));
+  assert.equal(closed.searchParams.has("compare"), false);
+  assert.equal(ui.soilSelection(manifest, closed.search).compare, false);
+  assert.equal(ui.soilSelection(manifest, `${scope}&compare=true`).compare, false);
+  assert.equal(ui.soilSelection({ stations: [manifest.stations[0]] }, link.search).compare, false);
 });
 
 test("headline metrics expose independent moisture and temperature denominators", () => {
@@ -65,6 +83,21 @@ test("soil series preserve reported zero and break the line on a missing observa
   assert.equal((html.match(/class="contextLine"/g) ?? []).length, 4);
   assert.ok(html.includes("missing readings leave line gaps"));
   assert.match(html, /role="group" aria-label="Choose highlighted depth"/);
+});
+
+test("the monthly pair chart preserves signed differences, zero and absent support", () => {
+  const months = [
+    { month: 1, expectedDays: 31, pairedDays: 0, medianDifference: null },
+    { month: 2, expectedDays: 28, pairedDays: 28, medianDifference: 0 },
+    { month: 3, expectedDays: 31, pairedDays: 5, medianDifference: -0.25 },
+    { month: 4, expectedDays: 30, pairedDays: 20, medianDifference: 0.125 },
+  ];
+  const signed = value => value === null ? "—" : (value > 0 ? "+" : "") + value + " m³/m³";
+  const html = render(ui.SoilPairMonths, { months, year: 2025, signed });
+  assert.match(html, /January<\/th><td>0 \/ 31<\/td><td>—<\/td>/);
+  assert.match(html, /February<\/th><td>28 \/ 28<\/td><td>0 m³\/m³/);
+  assert.match(html, /data-positive="false" style="width:50%"/);
+  assert.match(html, /data-positive="true" style="width:25%"/);
 });
 
 test("selected-day profile retains source readings and datalogger version text", () => {

@@ -37,7 +37,12 @@ export function FieldDecisionToolsLoader(props: ComponentProps<FieldTools>) {
     summary?.focus({ preventScroll: true });
   }, [Tools]);
 
-  return <div ref={host}>
+  return <div ref={host} onFocusCapture={event => {
+    // Navigation can focus the loading control after the import resolves but
+    // before its ready render commits. Retain that later request too.
+    const focused = event.target;
+    focusWhenReady.current = focused instanceof HTMLElement ? focused.dataset.categoryToolLoading ?? null : null;
+  }} onBlurCapture={() => { focusWhenReady.current = null; }}>
     {Tools ? <Tools {...props} /> : <section className="field-tool" aria-label="Farm planning tools">
       <p tabIndex={-1} data-category-tool-loading="farm-planning" role={failed ? "alert" : "status"}>
         {failed ? "Farm planning tools could not load." : "Loading farm planning tools…"}

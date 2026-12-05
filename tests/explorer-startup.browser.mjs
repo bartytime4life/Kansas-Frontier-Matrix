@@ -13,6 +13,13 @@ import { terrainBrowserFixtures } from './terrain-detail-browser-fixtures.mjs';
 import { nativeLidarBrowserFixtures } from './native-lidar-browser-fixtures.mjs';
 import { welcomeScientificBrowserFixtures } from './welcome-scientific-browser-fixtures.mjs';
 import { renderPerformanceFixtures } from './render-performance-browser-fixtures.mjs';
+import { evidenceDrawerContinuity } from './evidence-drawer-continuity.browser.mjs';
+import { reviewedWaterBrowser } from './reviewed-water.browser.mjs';
+import { unconfiguredWaterBrowser } from './unconfigured-water.browser.mjs';
+import { hostedTerrainRetry } from './terrain-retry.browser.mjs';
+import { labsSnapshotRecovery } from './labs-load-recovery.browser.mjs';
+import { scienceContextHandoffBrowser } from './science-context-handoff.browser.mjs';
+import { nativeScienceNotebookBrowser } from './native-science-notebook.browser.mjs';
 import { welcomeAttributionBrowserFixtures } from './welcome-attribution-browser-fixtures.mjs';
 import { droughtBrowserFixtures } from './drought-browser-fixtures.mjs';
 import ts from 'typescript';
@@ -25,8 +32,15 @@ const taxonomy = {};
 new Function('exports', ts.transpileModule(await readFile('app/layer-workspaces.ts', 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText)(taxonomy);
-const welcomeTopics = taxonomy.TOPIC_STRUCTURE.map(({ id, title, facets, limitation }) => ({ id, title, facets, limitation }));
+const welcomeTopics = taxonomy.TOPIC_STRUCTURE.map(({ id, title, facets, limitation }) => ({ id, title, facets, limitation,
+  ...(id==='science'?{title:'Satellite observations',facets:['NOAA GOES imagery','Source times','Satellite context'],limitation:categoryGlimpse('science').limit}:{}),
+}));
 assert.equal(welcomeTopics.length, 22, 'the shared taxonomy includes Flora, Fauna and crime, justice & public safety');
+const welcomeMapCards=welcomeTopics.filter(topic=>topic.id!=='evidence');
+assert.equal(welcomeMapCards.length,21,'source inspection remains in the full rail rather than repeating the Research workspace');
+const welcomeCardLabel=topic=>topic.id==='terrain'?'Open Terrain & elevation map and Kansas layers: Ground, Surface, Canopy height, LiDAR points'
+  :topic.id==='science'?'Open Satellite observations map: NOAA GOES imagery · Source times'
+  :'Open '+topic.title+' map: '+topic.facets.join(' · ');
 
 // Bind pathway acceptance to the published local tool/source contract. This
 // module contains data and pure URL helpers; provider requests remain isolated.
@@ -37,15 +51,18 @@ new Function('exports', ts.transpileModule(await readFile('app/research/pathways
 assert.deepEqual(researchPathways.RESEARCH_PATHWAYS.map(pathway => pathway.id), ['water', 'weather', 'agriculture', 'geology', 'ecology', 'history', 'infrastructure', 'communities']);
 
 async function readyWelcome(p) {
-  await p.wait(`document.querySelector('.explorer-guide.living-welcome')?.dataset.renderer === 'capability' && ${JSON.stringify(welcomeTopics.map(topic => '.living-welcome .topic-' + topic.id))}.every(selector=>document.querySelector(selector))`, 'all shared domain cards hydrated');
+  await p.wait(`document.querySelector('.explorer-guide.living-welcome')?.dataset.renderer === 'capability' && ${JSON.stringify(welcomeMapCards.map(topic => '.living-welcome .topic-callout.topic-' + topic.id))}.every(selector=>document.querySelector(selector)) && document.querySelector('.welcome-research-card .topic-workspace')?.getAttribute('href')==='/labs/observatory'`, 'the Research workspace and all 21 homepage map cards hydrate');
   await p.wait(`document.querySelector('.living-welcome')?.dataset.carousel===String(matchMedia('(max-width:700px), (max-height:500px) and (max-width:1100px)').matches)`, 'responsive chooser settles before input coordinates are measured');
   await p.wait(`(document.querySelector('.living-welcome')?.dataset.layout==='atlas')===matchMedia('(min-width:1101px)').matches`, 'desktop atlas or compact layout is settled before geometry');
-  const actual = await p.evaluate(`Array.from(document.querySelectorAll('.living-welcome .topic-callout'),card=>({id:[...card.classList].find(name=>name.startsWith('topic-')&&name!=='topic-callout')?.slice(6),title:card.querySelector('strong')?.textContent,facets:card.querySelector('small')?.textContent,label:card.getAttribute('aria-label')}))`);
-  assert.deepEqual(actual, welcomeTopics.map(topic => ({
-    id:topic.id, title:topic.title,
-    facets:topic.id==='terrain'?'Ground · Surface · Canopy height · LiDAR points':topic.facets.slice(0,2).join(' · '),
-    label:topic.id==='terrain'?'Open Terrain & elevation map and Kansas layers: Ground, Surface, Canopy height, LiDAR points':'Open '+topic.title+' map: '+topic.facets.join(' · '),
-  })), 'every shared domain appears once, in order, with its actual facets and accessible name');
+  const actual = await p.evaluate(`Array.from(document.querySelectorAll('.living-welcome .topic-callout'),card=>({id:[...card.classList].find(name=>name.startsWith('topic-')&&name!=='topic-callout')?.slice(6),title:card.querySelector('strong')?.textContent,summary:card.querySelector('.topic-summary')?.textContent.trim(),data:card.querySelector('.topic-data')?.textContent.trim(),sourceLabel:card.closest('.topic-choice')?.querySelector('.topic-sources')?.getAttribute('aria-label'),label:card.getAttribute('aria-label')}))`);
+  assert.deepEqual(actual.map(({id,title,label})=>({id,title,label})), welcomeMapCards.map(topic => ({id:topic.id,title:topic.title,label:welcomeCardLabel(topic)})), 'every distinct homepage map appears once, in order, with its actual accessible name');
+  assert.ok(actual.every(card=>card.summary&&card.data&&card.sourceLabel==='Sources for '+card.title),'each map explains its use and source context, with a direct Sources action');
+  assert.equal(actual.find(card=>card.id==='science').data,'NOAA GOES · dated imagery','the satellite map does not claim broad science collection coverage');
+  assert.equal(await p.evaluate(`document.querySelectorAll('.welcome-research-card').length`),1,'one Research workspace replaces overlapping hub cards');
+  assert.equal(await p.evaluate(`document.querySelector('.welcome-research-card')?.textContent.includes('Saved investigations stay in this browser.')`),true,'saved notebook scope is explicit');
+  assert.deepEqual(await p.evaluate(`[...document.querySelectorAll('.workspace-actions a')].map(link=>({href:link.getAttribute('href'),label:link.textContent.trim()}))`),[
+    {href:'/science/compare',label:'Compare years'},{href:'/data-library',label:'Source data'},{href:'/labs/notebook#saved-title',label:'Saved investigations'},
+  ],'research actions lead directly to existing work');
   assert.equal(await p.evaluate(`document.querySelectorAll('.living-welcome video,.living-welcome .motion-portal').length`), 0, 'the welcome does not mount retired footage players');
   assert.equal(await p.evaluate(`document.querySelector('.welcome-preview-brief')`), null, 'category browsing has no floating glimpse card');
   await p.wait(`[...document.querySelectorAll('.living-welcome .topic-callout')].every(card=>Number(getComputedStyle(card).opacity)>=.98)`, 'card arrival completes before geometry checks');
@@ -75,21 +92,30 @@ async function revealControl(p, selector) {
   return p.evaluate(`(()=>{const r=document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};})()`);
 }
 
-// Leave no topic ticked. Phones and tablets offer the tray's Clear all; the desktop atlas has no
-// tray, so each ticked card is toggled off through its own + action, as a visitor would.
+// Source inspection can be restored from an earlier combined map without a
+// homepage card. The visible Options action clears every saved topic safely.
 async function clearChoices(p) {
-  if (await p.evaluate(`!!document.querySelector('.selection-clear')`)) {
-    await p.evaluate(`document.querySelector('.selection-clear').focus()`); await p.key('Enter', 'Enter', 13);
-    await p.wait(`!document.querySelector('.topic-add[aria-pressed="true"]')`, 'Clear all empties the selection');
-    return;
+  if(await p.evaluate(`document.querySelector('.living-welcome')?.dataset.selectedCount==='0'`))return;
+  await revealControl(p,'.welcome-preferences > summary');
+  await p.evaluate(`document.querySelector('.welcome-preferences > summary').focus()`);
+  if(!await p.evaluate(`document.querySelector('.welcome-preferences').open`))await p.key('Enter','Enter',13);
+  const selector='[aria-label="Clear selected maps"]';
+  await revealControl(p,selector);await p.evaluate(`document.querySelector(${JSON.stringify(selector)}).focus()`);await p.key('Enter','Enter',13);
+  await p.wait(`document.querySelector('.living-welcome')?.dataset.selectedCount==='0'&&!document.querySelector('.selection-open')&&!document.querySelector('.topic-add[aria-pressed="true"]')&&document.activeElement===document.querySelector('.welcome-preferences > summary')`,'all choices clear without navigation and focus returns to Options');
+  await p.key('Enter','Enter',13);
+  await p.wait(`!document.querySelector('.welcome-preferences').open`,'selection cleanup leaves its disclosure closed');
+}
+
+async function openCategoryPreview(p,id){
+  const opener='.topic-preview-'+(id==='evidence'?'weather':id);
+  await revealControl(p,opener);await p.evaluate(`document.querySelector(${JSON.stringify(opener)}).focus()`);await p.key('Enter','Enter',13);
+  await p.wait(`document.querySelector('.living-welcome')?.dataset.fullscreen==='true'`,'explicit Preview opens the shared category stage');
+  if(id==='evidence'){
+    const selector='.welcome-rail-card[data-topic="evidence"]';
+    await revealControl(p,selector);await p.evaluate(`document.querySelector(${JSON.stringify(selector)}).focus()`);await p.key('Enter','Enter',13);
   }
-  for (;;) {
-    const id = await p.evaluate(`document.querySelector('.topic-add[aria-pressed="true"]')?.dataset.topic ?? null`);
-    if (!id) return;
-    await revealControl(p, `.topic-add[data-topic="${id}"]`);
-    await p.evaluate(`document.querySelector('.topic-add[data-topic="${id}"]').focus()`); await p.key('Enter', 'Enter', 13);
-    await p.wait(`document.querySelector('.topic-add[data-topic="${id}"]').getAttribute('aria-pressed')==='false'`, 'the card leaves the selection');
-  }
+  await p.wait(`document.querySelector('.domain-stage')?.dataset.topic===${JSON.stringify(id)}`,'the full rail retains the '+id+' capability');
+  return opener;
 }
 
 // Tools now live in Browse, leaving the opened map uncovered. Use the same
@@ -193,6 +219,50 @@ for (const [width, height] of [[320, 568], [390, 844], [568, 320], [760, 700], [
   });
 }
 
+for (const [width, height] of [[681, 468], [390, 844]]) {
+  test(`category notice clears the mobile map actions at ${width}x${height}`, { timeout: 90000 }, async t => {
+    const b = await browser(t), p = await pageSession(b, width, height);
+    await p.open('/?motion=off');
+    await readyWelcome(p);
+    const topic = '.topic-engineering';
+    await revealControl(p, topic);
+
+    // Measure the real notice when it commits, before its timer can clear it.
+    await p.evaluate(`(() => {
+      const notice = document.querySelector('.toast');
+      const sample = new MutationObserver(() => {
+        if (notice.dataset.visible !== 'true' || !notice.textContent.startsWith('Structures in relief opened')) return;
+        const actions = document.querySelector('[aria-label="Mobile map actions"]');
+        const style = getComputedStyle(notice);
+        window.__kfmCategoryNoticeGeometry = {
+          viewport: { width: innerWidth, height: innerHeight },
+          notice: notice.getBoundingClientRect().toJSON(),
+          actions: actions.getBoundingClientRect().toJSON(),
+          actionsVisible: getComputedStyle(actions).visibility === 'visible',
+          welcomeClosed: !document.querySelector('.living-welcome'),
+          opacity: Number(style.opacity),
+          pointerEvents: style.pointerEvents,
+          role: notice.getAttribute('role'),
+        };
+        sample.disconnect();
+      });
+      sample.observe(notice, { attributes: true, attributeFilter: ['data-visible'], childList: true, characterData: true, subtree: true });
+      document.querySelector(${JSON.stringify(topic)}).focus({ preventScroll: true });
+    })()`);
+    await p.key('Enter', 'Enter', 13);
+    await p.wait('!!window.__kfmCategoryNoticeGeometry', 'the real category notice was measured while visible');
+    const geometry = await p.evaluate('window.__kfmCategoryNoticeGeometry');
+    t.diagnostic(JSON.stringify(geometry));
+    assert.deepEqual(geometry.viewport, { width, height });
+    assert.ok(geometry.welcomeClosed && geometry.actionsVisible && geometry.actions.height > 0, 'category entry reveals the mobile actions');
+    assert.equal(geometry.role, 'status');
+    assert.equal(geometry.opacity, 1, 'the notice is immediately readable');
+    assert.equal(geometry.pointerEvents, 'none', 'the notice leaves pointer input available');
+    assert.ok(geometry.notice.top >= 0 && geometry.notice.height > 0, 'the notice is within the viewport');
+    assert.ok(geometry.notice.bottom <= geometry.actions.top, 'the notice leaves the mobile action row unobscured');
+  });
+}
+
 // A timed notice must not wait for compositor frames to become legible. Use
 // the real SSR element and production CSS, committing its visible state and
 // reading the result in one task before any animation frame can run.
@@ -260,12 +330,15 @@ test('category evidence summary keeps source qualifications readable on its pape
 const CDP_CALL_TIMEOUT_MS = 60000;
 
 async function browser(t, graphics = 'swiftshader') {
-  assert.ok(['swiftshader','default'].includes(graphics));
+  assert.ok(['swiftshader', 'default', 'disabled'].includes(graphics));
   const profile = await mkdtemp(join(tmpdir(), 'kfm-guide-browser-'));
   const child = spawn(chrome, [
     '--headless=new', '--remote-debugging-pipe', `--user-data-dir=${profile}`,
     '--no-first-run', '--no-default-browser-check', '--disable-background-networking',
-    '--disable-dev-shm-usage', ...(graphics === 'swiftshader' ? ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] : []), 'about:blank',
+    '--disable-dev-shm-usage',
+    ...(graphics === 'swiftshader' ? ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] : []),
+    ...(graphics === 'disabled' ? ['--disable-webgl'] : []),
+    'about:blank',
   ], { stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe'] });
   let stderr = '', sequence = 0, buffer = '', closed = false;
   const pending = new Map(), listeners = new Set(), checks = [];
@@ -461,6 +534,34 @@ async function labsScrollEvidence(p, name, states) {
   const shot = await p.call('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
   await writeFile(join(process.env.KFM_WORKSPACE_SCREENSHOTS, name + '.png'), Buffer.from(shot.data, 'base64'));
   await writeFile(join(process.env.KFM_WORKSPACE_SCREENSHOTS, name + '.json'), JSON.stringify(states, null, 2));
+}
+
+for (const [width, height] of [[1440, 900], [390, 844]]) {
+  test(`science context handoff keeps area and calendar at ${width}px`, { timeout: 90000 }, t =>
+    scienceContextHandoffBrowser(t, { browser, pageSession, origin, width, height }));
+  test(`labs snapshot recovery without reload at ${width}px`, { timeout: 90000 }, t =>
+    labsSnapshotRecovery(t, { browser, pageSession, origin, width, height }));
+  test(`labs scroll: Newspaper Pulse restores its comparison after archive Back at ${width}px`, { timeout: 90000 }, async t => {
+    const b = await browser(t, 'default'), p = await pageSession(b, width, height);
+    await p.call('Page.navigate', { url: new URL('/labs/newspaper-pulse', origin).href });
+    const topic = `[...document.querySelectorAll('[aria-labelledby="pulse-topics"] button')].find(button=>button.textContent.includes('Health & medicine'))`;
+    await p.wait(`(${topic}) && typeof window.__VINEXT_RSC_NAVIGATE__==='function'`, 'the rendered Newspaper Pulse topic is ready');
+    await labsCardClick(p, topic);
+    await p.wait(`(${topic})?.getAttribute('aria-pressed')==='true'`, 'Health & medicine applies its own comparison');
+    const issue = `document.querySelector('[aria-labelledby="pulse-source-pages"] select')`;
+    const filter = `document.querySelector('[aria-labelledby="pulse-source-pages"] input[type="checkbox"]')`;
+    const preserved = `(${topic})?.getAttribute('aria-pressed')==='true' && (${issue})?.value==='1900-01-04' && (${filter})?.checked===false && document.querySelectorAll('[aria-labelledby="pulse-source-pages"] li').length===12`;
+    await p.evaluate(`(${issue}).focus()`);
+    await p.key('End', 'End', 35);
+    await p.evaluate(`(${filter}).focus()`);
+    await p.key(' ', 'Space', 32);
+    await p.wait(preserved, 'the 1900 issue shows all its original source-page links');
+    const archive = `document.querySelector('[aria-labelledby="pulse-source-pages"] a[href^="/data-library?q=hospital&"]')`;
+    await labsCardClick(p, archive);
+    await p.wait(`location.pathname==='/data-library' && new URLSearchParams(location.search).get('from')==='1900' && !!document.querySelector('#archive-search-title')`, 'the actual archive receives the selected issue year');
+    await p.evaluate('history.back()');
+    await p.wait(`location.pathname==='/labs/newspaper-pulse' && ${preserved}`, 'Back restores the applied comparison, issue and page filter');
+  });
 }
 
 for (const [width, height] of [[1440, 900], [390, 844], [568, 320]]) {
@@ -694,27 +795,125 @@ for (const [width, height] of [[1440, 900], [390, 844], [568, 320]]) {
   });
 }
 
+for (const entry of ['collection finder', 'archive search']) {
+  test(`Data Library retains early ${entry} input on 390x844`, { timeout: 45000 }, async t => {
+    const b = await browser(t, 'default'), scripts = [], reads = [];
+    let holdScripts = true;
+    const p = await pageSession(b, 390, 844, {
+      waitTimeoutMs: 10000,
+      setup: call => call('Fetch.enable', { patterns: [
+        { urlPattern: origin.origin + '/assets/*.js' }, { urlPattern: origin.origin + '/api/*' },
+      ] }),
+      intercept: async ({requestId, request}, call) => {
+        const url = new URL(request.url);
+        if (url.origin !== origin.origin) return false;
+        if (holdScripts && /[.]js$/.test(url.pathname)) {
+          scripts.push(requestId);
+          return true;
+        }
+        if (url.pathname !== '/api/local-data/archive-search') return false;
+        reads.push(Object.fromEntries(url.searchParams));
+        const response = {
+          format: 'kfm-local-data-v1', dataset: 'archive-search', count: 1, total: 1,
+          rows: [{id: 'early-ocr-1', source: url.searchParams.get('source'), title: 'Synthetic archive text', snippet: 'Fixture', identifier: 'Test'}],
+          source: {notes: 'Synthetic browser fixture'}, generatedAt: '2026-11-27T00:00:00Z',
+        };
+        await call('Fetch.fulfillRequest', {
+          requestId, responseCode: 200, responseHeaders: [{name: 'Content-Type', value: 'application/json'}],
+          body: Buffer.from(JSON.stringify(response)).toString('base64'),
+        });
+        return true;
+      },
+    });
+    const type = async (selector, value) => {
+      await p.wait(`document.querySelector(${JSON.stringify(selector)})`, 'the server rendered an input');
+      await p.evaluate(`document.querySelector(${JSON.stringify(selector)}).focus()`);
+      await p.call('Input.insertText', {text: value});
+      assert.equal(await p.evaluate(`document.querySelector(${JSON.stringify(selector)}).value`), value);
+    };
+    const isCatalog = entry === 'collection finder';
+    await p.call('Page.navigate', { url: new URL(isCatalog
+      ? '/data-library?find=County&mapped=1&collection=observations-ahcb-county-versions&retained=1'
+      : '/data-library?q=barton+county&source=newspapers&title=sn12345678&to=1920&retained=1#archive-text-search', origin).href });
+    if (isCatalog) {
+      await type('[aria-label="Find a collection"] input[type=search]', 'Railroads');
+    } else {
+      await type('#archive-search-form input[type=search]', 'dust storm');
+      await type('#archive-search-form input[inputmode=numeric]', '1890');
+      await p.evaluate('document.querySelector("#archive-search-form select").focus()');
+      await p.key('End', 'End', 35);
+      assert.equal(await p.evaluate('document.querySelector("#archive-search-form select").value'), 'texts');
+    }
+    await p.key('Tab', 'Tab', 9);
+    assert.ok(scripts.length > 0, 'the edits happened while browser scripts were held');
+    if (!isCatalog) {
+      const address = await p.evaluate('location.href');
+      await p.evaluate(`document.querySelector('#archive-search-form input[type=search]').focus()`);
+      await p.key('Enter', 'Enter', 13);
+      await pause(250);
+      assert.equal(await p.evaluate('location.href'), address, 'native Enter on the unready form preserves the shared link');
+      assert.equal(await p.evaluate(`document.querySelector('#archive-search-form input[type=search]').value`), 'dust storm',
+        'native Enter on the unready form keeps the typed query');
+      assert.deepEqual(reads, [], 'the form has not sent a query while scripts are held');
+    }
+    holdScripts = false;
+    await Promise.all(scripts.map(requestId => p.call('Fetch.continueRequest', {requestId})));
+    if (isCatalog) {
+      await p.wait(`new URLSearchParams(location.search).get('find')==='Railroads' &&
+        [...document.querySelectorAll('[aria-label="Find a collection"] button[aria-pressed]')].some(node=>node.textContent.includes('Railroads'))`,
+        'the early finder input filters the real catalog after hydration');
+      assert.deepEqual(await p.evaluate(`Object.fromEntries(new URLSearchParams(location.search))`),
+        {find: 'Railroads', mapped: '1', collection: 'observations-ahcb-county-versions', retained: '1'});
+      assert.equal(await p.evaluate(`document.querySelector('[aria-label="Find a collection"] input[type=checkbox]').checked`), true);
+      assert.deepEqual(reads, [], 'catalog filtering made no text query');
+    } else {
+      await p.wait(`[...document.querySelectorAll('#archive-text-search button')].some(button=>button.textContent==='Match exact phrase')`, 'archive draft becomes interactive');
+      const values = await p.evaluate(`[...document.querySelectorAll('#archive-search-form input, #archive-search-form select')].map(input=>input.value)`);
+      assert.deepEqual(values, ['dust storm', 'texts', '1890', '1920']);
+      assert.deepEqual(reads, [], 'arrival does not send an outdated link query or the unsent draft');
+      assert.equal(await p.evaluate(`new URLSearchParams(location.search).get('q')`), 'barton county', 'the draft does not replace the shared query');
+      await p.wait(`document.querySelector('button[type="submit"][form="archive-search-form"]:enabled')`, 'the archive form accepts submissions after hydration');
+      await p.evaluate(`document.querySelector('#archive-search-form input[type=search]').focus()`);
+      await p.key('Enter', 'Enter', 13);
+      await p.wait("document.querySelector('#archive-results-title')?.textContent.includes('dust storm')", 'Enter on the ready form submits the retained edit');
+      assert.deepEqual(reads, [{q: 'dust storm', source: 'texts', from: '1890', to: '1920', facets: '1', offset: '0', limit: '20'}]);
+      assert.equal(await p.evaluate(`new URLSearchParams(location.search).get('retained')`), '1');
+    }
+  });
+}
+
 for (const [width, height] of [[1280, 720], [390, 844]]) {
   test(`archive search scrolls and refines a shared query at ${width}x${height}`, { timeout: 45000 }, async t => {
-    const b = await browser(t, 'default'), queries = [];
+    const b = await browser(t, 'default'), queries = [], searchRequests=[];
     const p = await pageSession(b, width, height, {
       intercept: async ({requestId,request}, call) => {
         const url = new URL(request.url);
         if (url.origin !== origin.origin || url.pathname !== '/api/local-data/archive-search') return false;
         queries.push(url.searchParams.get('q'));
+        searchRequests.push(Object.fromEntries(url.searchParams));
+        const texts=url.searchParams.get('source')==='texts';
         const response = {
           format:'kfm-local-data-v1', dataset:'archive-search', count:1, total:1,
-          rows:[{id:'fixture-1', source:'newspapers', title:'Synthetic Gazette', snippet:'OCR fixture not in the AI draft', pageUrl:'https://www.loc.gov/'}],
+          rows:[texts?{id:'fixture-text',source:'texts',title:'Synthetic archive text',snippet:'Synthetic text fixture',year:1890,identifier:'Prairie.1900',itemUrl:'https://archive.org/details/synthetic'}:{id:'fixture-1', source:'newspapers', title:'Synthetic Gazette', snippet:'OCR fixture not in the AI draft', pageUrl:'https://www.loc.gov/'}],
           source:{notes:'Synthetic browser fixture'}, generatedAt:'2026-11-27T00:00:00Z',
+          cache:{state:searchRequests.length===1?'stale':'fresh',at:'2026-11-27T00:00:00Z'},
         };
         await call('Fetch.fulfillRequest', {requestId, responseCode:200, responseHeaders:[{name:'Content-Type', value:'application/json'}], body:Buffer.from(JSON.stringify(response)).toString('base64')});
         return true;
       },
     });
-    await p.call('Page.navigate', {url:new URL('/data-library?q=barton%20county&source=newspapers#archive-text-search', origin).href});
     const words = 'document.querySelector("#archive-text-search input[type=search]")';
     const library = 'document.querySelector("main[aria-labelledby=data-library-heading]")';
+    await p.call('Page.navigate', {url:new URL('/data-library', origin).href});
+    await p.wait(`document.querySelector('a[href="#archive-search-title"]')`, 'the archive search shortcut is present');
+    await p.evaluate(`document.querySelector('a[href="#archive-search-title"]').focus()`);
+    await p.key('Enter','Enter',13);
+    await p.wait(`document.activeElement?.id==='archive-search-title' && ${words}.getBoundingClientRect().top>=0 && ${words}.getBoundingClientRect().bottom<=innerHeight`, 'the shortcut gives keyboard focus to the search heading and exposes the form');
+    assert.deepEqual(queries,[],'the shortcut does not submit a query');
+    await p.call('Page.navigate', {url:new URL('/data-library?q=barton%20county&source=newspapers#archive-text-search', origin).href});
     await p.wait(`document.querySelector('#archive-results-title') && ${words}.value==='barton county'`, 'linked query hydrates');
+    assert.equal(await p.evaluate(`document.querySelector("#archive-results-cached")?.textContent`),
+      'Showing cached results. The archive could not refresh this page.');
     const rect = await p.evaluate(`${words}.getBoundingClientRect().toJSON()`);
     assert.ok(rect.top >= 0 && rect.bottom <= height, 'the shared link exposes the search field');
     assert.equal(await p.evaluate(`${library}.scrollWidth > ${library}.clientWidth+1`), false);
@@ -726,6 +925,7 @@ for (const [width, height] of [[1280, 720], [390, 844]]) {
     await activate('Match exact phrase');
     await p.wait(`new URL(location.href).searchParams.get('q')==='"barton county"' && document.activeElement?.id==='archive-results-title'`, 'the refined results are focused and shareable');
     assert.deepEqual(queries, ['barton county','"barton county"']);
+    assert.equal(await p.evaluate(`!!document.querySelector('#archive-results-cached')`),false,'fresh results clear the cached notice');
     await activate('Edit search');
     await p.wait(`document.activeElement===${words}`, 'editing returns focus to the query');
     await activate('Ask KFM for search terms');
@@ -789,7 +989,59 @@ for (const [width, height] of [[1280, 720], [390, 844]]) {
     await p.evaluate(`${library}.focus({preventScroll:true})`);
     await p.key('Home','Home',36);
     await p.wait(`${library}.scrollTop===0`, 'keyboard scrolling returns to the page header');
+    const acceptedTextURL=await p.evaluate('location.pathname+location.search+location.hash');
+    const otherTextURL='/data-library?q=railroad&source=texts&from=1880&to=1900&title=Prairie.1900#archive-text-search';
+    await p.evaluate(`history.pushState(history.state,'',${JSON.stringify(otherTextURL)});history.pushState(history.state,'',${JSON.stringify(acceptedTextURL)});history.back()`);
+    await p.wait(`${words}.value==='railroad'&&document.querySelector('#archive-results-title')?.textContent.includes('railroad')&&document.querySelector('#archive-text-search select')?.value==='texts'`,'native Back restores and replays the earlier text query');
+    assert.equal(searchRequests.at(-1).offset,'0');assert.equal(searchRequests.at(-1).from,'1880');assert.equal(searchRequests.at(-1).to,'1900');assert.equal(searchRequests.at(-1).title,'Prairie.1900');assert.equal(searchRequests.at(-1).source,'texts');
+    await p.evaluate('history.forward()');
+    await p.wait(`${words}.value==='"barton county"'&&document.querySelector('#archive-results-title')?.textContent.includes('barton county')&&document.querySelector('#archive-text-search select')?.value==='newspapers'`,'native Forward restores the accepted phrase and source');
+    assert.equal(searchRequests.at(-1).q,'"barton county"');assert.equal(searchRequests.at(-1).offset,'0');assert.equal(searchRequests.at(-1).title,undefined);
+    const firstCollection='/data-library?collection=observations-ahcb-county-versions&find=County&mapped=1#collections';
+    const secondCollection='/data-library?collection=observations-ahcb-changes&find=AHCB#collections';
+    const collectionSearch=`document.querySelector('[aria-label="Find a collection"] input[type=search]')`;
+    const mapped=`document.querySelector('[aria-label="Find a collection"] input[type=checkbox]')`;
+    const collectionTitle=`document.querySelector('[aria-label="Collection records"] h2')?.textContent`;
+    await p.call('Page.navigate',{url:new URL(firstCollection,origin).href});
+    await p.wait(`${collectionTitle}==='Ahcb County Versions'&&(${collectionSearch})?.value==='County'&&(${mapped})?.checked`,'a collection deep link restores its complete finder controls');
+    await p.evaluate(`history.pushState(history.state,'',${JSON.stringify(secondCollection)});history.pushState(history.state,'',${JSON.stringify(firstCollection)});history.back()`);
+    await p.wait(`${collectionTitle}==='Ahcb Changes'&&(${collectionSearch})?.value==='AHCB'&&!(${mapped})?.checked`,'native Back restores the earlier collection and filters');
+    await p.evaluate('history.forward()');
+    await p.wait(`${collectionTitle}==='Ahcb County Versions'&&(${collectionSearch})?.value==='County'&&(${mapped})?.checked`,'native Forward restores the other collection and map filter');
+    assert.equal(await p.evaluate(`!![...document.querySelectorAll('button')].find(e=>e.textContent==='Read first page'&&!e.disabled)`),true,'history leaves record acquisition explicit');
+    assert.equal(await p.evaluate(`!![...document.querySelectorAll('button')].find(e=>e.textContent==='Download this page · JSON')`),false,'metadata navigation does not invent a loaded record page');
   });
+}
+
+for (const [width,height] of [[1280,720],[390,844]]) {
+ test(`archive field reader pages, retries and resets refreshed records at ${width}x${height}`,{timeout:45000},async t=>{
+  const b=await browser(t,'default'),requests=[];let edition=0,failNext=true;
+  const partText=(start,version)=>{const prefix=`SYNTHETIC PART ${start} EDITION ${version} `;return prefix+'x'.repeat(Math.min(32768,70000-start)-prefix.length);};
+  const p=await pageSession(b,width,height,{intercept:async({requestId,request},call)=>{
+   const url=new URL(request.url);if(url.origin!==origin.origin||url.pathname!=='/api/local-data/recovered-bulk'||url.searchParams.get('collection')!=='bulk-newspaper-pages')return false;
+   const query=Object.fromEntries(url.searchParams);requests.push(query);const field=query.field,start=Number(query.start??0);
+   const send=(responseCode,value)=>call('Fetch.fulfillRequest',{requestId,responseCode,responseHeaders:[{name:'Content-Type',value:'application/json'}],body:Buffer.from(JSON.stringify(value)).toString('base64')});
+   if(field&&start===32768&&failNext){failNext=false;await send(503,{reasonCode:'QUERY_BUSY'});return true;}
+   if(!field)edition++;
+   await send(200,{format:'kfm-local-data-v1',dataset:'recovered-bulk',collection:'bulk-newspaper-pages',total:null,count:1,rows:[{id:'[1]',values:field?{ocr_text:partText(start,edition)}:{lccn:'SN12345678',ocr_text:{longField:true,preview:'SYNTHETIC SOURCE PREVIEW'}}}],hasMore:false,nextCursor:null,...(field?{fieldChunk:{field:'ocr_text',start,characters:70000,nextStart:start+32768<70000?start+32768:null}}:{}),generatedAt:'2026-12-01T00:00:00Z',source:{provider:'Synthetic archive fixture',notes:'No real provider request',coverage:'One synthetic record'},cache:{state:'stale',at:'2026-11-30T00:00:00Z'}});return true;
+  }});
+  await p.call('Page.navigate',{url:new URL('/data-library?collection=bulk-newspaper-pages#collections',origin).href});
+  const region=`document.querySelector('[aria-label="Collection records"]')`,reader=`${region}?.querySelector('[aria-label^="Long field"]')`,pre=`${reader}?.querySelector('pre')`;
+  const activate=async label=>{await p.wait(`${region}&&[...${region}.querySelectorAll('button')].some(e=>e.textContent===${JSON.stringify(label)}&&!e.disabled)`,label+' is ready');assert.equal(await p.evaluate(`(()=>{const e=[...${region}.querySelectorAll('button')].find(e=>e.textContent===${JSON.stringify(label)});e.focus();return document.activeElement===e;})()`),true);await p.key('Enter','Enter',13);};
+  await activate('Read first page');await p.wait(`${region}?.querySelector('details>summary')?.textContent.includes('SN12345678')`,'synthetic source record appears');
+  await p.evaluate(`${region}.querySelector('details>summary').focus()`);await p.key('Enter','Enter',13);
+  await activate('Open full field');await p.wait(`${pre}?.textContent.startsWith('SYNTHETIC PART 0 EDITION 1')`,'first source-bound part loads');assert.equal(await p.evaluate(`${pre}.textContent.length`),32768);
+  assert.equal(await p.evaluate(`getComputedStyle(${reader}.closest('dd')).maxHeight`),'none','field controls and source context stay outside the text scroller');
+  await activate('Next part');await p.wait(`${reader}?.textContent.includes('Field unavailable. Retry.')`,'failed part retains recovery');assert.equal(await p.evaluate(`${pre}.textContent.startsWith('SYNTHETIC PART 0 EDITION 1')`),true);
+  await activate('Retry part');await p.wait(`${pre}?.textContent.startsWith('SYNTHETIC PART 32768 EDITION 1')`,'exact failed part retries');
+  await activate('Next part');await p.wait(`${pre}?.textContent.startsWith('SYNTHETIC PART 65536 EDITION 1')`,'last bounded part loads');assert.equal(await p.evaluate(`${pre}.textContent.length`),4464);await p.wait(`document.activeElement===${pre}`,'lost paging focus returns to the text region');
+  await activate('Previous part');await p.wait(`${pre}?.textContent.startsWith('SYNTHETIC PART 32768 EDITION 1')`,'previous source part is readable');assert.deepEqual(requests.filter(q=>q.field).map(q=>q.start),['0','32768','32768','65536','32768']);
+  assert.equal(await p.evaluate(`${reader}.textContent.includes('not observation time')&&${reader}.textContent.includes('Cache: stale')`),true);
+  await activate('Read first page');await p.wait(`${region}?.querySelector('[aria-label^="Long field"]')&&!${pre}`,'same-ID same-preview record refresh retires its separate part');
+  await activate('Open full field');await p.wait(`${pre}?.textContent.startsWith('SYNTHETIC PART 0 EDITION 2')`,'new record visit starts at its own first part');
+  await activate('Pin for comparison');await p.wait(`document.querySelector('table')?.textContent.includes('Preview only: SYNTHETIC SOURCE PREVIEW')`,'comparison retains original source preview');assert.equal(await p.evaluate(`document.querySelector('table').textContent.includes('SYNTHETIC PART')`),false);
+  assert.equal(await p.evaluate(`document.querySelector('main[aria-labelledby="data-library-heading"]').scrollWidth>document.querySelector('main[aria-labelledby="data-library-heading"]').clientWidth+1`),false);
+ });
 }
 
 for (const [width, height] of [[2732, 1463], [1280, 800], [829, 823]]) {
@@ -814,7 +1066,7 @@ for (const [width, height] of [[2732, 1463], [1280, 800], [829, 823]]) {
     state=await read();
     await wheel(-180);
     await p.wait(`(innerWidth<=700?document.querySelector('.discovery-field--grouped'):document.querySelector('.living-welcome')).scrollTop<${state.top-20}`, 'wheel input scrolls the category chooser up');
-    await revealControl(p,'.topic-'+welcomeTopics.at(-1).id);
+    await revealControl(p,'.topic-'+welcomeMapCards.at(-1).id);
     assert.equal(await p.evaluate(`!!document.querySelector('.welcome-preview-brief')`),false,'the last categories remain clear of the retired card');
 
     if(process.env.KFM_WORKSPACE_SCREENSHOTS){
@@ -872,8 +1124,9 @@ for (const { width, height, input } of [
 }
 
 // Regression for the viewport-fixed chosen-map panel. The ordinary chooser
-// tests wheel over the right gutter; every gesture below must hit the panel.
-for (const [width,height] of [[1280,800],[1363,936]]) {
+// tests wheel over the right gutter. Also probe the panel edge and the
+// chooser immediately beside and beneath it, where the reported dead zone was.
+for (const [width,height] of [[1280,800],[1363,936],[1440,720]]) {
   test('welcome categories scroll through the chosen-map panel at '+width+'x'+height, {timeout:90000}, async t=>{
     const b=await browser(t),p=await pageSession(b,width,height);
     await p.open('/?motion=off');await readyWelcome(p);
@@ -881,8 +1134,25 @@ for (const [width,height] of [[1280,800],[1363,936]]) {
     const read=()=>p.evaluate('('+(()=>{
       const host=document.querySelector('.living-welcome'),panel=host.querySelector('.welcome-focus');
       const rect=node=>{const r=node.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};};
-      const box=rect(panel),point={x:box.left+box.width/2,y:box.top+box.height/2};
-      return {layout:host.dataset.layout,host:{top:host.scrollTop,max:host.scrollHeight-host.clientHeight,rect:rect(host)},panel:{top:panel.scrollTop,max:panel.scrollHeight-panel.clientHeight,rect:box},point,hit:panel.contains(document.elementFromPoint(point.x,point.y)),viewport:{width:innerWidth,height:innerHeight},page:{x:scrollX,y:scrollY,top:document.scrollingElement.scrollTop,left:document.scrollingElement.scrollLeft,overflow:document.documentElement.scrollWidth>innerWidth+1}};
+      const box=rect(panel),hostBox=rect(host),point={x:box.left+box.width/2,y:box.top+box.height/2};
+      const targetAt=(x,y)=>{
+        const hit=document.elementFromPoint(x,y);
+        return {x,y,inChooser:host.contains(hit),inPanel:panel.contains(hit),target:hit?.tagName};
+      };
+      const nearby={
+        'panel edge':targetAt(box.left+3,point.y),
+        'adjacent gap':targetAt(box.left-8,point.y),
+        'below panel':targetAt(point.x,(box.bottom+hostBox.bottom)/2),
+      };
+      return {
+        layout:host.dataset.layout, topic:panel.dataset.topic,
+        description:panel.querySelector('summary')?.textContent, expanded:panel.querySelector('details')?.open,
+        host:{top:host.scrollTop,max:host.scrollHeight-host.clientHeight,rect:hostBox},
+        panel:{top:panel.scrollTop,max:panel.scrollHeight-panel.clientHeight,rect:box},
+        point, hit:targetAt(point.x,point.y).inPanel, nearby,
+        viewport:{width:innerWidth,height:innerHeight},
+        page:{x:scrollX,y:scrollY,top:document.scrollingElement.scrollTop,left:document.scrollingElement.scrollLeft,overflow:document.documentElement.scrollWidth>innerWidth+1},
+      };
     }).toString()+')()');
     const geometry=state=>{
       assert.equal(state.layout,'atlas');assert.ok(state.hit,'wheel point belongs to the actual panel, not its gutter');
@@ -896,6 +1166,9 @@ for (const [width,height] of [[1280,800],[1363,936]]) {
     };
     const pinned=(before,after)=>{
       geometry(after);
+      assert.equal(after.topic,before.topic,'the same chosen map remains selected');
+      assert.match(after.description,/About this map & its records/);
+      assert.equal(after.expanded,before.expanded,'scrolling preserves the disclosure state');
       for(const key of ['left','right','top','bottom'])assert.ok(Math.abs(after.panel.rect[key]-before.panel.rect[key])<=1,'panel remains pinned: '+key);
     };
     const centerOuter=()=>p.evaluate('('+(()=>{const host=document.querySelector('.living-welcome');host.scrollTo({top:(host.scrollHeight-host.clientHeight)/2,behavior:'instant'});}).toString()+')()');
@@ -914,7 +1187,7 @@ for (const [width,height] of [[1280,800],[1363,936]]) {
     let phase='real-layout';
     try {
       // These use real, unmodified panel geometry: the expanded explanation
-      // naturally overflows at 1280x800 but fits at 1363x936.
+      // naturally overflows at 1280x800 and 1440x720 but fits at 1363x936.
       for(const expanded of [false,true]){
         phase=expanded?'real-expanded-layout':'real-closed-layout';
         if(expanded){
@@ -925,10 +1198,10 @@ for (const [width,height] of [[1280,800],[1363,936]]) {
         await centerOuter();
         let state=await read();geometry(state);
         assert.ok(state.host.max>400,'the real chooser has enough range in both directions');
-        const expectsOverflow=expanded&&width===1280;
+        const expectsOverflow=expanded&&height<=800;
         t.diagnostic(JSON.stringify({case:'native-layout',expanded,expectsOverflow,state}));
         if(expectsOverflow){
-          assert.ok(state.panel.max>1,'real expanded explanation naturally overflows at 1280x800');
+          assert.ok(state.panel.max>1,'real expanded explanation naturally overflows in the shorter viewport');
           // Keep the real height. Small native deltas fit even a short range;
           // each direction starts in the middle, before its boundary handoff.
           const delta=Math.min(40,Math.max(1,Math.floor(state.panel.max/4)));
@@ -956,6 +1229,30 @@ for (const [width,height] of [[1280,800],[1363,936]]) {
           await pause(200);const after=await read();pinned(before,after);
           assert.ok(Math.abs(after.panel.top-before.panel.top)<=1,'outer handoff leaves the real explanation scroll position unchanged');
           t.diagnostic(JSON.stringify({case:expectsOverflow?'native-expanded-boundary-handoff':'native-no-overflow',expanded,direction,before,after}));
+        }
+        if (width===1440) {
+          phase=expanded?'expanded-near-panel':'closed-near-panel';
+          for (const zone of ['panel edge','adjacent gap','below panel']) {
+            await centerOuter();
+            for (const direction of [1,-1]) {
+              if (expectsOverflow && zone==='panel edge') {
+                await p.evaluate('document.querySelector(".welcome-focus").scrollTop='+(direction>0?'document.querySelector(".welcome-focus").scrollHeight':'0'));
+              }
+              const before=await read();
+              geometry(before);
+              const point=before.nearby[zone];
+              assert.ok(point.inChooser, zone+' targets the chooser: '+JSON.stringify(point));
+              assert.equal(point.inPanel, zone==='panel edge', 'input reaches the intended surface');
+              await p.call('Input.dispatchMouseEvent',{type:'mouseMoved',x:point.x,y:point.y});
+              await p.call('Input.dispatchMouseEvent',{type:'mouseWheel',x:point.x,y:point.y,deltaX:0,deltaY:direction*120});
+              await p.wait('document.querySelector(".living-welcome").scrollTop '+(direction>0?'>':'<')+' '+(before.host.top+direction*20), 'native wheel scrolls at '+zone);
+              await pause(200);
+              const after=await read();
+              pinned(before,after);
+              assert.ok(Math.abs(after.panel.top-before.panel.top)<=1, 'wheel does not shift the explanation contents at '+zone);
+              t.diagnostic(JSON.stringify({zone,expanded,direction,point,before:before.host.top,after:after.host.top,panel:after.panel}));
+            }
+          }
         }
         await capture(expanded?'native-expanded':'native-closed');
       }
@@ -1008,33 +1305,79 @@ for (const [width,height] of [[1280,800],[1363,936]]) {
   });
 }
 
+test('welcome categories scroll without losing focused map notes to pointer hover', {timeout:60000}, async t=>{
+  const fixtures=droughtBrowserFixtures(origin);
+  t.after(()=>fixtures.assertDrained());
+  const b=await browser(t),p=await pageSession(b,1440,900,fixtures);
+  await p.call('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+  await p.open('/?motion=off');await readyWelcome(p);
+  const leaveCard=()=>p.call('Input.dispatchMouseEvent',{type:'mouseMoved',x:1400,y:10});
+  await leaveCard();
+  await p.evaluate(`document.querySelector('.topic-transport').focus()`);
+  await p.wait(`document.querySelector('.welcome-focus')?.dataset.topic==='transport'`,'keyboard previews transportation');
+  await droughtEnter(p,'.welcome-focus-more > summary');
+  await p.wait(`document.querySelector('.welcome-focus-more')?.open`,'keyboard opens the map notes');
+  const {x,y}=await visibleTargetPoint(p,'.topic-engineering');
+  const hoverCard=()=>p.call('Input.dispatchMouseEvent',{type:'mouseMoved',x,y});
+  const read=()=>p.evaluate(`({topic:document.querySelector('.welcome-focus')?.dataset.topic,open:document.querySelector('.welcome-focus-more')?.open,focused:document.activeElement.matches('.welcome-focus-more > summary:focus-visible')})`);
+  assert.deepEqual(await read(),{topic:'transport',open:true,focused:true});
+  await hoverCard();
+  await p.wait(`document.querySelector('.topic-engineering:hover')`,'the pointer crosses an adjacent category');
+  await p.evaluate(`new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))`);
+  assert.deepEqual(await read(),{topic:'transport',open:true,focused:true},'the keyboard reader keeps the same source notes and focus');
+
+  await p.evaluate(`document.querySelector('#living-welcome-title').focus({preventScroll:true})`);
+  await leaveCard();await hoverCard();
+  await p.wait(`document.querySelector('.welcome-focus')?.dataset.topic==='engineering'`,'pointer previews resume after keyboard focus leaves the panel');
+});
+
 // Native touch input must center a preview without selecting or opening a map.
 for(const [width,height] of [[320,568],[390,690],[390,844],[640,360]]){
  test(`welcome categories scroll horizontally and preview the centered card at ${width}x${height}`,{timeout:90000},async t=>{
   const b=await browser(t),p=await pageSession(b,width,height);
   await p.open('/?motion=off');await readyWelcome(p);
   await p.wait(`document.querySelector('.living-welcome').dataset.carousel==='true'`,'responsive carousel initialized');
+  await p.wait(`document.querySelector('.living-welcome').dataset.centeredTopic==='workspace'`,'the first card opens useful research');
   await p.call('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
   const swipe=async direction=>{
-   const r=await p.evaluate(`(()=>{const r=document.querySelector('.discovery-field--grouped').getBoundingClientRect();return {x:r.x,width:r.width,y:r.y+r.height*.4};})()`);
-   const start=r.x+r.width*(direction>0?.84:.16),end=r.x+r.width*(direction>0?.16:.84);
+   // Short landscape layouts scroll vertically. Measure the visible rail after
+   // revealing it so native touch input cannot land below the viewport.
+   await p.evaluate(`document.querySelector('.discovery-field--grouped').scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})`);
+   await p.wait(`(()=>{const card=document.querySelector('.topic-choice[data-centered="true"]').getBoundingClientRect(),rail=document.querySelector('.discovery-field--grouped').getBoundingClientRect();return Math.abs(card.x+card.width/2-rail.x-rail.width/2)<=1;})()`,'native carousel snap settles before the next swipe');
+   const r=await p.evaluate(`(()=>{
+    const rail=document.querySelector('.discovery-field--grouped'),box=rail.getBoundingClientRect(),host=rail.closest('.living-welcome').getBoundingClientRect();
+    const cards=[...rail.querySelectorAll('.topic-choice')],index=cards.findIndex(card=>card.dataset.centered==='true'),current=cards[index]?.getBoundingClientRect(),next=cards[index+(${direction})]?.getBoundingClientRect();
+    if(!current||!next)return {error:'the centered card and its requested neighbor must exist'};
+    const stride=Math.abs(next.left+next.width/2-current.left-current.width/2),distance=Math.min(box.width*.68,stride*.8);
+    const left=Math.max(0,box.left,host.left),right=Math.min(innerWidth,box.right,host.right),top=Math.max(0,box.top,host.top),bottom=Math.min(innerHeight,box.bottom,host.bottom);
+    const start=box.left+box.width*${direction>0?.84:.16},end=start-(${direction})*distance,y=top+(bottom-top)*.4;
+    return {start,end,y,stride,distance,visible:bottom>top&&distance>0&&Math.min(start,end)>=left&&Math.max(start,end)<right,hitStart:rail.contains(document.elementFromPoint(start,y)),hitEnd:rail.contains(document.elementFromPoint(end,y))};
+   })()`);
+   assert.ok(r.visible&&r.hitStart&&r.hitEnd,'swipe endpoints are visible and hit the category rail: '+JSON.stringify(r));
+   t.diagnostic('native category swipe: '+JSON.stringify({direction,...r}));
+   const {start,end}=r;
    await p.call('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:start,y:r.y}]});
    for(let i=1;i<=12;i++){await p.call('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:start+(end-start)*i/12,y:r.y}]});await pause(25);}
+   // This scenario selects one adjacent card, rather than testing fling
+   // distance. Holding the endpoint prevents momentum from skipping a card.
+   await pause(150);
    await p.call('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   };
   await swipe(1);
-  await p.wait(`document.querySelector('.living-welcome')?.dataset.centeredTopic==='transport'&&document.querySelector('.domain-stage')?.dataset.topic==='transport'`,'next card and demo agree');
+  await p.wait(`document.querySelector('.living-welcome')?.dataset.centeredTopic==='engineering'&&document.querySelector('.domain-stage')?.dataset.topic==='engineering'`,'the first map after the workspace and its demo agree');
   assert.equal(await p.evaluate(`document.querySelector('.welcome-selection-tray')===null`),true,'swiping is not selection');
   await swipe(-1);
-  await p.wait(`document.querySelector('.living-welcome')?.dataset.centeredTopic==='engineering'`,'reverse swipe restores the first preview');
+  await p.wait(`document.querySelector('.living-welcome')?.dataset.centeredTopic==='workspace'`,'reverse swipe restores the research card without opening its links');
+  assert.equal(await p.evaluate(`document.querySelector('.living-welcome').dataset.selectedCount`),'0','swiping a workspace never changes selected maps');
   await p.wait(`(()=>{const card=document.querySelector('.topic-choice[data-centered="true"]').getBoundingClientRect(),rail=document.querySelector('.discovery-field--grouped').getBoundingClientRect();return Math.abs(card.x+card.width/2-rail.x-rail.width/2)<=1;})()`,'native scroll snap reaches its final position');
   const geometry=await p.evaluate(`(()=>{const card=document.querySelector('.topic-choice[data-centered="true"]').getBoundingClientRect(),rail=document.querySelector('.discovery-field--grouped').getBoundingClientRect(),stage=document.querySelector('.welcome-capability-stage').getBoundingClientRect();return {offset:Math.abs(card.x+card.width/2-rail.x-rail.width/2),stageBottom:stage.bottom,railTop:rail.top,overflow:document.documentElement.scrollWidth>innerWidth+1};})()`);
   assert.ok(geometry.offset<=1,'card snaps to the actual viewport center');assert.equal(geometry.overflow,false);
   if(height>500)assert.ok(geometry.stageBottom<=geometry.railTop,'demo sits above the cards');
   await p.evaluate(`document.querySelector('.topic-engineering').focus()`);await p.key('End','End',35);
-  await p.wait(`document.querySelector('.living-welcome').dataset.centeredTopic==='evidence'`,'keyboard can reach the last card');
+  await p.wait(`document.querySelector('.living-welcome').dataset.centeredTopic==='sky'`,'keyboard can reach the last homepage map');
   const last=await p.evaluate(`(()=>{const c=document.querySelector('.topic-choice[data-centered="true"]').getBoundingClientRect(),r=document.querySelector('.discovery-field--grouped').getBoundingClientRect();return Math.abs(c.x+c.width/2-r.x-r.width/2);})()`);assert.ok(last<=1,'last card centers too');
-  await p.key('Home','Home',36);await p.wait(`document.querySelector('.living-welcome').dataset.centeredTopic==='engineering'`,'Home returns to first');
+  await p.key('Home','Home',36);await p.wait(`document.querySelector('.living-welcome').dataset.centeredTopic==='workspace'&&document.activeElement?.matches('.topic-workspace')`,'Home returns focus to the research action');
+  await p.key('ArrowRight','ArrowRight',39);await p.wait(`document.querySelector('.living-welcome').dataset.centeredTopic==='engineering'&&document.activeElement?.matches('.topic-engineering')`,'Right reaches the first map from the workspace');
   await p.key('Enter','Enter',13);await p.wait(`!document.querySelector('.living-welcome')`,'a deliberate tap or Enter opens the selected map');
  });
 }
@@ -1046,11 +1389,34 @@ for (const [width, height] of [[1440, 960], [390, 844]]) {
     await p.open('/?motion=off'); await readyWelcome(p);
     const before = await p.evaluate(`({url:location.search,topic:document.querySelector('[aria-label="Layer topic"]').value})`);
     const select = async topic => {
-      const point = await revealControl(p, '.topic-' + topic);
-      if (width > 600) await p.call('Input.dispatchMouseEvent', { type: 'mouseMoved', ...point, button: 'none', buttons: 0 });
-      else await p.evaluate(`document.querySelector('.topic-${topic}').focus()`);
+      if(topic==='evidence')await openCategoryPreview(p,topic);
+      else{
+        if(await p.evaluate(`document.querySelector('.living-welcome').dataset.fullscreen==='true'`))await returnStage(p);
+        if(width>600){
+          // Returning from the full-screen rail can leave a card beneath a
+          // stationary pointer. Start outside the cards before revealing the
+          // next target so this case exercises a fresh native pointer entry.
+          const outside=await p.evaluate(`(()=>{
+            for(const [x,y] of [[innerWidth-4,4],[4,4],[innerWidth-4,innerHeight-4],[4,innerHeight-4]]){
+              const hit=document.elementFromPoint(x,y);
+              if(hit&&!hit.closest('.topic-choice,.welcome-focus'))return {x,y};
+            }
+            return null;
+          })()`);
+          assert.ok(outside,'a visible point outside the category cards is available');
+          await p.call('Input.dispatchMouseEvent',{type:'mouseMoved',...outside,button:'none',buttons:0});
+          await p.wait(`!document.querySelector('.topic-callout:hover')`,'pointer leaves the category cards before the next preview');
+        }
+        const point = await revealControl(p, '.topic-' + topic);
+        if (width > 600) {
+          assert.equal(await p.evaluate(`!!document.querySelector('.topic-${topic}:hover')`),false,'the next card is not already hovered before pointer entry');
+          await p.call('Input.dispatchMouseEvent', { type: 'mouseMoved', ...point, button: 'none', buttons: 0 });
+          await p.wait(`!!document.querySelector('.topic-${topic}:hover')`,'native pointer entry reaches the requested card');
+        }
+        else await p.evaluate(`document.querySelector('.topic-${topic}').focus()`);
+      }
       await p.wait(`document.querySelector('.domain-stage').dataset.topic===${JSON.stringify(topic)} && document.querySelector('.domain-stage-data') && window.__welcomeScientificMap?.isStyleLoaded()`, topic + ' has a settled preview');
-      assert.equal(await p.evaluate(`document.querySelector('.living-welcome').dataset.fullscreen`), 'false', 'interest never takes over the chooser');
+      assert.equal(await p.evaluate(`document.querySelector('.living-welcome').dataset.fullscreen`), String(topic==='evidence'), 'only the explicit source-inspection preview enters the full-screen rail');
       assert.equal(await p.evaluate(`document.querySelectorAll('.domain-stage-map canvas').length`), 1, 'one existing renderer');
       assert.equal(await p.evaluate(`!!document.querySelector('.welcome-preview-brief')`), false, 'the removed floating card stays absent');
     };
@@ -1277,7 +1643,15 @@ for (const [width, height] of [[1280, 800], [390, 844]]) {
     assert.equal(await p.evaluate(`document.querySelector('.explorer-shell').inert`),true,'the welcome excludes covered map controls');
     // Activate a card at its first hydrated frame, while arrival is running.
     const at=await revealControl(p,'.topic-engineering');
-    assert.equal(await p.evaluate(`document.querySelector('.topic-engineering').getAnimations().some(a=>a.playState==='running'||a.pending)`),false,'topic controls have no entrance animation blocking input');
+    const inputState=await p.evaluate(`(()=>{
+      const card=document.querySelector('.topic-engineering'),style=getComputedStyle(card),point=${JSON.stringify(at)},hit=document.elementFromPoint(point.x,point.y);
+      return {point,bounds:card.getBoundingClientRect().toJSON(),hit:card.contains(hit),hitClass:hit?.getAttribute('class'),
+        computed:{animationName:style.animationName,transitionProperty:style.transitionProperty,transform:style.transform,opacity:style.opacity,pointerEvents:style.pointerEvents},
+        animations:card.getAnimations().map(a=>({type:a.constructor.name,name:a.animationName??null,property:a.transitionProperty??null,playState:a.playState,pending:a.pending,
+          target:a.effect?.target?.getAttribute?.('class')??null,pseudoElement:a.effect?.pseudoElement??null,timing:a.effect?.getComputedTiming(),keyframes:a.effect?.getKeyframes()}))};
+    })()`);
+    t.diagnostic('startup card before native input: '+JSON.stringify(inputState));
+    assert.equal(inputState.animations.some(a=>a.playState==='running'||a.pending),false,'topic controls have no entrance animation blocking input: '+JSON.stringify(inputState));
     if(width<600){
       await p.call('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
       await p.call('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{...at,id:1,radiusX:2,radiusY:2,force:1}]});
@@ -1304,7 +1678,7 @@ for (const [width, height] of [[1280, 800], [390, 844]]) {
     await p.key('Tab','Tab',9);
     // Use the sources action to preserve this map; opening the default map is
     // a separate, explicitly state-changing action.
-    await p.evaluate(`(()=>{const button=[...document.querySelectorAll('.welcome-dialog button')].find(b=>b.textContent==='Explore science & observations sources →');button.focus();button.click();button.click();button.click();})()`);
+    await p.evaluate(`(()=>{const button=[...document.querySelectorAll('.welcome-dialog button')].find(b=>b.textContent==='Explore satellite observations sources →');button.focus();button.click();button.click();button.click();})()`);
     await p.wait(`!document.querySelector('.living-welcome') && document.activeElement?.closest('.layer-panel') && !document.querySelector('.explorer-shell').inert`, 'nested notes release to a single usable Layers owner');
     await p.wait(`document.querySelector('[aria-label="Layer topic"]')?.value==='science'`, 'the selected category survives');
     assert.deepEqual(await snapshot(),before,'Layers navigation preserves selected layers, camera, category and saved device settings');
@@ -1397,17 +1771,60 @@ const droughtWeekInput = 'input[aria-labelledby="category-map-dock-drought-week"
 const droughtPlayButton = '.category-map-dock-drought-steps button:last-child';
 const droughtSourceLink = '.category-map-dock-drought a[href="https://droughtmonitor.unl.edu/"]';
 
-async function droughtPoint(p, selector) {
+async function visibleTargetPoint(p, selector) {
   await p.evaluate(`document.querySelector(${JSON.stringify(selector)}).scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})`);
   await p.wait(`(()=>{const node=document.querySelector(${JSON.stringify(selector)}),r=node?.getBoundingClientRect();return r&&r.width>0&&r.height>0&&r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1&&node.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));})()`, 'uncovered drought/navigation target: '+selector);
   return p.evaluate(`(()=>{const r=document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2,left:r.left,width:r.width};})()`);
 }
 
 async function droughtEnter(p, selector) {
-  await droughtPoint(p, selector);
+  await visibleTargetPoint(p, selector);
   await p.evaluate(`document.querySelector(${JSON.stringify(selector)}).focus()`);
   await p.key('Enter','Enter',13);
 }
+
+for (const [width, height] of [[1440, 900], [393, 852]]) {
+  test(`2D county fallback works with WebGL disabled at ${width}x${height}`, { timeout: 60000 }, async t => {
+    const b = await browser(t, 'disabled');
+    const p = await pageSession(b, width, height);
+    await p.open('/?base=midnight&c=-98,38.5&z=7&motion=off');
+    await p.wait(`document.querySelectorAll('[data-county-map-fallback] svg [data-county]').length === 105`, 'the published county boundaries are drawn');
+    assert.equal(await p.evaluate(`document.createElement('canvas').getContext('webgl2') === null`), true);
+    assert.equal(await p.evaluate(`document.querySelector('.maplibregl-canvas, .map-tool-rail') === null`), true);
+    assert.equal(await p.evaluate(`document.querySelector('.map-dock-current-view')?.textContent`), '2D county map');
+
+    const county = '[data-county-map-fallback] [data-county="20173"]';
+    const point = await visibleTargetPoint(p, county);
+    await p.call('Input.dispatchMouseEvent', { type: 'mousePressed', x: point.x, y: point.y, button: 'left', clickCount: 1 });
+    await p.call('Input.dispatchMouseEvent', { type: 'mouseReleased', x: point.x, y: point.y, button: 'left', clickCount: 1 });
+    await p.wait(`document.querySelector('[data-county-map-fallback] a[href="/counties/sedgwick"]')?.textContent === 'Open Sedgwick County'`, 'a county click reveals its page');
+
+    await p.evaluate(`document.getElementById('county-map-fallback-selection').focus()`);
+    await p.key('Home', 'Home', 36);
+    await p.key('ArrowDown', 'ArrowDown', 40);
+    await p.wait(`document.querySelector('[data-county="20001"]')?.dataset.selected === 'true'`, 'keyboard selection highlights Allen County');
+
+    await p.evaluate(`document.querySelector('[data-county-map-fallback] button').focus()`);
+    await p.key('Enter', 'Enter', 13);
+    await p.wait(`document.querySelector('[aria-label="Map layers"]')?.getAttribute('aria-hidden') === 'false'`, 'Layer Catalog opens from the fallback');
+  });
+}
+
+test('Explorer uses MapLibre when WebGL2 is available and falls back if context creation fails', { timeout: 60000 }, async t => {
+  const b = await browser(t);
+  const p = await pageSession(b, 1440, 900);
+  const url = '/?base=midnight&c=-98,38.5&z=7&motion=off';
+  await p.open(url);
+  await p.wait(`!!document.querySelector('#map-canvas .maplibregl-canvas') && !!document.querySelector('.map-tool-rail')`, 'the full map and its controls start');
+  assert.equal(await p.evaluate(`document.querySelector('[data-county-map-fallback]') === null`), true);
+
+  await p.open(url, null, `const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function(kind, ...args) {
+      return kind === 'webgl2' && this.classList.contains('maplibregl-canvas') ? null : getContext.call(this, kind, ...args);
+    };`);
+  await p.wait(`document.querySelectorAll('[data-county-map-fallback] svg [data-county]').length === 105`, 'MapLibre context creation failure opens the county map');
+  assert.equal(await p.evaluate(`document.createElement('canvas').getContext('webgl2') !== null`), true, 'the independent preflight could create a WebGL2 context');
+});
 
 async function openDroughtWorkbench(p, { motion = false } = {}) {
   await p.call('Emulation.setEmulatedMedia', { features: [{ name:'prefers-reduced-motion', value:motion?'no-preference':'reduce' }] });
@@ -1415,7 +1832,7 @@ async function openDroughtWorkbench(p, { motion = false } = {}) {
   await revealControl(p,'.topic-agriculture');
   await p.evaluate(`document.querySelector('.topic-agriculture').focus()`); await p.key('Enter','Enter',13);
   await p.wait(`!document.querySelector('.living-welcome') && document.querySelector('[aria-label="Layer topic"]')?.value==='agriculture'`, 'actual Agriculture map entry');
-  await p.wait(`!!document.querySelector('.runtime-overlay.unsupported')`, 'the real unsupported-WebGL notice is present');
+  await p.wait(`!!document.querySelector('[data-county-map-fallback]')`, 'the 2D map is present when WebGL2 is unavailable');
   await openCategoryTool(p,'Drought history & change');
   await droughtEnter(p,'[data-category-tool="drought"]');
   await p.wait(`document.querySelector('[data-category-tool="drought"]')?.getAttribute('aria-pressed')==='true'`, 'Drought Monitor enabled through its visible control');
@@ -1490,7 +1907,7 @@ for (const [width,height,touch] of [[1440,900,false],[1366,500,false],[393,852,t
     await fixtures.releaseHistory();
     await p.wait(`document.querySelectorAll('.category-map-dock-drought-chart svg path').length===5 && !document.querySelector('.category-map-dock-drought [role="status"]')`, 'five hydrated drought bands replace the history loading state');
     await droughtLoaded(p,fixtures.newest); await droughtSource(p);
-    const chart = await droughtPoint(p,'.category-map-dock-drought-chart svg');
+    const chart = await visibleTargetPoint(p,'.category-map-dock-drought-chart svg');
     assert.ok(chart.width>150,'chart has readable layout width');
     assert.equal(await p.evaluate(`[...document.querySelectorAll('.category-map-dock-drought-chart svg path')].every(path=>{const box=path.getBBox();return box.width>0&&box.height>0&&getComputedStyle(path).fill!=='none';})`),true,'all five filled bands have rendered SVG geometry');
     assert.equal(await p.evaluate(`!!document.querySelector('.living-welcome,.welcome-focus')`),false,'welcome and its chosen-map panel cannot cover the open chart');
@@ -1499,7 +1916,7 @@ for (const [width,height,touch] of [[1440,900,false],[1366,500,false],[393,852,t
     // Home/End and arrows must drive both the accessible date and the real
     // dated API request. A held map separately exercises weekly loading.
     if(width===1440)fixtures.holdMap(fixtures.weeks[0].date);
-    await droughtPoint(p,droughtWeekInput); await p.evaluate(`document.querySelector(${JSON.stringify(droughtWeekInput)}).focus()`);
+    await visibleTargetPoint(p,droughtWeekInput); await p.evaluate(`document.querySelector(${JSON.stringify(droughtWeekInput)}).focus()`);
     await p.key('Home','Home',36);
     await p.wait(`document.querySelector(${JSON.stringify(droughtWeekInput)})?.value==='0'`, 'Home selects the first historical week');
     if(width===1440){
@@ -1515,7 +1932,7 @@ for (const [width,height,touch] of [[1440,900,false],[1366,500,false],[393,852,t
     assert.equal(await p.evaluate(`document.querySelector('[aria-label="Week after"]').disabled`),true,'Newest is the final available week');
     await p.key('ArrowLeft','ArrowLeft',37); await droughtLoaded(p,fixtures.weeks.at(-2));
 
-    const point=await droughtPoint(p,'.category-map-dock-drought-chart svg');
+    const point=await visibleTargetPoint(p,'.category-map-dock-drought-chart svg');
     const at={x:point.left+point.width*20/(fixtures.weeks.length-1),y:point.y};
     if(touch){
       await p.call('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{...at,id:1,radiusX:2,radiusY:2,force:1}]});
@@ -1526,9 +1943,9 @@ for (const [width,height,touch] of [[1440,900,false],[1366,500,false],[393,852,t
     await droughtEnter(p,'.category-map-dock-drought-steps button:nth-child(2)'); await droughtLoaded(p,fixtures.newest);
     await p.key('Tab','Tab',9);
     assert.equal(await p.evaluate(`document.activeElement===document.querySelector(${JSON.stringify(droughtSourceLink)})`),true,'keyboard Tab reaches the always-present source link when disabled playback/next-week controls are skipped');
-    await droughtPoint(p,droughtSourceLink);
+    await visibleTargetPoint(p,droughtSourceLink);
     if(process.env.KFM_WORKSPACE_SCREENSHOTS){
-      await droughtPoint(p,'.category-map-dock-drought-chart svg');
+      await visibleTargetPoint(p,'.category-map-dock-drought-chart svg');
       await mkdir(process.env.KFM_WORKSPACE_SCREENSHOTS,{recursive:true});
       const shot=await p.call('Page.captureScreenshot',{format:'png'});
       await writeFile(join(process.env.KFM_WORKSPACE_SCREENSHOTS,`drought-chart-${width}x${height}.png`),Buffer.from(shot.data,'base64'));
@@ -1562,18 +1979,18 @@ for (const [width,height,touch] of [[1440,900,false],[1366,500,false],[393,852,t
     }
 
     if(touch){
-      const {x,y}=await droughtPoint(p,comparisonNext);
+      const {x,y}=await visibleTargetPoint(p,comparisonNext);
       await p.call('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1,radiusX:2,radiusY:2,force:1}]});
       await p.call('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
     }else await droughtEnter(p,comparisonNext);
     await p.wait(`document.querySelector(${JSON.stringify(comparisonA)})?.value===${JSON.stringify(isoDate(fixtures.weeks[1]))}`, 'native input advances only comparison week A');
     await assertComparison(1,2);
-    await droughtPoint(p,comparisonSeverity);
+    await visibleTargetPoint(p,comparisonSeverity);
     await p.evaluate(`document.querySelector(${JSON.stringify(comparisonSeverity)}).focus()`);
     await p.key('Home','Home',36);
     await p.wait(`document.querySelector(${JSON.stringify(comparisonSeverity)})?.value==='0'`, 'native keyboard changes the severity threshold');
     await assertComparison(1,0);
-    await droughtPoint(p,comparisonResult);
+    await visibleTargetPoint(p,comparisonResult);
     assert.equal(await p.evaluate(`document.documentElement.scrollWidth>innerWidth+1 || document.querySelector('.category-map-dock').scrollWidth>document.querySelector('.category-map-dock').clientWidth+1`),false,'the expanded comparison fits the viewport and the dock');
     await droughtLoaded(p,fixtures.newest);
     assert.deepEqual(fixtures.hits.maps,mapRequests,'comparison controls do not request a different map');
@@ -1582,7 +1999,7 @@ for (const [width,height,touch] of [[1440,900,false],[1366,500,false],[393,852,t
     await droughtEnter(p,'.category-map-dock-close');
     const opener=width<=1100?'.map-dock-map-menu > summary':'.map-dock-actions > button:nth-child(2)';
     await p.wait(`!document.querySelector('.category-map-dock') && document.activeElement===document.querySelector(${JSON.stringify(opener)})`, 'close returns focus to the visible Layers opener or its closed-menu summary');
-    await droughtPoint(p,opener);
+    await visibleTargetPoint(p,opener);
 
     // The panel previously called Inside this map lives in quick start. Its
     // actual desktop disclosure must remain usable after the chart closes.
@@ -1594,7 +2011,7 @@ for (const [width,height,touch] of [[1440,900,false],[1366,500,false],[393,852,t
       const overflow=await p.evaluate(`document.querySelector('.welcome-focus').scrollHeight-document.querySelector('.welcome-focus').clientHeight`);
       if(height<=500)assert.ok(overflow>2,'the short-height chosen-map panel has real overflow');
       if(overflow>2)await droughtScroll(p,'.welcome-focus');
-      await droughtPoint(p,'.welcome-focus-actions .welcome-primary');
+      await visibleTargetPoint(p,'.welcome-focus-actions .welcome-primary');
     }else{
       assert.equal(await p.evaluate(`!!document.querySelector('.welcome-focus')`),false,'compact layouts use the responsive chooser instead of the desktop aside');
       await revealControl(p,'.topic-agriculture');
@@ -1622,7 +2039,7 @@ test('drought comparison survives reopening and the shared view restores it in a
   await p.wait(`!!document.querySelector(${JSON.stringify(result)})`, 'comparison controls open');
   await droughtEnter(p,'[aria-label="Next recorded week for A"]');
   await droughtEnter(p,'[aria-label="Previous recorded week for B"]');
-  await droughtPoint(p,severity);
+  await visibleTargetPoint(p,severity);
   await p.evaluate(`document.querySelector(${JSON.stringify(severity)}).focus()`);
   await p.key('End','End',35);
   await p.wait(hasSelections,'both dates, severity and computed result update');
@@ -1646,7 +2063,7 @@ test('drought comparison survives reopening and the shared view restores it in a
   await phone.call('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
   await phone.open(share.pathname+share.search);
   await phone.wait(hasSelections,'a fresh phone-sized tab opens the exact shared comparison');
-  await droughtPoint(phone,result);
+  await visibleTargetPoint(phone,result);
   await droughtLoaded(phone,recipient.newest);
   assert.deepEqual(recipient.hits.maps,[recipient.newest.date],'receiving the link reads just the original map week');
 });
@@ -1663,11 +2080,11 @@ test('drought retained history discloses the original retrieval and keeps compar
   const notice='.category-map-dock-drought [role="status"]';
   await p.wait(`document.querySelector(${JSON.stringify(notice)})?.textContent.includes('The USDM returned an incomplete Kansas history.')`, 'retained history visibly identifies the incomplete refresh');
   assert.equal(await p.evaluate(`document.querySelector(${JSON.stringify(notice + ' time')})?.dateTime`),retrievedAt);
-  await droughtPoint(p,notice);
+  await visibleTargetPoint(p,notice);
   assert.equal(await p.evaluate(`document.querySelectorAll('.category-map-dock-drought-chart svg path').length`),5,'the retained series still draws');
   await droughtEnter(p,'.category-map-dock-drought-compare > summary');
   await p.wait(`document.querySelector('[data-comparison-result]')?.textContent==='Week B is 9.00 percentage points higher than week A.'`,'comparison uses the retained dates');
-  const next=await droughtPoint(p,'[aria-label="Next recorded week for A"]');
+  const next=await visibleTargetPoint(p,'[aria-label="Next recorded week for A"]');
   await p.call('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:next.x,y:next.y,id:1}]});
   await p.call('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   await p.wait(`document.querySelector('[data-comparison-result]')?.textContent==='Week B is 8.00 percentage points higher than week A.'`,'native touch steps a retained comparison week');
@@ -1684,7 +2101,7 @@ test('drought statistics failure preserves a usable weekly reading and public so
   await p.wait(`document.querySelector('.category-map-dock-drought .category-map-dock-reading')?.textContent.startsWith('Valid ')`, 'the separate weekly response still renders');
   assert.equal(await p.evaluate(`!!document.querySelector('.category-map-dock-drought [role="status"],.category-map-dock-drought-chart')`),false,'failed history neither spins forever nor invents a time series');
   assert.match(await p.evaluate(`document.querySelector('.category-map-dock-drought .category-map-dock-reading').textContent`),/shares measured on the map/);
-  await droughtSource(p); await droughtPoint(p,droughtSourceLink);
+  await droughtSource(p); await visibleTargetPoint(p,droughtSourceLink);
 });
 
 test('drought playback pauses while quick start, Reports or Stories owns the screen', { timeout:120000 }, async t => {
@@ -1692,7 +2109,7 @@ test('drought playback pauses while quick start, Reports or Stories owns the scr
   t.after(()=>fixtures.assertDrained());
   const b=await browser(t),p=await pageSession(b,1440,900,fixtures);
   await openDroughtWorkbench(p,{motion:true}); await droughtLoaded(p,fixtures.newest);
-  await droughtPoint(p,droughtWeekInput); await p.evaluate(`document.querySelector(${JSON.stringify(droughtWeekInput)}).focus()`); await p.key('Home','Home',36);
+  await visibleTargetPoint(p,droughtWeekInput); await p.evaluate(`document.querySelector(${JSON.stringify(droughtWeekInput)}).focus()`); await p.key('Home','Home',36);
   await droughtLoaded(p,fixtures.weeks[0]);
   await droughtEnter(p,droughtPlayButton);
   await p.wait(`Number(document.querySelector(${JSON.stringify(droughtWeekInput)})?.value)>=1`, 'playback advances a historical week');
@@ -1794,11 +2211,52 @@ for (const width of [1280, 390]) {
 }
 
 test('terrain detail successful 3DEP and manual provider recovery (synthetic DEM transport)', { timeout: 150000 }, async t => {
-  const fixtures = await terrainBrowserFixtures(origin, { fail3dep: false });
+  const fixtures = await terrainBrowserFixtures(origin, { fail3dep: false, traceReadiness: true });
   const b = await browser(t), p = await pageSession(b, 1280, 844, fixtures);
   await p.open('/?base=midnight&scene=elevation-3d&c=-98,38.5&z=12&p=58&motion=off&panel=scene');
   const ready = provider => `document.querySelector('.terrain-mode-source')?.textContent.includes('${provider} · DEM ready') && document.querySelector('.screenreader-status')?.textContent.includes('interactions proven') && !document.querySelector('.runtime-degraded-banner')`;
-  await p.wait(ready('USGS 3DEP'), 'automatic successful 3DEP is runtime ready');
+  const captureReadiness = async result => {
+    const observed = await p.evaluate(`(()=>{
+      const m=window.__terrainAcceptanceMap, source=m?.getSource('kfm-terrain-dem');
+      const text=selector=>document.querySelector(selector)?.textContent.slice(0,1000)??null;
+      return {
+        terrain:text('.terrain-mode-source'),runtime:text('.screenreader-status'),degraded:text('.runtime-degraded-banner'),
+        announcements:(window.__terrainAcceptanceAnnouncements??[]).slice(-8).map(value=>value.slice(0,300)),
+        trace:window.__terrainAcceptanceTrace??null,
+        map:m?{styleLoaded:m.isStyleLoaded(),tilesLoaded:m.areTilesLoaded(),loaded:m.loaded(),moving:m.isMoving(),
+          zoom:m.getZoom(),pitch:m.getPitch(),terrain:m.getTerrain(),terrainSourceLoaded:source?m.isSourceLoaded('kfm-terrain-dem'):null,
+          terrainTiles:source?.serialize()?.tiles?.slice(0,2)??[],
+          sources:Object.keys(m.getStyle()?.sources??{}).slice(0,64).map(id=>({id,loaded:m.isSourceLoaded(id)}))}:null
+      };
+    })()`);
+    const diagnostic = { phase: 'automatic-3dep-readiness', result, transport: 'synthetic elevations; no provider I/O',
+      responses: fixtures.transport, hits: { ...fixtures.hits }, observed };
+    t.diagnostic(JSON.stringify(diagnostic));
+    if (process.env.KFM_WORKSPACE_SCREENSHOTS) {
+      await mkdir(process.env.KFM_WORKSPACE_SCREENSHOTS, { recursive: true });
+      const name = join(process.env.KFM_WORKSPACE_SCREENSHOTS, 'terrain-detail-readiness-' + result);
+      await writeFile(name + '.json', JSON.stringify(diagnostic, null, 2));
+      if (result === 'failure') {
+        const shot = await p.call('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
+        await writeFile(name + '.png', Buffer.from(shot.data, 'base64'));
+      }
+    }
+    return observed.trace;
+  };
+  try {
+    await p.wait(ready('USGS 3DEP'), 'automatic successful 3DEP is runtime ready');
+  } catch (error) {
+    // Preserve the failed readiness assertion, including when capture fails.
+    try {
+      await captureReadiness('failure');
+    } catch (diagnosticError) {
+      t.diagnostic('Terrain readiness evidence capture failed: ' + String(diagnosticError).slice(0,1000));
+    }
+    throw error;
+  }
+  const initialTrace = await captureReadiness('ready');
+  assert.ok(initialTrace.events.some(event => event.currentTerrain?.provider === 'usgs-3dep' && event.currentTerrain.loaded), 'trace observes real initial DEM readiness');
+  assert.deepEqual(initialTrace.observationErrors, [], 'passive readiness observation remains healthy');
   assert.match(await p.evaluate(`document.querySelector('.maplibregl-ctrl-attrib').textContent`), /3D Elevation Program/);
   const choose = async provider => p.evaluate(`(()=>{const e=document.querySelector('[aria-label="Terrain elevation source"]');e.value=${JSON.stringify(provider)};e.dispatchEvent(new Event('change',{bubbles:true}));})()`);
   await choose('mapzen'); await p.wait(ready('Mapzen'), 'manual Mapzen choice is ready');
@@ -1813,6 +2271,10 @@ test('terrain detail successful 3DEP and manual provider recovery (synthetic DEM
   await p.evaluate(`[...document.querySelectorAll('button')].find(e=>e.textContent==='Use display DEM').click()`);
   await p.wait(ready('Mapzen'), 'explicit display DEM action restores terrain and runtime');
   assert.match(await p.evaluate(`document.querySelector('.maplibregl-ctrl-attrib').textContent`), /Mapzen/);
+  const recoveredTrace = await p.evaluate('window.__terrainAcceptanceTrace');
+  assert.ok(recoveredTrace.errors.some(event => event.eventProvider === 'usgs-3dep' && event.error.status === 503), 'trace retains the controlled failed provider event');
+  assert.deepEqual(recoveredTrace.observationErrors, []);
+  assert.ok(recoveredTrace.events.length <= 256 && recoveredTrace.errors.length <= 64 && fixtures.transport.responses.length <= 256, 'trace storage remains bounded');
 });
 
 // Synthetic native-source transport; real installed WebGL2 shaders, color/ID
@@ -2491,7 +2953,7 @@ for (const [width,height] of [[1280,800],[768,1024],[390,844],[320,568],[568,320
     const reduced=height<400;
     if(reduced)await p.call('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
     await p.open('/');await readyWelcome(p);
-    const opening=welcomeTopics.at(-1).id;
+    const opening=welcomeMapCards.at(-1).id;
     await revealControl(p,'.topic-preview-'+opening);
     await p.evaluate(`document.querySelector('.topic-preview-${opening}').focus()`);
     const scroll=await p.evaluate(`(()=>{const mobile=document.querySelector('.living-welcome').dataset.carousel==='true',root=document.querySelector(mobile?'.discovery-field--grouped':'.living-welcome');return mobile?root.scrollLeft:root.scrollTop;})()`);
@@ -2566,16 +3028,21 @@ for (const [width, height] of [[1440, 960], [1920, 1080], [375, 844]]) {
   test(`welcome topic geometry and real input at ${width}x${height}`, { timeout: 120000 }, async t => {
     const b = await browser(t), p = await pageSession(b, width, height);
     await p.open('/');await readyWelcome(p);
-    const bounds = await p.evaluate(`Array.from(document.querySelectorAll('.living-welcome .topic-callout'), button => {
+    const bounds = await p.evaluate(`Array.from(document.querySelectorAll('.living-welcome .topic-callout,.living-welcome .topic-workspace'), button => {
       const r=button.getBoundingClientRect();
       return {id:button.className,left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};
     })`);
-    assert.equal(bounds.length,welcomeTopics.length);
+    assert.equal(bounds.length,welcomeMapCards.length+1,'all 21 map actions and the Research workspace have measured geometry');
     if(await p.evaluate(`document.querySelector('.living-welcome').dataset.layout==='atlas'`)){
       const actions=await p.evaluate(`[...document.querySelectorAll('.topic-card-actions button')].map(button=>{const r=button.getBoundingClientRect();return{label:button.getAttribute('aria-label'),width:r.width,height:r.height};})`);
-      assert.equal(actions.length,welcomeTopics.length*2,'each desktop topic retains Preview and Add');
+      assert.equal(actions.length,welcomeMapCards.length*3,'each desktop map retains Preview, Sources and Add');
       for(const action of actions)assert.ok(action.width>=44&&action.height>=44,'desktop action keeps a44px target: '+JSON.stringify(action));
-      assert.equal(await p.evaluate(`!!document.querySelector('.welcome-record-search')&&!!document.querySelector('.welcome-focus-record')&&document.querySelectorAll('.welcome-record-rail a').length===2`),true,'the owner’s record search and collection entry points remain present');
+      assert.equal(await p.evaluate(`!!document.querySelector('.welcome-record-search')&&!!document.querySelector('.welcome-focus-record')`),true,'the owner’s record search and chosen-map collection context remain present');
+      assert.deepEqual(await p.evaluate(`[...document.querySelectorAll('.welcome-record-rail a')].map(link=>({href:link.getAttribute('href'),label:link.querySelector('strong')?.textContent.trim()}))`),[
+        {href:'/data-library?q=tornado&source=newspapers#archive-text-search',label:'Newspaper & text archive'},
+      ],'the public-record rail retains its direct newspaper and text archive entry');
+      assert.deepEqual(await p.evaluate(`(()=>{const link=document.querySelector('.welcome-research-card .workspace-actions a[href="/data-library"]');return link?{href:link.getAttribute('href'),label:link.textContent.trim()}:null;})()`),
+        {href:'/data-library',label:'Source data'},'source collections remain directly available in the consolidated Research workspace');
     }
     for (let index=0;index<bounds.length;index++) {
       const a=bounds[index];
@@ -2585,7 +3052,8 @@ for (const [width, height] of [[1440, 960], [1920, 1080], [375, 844]]) {
         assert.ok(x<=.5||y<=.5,`topic hit areas must not overlap: ${JSON.stringify({a,other,x,y})}`);
       }
     }
-    for(const topic of welcomeTopics){await revealControl(p,'.topic-'+topic.id);await p.evaluate(`document.querySelector('.topic-${topic.id}').focus()`);assert.equal(await p.evaluate(`document.activeElement?.matches('.topic-${topic.id}')`),true,'each scrollable card is fully revealed, hit-tested and focusable');}
+    await revealControl(p,'.topic-workspace');await p.evaluate(`document.querySelector('.topic-workspace').focus()`);assert.equal(await p.evaluate(`document.activeElement?.matches('.topic-workspace')`),true,'the Research workspace is fully revealed, hit-tested and focusable');
+    for(const topic of welcomeMapCards){await revealControl(p,'.topic-'+topic.id);await p.evaluate(`document.querySelector('.topic-${topic.id}').focus()`);assert.equal(await p.evaluate(`document.activeElement?.matches('.topic-${topic.id}')`),true,'each scrollable map is fully revealed, hit-tested and focusable');}
     const center = selector => revealControl(p,selector);
     const move = point => p.call('Input.dispatchMouseEvent',{type:'mouseMoved',...point,button:'none',buttons:0});
     const stage=id=>`document.querySelector('.living-welcome')?.dataset.cinematic==='true'&&document.querySelector('.domain-stage')?.dataset.topic==='${id}'`;
@@ -2646,7 +3114,7 @@ for (const [width,height,label] of [[1440,960,'desktop'],[1280,800,'compact desk
     const checkLayout=async state=>{
       const result=await p.evaluate(`(()=>{
         const root=document.querySelector('.explorer-guide.living-welcome');
-        const selectors=['.welcome-hero','.welcome-toolbar','.discovery-hint','.topic-callout','.welcome-preview-expand','.welcome-focus'];
+        const selectors=['.welcome-hero','.welcome-toolbar','.discovery-hint','.welcome-research-card','.topic-callout','.welcome-preview-expand','.welcome-focus'];
         const boxes=selectors.flatMap(selector=>[...root.querySelectorAll(selector)].flatMap((node,index)=>{const r=node.getBoundingClientRect(),style=getComputedStyle(node);if(!node.checkVisibility()||style.clipPath==='inset(50%)')return [];return[{name:selector+':'+index,left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height}];}));
         const r=root.getBoundingClientRect(),header=document.querySelector('header.topbar').getBoundingClientRect(),a=document.querySelector('.welcome-map-attribution .maplibregl-ctrl-attrib')?.getBoundingClientRect();
         return {boxes,atlas:root.dataset.layout==='atlas',carousel:root.dataset.carousel==='true',heading:!!root.querySelector('#living-welcome-title')?.textContent.trim(),cardCount:root.querySelectorAll('.topic-callout').length,root:{left:r.left,right:r.right,top:r.top,bottom:r.bottom,scrollWidth:root.scrollWidth,clientWidth:root.clientWidth},headerBottom:header.bottom,attribution:a?{left:a.left,right:a.right,top:a.top,bottom:a.bottom,width:a.width,height:a.height}:null};
@@ -2656,17 +3124,18 @@ for (const [width,height,label] of [[1440,960,'desktop'],[1280,800,'compact desk
       assert.ok(result.attribution?.width>0&&result.attribution?.height>0,`${state}: real attribution has measured geometry`);
       assert.ok(result.attribution.top>=result.root.bottom-.5&&result.attribution.bottom<=height+.5,`${state}: attribution owns a separate viewport strip ${JSON.stringify(result.attribution)}`);
       assert.ok(result.attribution.left>=-.5&&result.attribution.right<=width+.5,`${state}: attribution outer width stays in the viewport`);
-      assert.equal(result.cardCount,welcomeTopics.length);
+      assert.equal(result.cardCount,welcomeMapCards.length);
       assert.equal(result.atlas,width>=1101,'wide desktops retain the atlas regardless of height; narrower layouts keep their existing presentation');
       assert.equal(result.boxes.filter(box=>box.name.startsWith('.welcome-focus:')).length,result.atlas?1:0,'desktop retains one visible chosen-map panel');
       assert.equal(result.heading,true,'compact visual presentation retains the accessible welcome heading');
       assert.equal(result.boxes.filter(box=>box.name.startsWith('.welcome-toolbar:')).length,1,'one painted welcome toolbar remains');
-      assert.equal(result.boxes.filter(box=>box.name.startsWith('.topic-callout:')).length,welcomeTopics.length,'every category retains painted card geometry even when the rail clips offscreen cards');
+      assert.equal(result.boxes.filter(box=>box.name.startsWith('.topic-callout:')).length,welcomeMapCards.length,'every distinct map retains painted card geometry even when the rail clips offscreen cards');
+      assert.equal(result.boxes.filter(box=>box.name.startsWith('.welcome-research-card:')).length,1,'the single research entry keeps its own painted geometry');
       for(let i=0;i<result.boxes.length;i++){
         const box=result.boxes[i];
         assert.ok(box.width>0&&box.height>0,`${state}: real content box ${JSON.stringify(box)}`);
         if(box.name.startsWith('.welcome-focus:'))assert.ok(box.top>=result.root.top&&box.bottom<=result.root.bottom,'chosen-map content stays above provider credits: '+JSON.stringify(box));
-        if(!(result.carousel&&box.name.startsWith('.topic-callout:')))assert.ok(box.left>=result.root.left-.5&&box.right<=result.root.right+.5,`${state}: visible content stays inside scroll width ${JSON.stringify(box)}`);
+        if(!(result.carousel&&(box.name.startsWith('.topic-callout:')||box.name.startsWith('.welcome-research-card:'))))assert.ok(box.left>=result.root.left-.5&&box.right<=result.root.right+.5,`${state}: visible content stays inside scroll width ${JSON.stringify(box)}`);
         for(const other of result.boxes.slice(i+1)){
           const x=Math.min(box.right,other.right)-Math.max(box.left,other.left),y=Math.min(box.bottom,other.bottom)-Math.max(box.top,other.top);
           assert.ok(x<=.5||y<=.5,`${state}: distinct content areas do not overlap ${JSON.stringify({box,other,x,y})}`);
@@ -2706,7 +3175,8 @@ for (const [width,height,label] of [[1440,960,'desktop'],[1280,800,'compact desk
     if(process.env.KFM_WORKSPACE_SCREENSHOTS){await mkdir(process.env.KFM_WORKSPACE_SCREENSHOTS,{recursive:true});const capture=await p.call('Page.captureScreenshot',{format:'png'});await writeFile(join(process.env.KFM_WORKSPACE_SCREENSHOTS,`welcome-${width}x${height}.png`),Buffer.from(capture.data,'base64'));}
     await checkCredits('initial license strip');
     assert.equal(await p.evaluate(`window.__welcomeCreditFixture.node===document.querySelector('.welcome-map-attribution .maplibregl-ctrl-attrib')&&window.__welcomeCreditFixture.control._map===window.__welcomeCreditFixture.map&&!document.querySelector('.domain-stage .maplibregl-ctrl-attrib')`),true,'the native preview-owned control is relocated, not duplicated or borrowed from Explorer');
-    for(const topic of welcomeTopics)await revealControl(p,'.topic-'+topic.id);
+    await revealControl(p,'.topic-workspace');
+    for(const topic of welcomeMapCards)await revealControl(p,'.topic-'+topic.id);
     assert.equal(await p.evaluate(`getComputedStyle(document.querySelector('header.topbar')).visibility`),'hidden','builder owns navigation while the map header is covered');
     assert.equal(await p.evaluate(`[...document.querySelectorAll('.map-stage .maplibregl-ctrl-scale')].every(e=>!e.checkVisibility({visibilityProperty:true}))`),true,'deferred or hidden Explorer scale controls do not peek through welcome');
     assert.equal(await p.evaluate(`getComputedStyle(document.querySelector('.welcome-map-attribution .maplibregl-ctrl-attrib')).visibility`),'visible','real attribution remains available');
@@ -2725,7 +3195,7 @@ for (const [width,height,label] of [[1440,960,'desktop'],[1280,800,'compact desk
     // smallest phone. Other viewports retain captured and uncaptured examples.
     const detailTopics=(width===1440||width===320)?welcomeTopics:welcomeTopics.filter(topic=>['history','evidence'].includes(topic.id));
     for(const topic of detailTopics){
-      await revealControl(p,'.topic-preview-'+topic.id);await p.evaluate(`document.querySelector('.topic-preview-${topic.id}').focus()`);await p.key('Enter','Enter',13);
+      const openingControl=await openCategoryPreview(p,topic.id);
       await openStageNotes(p);
       await p.wait(`document.activeElement?.matches('.welcome-dialog-close')`,'detail takes focus for '+topic.id);
       const detail=await p.evaluate(`(()=>{const d=document.querySelector('.welcome-dialog');return{role:d.getAttribute('role'),modal:d.getAttribute('aria-modal'),title:d.querySelector('h2')?.textContent,facets:[...d.querySelectorAll('.capability-facets li')].map(n=>n.textContent),notes:[...d.querySelectorAll('.welcome-source-note')].map(n=>n.textContent),video:d.querySelectorAll('video').length};})()`);
@@ -2753,7 +3223,7 @@ for (const [width,height,label] of [[1440,960,'desktop'],[1280,800,'compact desk
         assert.ok(detail.notes.includes(capabilityNote(topic.id)),'uncaptured domain discloses the missing verified animation');
       }
       assert.deepEqual(await p.evaluate(`({search:location.search,topic:document.querySelector('[aria-label="Layer topic"]').value})`),before,'preview choices do not navigate or activate source workspaces');
-      await p.key('Escape','Escape',27);await returnStage(p);await p.wait(`!document.querySelector('.welcome-dialog')&&document.activeElement?.matches('.topic-preview-${topic.id}')`,'Escape restores the exact opening domain');
+      await p.key('Escape','Escape',27);await returnStage(p);await p.wait(`!document.querySelector('.welcome-dialog')&&document.activeElement?.matches(${JSON.stringify(openingControl)})`,'Escape restores the actual opening control after every shared domain');
     }
     await revealControl(p,'.topic-preview-history');await p.evaluate(`document.querySelector('.topic-preview-history').focus()`);await p.key('Enter','Enter',13);
     await openStageNotes(p);
@@ -2774,8 +3244,7 @@ for (const [width,height,label] of [[1440,960,'desktop'],[1280,800,'compact desk
     await p.key('Enter','Enter',13);await p.wait(`document.querySelector('.living-welcome').dataset.motion==='playing'`,'Play resumes after explicit input');
     await p.evaluate(`document.querySelector('.welcome-preview-expand').focus()`);await p.key('Enter','Enter',13);
     await p.wait(`document.querySelector('.living-welcome').dataset.fullscreen==='false'&&(document.querySelector('.living-welcome').dataset.carousel==='true'?document.querySelector('.living-welcome').dataset.active===document.querySelector('.living-welcome').dataset.centeredTopic:document.querySelector('.living-welcome').dataset.active===undefined)`,'Return clears the explicit preview pin');
-    await checkLayout('returned categories');await revealControl(p,'.topic-preview-evidence');
-    await p.evaluate(`document.querySelector('.topic-preview-evidence').focus()`);await p.key('Enter','Enter',13);
+    await checkLayout('returned categories');await openCategoryPreview(p,'evidence');
     await p.wait(`document.querySelector('.living-welcome').dataset.fullscreen==='true'`,'expanded preview reopens');
     await p.key('Escape','Escape',27);await p.wait(`document.querySelector('.living-welcome').dataset.fullscreen==='false'`,'Escape returns to categories without dismissing welcome');
     await p.evaluate(`document.querySelector('.welcome-skip').focus()`);await p.key('Enter','Enter',13);
@@ -3080,6 +3549,78 @@ for (const [width, height] of [[1280, 800], [390, 844], [568, 320]]) {
   });
 }
 
+
+for (const outcome of ['slow', 'failed']) {
+  test(`Reports and Stories load on demand with a ${outcome} download`, { timeout: 45000 }, async t => {
+    const response = await fetch(origin);
+    assert.equal(response.status, 200);
+    const html = await response.text();
+    const modules = [...html.matchAll(/<link rel="modulepreload" href="([^"]+)"/g)];
+    let path;
+    for (const [, name] of modules) {
+      const code = await readFile('dist/client' + name, 'utf8');
+      const match = /import\(`\.\/(report-story-workspaces-[^`]+\.js)`\)/.exec(code);
+      if (match) { path = '/assets/' + match[1]; break; }
+    }
+    assert.ok(path, 'find the workspace import in Explorer startup');
+    assert.ok(!modules.some(([, name]) => name === path), 'the editor is not a startup modulepreload');
+
+    const b = await browser(t, 'default');
+    let requests = 0;
+    let handlePause;
+    const waiting = new Promise(resolve => { handlePause = resolve; });
+    const p = await pageSession(b, outcome === 'slow' ? 1440 : 390, outcome === 'slow' ? 900 : 844, {
+      setup: call => call('Fetch.enable', { patterns: [{ urlPattern: origin.origin + '/api/*' }, { urlPattern: origin.origin + path }] }),
+      intercept: async ({ requestId, request }, call) => {
+        if (new URL(request.url).pathname !== path) return false;
+        requests++;
+        if (outcome === 'failed') await call('Fetch.fulfillRequest', { requestId, responseCode: 503 });
+        else handlePause(requestId);
+        return true;
+      },
+    });
+    await p.open('/', '1');
+    assert.equal(requests, 0, 'opening the map does not fetch either workspace editor');
+    const more = '.header-overflow-menu > summary';
+    const workspace = '.primary-workspace-surface';
+    const heading = '#primary-workspace-title';
+    const mapOwnsFocus = "document.activeElement?.closest('#map-canvas')";
+    const enter = async expression => {
+      await p.evaluate(expression);
+      await p.key('Enter', 'Enter', 13);
+    };
+    const open = async name => {
+      await enter(`document.querySelector('${more}').focus()`);
+      await enter(`[...document.querySelectorAll('.header-overflow-workspaces button')].find(node => node.textContent === ${JSON.stringify(name)}).focus()`);
+    };
+    await open('Reports');
+
+    if (outcome === 'failed') {
+      await p.wait(`document.querySelector('${workspace} [role=alert]')?.textContent === 'The workspace could not load.'`, 'failed editor download leaves a visible recovery view');
+      await p.key('Tab', 'Tab', 9);
+      assert.equal(await p.evaluate("document.activeElement?.textContent"), 'Return to map');
+      await p.key('Enter', 'Enter', 13);
+      await p.wait(`!document.querySelector('${workspace}') && ${mapOwnsFocus}`, 'keyboard recovery returns to the map');
+      assert.ok(requests > 0, 'the test intercepted the requested workspace');
+      return;
+    }
+    await p.wait(`document.activeElement?.matches('${heading}') && document.querySelector('${workspace} [role=status]')?.textContent.includes('Loading the report workspace')`, 'the pending workspace has a focused heading');
+    const requestId = await waiting;
+    await p.key('Escape', 'Escape', 27);
+    await p.wait(`!document.querySelector('${workspace}') && ${mapOwnsFocus}`, 'Escape cancels entry during download');
+    await open('Stories');
+    await p.wait(`document.querySelector('${workspace} [role=status]')?.textContent.includes('Loading the story workspace')`, 'the new entry shares the pending download');
+    await p.evaluate(`document.querySelector('${more}').focus()`);
+    await p.call('Fetch.continueRequest', { requestId });
+    await p.wait(`document.querySelector('${heading}')?.textContent === 'Guided story builder'`, 'only the current workspace opens after download');
+    assert.equal(await p.evaluate(`document.activeElement?.matches('${more}')`), true, 'the completed download respects focus moved to the header');
+    await enter(`document.querySelector('${workspace} .return-map').focus()`);
+    await p.wait(`!document.querySelector('${workspace}')`, 'the loaded workspace returns to the map');
+    await open('Reports');
+    await p.wait(`document.activeElement?.textContent === 'Evidence report builder'`, 'the cached editor focuses normally on reentry');
+    assert.equal(requests, 1, 'both workspaces share the same download');
+  });
+}
 
 test('knowledge recovery distinguishes real HTTP failures and preserves a report draft', { timeout: 90000 }, async t => {
   const b = await browser(t);
@@ -3839,6 +4380,22 @@ for (const [width,height] of [[1280,800],[390,844]]) {
 }
 
 
+test('hosted terrain automatic retry restores the same loaded DEM source', {
+  timeout: 120000, skip: process.env.KFM_TERRAIN_RETRY !== '1',
+}, t => hostedTerrainRetry(t, { browser, pageSession, origin }));
+
+test('actual Evidence Drawer continuity through camera source refresh failure and recovery', {
+  timeout: 120000, skip: process.env.KFM_DRAWER_CONTINUITY !== '1',
+}, t => evidenceDrawerContinuity(t, { browser, pageSession, leaveCompactLayers, origin }));
+
+test('actual Reviewed water controls preserve release identity and cancel stale exports', {
+  timeout: 180000, skip: process.env.KFM_REVIEWED_WATER_BROWSER !== '1',
+}, t => reviewedWaterBrowser(t, { browser, pageSession, origin }));
+
+test('unconfigured Reviewed water controls settle unavailable and allow native retry', {
+  timeout: 120000, skip: process.env.KFM_UNCONFIGURED_WATER_BROWSER !== '1',
+}, t => unconfiguredWaterBrowser(t, { browser, pageSession, origin }));
+
 test('trail site markers open complete histories and validated record links in the hydrated drawer', { timeout: 120000 }, async t => {
   // Synthetic public-context records exercise the real map click and React
   // drawer. Provider traffic stays blocked by the shared network fixture.
@@ -4063,13 +4620,18 @@ for (const [width, height] of [[1280,800],[390,844],[568,320]]) {
 // instrument dock is closed. The existing Map menu still offers the shared key.
 for (const [width, height] of [[320,568],[390,844],[568,320],[1280,800]]) {
   test(`map menu exposes crop key without instruments at ${width}x${height}`, {timeout:90000}, async t => {
-    const fixtures=await welcomeScientificBrowserFixtures(origin), pointReads=[], historyReads=[], tileYears=new Set();
+    const fixtures=await welcomeScientificBrowserFixtures(origin), pointReads=[], historyReads=[], conditionReads=[], tileYears=new Set();
     const corn={value:1,category:'Corn',color:'#ffd300'}, wheat={value:24,category:'Winter Wheat',color:'#a87000'};
     const b=await browser(t),p=await pageSession(b,width,height,{
       ...fixtures,
       intercept:async (args,call)=>{
         const url=new URL(args.request.url);
         if(url.origin===origin.origin && url.pathname==='/api/cropland/tile')tileYears.add(url.searchParams.get('year'));
+        if(url.origin===origin.origin && (url.pathname==='/api/cropland/soil'||url.pathname.startsWith('/api/farming/'))){
+          conditionReads.push(url.pathname);
+          await call('Fetch.fulfillRequest',{requestId:args.requestId,responseCode:503});
+          return true;
+        }
         if(url.origin!==origin.origin || !['/api/cropland/point','/api/cropland/history'].includes(url.pathname))return fixtures.intercept(args,call);
         const lon=Number(url.searchParams.get('lon')),lat=Number(url.searchParams.get('lat'));
         const year=Number(url.searchParams.get('year'));
@@ -4079,6 +4641,7 @@ for (const [width, height] of [[320,568],[390,844],[568,320],[1280,800]]) {
           lon,lat,retrievedAt:'2026-11-28T12:00:00.000Z',years:Array.from({length:17},(_,index)=>{
             const year=2008+index;
             if(year===2012)return {year,state:'none',crop:null};
+            if(year===2013&&width===390)return {year,state:'failed',crop:null};
             return {year,state:'ready',crop:year===2023 ? wheat : corn};
           }),
         };
@@ -4134,9 +4697,54 @@ for (const [width, height] of [[320,568],[390,844],[568,320],[1280,800]]) {
     assert.ok(fieldPoint,'an uncovered point of the field map remains tappable');
     await tapAt(fieldPoint);
     await p.wait(`document.querySelector('${pointStatus}')?.dataset.cropPointState==='ready' && document.querySelector('${pointStatus}').textContent.includes('Corn (1)')`,'map tap identifies the selected crop without instruments');
-    await p.wait(`document.querySelector('${historyPanel}')?.dataset.cropHistoryState==='ready'`,'annual history reaches the inspector');
+    assert.deepEqual(historyReads,[],'reading a crop class leaves the annual requests idle');
+    assert.deepEqual(conditionReads,[],'reading a crop class leaves soil and season idle');
+    const loadHistory=`${inspector} [data-crop-load-history]`;
+    await activate(loadHistory);
+    await p.wait(`document.querySelector('${historyPanel}')?.dataset.cropHistoryState==='${width===390 ? 'partial' : 'ready'}'`,'requested annual history reaches the inspector');
     await activate(`${historyPanel} > summary`);
-    await p.wait(`document.querySelector('${historyPanel}').open && document.querySelector('${historyPanel}').textContent.includes('Winter Wheat (24)') && document.querySelector('${historyPanel}').textContent.includes('Corn-dominant')`,'history shows exact classes alongside the pattern summary');
+    await p.wait(`document.querySelector('${historyPanel}').open && document.querySelector('${historyPanel}').textContent.includes('Winter Wheat (24)') && document.querySelector('${historyPanel}').textContent.includes('${width===390 ? 'Some years are unavailable' : 'Corn-dominant'}')`,'history shows exact classes and only supported pattern summaries');
+    const scrubber=`${historyPanel} input[type="range"]`;
+    const preview=`${historyPanel} [data-crop-preview-state]`;
+    const mapYear=`${inspector} select`;
+    await p.wait(`document.querySelector(${JSON.stringify(scrubber)})?.value==='2024'`,'the timeline starts on the active map year');
+    await p.wait(`document.querySelector(${JSON.stringify(preview)})?.textContent.includes('Corn (1)')`,'timeline starts with the exact source class');
+    // The first raster request may arrive after the inspector is ready. Bind
+    // the unchanged-year baseline to that request before using the timeline.
+    for(let attempt=0;attempt<100&&!tileYears.has('2024');attempt++)await pause(50);
+    assert.deepEqual([...tileYears],['2024'],'the active crop raster is requested before previewing another year');
+    const prePreviewTiles=[...tileYears];
+    await p.evaluate(`document.querySelector(${JSON.stringify(scrubber)}).focus()`);
+    await p.key('ArrowLeft','ArrowLeft',37);
+    await p.wait(`document.querySelector(${JSON.stringify(scrubber)}).getAttribute('aria-valuetext').includes('2023: Winter Wheat (24). Changed from Corn (1) in 2022.')`,'keyboard previews the exact class and previous-year change');
+    assert.equal(await p.evaluate(`document.querySelector(${JSON.stringify(mapYear)}).value`),'2024','preview does not change the displayed map year');
+    assert.equal(await p.evaluate(`document.querySelector(${JSON.stringify(pointStatus)}).textContent.includes('2024: Corn (1)')`),true,'preview does not change the live point reading');
+    assert.deepEqual([...tileYears],prePreviewTiles,'preview does not select another crop tile year');
+    if(width===390){
+      await p.key('Home','Home',36);
+      for(let step=0;step<4;step++)await p.key('ArrowRight','ArrowRight',39);
+      await p.wait(`document.querySelector(${JSON.stringify(scrubber)}).getAttribute('aria-valuetext')==='2012: No mapped class'`,'background is a named gap');
+      await p.key('ArrowRight','ArrowRight',39);
+      await p.wait(`document.querySelector(${JSON.stringify(scrubber)}).getAttribute('aria-valuetext')==='2013: Year unavailable'`,'unanswered years stay distinct from background');
+      await p.key('ArrowRight','ArrowRight',39);
+      await p.wait(`document.querySelector(${JSON.stringify(scrubber)}).getAttribute('aria-valuetext')==='2014: Corn (1)'`,'no comparison spans an unanswered year');
+    }
+    if(width===1280){
+      if(process.env.KFM_WORKSPACE_SCREENSHOTS){
+        await mkdir(process.env.KFM_WORKSPACE_SCREENSHOTS,{recursive:true});
+        const capture=await p.call('Page.captureScreenshot',{format:'png'});
+        await writeFile(join(process.env.KFM_WORKSPACE_SCREENSHOTS,'harvest-timeline-desktop.png'),Buffer.from(capture.data,'base64'));
+      }
+      const showYear=`${historyPanel} button`;
+      await activate(showYear);
+      await p.wait(`document.querySelector(${JSON.stringify(mapYear)}).value==='2023' && document.querySelector(${JSON.stringify(pointStatus)}).textContent.includes('2023: Winter Wheat (24)')`,'showing the preview year updates the raster and point together');
+      for(let attempt=0;attempt<100&&!tileYears.has('2023');attempt++)await pause(50);
+      assert.ok(tileYears.has('2023'),'showing a preview uses the corresponding crop raster year');
+      await p.evaluate(`document.querySelector(${JSON.stringify(scrubber)}).focus()`);
+      await p.key('End','End',35);
+      await activate(showYear);
+      await p.wait(`document.querySelector(${JSON.stringify(mapYear)}).value==='2024'`,'the timeline can return to the original map year');
+    }
     await activate(`${historyPanel} > summary`);
     assert.equal(await p.evaluate(`!!document.querySelector('.category-map-dock')`),false,'field inspection keeps the instrument dock closed');
     assert.equal(pointReads.length,1);
@@ -4177,7 +4785,11 @@ for (const [width, height] of [[320,568],[390,844],[568,320],[1280,800]]) {
       await p.evaluate(`Array.from(document.querySelectorAll('${inspector} button')).find(button=>button.textContent==='Inspect map center').focus()`);
       await p.key('Enter','Enter',13);
       await p.wait(`document.querySelector('${pointStatus}').textContent.includes('37.980°N, 100.900°W, 2023')`,'keyboard action inspects the map center');
-      await p.wait(`document.querySelector('${compareStatus}')?.dataset.cropComparisonState==='changed'`,'comparison loads for the newly inspected point');
+      assert.equal(historyReads.length,1,'changing points does not refetch history');
+      await activate(loadHistory);
+      await p.wait(`document.querySelector('${historyPanel}')?.dataset.cropHistoryState==='ready'`,'explicit history loads at the new point');
+      if(!await p.evaluate(`document.querySelector('${comparePanel}').open`))await activate(`${comparePanel} > summary`);
+      await p.wait(`document.querySelector('${compareStatus}')?.dataset.cropComparisonState==='changed'`,'comparison uses the new point');
       assert.deepEqual(await p.evaluate(`[...document.querySelectorAll('${comparePanel} select')].map(select=>select.value)`),['2023','2024'],'the selected comparison pair follows a new point');
       await p.evaluate(`Array.from(document.querySelectorAll('${inspector} button')).find(button=>button.textContent==='Clear point').focus()`);
       await p.key('Enter','Enter',13);
@@ -4204,6 +4816,22 @@ for (const [width, height] of [[320,568],[390,844],[568,320],[1280,800]]) {
     }
     await p.key('Escape','Escape',27);await p.wait(`!document.querySelector('.map-dock-map-menu').open`,'Escape closes the menu');
     assert.equal(await p.evaluate(`document.activeElement?.matches('.map-dock-map-menu>summary')`),true,'focus returns to Map');
+    if(width===1280){
+      const pressTool=async label=>{
+        await p.wait(`[...document.querySelectorAll('.category-map-dock button')].some(button=>button.textContent===${JSON.stringify(label)})`,label+' is available');
+        await p.evaluate(`[...document.querySelectorAll('.category-map-dock button')].find(button=>button.textContent===${JSON.stringify(label)}).focus()`);
+        await p.key('Enter','Enter',13);
+      };
+      await openCategoryTool(p,'Crops, soils & growing season');
+      await pressTool('Inspect crop at map center');
+      await p.wait(`[...document.querySelectorAll('.category-map-dock-reading')].some(node=>node.textContent.includes('37.980°N, 100.900°W, 2023'))`,'the dock reads the displayed crop at the center');
+      assert.equal(historyReads.length,2,'dock point inspection does not refetch history');
+      assert.deepEqual(conditionReads,[],'opening the dock and inspecting a point leaves conditions idle');
+      await pressTool('Load soil & season');
+      await p.wait(`[...document.querySelectorAll('.category-map-dock button')].some(button=>button.textContent==='Retry soil & season')`,'condition failure can be retried at the same point');
+      assert.deepEqual(conditionReads.sort(), ['/api/cropland/soil','/api/farming/degree-days','/api/farming/frost-dates','/api/farming/rain-normal']);
+      assert.equal(historyReads.length,2,'requesting conditions does not read annual crop history');
+    }
   });
 }
 
@@ -4334,14 +4962,68 @@ for (const [width,height] of [[1280,800],[390,844],[681,468]]) {
 }
 
 
+for (const [width, height] of [[1440, 900], [390, 844], [320, 568]]) {
+  test(`repository briefing scrolls from its snapshot at ${width}x${height}`, { timeout: 45000 }, async t => {
+    const b = await browser(t, 'default');
+    const p = await pageSession(b, width, height, { waitTimeoutMs: 8000 });
+    await p.open('/', '1');
+    const menu = '.header-overflow-menu > summary';
+    const status = '.status-header-action';
+    const close = '[aria-label="Close repository briefing"]';
+    const detail = '#repository-briefing';
+    const scroll = '.repository-scroll';
+
+    await p.evaluate(`document.querySelector(${JSON.stringify(menu)}).focus()`);
+    await p.key('Enter', 'Enter', 13);
+    await p.evaluate(`document.querySelector(${JSON.stringify(status)}).focus()`);
+    await p.key('Enter', 'Enter', 13);
+    await p.wait(`document.activeElement?.matches(${JSON.stringify(close)})`, 'opening Status focuses the dialog close button');
+    assert.match(await p.evaluate(`document.querySelector('.snapshot-identity').textContent`), /main@bb08d3e/);
+    assert.match(await p.evaluate(`document.querySelector('#repository-updates-panel').textContent`), /county inventory is useful but snapshot-sensitive/i);
+    assert.deepEqual(await p.evaluate(`Array.from(document.querySelectorAll('.repository-tabs [role="tab"] span'), tab => tab.textContent)`),
+      ['Updates', 'Functions', 'Scenario review', 'Runtime lab', 'Transition inspector', 'Readiness gates', 'Source observatory']);
+
+    const point = await p.evaluate(`(() => {
+      const panel = document.querySelector('${detail}').getBoundingClientRect();
+      const snapshot = document.querySelector('.repository-snapshot').getBoundingClientRect();
+      return {x: panel.left + panel.width / 2, y: snapshot.top + 24};
+    })()`);
+    await p.call('Input.dispatchMouseEvent', { type: 'mouseWheel', ...point, deltaX: 0, deltaY: height });
+    await p.wait(`document.querySelector('${scroll}').scrollTop > 0`, 'scrolling over the snapshot advances the briefing');
+    await p.evaluate(`document.querySelector('${scroll}').scrollTo(0, 0)`);
+    const tabs = '#repository-tab-updates';
+    await p.evaluate(`document.querySelector('${tabs}').focus()`);
+    await p.key('End', 'End', 35);
+    await p.wait(`document.activeElement?.id === 'repository-tab-sources' && document.querySelector('#repository-sources-panel')`, 'keyboard navigation opens the final tab');
+    const geometry = await p.evaluate(`(() => {
+      const scroll = document.querySelector('${scroll}');
+      const nav = document.querySelector('.repository-tabs');
+      const last = document.querySelector('#repository-tab-sources').getBoundingClientRect();
+      const rect = scroll.getBoundingClientRect();
+      return { panelOverflow: scroll.scrollWidth - scroll.clientWidth, tabOverflow: nav.scrollWidth - nav.clientWidth, tabVisible: last.left >= rect.left && last.right <= rect.right };
+    })()`);
+    assert.ok(geometry.panelOverflow <= 1 && geometry.tabOverflow <= 1 && geometry.tabVisible, JSON.stringify(geometry));
+
+    await p.key('Escape', 'Escape', 27);
+    await p.wait(`!document.querySelector('${detail}') && document.activeElement?.matches(${JSON.stringify(menu)})`, 'Escape unmounts the briefing and restores More focus');
+  });
+}
+
 for(const [width,height] of [[1440,900],[390,844]])test(`optional chat downloads on demand and keeps its draft at ${width}px`,{timeout:90000},async t=>{
  const {default:manifest}=await import('../dist/server/ssr/__vite_rsc_assets_manifest.js');
  let loader;
- for(const deps of Object.values(manifest.clientReferenceDeps)){
-  const candidate=deps.js.find(path=>/\/assistant-panel-[^/]+\.js$/.test(path));
-  if(candidate){const code=await readFile('dist/client'+candidate,'utf8');if(code.includes('Opening Chat with KFM')){loader=code;break;}}
+ // Shared chunks can own the loader after another workspace becomes lazy.
+ // Use the current build's manifest and emitted assets, not a chunk basename.
+ const assets=new Set((await readdir('dist/client/assets')).map(name=>'/assets/'+name));
+ for(const candidate of new Set(Object.values(manifest.clientReferenceDeps).flatMap(deps=>deps.js))){
+  if(!assets.has(candidate))continue;
+  const code=await readFile('dist/client'+candidate,'utf8');
+  if(code.includes('Opening Chat with KFM')){
+   assert.equal(loader,undefined,'the current client references one chat loader');
+   loader=code;
+  }
  }
- assert.ok(loader,'production loader is a separate small module');
+ assert.ok(loader,'the production client references the emitted chat loader');
  const path='/assets/'+loader.match(/import\(\x60\.\/(workspace-[^`]+\.js)\x60\)/)?.[1];
  assert.ok(!path.endsWith('undefined'),'locate actual dynamically imported workspace');
  const b=await browser(t),requests=[],held=[];
@@ -4367,6 +5049,40 @@ for(const [width,height] of [[1440,900],[390,844]])test(`optional chat downloads
  assert.equal(await p.evaluate(`document.querySelector('#qwen-map-panel textarea').value`),'Kansas river terrace notes');
  assert.equal(requests.filter(url=>url===path).length,1,'reopening reuses the same module');
 });
+
+for (const moveFocus of [false, true]) {
+  test(`deferred farm controls ${moveFocus ? 'preserve a newer focus choice' : 'transfer loading focus to the ready control'}`, { timeout: 60000 }, async t => {
+    const b = await browser(t), held = [];
+    const p = await pageSession(b, 393, 852, {
+      setup: call => call('Fetch.enable', { patterns: [
+        { urlPattern: origin.origin + '/api/*' },
+        { urlPattern: origin.origin + '/assets/field-decision-tools-*.js' },
+      ] }),
+      intercept: async params => {
+        if (!/\/assets\/field-decision-tools-(?!loader-)[^/]+\.js$/.test(new URL(params.request.url).pathname)) return false;
+        held.push(params.requestId);
+        return true;
+      },
+    });
+    await p.open('/?motion=off'); await readyWelcome(p);
+    await revealControl(p, '.topic-agriculture');
+    await p.evaluate("document.querySelector('.topic-agriculture').focus()"); await p.key('Enter', 'Enter', 13);
+    await p.wait("!document.querySelector('.living-welcome') && document.querySelector('.map-topic-edit')?.textContent.includes('Agriculture')", 'agriculture map opens');
+    await openCategoryTool(p, 'Farm planning & markets');
+    await p.wait(`document.activeElement?.matches('[data-category-tool-loading="farm-planning"]')`, 'the held loading control owns focus');
+    assert.equal(held.length, 1, 'one implementation request is waiting');
+    if (moveFocus) await p.evaluate("document.querySelector('.category-map-dock-close').focus()");
+    await p.call('Fetch.continueRequest', { requestId: held[0] });
+    await p.wait(`!!document.querySelector('summary[data-category-tool="farm-planning"]')`, 'the actual farm controls load');
+    const expected = moveFocus ? '.category-map-dock-close' : 'summary[data-category-tool="farm-planning"]';
+    await p.wait(`document.activeElement?.matches(${JSON.stringify(expected)})`, 'readiness respects the current focus choice');
+    if (process.env.KFM_WORKSPACE_SCREENSHOTS) {
+      await mkdir(process.env.KFM_WORKSPACE_SCREENSHOTS, { recursive: true });
+      const shot = await p.call('Page.captureScreenshot', { format: 'png' });
+      await writeFile(join(process.env.KFM_WORKSPACE_SCREENSHOTS, `farm-deferred-${moveFocus ? 'moved' : 'requested'}-393.png`), Buffer.from(shot.data, 'base64'));
+    }
+  });
+}
 
 for (const [width,height] of [[1440,900],[393,852]]) {
   test(`farm planning compares harvests and per-acre cash scenarios at ${width}x${height}`,{timeout:120000},async t=>{
@@ -4625,7 +5341,7 @@ for (const [width, height] of [[1440, 900], [320, 720]]) {
     const p = await pageSession(b, width, height);
     const verifyScience = () => p.wait(`location.pathname==='/science' && document.querySelector('main h1')?.textContent.includes('Science & Labs')`, 'Science & Labs directory opened');
     const openScience = async selector => {
-      await droughtPoint(p, selector);
+      await visibleTargetPoint(p, selector);
       await p.key('Tab', 'Tab', 9);
       await p.evaluate(`document.querySelector('${selector}').focus({preventScroll:true})`);
       assert.equal(await p.evaluate(`document.activeElement?.matches('${selector}:focus-visible')`), true, 'the direct entry has visible keyboard focus');
@@ -4634,8 +5350,12 @@ for (const [width, height] of [[1440, 900], [320, 720]]) {
     };
     await p.open('/?motion=off');
     await readyWelcome(p);
-    await revealControl(p, '.welcome-science-entry');
-    await openScience('.welcome-science-entry');
+    await revealControl(p, '.topic-workspace');
+    await p.key('Tab','Tab',9);
+    await p.evaluate(`document.querySelector('.topic-workspace').focus({preventScroll:true})`);
+    assert.equal(await p.evaluate(`document.activeElement?.matches('.topic-workspace:focus-visible')`),true,'the primary research action has visible keyboard focus');
+    await p.key('Enter','Enter',13);
+    await p.wait(`location.pathname==='/labs/observatory'&&document.querySelector('main h1')?.textContent.includes('County Observatory')`,'the homepage research action opens the working county comparison directly');
 
     await p.open('/?motion=off', '1');
     const entry = width < 761 ? '.mobile-science-entry' : '.explorer-science-entry';
@@ -4716,8 +5436,8 @@ for (const [width, height] of [[1440, 900], [393, 852]]) {
 
 // These follow-ups use the same isolated production browser as the other
 // journeys. Scientific expectations come from the exact public source bytes.
-async function scienceFollowup(t, width, height) {
-  const b = await browser(t, 'default'), p = await pageSession(b, width, height);
+async function scienceFollowup(t, width, height, networkOptions) {
+  const b = await browser(t, 'default'), p = await pageSession(b, width, height, networkOptions);
   const focus = async expression => {
     await p.wait(`!!(${expression})`, 'the labelled native control exists');
     await p.key('Tab', 'Tab', 9);
@@ -4754,7 +5474,12 @@ async function scienceFollowup(t, width, height) {
     }
     assert.fail(`The native download did not finish: ${filename}`);
   };
-  return { p, focus, enter, fill, select, capture, downloaded };
+  return { p, focus, enter, fill, select, capture, downloaded, downloadPath: downloads };
+}
+
+for (const [width,height] of [[1440,900],[390,844]]) {
+  test(`native science notebook: six tools, notes, source-bound reopen and portable import at ${width}x${height}`, {timeout:180000}, t =>
+    nativeScienceNotebookBrowser(t,{scienceFollowup,origin,width,height}));
 }
 
 function scienceFollowupCsv(text) {
@@ -4932,13 +5657,30 @@ test('science follow-up: Energy Shift keeps independent cohorts and exports sour
 });
 
 test('science follow-up: farm questions open the assumption-based planner on 390x844', { timeout: 90000 }, async t => {
-  const { p, enter, fill, select, capture } = await scienceFollowup(t, 390, 844);
+  let holdScripts = true;
+  const scripts = [];
+  const { p, enter, fill, select, capture } = await scienceFollowup(t, 390, 844, {
+    setup: call => call('Fetch.enable', { patterns: [{ urlPattern: origin.origin + '/assets/*.js' }] }),
+    intercept: async ({ requestId }) => {
+      if (!holdScripts) return false;
+      scripts.push(requestId);
+      return true;
+    },
+  });
   const labelled = (selector, label) => `[...document.querySelectorAll(${JSON.stringify(selector)})].find(input=>input.labels?.[0]?.textContent.trim().startsWith(${JSON.stringify(label)}))`;
   try {
-    await p.call('Page.navigate', { url: new URL('/science', origin).href });
+    await p.call('Page.navigate', { url: new URL('/science?year=2023&retained=1', origin).href });
     const search = labelled('main input[type="search"]', 'Search Science & Labs');
     await fill(search, 'pumping forage');
+    assert.ok(scripts.length > 0, 'browser scripts are still held');
+    assert.equal(await p.evaluate(`(${search}).value`), 'pumping forage', 'typing reaches the server-rendered field');
+    holdScripts = false;
+    await Promise.all(scripts.map(requestId => p.call('Fetch.continueRequest', { requestId })));
     await p.wait(`document.querySelectorAll('#find-a-lab li').length===1&&!!document.querySelector('#find-a-lab a[href="/farm-season"]')`, 'both farm questions find the real planner');
+    const params = new URLSearchParams(await p.evaluate('location.search'));
+    assert.equal(params.get('q'), 'pumping forage', 'the early query becomes the shareable search');
+    assert.equal(params.get('year'), '2023', 'the incoming year survives the first edit');
+    assert.equal(params.get('retained'), '1', 'unrelated URL context survives the first edit');
     await select(labelled('#find-a-lab select', 'Starting year'), '2024');
     assert.equal(await p.evaluate(`document.querySelector('#find-a-lab a[href="/farm-season"]').getAttribute('href')`), '/farm-season', 'a catalogue year never fabricates a data year for the scenario planner');
     const card = await p.evaluate(`document.querySelector('#find-a-lab a[href="/farm-season"]').closest('article').textContent`);

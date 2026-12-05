@@ -3,8 +3,11 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import ScienceNav from "../../science/science-nav";
+import NativeScienceNotebook from "../NativeScienceNotebook.jsx";
+import { fetchArchive } from "../../archive-layer-data";
 import { loadDroughtSnapshot } from "./snapshot-loader.mjs";
 import { analyseDrought, droughtCsv, droughtReceipt, isDroughtAssessmentDate, winterWheatSeason, WINTER_WHEAT_HARVEST_YEARS } from "./drought-model.mjs";
+import { loadNassWheatYear, nassWheatMetricLabel, nassWheatSourceUrl, NASS_WHEAT_METRICS } from "./winter-wheat-model.mjs";
 import styles from "./county-drought.module.css";
 
 const LOCATION_EVENT = "kfm-drought-selection";
@@ -42,7 +45,10 @@ export function droughtSelection(manifest, search = "") {
   const threshold = validDroughtThreshold(proposedThreshold) ? proposedThreshold : 50;
   const dates = query.getAll("date");
   const inspection = dates.length === 1 && isDroughtAssessmentDate(dates[0], fromYear, toYear) ? { date: dates[0] } : {};
-  return { countyId, compareId, fromYear, toYear, level: boundedNumber(query.get("level"), 1, 4, 2, true), threshold, ...inspection };
+  const wheatA = WINTER_WHEAT_HARVEST_YEARS.includes(Number(query.get('wheatA'))) ? Number(query.get('wheatA')) : 2022;
+  const wheatB = WINTER_WHEAT_HARVEST_YEARS.includes(Number(query.get('wheatB'))) && Number(query.get('wheatB')) !== wheatA ? Number(query.get('wheatB')) : wheatA === 2023 ? 2022 : 2023;
+  return { countyId, compareId, fromYear, toYear, level: boundedNumber(query.get("level"), 1, 4, 2, true), threshold, ...inspection,
+    ...(query.has('wheatA') || query.has('wheatB') ? {wheatA,wheatB} : {}) };
 }
 
 export function droughtLink(href, selection) {
@@ -52,6 +58,9 @@ export function droughtLink(href, selection) {
   const entries = { county: selection.countyId, compare: selection.compareId, from: selection.fromYear, to: selection.toYear, level: selection.level, threshold: selection.threshold };
   for (const [key, value] of Object.entries(entries)) url.searchParams.set(key, String(value));
   if (isDroughtAssessmentDate(selection.date, selection.fromYear, selection.toYear)) url.searchParams.set("date", selection.date);
+  if (WINTER_WHEAT_HARVEST_YEARS.includes(selection.wheatA) && WINTER_WHEAT_HARVEST_YEARS.includes(selection.wheatB) && selection.wheatA !== selection.wheatB) {
+    url.searchParams.set('wheatA',String(selection.wheatA));url.searchParams.set('wheatB',String(selection.wheatB));
+  }
   return url.toString();
 }
 
@@ -199,9 +208,109 @@ export function DroughtLoadState({ error, onRetry }) {
   return <div className={styles.loadState} role={error ? "alert" : "status"}><span className={styles.statusMark}>{error ? "!" : "…"}</span><div><h3>{error ? "The county assessments could not be loaded." : "Reading Kansas county assessments"}</h3><p>{error || "Loading and verifying the captured U.S. Drought Monitor record."}</p>{error && <button type="button" onClick={onRetry}>Retry drought snapshot</button>}</div></div>;
 }
 
-export function WinterWheatReplay({ county, snapshot, loading }) {
-  const [firstYear, setFirstYear] = useState(2022);
-  const [secondYear, setSecondYear] = useState(2023);
+export function WinterWheatNassTable({ county, years, entries }) {
+  return <div className={styles.wheatTableScroll} role="region" aria-label="USDA winter wheat county estimates" tabIndex={0}>
+    <table className={styles.wheatTable}>
+      <caption>{county.name} · USDA NASS annual survey estimates for winter wheat</caption>
+      <thead><tr><th scope="col">Measure</th>{years.map((year, index) => <th scope="col" key={index}>{year} harvest</th>)}</tr></thead>
+      <tbody>{NASS_WHEAT_METRICS.map(({ key, label, unitLabel }) => <tr key={key}>
+        <th scope="row">{label}<small>{unitLabel}</small></th>
+        {years.map((year, index) => {
+          const entry = entries[year];
+          const metric = entry?.status === "ready" ? entry.row[key] : null;
+          return <td key={index} data-status={metric?.status ?? entry?.status ?? "loading"}>
+            {entry?.status === "ready" ? nassWheatMetricLabel(metric) : entry?.status === "unavailable" ? "Unavailable" : "Loading…"}
+            {metric?.status === "reported" && <small>Reported</small>}
+          </td>;
+        })}
+      </tr>)}</tbody>
+    </table>
+  </div>;
+}
+
+export function WinterWheatNassSources({ years, entries }) {
+  const ready = [...new Set(years)].map(year => entries[year]).filter(entry => entry?.status === "ready");
+  if (!ready.length) return null;
+  return <details className={styles.sourceDetails}>
+    <summary>USDA source records and availability</summary>
+    <div className={styles.sourceBody}>
+      <p>These are annual USDA NASS county survey estimates for winter wheat, all production practices, with total acreage and grain yield. The harvest year belongs to the crop estimate; the drought windows above span parts of two calendar years.</p>
+      <p>“No matching published record” means this captured source returned no estimate for that measure, county and year. Withheld (D), insufficient reports (S), not available (NA), not applicable (X), and below half a rounding unit (Z) retain their published meanings. They are never counted as zero. Multiple matching records are left unresolved.</p>
+      {ready.map(({ row }) => <div className={styles.wheatSourceYear} key={row.year}>
+        <h4>{row.year} harvest · {row.countyFips}</h4>
+        <p>Delivery: {row.cache?.state === "live" ? "read from the source relay" : row.cache?.state === "fresh" ? "recent saved response" : row.cache?.state === "stale" ? "earlier saved response; fresh read unavailable" : "not supplied"}{row.cache?.at ? ` · Response saved ${captureLabel(row.cache.at)}` : ""}.</p>
+        <ul className={styles.wheatSourceRecords}>{NASS_WHEAT_METRICS.flatMap(({ key, label, unit }) => {
+          const metric = row[key];
+          if (!metric.records.length) return <li key={key}><strong>{label}</strong> · No matching published record.</li>;
+          return metric.records.map((entry, index) => {
+            const provenance = entry.provenance ?? {};
+            const sourceUrl = nassWheatSourceUrl(provenance.sourceUrl);
+            return <li key={`${key}-${index}`}>
+              <strong>{label}</strong> · {typeof entry.reportedText === "string" ? entry.reportedText : "No reported value"} {unit}
+              {sourceUrl && <a href={sourceUrl} target="_blank" rel="noreferrer">USDA source file ↗</a>}
+              <small>Source row {entry.rowNumber ?? "not supplied"}{entry.cvPct != null && entry.cvPct !== "" ? ` · Reported coefficient of variation (%): ${entry.cvPct}` : ""}</small>
+              <small>USDA update: {entry.loadTime || "not supplied"} · Capture: {provenance.retrievedAt ? captureLabel(provenance.retrievedAt) : "not supplied"}</small>
+              {provenance.fileDate && <small>Source file date: {provenance.fileDate}</small>}
+              {provenance.sha256 && <small className={styles.wheatHash}>SHA-256: <code>{provenance.sha256}</code></small>}
+            </li>;
+          });
+        })}</ul>
+      </div>)}
+      <p>USDA update and source capture times describe the records’ editions, not the harvest date. A side-by-side comparison does not establish what caused a yield or acreage difference, or measure crop losses.</p>
+    </div>
+  </details>;
+}
+
+export function WinterWheatNassComparison({ county, firstYear, secondYear }) {
+  const [result, setResult] = useState(null);
+  const [retry, setRetry] = useState(0);
+  // A new token also distinguishes returning to an earlier selection from its old read.
+  const request = useMemo(() => ({ countyId: county.id, firstYear, secondYear, retry }), [county.id, firstYear, secondYear, retry]);
+  useEffect(() => {
+    let current = true;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 20_000);
+    const years = [...new Set([request.firstYear, request.secondYear])];
+    const update = (year, entry) => {
+      if (current) setResult(previous => current ? {
+        request,
+        entries: { ...(previous?.request === request ? previous.entries : {}), [year]: entry },
+      } : previous);
+    };
+    Promise.all(years.map(year => loadNassWheatYear(request.countyId, year, controller.signal, fetchArchive)
+      .then(row => update(year, { status: "ready", row }))
+      .catch(() => update(year, { status: "unavailable" }))
+    )).finally(() => clearTimeout(timer));
+    return () => { current = false; controller.abort(); clearTimeout(timer); };
+  }, [request]);
+  const years = [firstYear, secondYear];
+  // Hide prior results immediately, before the effect for a new selection runs.
+  const entries = result?.request === request ? result.entries : {};
+  const loading = years.some(year => !entries[year] || entries[year].status === "loading");
+  const unavailable = years.filter((year, index) => years.indexOf(year) === index && entries[year]?.status === "unavailable");
+  const stale = years.filter((year, index) => years.indexOf(year) === index && entries[year]?.row?.cache?.state === "stale");
+  const mixed = years.filter((year, index) => years.indexOf(year) === index && entries[year]?.row?.captureStatus === "mixed_captures");
+  return <div className={styles.wheatNass} aria-busy={loading} aria-labelledby="wheat-nass-heading">
+    <h3 id="wheat-nass-heading">County winter wheat estimates</h3>
+    <p className={styles.metricNote}>Compare reported yield and acres for the same county and harvest years. Each value keeps its USDA reporting status.</p>
+    <WinterWheatNassTable county={county} years={years} entries={entries} />
+    <div className={styles.wheatReadStatus} role="status" aria-live="polite">
+      {loading && <p>Reading USDA county estimates…</p>}
+      {unavailable.length > 0 && <p>USDA estimates for {unavailable.join(" and ")} could not be read. Availability for {county.name} is unknown until a read succeeds.</p>}
+      {stale.length > 0 && <p>Showing earlier saved USDA responses for {stale.join(" and ")}; a fresh read was unavailable.</p>}
+      {mixed.length > 0 && <p>The {mixed.join(" and ")} measures come from different USDA source captures. Compare their source dates below.</p>}
+    </div>
+    {unavailable.length > 0 && <button type="button" onClick={() => setRetry(value => value + 1)}>Retry USDA estimates</button>}
+    <p className={styles.metricNote}>Drought area, crop yield and acreage are separate measurements. These records alone do not establish causes or crop losses.</p>
+    <WinterWheatNassSources years={years} entries={entries} />
+  </div>;
+}
+
+export function WinterWheatReplay({ county, snapshot, loading, firstYear: controlledFirst, secondYear: controlledSecond, onYears }) {
+  const [localFirst, setLocalFirst] = useState(2022), [localSecond, setLocalSecond] = useState(2023);
+  const firstYear=controlledFirst ?? localFirst,secondYear=controlledSecond ?? localSecond;
+  const setFirstYear=value=>onYears ? onYears(value,secondYear) : setLocalFirst(value);
+  const setSecondYear=value=>onYears ? onYears(firstYear,value) : setLocalSecond(value);
   const seasons = useMemo(() => snapshot ? [
     winterWheatSeason(snapshot, county.id, firstYear),
     winterWheatSeason(snapshot, county.id, secondYear),
@@ -241,9 +350,10 @@ export function WinterWheatReplay({ county, snapshot, loading }) {
       </details>
     </> : <p role="status">{loading ? "Waiting for the verified county snapshot." : "County assessments are unavailable. Retry in the County Drought Lab above."}</p>}
     <p className={styles.metricNote}>A qualifying Tuesday assessment had severe drought (D2 or worse) on at least half of the county. County area gives regional context. Crop acreage, field conditions and actual losses require separate evidence. Missing assessments stay missing.</p>
-    <p className={styles.metricNote}>This replay has no local copy of USDA yield, acreage or loss records. Look up the selected county and harvest year in the official reports.</p>
+    <WinterWheatNassComparison county={county} firstYear={firstYear} secondYear={secondYear} />
     <div className={styles.sourceLinks}>
       <a href="#drought-evidence">U.S. Drought Monitor data and method</a>
+      <Link href="/labs/county-coverage">County source coverage</Link>
       <a href="https://www.nass.usda.gov/statistics-by-state/kansas/publications/county-estimates" target="_blank" rel="noreferrer">NASS county yield estimates ↗</a>
       <a href="https://www.fsa.usda.gov/tools/informational/freedom-information-act-foia/electronic-reading-room/frequently-requested/crop-acreage-data" target="_blank" rel="noreferrer">FSA reported acreage ↗</a>
       <a href="https://www.rma.usda.gov/tools-reports/summary-of-business/cause-loss" target="_blank" rel="noreferrer">RMA insured causes of loss ↗</a>
@@ -360,11 +470,12 @@ export default function CountyDrought({ manifest }) {
       </>}
     </section>
 
-    <WinterWheatReplay county={primary} snapshot={snapshot} loading={loading} />
+    <WinterWheatReplay county={primary} snapshot={snapshot} loading={loading} firstYear={selection.wheatA ?? 2022} secondYear={selection.wheatB ?? 2023} onYears={(wheatA,wheatB)=>updateSelection({wheatA,wheatB})} />
 
     <section className={styles.evidence} id="drought-evidence" aria-labelledby="drought-evidence-heading"><div className={styles.sectionHeading}><div><span className={styles.eyebrow}>Keep the assessment in context</span><h2 id="drought-evidence-heading">Area, severity and the limits between them.</h2></div><span className={styles.evidenceTag}>Provider context</span></div><div className={styles.meaning}><p><strong>Drought begins at D1.</strong> D0 means abnormally dry. These percentages describe county area; they are not the share of residents affected, a soil-moisture measurement or a count of precise physical drought days.</p><p><strong>Runs follow consecutive observed Tuesday assessments.</strong> Missing weeks break runs. A run touching your analysis window may continue beyond it. Six years do not establish a climate normal or a causal explanation.</p></div>
       <div className={styles.downloads}><button type="button" disabled={!analysis || !analysis.expected} onClick={() => exportAnalysis("csv")}>Download comparison CSV ↓</button><button type="button" disabled={!analysis || !analysis.expected} onClick={() => exportAnalysis("receipt")}>Download analysis receipt ↓</button></div>{exportError && <p className={styles.errorText} role="alert">{exportError}</p>}
-      <details className={styles.sourceDetails}><summary>Source files, assessment rules & integrity</summary><div className={styles.sourceBody}><p className={styles.attribution}>{manifest.attribution}</p><div className={styles.sourceLinks}><a href={manifest.documentation} target="_blank" rel="noreferrer">Official data documentation ↗</a><a href={manifest.permission} target="_blank" rel="noreferrer">Permission & attribution ↗</a><a href={manifest.snapshot.url} download>Captured Kansas snapshot ↓</a></div><p>Cumulative D1+/D2+/D3+ shares include every more severe category. The stacked strip uses the mutually exclusive categories None, D0 only, D1 only, D2 only, D3 only and D4. No cumulative shares are stacked together.</p><p>Threshold comparisons include values at the threshold. Every county keeps its own reported/expected assessment count. The mean DSCI averages reported index values, in points on a 0–500 scale. The CSV dates for reported assessments describe the provider’s Tuesday–Monday validity interval. Publication time and the physical duration of drought are separate.</p><dl className={styles.snapshotFacts}><div><dt>Captured coverage</dt><dd>{manifest.counties.length} counties · {number(manifest.snapshot.weeks)} assessment dates · {number(manifest.snapshot.records)} county-assessment records</dd></div><div><dt>Snapshot prepared</dt><dd><time dateTime={manifest.generatedAt}>{captureLabel(manifest.generatedAt)}</time></dd></div><div><dt>Display snapshot SHA-256</dt><dd><code>{manifest.snapshot.sha256}</code></dd></div></dl><h3>Original annual provider files</h3><p>The provider endpoints may update; captured hashes identify the exact source bytes used here.</p><ul className={styles.sourceFiles}>{manifest.sources.map((source) => <li key={source.year}><a href={source.url} target="_blank" rel="noreferrer">{source.year} county-area CSV ↗</a><small>Captured {captureLabel(source.capturedAt)} · {number(source.bytes)} bytes</small><code>{source.sha256}</code></li>)}</ul><p>SHA-256 values are integrity checks computed for captured files, not provider signatures. This is a source-attributed exploration view; KFM dataset admission and scientific release review remain pending.</p></div></details><footer className={styles.footer}><span>Kansas Frontier Matrix · County Drought Lab</span><Link href="/science">Explore another science question ↗</Link></footer>
+      <details className={styles.sourceDetails}><summary>Source files, assessment rules & integrity</summary><div className={styles.sourceBody}><p className={styles.attribution}>{manifest.attribution}</p><div className={styles.sourceLinks}><a href={manifest.documentation} target="_blank" rel="noreferrer">Official data documentation ↗</a><a href={manifest.permission} target="_blank" rel="noreferrer">Permission & attribution ↗</a><a href={manifest.snapshot.url} download>Captured Kansas snapshot ↓</a></div><p>Cumulative D1+/D2+/D3+ shares include every more severe category. The stacked strip uses the mutually exclusive categories None, D0 only, D1 only, D2 only, D3 only and D4. No cumulative shares are stacked together.</p><p>Threshold comparisons include values at the threshold. Every county keeps its own reported/expected assessment count. The mean DSCI averages reported index values, in points on a 0–500 scale. The CSV dates for reported assessments describe the provider’s Tuesday–Monday validity interval. Publication time and the physical duration of drought are separate.</p><dl className={styles.snapshotFacts}><div><dt>Captured coverage</dt><dd>{manifest.counties.length} counties · {number(manifest.snapshot.weeks)} assessment dates · {number(manifest.snapshot.records)} county-assessment records</dd></div><div><dt>Snapshot prepared</dt><dd><time dateTime={manifest.generatedAt}>{captureLabel(manifest.generatedAt)}</time></dd></div><div><dt>Display snapshot SHA-256</dt><dd><code>{manifest.snapshot.sha256}</code></dd></div></dl><h3>Original annual provider files</h3><p>The provider endpoints may update; captured hashes identify the exact source bytes used here.</p><ul className={styles.sourceFiles}>{manifest.sources.map((source) => <li key={source.year}><a href={source.url} target="_blank" rel="noreferrer">{source.year} county-area CSV ↗</a><small>Captured {captureLabel(source.capturedAt)} · {number(source.bytes)} bytes</small><code>{source.sha256}</code></li>)}</ul><p>SHA-256 values are integrity checks computed for captured files, not provider signatures. This is a source-attributed exploration view; KFM dataset admission and scientific release review remain pending.</p></div></details><NativeScienceNotebook workspace="drought" selection={{...selection,wheatA:selection.wheatA ?? 2022,wheatB:selection.wheatB ?? 2023}} ready={Boolean(snapshot)} verifiedBindings={{"county-drought":currentResult?.snapshotHash}} title={`${primary.name} & ${comparison.name} · ${fromYear}–${toYear}`} />
+      <footer className={styles.footer}><span>Kansas Frontier Matrix · County Drought Lab</span><Link href="/science">Explore another science question ↗</Link></footer>
     </section>
   </div></main>;
 }

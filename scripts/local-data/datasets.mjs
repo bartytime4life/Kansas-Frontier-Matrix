@@ -12,6 +12,7 @@ import {recoveredObservations,recoveredBulk} from './recovered.mjs';
 import {archiveSearch} from './texts.mjs';
 import {nearObservations,nearBulk} from './near.mjs';
 import {storyBundles} from './stories.mjs';
+import {nassWheat} from './nass.mjs';
 
 const stormEvents={
  id:'storm-events',db:'observations',title:'NOAA Storm Events (Kansas)',indexes:[],freshness:{sources:['noaa-storm-events']},source:STORM_EVENTS_SOURCE,
@@ -45,6 +46,7 @@ recoveredBulk,
 archiveSearch,
 nearObservations,
 nearBulk,
+nassWheat,
 ];
 export const DATASETS=new Map(PUBLISHED.map(d=>[d.id,d]));
 // Pending owner publication approval; move into DATASETS only after the owner approves.

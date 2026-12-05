@@ -15,18 +15,18 @@ test("machine control can resume and pause a fresh archive without browser autho
   "../../../../server/capture-worker-access.mjs":{workerAuthorized:request=>workerAuthorized(request,ready),json:(value,status=200)=>Response.json(value,{status})},
  };
  const code=ts.transpileModule(await readFile("app/api/source-pipeline/control/route.ts","utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
- const module={exports:{}};new Function("require","module","exports",code)(name=>{assert.ok(imports[name],name);return imports[name];},module,module.exports);
+ const controlModule={exports:{}};new Function("require","module","exports",code)(name=>{assert.ok(imports[name],name);return imports[name];},controlModule,controlModule.exports);
  const request=(query,headers={})=>new Request("https://kansasfrontiermatrix.com/api/source-pipeline/control?"+query,{method:"POST",headers});
  const token={Authorization:"Bearer "+environment.KFM_CAPTURE_WORKER_TOKEN};
- assert.equal((await module.exports.POST(request("action=resume",{Cookie:"__Host-kfm-owner="+"b".repeat(43),"x-role":"admin"}))).status,401);
- assert.equal((await module.exports.POST(request("action=resume",{...token,Origin:"https://evil.example"}))).status,401);
+ assert.equal((await controlModule.exports.POST(request("action=resume",{Cookie:"__Host-kfm-owner="+"b".repeat(43),"x-role":"admin"}))).status,401);
+ assert.equal((await controlModule.exports.POST(request("action=resume",{...token,Origin:"https://evil.example"}))).status,401);
  assert.deepEqual(writes,[]);
- for(const query of ["action=delete","action=resume&extra=1","action=resume&action=pause"]){assert.equal((await module.exports.POST(request(query,token))).status,400);}
+ for(const query of ["action=delete","action=resume&extra=1","action=resume&action=pause"]){assert.equal((await controlModule.exports.POST(request(query,token))).status,400);}
  assert.deepEqual(writes,[]);
- assert.deepEqual(await (await module.exports.POST(request("action=resume",token))).json(),{state:"scheduled"});
- assert.deepEqual(await (await module.exports.POST(request("action=pause",token))).json(),{state:"paused"});
+ assert.deepEqual(await (await controlModule.exports.POST(request("action=resume",token))).json(),{state:"scheduled"});
+ assert.deepEqual(await (await controlModule.exports.POST(request("action=pause",token))).json(),{state:"paused"});
  assert.deepEqual(writes,[[false,"capture-worker"],[true,"capture-worker"]]);assert.equal(invalidations,2);
- ready={...environment,KFM_INGEST_ENABLED:"false"};assert.equal((await module.exports.POST(request("action=resume",token))).status,401);assert.equal(writes.length,2);
+ ready={...environment,KFM_INGEST_ENABLED:"false"};assert.equal((await controlModule.exports.POST(request("action=resume",token))).status,401);assert.equal(writes.length,2);
 });
 
 test("selecting a public historical sheet keeps metadata and footprint fitting without private overlay requests",async t=>{

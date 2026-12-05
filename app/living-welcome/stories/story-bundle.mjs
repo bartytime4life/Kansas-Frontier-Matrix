@@ -78,25 +78,56 @@ export function validStoryBundle(bundle, id) {
   return false;
 }
 
+/** One budget for headers, body and verification; abort also settles transports that ignore the signal. */
+export async function withStoryDeadline(read, { signal } = {}) {
+  signal?.throwIfAborted();
+  const controller = new AbortController();
+  const cancel = () => controller.abort(signal.reason);
+  let rejectAbort;
+  const aborted = new Promise((_, reject) => { rejectAbort = reject; });
+  const onAbort = () => rejectAbort(controller.signal.reason);
+  controller.signal.addEventListener('abort', onAbort, { once: true });
+  signal?.addEventListener('abort', cancel, { once: true });
+  const timer = setTimeout(() => controller.abort(new Error('The Lab snapshot read timed out. Please retry.')), 15_000);
+  try {
+    return await Promise.race([aborted, read(controller.signal)]);
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', cancel);
+    controller.signal.removeEventListener('abort', onAbort);
+  }
+}
+
 /** Stop oversized transfers before JSON parsing, including chunked responses. */
-export async function boundedStoryText(response, maxBytes = STORY_BUNDLE_BYTES) {
-  if (Number(response.headers?.get('content-length')) > maxBytes) throw new Error('Story snapshot exceeds the preview limit');
+export async function boundedStoryText(response, maxBytes = STORY_BUNDLE_BYTES, { signal } = {}) {
+  if (signal?.aborted) {
+    void response.body?.cancel().catch(() => {});
+    signal.throwIfAborted();
+  }
+  if (Number(response.headers?.get('content-length')) > maxBytes) {
+    void response.body?.cancel().catch(() => {});
+    throw new Error('Story snapshot exceeds the preview limit');
+  }
   if (!response.body?.getReader) {
     const value = await response.text();
+    signal?.throwIfAborted();
     if (new TextEncoder().encode(value).byteLength > maxBytes) throw new Error('Story snapshot exceeds the preview limit');
     return value;
   }
   const reader = response.body.getReader(), chunks = [];
+  const cancel = () => { void reader.cancel(signal.reason).catch(() => {}); };
+  signal?.addEventListener('abort', cancel, { once: true });
   let size = 0;
   try {
     for (;;) {
       const { done, value } = await reader.read();
+      signal?.throwIfAborted();
       if (done) break;
       size += value.byteLength;
       if (size > maxBytes) { await reader.cancel(); throw new Error('Story snapshot exceeds the preview limit'); }
       chunks.push(value);
     }
-  } finally { reader.releaseLock(); }
+  } finally { signal?.removeEventListener('abort', cancel); reader.releaseLock(); }
   const bytes = new Uint8Array(size);
   let offset = 0;
   for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }

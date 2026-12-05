@@ -112,10 +112,21 @@ test("combined card setup enables the union and removes deselected topic layers"
   assert.ok(h.calls.some(([name, on]) => name === "toggleDaylightVisibility" && on === true));
 });
 
-test("Terrain presets use automatic USGS detail; unrelated primary categories preserve the current provider",()=>{
- const h=session();
- h.open('water');assert.equal(h.calls.some(([name])=>name==='chooseTerrainProvider'),false);
- h.open('terrain');assert.equal(h.refs.terrainDetailRef.current.byHand,false);assert.equal(h.refs.terrainDetailRef.current.auto,true);assert.deepEqual(h.calls.filter(([name])=>name==='chooseTerrainProvider'),[['chooseTerrainProvider','usgs-3dep']]);
- h.open('aviation');h.open('water',['water','terrain']);assert.equal(h.calls.filter(([name])=>name==='chooseTerrainProvider').length,1);
- h.open('terrain',['terrain','water']);assert.equal(h.calls.filter(([name])=>name==='chooseTerrainProvider').length,2);
+test("Terrain opens at true scale on the regional DEM and does not reload an attached Mapzen provider", () => {
+  const h = session();
+  const moves = [];
+  h.refs.terrainProviderRef = { current: "usgs-3dep" };
+  h.refs.mapRef = { current: { isStyleLoaded: () => false, jumpTo: camera => moves.push(camera), flyTo() {} } };
+  const providerCalls = () => h.calls.filter(([name]) => name === "chooseTerrainProvider");
+  h.open("water", ["water", "terrain"]);
+  assert.deepEqual(providerCalls(), []);
+  h.open("terrain");
+  assert.deepEqual(providerCalls(), [["chooseTerrainProvider", "mapzen"]]);
+  assert.deepEqual(h.refs.terrainDetailRef.current, { auto: false, failed: false, byHand: false });
+  assert.deepEqual(moves, [mapsExports.CATEGORY_MAPS.terrain.camera]);
+  assert.deepEqual(h.calls.filter(([name]) => name === "changeTerrainDepth"), [["changeTerrainDepth", 1]]);
+  h.refs.terrainProviderRef.current = "mapzen";
+  h.open("terrain", ["terrain", "water"]);
+  assert.equal(providerCalls().length, 1, "opening the same provider preserves its loaded source");
+  assert.deepEqual(moves, [mapsExports.CATEGORY_MAPS.terrain.camera, mapsExports.CATEGORY_MAPS.terrain.camera]);
 });

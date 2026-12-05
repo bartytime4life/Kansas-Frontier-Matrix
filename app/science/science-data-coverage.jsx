@@ -17,6 +17,7 @@ export default function ScienceDataCoverage({ manifests }) {
   return <section className={styles.coverage} id="data-coverage" aria-labelledby="data-coverage-heading">
     <h2 id="data-coverage-heading">Data coverage and dates</h2>
     <p>These historical snapshots have a fixed analysis window. The source capture date records when KFM collected the source material. Each lab shows its own missing observations within the window.</p>
+    <p><Link href="/labs/county-coverage" prefetch={false}>Check data coverage for all 105 counties →</Link></p>
     <ul className={styles.coverageCards}>{sources.map(({ key, label, href, type }) => {
       const manifest = manifests[key];
       return <li key={key}>

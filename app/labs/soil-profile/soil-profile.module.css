@@ -151,6 +151,22 @@
 .records summary, .methods summary { min-height: 3.3rem; padding: .8rem .15rem; font-size: .86rem; cursor: pointer; font-weight: 550; }
 .records summary span { margin-left: .8rem; color: var(--muted); font-size: .73rem; font-weight: 400; }
 .recordsBody, .methodsBody { padding-bottom: 1.2rem; }
+.stationPairs { padding: 0 .15rem 1.35rem; }
+.stationPairs > p { max-width: 58rem; margin-block: .6rem; }
+.pairMetrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .6rem; margin-block: .75rem; }
+.pairMetrics > div { min-width: 0; padding: .65rem .8rem; border: 1px solid var(--line); background: #0c2730; }
+.pairMetrics dt { color: var(--muted); font-size: .85rem; }
+.pairMetrics dd { margin: .25rem 0 0; font-variant-numeric: tabular-nums; font-weight: 650; }
+.pairDate { margin-block: 1.15rem; }
+.pairDate h3 { margin: 0; font: 1.15rem Georgia, serif; }
+.pairMonths { margin-block: 1.1rem; max-width: 52rem; }
+.pairMonths h3 { margin: 0; font: 1.3rem Georgia, serif; }
+.pairMonths > p { margin-block: .55rem; }
+.page .pairMonthTable :is(th, td) { padding: .42rem .55rem; font-variant-numeric: tabular-nums; }
+.pairBarTrack { display: block; height: .55rem; margin-top: .25rem; position: relative; background: #17343b; }
+.pairBarTrack::after { content: ""; position: absolute; inset-block: 0; left: 50%; border-left: 1px solid var(--ink); }
+.pairBarTrack i { position: absolute; inset-block: 0; right: 50%; background: var(--gold); }
+.pairBarTrack i[data-positive=true] { right: auto; left: 50%; background: var(--teal); }
 .recordsBody > p { font-size: .8rem; max-width: 65rem; margin-bottom: 1rem; }
 .recordsTable { min-width: 68rem; }
 .recordsTable tbody th { font-family: ui-monospace, monospace; font-size: .74rem; white-space: nowrap; }

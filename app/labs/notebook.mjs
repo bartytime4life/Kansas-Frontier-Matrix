@@ -1,6 +1,10 @@
 import { validKansasFips } from './county-csv.mjs';
-import { validateInvestigationState } from './investigation-state.mjs';
+import { investigationWorkspace, validateInvestigationState } from './investigation-state.mjs';
+import { nativeInvestigationWorkspace } from './native-investigations.mjs';
 const KEY = 'kfm-science-notebook-v1', MAX_BYTES = 512 * 1024;
+export const NOTEBOOK_STORAGE_KEY = KEY;
+export const NOTEBOOK_FORMAT_V2 = 'kfm-science-notebook-v2';
+const formatFor = entries => entries.some(entry => nativeInvestigationWorkspace(entry.workspace)) ? NOTEBOOK_FORMAT_V2 : KEY;
 export const MAX_NOTE_CHARACTERS = 4000;
 const forbidden = new Set(['__proto__', 'constructor', 'prototype']);
 const plain = value => value !== null && typeof value === 'object' && !Array.isArray(value) && (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null);
@@ -38,7 +42,7 @@ function validatePrivate(data) {
   return { rows, columns, diagnostics: { rows: rows.length, missingValues, unmatched: [] }, sha256: data.sha256, bytes: data.bytes, fileName: data.fileName };
 }
 function validateEntry(input) {
-  if (!plain(input) || !['county', 'signal'].includes(input.workspace) || typeof input.title !== 'string' || !input.title.trim() || input.title.length > 120 || typeof input.id !== 'string' || !/^[a-zA-Z0-9-]{1,80}$/.test(input.id) || typeof input.createdAt !== 'string' || !Number.isFinite(Date.parse(input.createdAt))) throw new Error('Invalid saved investigation.');
+  if (!plain(input) || !investigationWorkspace(input.workspace) || typeof input.title !== 'string' || !input.title.trim() || input.title.length > 120 || typeof input.id !== 'string' || !/^[a-zA-Z0-9-]{1,80}$/.test(input.id) || typeof input.createdAt !== 'string' || !Number.isFinite(Date.parse(input.createdAt))) throw new Error('Invalid saved investigation.');
   const notes = input.notes === undefined ? '' : validateInvestigationNotes(input.notes);
   return { id: input.id, workspace: input.workspace, title: input.title.trim(), createdAt: input.createdAt, state: validateWorkbenchState(input.state), sourceBindings: validateSourceBindings(input.sourceBindings), ...(input.privateData ? { privateData: validatePrivate(input.privateData) } : {}), ...(notes ? { notes } : {}) };
 }
@@ -47,7 +51,7 @@ export function listLocalInvestigations(storage) {
   return readStrict(storage);
 }
 function write(entries, storage) {
-  const text = JSON.stringify({ format: KEY, entries });
+  const text = JSON.stringify({ format: formatFor(entries), entries });
   if (new TextEncoder().encode(text).length > MAX_BYTES) throw new Error('This notebook exceeds 512 KB. Download it and remove an older investigation first.');
   try { getStorage(storage).setItem(KEY, text); } catch { throw new Error('This browser could not save the notebook. Download an analysis receipt instead.'); }
 }
@@ -55,10 +59,21 @@ export function saveLocalInvestigation(input, storage) {
   const entries = readStrict(storage);
   if (entries.length >= 12) throw new Error('Your notebook has 12 investigations. Download it or remove an older entry first.');
   const entry = validateEntry({ ...input, id: globalThis.crypto.randomUUID(), createdAt: new Date().toISOString() });
+  if (nativeInvestigationWorkspace(entry.workspace)) entry.state = validateInvestigationState(entry.workspace,entry.state,{privateData:entry.privateData});
   write([entry, ...entries], storage); return entry;
 }
 export function deleteLocalInvestigation(id, storage) { write(readStrict(storage).filter(entry => entry.id !== id), storage); }
-export function exportLocalInvestigations(storage) { return JSON.stringify({ format: KEY, exportedAt: new Date().toISOString(), entries: readStrict(storage) }, null, 2); }
+export function exportLocalInvestigations(storage) { const entries=readStrict(storage); return JSON.stringify({ format: formatFor(entries), exportedAt: new Date().toISOString(), entries }, null, 2); }
+
+// A portable backup keeps the saved snapshot, including older unsupported
+// controls. Import and reopening retain their separate semantic validation.
+export function exportLocalInvestigation(id, { expectedEntry, storage } = {}) {
+  if (typeof id !== 'string' || !/^[a-zA-Z0-9-]{1,80}$/.test(id)) throw new Error('Invalid investigation identifier.');
+  const entry = readStrict(storage).find(item => item.id === id);
+  if (!entry) throw new Error('That investigation is no longer saved in this browser. Refresh the notebook before downloading.');
+  if (expectedEntry !== undefined && !sameInvestigationEntry(entry, expectedEntry)) throw new Error('This saved investigation changed in another tab. Refresh and review it before downloading.');
+  return JSON.stringify({ format: formatFor([entry]), exportedAt: new Date().toISOString(), entries: [entry] }, null, 2);
+}
 
 // Update only the reasoning attached to an entry, retaining its analytical snapshot.
 export function updateLocalInvestigationNotes(id, notes, { expectedNotes, expectedEntry, storage } = {}) {
@@ -94,7 +109,8 @@ function readStrict(storage) {
   try {
     if (new TextEncoder().encode(raw).length > MAX_BYTES) throw new Error();
     const doc = JSON.parse(raw);
-    if (!plain(doc) || doc.format !== KEY || !Array.isArray(doc.entries) || doc.entries.length > 12) throw new Error();
+    if (!plain(doc) || ![KEY,NOTEBOOK_FORMAT_V2].includes(doc.format) || !Array.isArray(doc.entries) || doc.entries.length > 12
+      || doc.format === KEY && doc.entries.some(entry => nativeInvestigationWorkspace(entry?.workspace))) throw new Error();
     const entries = doc.entries.map(validateEntry);
     if (new Set(entries.map(entry => entry.id)).size !== entries.length) throw new Error();
     return entries;
@@ -106,11 +122,15 @@ export function getLocalInvestigation(id, storage) {
   return entry ? validateInvestigation(entry) : null;
 }
 const canonical = value => JSON.stringify(value, function (_key, item) { return plain(item) ? Object.fromEntries(Object.keys(item).sort().map(key => [key, item[key]])) : item; });
+export function sameInvestigationEntry(left, right) {
+  try { return canonical(validateEntry(left)) === canonical(validateEntry(right)); } catch { return false; }
+}
 function prepareImport(text, storage) {
   if (typeof text !== 'string' || new TextEncoder().encode(text).length > 2 * 1024 * 1024) throw new Error('Choose a notebook JSON file no larger than 2 MB.');
   let doc;
   try { doc = JSON.parse(text); } catch { throw new Error('This file is not valid notebook JSON.'); }
-  if (!plain(doc) || doc.format !== KEY || !Array.isArray(doc.entries) || !doc.entries.length || doc.entries.length > 12) throw new Error('Choose a kfm-science-notebook-v1 export containing 1–12 investigations.');
+  if (!plain(doc) || ![KEY,NOTEBOOK_FORMAT_V2].includes(doc.format) || !Array.isArray(doc.entries) || !doc.entries.length || doc.entries.length > 12
+    || doc.format === KEY && doc.entries.some(entry => nativeInvestigationWorkspace(entry?.workspace))) throw new Error('Choose a kfm-science-notebook-v1 or v2 export containing 1–12 investigations.');
   const entries = doc.entries.map(validateInvestigation), existing = readStrict(storage), byId = new Map(existing.map(entry => [entry.id, entry]));
   const incoming = new Set(), additions = []; let duplicates = 0;
   for (const entry of entries) {
@@ -123,7 +143,7 @@ function prepareImport(text, storage) {
   }
   const merged = [...additions, ...existing];
   if (merged.length > 12) throw new Error('This merge would exceed 12 investigations. Export and remove an older entry first.');
-  if (new TextEncoder().encode(JSON.stringify({ format: KEY, entries: merged })).length > MAX_BYTES) throw new Error('This merge would exceed the 512 KB browser notebook limit. Nothing was imported.');
+  if (new TextEncoder().encode(JSON.stringify({ format: formatFor(merged), entries: merged })).length > MAX_BYTES) throw new Error('This merge would exceed the 512 KB browser notebook limit. Nothing was imported.');
   return { entries, merged, additions: additions.length, duplicates, privateAttachments: entries.filter(entry => entry.privateData).length };
 }
 export function previewNotebookImport(text, storage) {

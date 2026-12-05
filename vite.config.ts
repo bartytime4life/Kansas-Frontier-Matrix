@@ -1,9 +1,11 @@
 import vinext from "vinext";
-import { defineConfig, normalizePath } from "vite";
+import { defineConfig, normalizePath, type Plugin } from "vite";
 import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { welcomeDemoCapturePlugin } from "./scripts/welcome-demos/capture-sink.mjs";
+import { copyBuildPublicFiles } from "./scripts/stage-public-client-assets.mjs";
+import { rscManifestAfterCssPlugin } from "./scripts/rsc-manifest-order.mjs";
 
 // Replace this one pinned Vinext transport helper in dev and production. Its
 // text-only normalizer corrupts length-framed Flight binary and long-text rows.
@@ -29,6 +31,18 @@ function storyPreviewPlugin(directory: string) {
   };
 }
 
+function buildPublicFiles(): Plugin {
+  return {
+    name: "kfm-build-public-files",
+    apply: "build",
+    async writeBundle() {
+      if (this.environment.name !== "client") return;
+      const { build, publicDir, root } = this.environment.config;
+      if (publicDir) await copyBuildPublicFiles(publicDir, resolve(root, build.outDir));
+    },
+  };
+}
+
 // Separate Node composition; the preserved Sites source and bindings are unchanged.
 export default defineConfig(({ command }) => {
   const recorderEnabled = command === "serve" && process.env.KFM_WELCOME_DEMO_RECORDER === "1";
@@ -45,6 +59,7 @@ export default defineConfig(({ command }) => {
     },
   },
   server: { host: recorderEnabled ? "127.0.0.1" : "0.0.0.0" },
-  plugins: [...(storyPreview ? [storyPreviewPlugin(storyPreview)] : []), vinext(), ...(recorderEnabled ? [welcomeDemoCapturePlugin()] : [])],
+  environments: { client: { build: { copyPublicDir: false } } },
+  plugins: [rscManifestAfterCssPlugin(), buildPublicFiles(), ...(storyPreview ? [storyPreviewPlugin(storyPreview)] : []), vinext(), ...(recorderEnabled ? [welcomeDemoCapturePlugin()] : [])],
   };
 });

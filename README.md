@@ -1,3 +1,7 @@
+> **Control lifecycle candidate — 2026-12-01:** Failed geology queries preserve the selected layer boundary, retired workers cannot stop current reads, and aviation context changes retire the old availability state. The hosted CI now checks application and test lint. [Behavior, regression evidence and compatibility](docs/hosted-control-lifecycle-20261201.md). Independent review and deployment remain separate.
+
+> **Konza source review — 2026-11-30:** The held microbiome candidate now carries its dataset, paper and acknowledgement correction together. [Reference chain, study limits and remaining checks](docs/konza-source-review.md). This source change does not admit the dataset or establish a deployment.
+
 > **Topic discovery candidate — 2026-11-10:** Search topics in any word order, keep the preview aligned with matching results, and clear filters without losing combined-map choices. Keyboard dismissal and phone empty-result recovery are improved. [Behavior and local verification](docs/explorer-topic-finder.md). Not deployed.
 
 > **Kansas Sky flight candidate — 2026-11-08:** Explore retained aircraft journeys in the existing Aviation layer with Follow/Orbit, source-backed briefs, guarded motion, cinematic paths and projection-aware framing. [Usage, mathematics and validation](docs/kansas-sky.md) distinguish local evidence from GitHub review, deployment and hosted archive activation.
@@ -1185,6 +1189,10 @@ old session rows and account files are no longer read by this runtime.
 
 To identify the published Node application, follow the [build identity guide](docs/build-identity-checkout-counts-20261121.md).
 It shows how to compare a tested commit with `/api/build` and interpret the checkout-change counters.
+
+The [Evidence Drawer continuity journey](docs/evidence-drawer-continuity.md)
+checks native map selection, keyboard focus, camera changes, source refresh,
+failure, and recovery, with a diagram and a guide to its retained CI evidence.
 
 - `npm run install:ci`: perform the one bounded lockfile install
 - `npm run dev:local`: generate application build identity, prepare browser assets, and start the Vite/Vinext development server with hot reload; no prior production build is required

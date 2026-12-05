@@ -3,6 +3,9 @@ import { PUBLIC_LAB_SNAPSHOTS } from '../labs/public-snapshots.mjs';
 import { atlasCoverage } from '../labs/atlas-model.mjs';
 
 const workspaces = [
+  { id: 'atlas-county-coverage', label: 'County data coverage', href: '/labs/county-coverage', topic: 'Reports & workspaces',
+    question: 'Which records are available for a county, and what dates do they cover?', coverage: '105 counties · selected captured public sources',
+    source: 'U.S. Census, U.S. Drought Monitor and named public sources', keywords: 'county coverage availability gaps missing records census population acs drought dates vintage' },
   { id: 'atlas-county-observatory', label: 'County Observatory', href: '/labs/observatory', topic: 'Reports & workspaces',
     question: 'Account for population change, compare county histories and peers, or bring a private CSV.', coverage: 'Kansas counties · coverage differs by indicator',
     source: 'U.S. Census, transportation and air records', keywords: 'county population change components births deaths migration balance remainder history poverty income education csv bridges' },
@@ -35,7 +38,7 @@ export function atlasScienceDirectory(native) {
       coverage: [atlasCoverage(snapshot), snapshot?.records ? snapshot.records.toLocaleString('en-US') + ' bundled source records' : null]
         .filter(Boolean).join(' · ') || 'Scope and dates in the lab',
       source: story.sources.join(', '),
-      keywords: [story.kicker, story.try, story.limit].filter(Boolean).join(' '),
+      keywords: [story.kicker, story.try, story.limit, story.keywords].filter(Boolean).join(' '),
       kind: 'Lab',
     });
   }

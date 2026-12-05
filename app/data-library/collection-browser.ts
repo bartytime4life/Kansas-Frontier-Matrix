@@ -1,6 +1,13 @@
 import type {ArchiveAnswer,ArchiveRow} from '../archive-layer-data';
 type CollectionDescriptor={id:string;title:string;database:string;geometry:unknown;columns:readonly string[];topics?:readonly string[]};
 const normalize=(value:string)=>value.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase();
+export type CollectionSelection={id:string;find:string;mappedOnly:boolean};
+/** Collection metadata navigation is independent of the archive text query. */
+export function readCollectionSelection(search:string,collections:readonly {id:string}[]):CollectionSelection{
+ const params=new URLSearchParams(search),ids=params.getAll('collection'),find=params.getAll('find'),mapped=params.getAll('mapped');
+ const query=find.length===1?find[0].replace(/[\u0000-\u001f\u007f]/g,'').slice(0,80):'';
+ return {id:ids.length===1&&collections.some(collection=>collection.id===ids[0])?ids[0]:'',find:query.trim()?query:'',mappedOnly:mapped.length===1&&mapped[0]==='1'};
+}
 
 /** Search catalog metadata only; matching a field does not establish retained data or coverage. */
 export function matchingCollections<T extends CollectionDescriptor>(collections:readonly T[],query:string,mappedOnly=false):T[]{
@@ -15,7 +22,7 @@ export function matchingCollections<T extends CollectionDescriptor>(collections:
 /** Preserve the text-search context, unrelated query parameters and in-page anchor. */
 export function collectionLocation(search:string,hash:string,id:string,find:string,mappedOnly:boolean):string{
  const params=new URLSearchParams(search);
- if(id)params.set('collection',id);
+ if(id)params.set('collection',id);else params.delete('collection');
  if(find.trim())params.set('find',find.trim());else params.delete('find');
  if(mappedOnly)params.set('mapped','1');else params.delete('mapped');
  return `/data-library?${params}${hash}`;

@@ -165,6 +165,71 @@ flock --exclusive --wait 900 run/pipeline.lock \
   node "$kit/scripts/pc-pipeline/cli.mjs" status transfer-access/local-pipeline-config.json
 ```
 
+### Private Kansas grain review with Ollama
+
+The separately scheduled `grain-intake` command fetches only the [USDA Kansas
+Daily Grain Bids PDF](https://www.ams.usda.gov/mnreports/ams_2886.pdf), slug
+[2886](https://mymarketnews.ams.usda.gov/viewReport/2886). It checks the configured
+data mount, retains the original PDF and capture receipt, and parses the same
+four-crop country-elevator cash-bid projection used by the existing tool. It
+recognizes the PDF's correction date independently of Ollama. The correction
+marker identifies the edition as corrected without identifying which prices
+changed. The read-only notification watch owns archive comparison and publication
+gap checks. This command examines the current PDF only.
+
+On the installed intake PC, use the existing commit-pinned kit, shared pipeline
+lock and validated config. Set `KFM_GRAIN_OLLAMA_MODEL` and
+`KFM_GRAIN_OLLAMA_SHA256` to the exact installed local model tag and manifest
+digest from `http://127.0.0.1:11434/api/tags`. The reviewer requires local GGUF
+weights and verifies the tag and digest before and after inference. The command
+uses only the loopback Ollama API, sends validated rows and source metadata,
+and limits model output to a review decision and finding code.
+
+```sh
+# From pc-pipeline-data, with the qualified data mount already present.
+kit="$(sed -n 's/^hosted=//p' runtime/run.sh)"
+flock --exclusive --wait 900 run/pipeline.lock \
+  node "$kit/scripts/pc-pipeline/cli.mjs" grain-intake \
+  transfer-access/local-pipeline-config.json \
+  "$KFM_GRAIN_OLLAMA_MODEL" "$KFM_GRAIN_OLLAMA_SHA256"
+```
+
+Run `grain-intake-check` with the same three arguments to test readiness
+before the first write. It checks the configured storage mount, reads and
+parses the current USDA PDF in memory, reports the capture digest and in-scope
+crop counts, and checks the local model manifest via `/api/tags`. The preflight
+writes no intake files and starts no inference. `preflight-ready` confirms
+these observations for this run. A first private intake run still has to
+produce a valid inference receipt before the timer is enabled.
+
+For unattended intake, place the supplied
+`scripts/pc-pipeline/systemd/kfm-grain-intake.service` and
+`kfm-grain-intake.timer` in the intake user's systemd user-unit directory.
+The units use the intake checkout's documented `pc-pipeline-data` directory.
+Set the two model pins and the absolute commit-named kit directory
+`KFM_GRAIN_KIT_DIR` in `transfer-access/grain-ollama.env`. The existing intake
+data mount must be present. The service verifies it before fetching.
+After a one-shot run produces a valid private receipt on the intake PC, enable
+the timer with `systemctl --user enable --now kfm-grain-intake.timer`. It polls at
+18:15 America/Chicago daily and catches up once after downtime. This polling
+time is a KFM operating choice and establishes no USDA publication deadline.
+
+Successful reviews produce a private processed candidate and a receipt below
+`data/receipts/ingest/pc-pipeline/grain-review/`. Receipts bind the PDF SHA-256,
+initial capture receipt, candidate SHA-256, model digest, review instructions,
+report date, correction dates and in-scope crop counts. A repeat reuses the exact
+review, and a changed PDF or model pin is reviewed separately. A held model
+decision records a receipt and exits 2 without creating a candidate. Parse or
+model failures exit 1 and leave captured evidence available for retry. Model
+review is sufficient for routine **private** intake. The signed approval and
+release workflow for the public Agriculture tool still applies.
+
+The Final-footer parser now accepts USDA's single-digit month and day format.
+This changes the shared recipe digest. Coordinate renewed profiles and matching
+worker and server recipes before attempting any new signed transfer. Roll back
+private review by stopping its timer and reverting the kit. Retain all capture
+and review receipts.
+
 ### Troubleshoot a held run
 
 Failures surface at two levels:

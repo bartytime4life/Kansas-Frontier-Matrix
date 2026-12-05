@@ -29,6 +29,7 @@ type WorkspaceMode = "reports" | "stories";
 
 type ReportStoryWorkspacesProps = Readonly<{
   mode: WorkspaceMode;
+  focusOnEntry?: boolean;
   snapshot: MapSnapshot;
   evidenceRecords: readonly EvidenceRecord[];
   terrainContext?: TerrainReportContext | null;
@@ -156,6 +157,7 @@ const evidenceForSnapshot = (snapshot: MapSnapshot, evidence: readonly EvidenceR
 
 export default function ReportStoryWorkspaces({
   mode,
+  focusOnEntry = true,
   snapshot,
   evidenceRecords,
   fireContext,
@@ -197,7 +199,7 @@ export default function ReportStoryWorkspaces({
   const [storyPlayIndex, setStoryPlayIndex] = useState(0);
   const [reducedMotion, setReducedMotion] = useState(false);
 
-  useEffect(() => { headingRef.current?.focus(); }, [mode]);
+  useEffect(() => { if (focusOnEntry) headingRef.current?.focus(); }, [mode, focusOnEntry]);
   useLayoutEffect(() => {
     const handleKeydown = (event: KeyboardEvent) => {
       if (!event.defaultPrevented && !event.isComposing && !assistantOpen

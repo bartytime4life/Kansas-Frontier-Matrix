@@ -123,7 +123,7 @@ const fittingFunction=mapCameraAst.statements.find(node=>ts.isFunctionDeclaratio
 const cameraForBounds=executeCamera(fittingFunction.getText(mapCameraAst).replace(/^export /,''),{Point,degreesToRadians:value=>value*Math.PI/180,scaleZoom:Math.log2,zoomScale:value=>2**value,cameraBoundsWarning:()=>{},projectToWorldCoordinates:(size,location)=>{const p=MercatorCoordinate.fromLngLat(location);return new Point(p.x*size,p.y*size);},unprojectFromWorldCoordinates:(size,point)=>new MercatorCoordinate(point.x/size,point.y/size).toLngLat()});
 // Execute the installed renderer's Camera + MercatorTransform, including pitch,
 // altitude projection, minZoom and maxBounds constraints. No GPU/FPS claim.
-const cameraBundle=await build({stdin:{contents:"export {Camera} from './node_modules/maplibre-gl/src/ui/camera.ts'; export {LngLatBounds} from './node_modules/maplibre-gl/src/geo/lng_lat_bounds.ts'; export {MapMovementEvent} from './node_modules/maplibre-gl/src/ui/events.ts';",resolveDir:process.cwd(),loader:'ts'},bundle:true,write:false,platform:'node',format:'cjs',target:'es2022',tsconfigRaw:{compilerOptions:{useDefineForClassFields:false}}}),cameraModule={exports:{}};
+const cameraBundle=await build({stdin:{contents:"export {Camera} from './node_modules/maplibre-gl/src/ui/camera.ts'; export {LngLatBounds} from './node_modules/maplibre-gl/src/geo/lng_lat_bounds.ts'; export {MapMovementEvent,MapTerrainEvent} from './node_modules/maplibre-gl/src/ui/events.ts';",resolveDir:process.cwd(),loader:'ts'},bundle:true,write:false,platform:'node',format:'cjs',target:'es2022',tsconfigRaw:{compilerOptions:{useDefineForClassFields:false}}}),cameraModule={exports:{}};
 new Function('module','exports','require','matchMedia',cameraBundle.outputFiles[0].text)(cameraModule,cameraModule.exports,createRequire(import.meta.url),()=>({matches:false,addEventListener(){}}));
 const mapSourceAst=ts.createSourceFile('map.ts',await readFile('node_modules/maplibre-gl/src/ui/map.ts','utf8'),ts.ScriptTarget.ES2022,true);
 const styleSourceAst=ts.createSourceFile('style.ts',await readFile('node_modules/maplibre-gl/src/style/style.ts','utf8'),ts.ScriptTarget.ES2022,true);
@@ -234,6 +234,49 @@ test('closing Layers preserves the camera while navigation and canvas input rele
  changes.length=0;listeners.get('movestart')();cleanup();await Promise.resolve();
  assert.deepEqual(changes,[],'unmounted callbacks cannot mutate state');
  assert.equal(listeners.size,0);assert.equal(canvasListeners.size,0);
+});
+
+test('terrain elevation maintenance preserves Follow and Orbit without masking navigation',async()=>{
+ const terrainBundle=await build({stdin:{contents:"export {setTerrainPresentation} from './app/map-runtime.ts'; export {terrainSourceFor} from './app/terrain-sources.ts';",resolveDir:process.cwd(),loader:'ts'},bundle:true,write:false,platform:'node',format:'cjs',target:'es2022'}),terrainModule={exports:{}};
+ new Function('module','exports','require',terrainBundle.outputFiles[0].text)(terrainModule,terrainModule.exports,createRequire(import.meta.url));
+ const {setTerrainPresentation,terrainSourceFor}=terrainModule.exports;
+ const releaseEffect=cameraEffects.find(text=>text.includes('addEventListener("pointerdown",release)'));
+ for(const initialMode of ['follow','orbit'])for(const provider of ['mapzen','usgs-3dep']){
+  const map=new cameraModule.exports.Camera({minZoom:0,maxZoom:20,maxPitch:72,renderWorldCopies:false,transformConstrain:null,centerClampedToGround:false,requestRenderFrame:()=>0,cancelRenderFrame:()=>{}});
+  map.transform.resize(1280,720);
+  const sources=new Map(),layers=new Map(),canvasListeners=new Map(),movement=[];let currentTerrain=null,mode=initialMode;
+  Object.assign(map,{
+   getSource:id=>sources.get(id),addSource:(id,value)=>sources.set(id,value),removeSource:id=>sources.delete(id),
+   getLayer:id=>layers.get(id),addLayer:layer=>layers.set(layer.id,layer),removeLayer:id=>layers.delete(id),setLayoutProperty(){},
+   getStyle:()=>({sources:Object.fromEntries(sources),layers:[...layers.values()]}),getTerrain:()=>currentTerrain,
+   // Mirror the installed Map.setTerrain reset; Camera.setCenterElevation and
+   // its movestart/move/moveend events below use the actual installed renderer.
+   setTerrain:value=>{currentTerrain=value;if(value||map.getCenterClampedToGround())map.transform.setElevation(0);map.fire('terrain',{terrain:value});return map;},
+   queryTerrainElevation:()=>0,getCanvas:()=>({addEventListener:(name,fn)=>canvasListeners.set(name,fn),removeEventListener:name=>canvasListeners.delete(name)}),
+  });
+  map.jumpTo({center:[-96.585,39.09],zoom:14,pitch:52,elevation:900});
+  setTerrainPresentation(map,true,1,terrainSourceFor('mapzen'));
+  const view=()=>({center:map.getCenter().toArray(),zoom:map.getZoom(),pitch:map.getPitch(),bearing:map.getBearing()}),before=view();
+  const cleanup=executeCamera(releaseEffect,{mapRef:{current:map},enabled:true,ownCameraMove:{current:false},setCamera:value=>{mode=value;},setOverview(){}})();
+  map.on('movestart',event=>movement.push(event));
+  try{
+   assert.equal(setTerrainPresentation(map,true,3,terrainSourceFor(provider)),'LOADING');
+   await Promise.resolve();
+   assert.equal(mode,initialMode,`${initialMode} survives ${provider} terrain maintenance`);
+   assert.equal(map.getCenterElevation(),900);assert.equal(map.getCenterClampedToGround(),false);
+   assert.ok(movement.some(event=>event.kfmTerrainElevationRestore===true),'the real renderer propagates the narrowly scoped maintenance marker');
+   assert.deepEqual(view(),before,'elevation maintenance preserves the rest of the active camera');
+   for(const marker of [undefined,false,'true']){
+    mode=initialMode;map.jumpTo({center:[-96.58,39.09],elevation:900},{kfmTerrainElevationRestore:marker});await Promise.resolve();
+    assert.equal(mode,'free','ordinary navigation and nonmatching markers still release the camera');
+   }
+   for(const gesture of ['pointerdown','wheel','keydown']){
+    mode=initialMode;setTerrainPresentation(map,true,1,terrainSourceFor(provider));canvasListeners.get(gesture)();await Promise.resolve();
+    assert.equal(mode,'free',`${gesture} during the same maintenance batch still releases the camera`);
+   }
+  }finally{cleanup();}
+  assert.equal(canvasListeners.size,0);
+ }
 });
 
 test('selected aircraft has bounded raised geometry while ordinary and 2D symbols remain compact',()=>{
@@ -441,7 +484,7 @@ test('slower React readout cannot rewind a newer shared-clock aircraft frame',()
 test('flight focus terrain leases keep one display scale and restore the latest requested terrain',()=>{
  let terrain={source:'dem-a',exaggeration:2.5};const listeners=new Map(),writes=[];
  const emit=name=>{for(const listener of [...(listeners.get(name)??[])])listener();};
- const map={getTerrain:()=>terrain,setTerrain:value=>{terrain=value;writes.push(value);emit('terrain');},on:(name,fn)=>{if(!listeners.has(name))listeners.set(name,new Set());listeners.get(name).add(fn);},off:(name,fn)=>listeners.get(name)?.delete(fn)};
+ const map={getCenterClampedToGround:()=>true,getTerrain:()=>terrain,setTerrain:value=>{terrain=value;writes.push(value);emit('terrain');},on:(name,fn)=>{if(!listeners.has(name))listeners.set(name,new Set());listeners.get(name).add(fn);},off:(name,fn)=>listeners.get(name)?.delete(fn)};
  const first=exports.leaseKansasSkyTerrain(map),second=exports.leaseKansasSkyTerrain(map);
  assert.equal(terrain.exaggeration,1);emit('style.load');first();first();assert.equal(terrain.exaggeration,1,'other focus owner remains active');
  second();assert.equal(terrain.exaggeration,2.5,'a style event does not overwrite the original requested scale');
@@ -449,6 +492,80 @@ test('flight focus terrain leases keep one display scale and restore the latest 
  const fourth=exports.leaseKansasSkyTerrain(map);map.setTerrain({source:'dem-b',exaggeration:1});fourth();assert.equal(terrain.exaggeration,1,'a new explicit1× preference is preserved');
  const fifth=exports.leaseKansasSkyTerrain(map);map.setTerrain(null);fifth();assert.equal(terrain,null,'focus cleanup never reactivates disabled terrain');
  assert.equal(listeners.get('terrain').size,0);assert.equal(listeners.get('style.load').size,0);
+});
+
+// Use the installed Map.setTerrain body and Camera, replacing only the GPU
+// terrain objects with a deterministic DEM sampler. No shader/browser claim.
+class FocusTerrainFixture {
+ constructor(_painter,_manager,options){this.options=options;}
+ destroy(){}
+ getElevationForLngLat(){return 372*(this.options.exaggeration??1);}
+ getElevationForLngLatZoom(){return this.getElevationForLngLat();}
+ getMinTileElevationForLngLatZoom(){return 0;}
+}
+const actualMapTerrain=actualMethod(mapSourceAst,'setTerrain',{validateAndEmit:()=>false,validateStyle:{terrain:{}},Terrain:FocusTerrainFixture,RenderToTexture:class{},warnOnce:()=>{},MapTerrainEvent:cameraModule.exports.MapTerrainEvent});
+function focusCameraFixture(clamped=false){
+ const map=new cameraModule.exports.Camera({minZoom:0,maxZoom:20,maxPitch:72,renderWorldCopies:false,transformConstrain:null,centerClampedToGround:clamped,requestRenderFrame:()=>0,cancelRenderFrame:()=>{}}),movement=[],canvasListeners=new Map();
+ map.transform.resize(1280,720);
+ Object.assign(map,{_camera:map,terrain:null,painter:{},style:{_checkLoaded(){},off(){},on(){},triggerSymbolPlacement(){},tileManagers:{'dem-a':{reload(){}},'dem-b':{reload(){}}},_layers:{}},
+  getTerrain(){return this.terrain?.options??null;},setTerrain:actualMapTerrain,getStyle:()=>({version:8,sources:{},layers:[]}),
+  getCanvas:()=>({clientWidth:1280,clientHeight:720,getBoundingClientRect:()=>({top:0,right:1280,bottom:720}),addEventListener:(name,fn)=>canvasListeners.set(name,fn),removeEventListener:name=>canvasListeners.delete(name)}),getContainer:()=>({querySelector:()=>null}),queryTerrainElevation(){return this.terrain?.getElevationForLngLat()??0;}});
+ map.setTerrain({source:'dem-a',exaggeration:3});map.jumpTo({center:[-98,38],zoom:9.7,pitch:60,elevation:1116});
+ map.on('movestart',event=>movement.push(event));
+ const pose=()=>({center:map.getCenter().toArray(),zoom:map.getZoom(),pitch:map.getPitch(),bearing:map.getBearing(),padding:map.getPadding()});
+ return {map,movement,pose,canvasListeners};
+}
+
+test('reduced-motion static flight framing survives actual focus terrain entry and release',()=>{
+ const {map,pose,movement}=focusCameraFixture();
+ const frame=cameraEffects.find(text=>text.includes('framedRequest.current')),focus=cameraEffects.find(text=>text.includes('restorePaint=attachKansasSkyFocus(map)'));
+ assert.ok(frame);assert.ok(focus);
+ const scope={mapRef:{current:map},enabled:true,hidden:false,flat:false,flightView:true,overview:false,frameRequest:1,framedRequest:{current:-1},latestPicked:{current:{...aircraft,lon:-98,lat:38,altGeomFt:30000}},ownCameraMove:{current:false},reduced:true,camera:'free',focusFlight:true,leaseBorderCurtainSuppression:()=>()=>{},attachKansasSkyFocus};
+ const requestFrame=executeCamera(frame,scope);requestFrame();
+ const expected=30000*.3048,before=pose();assert.equal(map.getCenterElevation(),expected);movement.length=0;
+ const cleanup=executeCamera(focus,scope)();
+ try{
+  assert.equal(map.getCenterElevation(),expected,'focus at 1× must retain the explicit static aircraft height');
+  assert.equal(map.getTerrain().exaggeration,1);assert.equal(map.getCenterClampedToGround(),false);assert.deepEqual(pose(),before);
+  assert.ok(movement.some(event=>event.kfmTerrainElevationRestore===true),'actual MapLibre dispatches the maintenance marker');
+  requestFrame();assert.equal(map.getCenterElevation(),expected,'the consumed framing request cannot be relied on to repair a focus reset');
+  map.setCenterElevation(4200);movement.length=0;
+ }finally{cleanup();}
+ assert.equal(map.getCenterElevation(),4200,'focus exit retains the newer owner height instead of the entry height');
+ assert.equal(map.getTerrain().exaggeration,3);assert.equal(map.getCenterClampedToGround(),false);assert.deepEqual(pose(),before);
+ assert.ok(movement.some(event=>event.kfmTerrainElevationRestore===true));
+});
+
+for(const [entry,exit] of [[900,1200],[0,-25],[-25,0]])test(`focus terrain preserves independent ${entry}m entry and newer ${exit}m exit height`,()=>{
+ const {map,pose}=focusCameraFixture();map.setCenterElevation(entry);const before=pose();
+ const first=exports.leaseKansasSkyTerrain(map),second=exports.leaseKansasSkyTerrain(map);
+ try{
+  assert.equal(map.getCenterElevation(),entry);assert.equal(map.getTerrain().exaggeration,1);
+  map.setCenterElevation(exit);first();first();assert.equal(map.getCenterElevation(),exit);assert.equal(map.getTerrain().exaggeration,1,'the second focus owner retains the 1× display');
+ }finally{first();second();}
+ assert.equal(map.getCenterElevation(),exit);assert.equal(map.getCenterClampedToGround(),false);assert.equal(map.getTerrain().exaggeration,3);assert.deepEqual(pose(),before);
+});
+
+test('focus terrain leaves ground-clamped camera height to the installed renderer',()=>{
+ const {map,movement}=focusCameraFixture(true),release=exports.leaseKansasSkyTerrain(map);
+ assert.equal(map.getCenterElevation(),372);assert.equal(map.getCenterClampedToGround(),true);release();
+ assert.equal(map.getCenterElevation(),1116);assert.equal(map.getCenterClampedToGround(),true);assert.equal(movement.length,0,'a clamped camera requires no maintenance restoration');
+ const free=focusCameraFixture(),releaseFree=exports.leaseKansasSkyTerrain(free.map);free.map.setCenterElevation(900);free.map.setCenterClampedToGround(true);releaseFree();
+ assert.equal(free.map.getCenterElevation(),1116,'reclamping during focus hands the exit height back to the DEM');assert.equal(free.map.getCenterClampedToGround(),true);
+});
+
+for(const initialMode of ['follow','orbit'])test(`focus terrain maintenance retains ${initialMode} while real navigation still releases it`,async()=>{
+ const {map,canvasListeners}=focusCameraFixture();map.setCenterElevation(900);let mode=initialMode;
+ const releaseEffect=cameraEffects.find(text=>text.includes('addEventListener("pointerdown",release)'));
+ const cleanup=executeCamera(releaseEffect,{mapRef:{current:map},enabled:true,ownCameraMove:{current:false},setCamera:value=>{mode=value;},setOverview(){}})();
+ let release;
+ try{
+  release=exports.leaseKansasSkyTerrain(map);await Promise.resolve();assert.equal(mode,initialMode);assert.equal(map.getCenterElevation(),900);
+  release();await Promise.resolve();assert.equal(mode,initialMode);assert.equal(map.getCenterElevation(),900);
+  for(const marker of [undefined,false,'true']){mode=initialMode;map.jumpTo({elevation:900},{kfmTerrainElevationRestore:marker});await Promise.resolve();assert.equal(mode,'free','only a strict maintenance marker suppresses navigation release');}
+  for(const gesture of ['pointerdown','wheel','keydown']){mode=initialMode;release=exports.leaseKansasSkyTerrain(map);canvasListeners.get(gesture)();await Promise.resolve();assert.equal(mode,'free',`${gesture} still wins in the same maintenance batch`);release();}
+ }finally{release?.();cleanup();}
+ assert.equal(canvasListeners.size,0);
 });
 
 test('flight framing reserves measured phone overlays and dock with a usable focal viewport',()=>{

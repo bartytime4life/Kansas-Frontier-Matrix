@@ -392,15 +392,36 @@ draws it.
 
 ## Crop history at a point (Field view)
 
-With **Show crops (USDA CDL)** on, a click in Kansas reads that point's
-Cropland Data Layer class for every year from 2008 to 2024, not only the year on
-show (`app/crop-history.ts`, `/api/cropland/history`).
+With **Show crops (USDA CDL)** on, choosing a point or inspecting the map center
+reads the mapped class for the displayed harvest year. **Load crop history**
+requests the 2008–2024 annual classifications for that point
+(`app/crop-history.ts`, `/api/cropland/history`). Selecting a new point clears
+the old history and cancels pending reads. The map keeps the comparison-year
+choices while the crop inspector remains open.
 
-- **Timeline:** one bar a year, coloured by crop family: corn, sorghum,
-  soybeans, sunflower, winter wheat, double crop, alfalfa or hay, fallow, grass
-  or pasture, other. Each label shows the CropScape category and class code.
-  An unanswered year is dashed. A year with no class or the USDA CDL
-  Clouds/No Data class is a tick.
+In the Field view controls, **Load soil & season** requests the soil survey and
+station summaries for the selected point and year. A harvest-year change
+clears the station summaries; the annual crop history and soil survey still
+apply to the same point. Retrying conditions requests only missing or failed
+readings.
+
+A point selection makes one crop-related browser request, down from six.
+That count excludes map tiles and other enabled layers. The annual history
+request can make up to 17 provider reads, which now begin when requested.
+
+- **Harvest timeline:** in the map-first inspector, scrub the loaded years
+  with touch, mouse, or the keyboard. The selected year shows its exact
+  CropScape category and code. The strip uses provider swatches when supplied,
+  with outlined cells for no class and dashed cells for unavailable years.
+  The **Annual class table** also gives each year's status in text. When two
+  consecutive years both have mapped classes, the preview says whether the
+  class changed. At the start of the series or across a gap, it makes no
+  comparison.
+- Previewing a year uses the existing point history without requesting crop
+  data or changing the map. **Show [year] on map** selects that year's raster through the
+  same control as the harvest-year picker. If the existing history has no
+  answer for that year, the normal point lookup may retry. The open Field
+  instruments keep their crop-family chart and soil and season controls.
 - **Pattern:** read only when at least five years are classified, in this order:
   - **Corn-dominant:** corn in at least 80% of classified years.
   - **Grassland or pasture:** grass in at least 80% of classified years. This is the
@@ -414,7 +435,7 @@ show (`app/crop-history.ts`, `/api/cropland/history`).
   crop-family change counts.
 - **Partial histories:** a year CropScape does not answer for is shown dashed and
   counted, never read as an absence, and no pattern is claimed from a partial
-  history. Click the point again to retry.
+  history. Use **Retry crop history** for another read.
 - **Compare harvest years** shows the exact CDL class and source swatch for two
   chosen years at the selected point. The comparison reports a class change
   only when both years provide a classified code. Coverage counts report
@@ -429,7 +450,11 @@ show (`app/crop-history.ts`, `/api/cropland/history`).
   was assembled, separate from each row's harvest year.
 - **Limits:** the pattern describes the annual mapped classes at one location.
   Small fields and less common crops can be harder to classify. A field-wide
-  rotation conclusion needs independent records.
+  rotation conclusion needs independent records. A class difference can also
+  reflect classification or product changes. USDA NASS introduced a 10 m CDL
+  product in 2024 and documents separate product variants. The preview does
+  not infer native raster resolution from its harvest-year label.
+  [USDA NASS release notes](https://www.nass.usda.gov/Research_and_Science/Cropland/Release/index.php)
 
 The route reads up to four years at a time and returns after at most 30 seconds
 of source work. Completed years remain visible, and interrupted years are marked
@@ -438,9 +463,8 @@ point is used to request the source, match the response, and key the cache.
 
 ## Soil survey at a point (Field view)
 
-With **Show crops (USDA CDL)** on, a click also reads the SSURGO soil-map unit at
-that point from USDA Soil Data Access (`app/crop-soil.ts`,
-`/api/cropland/soil`), shown under the crop history.
+**Load soil & season** reads the SSURGO soil-map unit from USDA Soil Data
+Access (`app/crop-soil.ts`, `/api/cropland/soil`) for the selected point.
 
 - **Components:** the map unit's components, most of the unit first (at most
   eight). Each reads with its share of the map unit, drainage class, hydrologic
@@ -449,8 +473,8 @@ that point from USDA Soil Data Access (`app/crop-soil.ts`,
 - **Water storage:** the map unit's water to 150 cm, a weighted average over all
   its components. It is shown once for the unit, not for each component.
 - **No coverage:** a point with no SSURGO map unit says so; nothing is inferred.
-- **Source unavailable:** the dock says so and no soil is inferred. Click the
-  point again to retry; a failure is not kept.
+- **Source unavailable:** the dock reports the failure. **Retry soil & season**
+  can request the failed reading again.
 - **Limits:** components are alternatives within the mapped area, not the soil at
   the point. Survey editions vary, and this reading carries no field history.
 
@@ -459,8 +483,8 @@ and marks an answer cacheable for a day; a failed answer is sent no-store.
 
 ## Growing degree days at a point (Field view)
 
-With **Show crops (USDA CDL)** on, a click reads a fixed April 1–October 31
-corn-method heat index at the nearest eligible Kansas ASOS airport station.
+**Load soil & season** reads a fixed April 1–October 31 corn-method heat
+index at the nearest eligible Kansas ASOS airport station.
 This is station context, not field conditions, a planting-date accumulation,
 or a maturity prediction for the crop classified by USDA.
 
@@ -501,7 +525,7 @@ or a maturity prediction for the crop classified by USDA.
 - **Provider load:** GDD, frost and earlier-year comparison requests share a bounded per-process queue,
   in-flight deduplication and a 2.1-second gap after each request. Multiple runtime
   processes still require a shared egress limiter to meet IEM's per-IP policy.
-- **Year:** change the crop year, then click again. Source retrieval time is not
+- **Year:** change the crop year, then select **Load soil & season**. Source retrieval time is not
   an observation time or evidence that a historical series will never be revised.
 
 See [the source verification record](iem-field-verification-2026-10-30.md) for
@@ -509,8 +533,8 @@ captured source-format fixtures, independent totals, checks and deployment limit
 
 ## Frost dates at a point (Field view)
 
-With **Show crops (USDA CDL)** on, a click also reads the frost dates for the crop
-year on show, at the nearest Kansas airport weather station (ASOS)
+**Load soil & season** reads frost dates for the displayed crop year at the
+nearest Kansas airport weather station (ASOS)
 (`app/frost-dates.ts`, `/api/farming/frost-dates`).
 
 - **Freeze:** a daily low at or below 32 °F. The reading gives the last spring
@@ -529,8 +553,8 @@ A finished year with both freezes certain is kept a day; anything else is sent n
 
 ## Season rain against normal at a point (Field view)
 
-With **Show crops (USDA CDL)** on, a click also reads the season's rain for the crop
-year on show against the normal at the nearest Kansas airport station
+**Load soil & season** compares the displayed year’s seasonal rain with the
+prior-year average at the nearest Kansas airport station
 (`app/rain-normal.ts`, `/api/farming/rain-normal`).
 
 - **Season:** the rain from April 1 to October 31 of the year on show, totalled in inches.
@@ -538,7 +562,7 @@ year on show against the normal at the nearest Kansas airport station
   day in it was read, and a normal needs at least five such years.
 - **Share:** the season as a percentage of the normal, shown only when the season
   has every day read.
-- **Caching:** each complete station-year is kept on the server, so repeat clicks
+- **Caching:** each complete station-year is kept on the server, so repeat requests
   read only the years that could not be read before. Complete entries expire after one day because upstream history can be revised. This route uses the shared sequential IEM queue and station/date validation; current incomplete dates are not yet due and prevent a percentage comparison. Trace days are separate from measured precipitation.
 - **Limit:** a station's rain, not the field's. Rain varies across a county.
 
@@ -720,8 +744,11 @@ before they appear in the selector.
   soybeans, sunflower, winter wheat, double-crop wheat/soybeans, alfalfa,
   fallow/idle cropland, and grassland/pasture. The **Crop key** stays on the
   Field view when the instruments are closed. The open Field instruments carry
-  their own key and crop readings. The swatches show source colors. The map
-  composites the raster over the basemap and other layers can cover it.
+  their own key and crop readings. The swatches use the publisher's RGB values.
+  The map blends the raster over the basemap, and other layers can cover it.
+  Some different class codes share a color, so use the point label and code
+  to identify a cell.
+  [USDA NASS legend](https://www.nass.usda.gov/research-and-science/cropland/docs/cdl-legend-colors)
 - **At a point.** Click or tap the map, or choose **Inspect map center** with
   the keyboard. The inspector shows the selected harvest year's class from
   CropScape's GetCDLValue, with CropScape's own

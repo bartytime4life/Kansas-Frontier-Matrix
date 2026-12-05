@@ -66,6 +66,10 @@
 .barTrack i { display: block; height: 100%; border-radius: inherit; background: var(--series); }
 .barTrack[data-period="1"] i { background: repeating-linear-gradient(125deg, var(--series) 0 4px, #4d7d8b 4px 6px); }
 .barValue { margin-left: .5rem; white-space: nowrap; font-size: .91rem; font-variant-numeric: tabular-nums; }
+.chart.depthChart th:first-child { width: 30%; }
+.depthChart th small { display: block; font-weight: 400; }
+.depthChart .barTrack { display: block; width: 100%; margin-bottom: .25rem; }
+.depthChart td { font-size: .91rem; font-variant-numeric: tabular-nums; }
 .page .caption { font-size: .88rem; }
 
 .sectionIntro { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: end; gap: .85rem 1rem; }

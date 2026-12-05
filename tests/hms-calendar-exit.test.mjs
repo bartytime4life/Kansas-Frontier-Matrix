@@ -6,9 +6,9 @@ import { componentHarness, findNode, settle } from './component-harness.mjs';
 
 async function compile(name, dependencies = {}) {
   const code = ts.transpileModule(await readFile(`app/${name}.ts`, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
-  const module = { exports: {} };
-  new Function('require', 'module', 'exports', code)(id => dependencies[id], module, module.exports);
-  return module.exports;
+  const loadedModule = { exports: {} };
+  new Function('require', 'module', 'exports', code)(id => dependencies[id], loadedModule, loadedModule.exports);
+  return loadedModule.exports;
 }
 const smoke = await compile('hms-smoke-playback', { './bounded-json': await compile('bounded-json') });
 const page = await readFile('app/page.tsx', 'utf8');
@@ -88,6 +88,14 @@ for (const exit of ['Present', 'annual', 'current']) test(`held HMS request cann
   if (exit !== 'annual') assert.equal(expected, r.current);
   assert.equal(r.context.officialPayloadsRef.current.unrelated.id, 'retained');
   assert.equal(r.context.officialVisibilityRef.current[feed], true);
+});
+test('unmount retires a pending HMS publication before it can reach the map', async t => {
+  const r = await harness(); t.after(() => r.h.dispose());
+  r.start(); await r.fetched.promise;
+  const prior = r.context.officialPayloadsRef.current[feed], writes = r.writes.length;
+  r.h.dispose(); r.response.resolve(); await new Promise(resolve => setImmediate(resolve)); await settle();
+  assert.equal(r.context.officialPayloadsRef.current[feed], prior);
+  assert.equal(r.writes.length, writes, 'a retired response cannot upload a new frame');
 });
 test('Present invalidates a pending recent-smoke search before it reserves any date', async t => {
   const r = await harness({ search: true }); t.after(() => r.h.dispose());

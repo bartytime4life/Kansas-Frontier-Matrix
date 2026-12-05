@@ -41,3 +41,29 @@ test('legacy jobs remain visible after a budget reduction while new selections r
  const inventory={schema_version:'kfm-acquisition-inventory-v1',lifecycle:'candidate-only',generated_at:'2026-10-09T00:00:00Z',cache:{limit_bytes:1,used_bytes:0,temporary_bytes:0,replaceable_bytes:0,budget_scope:'new-cache-transfers'},jobs:[]};
  assert.equal(acquisition.parseAcquisitionInventory(inventory).cache.budget_scope,'new-cache-transfers');
 });
+
+test('budget edits and callback changes do not reconnect; an unmounted read cannot publish',async()=>{
+ const calls=[],savedCalls=[];
+ const h=await componentHarness('app/local-cache-settings.tsx',{'./cache-budget':model,'./local-cache-settings.module.css':{default:{}},'./local-download-client':{
+  automaticLocalConnection:()=>true,formatDownloadBytes:String,
+  localDownloadRequest:(path,signal,payload,token)=>new Promise(resolve=>calls.push({path,signal,payload,token,resolve})),
+ }},{window:{location:{origin:'http://127.0.0.1:4173'}}});
+ const props={onSaved:()=>savedCalls.push('original')};
+ const render=()=>{const tree=h.render(h.exports.default,props);h.commit();return tree;};
+ const reply=async(i,limit)=>{calls[i].resolve({response:{ok:true},body:snapshot(limit)});await settle();};
+ try{
+  render();assert.equal(calls.length,1);await reply(0,500e9);
+  let tree=render();findNode(tree,n=>n.type==='input').props.onChange({target:{value:'750'}});
+  props.onSaved=()=>savedCalls.push('replacement');tree=render();
+  assert.equal(calls.length,1,'editing and rendering do not start a second initial read');
+  assert.equal(calls[0].signal.aborted,false);
+  findNode(tree,n=>n.type==='form').props.onSubmit({preventDefault(){}});tree=render();
+  assert.equal(calls.length,2);assert.equal(calls[1].payload.limitBytes,750e9);assert.equal(calls[1].token,'a'.repeat(43));
+  findNode(tree,n=>n.type==='button'&&n.props.children==='Checking…').props.onClick();
+  assert.equal(calls.length,2,'the active save retains request ownership');
+  await reply(1,750e9);tree=render();assert.deepEqual(savedCalls,['replacement']);
+  findNode(tree,n=>n.type==='button'&&n.props.children==='Refresh budget').props.onClick();render();assert.equal(calls.length,3);
+  h.dispose();assert.equal(calls[2].signal.aborted,true);await reply(2,1000e9);
+  assert.equal(findNode(render(),n=>n.type==='input').props.value,'750','retired completion cannot replace the retained budget');
+ }finally{h.dispose();}
+});

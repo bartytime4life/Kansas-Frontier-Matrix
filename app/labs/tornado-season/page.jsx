@@ -9,5 +9,5 @@ export const metadata = {
 };
 
 export default async function TornadoSeasonPage({ searchParams }) {
-  return <TornadoSeason initial={seasonSettings(await searchParams)}/>;
+  return <TornadoSeason initial={seasonSettings(await searchParams)} publicOrigin={PUBLIC_SITE_ORIGIN}/>;
 }

@@ -74,6 +74,8 @@ test("renders the map-first Kansas explorer shell", async () => {
     .filter(link => link.includes('rel="modulepreload"'));
   assert.ok(!preloads.some(link => /\/assets\/field-decision-tools-(?!loader-)[^"]+\.js/.test(link)),
     "Explorer startup leaves the farm planning implementation for Agriculture tools");
+  assert.ok(!preloads.some(link => /\/assets\/(?:report-story-workspaces-|scientific-report-)[^"]+\.js/.test(link)),
+    "Explorer startup leaves the editors and report renderer for Reports and Stories");
   assertHeaderWorkflowOrder(html);
   assert.match(html, /https:\/\/kansasfrontiermatrix\.com\/og-guided\.png/);
   assert.doesNotMatch(html, /untrusted\.example/);
@@ -98,14 +100,9 @@ test("renders the map-first Kansas explorer shell", async () => {
   for (const label of ["Water &amp; watersheds", "Terrain &amp; elevation", "Weather &amp; climate", "Hazards &amp; disasters", "Places &amp; boundaries", "Agriculture &amp; soils", "Transportation &amp; movement", "Aquifers &amp; groundwater"]) assert.ok(html.includes(`>${label}</option>`), `Missing discoverable topic: ${label}`);
   for (const label of ["Full archive → latest", "KDOT Kansas Bridges · historic designation", "KDOT Kansas Bridges · recorded closed", "KDOT Kansas historical roads · 1918", "BLM Kansas oil and gas leases · authorized", "BLM Kansas oil and gas leases · closed", "KDOT Kansas roads and highways", "KDOT Kansas active railroads", "KDOT Kansas abandoned railroads", "FEMA Kansas mapped flood hazard zones"]) assert.ok(html.includes(label), `Missing discoverable layer control: ${label}`);
   assert.doesNotMatch(html, /Hydrology context<|Watershed &amp; storage context<|demonstration · selected/i);
-  assert.match(html, /Repository briefing/i);
-  assert.match(html, /main@(?:<!-- -->)?bb08d3e/i);
-  assert.match(html, /Scenario review/i);
-  assert.match(html, /Runtime lab/i);
-  assert.match(html, /Source observatory/i);
-  assert.match(html, /Transition inspector/i);
-  assert.match(html, /Readiness gates/i);
-  assert.match(html, /county inventory is useful but snapshot-sensitive/i);
+  assert.match(html, /<button[^>]+class="status-header-action"[^>]*aria-haspopup="dialog"[^>]*aria-expanded="false"/);
+  assert.doesNotMatch(html, /id="repository-briefing"|Inspect KFM boundaries|Grounded changes, not release claims/,
+    "the closed Status briefing is absent from the initial HTML and hydration response");
 });
 
 test("centers the primary workflow on map-scoped custom reports", async () => {
@@ -147,7 +144,6 @@ test("adds bounded smoke, water, elevation, tile, and scene navigation features"
     fileName: "explorer-data.ts",
   }).outputText;
   const explorer = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}`);
-  const layer = (id) => explorer.LAYER_REGISTRY.find((candidate) => candidate.id === id);
 
   assert.equal(explorer.LAYER_REGISTRY.length, 0);
   assert.match(runtime, /setElevationExaggeration/);
@@ -422,10 +418,9 @@ test("keeps Focus Mode fail closed and share state complete", async () => {
   assert.doesNotMatch(source, /window\.history\.pushState/);
 });
 
-test("adds device-local Places trails and faster layer isolation controls", async () => {
+test("adds device-local Places trails and focused map controls", async () => {
   const ts = await import("typescript");
   const page = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
-  const mapInterface = await readFile(new URL("../app/map-interface.ts", import.meta.url), "utf8");
   const placesSource = await readFile(new URL("../app/places-trail.ts", import.meta.url), "utf8");
   const css = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
   const javascript = ts.transpileModule(placesSource, {
@@ -445,7 +440,6 @@ test("adds device-local Places trails and faster layer isolation controls", asyn
   assert.match(page, /onClick=\{openMapSettings\}>Style/);
   assert.match(page, /Google Earth–inspired, KFM-governed/);
   assert.match(page, /locationCameraRedacted \|\| locationDerivedViewRef\.current/);
-  assert.match(page, /isolateLayer/);
   assert.match(css, /\.place-trail-list/);
   assert.match(css, /\.catalog-group-heading/);
 
@@ -1144,7 +1138,12 @@ test("the built official-context adapter joins dated Census population and bound
 
 test("reviews and redacts public-safe exports before download", async () => {
   const ts = await import("typescript");
-  const source = await readFile(new URL("../app/export-center.ts", import.meta.url), "utf8");
+  const validator = ts.transpileModule(await readFile(new URL("../app/research-context.ts", import.meta.url), "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  const validatorUrl = `data:text/javascript;base64,${Buffer.from(validator).toString("base64")}`;
+  const source = (await readFile(new URL("../app/export-center.ts", import.meta.url), "utf8"))
+    .replace('from "./research-context";', `from "${validatorUrl}";`);
   const javascript = ts.transpileModule(source, {
     compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
     fileName: "export-center.ts",

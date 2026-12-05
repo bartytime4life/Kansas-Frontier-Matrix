@@ -41,7 +41,7 @@ async function comparisonHarness(t, search = '') {
   };
   const navigator = { clipboard: { async writeText(value) { clipboard.push(value); } } };
   const harness = await componentHarness('app/science/compare/comparison-client.tsx', {
-    '../science-nav': { default: 'science-nav' },
+    '../science-nav': { default: 'science-nav' }, '../../labs/NativeScienceNotebook.jsx': { default: 'native-science-notebook' },
     'next/link': { default: 'a' },
     './comparison-model.mjs': { buildScienceComparison: (_snapshots, selection) => ({ selection }) },
     './comparison-places.mjs': { COMPARISON_PLACES },

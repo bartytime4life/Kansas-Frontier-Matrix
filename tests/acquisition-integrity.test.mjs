@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { createHash } from "node:crypto";
 import test from "node:test";
 import ts from "typescript";
 
@@ -13,14 +12,11 @@ async function compile(path, imports = {}) {
 }
 const schema = await compile("acquisition-inventory");
 const client = await compile("acquisition-client", { "./acquisition-inventory": schema });
-const bounded = await compile("bounded-json");
 const terrainData = await compile("terrain-provenance-data");
 const terrain = await compile("acquisition-terrain", { "./terrain-provenance-data": terrainData });
 const inventory = () => ({ schema_version: "kfm-acquisition-inventory-v1", lifecycle: "candidate-only", generated_at: "2026-10-06T12:00:00Z", cache: { limit_bytes: 500_000_000_000, used_bytes: 6, temporary_bytes: 2, replaceable_bytes: 3 }, jobs: [] });
 const job = () => ({ job_id: "test-file", source_id: "usgs", dataset_id: "terrain", label: "Selected terrain", state: "complete", reason: null, expected_bytes: null, approved_max_bytes: 100, downloaded_bytes: 40, sha256: "a".repeat(64), checksum_verified: true, temporal_start: "2010", temporal_end: "2010-12", storage: "local-replaceable-cache", source_url: "https://www.usgs.gov/3d-elevation-program", updated_at: "2026-10-06T12:00:00Z", scope: "kansas", estimate_basis: "unknown", rights_url: null, protected: true });
 const discovery = () => ({ schema_version: "kfm-3dep-discovery-v1", selection: "KS_ provider prefix", captured_at: "2026-10-06T16:39:43Z", complete_for_prefix: true, complete_for_state: false, project_count: 1, metadata_bytes_captured: 2300, projects: [{ provider_work_unit: "KS_Example_2019", source_url: "https://usgs-lidar-public.s3.amazonaws.com/KS_Example_2019/ept.json", metadata_sha256: "1".repeat(64), metadata_bytes: 2300, point_count: 1000, bounds: [-100, 38, 100, -99, 39, 900], srs: { authority: "EPSG", horizontal: "4326" }, temporal_start: null, temporal_end: null }] });
-const hash = bytes => createHash("sha256").update(Buffer.from(bytes)).digest("hex");
-const encode = object => new TextEncoder().encode(JSON.stringify(object)).buffer;
 
 test("calendar normalization cannot turn impossible dates into valid receipt chronology", () => {
   assert.ok(schema.parseAcquisitionInventory(inventory()));

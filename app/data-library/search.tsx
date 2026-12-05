@@ -1,6 +1,6 @@
 'use client';
-import {Suspense,useEffect,useLayoutEffect,useRef,useState,type FormEvent} from 'react';
-import {fetchArchive} from '../archive-layer-data';
+import {Suspense,useCallback,useEffect,useLayoutEffect,useRef,useState,type FormEvent} from 'react';
+import {fetchArchive,type ArchiveAnswer} from '../archive-layer-data';
 import {PageAssistant} from '../site-assistant';
 import styles from './library.module.css';
 
@@ -11,14 +11,18 @@ type Hit={id:string;source:Source;title:string|null;snippet:string|null;rank:num
  identifier?:string;creator?:string|null;year?:number|null;part?:number|null;itemUrl?:string|null};
 type Facets={years:{year:number|null;hits:number}[];titles:{id:string;title:string|null;place:string|null;hits:number}[]};
 // The relay's validated envelope (fetchArchive), read with this dataset's row shape.
-type SearchAnswer={total:number|null;count:number;rows:Hit[];generatedAt:string;source:{notes:string};totalCapped?:boolean;facets?:Facets};
+type SearchAnswer={total:number|null;count:number;rows:Hit[];generatedAt:string;source:{notes:string};cache?:ArchiveAnswer['cache'];totalCapped?:boolean;facets?:Facets};
 const OPEN='⟦',CLOSE='⟧',PAGE=20,MAX_OFFSET=1000;
 const YEAR=/^\d{4}$/;
 const NEWSPAPER_TITLE=/^[a-z]{2}\d{8}$/i;
 const ARCHIVE_TEXT_TITLE=/^[A-Za-z0-9._-]{1,100}$/;
 type SearchQuery={q:string;source:Source;from:string;to:string;title:string};
 type SearchRequest={query:SearchQuery;offset:number;previous:number[]};
-type SearchPage=SearchRequest&{answer:SearchAnswer;focusResults:boolean};
+type SearchPage=SearchRequest&{answer:SearchAnswer;focusResults:boolean;focusRevision:number;focusEpoch:number};
+const SEARCH_PROMPT='Search the digitised newspaper pages and archive texts by word, phrase or year.';
+const emptyQuery=():SearchQuery=>({q:'',source:'newspapers',from:'',to:'',title:''});
+const queryKey=(query:SearchQuery,ambiguous=false)=>JSON.stringify([query.q.trim(),query.source,query.from,query.to,query.title,ambiguous]);
+const queryPeriod=(query:SearchQuery)=>query.from&&query.to?`${query.from}–${query.to}`:query.from?`${query.from} onward`:query.to?`through ${query.to}`:'all loaded years';
 function exactArchivePhrase(query:string){
  const words=query.trim().split(/\s+/);
  if(words.length<2||words.length>8||words.some(word=>
@@ -30,6 +34,12 @@ function searchTitle(source:Source,value:string){
  if(source==='newspapers')return NEWSPAPER_TITLE.test(value)?value.toLowerCase():'';
  const identifier=value.trim();
  return ARCHIVE_TEXT_TITLE.test(identifier)?identifier:'';
+}
+export function readArchiveSearchSelection(search:string):{query:SearchQuery;ambiguous:boolean}{
+ const params=new URLSearchParams(search),keys=['q','source','from','to','title'];
+ const one=(key:string)=>params.getAll(key).length===1?params.get(key)!:'';
+ const source:Source=one('source')==='texts'?'texts':'newspapers';
+ return {query:{q:one('q').slice(0,200),source,from:YEAR.test(one('from'))?one('from'):'',to:YEAR.test(one('to'))?one('to'):'',title:searchTitle(source,one('title'))},ambiguous:keys.some(key=>params.getAll(key).length>1)};
 }
 /** Accepted filters only; retain the independent collection finder state. */
 export function archiveSearchLocation(search:string,query:SearchQuery){
@@ -59,19 +69,25 @@ export function decades(years:Facets['years']){
 
 /** loadedThrough: the day the newest newspaper-page file and the newest archive-text file were retrieved, when the catalog reports them. */
 export default function ArchiveSearch({loadedThrough}:{loadedThrough?:{newspapers:string|null;texts:string|null}}={}){
- const [q,setQ]=useState(''),[source,setSource]=useState<Source>('newspapers'),[from,setFrom]=useState(''),[to,setTo]=useState('');
+ const [draft,setDraft]=useState<SearchQuery>(emptyQuery),{q,source,from,to}=draft;
+ // The URL and a still-pending explicit query can differ until a successful
+ // read writes its address. Back must restore the URL even if that write failed.
+ const draftRef=useRef(draft),initialized=useRef(false),observedURL=useRef<string|null>(null),activeQuery=useRef<string|null>(null);
+ const visit=useRef(0),[navigation,setNavigation]=useState(0),draftRevision=useRef(0),locationEpoch=useRef(0);
  const [page,setPage]=useState<SearchPage|null>(null),[retry,setRetry]=useState<SearchRequest|null>(null);
- const [status,setStatus]=useState('Search the digitised newspaper pages and archive texts by word, phrase or year.'),[busy,setBusy]=useState(false),[formError,setFormError]=useState('');
+ const [searchReady,setSearchReady]=useState(false);
+ const [status,setStatus]=useState(SEARCH_PROMPT),[busy,setBusy]=useState(false),[formError,setFormError]=useState('');
  const request=useRef<AbortController|null>(null),generation=useRef(0),queryInput=useRef<HTMLInputElement>(null);
+ const sourceInput=useRef<HTMLSelectElement>(null),fromInput=useRef<HTMLInputElement>(null),toInput=useRef<HTMLInputElement>(null);
  const section=useRef<HTMLElement>(null),searchHeading=useRef<HTMLHeadingElement>(null),resultsHeading=useRef<HTMLHeadingElement>(null);
  useLayoutEffect(()=>{
-  if(!page?.focusResults)return;
+  if(!page?.focusResults||page.focusRevision!==draftRevision.current||page.focusEpoch!==locationEpoch.current)return;
   const active=typeof document==='undefined'?null:document.activeElement;
   if(active&&active!==document.body&&!section.current?.contains(active))return;
   resultsHeading.current?.focus({preventScroll:true});resultsHeading.current?.scrollIntoView({block:'start',behavior:'auto'});
  },[page]);
- useEffect(()=>()=>{generation.current++;request.current?.abort();},[]);
- async function run(search:SearchRequest,focusResults=false){
+ const run=useCallback(async(search:SearchRequest,focusResults:boolean,owner:number,writeLocation=true)=>{
+  if(owner!==visit.current)return;
   const asked={...search.query,q:search.query.q.trim()};
   let invalid='';
   if(!asked.q)invalid='Type a word or a "quoted phrase" to search.';
@@ -79,51 +95,94 @@ export default function ArchiveSearch({loadedThrough}:{loadedThrough?:{newspaper
   else if(asked.from&&asked.to&&asked.from>asked.to)invalid='From year must be earlier than or the same as To year.';
   if(invalid){setFormError(invalid);return;}
   const attempt={...search,query:asked};
+  const focusRevision=draftRevision.current,focusEpoch=locationEpoch.current;activeQuery.current=queryKey(asked);
   request.current?.abort();const controller=new AbortController();request.current=controller;const version=++generation.current;
   setBusy(true);setRetry(null);setFormError('');setStatus('Searching the archive on the pipeline PC…');
-  const timer=setTimeout(()=>controller.abort(),25000);
+  const timer=setTimeout(()=>{
+   if(version!==generation.current||request.current!==controller)return;
+   generation.current++;request.current=null;controller.abort();setBusy(false);setRetry(attempt);setStatus('The archive did not respond in time. Retry when the PC is available.');
+  },25000);
   try{
    const result=await fetchArchive('archive-search',{q:asked.q,source:asked.source,facets:'1',limit:String(Math.min(PAGE,MAX_OFFSET-search.offset)),offset:String(search.offset),...(asked.from?{from:asked.from}:{}),...(asked.to?{to:asked.to}:{}),...(asked.title?{title:asked.title}:{})},controller.signal) as unknown as SearchAnswer;
    controller.signal.throwIfAborted();
    if(version!==generation.current)return;
-   setPage({...attempt,answer:result,focusResults});
+   setPage({...attempt,answer:result,focusResults,focusRevision,focusEpoch});
    try{
     // A background linked query must not replace an explicit collection/hash destination.
-    if(focusResults||!new URLSearchParams(location.search).has('collection')&&(!location.hash||location.hash==='#archive-text-search'))history.replaceState(history.state,'',archiveSearchLocation(location.search,asked));
+    const active=typeof document==='undefined'?null:document.activeElement;
+    const readingElsewhere=active&&active!==document.body&&!section.current?.contains(active);
+    if(writeLocation&&!readingElsewhere&&focusEpoch===locationEpoch.current&&(focusResults||!new URLSearchParams(location.search).has('collection')&&(!location.hash||location.hash==='#archive-text-search'))){history.replaceState(history.state,'',archiveSearchLocation(location.search,asked));observedURL.current=queryKey(asked);}
    }catch{/* Reading remains available when history writes are blocked. */}
    const total=result.total??0;
    setStatus(result.rows.length?`${total.toLocaleString()}${result.totalCapped?'+':''} ${asked.source==='newspapers'?'pages':'text parts'} match, ranked by relevance. Showing ${search.offset+1}–${search.offset+result.rows.length}.`:total?'No further matches were returned on this page. Go back or narrow the search.':'No matches. OCR text is uncorrected: try another spelling, a prefix (wich*) or a wider year range.');
   }catch(error){if(version===generation.current){setRetry(attempt);setStatus(controller.signal.aborted?'The archive did not respond in time. Retry when the PC is available.':error instanceof Error?error.message:'Archive unavailable.');}}
   finally{clearTimeout(timer);if(version===generation.current){setBusy(false);request.current=null;}}
+ },[]);
+ const readEarlyDraft=useCallback(()=>{
+  // Each field starts at its server default. Capture native edits before URL
+  // restoration changes the inputs, and keep them as an unsent search draft.
+  const early:Partial<SearchQuery>={};
+  if(queryInput.current?.value)early.q=queryInput.current.value.slice(0,200);
+  if(sourceInput.current?.value==='texts')early.source='texts';
+  if(fromInput.current?.value)early.from=fromInput.current.value.slice(0,4);
+  if(toInput.current?.value)early.to=toInput.current.value.slice(0,4);
+  return early;
+ },[]);
+ function incomingDraft(){
+  if(initialized.current)return draftRef.current;
+  const incoming=readArchiveSearchSelection(location.search),query={...incoming.query,...readEarlyDraft()};
+  if(incoming.ambiguous||query.source!==incoming.query.source)query.title='';
+  initialized.current=true;observedURL.current=queryKey(incoming.query,incoming.ambiguous);draftRef.current=query;setDraft(query);return query;
  }
- function cancel(){generation.current++;request.current?.abort();request.current=null;setBusy(false);setRetry(null);setStatus('Search cancelled. No new results were applied.');queryInput.current?.focus();}
+ function editDraft(patch:Partial<SearchQuery>){
+  if(navigation!==visit.current)return;
+  const current=incomingDraft(),next={...current,...patch};if(patch.source&&patch.source!==current.source)next.title='';
+  draftRevision.current++;draftRef.current=next;setDraft(next);
+ }
+ function cancel(){if(navigation!==visit.current||!request.current)return;generation.current++;request.current.abort();request.current=null;activeQuery.current=page?queryKey(page.query):null;setBusy(false);setRetry(null);setStatus('Search cancelled. No new results were applied.');queryInput.current?.focus();}
  function searchDraft(words:string){
-  const activeTitle=page?.query.source===source?page.query.title:'';
-  void run({query:{q:words,source,from,to,title:activeTitle},offset:0,previous:[]},true);
+  if(navigation!==visit.current)return;
+  const current=incomingDraft(),activeTitle=page?.query.source===current.source?page.query.title:current.title;
+  void run({query:{...current,q:words,title:activeTitle},offset:0,previous:[]},true,navigation);
  }
- function submit(event:FormEvent){event.preventDefault();searchDraft(q);}
- function editSearch(){queryInput.current?.focus({preventScroll:true});queryInput.current?.scrollIntoView({block:'center',behavior:'auto'});}
- function filterTitle(value:string){if(page)void run({query:{...page.query,title:value},offset:0,previous:[]},true);}
+ function submit(event:FormEvent){event.preventDefault();if(navigation===visit.current)searchDraft(incomingDraft().q);}
+ function editSearch(){if(navigation!==visit.current)return;draftRevision.current++;queryInput.current?.focus({preventScroll:true});queryInput.current?.scrollIntoView({block:'center',behavior:'auto'});}
+ function filterTitle(value:string){if(page)void run({query:{...page.query,title:value},offset:0,previous:[]},true,navigation);}
+ const retireVisit=useCallback(()=>{visit.current++;generation.current++;request.current?.abort();request.current=null;},[]);
  useEffect(()=>{
   let current=true;
+  const early=readEarlyDraft();
+  const restore=(arrival=false)=>{
+   if(!current)return;
+   // An unrelated collection visit can keep this read while retiring its
+   // pending focus/address write. Only this panel's query identity restarts it.
+   if(!arrival)locationEpoch.current++;
+   const incoming=readArchiveSearchSelection(location.search),key=queryKey(incoming.query,incoming.ambiguous);
+   if(initialized.current&&key===observedURL.current&&(activeQuery.current===null||activeQuery.current===key))return;
+   const query=arrival?{...incoming.query,...early}:{...incoming.query};
+   if(incoming.ambiguous||query.source!==incoming.query.source)query.title='';
+   retireVisit();const owner=visit.current;setNavigation(owner);initialized.current=true;observedURL.current=key;activeQuery.current=null;draftRevision.current++;draftRef.current=query;setDraft(query);
+   setPage(null);setRetry(null);setBusy(false);setFormError('');setStatus(SEARCH_PROMPT);
+   if(incoming.ambiguous){setFormError('This link repeats a search filter. The title filter was cleared. Review the words, collection and years before searching.');return;}
+   if(arrival&&Object.keys(early).length){setStatus('Review your search terms, then choose Search.');return;}
+   if(!incoming.query.q.trim())return;
+   const params=new URLSearchParams(location.search);
+   if(arrival&&!params.has('collection')&&(!location.hash||location.hash==='#archive-text-search')){searchHeading.current?.focus({preventScroll:true});searchHeading.current?.scrollIntoView({block:'start',behavior:'auto'});}
+   void run({query:incoming.query,offset:0,previous:[]},false,owner,false);
+  };
+  const pop=()=>restore();window.addEventListener('popstate',pop);
   queueMicrotask(()=>{
    if(!current)return;
-   const params=new URLSearchParams(location.search),linkedQ=(params.get('q')??'').slice(0,200);
-   if(!linkedQ.trim())return;
-   const linkedSource:Source=params.get('source')==='texts'?'texts':'newspapers',linkedFrom=YEAR.test(params.get('from')??'')?params.get('from')!:'',linkedTo=YEAR.test(params.get('to')??'')?params.get('to')!:'';
-   const requestedTitle=params.get('title')??'';
-   const linkedTitle=searchTitle(linkedSource,requestedTitle);
-   setQ(linkedQ);setSource(linkedSource);setFrom(linkedFrom);setTo(linkedTo);
-   if(!params.has('collection')&&(!location.hash||location.hash==='#archive-text-search')){searchHeading.current?.focus({preventScroll:true});searchHeading.current?.scrollIntoView({block:'start',behavior:'auto'});}
-   void run({query:{q:linkedQ,source:linkedSource,from:linkedFrom,to:linkedTo,title:linkedTitle},offset:0,previous:[]});
+   if(!initialized.current)restore(true);
+   setSearchReady(true);
   });
-  return()=>{current=false;};
- },[]);
+  return()=>{current=false;window.removeEventListener('popstate',pop);retireVisit();};
+ },[run,retireVisit,readEarlyDraft]);
  const answer=page?.answer,offset=page?.offset??0,title=page?.query.title??'';
  const facets=answer?.facets,decadeChart=facets?decades(facets.years):null;
  const total=answer?.total??0,nextOffset=offset+(answer?.rows.length??0),canNext=!!answer?.rows.length&&nextOffset<total&&nextOffset<MAX_OFFSET;
  const draftChanged=page&&(q.trim()!==page.query.q||source!==page.query.source||from!==page.query.from||to!==page.query.to);
- const period=page?.query.from&&page.query.to?`${page.query.from}–${page.query.to}`:page?.query.from?`${page.query.from} onward`:page?.query.to?`through ${page.query.to}`:'all loaded years';
+ const period=page?queryPeriod(page.query):'all loaded years';
  const exactPhrase=exactArchivePhrase(q);
  const collectionName=source==='newspapers'?'Kansas newspapers':'public-domain Kansas texts';
  const assistantQuestion=q.trim()
@@ -133,20 +192,23 @@ export default function ArchiveSearch({loadedThrough}:{loadedThrough?:{newspaper
   <h2 ref={searchHeading} tabIndex={-1} id="archive-search-title">Search the texts</h2>
   <p>Search digitized Kansas newspapers and public-domain texts. For a name or place, use a quoted phrase so the words match together.</p>
   <form id="archive-search-form" className={styles.searchForm} onSubmit={submit} aria-describedby={formError?"archive-search-error":undefined}>
-   <label className={styles.grow}>Words or phrase<input ref={queryInput} type="search" value={q} onChange={e=>setQ(e.target.value)} placeholder='tornado · "dust storm" · grasshopper*' maxLength={200} required/></label>
-   <label>Collection<select value={source} onChange={e=>setSource(e.target.value as Source)}><option value="newspapers">Newspaper pages</option><option value="texts">Archive texts</option></select></label>
-   <label>From year<input type="text" inputMode="numeric" value={from} onChange={e=>setFrom(e.target.value)} placeholder="1864" maxLength={4} pattern="\d{4}"/></label>
-   <label>To year<input type="text" inputMode="numeric" value={to} onChange={e=>setTo(e.target.value)} placeholder="1960" maxLength={4} pattern="\d{4}"/></label>
+   <label className={styles.grow}>Words or phrase<input ref={queryInput} type="search" value={q} onChange={e=>editDraft({q:e.target.value.slice(0,200)})} placeholder='tornado · "dust storm" · grasshopper*' maxLength={200} required/></label>
+   <label>Collection<select ref={sourceInput} value={source} onChange={e=>editDraft({source:e.target.value as Source})}><option value="newspapers">Newspaper pages</option><option value="texts">Archive texts</option></select></label>
+   <label>From year<input ref={fromInput} type="text" inputMode="numeric" value={from} onChange={e=>editDraft({from:e.target.value})} placeholder="1864" maxLength={4} pattern="\d{4}"/></label>
+   <label>To year<input ref={toInput} type="text" inputMode="numeric" value={to} onChange={e=>editDraft({to:e.target.value})} placeholder="1960" maxLength={4} pattern="\d{4}"/></label>
   </form>
   <div className={styles.searchActions}>
-   <button type="submit" form="archive-search-form" disabled={busy}>Search</button>
-   {exactPhrase&&<button type="button" disabled={busy} onClick={()=>{queryInput.current?.focus();setQ(exactPhrase);searchDraft(exactPhrase);}}>Match exact phrase</button>}
+   <button type="submit" form="archive-search-form" disabled={!searchReady||busy}>Search</button>
+   {exactPhrase&&<button type="button" disabled={busy} onClick={()=>{if(navigation!==visit.current)return;queryInput.current?.focus();editDraft({q:exactPhrase});searchDraft(exactPhrase);}}>Match exact phrase</button>}
    {busy&&<button type="button" onClick={cancel}>Cancel search</button>}
    <Suspense fallback={null}><PageAssistant inlineQuestion={assistantQuestion}/></Suspense>
   </div>
   {formError&&<p id="archive-search-error" className={styles.note} role="alert">{formError}</p>}
-  <p role="status" aria-live="polite" aria-atomic="true">{status}</p>
-  {retry&&!busy&&<button type="button" onClick={()=>{queryInput.current?.focus();void run(retry,true);}}>Retry last search</button>}
+  <p role="status" aria-live="polite" aria-atomic="true">{searchReady?status:'Preparing archive search…'}</p>
+  {retry&&!busy&&<>
+   <p id="archive-retry-summary" className={styles.note}>Retry searches {JSON.stringify(retry.query.q)} · {retry.query.source==='newspapers'?'Newspaper pages':'Archive texts'} · {queryPeriod(retry.query)}{retry.query.title?` · Title: ${retry.query.title}`:''}. Unsent form edits are not included. Use Search to apply the current form.</p>
+   <button type="button" aria-describedby="archive-retry-summary" onClick={()=>{if(navigation!==visit.current)return;queryInput.current?.focus();void run(retry,true,navigation);}}>Retry last search</button>
+  </>}
   {page&&(busy||retry||draftChanged)&&<p className={styles.note}>{busy?'Searching. Previous results remain below until the new search finishes.':retry?'The last search failed. Previous results remain below.':"Form changes have not been applied. Search to update the results below."}</p>}
   {title&&answer&&<p className={styles.note}>Title filter: {facets?.titles.find(item=>item.id===title)?.title??title} <button type="button" disabled={busy} onClick={()=>filterTitle('')}>Show all titles</button></p>}
   <details className={styles.searchHelp}>
@@ -159,9 +221,10 @@ export default function ArchiveSearch({loadedThrough}:{loadedThrough?:{newspaper
    {loadedThrough&&(loadedThrough.newspapers||loadedThrough.texts)&&<p>Most recent additions reported: {loadedThrough.newspapers?`newspaper pages ${loadedThrough.newspapers}`:'newspaper load date unavailable'}, {loadedThrough.texts?`archive texts ${loadedThrough.texts}`:'text load date unavailable'}. Coverage varies by title and year.</p>}
    <a href="/labs/newspaper-pulse">Compare word coverage in Newspaper Pulse →</a>
   </details>
-  {answer&&page&&<section className={styles.searchLayout} aria-labelledby="archive-results-title" aria-busy={busy}>
+  {answer&&page&&<section className={styles.searchLayout} aria-labelledby="archive-results-title" aria-describedby={answer.cache?.state==='stale'?'archive-results-cached':undefined} aria-busy={busy}>
    <div className={styles.hits}>
     <h3 ref={resultsHeading} tabIndex={-1} id="archive-results-title">Results for {/^"[^"]+"$/.test(page.query.q)?page.query.q:`“${page.query.q}”`}</h3>
+    {answer.cache?.state==='stale'&&<p id="archive-results-cached" className={styles.note}>Showing cached results. The archive could not refresh this page.</p>}
     <p className={styles.meta}>{page.query.source==='newspapers'?'Newspaper pages':'Archive texts'} · {period}</p>
     <button type="button" className={styles.editSearch} onClick={editSearch}>Edit search</button>
     {answer.rows.map(hit=><article className={styles.hit} key={hit.id}>
@@ -176,11 +239,11 @@ export default function ArchiveSearch({loadedThrough}:{loadedThrough?:{newspaper
     </article>)}
     <div className={styles.actions}>
      <a href={archiveSearchLocation('',page.query)}>Link to this search</a>
-     <button type="button" disabled={busy||!page.previous.length} onClick={()=>void run({query:page.query,offset:page.previous.at(-1)!,previous:page.previous.slice(0,-1)},true)}>Previous</button>
-     <button type="button" disabled={busy||!canNext} onClick={()=>void run({query:page.query,offset:nextOffset,previous:[...page.previous,offset]},true)}>Next</button>
+     <button type="button" disabled={busy||!page.previous.length} onClick={()=>void run({query:page.query,offset:page.previous.at(-1)!,previous:page.previous.slice(0,-1)},true,navigation)}>Previous</button>
+     <button type="button" disabled={busy||!canNext} onClick={()=>void run({query:page.query,offset:nextOffset,previous:[...page.previous,offset]},true,navigation)}>Next</button>
      {answer.total!==null&&nextOffset>=MAX_OFFSET&&<small>The first {MAX_OFFSET.toLocaleString()} ranked hits are browsable; narrow the search to reach the rest.</small>}
     </div>
-    <p className={styles.meta}>Received {answer.generatedAt}. {answer.source.notes}</p>
+    <p className={styles.meta}>Response generated {answer.generatedAt}. {answer.source.notes}</p>
    </div>
    {facets&&decadeChart&&<aside className={styles.facets} aria-label="Hits by decade and title">
     <h3>Hits by decade</h3>

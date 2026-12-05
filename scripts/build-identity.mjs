@@ -117,7 +117,7 @@ export async function applicationIdentity(root = process.cwd()) {
 // limit was used when it started. Counts only: no file name is published.
 // This file runs on its own in a fresh tree, so it states the two limits itself; a test holds them equal to
 // the ones scripts/stage-public-client-assets.mjs enforces.
-const CLIENT_ASSET_ENTRY_LIMIT = 4096, CLIENT_ASSET_BYTE_LIMIT = 256 * 1024 * 1024;
+const CLIENT_ASSET_ENTRY_LIMIT = 8192, CLIENT_ASSET_BYTE_LIMIT = 256 * 1024 * 1024;
 export async function retainedClientAssets(root = process.cwd()) {
   let entries = 0, bytes = 0;
   try {

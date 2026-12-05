@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {modelUrl} from '../scripts/lib/typescript-model.mjs';
+import {DATASETS} from '../scripts/local-data/datasets.mjs';
 const catalog=await import(await modelUrl('app/recovered-collections.ts'));
 const metadata=await import(await modelUrl('app/collection-metadata.ts'));
 const lab=await import(await modelUrl('app/collection-lab.ts'));
@@ -211,7 +212,7 @@ test('cancelled reads, repeated pages and collection mismatches fail without sub
 });
 test('metadata API is bounded to the catalog, with no raw store or arbitrary SQL access',async()=>{
  const all=await api.GET(new Request('https://example.org/api/collection-metadata')).json();assert.equal(all.collections.length,183);assert.ok(all.researchPacks.length);
- assert.equal(Object.keys(all.datasetUses).length,22);assert.ok(all.mapLayers.length>=90);assert.match(all.datasetUses['nwm-streamflow'],/hold/);
+ assert.deepEqual(Object.keys(all.datasetUses).sort(),[...DATASETS.keys()].sort());assert.ok(all.mapLayers.length>=90);assert.match(all.datasetUses['nwm-streamflow'],/hold/);
  const id=catalog.RECOVERED_COLLECTIONS[0].id;
  assert.equal((await api.GET(new Request(`https://example.org/api/collection-metadata?collection=${id}`)).json()).collections.length,1);
  assert.equal(api.GET(new Request('https://example.org/api/collection-metadata?table=kfm_secret')).status,400);

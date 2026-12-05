@@ -93,9 +93,10 @@ export function publicKnowledgeRecord(row: KnowledgeRow): KnowledgeRecord {
     if (!knowledgeDay(day)) throw new Error("TIME_INVALID");
   }
   if (row.time_start && row.time_end && row.time_start > row.time_end) throw new Error("TIME_INVALID");
-  if (row.assertions_json.length > 12_000) throw new Error("ASSERTIONS_INVALID");
+  const { assertions_json, ...safe } = row;
+  if (assertions_json.length > 12_000) throw new Error("ASSERTIONS_INVALID");
   let assertions: unknown;
-  try { assertions = JSON.parse(row.assertions_json); } catch { throw new Error("ASSERTIONS_INVALID"); }
+  try { assertions = JSON.parse(assertions_json); } catch { throw new Error("ASSERTIONS_INVALID"); }
   if (!Array.isArray(assertions) || assertions.length < 1 || assertions.length > 20 || assertions.some(value => {
     if (!value || typeof value !== "object" || Array.isArray(value)) return true;
     const item = value as Record<string, unknown>;
@@ -104,7 +105,6 @@ export function publicKnowledgeRecord(row: KnowledgeRow): KnowledgeRecord {
       typeof item.evidence_ref !== "string" || !REF.test(item.evidence_ref) ||
       !["documented", "conflicting", "narrative"].includes(String(item.status));
   })) throw new Error("ASSERTIONS_INVALID");
-  const { assertions_json: _internal, ...safe } = row;
   return { ...safe, assertions: assertions as KnowledgeRecord["assertions"] };
 }
 

@@ -163,7 +163,6 @@ import { sameRecord, sameValues } from "./state-equality";
 import type { Feature, FeatureCollection, Geometry } from "geojson";
 import { loadMapLibre, type GeoJSONSource, type Map as MapLibreMap, type MapSourceDataEvent, type ScaleControl } from "./maplibre-seam";
 import {
-  CATEGORY_ORDER,
   findFeature,
   findLayerByRenderer,
   LAYER_REGISTRY,
@@ -182,7 +181,6 @@ import {
   BASEMAPS,
   buildMeasurementData,
   distanceMiles,
-  reorderRegistryLayers,
   setStructureExtrusions,
   setTerrainHeightOverlay as applyTerrainHeightOverlay,
   setTerrainPresentation as applyTerrainPresentation,
@@ -300,7 +298,7 @@ import {
 } from "./places-trail";
 import { PlacesSaveControls, type PlacesControlContext, type PlacesFocusRequest } from "./places-save-controls";
 import placesStyles from "./places-save-controls.module.css";
-import ReportStoryWorkspaces from "./report-story-workspaces";
+import ReportStoryWorkspaces from "./report-story-workspaces-loader";
 import {captureTerrainReport,type TerrainReportContext} from "./terrain-report";
 import { KDOT_HISTORIC_STATE_MAPS_URL, KDOT_PAST_COUNTY_MAPS_URL, ROAD_MAP_EDITIONS } from "./road-map-editions";
 import { applyRoadStudyLayers, inspectRoadStudyFile as inspectRoadStudyGeoJson, ROAD_STUDY_COLORS, ROAD_STUDY_MAX_LAYERS, type RoadStudyLayer } from "./road-year-study";
@@ -315,7 +313,7 @@ import {
   type TrustState,
 } from "./workspace-model";
 import { LidarSourcePanel } from "./lidar-source-panel";
-import { ACTIVE_TERRAIN_SOURCE, STRUCTURE_3D_SOURCE, TERRAIN_SOURCES, TERRARIUM_RENDER_MAX_ZOOM, terrainSourceFor, USGS_DEM_TILE_TIMEOUT_MS, type TerrainProvider } from "./terrain-sources";
+import { ACTIVE_TERRAIN_SOURCE, STRUCTURE_3D_SOURCE, TERRAIN_SOURCES, TERRARIUM_RENDER_MAX_ZOOM, terrainSourceFor, USGS_DEM_STARTUP_WAIT_MS, type TerrainProvider } from "./terrain-sources";
 import { setWaterFlowMotion, subscribeWaterFlowStatus, syncWaterFlow, waterFlowIsAnimating, waterFlowReading, type WaterFlowStatus } from "./water-flow-sync";
 import { nightSkyIsTwinkling, setNightSkyTwinkle, syncBuildingStyle, syncKansasGlow, syncNightSky, syncNightSkyVisibility, syncRelief2d } from "./scene-overlays";
 import { CURTAIN_MIN_PITCH, DEFAULT_SCENE_EFFECTS, KANSAS_FLYOVER, SCENE_EFFECT_KEYS, SCENE_EFFECT_OPTIONS, SCENE_LOOK_PRESETS, matchingLookPreset, effectiveSceneLight, applySelectionPulse, applyTerrainReliefStyle, curtainIsVisible, sceneEffectsForTopic, readSceneEffects, setCurtainShimmer, registerSceneEffects, registerSunInstant, sunSceneLight, syncBorderCurtain, syncBorderCurtainVisibility, writeSceneEffects, type SceneEffectSettings, type SceneView } from "./scene-effects";
@@ -327,7 +325,7 @@ import { EXTERNAL_CONTEXT_SOURCES } from "./external-context-sources";
 import { ExplorerControlsNavigation } from "./explorer-controls-navigation";
 import { officialSourceTopics, specialtyLayerTopics, registryLayerTopics, atlasViewTopics, featureTopics, functionTopics, topicDefinition, topicSearchText, restoreTopic, serializeTopicSelection, imageryTopics, layerEntryMatches, selectedCatalogCount, type LayerCatalogEntry, type LayerBrowseView } from "./layer-workspaces";
 import { TopicSelect, TopicGuide } from "./topic-navigation";
-import { DISASTER_COVERAGE_HOLDS, LAYER_WORKSPACES, OFFICIAL_SOURCE_CATEGORY, filterOfficialSources, sourceMinimumZoom, sourceNeedsCloserView, type LayerWorkspace, type TopicId } from "./layer-workspaces";
+import { DISASTER_COVERAGE_HOLDS, OFFICIAL_SOURCE_CATEGORY, filterOfficialSources, sourceMinimumZoom, sourceNeedsCloserView, type LayerWorkspace, type TopicId } from "./layer-workspaces";
 import {
   applyOfficialContextState,
   clearOfficialContextFeed,
@@ -341,7 +339,6 @@ import {
   OFFICIAL_CONTEXT_PRESENT_FRAME,
   OFFICIAL_CONTEXT_SOURCES,
   OFFICIAL_CONTEXT_TEMPORAL_SUPPORT,
-  TERRAIN_DISPLAY_MIN_ZOOM,
   commitNoaaRadarObservationTime,
   discardNoaaRadarStagedFrame,
   noaaRadarObservationTimeIsApplied,
@@ -630,33 +627,6 @@ const BASEMAP_CONTEXT_LAYER: LayerRecord = {
   renderers: [],
 };
 
-const DOMAIN_HOLDS = Object.freeze([
-  { domain: "Soil", state: "HELD", detail: "No admitted public-safe soil adapter is connected in this Site." },
-  { domain: "Weather", state: "PUBLIC-SAFE", detail: "NWS alert areas and a time-enabled NOAA radar loop are available as optional official operational context; they are not admitted evidence, forecasts, or an all-clear." },
-  { domain: "Smoke", state: "PUBLIC-SAFE", detail: "NOAA HMS satellite-analyzed smoke footprints are available as bounded external context; synthetic smoke, model transport, surface PM2.5, fire perimeters, and advisories remain separate." },
-  { domain: "Air Quality", state: "HELD", detail: "No governed air-quality source, freshness contract, or public-safe release is connected." },
-  { domain: "Natural Resources", state: "HELD", detail: "No public-safe resource inventory or rights-cleared layer is connected." },
-  { domain: "Roads", state: "PUBLIC-SAFE", detail: "Real road context is available through the external vector basemap; KFM road evidence remains generalized." },
-  { domain: "Rail", state: "PUBLIC-SAFE", detail: "Real rail context is available through the external vector basemap; KFM rail evidence remains generalized." },
-  { domain: "Trade Routes", state: "HELD", detail: "No admitted historical trade-route source is connected." },
-  { domain: "Cities", state: "PUBLIC-SAFE", detail: "City labels are available from the external vector basemap; KFM place fixtures remain explicit." },
-  { domain: "Infrastructure", state: "HELD", detail: "No governed asset inventory or rights-cleared infrastructure layer is connected." },
-  { domain: "Archaeology", state: "RESTRICTED", detail: "No precise archaeology layer is exposed; generalized story seams remain the safe extension point." },
-  { domain: "Historical Geography", state: "HELD", detail: "No admitted historical boundary or archival map layer is connected." },
-  { domain: "People / Land", state: "RESTRICTED", detail: "The Site does not expose person-level, parcel-level, or sensitive land detail." },
-  { domain: "Terrain / Elevation", state: "PUBLIC-SAFE", detail: "External DEM terrain plus optional USGS 3DEP mosaic hillshade and slope are display context only; raw point clouds and governed KFM elevation evidence remain held." },
-  { domain: "Imagery", state: "PUBLIC-SAFE", detail: "Optional attributed imagery is display context only; it is never KFM evidence." },
-] as const);
-
-const officialContextStateLabel = (state: OfficialContextState) => ({
-  idle: "NOT LOADED",
-  loading: "LOADING",
-  ready: "READY",
-  empty: "NO RESULTS",
-  partial: "PARTIAL",
-  error: "UNAVAILABLE",
-}[state]);
-
 // Open on Kansas Overview: a paused, north-up 2D statewide orientation.
 // Terrain, globe, and local investigation cameras remain explicit actions.
 const KANSAS_VIEW: ViewState = { center: [-98.38, 38.48], zoom: 5.45, bearing: 0, pitch: 0 };
@@ -715,14 +685,6 @@ const checkedCalendarDays = (days: Partial<Record<OfficialContextFeedId, string>
   }));
 const defaultOrder = LAYER_REGISTRY.map((layer) => layer.id);
 const interactiveLayerIds = LAYER_REGISTRY.flatMap((layer) => layer.renderers.filter((renderer) => renderer.interactive).map((renderer) => renderer.id));
-const layerDomains = ["ALL", ...Array.from(new Set([...LAYER_REGISTRY.map((layer) => layer.domain), ...DOMAIN_HOLDS.map((hold) => hold.domain)])).sort()] as const;
-const DOMAIN_LIVE_CONTEXT: Readonly<Partial<Record<(typeof layerDomains)[number], readonly OfficialContextId[]>>> = Object.freeze({
-  Fire: Object.freeze(["nasa-firms-active-fire", "noaa-hms-smoke"] as const),
-  Hydrology: Object.freeze(["usgs-streamflow", "noaa-nwps-gauges", "usgs-3dhp-hydrography", "usgs-wbd-watersheds"] as const),
-  Geology: Object.freeze(["usgs-earthquakes"] as const),
-  Atmosphere: Object.freeze(["noaa-hms-smoke", "nws-forecast-wind"] as const),
-});
-const catalogCategorySlug = (category: string) => category.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const FOCUSABLE_SELECTOR = "button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, a[href], [tabindex]:not([tabindex='-1'])";
 const visibleFocusableElements = (container: HTMLElement) => Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter((element) => {
   if (!(element.tabIndex >= 0 && !element.closest("[hidden], [inert]") && element.getClientRects().length > 0)) return false;
@@ -1199,6 +1161,36 @@ const buildBasemapContext = (candidate: BasemapFeatureCandidate, longitude: numb
   };
 };
 
+// Export provenance is independent of the display year used by map consumers.
+// Only declared registry years and these source-specific metadata contracts
+// establish a year; prose, retrieval times and source ranges never do.
+const exportSelectionProvenance = (selection: SelectedContext) => {
+  const sourceId = officialContextIdForSelection(selection);
+  const source = sourceId === CIVIC_ID
+    ? civicSourceForRecord(selection.civicRecord)
+    : OFFICIAL_CONTEXT_SOURCES.find((item) => item.id === sourceId);
+  let sourceYear: number | null = null;
+  if (selection.kind === "registry") {
+    sourceYear = Number.isInteger(selection.properties.year) ? selection.properties.year : null;
+  } else if (sourceId === "census-counties") {
+    sourceYear = 2020; // The connected TIGERweb Census2020 county edition.
+  } else if (sourceId === CIVIC_ID) {
+    const day = selection.civicRecord?.sourceDay ?? selection.civicRecord?.termStart;
+    if (day && civicRecordMatchesDay(selection.civicRecord, day)) sourceYear = Number(day.slice(0, 4));
+  }
+  return {
+    sourceYear,
+    sourceOrganization: selection.properties.sourceOrganization,
+    sourceUrl: researchSourceUrl(selection.kind === "registry"
+      ? SOURCE_CANDIDATES.find((candidate) => candidate.layerId === selection.layerId)?.sourceUrl
+      : source?.sourceUrl),
+    attribution: selection.layer.attribution,
+    rights: selection.properties.rights,
+    limitations: [selection.properties.generalizationNote, selection.properties.uncertainty, selection.layer.sensitivityNote, source?.boundary]
+      .filter((value): value is string => typeof value === "string" && value.trim().length > 0),
+  };
+};
+
 // Reconstruct only a checked civic record for the restored day. Never use a
 // district from another Congress or copy geometry out of browser history.
 const civicInspectionContext = (featureId: string, day: string | null, payload: OfficialContextPayload | undefined): SelectedContext | null => {
@@ -1313,6 +1305,8 @@ const measurementLabelFor = (mode: Exclude<MeasureMode, null>, coordinates: [num
   if (coordinates.length < 3) return `Add ${3 - coordinates.length} more point${coordinates.length === 2 ? "" : "s"}`;
   return formatMeasuredArea(areaSquareMiles(coordinates), unit === "metric");
 };
+
+const CountyMapFallback = lazy(() => import("./county-map-fallback"));
 
 const LocalWelcomeRecorder = __KFM_WELCOME_RECORDER__ && import.meta.env.DEV
   ? lazy(() => import("./living-welcome/dev-recorder")) : null;
@@ -1430,6 +1424,7 @@ export default function Home() {
   const terrainDetailFallbackRef = useRef<(() => void) | null>(null);
   const retireTerrainFailureRef = useRef<(() => void) | null>(null);
   const attachedTerrainProviderRef = useRef<TerrainProvider | null>(null);
+  const [terrainStartupSource, setTerrainStartupSource] = useState<ReturnType<MapLibreMap["getSource"]>>();
   const setTerrainPresentation = (map: MapLibreMap, enabled: boolean, scale: number) => {
     const provider = terrainProviderRef.current;
     const source = terrainSourceFor(provider);
@@ -1445,6 +1440,7 @@ export default function Home() {
       && Boolean(map.getSource(TERRAIN_SOURCE_ID) && map.isSourceLoaded(TERRAIN_SOURCE_ID));
     applyTopographicRasterDepth(map, topoDemReady);
     attachedTerrainProviderRef.current = state === "LOADING" && attachedMatches ? provider : null;
+    setTerrainStartupSource(attachedTerrainProviderRef.current === "usgs-3dep" ? map.getSource(TERRAIN_SOURCE_ID) : undefined);
     return state;
   };
   const setTerrainHeightOverlay = (map: MapLibreMap, enabled: boolean) => applyTerrainHeightOverlay(map, enabled, terrainSourceFor(terrainProviderRef.current));
@@ -1522,7 +1518,7 @@ export default function Home() {
   const [officialArchiveDays, setOfficialArchiveDays] = useState<Partial<Record<OfficialContextFeedId, string>>>({});
   const [officialArchiveDraftDays, setOfficialArchiveDraftDays] = useState<Partial<Record<OfficialContextFeedId, string>>>(() => ({ "noaa-hms-smoke": currentUtcDay() }));
   const [earthquakeArchiveFrameIndex, setEarthquakeArchiveFrameIndex] = useState(-1);
-  const [smokeArchiveFrameIndex, setSmokeArchiveFrameIndex] = useState(-1);
+  const [, setSmokeArchiveFrameIndex] = useState(-1);
   const [officialErrors, setOfficialErrors] = useState<Partial<Record<OfficialContextId, string>>>({});
   const [noaaRadarManifestState, setNoaaRadarManifestState] = useState<NoaaRadarManifestState>("idle");
   const [noaaRadarManifest, setNoaaRadarManifest] = useState<NoaaRadarManifest | null>(null);
@@ -1923,9 +1919,7 @@ export default function Home() {
   const [pendingCatalogTarget, setPendingCatalogTarget] = useState<string | null>(null);
   const [atlasViewQuery, setAtlasViewQuery] = useState("");
   const [atlasTopic, setAtlasTopic] = useState<LayerWorkspace>("all");
-  const [layerDomain, setLayerDomain] = useState<(typeof layerDomains)[number]>("ALL");
   const [globalQuery, setGlobalQuery] = useState("");
-  const [expandedLayers, setExpandedLayers] = useState<Set<string>>(new Set());
   const [year, setYear] = useState<number>(OFFICIAL_CONTEXT_PRESENT_FRAME);
   const [previewYear, setPreviewYear] = useState<number>(OFFICIAL_CONTEXT_PRESENT_FRAME);
   const [baselineDay, setBaselineDay] = useState(currentUtcDay);
@@ -1958,6 +1952,7 @@ export default function Home() {
   const [mapContextOpen, setMapContextOpen] = useState(false);
   const [mapShare, setMapShare] = useState<MapShareRequest | null>(null);
   const closeMapShare = useCallback(() => setMapShare(null), []);
+  const headerOverflowReturnRef = useRef(0);
   const composerRef = useRef<HTMLElement>(null);
   const mapGuideRef = useRef<HTMLElement>(null);
   const composerTriggerRef = useRef<HTMLButtonElement>(null);
@@ -2014,7 +2009,7 @@ export default function Home() {
   const [sourceDomain, setSourceDomain] = useState("ALL");
   const [sourceAdmissionState, setSourceAdmissionState] = useState<SourceAdmissionState | "ALL">("ALL");
   const [exportGeneratedAt, setExportGeneratedAt] = useState("PREVIEW_NOT_OPENED");
-  const [reportGeneratedAt, setReportGeneratedAt] = useState("LIVE PREVIEW");
+  const [, setReportGeneratedAt] = useState("LIVE PREVIEW");
   const [reportTitle, setReportTitle] = useState("Kansas map data report");
   const [reportScope, setReportScope] = useState<ReportScope>("VIEWPORT");
   const [reportDetail, setReportDetail] = useState<ReportDetail>("STANDARD");
@@ -2311,17 +2306,12 @@ export default function Home() {
     .concat(effectiveOfficialVisibility["nws-forecast-wind"] ? windArrowFrame?.retrievedAtUtc ?? [] : [])
     .sort()
     .at(-1) ?? null;
+  const earthquakeArchivePayload = officialArchivePayloadsRef.current["usgs-earthquakes"];
   const earthquakeArchiveFrames = useMemo(() => {
     const day = officialArchiveDays["usgs-earthquakes"];
-    const payload = officialArchivePayloadsRef.current["usgs-earthquakes"];
-    if (!day || !payload) return [];
-    return earthquakeEventTimes(payload, day);
-  }, [officialArchiveDays, officialPayloads]);
-  const smokeArchiveFrames = useMemo(() => {
-    const day = officialArchiveDays["noaa-hms-smoke"];
-    const payload = officialArchivePayloadsRef.current["noaa-hms-smoke"];
-    return day && payload ? smokeValidityTimes(payload, day) : [];
-  }, [officialArchiveDays, officialPayloads]);
+    if (!day || !earthquakeArchivePayload) return [];
+    return earthquakeEventTimes(earthquakeArchivePayload, day);
+  }, [earthquakeArchivePayload, officialArchiveDays]);
   const streamflowFrames = useMemo(() => streamflowBundle
     ? streamflowArchiveDay ? streamflowExactFrames(streamflowBundle) : streamflowDisplayFrames(streamflowBundle)
     : [], [streamflowArchiveDay, streamflowBundle]);
@@ -2483,7 +2473,10 @@ export default function Home() {
     : projection === "globe"
       ? "Globe"
       : "2D";
-  const mapRepresentationLabel = `${primaryRepresentationLabel}${structures3DEnabled ? ` · Structures 3D ${structures3DState === "READY" ? "ready" : structures3DState.toLowerCase()}` : ""}`;
+  const countyMapFallback = runtime.kind === "unsupported" && earthEngineContext.manifests.length === 0;
+  const mapRepresentationLabel = runtime.kind === "unsupported"
+    ? (countyMapFallback ? "2D county map" : "2D image viewer")
+    : `${primaryRepresentationLabel}${structures3DEnabled ? ` · Structures 3D ${structures3DState === "READY" ? "ready" : structures3DState.toLowerCase()}` : ""}`;
   const assistantFocus = useMemo<AssistantFocus>(() => {
     const privateView = locationCameraRedacted || locationDerivedViewRef.current || Boolean(subsurfaceInspection && subsurfacePrivate);
     const base = {version: 1 as const, frame: temporalQuery.frame, view: primaryRepresentationLabel, surface: 'map', filters: {evidence: mapEvidenceFilter, temporalMode}, ...(temporalMode === 'comparison' ? {comparison: {frameA: compareTimeA, frameB: compareTimeB}} : {}), layers: [...activeLayers.map(layer => layer.id),...visibleOfficialSources.map(source => source.id)].slice(0,14)};
@@ -2503,14 +2496,6 @@ export default function Home() {
     return {context: {...base, selection: null}, title: selectedTimeMismatch ? "Selection outside active time" : "Current map view", detail: selectedTimeMismatch ? "The incompatible selection is withheld. Choose its supported time to ask about it." : "Select a feature or Underground sample to ask about its details."};
   }, [activeLayers, visibleOfficialSources, mapEvidenceFilter, temporalMode, compareTimeA, compareTimeB, locationCameraRedacted, primaryRepresentationLabel, selected, selectedTimeMismatch, subsurfaceInspection, subsurfacePrivate, temporalQuery.frame]);
 
-  const temporalComparison = useMemo(
-    () => buildTemporalComparison(activeLayers, compareTimeA, compareTimeB),
-    [activeLayers, compareTimeA, compareTimeB],
-  );
-  const temporalComparisonRows = useMemo(
-    () => temporalComparison.layers.filter((layer) => layer.timeARecordCount > 0 || layer.timeBRecordCount > 0),
-    [temporalComparison],
-  );
   const temporalNoData = useMemo(() => activeLayers.filter((layer) => layer.temporal && !layer.data.features.some((feature) => (
     isFeatureAvailableForTemporalQuery(layer, feature.properties.year, temporalQuery)
   ))), [activeLayers, temporalQuery]);
@@ -2764,10 +2749,6 @@ export default function Home() {
       ))
       .filter(({ layer, feature }) => !query || `${feature.properties.title} ${feature.properties.fid} ${feature.properties.evidenceState} ${layer.title}`.toLowerCase().includes(query));
   }, [inspectViewportOnly, inspectVisibleLayersOnly, mapEvidenceFilter, mapFeatureLayer, mapFeatureQuery, mapViewportBounds, temporalQuery, visibility]);
-  const mapCompatibleFeatureCount = useMemo(() => LAYER_REGISTRY.reduce((count, layer) => count + layer.data.features.filter((feature) => (
-    isFeatureAvailableForTemporalQuery(layer, feature.properties.year, temporalQuery)
-    && (mapEvidenceFilter === "ALL" || feature.properties.evidenceState === mapEvidenceFilter)
-  )).length, 0), [mapEvidenceFilter, temporalQuery]);
   const analysisAreaRecordCount = useMemo(() => analysisArea
     ? LAYER_REGISTRY.reduce((count, layer) => count + layer.data.features.filter((feature) => (
       isFeatureAvailableForTemporalQuery(layer, feature.properties.year, temporalQuery)
@@ -2820,13 +2801,6 @@ export default function Home() {
     compareTimeB,
     (layer, feature) => matchesReportRecord(layer, feature.properties),
   ), [compareTimeA, compareTimeB, matchesReportRecord, reportLayerIds]);
-  const filteredLayerIds = useMemo(() => {
-    const query = debouncedLayerQuery.trim().toLowerCase();
-    return new Set(LAYER_REGISTRY.filter((layer) => {
-      const matchesQuery = !query || `${layer.title} ${layer.description} ${layer.category} ${layer.datasetName} ${layer.domain}`.toLowerCase().includes(query);
-      return matchesQuery;
-    }).map((layer) => layer.id));
-  }, [debouncedLayerQuery]);
   const listedOfficialSources = filterOfficialSources(OFFICIAL_CONTEXT_SOURCES, layerCatalogView === "selected" ? "all" : officialWorkspace, "")
     .filter(source => shownCatalogIds.has(source.id) && (layerCatalogView === "selected" || catalogFilterMatches(officialCatalogFilter, officialCatalogStatuses[source.id])));
   const searchResults = useMemo(() => atlasDiscoveryResults(globalQuery, debouncedGlobalQuery, SEARCH_INDEX, OFFICIAL_CONTEXT_SOURCES, officialPayloads["census-counties"], officialStates["census-counties"]), [debouncedGlobalQuery, globalQuery, officialPayloads, officialStates]);
@@ -3033,7 +3007,7 @@ export default function Home() {
       evidenceState: selected.properties.evidenceState,
       evidenceReference: selected.properties.citation,
       temporalScope: selected.properties.temporalScope,
-      sourceYear: selected.properties.year,
+      ...exportSelectionProvenance(selected),
       temporalMode: selected.layer.temporal?.mode ?? "untimed",
       sourceTime: selected.layer.sourceTime,
       releaseTime: selected.layer.releaseTime,
@@ -3997,7 +3971,7 @@ export default function Home() {
     } finally {
       if (officialRequestsRef.current.get(feed) === controller) officialRequestsRef.current.delete(feed);
     }
-  }, [announce, runMapMutation, runtimeOfficialVisibility]);
+  }, [announce, runMapMutation, runtimeOfficialVisibility, setRightOpen]);
 
   const reserveSmokePlayback = useCallback((day: string, signal: AbortSignal) => {
     signal.throwIfAborted();
@@ -4060,7 +4034,7 @@ export default function Home() {
         }
       }
     });
-  }, []);
+  }, [runtimeOfficialVisibility]);
 
   const loadOfficialArchiveDay = useCallback((feed: OfficialContextFeedId, day: string, force = false): Promise<void> => {
     const prior = calendarArchiveLoads.current.get(feed);
@@ -4151,7 +4125,6 @@ export default function Home() {
     void refreshOfficialContext(feed);
   }, [cancelSmokePlayback, refreshOfficialContext]);
 
-
   const seekCalendarFrame = useCallback(async (candidate: CalendarSweepView): Promise<CalendarFrameOutcome> => {
     const next = readCalendarSweep(JSON.stringify(candidate), currentUtcDay());
     if (!next) return { state: "error", message: "Choose a valid UTC calendar range." };
@@ -4228,16 +4201,6 @@ export default function Home() {
     setOfficialPayloads(officialPayloadsRef.current);
     setEarthquakeArchiveFrameIndex(index);
   }, [earthquakeArchiveFrames]);
-
-  const seekSmokeArchiveFrame = useCallback((index: number) => {
-    const day = officialArchiveDaysRef.current["noaa-hms-smoke"];
-    const original = officialArchivePayloadsRef.current["noaa-hms-smoke"];
-    const cursor = smokeArchiveFrames[index];
-    if (!day || !original || !cursor) return;
-    officialPayloadsRef.current = { ...officialPayloadsRef.current, "noaa-hms-smoke": smokeValidAt(original, day, cursor) };
-    setOfficialPayloads(officialPayloadsRef.current);
-    setSmokeArchiveFrameIndex(index);
-  }, [smokeArchiveFrames]);
 
   const setOfficialContextVisible = useCallback((id: OfficialContextId, visible: boolean) => {
     const terrainRaster = id === "usgs-3dep-hillshade" || id === "usgs-3dep-slope";
@@ -4353,24 +4316,6 @@ export default function Home() {
     announce(`Retrying ${source.shortTitle}`);
   };
 
-  const applyDomainLens = useCallback((domain: (typeof layerDomains)[number]) => {
-    setLayerDomain(domain);
-    if (domain === "ALL") {
-      announce("Domain lens cleared; the current map layers remain unchanged");
-      return;
-    }
-    const layerIds = LAYER_REGISTRY.filter((layer) => layer.domain === domain).map((layer) => layer.id);
-    setVisibility((current) => {
-      const next = { ...current };
-      layerIds.forEach((id) => { next[id] = true; });
-      visibilityRef.current = next;
-      return next;
-    });
-    (DOMAIN_LIVE_CONTEXT[domain] ?? []).forEach((id) => setOfficialContextVisible(id, true));
-    const liveDetail = (DOMAIN_LIVE_CONTEXT[domain] ?? []).length ? " and matched live context" : "";
-    announce(`${domain} lens added ${layerIds.length} historical layer${layerIds.length === 1 ? "" : "s"}${liveDetail}; other map layers remain available`);
-  }, [announce, setOfficialContextVisible]);
-
   const setOfficialContextOpacity = useCallback((id: OfficialContextId, value: number) => {
     const next = { ...officialOpacityRef.current, [id]: clamp(value, 0, 1) };
     officialOpacityRef.current = next;
@@ -4418,7 +4363,7 @@ export default function Home() {
     }
     if (quakeRecordOn) showQuakeRecord(false);
     setOfficialContextVisible("usgs-earthquakes", mode === "recent");
-  }, [quakeRecordOn, showQuakeRecord, setOfficialContextVisible]);
+  }, [quakeRecordOn, showQuakeRecord, setOfficialContextVisible, setRightOpen]);
   const setGeologyPointKind = useCallback((kind: GeologyPointKind, shown: boolean) => {
     setGeologyPointVisibility(current => ({ ...current, [kind]: shown }));
   }, []);
@@ -4481,7 +4426,7 @@ export default function Home() {
       })
       .catch(() => { if (!controller.signal.aborted) setOutlookFailed(outlookId); });
     return () => controller.abort();
-  }, [outlookDay, outlookProduct, outlookId, outlooks, outlookFailed, outlookTick, announce]);
+  }, [outlookDay, outlookProduct, outlookId, outlooks, outlookFailed, outlookTick, announce, OUTLOOK_REFRESH_MS]);
   const shownOutlook = outlookId ? outlooks[outlookId] ?? null : null;
   useEffect(() => {
     const map = mapRef.current;
@@ -4791,7 +4736,7 @@ export default function Home() {
     mapRef.current?.fitBounds(geometry.bounds, { padding: 70, maxZoom: 11, duration: motionDuration(650) });
   };
 
-  // The USDA Cropland Data Layer: a year's planted crops at 30 m, and the class of the field under the last click.
+  // USDA CDL: annual raster classifications and the mapped class at the selected point.
   cropsRef.current = cropsOn ? cropsYear : null;
   const readCropAt = useCallback((year: number, lon: number, lat: number) => {
     cropRequestRef.current?.abort();
@@ -4809,8 +4754,6 @@ export default function Home() {
       })
       .catch(() => { if (!controller.signal.aborted) setCropPoint({ lon, lat, year, state: "failed", crop: null }); });
   }, []);
-  const readCropAtRef = useRef(readCropAt);
-  readCropAtRef.current = readCropAt;
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !styleReady) return;
@@ -4822,7 +4765,7 @@ export default function Home() {
     map.on("styledata", restore);
     return () => { map.off("styledata", restore); };
   }, [cropsOn, cropsYear, styleReady]);
-  const clearCropInspection = () => {
+  const clearCropInspection = useCallback(() => {
     cropRequestRef.current?.abort();
     cropHistoryRequestRef.current?.abort();
     surveySoilRequestRef.current?.abort();
@@ -4835,12 +4778,12 @@ export default function Home() {
     setDegreeDays(null);
     setFrostDates(null);
     setSeasonRain(null);
-  };
+  }, []);
   const showCrops = (on: boolean) => {
     setCropsOn(on);
     clearCropInspection();
   };
-  // A click in Kansas reads the point's whole crop history: every CDL year, not just the one on show. Years do not change it.
+  // History is an explicit read of every available CDL year at the selected point.
   const readCropHistory = useCallback((clickLon: number, clickLat: number) => {
     // The request and the answer carry the point to five decimals; the page holds the same rounded point, so the answer matches it.
     const lon = Number(clickLon.toFixed(5)), lat = Number(clickLat.toFixed(5));
@@ -4860,8 +4803,6 @@ export default function Home() {
       })
       .catch(() => { if (!controller.signal.aborted) setCropHistory({ lon, lat, state: "failed", data: null }); });
   }, []);
-  const readCropHistoryRef = useRef(readCropHistory);
-  readCropHistoryRef.current = readCropHistory;
   // The SSURGO soil-map unit at the same point, beside its crop history.
   const readSurveySoil = useCallback((clickLon: number, clickLat: number) => {
     const lon = Number(clickLon.toFixed(5)), lat = Number(clickLat.toFixed(5));
@@ -4879,8 +4820,6 @@ export default function Home() {
       })
       .catch(() => { if (!controller.signal.aborted) setSurveySoil({ lon, lat, state: "failed", data: null }); });
   }, []);
-  const readSurveySoilRef = useRef(readSurveySoil);
-  readSurveySoilRef.current = readSurveySoil;
   // Growing degree days for the season of the crop year on show, at the same point. Changing the year needs a new click.
   const readDegreeDays = useCallback((clickLon: number, clickLat: number, year: number) => {
     const lon = Number(clickLon.toFixed(5)), lat = Number(clickLat.toFixed(5));
@@ -4898,8 +4837,6 @@ export default function Home() {
       })
       .catch(() => { if (!controller.signal.aborted) setDegreeDays({ lon, lat, year, state: "failed", data: null }); });
   }, []);
-  const readDegreeDaysRef = useRef(readDegreeDays);
-  readDegreeDaysRef.current = readDegreeDays;
   // Frost dates for the crop year on show, at the same point. Changing the year needs a new click.
   const readFrost = useCallback((clickLon: number, clickLat: number, year: number) => {
     const lon = Number(clickLon.toFixed(5)), lat = Number(clickLat.toFixed(5));
@@ -4917,8 +4854,6 @@ export default function Home() {
       })
       .catch(() => { if (!controller.signal.aborted) setFrostDates({ lon, lat, year, state: "failed", data: null }); });
   }, []);
-  const readFrostRef = useRef(readFrost);
-  readFrostRef.current = readFrost;
   // Season rain against normal for the crop year on show, at the same point. Changing the year needs a new click.
   const readSeasonRain = useCallback((clickLon: number, clickLat: number, year: number) => {
     const lon = Number(clickLon.toFixed(5)), lat = Number(clickLat.toFixed(5));
@@ -4936,19 +4871,33 @@ export default function Home() {
       })
       .catch(() => { if (!controller.signal.aborted) setSeasonRain({ lon, lat, year, state: "failed", data: null }); });
   }, []);
-  const readSeasonRainRef = useRef(readSeasonRain);
-  readSeasonRainRef.current = readSeasonRain;
+  const inspectCropPoint = useCallback((year: number, lon: number, lat: number) => {
+    clearCropInspection();
+    readCropAt(year, lon, lat);
+  }, [clearCropInspection, readCropAt]);
+  const inspectCropPointRef = useRef(inspectCropPoint);
+  inspectCropPointRef.current = inspectCropPoint;
   const inspectCropsAtMapCenter = () => {
     const center = mapRef.current?.getCenter();
-    if (!center || !cropsOn) return;
-    const { lng: lon, lat } = center;
-    readCropAt(cropsYear, lon, lat);
-    readCropHistory(lon, lat);
-    readSurveySoil(lon, lat);
-    readDegreeDays(lon, lat, cropsYear);
-    readFrost(lon, lat, cropsYear);
-    readSeasonRain(lon, lat, cropsYear);
+    if (center && cropsOn) inspectCropPoint(cropsYear, center.lng, center.lat);
   };
+  const selectedCropLocation = cropPoint && inCdlRegion(cropPoint.lon, cropPoint.lat) ? cropPoint : null;
+  const loadCropHistory = selectedCropLocation ? () => {
+    if (cropHistory?.state === "loading" || cropHistory?.state === "ready") return;
+    readCropHistory(selectedCropLocation.lon, selectedCropLocation.lat);
+  } : undefined;
+  const conditionStates = [surveySoil?.state, degreeDays?.state, frostDates?.state, seasonRain?.state];
+  const conditionsLoading = conditionStates.includes("loading");
+  const conditionsComplete = conditionStates.every(state => state === "ready" || state === "none");
+  const conditionsFailed = conditionStates.includes("failed");
+  const loadCropConditions = selectedCropLocation ? () => {
+    if (conditionsLoading || conditionsComplete) return;
+    const { lon, lat } = selectedCropLocation;
+    if (!surveySoil || surveySoil.state === "failed") readSurveySoil(lon, lat);
+    if (!degreeDays || degreeDays.state === "failed") readDegreeDays(lon, lat, cropsYear);
+    if (!frostDates || frostDates.state === "failed") readFrost(lon, lat, cropsYear);
+    if (!seasonRain || seasonRain.state === "failed") readSeasonRain(lon, lat, cropsYear);
+  } : undefined;
   const cropHistoryPattern = useMemo(() => cropHistory?.data && cropHistory.state === "ready" ? rotationPattern(cropHistory.data.years) : null, [cropHistory]);
   const cropHistoryView = useMemo(() => cropHistory && {
     state: cropHistory.state,
@@ -4961,6 +4910,12 @@ export default function Home() {
   const chooseCropsYear = (year: number) => {
     if (!CDL_YEARS.includes(year) || year === cropsYear) return;
     setCropsYear(year);
+    degreeDaysRequestRef.current?.abort();
+    frostRequestRef.current?.abort();
+    seasonRainRequestRef.current?.abort();
+    setDegreeDays(null);
+    setFrostDates(null);
+    setSeasonRain(null);
     if (!cropPoint) return;
     const { lon, lat } = cropPoint;
     const annual = cropHistory?.data;
@@ -5617,7 +5572,7 @@ export default function Home() {
       if (returnTarget?.isConnected && returnTarget.getClientRects().length > 0) returnTarget.focus({ preventScroll: true });
       else mapContainerRef.current?.focus({ preventScroll: true });
     }, 0);
-  }, []);
+  }, [setQwenOpen]);
 
   useEffect(() => {
     if (!qwenOpen || !isCompact) return;
@@ -5710,22 +5665,6 @@ export default function Home() {
     setFlyoverStopIndex(null);
     if (notify && cancel) announce("Flyover stopped · you have the camera");
   }, [announce]);
-
-  const applyComparisonTime = useCallback((nextYear: number, label: "A" | "B") => {
-    setPlaying(false);
-    setTemporalMode("snapshot");
-    commitTemporalFrame(nextYear);
-    announce(`Applied Time ${label}: ${formatTimelineStep(nextYear)} to the map`);
-  }, [announce, commitTemporalFrame]);
-
-  const copyTemporalComparison = useCallback(async () => {
-    try {
-      await navigator.clipboard.writeText(JSON.stringify(temporalComparison, null, 2));
-      announce("Time A / Time B catalog comparison copied with no public effect");
-    } catch {
-      announce("Clipboard access was blocked; the temporal comparison stayed in the browser");
-    }
-  }, [announce, temporalComparison]);
 
   const activateDrawerView = useCallback((nextView: DrawerView, focusTab = false) => {
     setDrawerView(nextView);
@@ -5967,7 +5906,7 @@ export default function Home() {
       const targetIsUsable = returnTarget?.isConnected && !returnTarget.closest("[inert]");
       (targetIsUsable ? returnTarget : mapContainerRef.current)?.focus();
     }, 0);
-  }, [setQwenOpen, setRightOpen]);
+  }, []);
 
   const openMapUtility = useCallback((nextView: MapUtilityView, returnElement?: HTMLElement | null) => {
     markExplorerNavigation();
@@ -5987,7 +5926,7 @@ export default function Home() {
     setLeftOpen(false);
     setRightOpen(false);
     if (isCompact) setTimelineOpen(false);
-  }, [isCompact, markExplorerNavigation]);
+  }, [isCompact, markExplorerNavigation, setRightOpen]);
 
   const openSelectedReport = (returnElement?: HTMLElement | null) => {
     if (selected?.kind === "basemap") {
@@ -6056,7 +5995,7 @@ export default function Home() {
     setRightOpen(false);
     dismissMapUtilityWithoutFocus();
     if (isCompact) setTimelineOpen(false);
-  }, [dismissMapUtilityWithoutFocus, isCompact]);
+  }, [dismissMapUtilityWithoutFocus, isCompact, setRightOpen]);
 
   useEffect(() => {
     if (primaryWorkspace !== "map" || guideOpen !== false || !leftOpen || !leftPanelFocusRequest || sourceSearchFocusPendingRef.current) return;
@@ -6163,7 +6102,7 @@ export default function Home() {
     setRightOpen(false);
     if (isCompact) setTimelineOpen(false);
     window.setTimeout(() => leftPanelRef.current?.querySelector<HTMLElement>("button:not([disabled]), input:not([disabled]), select:not([disabled])")?.focus(), 0);
-  }, [isCompact]);
+  }, [isCompact, setRightOpen]);
 
   const openSelection = useCallback((context: SelectedContext, returnElement?: HTMLElement | null) => {
     setPendingCivicInspection(null);
@@ -6323,7 +6262,6 @@ export default function Home() {
     };
   }, [analysisArea, basemap, buildYearCurrent, compareTimeA, compareTimeB, layerOrder, locationCameraRedacted, mapContextRecords, mapEvidenceFilter, mapUtilityOpen, mapUtilityView, mapViewportBounds, movingWindowFrames, opacity, projection, scenePreset, selected, selectedTimeMismatch, supportedMapContextCount, temporalMode, temporalQuery, temporalStepRule, terrainProvider, verticalExaggeration, view, visibility]);
 
-
   const openPrimaryWorkspace = useCallback((mode: Exclude<PrimaryWorkspace, "map">, freshFromMap = false, fireContext: FireReportContext | null = null, research: ResearchContext | null = null, subsurface: SubsurfaceContext | null = null, terrain: TerrainReportContext | null = null) => {
     // A same-mode header action must not replace an unsaved editor with an
     // older stored snapshot. Explicit fresh composition remains intentional.
@@ -6349,7 +6287,7 @@ export default function Home() {
     announce(savedSnapshot
       ? `${mode === "reports" ? "Report" : "Story"} draft resumed with its saved map snapshot`
       : `${mode === "reports" ? "Report" : "Story"} workspace opened from the current governed map state`);
-  }, [announce, captureMapSnapshot, locationCameraRedacted, primaryWorkspace, researchLocationRedacted, setDaylightPlayback, subsurfacePrivate, workspaceSnapshot]);
+  }, [announce, captureMapSnapshot, locationCameraRedacted, primaryWorkspace, researchLocationRedacted, setDaylightPlayback, setQwenOpen, subsurfacePrivate, workspaceSnapshot]);
 
   const returnToPrimaryMap = useCallback(() => {
     setPrimaryWorkspace("map");
@@ -6359,11 +6297,14 @@ export default function Home() {
   }, []);
 
   const closeHeaderOverflow = useCallback((action: HTMLElement, restoreTriggerFocus = true) => {
+    const request = ++headerOverflowReturnRef.current;
     const menu = action.closest("details");
     const summary = menu?.querySelector<HTMLElement>("summary");
     menu?.removeAttribute("open");
     if (!restoreTriggerFocus) return;
     window.setTimeout(() => {
+      // Reopening the menu or choosing another header action owns the next input.
+      if (request !== headerOverflowReturnRef.current || !menu?.isConnected || menu.open) return;
       // A workspace or compact panel may already have taken focus after commit.
       // Restore the menu trigger only when its closing action left focus behind.
       if (document.activeElement === document.body || menu?.contains(document.activeElement)) summary?.focus({ preventScroll: true });
@@ -6445,7 +6386,7 @@ export default function Home() {
     setRightOpen(Boolean(context));
     if (mapRef.current?.isStyleLoaded()) updateSelectionSource(mapRef.current, context?.geometry ?? null);
     announce(`Opened story scene “${scene.title}” on the map; evidence and policy state remain unchanged`);
-  }, [allEvidenceRecords, announce, layerOrder, opacity]);
+  }, [allEvidenceRecords, announce, layerOrder, opacity, setRightOpen]);
 
   const clearSelectionState = useCallback(() => {
     setPendingCivicInspection(null);
@@ -6457,7 +6398,7 @@ export default function Home() {
     setSelected(null);
     setRightOpen(false);
     if (mapRef.current?.isStyleLoaded()) updateSelectionSource(mapRef.current, null);
-  }, []);
+  }, [setRightOpen]);
 
   const clearSelection = useCallback(() => {
     clearSelectionState();
@@ -6857,7 +6798,7 @@ export default function Home() {
       explorerRestoredRef.current = true;
       setLayerPreferencesReady(true);
       setNavigationReadEpoch(epoch => epoch + 1);
-  }, [cancelSmokePlayback, loadOfficialArchiveDay, refreshNoaaHydrologyNetwork, refreshNoaaRadarManifest, refreshOfficialContext, refreshStreamflow]);
+  }, [cancelSmokePlayback, loadOfficialArchiveDay, refreshNoaaHydrologyNetwork, refreshNoaaRadarManifest, refreshStreamflow, setRightOpen]);
 
   useEffect(() => {
     const pending = pendingCivicInspection;
@@ -6882,7 +6823,7 @@ export default function Home() {
     setFocusIntent(intent === "why" || intent === "lineage" || intent === "time" ? intent : "explain");
     setRightOpen(pending.params.get("drawer") !== "closed" && !(mapUtilityOpen && compactRef.current));
     if (mapRef.current?.isStyleLoaded()) updateSelectionSource(mapRef.current, context.geometry);
-  }, [announce, civicFrameDay, effectiveOfficialVisibility, mapUtilityOpen, officialPayloads, officialStates, officialVisibility, pendingCivicInspection]);
+  }, [announce, civicFrameDay, effectiveOfficialVisibility, mapUtilityOpen, officialPayloads, officialStates, officialVisibility, pendingCivicInspection, setRightOpen]);
 
   // Commit the native entry before this destination becomes interactive. A
   // passive save can otherwise consume the next action's navigation request.
@@ -6929,18 +6870,21 @@ export default function Home() {
     const mapContainer = mapContainerRef.current;
     if (!mapContainer) return;
 
+    function showUnsupportedMap() {
+      setSourceStates(Object.fromEntries(LAYER_REGISTRY.map((layer) => [layer.id, "error"])));
+      setMaplibreProbe((current) => ({ ...current, webgl2: false, error: "WebGL2 is unavailable" }));
+      setRuntime({ kind: "unsupported", message: "WebGL2 is unavailable in this browser. A 2D view and the Layer Catalog are available." });
+    }
+
+    if (!webgl2Available()) {
+      showUnsupportedMap();
+      return;
+    }
+
     loadConfiguredMapLibre().then(({ mapLibre, version }) => {
       if (disposed || !mapContainerRef.current) return;
-      setMaplibreProbe((current) => ({ ...current, version, workerConfigured: true, runtimeAssetsReady: true, error: null }));
+      setMaplibreProbe((current) => ({ ...current, version, workerConfigured: true, runtimeAssetsReady: true, webgl2: true, error: null }));
       try {
-        const webgl2 = webgl2Available();
-        setMaplibreProbe((current) => ({ ...current, webgl2 }));
-        if (!webgl2) {
-          setSourceStates(Object.fromEntries(LAYER_REGISTRY.map((layer) => [layer.id, "error"])));
-          setMaplibreProbe((current) => ({ ...current, error: "WebGL2 is unavailable" }));
-          setRuntime({ kind: "unsupported", message: "WebGL2 is unavailable in this browser. The Layer Catalog and trust metadata remain readable, but the interactive map cannot start." });
-          return;
-        }
         const basemapHealth = createBasemapHealth();
         basemapHealth.beginStyle();
         basemapHealthRef.current = basemapHealth;
@@ -7404,14 +7348,7 @@ export default function Home() {
           const availableLayers = interactiveLayerIds.filter((id) => map.getLayer(id));
           // With land cover shown, every click also reads the NLCD class under it; whatever the click selects still selects.
           if (landCoverOnRef.current) readLandCoverAtRef.current(event.lngLat.lng, event.lngLat.lat);
-          if (cropsRef.current !== null) {
-            readCropAtRef.current(cropsRef.current, event.lngLat.lng, event.lngLat.lat);
-            readCropHistoryRef.current(event.lngLat.lng, event.lngLat.lat);
-            readSurveySoilRef.current(event.lngLat.lng, event.lngLat.lat);
-            readDegreeDaysRef.current(event.lngLat.lng, event.lngLat.lat, cropsRef.current);
-            readFrostRef.current(event.lngLat.lng, event.lngLat.lat, cropsRef.current);
-            readSeasonRainRef.current(event.lngLat.lng, event.lngLat.lat, cropsRef.current);
-          }
+          if (cropsRef.current !== null) inspectCropPointRef.current(cropsRef.current, event.lngLat.lng, event.lngLat.lat);
           // With daylight through the year shown, a click in Kansas charts that place.
           if (sunYearOnRef.current) {
             const { lng, lat } = event.lngLat;
@@ -7920,7 +7857,11 @@ export default function Home() {
             setRuntime((current) => sameValues(current, next) ? current : next);
           });
         });
-      } catch {
+      } catch (error) {
+        if (error instanceof mapLibre.GPUInitializationError) {
+          showUnsupportedMap();
+          return;
+        }
         const message = mapRuntimeErrorCode("start");
         setMaplibreProbe((current) => ({ ...current, error: message }));
         setRuntime({ kind: "error", message: `MapLibre could not start: ${message}` });
@@ -7960,7 +7901,7 @@ export default function Home() {
       mapRef.current?.remove();
       mapRef.current = null;
     };
-  }, [announce, appendMeasurementPoint, runMapMutation, runtimeOfficialVisibility, mapRequested]);
+  }, [announce, appendMeasurementPoint, runMapMutation, runtimeOfficialVisibility, mapRequested, previewEvidence, setRightOpen]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -8294,8 +8235,8 @@ export default function Home() {
     // Paint animation keeps MapLibre from becoming idle. Let the style and
     // source readiness check finish before starting ambient motion, including
     // after a basemap swap.
-    const effectsActive = primaryWorkspace === "map" && runtime.kind === "ready" && projection !== "globe" && dynamicEffects && !reducedMotion && !budget.efficient
-      && liveWaterSelected;
+    const effectsActive = primaryWorkspace === "map" && guideOpen === false && runtime.kind === "ready"
+      && projection !== "globe" && dynamicEffects && !reducedMotion && !budget.efficient && liveWaterSelected;
 
     // A soft marker halo is presentation only. The provider's observation,
     // forecast, trend, magnitude, and timestamp remain fixed between fetches.
@@ -8328,7 +8269,7 @@ export default function Home() {
       document.removeEventListener("visibilitychange", resume);
       if (styleGenerationReadyRef.current) runMapMutation("Map-effect cleanup", () => { applyDynamicMapEffects(map, 0, opacity, false); emphasizeWaterStations(0, false); });
     };
-  }, [primaryWorkspace, buildYearCurrent, dynamicEffects, officialVisibility, opacity, projection, reducedMotion, renderQuality, runMapMutation, runtime.kind, styleReady, temporalQuery.frame, visibility]);
+  }, [primaryWorkspace, guideOpen, buildYearCurrent, dynamicEffects, officialVisibility, opacity, projection, reducedMotion, renderQuality, runMapMutation, runtime.kind, styleReady, temporalQuery.frame, visibility]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -8530,16 +8471,28 @@ export default function Home() {
     let frame = 0;
     let last = 0;
     const tick = (now: number) => {
+      if (document.hidden) return;
       let water = false;
       try { water = flowing && waterFlowIsAnimating(map); } catch { /* style swap in progress */ }
-      if (!document.hidden && now - last >= (water ? 33 : 66)) {
+      if (now - last >= (water ? 33 : 66)) {
         last = now;
         try { if (water || (shimmer && curtainIsVisible(map)) || (twinkle && nightSkyIsTwinkling(map))) map.triggerRepaint(); } catch { /* style swap in progress */ }
       }
       frame = window.requestAnimationFrame(tick);
     };
-    frame = window.requestAnimationFrame(tick);
-    return () => { window.cancelAnimationFrame(frame); setCurtainShimmer(false); setNightSkyTwinkle(false); setWaterFlowMotion(false); };
+    const schedule = () => {
+      window.cancelAnimationFrame(frame);
+      if (!document.hidden) frame = window.requestAnimationFrame(tick);
+    };
+    document.addEventListener("visibilitychange", schedule);
+    schedule();
+    return () => {
+      window.cancelAnimationFrame(frame);
+      document.removeEventListener("visibilitychange", schedule);
+      setCurtainShimmer(false);
+      setNightSkyTwinkle(false);
+      setWaterFlowMotion(false);
+    };
   }, [primaryWorkspace, guideOpen, dynamicEffects, reducedMotion, renderQuality, runtime.kind, sceneEffects.curtain, sceneEffects.stars, sceneEffects.waterFlow]);
 
   // The Scene panel reports what the flowing-water layer could draw.
@@ -8912,7 +8865,6 @@ export default function Home() {
     applyNoaaRadarFrame(next);
   }, [applyNoaaRadarFrame, noaaRadarFollowLatest, noaaRadarFrameIndex, noaaRadarFrameLoadState, noaaRadarFrameTime, noaaRadarLoopFrames, noaaRadarManifest?.frames, noaaRadarPendingFrameTime, noaaRadarSelectedAtPresent]);
 
-
   useEffect(() => {
     if (!noaaRadarPlaying || !noaaRadarRenderable || reducedMotion || noaaRadarFrameLoadState === "loading" || noaaRadarLoopFrames.length < 2) return;
     const currentIndex = Math.max(0, noaaRadarFrameIndex);
@@ -9150,7 +9102,9 @@ export default function Home() {
       // Header popovers own their Escape; keep the underlying Layers view open.
       if ((event.target as HTMLElement | null)?.closest?.(".map-dock-map-menu")) return;
       if (workspaceDetailsRef.current?.open) workspaceDetailsRef.current.open = false;
-      else if (sourceStatusOpen) closeSourceStatus();
+      // Layers remembers its Status view while closed; only a visible Status
+      // panel may consume Escape before the current inspector.
+      else if (sourceStatusOpen && leftOpen) closeSourceStatus();
       else if (qwenOpen) closeQwenCompanion();
       else if (mapContextOpen) setMapContextOpen(false);
       else if (helpOpen) closeMapGuide();
@@ -9494,18 +9448,6 @@ export default function Home() {
     setMapFeatureQuery("");
     setMapFeatureLayer(layer.id);
     openMapUtility("inspect", returnElement);
-  };
-
-  const moveLayer = (layerId: string, direction: -1 | 1) => {
-    setLayerOrder((current) => {
-      const next = [...current];
-      const index = next.indexOf(layerId);
-      const target = index + direction;
-      if (index < 0 || target < 0 || target >= next.length) return current;
-      [next[index], next[target]] = [next[target], next[index]];
-      if (mapRef.current?.isStyleLoaded()) reorderRegistryLayers(mapRef.current, next);
-      return next;
-    });
   };
 
   const selectIndexedFeature = (layerId: string, featureId: string) => {
@@ -9952,21 +9894,21 @@ export default function Home() {
     && terrainProvider === "usgs-3dep" && terrainState === "LOADING";
   useEffect(() => {
     const detail = terrainDetailRef.current;
-    if (!terrainStartupLoading || !detail.auto || detail.failed || detail.byHand) return;
-    // Several distinct tiles can wait in the browser even though each fetch has
-    // a deadline. Bound the blocking automatic startup at the source level.
+    if (!terrainStartupLoading || !terrainStartupSource || !detail.auto || detail.failed || detail.byHand) return;
+    // Give the attached DEM a budget of its own. Loading the map engine and
+    // style happens before that source can request tiles.
     const timer = window.setTimeout(() => {
       const current = terrainDetailRef.current;
       if (!current.auto || current.failed || current.byHand
         || scenePresetRef.current !== "elevation-3d" || terrainProviderRef.current !== "usgs-3dep") return;
       const map = mapRef.current;
-      if (attachedTerrainProviderRef.current === "usgs-3dep" && map?.getSource(TERRAIN_SOURCE_ID)
-        && map.isSourceLoaded(TERRAIN_SOURCE_ID)) return;
+      if (!map || attachedTerrainProviderRef.current !== "usgs-3dep"
+        || map.getSource(TERRAIN_SOURCE_ID) !== terrainStartupSource || map.isSourceLoaded(TERRAIN_SOURCE_ID)) return;
       terrainDetailRef.current = { ...current, auto: false, failed: true };
       terrainDetailFallbackRef.current?.();
-    }, USGS_DEM_TILE_TIMEOUT_MS);
+    }, USGS_DEM_STARTUP_WAIT_MS);
     return () => window.clearTimeout(timer);
-  }, [terrainStartupLoading]);
+  }, [terrainStartupLoading, terrainStartupSource]);
 
   const applyTerrainLook = (look: "natural" | "topographic" | "buildings") => {
     const nextBasemap: BasemapKey = look === "natural" ? "imagery" : look === "topographic" ? "topo" : "standard";
@@ -10514,12 +10456,6 @@ export default function Home() {
     announce(`${removedPlace.snapshot.name} restored to its position in Places`);
   };
 
-  const updateMapEvidenceFilter = (nextFilter: RegistryEvidenceFilter) => {
-    mapEvidenceFilterRef.current = nextFilter;
-    setMapEvidenceFilter(nextFilter);
-    announce(nextFilter === "ALL" ? "Showing every compatible evidence state" : `Map filtered to ${nextFilter.replaceAll("_", " ")}`);
-  };
-
   const openResearchDossier = (replaceAnchor = false, returnElement?: HTMLElement) => {
     const anchor = chooseResearchAnchor(researchAnchor, selectedResearchRecord, replaceAnchor);
     if (!anchor) { announce("Select an eligible registry record or loaded provider point to start a dossier."); return; }
@@ -10591,13 +10527,6 @@ export default function Home() {
     return () => window.cancelAnimationFrame(frame);
   }, [researchOpen, rightOpen]);
 
-  const isolateLayer = (layer: LayerRecord) => {
-    const next = Object.fromEntries(LAYER_REGISTRY.map((candidate) => [candidate.id, candidate.id === layer.id]));
-    visibilityRef.current = next;
-    setVisibility(next);
-    announce(`${layer.title} isolated on the map`);
-  };
-
   const restoreLastKnownGoodView = () => {
     const lastView = lastKnownGoodViewRef.current;
     mapRef.current?.jumpTo({ ...lastView, center: [...lastView.center] as [number, number] });
@@ -10648,129 +10577,6 @@ export default function Home() {
       setRuntime({ kind: "degraded", message: `Registry reapply failed safely: ${mapRuntimeErrorCode("start")}` });
       announce("Renderer state could not be fully reapplied; diagnostics remain available");
     }
-  };
-
-  const resetExplorer = () => {
-    const map = mapRef.current;
-    visibilityRef.current = defaultVisibility;
-    opacityRef.current = defaultOpacity;
-    officialVisibilityRef.current = defaultOfficialVisibility;
-    officialOpacityRef.current = defaultOfficialOpacity;
-    orderRef.current = defaultOrder;
-    yearRef.current = OFFICIAL_CONTEXT_PRESENT_FRAME;
-    mapEvidenceFilterRef.current = "ALL";
-    basemapRef.current = "standard";
-    projectionRef.current = "mercator";
-    scenePresetRef.current = "overview-2d";
-    verticalExaggerationRef.current = 1;
-    topographicOverlayRef.current = false;
-    atmospherePresetRef.current = "night";
-    lightAzimuthRef.current = 210;
-    fieldOfViewRef.current = 36;
-    structures3DRef.current = false;
-    gestureModeRef.current = "cooperative";
-    setVisibility(defaultVisibility);
-    setOpacity(defaultOpacity);
-    setOfficialVisibility(defaultOfficialVisibility);
-    setOfficialOpacity(defaultOfficialOpacity);
-    setOfficialErrors({});
-    noaaRadarRequestRef.current?.abort();
-    noaaRadarRequestRef.current = null;
-    noaaRadarLastRequestAtRef.current = 0;
-    noaaRadarReadyRef.current = false;
-    noaaRadarManifestRef.current = null;
-    noaaRadarFrameTimeRef.current = null;
-    noaaRadarPendingFrameTimeRef.current = null;
-    noaaRadarRequestedTimeRef.current = null;
-    noaaRadarFollowLatestRef.current = true;
-    noaaRadarFrameLoadCleanupRef.current?.();
-    noaaRadarFrameLoadCleanupRef.current = null;
-    noaaRadarFrameFailureRef.current = null;
-    setNoaaRadarManifestState("idle");
-    setNoaaRadarManifest(null);
-    setNoaaRadarManifestError("");
-    setNoaaRadarFrameTime(null);
-    setNoaaRadarPendingFrameTime(null);
-    setNoaaRadarLoopSpan(60);
-    setNoaaRadarPlaybackSpeed(1);
-    setNoaaRadarPlaying(false);
-    setNoaaRadarFollowLatest(true);
-    setNoaaRadarFrameLoadState("idle");
-    for (const source of OFFICIAL_CONTEXT_SOURCES) {
-      if ((source.defaultVisibility || searchNeedsCounties(source.id)) && source.apiPath && !officialPayloadsRef.current[source.id as OfficialContextFeedId]) void refreshOfficialContext(source.id as OfficialContextFeedId);
-    }
-    setLayerOrder(defaultOrder);
-    setYear(OFFICIAL_CONTEXT_PRESENT_FRAME);
-    setPreviewYear(OFFICIAL_CONTEXT_PRESENT_FRAME);
-    setTemporalMode("snapshot");
-    setTemporalStepRule("regular-calendar");
-    setPlaybackSpeed(1);
-    setPlaybackDirection("forward");
-    setPlaybackLoopMode("stop");
-    setSweepRangeStart(TIME_STEPS[0]);
-    setSweepRangeEnd(TIME_STEPS.at(-1)!);
-    setMovingWindowFrames(3);
-    setPlaying(false);
-    setDynamicEffects(true);
-    setMapEvidenceFilter("ALL");
-    setCompareTimeA(1910);
-    setCompareTimeB(OFFICIAL_CONTEXT_PRESENT_FRAME);
-    setBasemap("standard");
-    setProjection("mercator");
-    setScenePreset("overview-2d");
-    setVerticalExaggeration(1);
-    setTopographicOverlay(false);
-    setTerrainState("OFF");
-    setAtmospherePreset("night");
-    setLightAzimuth(210);
-    setFieldOfView(36);
-    setStructures3DEnabled(false);
-    setStructures3DState("OFF");
-    setGestureMode("cooperative");
-    stopSceneOrbit(false);
-    setMeasureMode(null);
-    setMeasurementGeometryMode(null);
-    measureModeRef.current = null;
-    measurementGeometryModeRef.current = null;
-    sourceTransectSessionRef.current = false;
-    setSourceTransectSession(false);
-    setSourceTransectNotice("");
-    measureCoordinatesRef.current = [];
-    setMeasureCoordinateCount(0);
-    setMeasurement("Select a measurement tool");
-    mapRef.current?.doubleClickZoom.enable();
-    locationDerivedViewRef.current = false;
-    setLocationCameraRedacted(false);
-    replayingCameraHistoryRef.current = true;
-    cameraHistoryRef.current = [KANSAS_VIEW];
-    cameraHistoryIndexRef.current = 0;
-    setCameraHistoryIndex(0);
-    setCameraHistoryLength(1);
-    map?.stop();
-    if (map?.isStyleLoaded()) {
-      setTerrainState(setTerrainPresentation(map, false, 1));
-      setTerrainHeightOverlay(map, false);
-      setStructureExtrusions(map, false);
-      map.setProjection({ type: "mercator" });
-      applySceneEnvironment(map, "night", 210);
-      map.setVerticalFieldOfView(36);
-      map.triggerRepaint();
-      updateMeasurementSource(map, buildMeasurementData([], null));
-    }
-    map?.jumpTo(KANSAS_VIEW);
-    analysisAreaRef.current = null;
-    setAnalysisArea(null);
-    if (mapRef.current?.isStyleLoaded()) updateAnalysisAreaSource(mapRef.current, null);
-    clearSelection();
-    setMapQueryCandidates([]);
-    setReportTitle("Kansas map data report");
-    setReportScope("VIEWPORT");
-    setReportDetail("STANDARD");
-    setReportLayerIds([...defaultReportLayerIds]);
-    setReportSections(defaultReportSections);
-    setReportQuery("");
-    setReportEvidenceFilter("ALL");
-    announce("Explorer reset to the Kansas overview");
   };
 
   const toggleMeasure = (mode: Exclude<MeasureMode, null>) => {
@@ -11262,7 +11068,7 @@ export default function Home() {
     const review = buildExportReview(new Date().toISOString());
     setExportGeneratedAt(review.payload.exportedAt);
     if (!review.downloadAllowed) {
-      announce("Export is blocked until every visible layer carries attribution");
+      announce("Export is blocked until each exported catalog layer and selected public source carries attribution");
       return;
     }
     const url = URL.createObjectURL(new Blob([JSON.stringify(review.payload, null, 2)], { type: "application/json" }));
@@ -11447,13 +11253,15 @@ export default function Home() {
   }, [styleReady]);
   const closeExplorerGuide = (rememberDismissal: boolean) => {
     const returnFocus = Boolean(document.activeElement?.closest(".explorer-guide"));
+    const focusRequest = categoryToolFocusRequestRef.current;
     setGuideOpen(false);
     setWelcomeSourcesOpen(false);
     writeExplorerGuideDismissed(rememberDismissal);
     // The header remains inert until React commits dismissal. Wait for that
     // commit, and preserve focus if a destination action already claimed it.
     if (returnFocus) window.requestAnimationFrame(() => {
-      if (!document.querySelector(".living-welcome") && (document.activeElement === document.body || document.activeElement?.closest(".explorer-guide"))) {
+      if (focusRequest === categoryToolFocusRequestRef.current
+        && !document.querySelector(".living-welcome") && (document.activeElement === document.body || document.activeElement?.closest(".explorer-guide"))) {
         document.querySelector<HTMLButtonElement>(".guide-trigger")?.focus({ preventScroll: true });
       }
     });
@@ -11535,9 +11343,10 @@ export default function Home() {
     setUndergroundOpen(false);
     if (look.terrainProvider) {
       terrainDetailRef.current = { auto: look.terrainProvider === "usgs-3dep", failed: false, byHand: false };
-      chooseTerrainProvider(look.terrainProvider);
+      if (terrainProviderRef.current !== look.terrainProvider) chooseTerrainProvider(look.terrainProvider);
     }
     activateMapRepresentation(look.scene);
+    if (look.topic === "terrain") changeTerrainDepth(1);
     basemapRef.current = look.basemap;
     setBasemap(look.basemap);
     if (look.light) applyCategoryLight(look.light);
@@ -11613,13 +11422,16 @@ export default function Home() {
     setCategoryDockHidden(false);
     const camera: ViewState = { center: [look.camera.center[0], look.camera.center[1]], zoom: look.camera.zoom, bearing: look.camera.bearing, pitch: look.camera.pitch };
     const map = mapRef.current;
-    if (map) map.flyTo({ ...camera, duration: motionDuration(1800), essential: false });
-    else pendingViewRef.current = camera;
+    if (!map) pendingViewRef.current = camera;
+    // Detach the previous close view without requesting intermediate DEM tiles.
+    else if (look.topic === "terrain") map.jumpTo(camera);
+    else map.flyTo({ ...camera, duration: motionDuration(1800), essential: false });
     announce(`${look.name} opened · ${categorySceneLabel(look.scene)} · display context, not evidence`);
   };
   const runWelcomeMaps = (values: readonly TopicId[]) => {
     const topics = normalizeCategoryTopics(values);
     if (!topics.length) return;
+    const focusRequest = ++categoryToolFocusRequestRef.current;
     const focusOrigin = document.activeElement;
     openCategoryMap(topics[0], topics);
     setPrimaryWorkspace("map");
@@ -11634,9 +11446,11 @@ export default function Home() {
     commitTemporalFrame(OFFICIAL_CONTEXT_PRESENT_FRAME);
     dismissMapUtilityWithoutFocus();
     // Share dismissal's first committed frame so its fallback can observe this
-    // destination. A later keyboard choice owns focus, including Layers or a form.
+    // destination. Newer tool navigation invalidates both welcome handoffs even
+    // if its unmounted opener temporarily leaves focus on the body.
     window.requestAnimationFrame(() => {
-      if (document.querySelector(".living-welcome")
+      if (focusRequest !== categoryToolFocusRequestRef.current
+        || document.querySelector(".living-welcome")
         || (document.activeElement !== focusOrigin && document.activeElement !== document.body)) return;
       Array.from(document.querySelectorAll<HTMLButtonElement>(".map-topic-edit, .map-topics-button")).find(button => button.getClientRects().length > 0)?.focus({ preventScroll: true });
     });
@@ -11873,7 +11687,7 @@ export default function Home() {
               <footer><span>DRAFT · NOT PUBLISHED</span><p>Provider-backed map context remains distinct from admitted KFM evidence.</p></footer>
             </aside>}
           </div>
-          <button ref={repositoryButtonRef} className="status-header-action" type="button" onClick={() => { setRepositoryView("updates"); setRepositoryOpen(true); }} aria-expanded={repositoryOpen} aria-controls="repository-briefing" title="Check Site, data, and repository connections"><span aria-hidden="true">⌁</span><span>Status</span></button>
+          <button ref={repositoryButtonRef} className="status-header-action" type="button" onClick={() => { setRepositoryView("updates"); setRepositoryOpen(true); }} aria-haspopup="dialog" aria-expanded={repositoryOpen} aria-controls={repositoryOpen ? "repository-briefing" : undefined} title="Check Site, data, and repository connections"><span aria-hidden="true">⌁</span><span>Status</span></button>
               <button className="share-action" type="button" aria-haspopup="dialog" aria-expanded={mapShare !== null} aria-controls="map-share-dialog" onClick={(event) => { closeHeaderOverflow(event.currentTarget); shareView(event.currentTarget); }}>Share current view</button>
               <Link className="about-action" href="/about">About</Link>
               <Link className="about-action" href="/privacy">Privacy</Link>
@@ -11910,77 +11724,77 @@ export default function Home() {
 
       {mapShare && <MapShareDialog request={mapShare} fallbackTarget={mapContainerRef.current} onClose={closeMapShare} />}
 
-      <div className="repository-overlay" hidden={!repositoryOpen} onMouseDown={(event) => { if (event.target === event.currentTarget) closeRepository(); }}>
+      {repositoryOpen && <div className="repository-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) closeRepository(); }}>
         <aside ref={repositoryPanelRef} id="repository-briefing" className="repository-briefing" role="dialog" aria-modal="true" aria-labelledby="repository-briefing-title">
           <header className="repository-heading">
             <div><p className="panel-kicker">CONNECTIONS + REPOSITORY + SOURCES</p><h2 id="repository-briefing-title">Inspect KFM boundaries</h2><p>A pinned implementation snapshot, live read-only GitHub currentness, and source ideas without collapsing discovery into release.</p></div>
             <button className="icon-close" type="button" onClick={closeRepository} aria-label="Close repository briefing">×</button>
           </header>
 
-          <section className="repository-snapshot" aria-label="Repository snapshot">
-            <div className="snapshot-identity"><span>SITE REFERENCE SNAPSHOT</span><strong>main@{REPOSITORY_SNAPSHOT.shortCommit}</strong><small>Inspected {REPOSITORY_SNAPSHOT.inspectedAt}</small></div>
-            <dl>
-              <div><dt>Domains</dt><dd>{REPOSITORY_SNAPSHOT.counts.knowledgeDomains}</dd></div>
-              <div><dt>Feature families</dt><dd>{REPOSITORY_SNAPSHOT.counts.explorerFeatureFamilies}</dd></div>
-              <div><dt>Map functions</dt><dd>{REPOSITORY_SNAPSHOT.counts.mapFunctions}</dd></div>
-              <div><dt>Dated records</dt><dd>{REPOSITORY_SNAPSHOT.counts.repositoryUpdates}</dd></div>
-            </dl>
-            <section className="status-map-actions" aria-label="Map source and baseline controls">
-              <header><div><span>MAP STATUS</span><strong>Sources, live playback, and baseline</strong></div><small>{baselineDay} UTC</small></header>
-              <div className="status-live-toggles" aria-label="Quick live data layer toggles">
-                {QUICK_LIVE_CONTEXT_IDS.map((sourceId) => {
-                  const source = OFFICIAL_CONTEXT_BY_ID[sourceId];
-                  const heldAtFrame = officialVisibility[sourceId] && !effectiveOfficialVisibility[sourceId];
-                  return <button key={sourceId} type="button" aria-pressed={officialVisibility[sourceId]} data-active={officialVisibility[sourceId]} data-held={heldAtFrame} onClick={() => setOfficialContextVisible(sourceId, !officialVisibility[sourceId])} title={`${officialVisibility[sourceId] ? "Hide" : "Show"} ${source.title}`}><i style={{ "--swatch": source.color } as React.CSSProperties} aria-hidden="true" /><strong>{source.shortTitle}</strong></button>;
-                })}
+          <div className="repository-scroll">
+            <section className="repository-snapshot" aria-label="Repository snapshot">
+              <div className="snapshot-identity"><span>SITE REFERENCE SNAPSHOT</span><strong>main@{REPOSITORY_SNAPSHOT.shortCommit}</strong><small>Inspected {REPOSITORY_SNAPSHOT.inspectedAt}</small></div>
+              <dl>
+                <div><dt>Domains</dt><dd>{REPOSITORY_SNAPSHOT.counts.knowledgeDomains}</dd></div>
+                <div><dt>Feature families</dt><dd>{REPOSITORY_SNAPSHOT.counts.explorerFeatureFamilies}</dd></div>
+                <div><dt>Map functions</dt><dd>{REPOSITORY_SNAPSHOT.counts.mapFunctions}</dd></div>
+                <div><dt>Dated records</dt><dd>{REPOSITORY_SNAPSHOT.counts.repositoryUpdates}</dd></div>
+              </dl>
+              <section className="status-map-actions" aria-label="Map source and baseline controls">
+                <header><div><span>MAP STATUS</span><strong>Sources, live playback, and baseline</strong></div><small>{baselineDay} UTC</small></header>
+                <div className="status-live-toggles" aria-label="Quick live data layer toggles">
+                  {QUICK_LIVE_CONTEXT_IDS.map((sourceId) => {
+                    const source = OFFICIAL_CONTEXT_BY_ID[sourceId];
+                    const heldAtFrame = officialVisibility[sourceId] && !effectiveOfficialVisibility[sourceId];
+                    return <button key={sourceId} type="button" aria-pressed={officialVisibility[sourceId]} data-active={officialVisibility[sourceId]} data-held={heldAtFrame} onClick={() => setOfficialContextVisible(sourceId, !officialVisibility[sourceId])} title={`${officialVisibility[sourceId] ? "Hide" : "Show"} ${source.title}`}><i style={{ "--swatch": source.color } as React.CSSProperties} aria-hidden="true" /><strong>{source.shortTitle}</strong></button>;
+                  })}
+                </div>
+                <div className="status-map-links">
+                  <button type="button" aria-expanded={sourceStatusOpen} aria-controls="map-source-status" onClick={() => { setRepositoryOpen(false); openSourceStatus(repositoryButtonRef.current?.closest("details")?.querySelector<HTMLElement>("summary")); }}><strong>Source status</strong><small>Freshness, limits, and recovery</small></button>
+                  <button type="button" aria-pressed={instrumentOpen} onClick={() => { setRepositoryOpen(false); if (instrumentOpen) closeLiveInstrument(); else setInstrumentOpen(true); setCurrentWorkspace("explore"); window.requestAnimationFrame(() => mapContainerRef.current?.focus({ preventScroll: true })); }}><strong>Live controls</strong><small>River, radar, and lightning playback</small></button>
+                  <button type="button" onClick={() => window.location.assign("/")} title={`Open a fresh baseline for ${baselineDay} UTC`}><strong>Today’s baseline</strong><small>Reset to the current daily view</small></button>
+                </div>
+              </section>
+              <div className="site-identity-strip" aria-label="Public application and historical references">
+                <div>
+                  <span>PUBLIC APPLICATION</span>
+                  <strong>GoDaddy Node Explorer</strong>
+                  <a href={`${PUBLIC_SITE_ORIGIN}/about#project`}>{PUBLIC_SITE_ORIGIN.replace("https://", "")}</a>
+                  <small>Configured public origin. About records this build’s source and input digest; data release remains separate.</small>
+                </div>
+                <div>
+                  <span>HISTORICAL SITES REFERENCE</span>
+                  <strong>{SITE_IDENTITY.provider}</strong>
+                  <small>{SITE_IDENTITY.slug} · {SITE_IDENTITY.projectId}</small>
+                  <a href={SITE_IDENTITY.canonicalUrl} target="_blank" rel="noreferrer">{SITE_IDENTITY.canonicalUrl.replace("https://", "")}</a>
+                  <small>Historical host and domain check: {SITE_IDENTITY.customDomainStatus.replaceAll("_", " ")} · {SITE_IDENTITY.checkedAt}. This is not the public application’s routing or deployment status.</small>
+                </div>
+                <div data-state="warning">
+                  <span>HISTORICAL REPOSITORY LINEAGE</span>
+                  <strong>{SITE_IDENTITY.sourceRelation.replaceAll("_", " ")}</strong>
+                  <small>{SITE_IDENTITY.repositoryManifestStatus.replaceAll("_", " ")} · {SITE_IDENTITY.repositoryManifestProjectId}; inspect each source and its storage bindings separately.</small>
+                </div>
               </div>
-              <div className="status-map-links">
-                <button type="button" aria-expanded={sourceStatusOpen} aria-controls="map-source-status" onClick={() => { setRepositoryOpen(false); openSourceStatus(repositoryButtonRef.current?.closest("details")?.querySelector<HTMLElement>("summary")); }}><strong>Source status</strong><small>Freshness, limits, and recovery</small></button>
-                <button type="button" aria-pressed={instrumentOpen} onClick={() => { setRepositoryOpen(false); if (instrumentOpen) closeLiveInstrument(); else setInstrumentOpen(true); setCurrentWorkspace("explore"); window.requestAnimationFrame(() => mapContainerRef.current?.focus({ preventScroll: true })); }}><strong>Live controls</strong><small>River, radar, and lightning playback</small></button>
-                <button type="button" onClick={() => window.location.assign("/")} title={`Open a fresh baseline for ${baselineDay} UTC`}><strong>Today’s baseline</strong><small>Reset to the current daily view</small></button>
+              <div className="repository-connection" data-state={repositoryConnection.state} role="status" aria-live="polite">
+                <div>
+                  <span>LIVE READ-ONLY GITHUB CHECK</span>
+                  <strong>{repositoryConnection.state === "ready" ? `main@${repositoryConnection.shortCommit}` : repositoryConnection.state === "stale" ? `Last checked main@${repositoryConnection.shortCommit} · refresh needed` : repositoryConnection.state === "loading" ? "Checking current main…" : repositoryConnection.state === "error" ? "Live check unavailable" : "Check available"}</strong>
+                  <p>{repositoryConnection.state === "ready"
+                    ? repositoryConnection.liveCommit === REPOSITORY_SNAPSHOT.commit
+                      ? "GitHub main matches the Site reference snapshot."
+                      : `GitHub main differs from this Site’s reference snapshot main@${REPOSITORY_SNAPSHOT.shortCommit}.`
+                    : repositoryConnection.state === "stale"
+                      ? "This observation is over one minute old. Refresh before using it as current status."
+                    : repositoryConnection.state === "error"
+                      ? "The pinned snapshot remains available; no currentness claim is inferred."
+                      : "Reads fixed public repository metadata only when this briefing opens."}</p>
+                </div>
+                <button type="button" onClick={() => setRepositoryRefreshKey((current) => current + 1)} disabled={repositoryConnection.state === "loading"}>Refresh</button>
+                {(repositoryConnection.state === "ready" || repositoryConnection.state === "stale") && <small>{repositoryConnection.message ?? "Current main commit"}{repositoryConnection.observedAt ? ` · checked ${new Date(repositoryConnection.observedAt).toLocaleString()}` : ""}</small>}
+                <footer>Read-only metadata · separate Site and GitHub source histories · no automatic code sync or mutation</footer>
               </div>
             </section>
-            <div className="site-identity-strip" aria-label="Public application and historical references">
-              <div>
-                <span>PUBLIC APPLICATION</span>
-                <strong>GoDaddy Node Explorer</strong>
-                <a href={`${PUBLIC_SITE_ORIGIN}/about#project`}>{PUBLIC_SITE_ORIGIN.replace("https://", "")}</a>
-                <small>Configured public origin. About records this build’s source and input digest; data release remains separate.</small>
-              </div>
-              <div>
-                <span>HISTORICAL SITES REFERENCE</span>
-                <strong>{SITE_IDENTITY.provider}</strong>
-                <small>{SITE_IDENTITY.slug} · {SITE_IDENTITY.projectId}</small>
-                <a href={SITE_IDENTITY.canonicalUrl} target="_blank" rel="noreferrer">{SITE_IDENTITY.canonicalUrl.replace("https://", "")}</a>
-                <small>Historical host and domain check: {SITE_IDENTITY.customDomainStatus.replaceAll("_", " ")} · {SITE_IDENTITY.checkedAt}. This is not the public application’s routing or deployment status.</small>
-              </div>
-              <div data-state="warning">
-                <span>HISTORICAL REPOSITORY LINEAGE</span>
-                <strong>{SITE_IDENTITY.sourceRelation.replaceAll("_", " ")}</strong>
-                <small>{SITE_IDENTITY.repositoryManifestStatus.replaceAll("_", " ")} · {SITE_IDENTITY.repositoryManifestProjectId}; inspect each source and its storage bindings separately.</small>
-              </div>
-            </div>
-            <div className="repository-connection" data-state={repositoryConnection.state} role="status" aria-live="polite">
-              <div>
-                <span>LIVE READ-ONLY GITHUB CHECK</span>
-                <strong>{repositoryConnection.state === "ready" ? `main@${repositoryConnection.shortCommit}` : repositoryConnection.state === "stale" ? `Last checked main@${repositoryConnection.shortCommit} · refresh needed` : repositoryConnection.state === "loading" ? "Checking current main…" : repositoryConnection.state === "error" ? "Live check unavailable" : "Check available"}</strong>
-                <p>{repositoryConnection.state === "ready"
-                  ? repositoryConnection.liveCommit === REPOSITORY_SNAPSHOT.commit
-                    ? "GitHub main matches the Site reference snapshot."
-                    : `GitHub main differs from this Site’s reference snapshot main@${REPOSITORY_SNAPSHOT.shortCommit}.`
-                  : repositoryConnection.state === "stale"
-                    ? "This observation is over one minute old. Refresh before using it as current status."
-                  : repositoryConnection.state === "error"
-                    ? "The pinned snapshot remains available; no currentness claim is inferred."
-                    : "Reads fixed public repository metadata only when this briefing opens."}</p>
-              </div>
-              <button type="button" onClick={() => setRepositoryRefreshKey((current) => current + 1)} disabled={repositoryConnection.state === "loading"}>Refresh</button>
-              {(repositoryConnection.state === "ready" || repositoryConnection.state === "stale") && <small>{repositoryConnection.message ?? "Current main commit"}{repositoryConnection.observedAt ? ` · checked ${new Date(repositoryConnection.observedAt).toLocaleString()}` : ""}</small>}
-              <footer>Read-only metadata · separate Site and GitHub source histories · no automatic code sync or mutation</footer>
-            </div>
-          </section>
 
-          <div className="repository-scroll">
             <nav className="repository-tabs" role="tablist" aria-label="Repository briefing views" onKeyDown={(event) => {
               if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
               const tabs = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>("[role='tab']"));
@@ -12205,7 +12019,7 @@ export default function Home() {
             </aside>
           </div>
         </aside>
-      </div>
+      </div>}
 
       <main inert={primaryWorkspace !== "map" || guideOpen !== false} aria-hidden={primaryWorkspace !== "map" || guideOpen !== false || undefined} className="explorer-shell" data-inspector={inspectionPanel ?? "closed"} data-left={leftOpen} data-right={rightOpen} data-timeline={timelineOpen}>
         <aside ref={leftPanelRef} className="layer-panel" data-panel-mode={leftPanelMode} data-catalog-view={layerCatalogView} aria-label={leftPanelMode === "layers" || leftPanelMode === "live" ? "Map layers" : "Living Atlas navigation"} aria-hidden={!leftOpen} inert={!leftOpen} aria-modal={isCompact && leftOpen ? layerPanelIsModal : undefined} role={isCompact && leftOpen ? "dialog" : undefined}>
@@ -12396,7 +12210,6 @@ export default function Home() {
                 </div>}
                 {(source.id === "nasa-firms-active-fire" || source.id === "nasa-gibs-fire-points") && <p className="thermal-context-note"><strong>NASA THERMAL CONTEXT · NOT KFM EVIDENCE</strong><span>{source.id === "nasa-firms-active-fire" ? "Provider-default daily raster; its exact UTC image date is unresolved." : "One checked UTC image day; each returned point keeps its own acquisition time."} Thermal anomalies do not confirm a wildfire incident, and blank coverage is not an all-clear.</span></p>}
                 {source.id === "nasa-gibs-fire-points" && <label className="map-visual-control map-fire-visual-control">Detection display<select aria-label="Fire detection display" value={fireVisualMode} onChange={event => setFireVisualMode(event.target.value as "exact" | "soft")}><option value="exact">Exact point halos</option><option value="soft">Soft visual halos</option></select><small>Visual halos do not change selectable points, acquisition times, or report records. NASA display context · not KFM evidence.</small></label>}
-
 
                 {source.legend && <p className="reference-layer-legend"><i style={{ backgroundColor: source.color }} aria-hidden="true" />{source.legend}</p>}
                 {discoveryLegend(source.id) && <ul className="discovery-legend" aria-label={`${source.shortTitle} legend`}>{discoveryLegend(source.id)!.map(stop => <li key={stop.label}><i style={{ backgroundColor: stop.color }} aria-hidden="true" />{stop.label}</li>)}</ul>}
@@ -12662,12 +12475,19 @@ export default function Home() {
           <ExplorerGuide open={guideOpen === true && primaryWorkspace === "map"} motionEnabled={dynamicEffects} onMotionChange={setDynamicEffects} onSearch={runWelcomeSearch} onTopic={runWelcomeTopic} onMap={runWelcomeMap} onMaps={runWelcomeMaps} initialTopics={welcomeTopics} onClose={closeExplorerGuide} onAction={runExplorerGuideAction} onMore={() => setHelpOpen(true)} onSources={() => setWelcomeSourcesOpen(true)} />
 
           {frameCheckEnabled && <FrameCheck selectedLayers={selectedMapLayerCount} map={runtime.kind === "ready" ? mapRef.current : null} />}
-          <div id="map-canvas" ref={mapContainerRef} className="map-canvas" data-terrain-line-placement={sourceTransectSession && measureMode === "distance" ? "true" : undefined} data-projection={projection} data-cinematic={sceneEffects.cinematic && scenePreset === "elevation-3d" ? "3d" : undefined} data-night-sky={sceneEffects.stars && !renderEfficient ? "on" : undefined} tabIndex={-1} role="application" aria-hidden={runtime.kind === "unsupported"} aria-label="Interactive map of real Kansas baselines and dated source layers. Use arrow keys to pan and plus or minus to zoom; use Inspect or Map layers for a keyboard feature alternative." onFocus={(event) => { if (event.target === event.currentTarget) mapRef.current?.getCanvas().focus({ preventScroll: true }); }} />
+          <div id="map-canvas" ref={mapContainerRef} className="map-canvas" data-terrain-line-placement={sourceTransectSession && measureMode === "distance" ? "true" : undefined} data-projection={projection} data-cinematic={sceneEffects.cinematic && scenePreset === "elevation-3d" ? "3d" : undefined} data-night-sky={sceneEffects.stars && !renderEfficient ? "on" : undefined} tabIndex={-1}
+            role={countyMapFallback ? "region" : "application"} aria-hidden={runtime.kind === "unsupported" && !countyMapFallback}
+            aria-label={countyMapFallback ? "Kansas county map" : "Interactive map of real Kansas baselines and dated source layers. Use arrow keys to pan and plus or minus to zoom; use Inspect or Map layers for a keyboard feature alternative."}
+            onFocus={(event) => { if (event.target === event.currentTarget) mapRef.current?.getCanvas().focus({ preventScroll: true }); }}>
+            {countyMapFallback && <Suspense fallback={<p className="runtime-overlay" role="status">Preparing the Kansas county map…</p>}>
+              <CountyMapFallback onOpenCatalog={openLayerCatalogFromUtility} />
+            </Suspense>}
+          </div>
           <NeonLidarMapBadge controller={neonLidarMap} />
           <KansasLidarBadge controller={kansasLidar} controlsOpen={showCategoryDock} />
           {cropsOn && !showCategoryDock && !welcomeShowing && primaryWorkspace === "map" && !undergroundOpen && !measureMode && (runtime.kind === "ready" || runtime.kind === "degraded") &&
             <CropMapInspector year={cropsYear} zoom={view.zoom} point={cropPoint} history={cropHistoryView}
-              onYear={chooseCropsYear} onInspectCenter={inspectCropsAtMapCenter} onClear={clearCropInspection} />}
+              onYear={chooseCropsYear} onInspectCenter={inspectCropsAtMapCenter} onLoadHistory={loadCropHistory} onClear={clearCropInspection} />}
           {showCategoryDock && activeCategoryMap && <CategoryMapDock look={activeCategoryMap} currentMapOnly={categoryToolsOnCurrentMap || activeCategoryMap.basemap !== basemap} mode={categoryMode} depth={verticalExaggeration} azimuth={lightAzimuth} sunAvailable={categorySunAvailable}
             terrainAvailable={runtime.kind !== "unsupported" && runtime.kind !== "error" && terrainState !== "ERROR"} onMode={chooseCategoryMode} onDepth={changeTerrainDepth}
             sun={sceneEffects.sunSync ? { light: sunSceneLight(sunAt, view.center[0], view.center[1]), at: sunAt, dayFraction: intervalFractionAtInstant(sunAt, kansasLocalDayInterval(currentKansasCalendarDay(new Date(sunAt)))), live: sunStudyAt === null } : null}
@@ -12742,7 +12562,12 @@ export default function Home() {
             history={activeCategoryMap.tools?.includes("crops") ? cropHistoryView : null}
             surveySoil={activeCategoryMap.tools?.includes("crops") && surveySoil ? { state: surveySoil.state, mapUnit: surveySoil.data?.mapUnit?.name ?? null, water: soilWater(surveySoil.data?.mapUnit ?? null),
               lines: surveySoil.data?.components.map(component => ({ name: component.name, detail: soilLine(component) })) ?? [] } : null}
-            onCropCentre={inspectCropsAtMapCenter}
+            onCropCentre={inspectCropsAtMapCenter} onCropHistory={loadCropHistory}
+            cropConditions={loadCropConditions ? {
+              load: loadCropConditions,
+              label: conditionsLoading ? "Loading soil & season…" : conditionsComplete ? "Soil & season loaded" : conditionsFailed ? "Retry soil & season" : "Load soil & season",
+              disabled: conditionsLoading || conditionsComplete,
+            } : undefined}
             degreeDays={activeCategoryMap.tools?.includes("crops") && degreeDays ? { state: degreeDays.state, year: degreeDays.year, line: degreeDays.data ? degreeDaysLine(degreeDays.data) : null, rain: degreeDays.data ? rainLine(degreeDays.data) : null } : null}
             frost={activeCategoryMap.tools?.includes("crops") && frostDates ? { state: frostDates.state, year: frostDates.year, line: frostDates.data ? frostLine(frostDates.data) : null } : null}
             seasonRain={activeCategoryMap.tools?.includes("crops") && seasonRain ? { state: seasonRain.state, year: seasonRain.year, line: seasonRain.data ? rainNormalLine(seasonRain.data) : null } : null}
@@ -12879,9 +12704,9 @@ export default function Home() {
             pickingEnabled={() => !measureModeRef.current && !aviationPickingRef.current && !undergroundOpenRef.current} />
           {buildYearCurrent && officialVisibility["nws-forecast-wind"] && temporalQuery.frame === OFFICIAL_CONTEXT_PRESENT_FRAME && <output className="wind-arrow-map-badge" data-state={windArrowState} aria-live="polite"><strong>OPEN-METEO · GFS WIND FLOW</strong><span>{windArrowState === "READY" && windArrowFrame ? `10 m forecast · valid ${windArrowFrame.validTimeUtc.replace("T", " ").slice(0, 16)} UTC · ${windArrowFrame.samples.length} grid points` : windArrowState === "ERROR" ? "Forecast unavailable · flow hidden" : "Loading forecast wind flow…"}</span></output>}
           {runtime.kind === "unsupported" && earthEngineContext.manifests.length > 0 && <EarthEngineRasterFallback manifests={earthEngineContext.manifests} display={earthEngineDisplay} onOpenLayers={openEarthEngineLayers} />}
-          {(runtime.kind === "loading" || runtime.kind === "error" || (runtime.kind === "unsupported" && !earthEngineContext.manifests.length)) && <div className={`runtime-overlay ${runtime.kind}`} role="status" aria-live="assertive">
+          {(runtime.kind === "loading" || runtime.kind === "error") && <div className={`runtime-overlay ${runtime.kind}`} role="status" aria-live="assertive">
             <span className="runtime-spinner" aria-hidden="true" />
-            <strong>{runtime.kind === "loading" ? "Preparing spatial explorer" : runtime.kind === "unsupported" ? "Map runtime unsupported" : "Map runtime unavailable"}</strong>
+            <strong>{runtime.kind === "loading" ? "Preparing spatial explorer" : "Map runtime unavailable"}</strong>
             <p>{terrainStartupLoading ? "Waiting for USGS 3DEP elevation tiles…" : runtime.message}</p>
             {terrainStartupLoading && <button type="button" onClick={() => {
               chooseTerrainProviderByHand("mapzen");
@@ -12893,13 +12718,13 @@ export default function Home() {
           {!buildYearCurrent && <div className="build-year-warning" role="status" aria-live="assertive"><strong>Current layers paused</strong><span>This site was built for {OFFICIAL_CONTEXT_PRESENT_FRAME}. Rebuild it for the current UTC year before displaying live sources.</span></div>}
           {temporalNoData.length > 0 && <div className="no-time-data" role="status"><strong>No compatible record for {temporalScopeLabel} in {temporalNoData.map((layer) => layer.title).join(", ")}</strong><span>Other active layers remain visible; choose an available frame or change the sweep semantics.</span></div>}
 
-          <nav className="map-tool-rail" aria-label="Unified map controls">
+          {runtime.kind !== "unsupported" && <nav className="map-tool-rail" aria-label="Unified map controls">
             <div className="map-tool-group" aria-label="Map navigation">
               <button type="button" onClick={() => mapRef.current?.zoomIn({ duration: motionDuration(250) })} aria-label="Zoom in"><span className="map-tool-glyph" aria-hidden="true">＋</span></button>
               <button type="button" onClick={() => mapRef.current?.zoomOut({ duration: motionDuration(250) })} aria-label="Zoom out"><span className="map-tool-glyph" aria-hidden="true">−</span></button>
               <button type="button" onClick={fitKansasView} aria-label="Reset view to Kansas"><span className="map-tool-glyph" aria-hidden="true">KS</span></button>
             </div>
-          </nav>
+          </nav>}
 
           <aside
             ref={mapUtilityPanelRef}
@@ -13302,7 +13127,7 @@ export default function Home() {
               </section>}
 
               {mapUtilityView === "export" && <section id="map-utility-view-export" role="region" aria-labelledby="map-utility-title" className="map-utility-section export-review-section">
-                <div className="map-utility-section-heading"><span>EXPORT REVIEW</span><h3>Preview trust before download</h3><p>The outward artifact carries workspace, map context, separate temporal fields, visible layers, attribution, evidence posture, release/correction state, and redaction results.</p></div>
+                <div className="map-utility-section-heading"><span>EXPORT REVIEW</span><h3>Preview trust before download</h3><p>The outward artifact carries workspace, map context, separate temporal fields, exported catalog layers, selected-source attribution, evidence posture, release/correction state, and redaction results.</p></div>
                 <div className="export-review-summary" aria-label="Export review summary">
                   <article><span>FORMAT</span><strong>PUBLIC SAFE V2</strong><small>External context</small></article>
                   <article><span>LAYERS</span><strong>{activeLayers.length}</strong><small>Each keeps attribution</small></article>
@@ -13314,14 +13139,14 @@ export default function Home() {
                 </div>
                 <div className="map-control-group temporal-axis-inspector"><header><strong>Temporal-axis inspector</strong><span>Axes stay separate</span></header><dl>
                   <div><dt>Active map time</dt><dd>{temporalScopeLabel}</dd></div>
-                  <div><dt>Feature / source year</dt><dd>{selected?.properties.year ?? "NO SELECTION"}</dd></div>
+                  <div><dt>Feature / source year</dt><dd>{exportReview.payload.selection ? exportReview.payload.temporalQuery.featureOrSourceYear ?? (exportReview.payload.selection.sourceMetadataRedactionReason ? "WITHHELD" : "UNKNOWN") : "NO SELECTION"}</dd></div>
                   <div><dt>Sweep query</dt><dd>{temporalMode.replaceAll("-", " ")} · {temporalStepRule.replaceAll("-", " ")} · interpolation off</dd></div>
-                  <div><dt>Layer temporal rule</dt><dd>{selected?.layer.temporal?.mode ?? "layer-specific / untimed"}</dd></div>
-                  <div><dt>Source time</dt><dd>{selected?.layer.sourceTime ?? "NO SELECTION"}</dd></div>
-                  <div><dt>Last update</dt><dd>{selected?.properties.lastUpdate ?? "NO SELECTION"}</dd></div>
-                  <div><dt>Release time</dt><dd>{selected?.layer.releaseTime ?? "NO SELECTION"}</dd></div>
-                  <div><dt>Review posture</dt><dd>{selected?.properties.reviewState ?? "NO SELECTION"}</dd></div>
-                  <div><dt>Correction time/state</dt><dd>{selected?.properties.correctionState ?? "NO SELECTION"} · time not modeled</dd></div>
+                  <div><dt>Layer temporal rule</dt><dd>{exportReview.payload.selection ? exportReview.payload.temporalQuery.layerMode : "NO SELECTION"}</dd></div>
+                  <div><dt>Source time</dt><dd>{exportReview.payload.selection ? exportReview.payload.temporalQuery.sourceTime : "NO SELECTION"}</dd></div>
+                  <div><dt>Last update</dt><dd>{exportReview.payload.selection ? exportReview.payload.temporalQuery.lastUpdate : "NO SELECTION"}</dd></div>
+                  <div><dt>Release time</dt><dd>{exportReview.payload.selection ? exportReview.payload.temporalQuery.releaseTime : "NO SELECTION"}</dd></div>
+                  <div><dt>Review posture</dt><dd>{exportReview.payload.selection?.reviewState ?? "NO SELECTION"}</dd></div>
+                  <div><dt>Correction time/state</dt><dd>{exportReview.payload.selection?.correctionState ?? "NO SELECTION"} · time not modeled</dd></div>
                 </dl><p>External sources have separate observation, publication, and retrieval times. Missing timestamps remain missing in exports.</p></div>
                 <article className="export-manifest-preview"><header><span>MANIFEST PREVIEW</span><strong>{exportReview.downloadAllowed ? "READY TO DOWNLOAD" : "BLOCKED"}</strong></header><pre>{JSON.stringify({ format: exportReview.payload.format, authority: exportReview.payload.authority, workspace: currentWorkspace, exportedAt: exportGeneratedAt, publicEffect: exportReview.payload.publicEffect, redaction: exportReview.payload.trust, effects: "NONE" }, null, 2)}</pre></article>
                 <div className="map-utility-actions export-actions"><button type="button" onClick={() => void copyExportManifest()}>Copy reviewed manifest</button><button type="button" disabled={!exportReview.downloadAllowed} onClick={downloadPublicSafeExport}>Download public-safe JSON</button></div>
@@ -13377,7 +13202,6 @@ export default function Home() {
         </section>
 
         {/* Share the shell stacking context with evidence, preserving map hit testing. */}
-
 
           {qwenOpen && isCompact && <div className="qwen-modal-backdrop" aria-hidden="true" onPointerDown={() => closeQwenCompanion()} />}
           <section hidden={!qwenOpen} inert={!qwenOpen} aria-hidden={!qwenOpen} ref={qwenPanelRef} id="qwen-map-panel" className="qwen-panel atlas-chat-dock" data-reading={chatReadingView} role="dialog" aria-modal={isCompact} aria-labelledby="qwen-panel-title">
@@ -13700,14 +13524,14 @@ export default function Home() {
           </CompactTimeSweep>
         </section>
 
-        <footer className="status-bar" data-terrain={scenePreset === "elevation-3d"} aria-label="Map status">
+        <footer className="status-bar" data-terrain={runtime.kind !== "unsupported" && scenePreset === "elevation-3d"} aria-label="Map status">
           <span><b>{categoryMapOnScreen?.name ?? activeAtlasView?.title ?? "Kansas Overview"}</b> · {selected?.properties.title ?? "Kansas statewide"}{projection !== "globe" && styleReady && <ViewTallyStatus layers={viewTallyLayers} mapRef={mapRef} />}</span>
-          {scenePreset === "elevation-3d" ? <output className="status-terrain-readout" data-state={terrainState === "ERROR" ? "error" : terrainState !== "READY" ? "loading" : terrainElevationUnavailable ? "unavailable" : terrainElevationReading ? "sample" : "idle"} aria-live="off">
+          {runtime.kind !== "unsupported" && scenePreset === "elevation-3d" ? <output className="status-terrain-readout" data-state={terrainState === "ERROR" ? "error" : terrainState !== "READY" ? "loading" : terrainElevationUnavailable ? "unavailable" : terrainElevationReading ? "sample" : "idle"} aria-live="off">
             <em>DEM · {(terrainElevationReading?.provider ?? terrainProvider) === "usgs-3dep" ? "USGS 3DEP" : "MAPZEN"}</em>
             <strong>{terrainState === "ERROR" ? "Unavailable" : terrainState !== "READY" ? "Loading elevation" : terrainElevationReading ? `${terrainElevationReading.feet.toFixed(0)} ft` : terrainElevationUnavailable ? "No sample here" : "Hover for height"}</strong>
             <small>{terrainElevationReading ? `${terrainElevationReading.meters.toFixed(0)} m source height · ${verticalExaggeration.toFixed(1)}× display` : terrainElevationUnavailable ? "No loaded DEM tile at pointer" : "Source DEM height below pointer"}</small>
           </output> : <span>{mapRepresentationLabel}</span>}
-          <span>MapLibre {EXPECTED_MAPLIBRE_VERSION} · terrain context only</span>
+          <span>{runtime.kind === "unsupported" ? "WebGL2 unavailable" : `MapLibre ${EXPECTED_MAPLIBRE_VERSION} · terrain context only`}</span>
         </footer>
       </main>
 

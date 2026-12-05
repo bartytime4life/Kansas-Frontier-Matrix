@@ -74,6 +74,11 @@ repository `main`, activate held integrations, merge a PR, or deploy the Site.
   consumer safe to publish over this application.
 - Both source manifests pin MapLibre `6.9.0`; identical dependency versions do
   not establish source equivalence or WebGL acceptance.
+- Open **More → Status** to render the repository briefing. The closed
+  briefing does not render during Explorer startup. Its snapshot, tabs, and
+  selected view share one scroll region below the close button. Narrow screens
+  wrap the tabs so every view fits without sideways scrolling. Escape closes
+  the briefing and restores focus to **More**.
 - The read-only repository check preserves the server observation timestamp,
   expires after 60 seconds and labels old observations as requiring refresh.
   Responses use `no-store` so another HTTP cache cannot extend that validity.

@@ -104,7 +104,7 @@ export const renderMapKeys = (keys: readonly MapKey[]) => (
       </div>
 );
 
-export function CategoryMapDock({ onReviewedDate, fieldTools, civic, onCivicPick, onCivicCongress, onCivicPresent, onCivicRetry, look, currentMapOnly = false, mode, depth, azimuth, sun, sunAvailable = true, terrainAvailable, onMode, onDepth, onAzimuth, onRealSun, onSunTime, sunPlaying, motionAllowed, onSunPlay, terrainSource, onTerrainProvider, onTerrainPlace, onTerrainRetry, sourceCatalog, lidarLayers, onTransect, onUnderground, daylight, onDaylight, onDaylightPlay, sunYear, onSunYear, onSunYearCentre, onSunYearPlace, measuringArea, onMeasureArea, population, onPopulation, onPopulationChange, onPopulationChangePick, onPopulationChangeClear, populationChange, quakes, onQuakes, onQuakeYear, onQuakeMonth, onQuakeClear, onQuakePick, outlook, onOutlook, onOutlookProduct, reports, onReports, onReportPick, onReportClear, soil, onSoil, onSoilDepth, drought, onDrought, onDroughtWeek, onDroughtPlay, onDroughtChange, onDroughtCounty, onDroughtCountyClear, aquifer, onAquiferView, surface, onSurface, onSurfacePick, onSurfaceClear, history, surveySoil, degreeDays, frost, seasonRain, wells, onWells, onWellPick, onWellClear, reviewed, onReviewed, onReviewedClear, onReviewedPick, onReviewedIndex, onReviewedPlay, photoreal, onPhotoreal, radar, onRadar, flow, onFlow, flood, onFlood, onFloodPick, onFloodClear, fema, onFema, onFemaYear, onFemaFamily, onFemaEmergencies, onFemaCounty, onFemaCountyClear, rainfall, onRainfall, onRainfallKind, onRainfallHours, flora, onFlora, onFloraYear, onFloraOpacity, onFloraRetry, landCover, onLandCover, crops, onCrops, onCropsYear, onCropCentre, legislature, onLegislature, onLegislaturePick, onLegislatureClear, tornadoes, onTornadoes, onTornadoYear, onTornadoRating, onTornadoPick, onTornadoClear, layerVisibility, onLayer, keys, onReset, onLayers, onClose }: Readonly<{
+export function CategoryMapDock({ onReviewedDate, fieldTools, civic, onCivicPick, onCivicCongress, onCivicPresent, onCivicRetry, look, currentMapOnly = false, mode, depth, azimuth, sun, sunAvailable = true, terrainAvailable, onMode, onDepth, onAzimuth, onRealSun, onSunTime, sunPlaying, motionAllowed, onSunPlay, terrainSource, onTerrainProvider, onTerrainPlace, onTerrainRetry, sourceCatalog, lidarLayers, onTransect, onUnderground, daylight, onDaylight, onDaylightPlay, sunYear, onSunYear, onSunYearCentre, onSunYearPlace, measuringArea, onMeasureArea, population, onPopulation, onPopulationChange, onPopulationChangePick, onPopulationChangeClear, populationChange, quakes, onQuakes, onQuakeYear, onQuakeMonth, onQuakeClear, onQuakePick, outlook, onOutlook, onOutlookProduct, reports, onReports, onReportPick, onReportClear, soil, onSoil, onSoilDepth, drought, onDrought, onDroughtWeek, onDroughtPlay, onDroughtChange, onDroughtCounty, onDroughtCountyClear, aquifer, onAquiferView, surface, onSurface, onSurfacePick, onSurfaceClear, history, surveySoil, degreeDays, frost, seasonRain, wells, onWells, onWellPick, onWellClear, reviewed, onReviewed, onReviewedClear, onReviewedPick, onReviewedIndex, onReviewedPlay, photoreal, onPhotoreal, radar, onRadar, flow, onFlow, flood, onFlood, onFloodPick, onFloodClear, fema, onFema, onFemaYear, onFemaFamily, onFemaEmergencies, onFemaCounty, onFemaCountyClear, rainfall, onRainfall, onRainfallKind, onRainfallHours, flora, onFlora, onFloraYear, onFloraOpacity, onFloraRetry, landCover, onLandCover, crops, onCrops, onCropsYear, onCropCentre, onCropHistory, cropConditions, legislature, onLegislature, onLegislaturePick, onLegislatureClear, tornadoes, onTornadoes, onTornadoYear, onTornadoRating, onTornadoPick, onTornadoClear, layerVisibility, onLayer, keys, onReset, onLayers, onClose }: Readonly<{
   civic?: Readonly<{ visible: boolean; state: string; day?: string | null; congress?: number | null; options?: readonly Readonly<{ value: number; label: string }>[]; items: readonly Readonly<{ id: string; label: string }>[] }>;
   onCivicCongress?: (congress: number) => void;
   onCivicPresent?: () => void;
@@ -262,12 +262,10 @@ export function CategoryMapDock({ onReviewedDate, fieldTools, civic, onCivicPick
   onLegislatureClear?: () => void;
   /** The USDA Cropland Data Layer, for looks that offer it: a year, and the crop at the point last clicked with CropScape's colour for it. */
   crops?: Readonly<{ on: boolean; year: number; years: readonly number[]; reading: string; swatch: string | null }>;
-  /**
-   * The crop history at the point last clicked: loading or failed, or the
-   * year-by-year bars, the pattern read from them and its line.
-   */
   /** Explicit keyboard equivalent of choosing a crop point on the map. */
   onCropCentre?: () => void;
+  onCropHistory?: () => void;
+  cropConditions?: Readonly<{ load: () => void; label: string; disabled: boolean }>;
   seasonRain?: Readonly<{ state: "loading" | "failed" | "ready" | "none"; year: number; line: string | null }> | null;
   frost?: Readonly<{ state: "loading" | "failed" | "ready" | "none"; year: number; line: string | null }> | null;
   degreeDays?: Readonly<{ state: "loading" | "failed" | "ready" | "none"; year: number; line: string | null; rain: string | null }> | null;
@@ -710,29 +708,32 @@ export function CategoryMapDock({ onReviewedDate, fieldTools, civic, onCivicPick
       </div>}
     </>}
     {look.tools?.includes("crops") && crops && onCrops && <>
-      <p className="category-map-dock-reading">Farming tools: show crops, then choose a point for crop history, SSURGO soil, growing degree days, frost dates and seasonal rain. Each source keeps its own scale and dates.</p>
+      <p className="category-map-dock-reading">Choose a point for its mapped crop class. Load annual crop history or soil and season readings when you need them.</p>
       <button type="button" data-category-tool="crops" className="category-map-dock-tool" aria-pressed={crops.on} onClick={() => onCrops(!crops.on)}
         title="USDA NASS Cropland Data Layer: classified crops and land cover by year since 2008">{crops.on ? "Hide crops" : "Show crops (USDA CDL)"}</button>
       {crops.on && <div className="category-map-dock-quakes">
-        {onCropCentre && <button type="button" className="category-map-dock-tool" onClick={onCropCentre}>Inspect crops &amp; season at map center</button>}
+        {onCropCentre && <button type="button" className="category-map-dock-tool" onClick={onCropCentre}>Inspect crop at map center</button>}
         <label className="category-map-dock-range category-map-dock-quake-year"><span>Year</span>
           <select value={crops.year} onChange={event => onCropsYear?.(Number(event.target.value))}>
             {crops.years.map(year => <option key={year} value={year}>{year}</option>)}
           </select></label>
         <p className="category-map-dock-reading" aria-live="polite">{crops.swatch && <i className="category-map-dock-crop-swatch" style={{ background: crops.swatch }} aria-hidden="true" />}{crops.reading}</p>
+        {onCropHistory && <button type="button" className="category-map-dock-tool" onClick={onCropHistory}
+          aria-disabled={history?.state === "loading" || history?.state === "ready"}>{history?.state === "loading" ? "Loading crop history…" : history?.state === "ready" ? "Crop history loaded" : history ? "Retry crop history" : "Load crop history"}</button>}
+        {cropConditions && <button type="button" className="category-map-dock-tool" onClick={cropConditions.load} aria-disabled={cropConditions.disabled}>{cropConditions.label}</button>}
         {history && <div className="category-map-dock-crop-history" aria-live="polite">
           {history.state === "loading" && <p className="category-map-dock-reading">Reading every CDL year at this point…</p>}
-          {history.state === "failed" && <p className="category-map-dock-reading">CropScape did not answer for this point. No pattern is read; click the point again to retry.</p>}
+          {history.state === "failed" && <p className="category-map-dock-reading">CropScape did not answer for this point. No pattern is available.</p>}
           {(history.state === "ready" || history.state === "partial") && history.bars.length > 0 && <>
             <CropHistoryTimeline bars={history.bars} />
-            {history.state === "partial" && <p className="category-map-dock-reading">CropScape did not answer for {history.bars.filter(b => b.state === "failed").length} year{history.bars.filter(b => b.state === "failed").length === 1 ? "" : "s"} (dashed). No pattern is read from a partial history; click the point again to retry.</p>}
+            {history.state === "partial" && <p className="category-map-dock-reading">CropScape did not answer for {history.bars.filter(b => b.state === "failed").length} year{history.bars.filter(b => b.state === "failed").length === 1 ? "" : "s"} (dashed). A pattern requires complete history.</p>}
             {history.reading && <p className="category-map-dock-reading">{history.reading}</p>}
           </>}
         </div>}
         {surveySoil && <div className="category-map-dock-crop-history" aria-live="polite">
           <p className="category-map-dock-reading">Soil survey at this point (SSURGO){surveySoil.mapUnit ? ` · ${surveySoil.mapUnit}` : ""}</p>
           {surveySoil.state === "loading" && <p className="category-map-dock-reading">Reading the soil-map unit…</p>}
-          {surveySoil.state === "failed" && <p className="category-map-dock-reading">USDA Soil Data Access did not answer for this point. No soil is inferred; click the point again to retry.</p>}
+          {surveySoil.state === "failed" && <p className="category-map-dock-reading">USDA Soil Data Access did not answer for this point. No soil is inferred.</p>}
           {surveySoil.state === "none" && <p className="category-map-dock-reading">No SSURGO soil-map unit covers this point.</p>}
           {surveySoil.state === "ready" && <>
             {surveySoil.water && <p className="category-map-dock-reading">Map-unit average: {surveySoil.water}</p>}
@@ -741,9 +742,9 @@ export function CategoryMapDock({ onReviewedDate, fieldTools, civic, onCivicPick
           </>}
         </div>}
         {degreeDays && <div className="category-map-dock-crop-history" aria-live="polite">
-          <p className="category-map-dock-reading">Growing degree days, {degreeDays.year} (click the point again for another year)</p>
+          <p className="category-map-dock-reading">Growing degree days, {degreeDays.year}</p>
           {degreeDays.state === "loading" && <p className="category-map-dock-reading">Reading the season at the nearest Kansas station…</p>}
-          {degreeDays.state === "failed" && <p className="category-map-dock-reading">The Iowa Environmental Mesonet did not answer for this point. No growing degree days are inferred; click the point again to retry.</p>}
+          {degreeDays.state === "failed" && <p className="category-map-dock-reading">The Iowa Environmental Mesonet did not answer for this point. No growing degree days are inferred.</p>}
           {degreeDays.state === "none" && <p className="category-map-dock-reading">No Kansas airport station is within 150 km of this point, or it has no readings for the season.</p>}
           {degreeDays.state === "ready" && degreeDays.line && <p className="category-map-dock-reading">{degreeDays.line}</p>}
           {degreeDays.state === "ready" && degreeDays.rain && <p className="category-map-dock-reading">{degreeDays.rain}</p>}
@@ -751,17 +752,17 @@ export function CategoryMapDock({ onReviewedDate, fieldTools, civic, onCivicPick
           <a href="https://mesonet.agron.iastate.edu/request/daily.phtml?network=KS_ASOS" target="_blank" rel="noreferrer">IEM daily-summary source and methods</a>
         </div>}
         {frost && <div className="category-map-dock-crop-history" aria-live="polite">
-          <p className="category-map-dock-reading">Frost dates, {frost.year} (click the point again for another year)</p>
+          <p className="category-map-dock-reading">Frost dates, {frost.year}</p>
           {frost.state === "loading" && <p className="category-map-dock-reading">Reading the year at the nearest Kansas station…</p>}
-          {frost.state === "failed" && <p className="category-map-dock-reading">The Iowa Environmental Mesonet did not answer for this point. No frost dates are inferred; click the point again to retry.</p>}
+          {frost.state === "failed" && <p className="category-map-dock-reading">The Iowa Environmental Mesonet did not answer for this point. No frost dates are inferred.</p>}
           {frost.state === "none" && <p className="category-map-dock-reading">No Kansas airport station is within 150 km of this point.</p>}
           {frost.state === "ready" && frost.line && <p className="category-map-dock-reading">{frost.line}</p>}
           {frost.state === "ready" && <p className="category-map-dock-reading">A low at an airport station, not the field: a freeze can differ across a county.</p>}
         </div>}
         {seasonRain && <div className="category-map-dock-crop-history" aria-live="polite">
-          <p className="category-map-dock-reading">Season rain, {seasonRain.year} (click the point again for another year)</p>
+          <p className="category-map-dock-reading">Season rain, {seasonRain.year}</p>
           {seasonRain.state === "loading" && <p className="category-map-dock-reading">Reading the season and the ten years before it at the nearest Kansas station…</p>}
-          {seasonRain.state === "failed" && <p className="category-map-dock-reading">The Iowa Environmental Mesonet did not answer for this point. No rain normal is inferred; click the point again to retry.</p>}
+          {seasonRain.state === "failed" && <p className="category-map-dock-reading">The Iowa Environmental Mesonet did not answer for this point. No rain normal is inferred.</p>}
           {seasonRain.state === "none" && <p className="category-map-dock-reading">No eligible Kansas airport station is within 150 km, or precipitation readings are unavailable for the season.</p>}
           {seasonRain.state === "ready" && seasonRain.line && <p className="category-map-dock-reading">{seasonRain.line}</p>}
           {seasonRain.state === "ready" && <p className="category-map-dock-reading">A station&apos;s precipitation, not the field. This is an average of available complete years among the previous ten, not a standard 30-year climate normal. Trace days are excluded from measured inches. At least five complete earlier years are required.</p>}
@@ -1265,7 +1266,10 @@ export function CropHistoryTimeline({ bars }: Readonly<{ bars: readonly Readonly
     <p className="category-map-dock-fema-families">{families.map(f => <span key={f}><i style={{ background: CROP_FAMILY_COLORS[f] }} aria-hidden="true" />{CROP_FAMILY_LABELS[f]}</span>)}</p>
   </figure>;
 }
-const CROP_FAMILY_COLORS: Readonly<Record<CropFamily, string>> = { corn: "#ffd300", sorghum: "#ff9e0b", soybeans: "#267000", sunflower: "#ffff00", wheat: "#a87000", "double-crop": "#707000", hay: "#ffa5e2", fallow: "#bfbf77", grass: "#e8ffbf", other: "#8a8a8a" };
+const CROP_FAMILY_COLORS: Readonly<Record<CropFamily, string>> = {
+  corn: "#ffd400", sorghum: "#ff9e0f", soybeans: "#267300", sunflower: "#ffff00", wheat: "#a87000",
+  "double-crop": "#737300", hay: "#ffa8e3", fallow: "#bfbf7a", grass: "#e9ffbe", other: "#8a8a8a",
+};
 const CROP_FAMILY_LABELS: Readonly<Record<CropFamily, string>> = { corn: "Corn", sorghum: "Sorghum", soybeans: "Soybeans", sunflower: "Sunflower", wheat: "Winter wheat", "double-crop": "Double crop", hay: "Alfalfa or hay", fallow: "Fallow", grass: "Grass or pasture", other: "Other" };
 
 /**

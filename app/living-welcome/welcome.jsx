@@ -1,5 +1,5 @@
 'use client';
-import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { TOPIC_GROUPS, TOPIC_STRUCTURE } from '../layer-workspaces';
 import { CATEGORY_MAPS, categorySceneLabel, combineCategoryMaps, normalizeCategoryTopics } from '../category-maps';
@@ -17,9 +17,6 @@ import { filterTopics } from './topic-search.mjs';
 // "The Kansas record" is a separate section with its own lazy chunks, not a map topic.
 const StorySection=lazy(()=>import('./stories/StorySection.jsx'));
 // Reuse the governed navigation taxonomy; a welcome tile does not admit data.
-const TOPICS=TOPIC_STRUCTURE.map(t=>({...t,target:t.id,short:t.facets.join(' · '),note:t.limitation,look:CATEGORY_MAPS[t.id],still:cardStill(t.id),tours:capabilityPreviews(t.id),collections:recordLinksFor(t.id).total}));
-// The fullest topic sets the scale for the chosen-map panel's collections meter.
-const MOST_COLLECTIONS=Math.max(1,...TOPICS.map(t=>t.collections));
 // Each card carries a three-colour sketch of the map it opens.
 const swatch=look=>look?{'--m0':look.swatch[0],'--m1':look.swatch[1],'--m2':look.swatch[2]}:undefined;
 // Each card also shows the map itself: a saved frame of that card's own welcome preview.
@@ -54,14 +51,14 @@ export default function LivingWelcome({onClose,onAction,onMore,onSearch,onTopic,
   const root=useRef(null),dialog=useRef(null),trigger=useRef(null),leave=useRef(null),wasFullscreen=useRef(false);
   const glowFrame=useRef(0),rail=useRef(null),returnCard=useRef(null),returnScroll=useRef(0),returnCardScroll=useRef(0),returnCardLeft=useRef(0);
   const carouselList=useRef(null),carouselTimer=useRef(null),carouselPointer=useRef(null),carouselDragged=useRef(false);
-  const [carousel,setCarousel]=useState(false),[centered,setCentered]=useState(()=>normalizeCategoryTopics(initialTopics)[0]||TOPICS[0].id);
+  const [carousel,setCarousel]=useState(false),[centered,setCentered]=useState(()=>{const id=normalizeCategoryTopics(initialTopics)[0];return id&&id!=='evidence'?id:'workspace';});
   // Wide desktops keep the atlas at any height; its rail and chosen-map panel scroll independently.
   const [desktop,setDesktop]=useState(()=>typeof window!=='undefined'&&window.matchMedia('(min-width:1101px)').matches);
   const departed=useRef(false),modalRestore=useRef(null);
   const [selectedTopics,setSelectedTopics]=useState(()=>normalizeCategoryTopics(initialTopics));
   const [topicQuery,setTopicQuery]=useState(''),[topicGroup,setTopicGroup]=useState('All');
   const selection=combineCategoryMaps(selectedTopics);
-  const filteredTopics=filterTopics(TOPICS,topicQuery,topicGroup),hasTopicFilters=Boolean(topicQuery.trim()||topicGroup!=='All');
+  const filteredTopics=filterTopics(WELCOME_TOPICS,topicQuery,topicGroup),hasTopicFilters=Boolean(topicQuery.trim()||topicGroup!=='All');
   function clearTopicFilters(){
     setTopicQuery('');setTopicGroup('All');
     const finder=root.current?.querySelector('.topic-filters');
@@ -86,8 +83,10 @@ export default function LivingWelcome({onClose,onAction,onMore,onSearch,onTopic,
   const paused=!motion||reduced||hidden,requested=pinned||(carousel&&!fullscreen?centered:active);
   // Filtering must keep the backdrop, chosen-map panel and visible results in
   // agreement. Full-screen previews retain their independent category rail.
-  const engaged=hasTopicFilters&&!fullscreen&&!filteredTopics.some(t=>t.id===requested)?filteredTopics[0]?.id||null:requested,control=engaged||last;
-  const atlas=desktop&&!carousel&&!fullscreen,atlasTopic=TOPICS.find(t=>t.id===control),atlasIndex=TOPICS.findIndex(t=>t.id===control),record=atlas?recordLinksFor(control):null;
+  const firstMatchingMap=filteredTopics.find(t=>t.id!=='workspace')?.id;
+  const engaged=hasTopicFilters&&!fullscreen&&!filteredTopics.some(t=>t.id===requested)?firstMatchingMap||filteredTopics[0]?.id||null:requested,control=engaged&&engaged!=='workspace'?engaged:last;
+  const previewTopic=fullscreen||(engaged!=='workspace'&&filteredTopics.some(t=>t.id===control))?control:null;
+  const atlas=desktop&&!carousel&&!fullscreen,atlasTopic=TOPICS.find(t=>t.id===control),atlasIndex=TOPICS.findIndex(t=>t.id===control),record=atlas&&control!=='science'?recordLinksFor(control):null;
   // Keep vertical wheel input over the fixed explanation connected to the
   // chooser after its own content reaches an edge. Other input stays native.
   useEffect(()=>{
@@ -154,7 +153,9 @@ export default function LivingWelcome({onClose,onAction,onMore,onSearch,onTopic,
     pin(id);setFullscreen(true);
   }
   function hoverStage(id,event){
-    if(carousel||event.pointerType==='touch')return;
+    // A topic switch remounts the chosen-map panel. Keep keyboard focus and
+    // the open notes together until the visitor leaves that panel.
+    if(carousel||event.pointerType==='touch'||root.current?.querySelector('.welcome-focus :focus-visible'))return;
     wake(event.currentTarget);engage(id);
   }
   function returnToCategories(){
@@ -219,10 +220,14 @@ export default function LivingWelcome({onClose,onAction,onMore,onSearch,onTopic,
     const updateWide=()=>setDesktop(wide.matches);wide.addEventListener('change',updateWide);
     return()=>{media.removeEventListener('change',update);wide.removeEventListener('change',updateWide);clearTimeout(carouselTimer.current);};
   },[]);
-  useLayoutEffect(()=>{
-    if(!carousel||fullscreen)return;
+  // Layout changes use the current selection. Settling a scroll or updating a
+  // preview must not restart that scroll or replace a smooth move with a jump.
+  const recenterCarousel=useEffectEvent(()=>{
     const id=filteredTopics.some(t=>t.id===centered)?centered:filteredTopics[0]?.id;
     if(id)centerTopic(id,'instant');
+  });
+  useLayoutEffect(()=>{
+    if(carousel&&!fullscreen)recenterCarousel();
   },[carousel,topicQuery,topicGroup,fullscreen]);
 
   useEffect(()=>{
@@ -291,7 +296,7 @@ export default function LivingWelcome({onClose,onAction,onMore,onSearch,onTopic,
   const content = <><section className="explorer-guide living-welcome" ref={root} role="dialog" aria-modal="false" aria-label={fullscreen?`${TOPICS[selectedIndex]?.title||'Kansas'} map preview`:undefined} aria-labelledby={fullscreen?undefined:'living-welcome-title'} data-renderer="capability" data-builder="true" data-carousel={carousel} data-layout={atlas?"atlas":undefined} data-centered-topic={carousel?centered:undefined} data-selected-count={selectedTopics.length} data-active={engaged||null} data-fullscreen={fullscreen} data-cinematic={fullscreen} data-motion={paused?'paused':'playing'} data-immersive={Boolean(engaged&&!modal)}>
     <div className="welcome-map-stage">
       <div className="welcome-wash" aria-hidden="true"/>
-      <div className="welcome-capability-stage"><DomainStage topic={carousel||touched||atlas?control:null} expanded={fullscreen||carousel} aviationMode={aviationMode} layersVisible={layersVisible} paused={paused||modal||storyOpen||(!engaged&&!fullscreen&&!atlas)} reduced={reduced} onPreviewState={setPreviewState}/></div>
+      <div className="welcome-capability-stage"><DomainStage topic={carousel||touched||atlas?previewTopic:null} expanded={fullscreen||carousel} aviationMode={aviationMode} layersVisible={layersVisible} paused={paused||modal||storyOpen||(!engaged&&!fullscreen&&!atlas)} reduced={reduced} onPreviewState={setPreviewState}/></div>
       {/* Phones: "The Kansas record" shares the map's caption row, so the card rail keeps the full map below it. */}
       {carousel&&!fullscreen&&<Suspense fallback={null}><StorySection paused={paused} reduced={reduced} modal={modal} compact onOpenChange={setStoryOpen}/></Suspense>}
       <div className="welcome-heading-row">
@@ -300,13 +305,11 @@ export default function LivingWelcome({onClose,onAction,onMore,onSearch,onTopic,
           {selection&&<button type="button" className="welcome-primary selection-open" aria-label={`Open my map with ${selectedTopics.length} selected ${selectedTopics.length===1?'topic':'topics'}`} onClick={openSelection}>Open my map <span className="selection-count" aria-hidden="true">{selectedTopics.length}</span><span aria-hidden="true">→</span></button>}
           <span className="sr-only" role="status">{selectedTopics.length?`${selectedTopics.length} ${selectedTopics.length===1?'topic':'topics'} selected for your combined map.`:'No topics selected for your combined map.'}</span>
           {!(carousel&&selection)&&<button type="button" className="welcome-primary" onClick={()=>onClose(remember)}>Explore freely <span aria-hidden="true">→</span></button>}
-          <a className="welcome-science-entry" href="/science">Science &amp; Labs</a>
           <details className="welcome-preferences"><summary>Options</summary><div>
+            {selectedTopics.length>0&&<button type="button" aria-label="Clear selected maps" onClick={event=>{event?.currentTarget?.closest?.('details')?.querySelector('summary')?.focus({preventScroll:true});setSelectedTopics([]);}}>Clear selected maps ({selectedTopics.length})</button>}
             <button type="button" className="welcome-tool" aria-label={reduced?'Animations off: reduced motion preference':paused?'Play animation':'Pause animation'} disabled={reduced} onClick={()=>{const next=!motion;setMotion(next);onMotionChange?.(next);}}>{reduced?'Reduced motion':paused?'Play animation':'Pause animation'}</button>
             <label className="welcome-tool"><input type="checkbox" checked={remember} onChange={e=>setRemember(e.target.checked)}/> Don’t show on start</label>
             <button type="button" className="welcome-map-notes" onClick={()=>{onSources?.();openPanel('credits');}}>Map notes</button>
-            <a className="welcome-tool" href="/labs">Research atlas ↗</a>
-            <a className="welcome-tool" href="/research">Research Discovery ↗</a>
             <button type="button" onClick={()=>run(()=>onAction('qwen'))}>Ask the atlas</button>
           </div></details>
           <button type="button" className="welcome-skip" aria-label="Close quick start" onClick={()=>onClose(remember)}>×</button>
@@ -331,24 +334,14 @@ export default function LivingWelcome({onClose,onAction,onMore,onSearch,onTopic,
           </div></details>
           {hasTopicFilters&&<button type="button" className="topic-clear" aria-label="Clear topic filters" onClick={clearTopicFilters}>Clear</button>}
         </div>
-        <p className="discovery-hint"><strong>Choose your map</strong><span>Tap a card to open · + to combine</span></p>
-        {carousel&&<nav className="welcome-carousel-nav" aria-label="Browse map previews"><button type="button" aria-label="Previous map preview" disabled={filteredTopics.findIndex(t=>t.id===centered)<=0} onClick={()=>moveCarousel(-1)}>←</button><span aria-live="polite">{filteredTopics.length?filteredTopics.findIndex(t=>t.id===centered)+1:0} / {filteredTopics.length}</span><button type="button" aria-label="Next map preview" disabled={!filteredTopics.length||filteredTopics.findIndex(t=>t.id===centered)>=filteredTopics.length-1} onClick={()=>moveCarousel(1)}>→</button></nav>}
-        <section className="discovery-field discovery-field--grouped" ref={carouselList} aria-label={carousel?'Swipe to preview maps; tap a card to open':'Choose exploration topics'} aria-roledescription={carousel?'carousel':undefined} onScroll={settleCarousel} onPointerDown={event=>{carouselPointer.current={x:event.clientX,y:event.clientY};carouselDragged.current=false;}} onPointerMove={event=>{const start=carouselPointer.current;if(start&&Math.hypot(event.clientX-start.x,event.clientY-start.y)>8)carouselDragged.current=true;}} onPointerUp={()=>{carouselPointer.current=null;}} onPointerCancel={()=>{carouselPointer.current=null;}} onClickCapture={event=>{if(carousel&&carouselDragged.current&&event.detail!==0){event.preventDefault();event.stopPropagation();}}}>{TOPIC_GROUPS.filter(group=>filteredTopics.some(t=>t.group===group)).map(group=><div className="discovery-group" role="group" aria-label={group} key={group}><h2 className="discovery-group-title">{group}</h2>{filteredTopics.filter(t=>t.group===group).map(t=><div className="topic-choice" data-carousel-topic={t.id} data-centered={carousel&&centered===t.id} data-selected={selectedTopics.includes(t.id)} data-shown={atlas&&control===t.id?true:undefined} key={t.id} style={swatch(t.look)}>
-          <button type="button" className={`topic-callout topic-${t.id} ${engaged===t.id?'is-active':''}`} aria-label={t.id==='terrain'?'Open Terrain & elevation map and Kansas layers: Ground, Surface, Canopy height, LiDAR points':`Open ${t.title} map: ${t.short}`} onPointerEnter={e=>hoverStage(t.id,e)} onPointerMove={glow} onPointerLeave={release} onFocus={e=>{if(e?.currentTarget?.matches?.(':focus-visible')!==false){if(carousel)centerTopic(t.id,'instant');else engage(t.id);}}} onKeyDown={e=>carouselKey(e,t.id)} onBlur={release} onClick={()=>openTopicMap(t.id)}>
-            {cardPicture(t)}<span className="topic-light" aria-hidden="true"/><span className="topic-copy"><strong>{t.title}</strong><small>{t.id==='terrain'?'Ground · Surface · Canopy height · LiDAR points':t.facets.slice(0,2).join(' · ')}</small><span className="topic-map" style={swatch(t.look)}><i aria-hidden="true"/>{t.id==='terrain'?'Ground + LiDAR layers':t.look?.name}</span><span className="topic-demo-label">{t.id==='terrain'?'Open Kansas terrain & layers →':'Open map →'}</span></span>
-          </button><div className="topic-card-actions"><button type="button" className={`topic-preview topic-preview-${t.id}`} aria-label={`Preview ${t.title}`} onClick={()=>showStage(t.id)}>Preview <span aria-hidden="true">↗</span></button><button type="button" className="topic-add" data-topic={t.id} aria-label={`${selectedTopics.includes(t.id)?'Remove':'Add'} ${t.title} ${selectedTopics.includes(t.id)?'from':'to'} combined map`} aria-pressed={selectedTopics.includes(t.id)} onClick={()=>toggleTopic(t.id)}><span aria-hidden="true">{selectedTopics.includes(t.id)?'✓':'+'}</span></button></div>
         </div>)}</div>)}</section>
         {!filteredTopics.length&&<div className="topic-empty" role="status"><strong>No matching topics</strong><p>Try fewer words or another group.{selectedTopics.length>0?' Your combined map stays selected.':''}</p><button type="button" onClick={clearTopicFilters}>Show all topics</button></div>}
         {atlas&&<nav className="welcome-record-rail" aria-label="The public record">
           <p className="discovery-group-title">The record</p>
-          <a href="/data-library"><strong>Public data library</strong><small>{RECORD_COUNTS.collections} collections · {RECORD_COUNTS.mapped} with map geometry · every field, every source</small></a>
           <a href={newspaperSearchUrl('tornado')}><strong>Newspaper &amp; text archive</strong><small>Search the digitised Kansas pages, 1864–1960, and public-domain texts</small></a>
         </nav>}
         {!fullscreen&&!carousel&&<Suspense fallback={null}><StorySection paused={paused} reduced={reduced} modal={modal} compact={false} onOpenChange={setStoryOpen}/></Suspense>}
       </div></div>
-      {atlas&&atlasTopic&&filteredTopics.length>0&&<aside className="welcome-focus" aria-label="Chosen map" data-topic={control} key={control} style={swatch(atlasTopic.look)}>
-        {/* The chosen map shown, not only described: its saved picture, with the heading on it and its recorded tours beneath. */}
-        <FocusShowcase title={atlasTopic.title} still={atlasTopic.still} tours={atlasTopic.tours} paused={paused} onPreview={()=>showStage(control)}>
         <span className="welcome-kicker">{atlasTopic.group} · {String(atlasIndex+1).padStart(2,'0')} / {TOPICS.length}</span>
         <h2>{atlasTopic.title}</h2>
         {atlasTopic.look&&<p className="welcome-focus-map" style={swatch(atlasTopic.look)}><i aria-hidden="true"/><strong>{atlasTopic.look.name}</strong><span>{categorySceneLabel(atlasTopic.look.scene)}</span></p>}
@@ -366,9 +359,9 @@ export default function LivingWelcome({onClose,onAction,onMore,onSearch,onTopic,
         <ul className="welcome-focus-facets" aria-label="What this map covers">{atlasTopic.facets.map(facet=><li key={facet}>{facet}</li>)}</ul>
         {glimpse&&<p className="welcome-focus-try"><strong>{glimpse.title}.</strong> {glimpse.try}</p>}
         {record&&<section className="welcome-focus-record" aria-label="In the public record">
-          <span className="welcome-kicker">IN THE RECORD · {record.total} {record.total===1?'collection':'collections'}{record.mapped?` · ${record.mapped} on the map`:''}</span>
+          <span className="welcome-kicker">IN THE CATALOGUE · {record.total} {record.total===1?'collection':'collections'}{record.mapped?` · ${record.mapped} with geometry`:''}</span>
           <ul>{record.collections.map(c=><li key={c.id}><a href={c.url}>{c.title}</a>{c.mapUrl&&<a href={c.mapUrl} className="welcome-focus-record-map" aria-label={`${c.title} on the map`}>map</a>}</li>)}</ul>
-          <p>Newspapers: {record.terms.map((t,i)=><span key={t.term}>{i>0&&' · '}<a href={t.url}>“{t.term}”</a></span>)}<span> · </span><a href={record.libraryUrl}>all collections →</a></p>
+          <p>Newspapers: {record.terms.map((t,i)=><span key={t.term}>{i>0&&' · '}<a href={t.url}>“{t.term}”</a></span>)}<span> · </span><a href={record.libraryUrl}>find related collections →</a></p>
         </section>}
         </details>
         <small>{atlasTopic.note}</small>
@@ -398,7 +391,6 @@ export default function LivingWelcome({onClose,onAction,onMore,onSearch,onTopic,
     </div>
   </section>
     {modal&&<div className="living-welcome welcome-dialog-backdrop" onClick={e=>{if(e.target===e.currentTarget)closePanel();}}><section ref={dialog} className="welcome-dialog" role="dialog" aria-modal="true" aria-labelledby="welcome-detail-title"><div className="welcome-dialog-toolbar"><span className="welcome-kicker">EXPLORE KANSAS</span><button type="button" className="welcome-dialog-close" aria-label="Close exploration details" onClick={closePanel}>×</button></div><div className="welcome-dialog-body">
-      {topic?<><h2 id="welcome-detail-title">{topic.title}</h2><p>{topic.description}</p><section className="welcome-category-glimpse" aria-label={`${topic.title} demonstration`}><span className="welcome-kicker">LAYER GLIMPSE</span><h3>{categoryGlimpse(topic.id)?.title}</h3><p>{categoryGlimpse(topic.id)?.summary}</p><p><strong>Look for:</strong> {categoryGlimpse(topic.id)?.try}</p><small>{categoryGlimpse(topic.id)?.limit}</small><button type="button" className="welcome-text-action" onClick={()=>{showStage(topic.id);}}>See this on the real map <span aria-hidden="true">↗</span></button></section>{topic.id==='aviation'&&<section className="welcome-aviation-tools" aria-label="Aviation tools"><h3>Try the airspace tools</h3><p>Compare mapped zones in 3D, a flat chart, or a 4,000 ft MSL slice here. Open the aviation map to inspect a point’s vertical column, draw an A→B side view, or check separately dated weather, aircraft, drone grids and TFRs when available.</p><div className="welcome-aviation-modes">{[['3d','Preview 3D zones'],['2d','Preview 2D chart'],['slice','Preview altitude slice']].map(([id,label])=><button type="button" key={id} onClick={()=>{setAviationMode(id);showStage('aviation');}}>{label}</button>)}</div></section>}<CapabilityPreview demo={capabilityPreviews(topic.id)[item]} paused={paused}/>{!capabilityPreviews(topic.id).length&&<p className="welcome-source-note">{capabilityNote(topic.id)}</p>}<h3>Explore in this workspace</h3><ul className="capability-facets">{topic.facets.map(facet=><li key={facet}>{facet}</li>)}</ul><div className="topic-options" role="group" aria-label={`${topic.title} starting points`}>{capabilityPreviews(topic.id).map((demo,i)=><button type="button" key={demo.id} aria-pressed={item===i} onClick={()=>setItem(i)}>{demo.title}<span aria-hidden="true">{item===i?'✓':'→'}</span></button>)}</div><p className="welcome-source-note">{topic.note}</p>{topic.look&&<div className="welcome-map-look" style={swatch(topic.look)}><span className="welcome-map-look-swatch" aria-hidden="true"/><div><strong>{topic.look.name}</strong><small>{categorySceneLabel(topic.look.scene)}</small><p>{topic.look.lede}</p></div></div>}{topic.look&&<button type="button" className="welcome-primary welcome-open-map" onClick={()=>openTopicMap(topic.target)}>Open the {topic.look.name.toLowerCase()} <span aria-hidden="true">→</span></button>}<button type="button" className="welcome-text-action" onClick={()=>run(()=>onTopic(topic.target))}>Explore {topic.title.toLowerCase()} sources →</button><button type="button" className="welcome-text-action welcome-preview-action" onClick={()=>{showStage(topic.id);}}>Preview in the welcome window →</button>{['groundwater','geology'].includes(topic.id)&&<button type="button" className="welcome-text-action" onClick={()=>run(()=>onAction('underground'))}>Open Underground Explorer →</button>}</>:panel==='credits'?<><h2 id="welcome-detail-title">The maps behind the categories.</h2><p>The map behind the topics is a preview of the real map each category opens with: the same basemap, view and camera. Until you point at a category it shows the Explorer’s default map of Kansas. A previewed category also shows its starter data, drawn as the Explorer draws it: radar as its newest scan while that scan is current, with its time in the caption. Satellite previews use one current, dated NOAA frame; a visible-band fallback is named separately. River gauges require the bounded River Pulse controls in the opened map. Empty and failed feeds are labeled, and source records loaded is not a claim that every record is visible. Providers that are off by default (imagery, aerials, topo maps and the 3D elevation model) load only for a category you preview. Credits for the map on screen are shown with its caption.</p><p>Every topic has a layer glimpse explaining what to look for and which tools need the opened map. Where a verified recorded Explorer tour exists, it loads only when you press Watch and stops after the short tour. Captures retain their original source clocks and limitations. Reused captures are labeled as context; they do not establish additional domain coverage.</p><p className="welcome-card-still-note">The small map picture on each card, and the picture at the top of the chosen-map panel, is a saved frame of that card’s own preview. {CARD_STILL_NOTE} Each is dated where it is shown large; the live preview behind the cards is the current view.</p><div className="welcome-footage-credits">{TOPICS.map(t=><article key={t.id}><strong>{t.title}</strong>{capabilityPreviews(t.id).map(d=><div key={d.id}><strong>{d.title}</strong><small>{d.sourceTime}</small><p>{d.limitation}</p>{d.context&&<p>{d.context}</p>}</div>)}{!capabilityPreviews(t.id).length&&<p>{capabilityNote(t.id)}</p>}</article>)}</div></>:<><h2 id="welcome-detail-title">More stories are coming.</h2><p>Explore the available tools today. Additional records appear as their source coverage, dates and review are ready.</p><p className="welcome-source-note">A visual preview does not activate a dataset or establish that it is available. The Explorer’s source controls show current coverage and limitations.</p><button type="button" className="welcome-primary" onClick={()=>run(()=>onAction('layers'))}>Browse the source catalogue →</button><a className="welcome-text-action" href="/observatory/sources">Source observatory ↗</a><a className="welcome-text-action" href="/pipelines">Card pipelines &amp; source coverage ↗</a><button type="button" className="welcome-text-action" onClick={()=>run(onMore)}>Map tools &amp; help →</button></>}
     </div></section></div>}
   </>;
   return createPortal(content,document.querySelector(".site-root")||document.body);

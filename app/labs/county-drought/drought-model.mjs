@@ -12,6 +12,11 @@ export function isDroughtAssessmentDate(value, fromYear = 2020, toYear = 2025) {
   return date.getUTCDay() === 2 && year >= fromYear && year <= toYear && iso(date) === value;
 }
 const round = value => Math.round(value * 100) / 100;
+function withoutWeeklyRows(county) {
+  const summary = { ...county };
+  delete summary.weeks;
+  return summary;
+}
 export function droughtCategories(values) {
   if (values === null) return null;
   return [values[0], ...values.slice(1, -1).map((value, index) => round(value - values[index + 2])), values[5]];
@@ -87,7 +92,7 @@ export function analyseDrought(snapshot, { countyId = '20055', compareId = '2016
   const primary = summaries.find(county => county.id === countyId);
   const comparison = summaries.find(county => county.id === compareId);
   if (!primary || !comparison) throw new Error('Choose a Kansas county from the snapshot.');
-  const ranking = summaries.map(({ weeks: _weeks, ...summary }) => summary).sort((a, b) => b.thresholdWeeks - a.thresholdWeeks ||
+  const ranking = summaries.map(withoutWeeklyRows).sort((a, b) => b.thresholdWeeks - a.thresholdWeeks ||
     (b.peakShare ?? -1) - (a.peakShare ?? -1) || a.name.localeCompare(b.name));
   return { settings, period: { from: snapshot.weeks[indexes[0]], to: snapshot.weeks[indexes.at(-1)] }, expected: indexes.length,
     primary, comparison, ranking, sources: snapshot.sources, attribution: snapshot.attribution };
@@ -147,9 +152,8 @@ export function droughtCsv(analysis) {
 }
 export function droughtReceipt(analysis, descriptor) {
   if (descriptor?.id !== 'kansas' || !/^[a-f0-9]{64}$/.test(descriptor.sha256)) throw new Error('Drought receipt snapshot identity mismatch.');
-  const summary = ({ weeks: _weeks, ...rest }) => rest;
   return { schema: 'kfm.county-drought-analysis/v1', scope: 'provider-context', settings: analysis.settings, period: analysis.period,
-    primary: summary(analysis.primary), comparison: summary(analysis.comparison), ranking: analysis.ranking,
+    primary: withoutWeeklyRows(analysis.primary), comparison: withoutWeeklyRows(analysis.comparison), ranking: analysis.ranking,
     displaySnapshot: { url: descriptor.url, sha256: descriptor.sha256, bytes: descriptor.bytes }, sources: analysis.sources,
     attribution: analysis.attribution, method: 'Cumulative county-area percentages; DSCI=sum(D0..D4), 0–500. Threshold counts are Tuesday assessments, not physical drought days. Missing assessments break runs; window and missing boundaries censor observed runs.',
     csvDateConvention: 'For reported assessments, assessment_date and valid_through are the provider validity interval start (Tuesday) and end (Monday). The interval does not specify publication time or physical drought duration. Missing assessments have no valid_through value.',

@@ -24,8 +24,9 @@ export type TerrainSourceRecord = Readonly<{
 
 const activeTerrainContext = externalContextSource("aws-mapzen-terrarium");
 
-// Bound the DEM fetch and the automatic startup wait to the same budget.
+// Individual exports may finish after the Explorer has recovered to a usable map.
 export const USGS_DEM_TILE_TIMEOUT_MS = 40_000;
+export const USGS_DEM_STARTUP_WAIT_MS = 10_000;
 
 /**
  * The upstream Terrarium pyramid contains isolated, implausible high-zoom
