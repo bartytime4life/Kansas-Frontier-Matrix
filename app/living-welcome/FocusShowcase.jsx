@@ -77,7 +77,7 @@ function aviationReading(aviation) {
 
 /**
  * The chosen map at a glance, from what is actually there.
- * The record: one mark for every collection the public data library files under the
+ * The catalogue: one mark for every collection the data library files under the
  * topic, lit where the collection has map geometry, on a scale set by the fullest topic.
  * The map: each layer the preview map is showing now, with its own source clock or the
  * count its provider returned. Counts are links' counts, not data admitted by the welcome.
@@ -91,8 +91,8 @@ export function FocusFacts({ record = null, most = 0, layers = null, aviation = 
  const share = (part, whole) => whole > 0 ? Math.max(0, Math.min(1, part / whole)) : 0;
  const slots = Math.max(most, record?.total ?? 0), mapped = Math.min(record?.mapped ?? 0, record?.total ?? 0);
  return <div className="focus-glance">
-  {record?.total > 0 && <div className="focus-record" title={`${record.total} of the public data library's collections are filed under this topic; ${mapped} of them have map geometry. One mark for each collection, on a scale of ${slots}, the fullest topic.`}>
-   <p><span>In the record</span><em><strong>{record.total}</strong> {record.total === 1 ? 'collection' : 'collections'}</em><em data-lit=""><strong>{mapped}</strong> on the map</em></p>
+  {record?.total > 0 && <div className="focus-record" title={`${record.total} of the data library's catalogued collections are filed under this topic; ${mapped} of them ${mapped === 1 ? 'has' : 'have'} map geometry. One mark for each collection, on a scale of ${slots}, the fullest topic.`}>
+   <p><span>In the catalogue</span><em><strong>{record.total}</strong> {record.total === 1 ? 'collection' : 'collections'}</em>{mapped > 0 && <em data-lit=""><strong>{mapped}</strong> with geometry</em>}</p>
    <i className="focus-ticks" aria-hidden="true" style={{ '--slots': slots, '--total': share(record.total, slots), '--mapped': share(mapped, slots) }}/>
   </div>}
   <div className="focus-now" data-state={state === 'unavailable' ? 'unavailable' : !ready ? 'waiting' : rows.length ? 'layers' : 'view'} style={{ '--rows': Math.max(expect, rows.length) }}>

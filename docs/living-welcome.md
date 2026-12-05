@@ -1327,13 +1327,14 @@ What each card now shows:
   records each frame's capture time, map name, the layer line the preview showed
   and the file's size and SHA-256. Cards load the picture lazily; the three-colour
   sketch stays behind it, so a picture that fails to load leaves the sketch.
-- **Desktop atlas rail:** a picture at the head of each compact row. The row whose
-  map is on screen keeps a quiet marker after the pointer moves on, because the
-  panel and the map otherwise had no visible tie to a row. The three-colour chip
-  is hidden in this rail only; the picture stands in for it.
-- **Tablet grid:** the picture is the card's banner, with the count of public-record
-  collections filed under the topic and the number of recorded tours on it.
+- **Desktop atlas rail:** the picture stands beside the card's text at the card's
+  full height, with the number of recorded tours on it. The card whose map is on
+  screen keeps a quiet marker after the pointer moves on, because the panel and
+  the map otherwise had no visible tie to a card.
+- **Tablet grid:** the picture is the card's banner, with the number of recorded
+  tours on it. The card's own text carries its count of catalogued collections.
 - **Phone carousel:** a picture at the head of each card; card height is unchanged.
+- The Research workspace card is a set of tools, not a map, and has no picture.
 - **Full-window preview:** each "choose your next story" card carries a faded
   picture of its map. It is a CSS background; the rail's layout is unchanged.
 
@@ -1351,10 +1352,11 @@ The chosen-map panel (`app/living-welcome/FocusShowcase.jsx`) now:
   tour". With motion paused or reduced, a pressed tile shows the captured still
   and its disabled control, as the Source notes dialog already did;
 - sums the topic up from what is actually there (`FocusFacts`), in two parts.
-  *In the record*: one mark for every collection the public data library files
+  *In the catalogue*: one mark for every collection the data library files
   under the topic, lit where the collection has map geometry, on a scale set by
-  the fullest topic, with both counts beside it. A topic with nothing filed
-  shows no record line rather than a row of zeroes. *On the map now*: one row
+  the fullest topic, with the count beside it and, where any have geometry,
+  that count too — the wording the panel's record list already uses. A topic
+  with nothing filed shows no catalogue line rather than a row of zeroes. *On the map now*: one row
   for each layer the preview map is showing, in the stage caption's own words —
   a dated frame's source clock ("scan 10:35 AM CST", "GeoColor 9:40 AM CST"),
   the calculation time of a calculated layer, the number of records the provider

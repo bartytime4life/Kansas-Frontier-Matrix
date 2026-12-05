@@ -172,7 +172,7 @@ test('the glance reports the record and each preview layer in its own words, inv
   const layers = [{ id: 'a', label: 'Radar', state: 'dated-frame', observedAt: '2026-12-05T16:12:00Z', product: 'radar' }, { id: 'b', label: 'Alerts', state: 'records', count: 7 }, { id: 'c', label: 'Gauges', state: 'loading' }, { id: 'd', label: 'Fires', state: 'empty', count: 0 }, { id: 'e', label: 'Smoke', state: 'unavailable' }, { id: 'f', label: 'Off', state: 'hidden' }];
   let tree = facts({ record: { total: 10, mapped: 4 }, most: 40, layers, state: 'ready', scene: '2D map' });
   assert.equal(tree.props.className, 'focus-glance');
-  assert.equal(text(findNode(part(tree, 'focus-record'), node => node.type === 'p')), 'In the record10 collections4 on the map');
+  assert.equal(text(findNode(part(tree, 'focus-record'), node => node.type === 'p')), 'In the catalogue10 collections4 with geometry');
   assert.deepEqual({ ...part(tree, 'focus-ticks').props.style }, { '--slots': 40, '--total': .25, '--mapped': .1 }, 'one mark per collection, on the fullest topic\'s scale');
   assert.equal(part(tree, 'focus-ticks').props['aria-hidden'], 'true');
   assert.equal(part(tree, 'focus-now').props['data-state'], 'layers');
@@ -189,8 +189,8 @@ test('the glance reports the record and each preview layer in its own words, inv
   // Marks never overrun the scale, and never show more mapped than filed.
   tree = facts({ record: { total: 50, mapped: 60 }, most: 40, layers: null, scene: '2D map' });
   assert.deepEqual({ ...part(tree, 'focus-ticks').props.style }, { '--slots': 50, '--total': 1, '--mapped': 1 });
-  assert.equal(text(findNode(part(tree, 'focus-record'), node => node.type === 'p')), 'In the record50 collections50 on the map');
-  assert.equal(text(facts({ record: { total: 1, mapped: 0 }, most: 40, layers: null }).props.children[0]), 'In the record1 collection0 on the map');
+  assert.equal(text(findNode(part(tree, 'focus-record'), node => node.type === 'p')), 'In the catalogue50 collections50 with geometry');
+  assert.equal(text(facts({ record: { total: 1, mapped: 0 }, most: 40, layers: null }).props.children[0]), 'In the catalogue1 collection');
   // Nothing is reported before the preview map answers, and a failed map is said plainly.
   assert.equal(part(tree, 'focus-now').props['data-state'], 'waiting');
   assert.equal(text(part(tree, 'focus-now')), 'On the map nowreading the map…');

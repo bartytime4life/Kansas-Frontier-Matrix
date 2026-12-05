@@ -1435,10 +1435,13 @@ test('every card carries a lazy picture of its own map and mounts no player',asy
  const h=await welcome(false,{window:wideWindow});
  try{
   const tree=h.render();
+  // The gallery is the Research workspace card, which is tools and has no map, and one card for every map but Evidence.
+  const maps=TOPIC_STRUCTURE.filter(topic=>topic.id!=='evidence');
   const thumbs=allNodes(tree,node=>node.props?.className==='topic-thumb');
-  assert.equal(thumbs.length,TOPIC_STRUCTURE.length,'one picture frame per card');
+  assert.equal(thumbs.length,maps.length,'one picture frame per map card');
   assert.ok(thumbs.every(thumb=>thumb.props['aria-hidden']==='true'),'pictures are decoration; the card keeps its own name');
-  for(const topic of TOPIC_STRUCTURE){
+  assert.equal(findNode(findNode(tree,node=>node.props?.['data-carousel-topic']==='workspace'),node=>node.type==='img'),undefined,'the workspace card shows no map picture');
+  for(const topic of maps){
    const card=topicChoice(tree,topic.id),picture=findNode(card,node=>node.type==='img');
    assert.equal(picture.props.src,`/welcome/cards/${topic.id}-160.webp`,topic.id);
    assert.equal(picture.props.srcSet,`/welcome/cards/${topic.id}-160.webp 160w, /welcome/cards/${topic.id}.webp 640w`);
@@ -1447,8 +1450,9 @@ test('every card carries a lazy picture of its own map and mounts no player',asy
    assert.ok(findNode(button,node=>node.props?.className==='topic-thumb'),'the picture is part of the card that opens the map');
    const tours=capabilityPreviews(topic.id).length,badge=findNode(card,node=>node.type==='b');
    assert.equal(badge?[badge.props.children].flat().join(''):undefined,tours?`▶ ${tours} ${tours===1?'tour':'tours'}`:undefined,`${topic.id}: the tour badge states only recorded tours`);
-   const count=recordLinks.recordLinksFor(topic.id).total,chip=findNode(findNode(card,node=>node.props?.className==='topic-thumb'),node=>node.type==='i');
-   assert.equal(chip?[chip.props.children].flat().join(''):undefined,count?`${count} ${count===1?'collection':'collections'}`:undefined);
+   // The card's own text states its catalogue count, so the picture does not repeat it.
+   assert.equal(findNode(findNode(card,node=>node.props?.className==='topic-thumb'),node=>node.type==='i'),undefined);
+   assert.equal(picture.props.sizes,'(min-width:1101px) 210px, (max-width:700px) 420px, 34vw');
   }
   assert.equal(allNodes(tree,node=>node.type==='video'||node.type==='capability-preview').length,0,'choosing a card requests no tour');
   // A picture that fails to load hides itself and leaves the colour sketch behind it.
@@ -1498,7 +1502,7 @@ test('a tall or narrow window keeps the pictures on the cards without the deskto
  try{
   const tree=h.render();
   assert.equal(focusPanel(tree),undefined);assert.equal(findNode(tree,node=>node.type==='focus-showcase'),undefined);
-  assert.equal(allNodes(tree,node=>node.props?.className==='topic-thumb').length,TOPIC_STRUCTURE.length);
+  assert.equal(allNodes(tree,node=>node.props?.className==='topic-thumb').length,TOPIC_STRUCTURE.length-1,'every map card; the workspace card has none');
   assert.equal(allNodes(tree,node=>node.props?.['data-shown']!==undefined).length,0);
  }finally{h.harness.dispose();}
 });
