@@ -12,6 +12,12 @@
     summary: byId("research-catalog-summary"), topic: byId("research-topic"), search: byId("research-search"),
     feeds: byId("research-feeds"), results: byId("research-results"),
   };
+  const harvest = {
+    form: byId("harvest-form"), year: byId("harvest-year"), county: byId("harvest-county"),
+    download: byId("harvest-download"), status: byId("harvest-status"), results: byId("harvest-results"),
+    plot: byId("harvest-plot"), selection: byId("harvest-county-details"), details: byId("harvest-details"),
+    methods: byId("harvest-methods"), table: byId("harvest-table"), data: null, request: null,
+  };
   const numbers = new Intl.NumberFormat("en-US", {maximumFractionDigits: 2});
   const count = value => numbers.format(value);
   const monthName = new Intl.DateTimeFormat("en-US", {month: "short", timeZone: "UTC"});
@@ -26,6 +32,19 @@
 
   function link(label, href, external = false) {
     return node("a", label, external ? {href, rel: "noreferrer"} : {href});
+  }
+
+  function bookmark(values) {
+    const url = new URL(location.href);
+    for (const [key, value] of Object.entries(values)) url.searchParams.set(key, value);
+    history.replaceState(history.state, "", url);
+  }
+
+  function downloadEvidence(data, name) {
+    if (!data) return;
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2) + "\n"], {type: "application/json"}));
+    node("a", null, {href: url, download: name}).click();
+    setTimeout(() => URL.revokeObjectURL(url), 3000);
   }
 
   const session = fetch("/api/session", {cache: "no-store", credentials: "same-origin", redirect: "error"}).then(async response => {
@@ -190,8 +209,9 @@
     ui.series.replaceChildren();
     ui.detail.hidden = true;
     ui.inventories.replaceChildren();
-    const query = new URLSearchParams({fips: ui.county.value, year: ui.year.value});
-    history.replaceState(history.state, "", location.pathname + "?" + query + location.hash);
+    const selection = {fips: ui.county.value, year: ui.year.value};
+    const query = new URLSearchParams(selection);
+    bookmark(selection);
     try {
       const result = await read("county?" + query, controller.signal);
       if (config.request === controller) showProfile(result);
@@ -244,17 +264,178 @@
     filter();
   }
 
+  function harvestScatter(pairs) {
+    const canvas = node("canvas", null, {role: "img", "aria-label": "Winter-wheat yield plotted against spring drought. The county chooser and evidence table give exact values."});
+    const compact = matchMedia("(max-width: 640px)").matches;
+    const width = compact ? 320 : 560;
+    const height = compact ? 250 : 300;
+    const left = 51, right = width - 24, base = height - 54, top = 22;
+    const ratio = Math.min(devicePixelRatio || 1, 2);
+    canvas.width = width * ratio;
+    canvas.height = height * ratio;
+    const peak = Math.max(20, Math.ceil(Math.max(...pairs.map(row => row.yield)) / 20) * 20);
+    const points = pairs.map(row => ({
+      fips: row.fips,
+      x: left + (right - left) * row.drought / 100,
+      y: base - (base - top) * row.yield / peak,
+    }));
+    const context = canvas.getContext("2d");
+    if (!context) return {canvas, paint() {}};
+    context.scale(ratio, ratio);
+    function paint() {
+      context.clearRect(0, 0, width, height);
+      context.font = "13px system-ui";
+      for (let step = 0; step <= 4; step++) {
+        const x = left + step * (right - left) / 4;
+        const y = base - step * (base - top) / 4;
+        context.strokeStyle = "#d3dbd0";
+        context.beginPath();
+        context.moveTo(x, top);
+        context.lineTo(x, base);
+        context.moveTo(left, y);
+        context.lineTo(right, y);
+        context.stroke();
+        context.fillStyle = "#41554b";
+        context.fillText(count(peak * step / 4), 13, y + 4);
+        const label = 25 * step + "%";
+        context.fillText(label, x - context.measureText(label).width / 2, base + 22);
+      }
+      context.fillText("Winter wheat yield (bu / harvested acre)", left, 15);
+      context.fillText("Average spring land area in D2+ drought", left, height - 7);
+      function dot(point, radius, color) {
+        context.fillStyle = color;
+        context.beginPath();
+        context.arc(point.x, point.y, radius, 0, 2 * Math.PI);
+        context.fill();
+      }
+      for (const point of points) dot(point, 4, "#2e7058");
+      const selected = points.find(point => point.fips === harvest.county.value);
+      if (selected) {
+        dot(selected, 8, "#fffdf7");
+        dot(selected, 5.5, "#a04e1a");
+      }
+    }
+    canvas.addEventListener("click", event => {
+      const rect = canvas.getBoundingClientRect();
+      const x = (event.clientX - rect.left) * width / rect.width;
+      const y = (event.clientY - rect.top) * height / rect.height;
+      let nearest = null, distance = 16;
+      for (const point of points) {
+        const candidate = Math.hypot(point.x - x, point.y - y);
+        if (candidate < distance) {
+          nearest = point;
+          distance = candidate;
+        }
+      }
+      if (nearest) {
+        harvest.county.value = nearest.fips;
+        harvest.county.dispatchEvent(new Event("change"));
+      }
+    });
+    return {canvas, paint};
+  }
+
+  const percent = value => value == null ? "Unavailable" : count(value) + "%";
+  const availableValue = (value, status, unit) => value == null ? status : count(value) + unit;
+  const harvestTable = document.createElement("table");
+  function showHarvest(data) {
+    const pairs = data.counties.filter(row => row.yield != null && row.drought != null);
+    const yieldCount = data.counties.filter(row => row.yield != null).length;
+    const droughtCount = data.counties.filter(row => row.drought != null).length;
+    harvest.data = data;
+    harvest.status.textContent = `${data.year} · ${data.pairs} paired counties · ${yieldCount} with a yield estimate · ${droughtCount} with complete spring drought weeks`;
+    if (!yieldCount) harvest.status.textContent += ". No usable annual survey yield estimates in the local capture for this year.";
+    harvest.plot.replaceChildren(node("h3", "County yields and spring drought"));
+    const chart = pairs.length ? harvestScatter(pairs) : null;
+    if (chart) harvest.plot.append(chart.canvas);
+    else harvest.plot.append(node("p", "The scatter plot needs county yield and complete spring drought values from the same year."));
+    if (data.pearson != null) harvest.plot.append(node("p", `Pearson r = ${count(data.pearson)} across the available county pairs. Each county counts once.`));
+    harvest.plot.append(node("p", data.methods.interpretation));
+
+    harvest.county.replaceChildren(...data.counties.map(row => node("option", row.county, {value: row.fips})));
+    if (data.counties.some(row => row.fips === ui.county.value)) harvest.county.value = ui.county.value;
+    harvest.county.onchange = () => {
+      const selected = data.counties.find(row => row.fips === harvest.county.value);
+      if (!selected) return;
+      const metrics = node("dl", null);
+      for (const [label, value] of [
+        ["Winter-wheat yield", availableValue(selected.yield, selected.yieldStatus, " bu / harvested acre")],
+        ["Harvested acres", availableValue(selected.harvestedAcres, selected.acresStatus, " acres")],
+        ["Spring D2+ land area", percent(selected.drought)],
+        ["Usable drought weeks", `${selected.droughtWeeks} of ${selected.expectedWeeks}`],
+      ]) {
+        const metric = node("div", null);
+        metric.append(node("dt", label), node("dd", value));
+        metrics.append(metric);
+      }
+      const query = new URLSearchParams({fips: selected.fips, year: data.year, wheatYear: data.year});
+      harvest.selection.replaceChildren(metrics, link("Open county timeline ↗", "/research?" + query + "#county-year"));
+      if (chart) chart.paint();
+    };
+    harvest.county.onchange();
+    harvest.methods.replaceChildren(...Object.values(data.methods).map(method => node("p", method)));
+    for (const [label, url] of Object.entries(data.providers)) {
+      const provider = node("p", null);
+      provider.append(link(label, url, true));
+      harvest.methods.append(provider);
+    }
+    for (const files of Object.values(data.sources)) {
+      if (files.length) harvest.methods.append(receipts(files));
+    }
+    const head = node("thead", null);
+    const fields = node("tr", null);
+    for (const label of ["County", "Yield (bu / acre)", "Harvested acres", "Mean spring D2+ area", "Observed weeks"]) {
+      fields.append(node("th", label, {scope: "col"}));
+    }
+    head.append(fields);
+    const body = node("tbody", null);
+    for (const row of data.counties) {
+      const line = node("tr", null);
+      line.append(node("th", row.county, {scope: "row"}));
+      for (const value of [availableValue(row.yield, row.yieldStatus, ""), availableValue(row.harvestedAcres, row.acresStatus, ""),
+                           percent(row.drought), `${row.droughtWeeks}/${row.expectedWeeks}`]) line.append(node("td", value));
+      body.append(line);
+    }
+    harvestTable.replaceChildren(node("caption", "County observations and reported gaps for the selected harvest year"), head, body);
+    harvest.table.replaceChildren(harvestTable);
+    harvest.results.hidden = false;
+    harvest.details.hidden = false;
+    harvest.download.disabled = false;
+  }
+
+  async function openHarvest() {
+    harvest.request?.abort();
+    const controller = new AbortController();
+    harvest.request = controller;
+    harvest.download.disabled = true;
+    harvest.data = null;
+    harvest.results.hidden = true;
+    harvest.details.hidden = true;
+    harvest.status.textContent = "Reading wheat and drought evidence…";
+    const query = new URLSearchParams({year: harvest.year.value});
+    bookmark({wheatYear: harvest.year.value});
+    try {
+      const result = await read("wheat?" + query, controller.signal);
+      if (harvest.request === controller) showHarvest(result);
+    } catch (error) {
+      if (harvest.request === controller) harvest.status.textContent = error.message;
+    }
+  }
+
   ui.select.addEventListener("submit", event => {
     event.preventDefault();
     void openProfile();
   });
   ui.download.addEventListener("click", () => {
     const data = config.data;
-    if (!data) return;
-    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2) + "\n"], {type: "application/json"}));
-    const trigger = node("a", null, {href: url, download: `kfm-county-${data.county.fips}-${data.year}.json`});
-    trigger.click();
-    setTimeout(() => URL.revokeObjectURL(url), 3000);
+    if (data) downloadEvidence(data, `kfm-county-${data.county.fips}-${data.year}.json`);
+  });
+  harvest.form.addEventListener("submit", event => {
+    event.preventDefault();
+    void openHarvest();
+  });
+  harvest.download.addEventListener("click", () => {
+    if (harvest.data) downloadEvidence(harvest.data, `kfm-wheat-drought-${harvest.data.year}.json`);
   });
 
   read("catalog").then(catalog => {
@@ -265,6 +446,11 @@
     const requested = Number(params.get("year"));
     ui.year.value = requested >= catalog.firstYear && requested <= catalog.latestYear ? String(requested) : String(catalog.latestYear - 1);
     for (const input of ui.select.querySelectorAll("select, button")) input.disabled = false;
+    harvest.year.replaceChildren(...Array.from(ui.year.options, option => option.cloneNode(true)));
+    const wheatYear = Number(params.get("wheatYear"));
+    harvest.year.value = wheatYear >= catalog.firstYear && wheatYear <= catalog.latestYear ? String(wheatYear) : ui.year.value;
+    for (const input of harvest.form.querySelectorAll("select, button")) input.disabled = false;
+    if (params.has("wheatYear") || location.hash === "#harvest") void openHarvest();
     return openProfile();
   }).catch(error => {
     ui.status.textContent = error.message;

@@ -83,6 +83,13 @@ Related labs lead to the existing public KFM workspaces. Research uses read-only
 SQLite connections and the Studio session. County and year remain in the local
 URL for bookmarking.
 
+**Wheat & spring drought** matches the annual NASS county winter-wheat survey
+estimate to all March–May USDM weeks in the harvest year. A county appears in
+the scatter plot when both measures are available. The table and export include
+every county, harvested acres when reported, and the status of suppressed,
+missing or conflicting values. The plot describes county-level associations
+under the selected archive editions.
+
 ## Regression checks
 
 The Studio, handoff and Workspace tests use temporary local accounts and real

@@ -12,6 +12,53 @@ from tools.local_data.intake_studio.workspace import page
 
 
 class ResearchTests(unittest.TestCase):
+    def test_wheat_pairs_select_annual_survey_totals_and_require_every_spring_week(self):
+        with sqlite3.connect(":memory:") as db:
+            db.executescript("""
+                CREATE TABLE kfm_sql_sources(file_id,state,source_id);
+                INSERT INTO kfm_sql_sources VALUES
+                    (1,'complete','usda-nass-quickstats'), (2,'superseded','usda-nass-quickstats'),
+                    (3,'complete','usdm-county-statistics');
+                CREATE TABLE kfm_nass_quickstats(
+                    file_id,county_ansi,year,commodity_desc,short_desc,value,state_fips_code,agg_level_desc,
+                    source_desc,freq_desc,reference_period_desc,domain_desc,domaincat_desc,prodn_practice_desc,util_practice_desc
+                );
+                CREATE INDEX kfm_nass_quickstats_commodity ON kfm_nass_quickstats(commodity_desc,year);
+                CREATE TABLE kfm_usdm_county_stats(file_id,fips,map_date,d2,measure,statistic_format_id);
+            """)
+            def crop(file_id, county, label, value, program="SURVEY"):
+                return (file_id, county, 2025, "WHEAT", label, value, "20", "COUNTY", program, "ANNUAL", "YEAR",
+                        "TOTAL", "NOT SPECIFIED", "ALL PRODUCTION PRACTICES", "ALL UTILIZATION PRACTICES")
+            db.executemany("INSERT INTO kfm_nass_quickstats VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", [
+                crop(1, "045", research.WHEAT_YIELD, "71.7"),
+                crop(1, "045", research.WHEAT_ACRES, "2,300"),
+                crop(1, "045", research.WHEAT_ACRES, "8,888", "CENSUS"),
+                crop(1, "055", research.WHEAT_YIELD, "(D)"),
+                crop(1, "173", research.WHEAT_YIELD, "50.5"),
+                crop(2, "045", research.WHEAT_YIELD, "123.4"),
+                crop(1, "998", research.WHEAT_YIELD, "12"),
+            ])
+            spring = ["20250304", "20250311", "20250318", "20250325", "20250401", "20250408", "20250415",
+                      "20250422", "20250429", "20250506", "20250513", "20250520", "20250527"]
+            db.executemany("INSERT INTO kfm_usdm_county_stats VALUES(3,?,?,?,'area_percent',1)", [
+                ("20045", week, 52) for week in spring
+            ] + [("20173", week, 0) for week in spring[:-1]] + [("20173", spring[0], 9), ("20173", "20250305", 10)])
+            counties = {"20045": "Douglas", "20055": "Finney", "20173": "Sedgwick"}
+            rows, sources = research.wheat_rows(db, counties, 2025)
+        self.assertEqual(sources, {"yield": {1}, "drought": {3}})
+        self.assertEqual(len(rows), 3)
+        self.assertEqual((rows[0]["yield"], rows[0]["harvestedAcres"], rows[0]["drought"]), (71.7, 2300, 52))
+        self.assertIsNone(rows[1]["yield"])
+        self.assertEqual(rows[1]["yieldStatus"], "(D)")
+        self.assertEqual((rows[2]["drought"], rows[2]["droughtWeeks"], rows[2]["expectedWeeks"]), (None, 11, 13))
+        self.assertEqual(rows[2]["rejectedWeeks"], [spring[0]])
+
+    def test_wheat_number_keep_unknown_and_conflicting_values_distinct_from_zero(self):
+        self.assertEqual(research.nass_number({"0"}), (0, "Reported"))
+        self.assertEqual(research.nass_number({"(S)"}), (None, "(S)"))
+        self.assertEqual(research.nass_number({"5.5", "5.6"}), (None, "Conflicting estimates"))
+        self.assertEqual(research.nass_number(set()), (None, "No estimate in this capture"))
+
     def test_county_months_require_active_county_coded_records(self):
         with sqlite3.connect(":memory:") as db:
             db.executescript("""
