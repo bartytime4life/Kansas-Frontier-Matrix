@@ -32,8 +32,15 @@ const taxonomy = {};
 new Function('exports', ts.transpileModule(await readFile('app/layer-workspaces.ts', 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText)(taxonomy);
-const welcomeTopics = taxonomy.TOPIC_STRUCTURE.map(({ id, title, facets, limitation }) => ({ id, title, facets, limitation }));
+const welcomeTopics = taxonomy.TOPIC_STRUCTURE.map(({ id, title, facets, limitation }) => ({ id, title, facets, limitation,
+  ...(id==='science'?{title:'Satellite observations',facets:['NOAA GOES imagery','Source times','Satellite context'],limitation:categoryGlimpse('science').limit}:{}),
+}));
 assert.equal(welcomeTopics.length, 22, 'the shared taxonomy includes Flora, Fauna and crime, justice & public safety');
+const welcomeMapCards=welcomeTopics.filter(topic=>topic.id!=='evidence');
+assert.equal(welcomeMapCards.length,21,'source inspection remains in the full rail rather than repeating the Research workspace');
+const welcomeCardLabel=topic=>topic.id==='terrain'?'Open Terrain & elevation map and Kansas layers: Ground, Surface, Canopy height, LiDAR points'
+  :topic.id==='science'?'Open Satellite observations map: NOAA GOES imagery · Source times'
+  :'Open '+topic.title+' map: '+topic.facets.join(' · ');
 
 // Bind pathway acceptance to the published local tool/source contract. This
 // module contains data and pure URL helpers; provider requests remain isolated.
@@ -44,15 +51,18 @@ new Function('exports', ts.transpileModule(await readFile('app/research/pathways
 assert.deepEqual(researchPathways.RESEARCH_PATHWAYS.map(pathway => pathway.id), ['water', 'weather', 'agriculture', 'geology', 'ecology', 'history', 'infrastructure', 'communities']);
 
 async function readyWelcome(p) {
-  await p.wait(`document.querySelector('.explorer-guide.living-welcome')?.dataset.renderer === 'capability' && ${JSON.stringify(welcomeTopics.map(topic => '.living-welcome .topic-' + topic.id))}.every(selector=>document.querySelector(selector))`, 'all shared domain cards hydrated');
+  await p.wait(`document.querySelector('.explorer-guide.living-welcome')?.dataset.renderer === 'capability' && ${JSON.stringify(welcomeMapCards.map(topic => '.living-welcome .topic-callout.topic-' + topic.id))}.every(selector=>document.querySelector(selector)) && document.querySelector('.welcome-research-card .topic-workspace')?.getAttribute('href')==='/labs/observatory'`, 'the Research workspace and all 21 homepage map cards hydrate');
   await p.wait(`document.querySelector('.living-welcome')?.dataset.carousel===String(matchMedia('(max-width:700px), (max-height:500px) and (max-width:1100px)').matches)`, 'responsive chooser settles before input coordinates are measured');
   await p.wait(`(document.querySelector('.living-welcome')?.dataset.layout==='atlas')===matchMedia('(min-width:1101px)').matches`, 'desktop atlas or compact layout is settled before geometry');
-  const actual = await p.evaluate(`Array.from(document.querySelectorAll('.living-welcome .topic-callout'),card=>({id:[...card.classList].find(name=>name.startsWith('topic-')&&name!=='topic-callout')?.slice(6),title:card.querySelector('strong')?.textContent,facets:card.querySelector('small')?.textContent,label:card.getAttribute('aria-label')}))`);
-  assert.deepEqual(actual, welcomeTopics.map(topic => ({
-    id:topic.id, title:topic.title,
-    facets:topic.id==='terrain'?'Ground · Surface · Canopy height · LiDAR points':topic.facets.slice(0,2).join(' · '),
-    label:topic.id==='terrain'?'Open Terrain & elevation map and Kansas layers: Ground, Surface, Canopy height, LiDAR points':'Open '+topic.title+' map: '+topic.facets.join(' · '),
-  })), 'every shared domain appears once, in order, with its actual facets and accessible name');
+  const actual = await p.evaluate(`Array.from(document.querySelectorAll('.living-welcome .topic-callout'),card=>({id:[...card.classList].find(name=>name.startsWith('topic-')&&name!=='topic-callout')?.slice(6),title:card.querySelector('strong')?.textContent,summary:card.querySelector('.topic-summary')?.textContent.trim(),data:card.querySelector('.topic-data')?.textContent.trim(),sourceLabel:card.closest('.topic-choice')?.querySelector('.topic-sources')?.getAttribute('aria-label'),label:card.getAttribute('aria-label')}))`);
+  assert.deepEqual(actual.map(({id,title,label})=>({id,title,label})), welcomeMapCards.map(topic => ({id:topic.id,title:topic.title,label:welcomeCardLabel(topic)})), 'every distinct homepage map appears once, in order, with its actual accessible name');
+  assert.ok(actual.every(card=>card.summary&&card.data&&card.sourceLabel==='Sources for '+card.title),'each map explains its use and source context, with a direct Sources action');
+  assert.equal(actual.find(card=>card.id==='science').data,'NOAA GOES · dated imagery','the satellite map does not claim broad science collection coverage');
+  assert.equal(await p.evaluate(`document.querySelectorAll('.welcome-research-card').length`),1,'one Research workspace replaces overlapping hub cards');
+  assert.equal(await p.evaluate(`document.querySelector('.welcome-research-card')?.textContent.includes('Saved investigations stay in this browser.')`),true,'saved notebook scope is explicit');
+  assert.deepEqual(await p.evaluate(`[...document.querySelectorAll('.workspace-actions a')].map(link=>({href:link.getAttribute('href'),label:link.textContent.trim()}))`),[
+    {href:'/science/compare',label:'Compare years'},{href:'/data-library',label:'Source data'},{href:'/labs/notebook#saved-title',label:'Saved investigations'},
+  ],'research actions lead directly to existing work');
   assert.equal(await p.evaluate(`document.querySelectorAll('.living-welcome video,.living-welcome .motion-portal').length`), 0, 'the welcome does not mount retired footage players');
   assert.equal(await p.evaluate(`document.querySelector('.welcome-preview-brief')`), null, 'category browsing has no floating glimpse card');
   await p.wait(`[...document.querySelectorAll('.living-welcome .topic-callout')].every(card=>Number(getComputedStyle(card).opacity)>=.98)`, 'card arrival completes before geometry checks');
@@ -82,21 +92,30 @@ async function revealControl(p, selector) {
   return p.evaluate(`(()=>{const r=document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};})()`);
 }
 
-// Leave no topic ticked. Phones and tablets offer the tray's Clear all; the desktop atlas has no
-// tray, so each ticked card is toggled off through its own + action, as a visitor would.
+// Source inspection can be restored from an earlier combined map without a
+// homepage card. The visible Options action clears every saved topic safely.
 async function clearChoices(p) {
-  if (await p.evaluate(`!!document.querySelector('.selection-clear')`)) {
-    await p.evaluate(`document.querySelector('.selection-clear').focus()`); await p.key('Enter', 'Enter', 13);
-    await p.wait(`!document.querySelector('.topic-add[aria-pressed="true"]')`, 'Clear all empties the selection');
-    return;
+  if(await p.evaluate(`document.querySelector('.living-welcome')?.dataset.selectedCount==='0'`))return;
+  await revealControl(p,'.welcome-preferences > summary');
+  await p.evaluate(`document.querySelector('.welcome-preferences > summary').focus()`);
+  if(!await p.evaluate(`document.querySelector('.welcome-preferences').open`))await p.key('Enter','Enter',13);
+  const selector='[aria-label="Clear selected maps"]';
+  await revealControl(p,selector);await p.evaluate(`document.querySelector(${JSON.stringify(selector)}).focus()`);await p.key('Enter','Enter',13);
+  await p.wait(`document.querySelector('.living-welcome')?.dataset.selectedCount==='0'&&!document.querySelector('.selection-open')&&!document.querySelector('.topic-add[aria-pressed="true"]')&&document.activeElement===document.querySelector('.welcome-preferences > summary')`,'all choices clear without navigation and focus returns to Options');
+  await p.key('Enter','Enter',13);
+  await p.wait(`!document.querySelector('.welcome-preferences').open`,'selection cleanup leaves its disclosure closed');
+}
+
+async function openCategoryPreview(p,id){
+  const opener='.topic-preview-'+(id==='evidence'?'weather':id);
+  await revealControl(p,opener);await p.evaluate(`document.querySelector(${JSON.stringify(opener)}).focus()`);await p.key('Enter','Enter',13);
+  await p.wait(`document.querySelector('.living-welcome')?.dataset.fullscreen==='true'`,'explicit Preview opens the shared category stage');
+  if(id==='evidence'){
+    const selector='.welcome-rail-card[data-topic="evidence"]';
+    await revealControl(p,selector);await p.evaluate(`document.querySelector(${JSON.stringify(selector)}).focus()`);await p.key('Enter','Enter',13);
   }
-  for (;;) {
-    const id = await p.evaluate(`document.querySelector('.topic-add[aria-pressed="true"]')?.dataset.topic ?? null`);
-    if (!id) return;
-    await revealControl(p, `.topic-add[data-topic="${id}"]`);
-    await p.evaluate(`document.querySelector('.topic-add[data-topic="${id}"]').focus()`); await p.key('Enter', 'Enter', 13);
-    await p.wait(`document.querySelector('.topic-add[data-topic="${id}"]').getAttribute('aria-pressed')==='false'`, 'the card leaves the selection');
-  }
+  await p.wait(`document.querySelector('.domain-stage')?.dataset.topic===${JSON.stringify(id)}`,'the full rail retains the '+id+' capability');
+  return opener;
 }
 
 // Tools now live in Browse, leaving the opened map uncovered. Use the same
@@ -1044,7 +1063,7 @@ for (const [width, height] of [[2732, 1463], [1280, 800], [829, 823]]) {
     state=await read();
     await wheel(-180);
     await p.wait(`(innerWidth<=700?document.querySelector('.discovery-field--grouped'):document.querySelector('.living-welcome')).scrollTop<${state.top-20}`, 'wheel input scrolls the category chooser up');
-    await revealControl(p,'.topic-'+welcomeTopics.at(-1).id);
+    await revealControl(p,'.topic-'+welcomeMapCards.at(-1).id);
     assert.equal(await p.evaluate(`!!document.querySelector('.welcome-preview-brief')`),false,'the last categories remain clear of the retired card');
 
     if(process.env.KFM_WORKSPACE_SCREENSHOTS){
@@ -1315,6 +1334,7 @@ for(const [width,height] of [[320,568],[390,690],[390,844],[640,360]]){
   const b=await browser(t),p=await pageSession(b,width,height);
   await p.open('/?motion=off');await readyWelcome(p);
   await p.wait(`document.querySelector('.living-welcome').dataset.carousel==='true'`,'responsive carousel initialized');
+  await p.wait(`document.querySelector('.living-welcome').dataset.centeredTopic==='workspace'`,'the first card opens useful research');
   await p.call('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
   const swipe=async direction=>{
    const r=await p.evaluate(`(()=>{const r=document.querySelector('.discovery-field--grouped').getBoundingClientRect();return {x:r.x,width:r.width,y:r.y+r.height*.4};})()`);
@@ -1324,18 +1344,20 @@ for(const [width,height] of [[320,568],[390,690],[390,844],[640,360]]){
    await p.call('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   };
   await swipe(1);
-  await p.wait(`document.querySelector('.living-welcome')?.dataset.centeredTopic==='transport'&&document.querySelector('.domain-stage')?.dataset.topic==='transport'`,'next card and demo agree');
+  await p.wait(`document.querySelector('.living-welcome')?.dataset.centeredTopic==='engineering'&&document.querySelector('.domain-stage')?.dataset.topic==='engineering'`,'the first map after the workspace and its demo agree');
   assert.equal(await p.evaluate(`document.querySelector('.welcome-selection-tray')===null`),true,'swiping is not selection');
   await swipe(-1);
-  await p.wait(`document.querySelector('.living-welcome')?.dataset.centeredTopic==='engineering'`,'reverse swipe restores the first preview');
+  await p.wait(`document.querySelector('.living-welcome')?.dataset.centeredTopic==='workspace'`,'reverse swipe restores the research card without opening its links');
+  assert.equal(await p.evaluate(`document.querySelector('.living-welcome').dataset.selectedCount`),'0','swiping a workspace never changes selected maps');
   await p.wait(`(()=>{const card=document.querySelector('.topic-choice[data-centered="true"]').getBoundingClientRect(),rail=document.querySelector('.discovery-field--grouped').getBoundingClientRect();return Math.abs(card.x+card.width/2-rail.x-rail.width/2)<=1;})()`,'native scroll snap reaches its final position');
   const geometry=await p.evaluate(`(()=>{const card=document.querySelector('.topic-choice[data-centered="true"]').getBoundingClientRect(),rail=document.querySelector('.discovery-field--grouped').getBoundingClientRect(),stage=document.querySelector('.welcome-capability-stage').getBoundingClientRect();return {offset:Math.abs(card.x+card.width/2-rail.x-rail.width/2),stageBottom:stage.bottom,railTop:rail.top,overflow:document.documentElement.scrollWidth>innerWidth+1};})()`);
   assert.ok(geometry.offset<=1,'card snaps to the actual viewport center');assert.equal(geometry.overflow,false);
   if(height>500)assert.ok(geometry.stageBottom<=geometry.railTop,'demo sits above the cards');
   await p.evaluate(`document.querySelector('.topic-engineering').focus()`);await p.key('End','End',35);
-  await p.wait(`document.querySelector('.living-welcome').dataset.centeredTopic==='evidence'`,'keyboard can reach the last card');
+  await p.wait(`document.querySelector('.living-welcome').dataset.centeredTopic==='sky'`,'keyboard can reach the last homepage map');
   const last=await p.evaluate(`(()=>{const c=document.querySelector('.topic-choice[data-centered="true"]').getBoundingClientRect(),r=document.querySelector('.discovery-field--grouped').getBoundingClientRect();return Math.abs(c.x+c.width/2-r.x-r.width/2);})()`);assert.ok(last<=1,'last card centers too');
-  await p.key('Home','Home',36);await p.wait(`document.querySelector('.living-welcome').dataset.centeredTopic==='engineering'`,'Home returns to first');
+  await p.key('Home','Home',36);await p.wait(`document.querySelector('.living-welcome').dataset.centeredTopic==='workspace'&&document.activeElement?.matches('.topic-workspace')`,'Home returns focus to the research action');
+  await p.key('ArrowRight','ArrowRight',39);await p.wait(`document.querySelector('.living-welcome').dataset.centeredTopic==='engineering'&&document.activeElement?.matches('.topic-engineering')`,'Right reaches the first map from the workspace');
   await p.key('Enter','Enter',13);await p.wait(`!document.querySelector('.living-welcome')`,'a deliberate tap or Enter opens the selected map');
  });
 }
@@ -1347,11 +1369,15 @@ for (const [width, height] of [[1440, 960], [390, 844]]) {
     await p.open('/?motion=off'); await readyWelcome(p);
     const before = await p.evaluate(`({url:location.search,topic:document.querySelector('[aria-label="Layer topic"]').value})`);
     const select = async topic => {
-      const point = await revealControl(p, '.topic-' + topic);
-      if (width > 600) await p.call('Input.dispatchMouseEvent', { type: 'mouseMoved', ...point, button: 'none', buttons: 0 });
-      else await p.evaluate(`document.querySelector('.topic-${topic}').focus()`);
+      if(topic==='evidence')await openCategoryPreview(p,topic);
+      else{
+        if(await p.evaluate(`document.querySelector('.living-welcome').dataset.fullscreen==='true'`))await returnStage(p);
+        const point = await revealControl(p, '.topic-' + topic);
+        if (width > 600) await p.call('Input.dispatchMouseEvent', { type: 'mouseMoved', ...point, button: 'none', buttons: 0 });
+        else await p.evaluate(`document.querySelector('.topic-${topic}').focus()`);
+      }
       await p.wait(`document.querySelector('.domain-stage').dataset.topic===${JSON.stringify(topic)} && document.querySelector('.domain-stage-data') && window.__welcomeScientificMap?.isStyleLoaded()`, topic + ' has a settled preview');
-      assert.equal(await p.evaluate(`document.querySelector('.living-welcome').dataset.fullscreen`), 'false', 'interest never takes over the chooser');
+      assert.equal(await p.evaluate(`document.querySelector('.living-welcome').dataset.fullscreen`), String(topic==='evidence'), 'only the explicit source-inspection preview enters the full-screen rail');
       assert.equal(await p.evaluate(`document.querySelectorAll('.domain-stage-map canvas').length`), 1, 'one existing renderer');
       assert.equal(await p.evaluate(`!!document.querySelector('.welcome-preview-brief')`), false, 'the removed floating card stays absent');
     };
@@ -2837,7 +2863,7 @@ for (const [width,height] of [[1280,800],[768,1024],[390,844],[320,568],[568,320
     const reduced=height<400;
     if(reduced)await p.call('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
     await p.open('/');await readyWelcome(p);
-    const opening=welcomeTopics.at(-1).id;
+    const opening=welcomeMapCards.at(-1).id;
     await revealControl(p,'.topic-preview-'+opening);
     await p.evaluate(`document.querySelector('.topic-preview-${opening}').focus()`);
     const scroll=await p.evaluate(`(()=>{const mobile=document.querySelector('.living-welcome').dataset.carousel==='true',root=document.querySelector(mobile?'.discovery-field--grouped':'.living-welcome');return mobile?root.scrollLeft:root.scrollTop;})()`);
@@ -2912,16 +2938,21 @@ for (const [width, height] of [[1440, 960], [1920, 1080], [375, 844]]) {
   test(`welcome topic geometry and real input at ${width}x${height}`, { timeout: 120000 }, async t => {
     const b = await browser(t), p = await pageSession(b, width, height);
     await p.open('/');await readyWelcome(p);
-    const bounds = await p.evaluate(`Array.from(document.querySelectorAll('.living-welcome .topic-callout'), button => {
+    const bounds = await p.evaluate(`Array.from(document.querySelectorAll('.living-welcome .topic-callout,.living-welcome .topic-workspace'), button => {
       const r=button.getBoundingClientRect();
       return {id:button.className,left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};
     })`);
-    assert.equal(bounds.length,welcomeTopics.length);
+    assert.equal(bounds.length,welcomeMapCards.length+1,'all 21 map actions and the Research workspace have measured geometry');
     if(await p.evaluate(`document.querySelector('.living-welcome').dataset.layout==='atlas'`)){
       const actions=await p.evaluate(`[...document.querySelectorAll('.topic-card-actions button')].map(button=>{const r=button.getBoundingClientRect();return{label:button.getAttribute('aria-label'),width:r.width,height:r.height};})`);
-      assert.equal(actions.length,welcomeTopics.length*2,'each desktop topic retains Preview and Add');
+      assert.equal(actions.length,welcomeMapCards.length*3,'each desktop map retains Preview, Sources and Add');
       for(const action of actions)assert.ok(action.width>=44&&action.height>=44,'desktop action keeps a44px target: '+JSON.stringify(action));
-      assert.equal(await p.evaluate(`!!document.querySelector('.welcome-record-search')&&!!document.querySelector('.welcome-focus-record')&&document.querySelectorAll('.welcome-record-rail a').length===2`),true,'the owner’s record search and collection entry points remain present');
+      assert.equal(await p.evaluate(`!!document.querySelector('.welcome-record-search')&&!!document.querySelector('.welcome-focus-record')`),true,'the owner’s record search and chosen-map collection context remain present');
+      assert.deepEqual(await p.evaluate(`[...document.querySelectorAll('.welcome-record-rail a')].map(link=>({href:link.getAttribute('href'),label:link.querySelector('strong')?.textContent.trim()}))`),[
+        {href:'/data-library?q=tornado&source=newspapers#archive-text-search',label:'Newspaper & text archive'},
+      ],'the public-record rail retains its direct newspaper and text archive entry');
+      assert.deepEqual(await p.evaluate(`(()=>{const link=document.querySelector('.welcome-research-card .workspace-actions a[href="/data-library"]');return link?{href:link.getAttribute('href'),label:link.textContent.trim()}:null;})()`),
+        {href:'/data-library',label:'Source data'},'source collections remain directly available in the consolidated Research workspace');
     }
     for (let index=0;index<bounds.length;index++) {
       const a=bounds[index];
@@ -2931,7 +2962,8 @@ for (const [width, height] of [[1440, 960], [1920, 1080], [375, 844]]) {
         assert.ok(x<=.5||y<=.5,`topic hit areas must not overlap: ${JSON.stringify({a,other,x,y})}`);
       }
     }
-    for(const topic of welcomeTopics){await revealControl(p,'.topic-'+topic.id);await p.evaluate(`document.querySelector('.topic-${topic.id}').focus()`);assert.equal(await p.evaluate(`document.activeElement?.matches('.topic-${topic.id}')`),true,'each scrollable card is fully revealed, hit-tested and focusable');}
+    await revealControl(p,'.topic-workspace');await p.evaluate(`document.querySelector('.topic-workspace').focus()`);assert.equal(await p.evaluate(`document.activeElement?.matches('.topic-workspace')`),true,'the Research workspace is fully revealed, hit-tested and focusable');
+    for(const topic of welcomeMapCards){await revealControl(p,'.topic-'+topic.id);await p.evaluate(`document.querySelector('.topic-${topic.id}').focus()`);assert.equal(await p.evaluate(`document.activeElement?.matches('.topic-${topic.id}')`),true,'each scrollable map is fully revealed, hit-tested and focusable');}
     const center = selector => revealControl(p,selector);
     const move = point => p.call('Input.dispatchMouseEvent',{type:'mouseMoved',...point,button:'none',buttons:0});
     const stage=id=>`document.querySelector('.living-welcome')?.dataset.cinematic==='true'&&document.querySelector('.domain-stage')?.dataset.topic==='${id}'`;
@@ -2992,7 +3024,7 @@ for (const [width,height,label] of [[1440,960,'desktop'],[1280,800,'compact desk
     const checkLayout=async state=>{
       const result=await p.evaluate(`(()=>{
         const root=document.querySelector('.explorer-guide.living-welcome');
-        const selectors=['.welcome-hero','.welcome-toolbar','.discovery-hint','.topic-callout','.welcome-preview-expand','.welcome-focus'];
+        const selectors=['.welcome-hero','.welcome-toolbar','.discovery-hint','.welcome-research-card','.topic-callout','.welcome-preview-expand','.welcome-focus'];
         const boxes=selectors.flatMap(selector=>[...root.querySelectorAll(selector)].flatMap((node,index)=>{const r=node.getBoundingClientRect(),style=getComputedStyle(node);if(!node.checkVisibility()||style.clipPath==='inset(50%)')return [];return[{name:selector+':'+index,left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height}];}));
         const r=root.getBoundingClientRect(),header=document.querySelector('header.topbar').getBoundingClientRect(),a=document.querySelector('.welcome-map-attribution .maplibregl-ctrl-attrib')?.getBoundingClientRect();
         return {boxes,atlas:root.dataset.layout==='atlas',carousel:root.dataset.carousel==='true',heading:!!root.querySelector('#living-welcome-title')?.textContent.trim(),cardCount:root.querySelectorAll('.topic-callout').length,root:{left:r.left,right:r.right,top:r.top,bottom:r.bottom,scrollWidth:root.scrollWidth,clientWidth:root.clientWidth},headerBottom:header.bottom,attribution:a?{left:a.left,right:a.right,top:a.top,bottom:a.bottom,width:a.width,height:a.height}:null};
@@ -3002,17 +3034,18 @@ for (const [width,height,label] of [[1440,960,'desktop'],[1280,800,'compact desk
       assert.ok(result.attribution?.width>0&&result.attribution?.height>0,`${state}: real attribution has measured geometry`);
       assert.ok(result.attribution.top>=result.root.bottom-.5&&result.attribution.bottom<=height+.5,`${state}: attribution owns a separate viewport strip ${JSON.stringify(result.attribution)}`);
       assert.ok(result.attribution.left>=-.5&&result.attribution.right<=width+.5,`${state}: attribution outer width stays in the viewport`);
-      assert.equal(result.cardCount,welcomeTopics.length);
+      assert.equal(result.cardCount,welcomeMapCards.length);
       assert.equal(result.atlas,width>=1101,'wide desktops retain the atlas regardless of height; narrower layouts keep their existing presentation');
       assert.equal(result.boxes.filter(box=>box.name.startsWith('.welcome-focus:')).length,result.atlas?1:0,'desktop retains one visible chosen-map panel');
       assert.equal(result.heading,true,'compact visual presentation retains the accessible welcome heading');
       assert.equal(result.boxes.filter(box=>box.name.startsWith('.welcome-toolbar:')).length,1,'one painted welcome toolbar remains');
-      assert.equal(result.boxes.filter(box=>box.name.startsWith('.topic-callout:')).length,welcomeTopics.length,'every category retains painted card geometry even when the rail clips offscreen cards');
+      assert.equal(result.boxes.filter(box=>box.name.startsWith('.topic-callout:')).length,welcomeMapCards.length,'every distinct map retains painted card geometry even when the rail clips offscreen cards');
+      assert.equal(result.boxes.filter(box=>box.name.startsWith('.welcome-research-card:')).length,1,'the single research entry keeps its own painted geometry');
       for(let i=0;i<result.boxes.length;i++){
         const box=result.boxes[i];
         assert.ok(box.width>0&&box.height>0,`${state}: real content box ${JSON.stringify(box)}`);
         if(box.name.startsWith('.welcome-focus:'))assert.ok(box.top>=result.root.top&&box.bottom<=result.root.bottom,'chosen-map content stays above provider credits: '+JSON.stringify(box));
-        if(!(result.carousel&&box.name.startsWith('.topic-callout:')))assert.ok(box.left>=result.root.left-.5&&box.right<=result.root.right+.5,`${state}: visible content stays inside scroll width ${JSON.stringify(box)}`);
+        if(!(result.carousel&&(box.name.startsWith('.topic-callout:')||box.name.startsWith('.welcome-research-card:'))))assert.ok(box.left>=result.root.left-.5&&box.right<=result.root.right+.5,`${state}: visible content stays inside scroll width ${JSON.stringify(box)}`);
         for(const other of result.boxes.slice(i+1)){
           const x=Math.min(box.right,other.right)-Math.max(box.left,other.left),y=Math.min(box.bottom,other.bottom)-Math.max(box.top,other.top);
           assert.ok(x<=.5||y<=.5,`${state}: distinct content areas do not overlap ${JSON.stringify({box,other,x,y})}`);
@@ -3052,7 +3085,8 @@ for (const [width,height,label] of [[1440,960,'desktop'],[1280,800,'compact desk
     if(process.env.KFM_WORKSPACE_SCREENSHOTS){await mkdir(process.env.KFM_WORKSPACE_SCREENSHOTS,{recursive:true});const capture=await p.call('Page.captureScreenshot',{format:'png'});await writeFile(join(process.env.KFM_WORKSPACE_SCREENSHOTS,`welcome-${width}x${height}.png`),Buffer.from(capture.data,'base64'));}
     await checkCredits('initial license strip');
     assert.equal(await p.evaluate(`window.__welcomeCreditFixture.node===document.querySelector('.welcome-map-attribution .maplibregl-ctrl-attrib')&&window.__welcomeCreditFixture.control._map===window.__welcomeCreditFixture.map&&!document.querySelector('.domain-stage .maplibregl-ctrl-attrib')`),true,'the native preview-owned control is relocated, not duplicated or borrowed from Explorer');
-    for(const topic of welcomeTopics)await revealControl(p,'.topic-'+topic.id);
+    await revealControl(p,'.topic-workspace');
+    for(const topic of welcomeMapCards)await revealControl(p,'.topic-'+topic.id);
     assert.equal(await p.evaluate(`getComputedStyle(document.querySelector('header.topbar')).visibility`),'hidden','builder owns navigation while the map header is covered');
     assert.equal(await p.evaluate(`[...document.querySelectorAll('.map-stage .maplibregl-ctrl-scale')].every(e=>!e.checkVisibility({visibilityProperty:true}))`),true,'deferred or hidden Explorer scale controls do not peek through welcome');
     assert.equal(await p.evaluate(`getComputedStyle(document.querySelector('.welcome-map-attribution .maplibregl-ctrl-attrib')).visibility`),'visible','real attribution remains available');
@@ -3071,7 +3105,7 @@ for (const [width,height,label] of [[1440,960,'desktop'],[1280,800,'compact desk
     // smallest phone. Other viewports retain captured and uncaptured examples.
     const detailTopics=(width===1440||width===320)?welcomeTopics:welcomeTopics.filter(topic=>['history','evidence'].includes(topic.id));
     for(const topic of detailTopics){
-      await revealControl(p,'.topic-preview-'+topic.id);await p.evaluate(`document.querySelector('.topic-preview-${topic.id}').focus()`);await p.key('Enter','Enter',13);
+      const openingControl=await openCategoryPreview(p,topic.id);
       await openStageNotes(p);
       await p.wait(`document.activeElement?.matches('.welcome-dialog-close')`,'detail takes focus for '+topic.id);
       const detail=await p.evaluate(`(()=>{const d=document.querySelector('.welcome-dialog');return{role:d.getAttribute('role'),modal:d.getAttribute('aria-modal'),title:d.querySelector('h2')?.textContent,facets:[...d.querySelectorAll('.capability-facets li')].map(n=>n.textContent),notes:[...d.querySelectorAll('.welcome-source-note')].map(n=>n.textContent),video:d.querySelectorAll('video').length};})()`);
@@ -3099,7 +3133,7 @@ for (const [width,height,label] of [[1440,960,'desktop'],[1280,800,'compact desk
         assert.ok(detail.notes.includes(capabilityNote(topic.id)),'uncaptured domain discloses the missing verified animation');
       }
       assert.deepEqual(await p.evaluate(`({search:location.search,topic:document.querySelector('[aria-label="Layer topic"]').value})`),before,'preview choices do not navigate or activate source workspaces');
-      await p.key('Escape','Escape',27);await returnStage(p);await p.wait(`!document.querySelector('.welcome-dialog')&&document.activeElement?.matches('.topic-preview-${topic.id}')`,'Escape restores the exact opening domain');
+      await p.key('Escape','Escape',27);await returnStage(p);await p.wait(`!document.querySelector('.welcome-dialog')&&document.activeElement?.matches(${JSON.stringify(openingControl)})`,'Escape restores the actual opening control after every shared domain');
     }
     await revealControl(p,'.topic-preview-history');await p.evaluate(`document.querySelector('.topic-preview-history').focus()`);await p.key('Enter','Enter',13);
     await openStageNotes(p);
@@ -3120,8 +3154,7 @@ for (const [width,height,label] of [[1440,960,'desktop'],[1280,800,'compact desk
     await p.key('Enter','Enter',13);await p.wait(`document.querySelector('.living-welcome').dataset.motion==='playing'`,'Play resumes after explicit input');
     await p.evaluate(`document.querySelector('.welcome-preview-expand').focus()`);await p.key('Enter','Enter',13);
     await p.wait(`document.querySelector('.living-welcome').dataset.fullscreen==='false'&&(document.querySelector('.living-welcome').dataset.carousel==='true'?document.querySelector('.living-welcome').dataset.active===document.querySelector('.living-welcome').dataset.centeredTopic:document.querySelector('.living-welcome').dataset.active===undefined)`,'Return clears the explicit preview pin');
-    await checkLayout('returned categories');await revealControl(p,'.topic-preview-evidence');
-    await p.evaluate(`document.querySelector('.topic-preview-evidence').focus()`);await p.key('Enter','Enter',13);
+    await checkLayout('returned categories');await openCategoryPreview(p,'evidence');
     await p.wait(`document.querySelector('.living-welcome').dataset.fullscreen==='true'`,'expanded preview reopens');
     await p.key('Escape','Escape',27);await p.wait(`document.querySelector('.living-welcome').dataset.fullscreen==='false'`,'Escape returns to categories without dismissing welcome');
     await p.evaluate(`document.querySelector('.welcome-skip').focus()`);await p.key('Enter','Enter',13);
@@ -5227,8 +5260,12 @@ for (const [width, height] of [[1440, 900], [320, 720]]) {
     };
     await p.open('/?motion=off');
     await readyWelcome(p);
-    await revealControl(p, '.welcome-science-entry');
-    await openScience('.welcome-science-entry');
+    await revealControl(p, '.topic-workspace');
+    await p.key('Tab','Tab',9);
+    await p.evaluate(`document.querySelector('.topic-workspace').focus({preventScroll:true})`);
+    assert.equal(await p.evaluate(`document.activeElement?.matches('.topic-workspace:focus-visible')`),true,'the primary research action has visible keyboard focus');
+    await p.key('Enter','Enter',13);
+    await p.wait(`location.pathname==='/labs/observatory'&&document.querySelector('main h1')?.textContent.includes('County Observatory')`,'the homepage research action opens the working county comparison directly');
 
     await p.open('/?motion=off', '1');
     const entry = width < 761 ? '.mobile-science-entry' : '.explorer-science-entry';

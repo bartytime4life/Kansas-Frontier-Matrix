@@ -102,7 +102,9 @@ export default function LivingWelcome({onClose,onAction,onMore,onSearch,onTopic,
   const paused=!motion||reduced||hidden,requested=pinned||(carousel&&!fullscreen?centered:active);
   // Filtering must keep the backdrop, chosen-map panel and visible results in
   // agreement. Full-screen previews retain their independent category rail.
-  const engaged=hasTopicFilters&&!fullscreen&&!filteredTopics.some(t=>t.id===requested)?filteredTopics[0]?.id||null:requested,control=engaged&&engaged!=='workspace'?engaged:last;
+  const firstMatchingMap=filteredTopics.find(t=>t.id!=='workspace')?.id;
+  const engaged=hasTopicFilters&&!fullscreen&&!filteredTopics.some(t=>t.id===requested)?firstMatchingMap||filteredTopics[0]?.id||null:requested,control=engaged&&engaged!=='workspace'?engaged:last;
+  const previewTopic=fullscreen||(engaged!=='workspace'&&filteredTopics.some(t=>t.id===control))?control:null;
   const atlas=desktop&&!carousel&&!fullscreen,atlasTopic=TOPICS.find(t=>t.id===control),atlasIndex=TOPICS.findIndex(t=>t.id===control),record=atlas&&control!=='science'?recordLinksFor(control):null;
   // Keep vertical wheel input over the fixed explanation connected to the
   // chooser after its own content reaches an edge. Other input stays native.
@@ -313,7 +315,7 @@ export default function LivingWelcome({onClose,onAction,onMore,onSearch,onTopic,
   const content = <><section className="explorer-guide living-welcome" ref={root} role="dialog" aria-modal="false" aria-label={fullscreen?`${TOPICS[selectedIndex]?.title||'Kansas'} map preview`:undefined} aria-labelledby={fullscreen?undefined:'living-welcome-title'} data-renderer="capability" data-builder="true" data-carousel={carousel} data-layout={atlas?"atlas":undefined} data-centered-topic={carousel?centered:undefined} data-selected-count={selectedTopics.length} data-active={engaged||null} data-fullscreen={fullscreen} data-cinematic={fullscreen} data-motion={paused?'paused':'playing'} data-immersive={Boolean(engaged&&!modal)}>
     <div className="welcome-map-stage">
       <div className="welcome-wash" aria-hidden="true"/>
-      <div className="welcome-capability-stage"><DomainStage topic={carousel||touched||atlas?control:null} expanded={fullscreen||carousel} aviationMode={aviationMode} layersVisible={layersVisible} paused={paused||modal||storyOpen||(!engaged&&!fullscreen&&!atlas)} reduced={reduced} onPreviewState={setPreviewState}/></div>
+      <div className="welcome-capability-stage"><DomainStage topic={carousel||touched||atlas?previewTopic:null} expanded={fullscreen||carousel} aviationMode={aviationMode} layersVisible={layersVisible} paused={paused||modal||storyOpen||(!engaged&&!fullscreen&&!atlas)} reduced={reduced} onPreviewState={setPreviewState}/></div>
       {/* Phones: "The Kansas record" shares the map's caption row, so the card rail keeps the full map below it. */}
       {carousel&&!fullscreen&&<Suspense fallback={null}><StorySection paused={paused} reduced={reduced} modal={modal} compact onOpenChange={setStoryOpen}/></Suspense>}
       <div className="welcome-heading-row">
@@ -381,7 +383,7 @@ export default function LivingWelcome({onClose,onAction,onMore,onSearch,onTopic,
         </nav>}
         {!fullscreen&&!carousel&&<Suspense fallback={null}><StorySection paused={paused} reduced={reduced} modal={modal} compact={false} onOpenChange={setStoryOpen}/></Suspense>}
       </div></div>
-      {atlas&&atlasTopic&&filteredTopics.some(t=>t.id!=='workspace')&&<aside className="welcome-focus" aria-label="Chosen map" data-topic={control} key={control}>
+      {atlas&&atlasTopic&&previewTopic&&<aside className="welcome-focus" aria-label="Chosen map" data-topic={control} key={control}>
         <span className="welcome-kicker">{atlasTopic.group} · {String(atlasIndex+1).padStart(2,'0')} / {TOPICS.length}</span>
         <h2>{atlasTopic.title}</h2>
         {atlasTopic.look&&<p className="welcome-focus-map" style={swatch(atlasTopic.look)}><i aria-hidden="true"/><strong>{atlasTopic.look.name}</strong><span>{categorySceneLabel(atlasTopic.look.scene)}</span></p>}
