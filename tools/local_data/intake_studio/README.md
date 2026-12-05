@@ -84,6 +84,13 @@ Departure requires equal valid-cell counts. The annual or year-to-date summary
 sums consecutive paired months beginning in January, and the evidence includes
 each selected grid edition and available Kansas capture receipt.
 
+**River gauge** uses the primary USGS daily mean discharge series at a named
+gauge within the selected county. The observation median requires a complete
+month. The 1991–2020 reference uses only approved values from complete
+same-calendar months at that gauge. The export pairs month-level flow with
+the separate county PRISM precipitation summary, and records the contributing
+daily values, qualifiers and source fingerprints.
+
 The local source directory combines the registered feeds, observed pipeline
 state and archive folders. Its links open a prefiltered Working Data view.
 Related labs lead to the existing public KFM workspaces. Research uses read-only

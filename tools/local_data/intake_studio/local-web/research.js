@@ -18,6 +18,11 @@
     plot: byId("harvest-plot"), selection: byId("harvest-county-details"), details: byId("harvest-details"),
     methods: byId("harvest-methods"), table: byId("harvest-table"), data: null, request: null,
   };
+  const river = {
+    select: byId("river-select"), status: byId("river-status"), result: byId("river-result"),
+    download: byId("river-download"), detail: byId("river-detail"), table: byId("river-table"),
+    methods: byId("river-methods"), request: null, data: null,
+  };
   const numbers = new Intl.NumberFormat("en-US", {maximumFractionDigits: 2});
   const count = value => numbers.format(value);
   const monthName = new Intl.DateTimeFormat("en-US", {month: "short", timeZone: "UTC"});
@@ -36,7 +41,10 @@
 
   function bookmark(values) {
     const url = new URL(location.href);
-    for (const [key, value] of Object.entries(values)) url.searchParams.set(key, value);
+    for (const [key, value] of Object.entries(values)) {
+      if (value == null) url.searchParams.delete(key);
+      else url.searchParams.set(key, value);
+    }
     history.replaceState(history.state, "", url);
   }
 
@@ -173,6 +181,166 @@
     return `${qualifier} · ${count(depth)} mm compared with ${count(normal)} mm normally.`;
   }
 
+  function riverPlot(rows) {
+    const canvas = node("canvas", null, {role: "img", "aria-label":
+      "Monthly river flow in cubic feet per second. Bars show observed medians. Markers show the historical median for the same month."});
+    const width = matchMedia("(max-width: 640px)").matches ? 340 : 680;
+    const height = 167, left = 55, right = width - 9, top = 20, bottom = 132;
+    const ratio = Math.min(devicePixelRatio || 1, 2);
+    canvas.width = width * ratio;
+    canvas.height = height * ratio;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return canvas;
+    ctx.scale(ratio, ratio);
+    ctx.font = "12px system-ui";
+    const values = rows.flatMap(row => [row.medianCfs, row.referenceCfs]).filter(value => value != null);
+    const peak = Math.max(1, ...values);
+    const step = 10 ** Math.floor(Math.log10(peak));
+    const max = Math.ceil(peak / step) * step;
+    const min = Math.min(0, ...values);
+    const y = flow => bottom - (flow - min) * (bottom - top) / (max - min);
+    for (const value of new Set([max, (max + min) / 2, 0, min])) {
+      ctx.strokeStyle = value === 0 ? "#6a7e72" : "#d3dbd0";
+      ctx.beginPath();
+      ctx.moveTo(left - 5, y(value));
+      ctx.lineTo(right, y(value));
+      ctx.stroke();
+      ctx.fillStyle = "#425750";
+      ctx.fillText(count(value), 0, y(value) + 4);
+    }
+    const stride = (right - left) / rows.length;
+    const barWidth = stride * .56;
+    for (const [i, row] of rows.entries()) {
+      const x = left + i * stride + stride * .18;
+      if (row.medianCfs != null) {
+        ctx.fillStyle = row.provisionalDays ? "#779bae" : "#31577c";
+        ctx.fillRect(x, Math.min(y(0), y(row.medianCfs)), barWidth, Math.max(2, Math.abs(y(row.medianCfs) - y(0))));
+      } else {
+        ctx.fillStyle = "#576962";
+        ctx.fillText("×", x + 2, y(0) - 5);
+      }
+      if (row.referenceCfs != null) {
+        ctx.strokeStyle = "#9b4f26";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x - 1, y(row.referenceCfs));
+        ctx.lineTo(x + barWidth + 1, y(row.referenceCfs));
+        ctx.stroke();
+        ctx.lineWidth = 1;
+      }
+      if ([0, 3, 6, 9, 11].includes(i)) {
+        ctx.fillStyle = "#425750";
+        ctx.fillText(month(row.month), x - 3, 156);
+      }
+    }
+    return canvas;
+  }
+
+  function showRiver(data, county) {
+    const gauge = data.gauge;
+    const completed = data.months.filter(row => row.medianCfs != null);
+    const location = [
+      gauge.drainageSqMi ? `${count(Number(gauge.drainageSqMi))} mi² upstream drainage area` : null,
+      gauge.subbasinCode ? `Hydrologic unit ${gauge.subbasinCode}` : null,
+    ].filter(Boolean);
+    river.status.textContent = `${county.county.name} County · ${data.year} · ${completed.length} of 12 months with complete daily flow`;
+    river.result.replaceChildren(node("h3", gauge.name));
+    if (location.length) river.result.append(node("p", location.join(" · ")));
+    if (gauge.subLocation) river.result.append(node("p", gauge.subLocation, {class: "research-note"}));
+    river.result.append(node("p", data.methods.place));
+    if (completed.length || data.months.some(row => row.referenceCfs != null)) {
+      river.result.append(riverPlot(data.months),
+        node("p", "Flow (ft³/s) · Blue bars for complete months · Lighter blue includes provisional days · Orange marks the 1991–2020 reference", {class: "research-note"}));
+    }
+    river.result.append(link(`USGS gauge ${gauge.site} ↗`, gauge.url, true));
+    river.result.hidden = false;
+
+    const precipitation = new Map(county.months.map(row => [row.month, row]));
+    const table = node("table", null);
+    table.append(node("caption", "Gauge flow and county precipitation aligned by month. — indicates unavailable data."));
+    const head = node("thead", null), header = node("tr", null), body = node("tbody", null);
+    for (const label of ["Month", "Median flow (ft³/s)", "Highest daily mean (ft³/s)", "Reference median (ft³/s)", "Reference years",
+                         "Usable days", "Provisional days", "Qualified days", "County precipitation departure (mm)"]) header.append(node("th", label, {scope:"col"}));
+    head.append(header);
+    table.append(head);
+    const shown = value => value == null ? "—" : count(value);
+    for (const row of data.months) {
+      const line = node("tr", null);
+      line.append(node("th", month(row.month), {scope:"row"}));
+      for (const value of [shown(row.medianCfs), shown(row.highestDailyMeanCfs), shown(row.referenceCfs), row.referenceYears.length,
+                           `${row.days}/${row.calendarDays}`, row.provisionalDays, row.qualifiedDays, shown(precipitation.get(row.month)?.precip)]) {
+        line.append(node("td", value));
+      }
+      body.append(line);
+    }
+    table.append(body);
+    river.table.replaceChildren(table);
+    river.methods.replaceChildren(...Object.values(data.methods).map(text => node("p", text)));
+    for (const [key, label] of [["values", "Daily flow receipts"], ["reference", "Historical reference receipts"], ["metadata", "Gauge and series receipts"]]) {
+      const details = node("details", null);
+      details.append(node("summary", label), receipts(data.sources[key]));
+      river.methods.append(details);
+    }
+    river.detail.hidden = false;
+    const rain = county.measures.precip;
+    river.data = {...data, countyPrecipitation: rain ? {
+      checkedAt: county.checkedAt, measure: rain,
+      months: county.months.map(row => ({month:row.month, depthMm:row.precipDepthMm, normalMm:row.precipNormalMm, departureMm:row.precip})),
+    } : null};
+    river.download.disabled = false;
+  }
+
+  function clearRiver(message, clearSelection = false) {
+    river.request?.abort();
+    river.request = null;
+    river.download.disabled = true;
+    river.data = null;
+    river.result.hidden = river.detail.hidden = true;
+    if (clearSelection) {
+      river.select.disabled = true;
+      river.select.replaceChildren();
+    }
+    river.status.textContent = message;
+  }
+
+  async function openRiver(county) {
+    const series = river.select.value;
+    clearRiver("Reading the selected river gauge…");
+    const controller = new AbortController();
+    river.request = controller;
+    const query = new URLSearchParams({fips: county.county.fips, year: county.year, series});
+    try {
+      const result = await read("river?" + query, controller.signal);
+      if (river.request === controller) showRiver(result, county);
+    } catch (error) {
+      if (river.request === controller) river.status.textContent = error.message;
+    }
+  }
+
+  function setGauges(county) {
+    const options = county.riverGauges || [];
+    if (!options.length) {
+      clearRiver("No USGS stream gauge with a primary daily mean discharge record for this county and year.", true);
+      bookmark({gauge: null});
+      return;
+    }
+    const existing = new URLSearchParams(location.search).get("gauge");
+    river.select.replaceChildren(...options.map(gauge => {
+      const label = [gauge.name, gauge.site, gauge.subLocation,
+        options.filter(item => item.site === gauge.site).length > 1 ? gauge.series.slice(0, 8) : null].filter(Boolean).join(" · ");
+      return node("option", label, {value: gauge.series});
+    }));
+    const selected = options.some(gauge => gauge.series === existing) ? existing : options[0].series;
+    river.select.disabled = false;
+    river.select.value = selected;
+    bookmark({gauge: selected});
+    river.select.onchange = () => {
+      bookmark({gauge: river.select.value});
+      void openRiver(county);
+    };
+    void openRiver(county);
+  }
+
   function showProfile(data) {
     const rows = data.months;
     ui.place.textContent = `${data.county.name} County · ${data.year}`;
@@ -263,6 +431,7 @@
     if (status) status.textContent = "Local archive connected";
     config.data = data;
     ui.download.disabled = false;
+    setGauges(data);
   }
 
   async function openProfile() {
@@ -271,6 +440,7 @@
     config.request = controller;
     config.data = null;
     ui.download.disabled = true;
+    clearRiver("Reading the selected county and year…", true);
     ui.place.textContent = "County timeline";
     ui.description.textContent = "Reading the selected county and year.";
     ui.status.textContent = "Loading county evidence…";
@@ -497,6 +667,9 @@
   ui.download.addEventListener("click", () => {
     const data = config.data;
     if (data) downloadEvidence(data, `kfm-county-${data.county.fips}-${data.year}.json`);
+  });
+  river.download.addEventListener("click", () => {
+    if (river.data) downloadEvidence(river.data, `kfm-river-${river.data.gauge.site}-${river.data.year}.json`);
   });
   harvest.form.addEventListener("submit", event => {
     event.preventDefault();

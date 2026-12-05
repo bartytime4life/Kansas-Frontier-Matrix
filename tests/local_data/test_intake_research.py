@@ -12,6 +12,50 @@ from tools.local_data.intake_studio.workspace import page
 
 
 class ResearchTests(unittest.TestCase):
+    def test_gauge_months_compare_complete_calendar_months_and_keep_coverage(self):
+        current = {(2026, 1): {i: {"valueCfs": float(i), "approval": "Approved" if i < 30 else "Provisional",
+                                "qualifier": "ESTIMATED" if i == 2 else None} for i in range(1, 32)},
+                   (2026, 2): {1: {"valueCfs": 10, "approval": "Provisional", "qualifier": None}}}
+        reference = {(1991, 1): {i: {"valueCfs": 2} for i in range(1, 32)},
+                     (1992, 1): {i: {"valueCfs": 6} for i in range(1, 32)},
+                     (1993, 1): {i: {"valueCfs": 1000} for i in range(1, 31)}}
+        months = research.gauge_months(current, reference, 2026)
+        january, february = months[:2]
+        self.assertEqual((january["medianCfs"], january["highestDailyMeanCfs"], january["provisionalDays"], january["qualifiedDays"]),
+                         (16, 31, 2, 1))
+        self.assertEqual(january["referenceCfs"], 4)
+        self.assertEqual([row["year"] for row in january["referenceYears"]], [1991, 1992])
+        self.assertIsNone(february["medianCfs"])
+        self.assertIsNone(february["highestDailyMeanCfs"])
+        self.assertEqual((february["days"], february["calendarDays"], february["provisionalDays"]), (1, 28, 1))
+
+    def test_gauge_daily_values_respect_provider_identity_and_approval(self):
+        with sqlite3.connect(":memory:") as db:
+            db.executescript("""
+                CREATE TABLE kfm_sql_sources(file_id, source_id, state);
+                INSERT INTO kfm_sql_sources VALUES(1,'usgs-daily-record','complete'),(2,'usgs-daily-modified','complete'),
+                    (3,'usgs-daily-record','superseded');
+                CREATE TABLE kfm_usgs_daily_values(file_id,time_series_id,monitoring_location_id,time,value,
+                    approval_status,qualifier,parameter_code,statistic_id,unit_of_measure);
+                INSERT INTO kfm_usgs_daily_values VALUES
+                    (1,'series','USGS-01234567','2026-01-01','0','Approved',NULL,'00060','00003','ft^3/s'),
+                    (2,'series','USGS-01234567','2026-01-02','-2','Provisional','ESTIMATED','00060','00003','ft^3/s'),
+                    (2,'series','USGS-01234567','2026-01-03',NULL,'Provisional','UNAVAIL','00060','00003','ft^3/s'),
+                    (2,'series','USGS-01234567','2026-01-04','999','Provisional','ESTIMATED, UNAVAIL','00060','00003','ft^3/s'),
+                    (3,'series','USGS-01234567','2026-01-05','40','Approved',NULL,'00060','00003','ft^3/s'),
+                    (1,'series','USGS-01234567','2026-01-06','300','Approved',NULL,'00065','00003','ft^3/s'),
+                    (1,'series','USGS-01234567','2026-01-07','301','Approved',NULL,'00060','00001','ft^3/s'),
+                    (1,'series','USGS-01234567','2026-01-08','302','Approved',NULL,'00060','00003','m^3/s'),
+                    (1,'series','USGS-11111111','2026-01-09','303','Approved',NULL,'00060','00003','ft^3/s');
+            """)
+            gauge = {"series": "series", "site": "01234567"}
+            days, export, files = research.gauge_days(db, gauge, "2026-01-01", "2026-02-01")
+            approved, _, ref_files = research.gauge_days(db, gauge, "2026-01-01", "2026-02-01", approved_only=True)
+        self.assertEqual([row["valueCfs"] for row in days[2026, 1].values()], [0, -2])
+        self.assertEqual([row["valueCfs"] for row in export], [0, -2, None, None])
+        self.assertEqual([row["valueCfs"] for row in approved[2026, 1].values()], [0])
+        self.assertEqual((files, ref_files), ({1, 2}, {1}))
+
     def test_precipitation_uses_exact_month_products_and_latest_revision(self):
         with sqlite3.connect(":memory:") as db:
             db.executescript("""
