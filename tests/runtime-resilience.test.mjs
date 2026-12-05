@@ -148,7 +148,15 @@ test("MapLibre event and startup telemetry uses finite classes without reading p
   const eventHandler = page.slice(page.indexOf('map.on("error", (event) => {'));
   assert.ok(eventHandler.startsWith('map.on("error", (event) => {'));
   assert.doesNotMatch(eventHandler.slice(0, 1200), /event\.error|\.message/);
-  assert.match(page, /catch \{\s*const message = mapRuntimeErrorCode\("start"\)/);
+  const startCode = 'const message = mapRuntimeErrorCode("start")';
+  const startCodeIndex = page.indexOf(startCode);
+  assert.ok(startCodeIndex >= 0, "unexpected startup failures use a finite error code");
+  const startCatch = page.lastIndexOf("} catch", startCodeIndex);
+  const loadCatch = page.indexOf("}).catch(() => {", startCodeIndex);
+  assert.ok(startCatch >= 0 && loadCatch > startCodeIndex);
+  const startHandler = page.slice(startCatch, loadCatch);
+  assert.match(startHandler, /error instanceof mapLibre\.GPUInitializationError[\s\S]*?showUnsupportedMap\(\)/);
+  assert.doesNotMatch(startHandler, /error\.(message|stack|statusMessage)|String\(error\)/);
   assert.match(page, /catch\(\(\) => \{\s*const message = mapRuntimeErrorCode\("load"\)/);
   const snapshot = await readFile(new URL("../app/snapshot-map.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(snapshot, /error\.message|unknown renderer failure/);
