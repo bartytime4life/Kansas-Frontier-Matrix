@@ -3,7 +3,9 @@ from calendar import monthrange
 from collections import defaultdict
 from contextlib import closing
 from datetime import date, datetime, timezone
+import hashlib
 import json
+from math import isfinite
 from pathlib import Path
 import re
 import sqlite3
@@ -11,6 +13,7 @@ from statistics import StatisticsError, correlation
 import time
 from urllib.parse import parse_qs, urlencode, urlsplit
 
+from tools.local_data.file_io import read_regular
 from tools.local_data.intake import item_id
 from tools.local_data.sql_feeds import BULK_FEEDS, FEEDS
 
@@ -23,6 +26,8 @@ BULK = Path("bulk-sql/kfm-bulk.sqlite")
 INDEX = Path("data/work/intake/index.sqlite")
 PREFIX = "data/raw/sql-feeds/"
 FIRST_YEAR = 2000
+PRISM_NORMAL_YEARS = "1991–2020"
+PRISM_NORMALS = "https://prism.oregonstate.edu/normals/"
 
 TOPICS = {
     "Weather, water & land": ("captures iem-wind ghcnd asos-5min prism nwm usgs-daily usgs-peaks usgs-groundwater "
@@ -69,6 +74,14 @@ TIMELINE = {
         "provider": "NOAA Storm Events", "url": "https://www.ncei.noaa.gov/access/storm-events-database/",
         "method": "Distinct event IDs whose records use this county code and begin in the month. Weather-zone records are outside this selection. A zero counts reports between the first and last recorded months of the retained statewide archive.",
     },
+}
+PRISM_MEASURE = {
+    "label": "Precipitation above or below normal", "unit": "mm from normal",
+    "provider": "PRISM Group, Oregon State University", "url": "https://prism.oregonstate.edu/data/",
+    "normalUrl": PRISM_NORMALS, "normalPeriod": PRISM_NORMAL_YEARS,
+    "method": "Subtract the same month's 1991–2020 normal from the latest retained 800 m all-networks monthly precipitation grid. "
+              "County values average valid grid-cell centers inside 2025 TIGER/Line boundaries. An anomaly requires matching valid-cell counts. "
+              "Monthly precipitation includes rain and melted snow. Recent grids may be revised.",
 }
 
 INVENTORIES = (
@@ -272,6 +285,81 @@ def timeline(db, fips, year):
     }
 
 
+def prism_grids(db, fips, folder, filename):
+    """Choose the newest retained grid first, then check the selected county row."""
+    latest = {}
+    for ident, path, digest, size, raster, processed, mean, cells, flag in db.execute("""
+        SELECT g.grid_id,g.source_path,g.source_sha256,g.source_bytes,g.raster_path,g.processed_at,c.mean,c.valid_pixels,c.quality_flag
+        FROM kfm_prism_grids g LEFT JOIN kfm_prism_county_stats c ON c.grid_id=g.grid_id AND c.county_geoid=?
+        WHERE g.source_path>=? AND g.source_path<? AND g.unit='Millimeters' AND g.state='complete'
+    """, (fips, folder, folder[:-1] + "0")):
+        match = re.fullmatch(filename + r"(?:#sha256=([a-f0-9]{12}))?", path.removeprefix(folder))
+        if not match or not re.fullmatch(r"[a-f0-9]{64}", digest) or (match[2] and match[2] != digest[:12]):
+            continue
+        try:
+            timestamp = datetime.fromisoformat(processed)
+            if timestamp.utcoffset() is None:
+                continue
+        except (ValueError, TypeError):
+            continue
+        key = int(match[1])
+        candidate = (timestamp, ident)
+        if key not in latest or candidate > latest[key]["order"]:
+            valid = type(mean) in (float, int) and isfinite(mean) and mean >= 0 and type(cells) is int and cells > 0 and flag == ""
+            latest[key] = {"order": candidate, "id": ident, "sourcePath": path, "sourceSha256": digest,
+                           "sourceBytes": size, "raster": raster, "processed": processed,
+                           "mean": mean if valid else None, "validPixels": cells if valid else None}
+    return latest
+
+
+def prism_source(root, index, grid, month, kind):
+    raster = Path(grid["raster"])
+    result = {"month": month, "product": kind, "gridId": grid["id"], "provider": "PRISM Group, Oregon State University",
+              "sourcePath": grid["sourcePath"], "sha256": grid["sourceSha256"], "sourceBytes": grid["sourceBytes"],
+              "processed": grid["processed"], "file": raster.name, "validPixels": grid["validPixels"],
+              "href": "/library?" + urlencode({"text": raster.name})}
+    if not raster.is_relative_to(PREFIX + "prism"):
+        return result
+    result["href"] = "/working-data?" + urlencode({"text": raster.name})
+    receipt = root / "data/receipts/ingest" / raster.relative_to("data/raw")
+    try:
+        raw = read_regular(receipt.with_name(receipt.name + ".json"), 256 << 10)
+        entry = json.loads(raw)
+        if (entry["format"], entry["feed"], entry["path"], entry["original"]["sha256"], entry["original"]["bytes"]) != (
+                "kfm-sql-feed-receipt-v1", "prism", raster.as_posix(), grid["sourceSha256"], grid["sourceBytes"]):
+            return result
+        clip_sha = entry["sha256"]
+        if not re.fullmatch(r"[a-f0-9]{64}", clip_sha):
+            return result
+        key = item_id("raw", raster.relative_to("data/raw").as_posix())
+        item = index.execute("SELECT id,status FROM items WHERE id=? AND sha256=? AND present=1", (key, clip_sha)).fetchone()
+        result.update(clipSha256=clip_sha, receiptSha256=hashlib.sha256(raw).hexdigest(), retrieved=entry.get("retrieved_at"))
+        if item:
+            result.update(href="/working-data?" + urlencode({"item": item[0]}), itemStatus=item[1])
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return result
+
+
+def add_precipitation(db, index, root, fips, year, months):
+    normal = prism_grids(db, fips, "normals/us/800m/ppt/monthly/", r"prism_ppt_us_30s_2020(0[1-9]|1[0-2])_avg_30y\.zip")
+    actual = prism_grids(db, fips, f"time_series/us/an/800m/ppt/monthly/{year}/", rf"prism_ppt_us_30s_{year}(0[1-9]|1[0-2])\.zip")
+    sources = []
+    for number, month in enumerate(months, 1):
+        baseline = normal.get(number)
+        observed = actual.get(number)
+        depth = observed["mean"] if observed else None
+        reference = baseline["mean"] if baseline else None
+        delta = depth - reference if depth is not None and reference is not None and observed["validPixels"] == baseline["validPixels"] else None
+        month.update(precip=delta, precipDepthMm=depth, precipNormalMm=reference,
+                     precipPixels=observed["validPixels"] if observed else None,
+                     precipNormalPixels=baseline["validPixels"] if baseline else None)
+        for grid, kind in ((observed, "Monthly precipitation"), (baseline, f"{PRISM_NORMAL_YEARS} normal")):
+            if grid:
+                sources.append(prism_source(root, index, grid, month["month"], kind))
+    return {**PRISM_MEASURE, "sources": sources}
+
+
 def county_profile(root, fips, year):
     area = counties(root)
     if fips not in area or not FIRST_YEAR <= year <= date.today().year:
@@ -285,6 +373,8 @@ def county_profile(root, fips, year):
         measures = {key: {**info, "sources": source_rows(db, index, ids[key])} for key, info in TIMELINE.items()}
         places = []
         available_tables = {name for (name,) in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        if {"kfm_prism_grids", "kfm_prism_county_stats"} <= available_tables:
+            measures["precip"] = add_precipitation(db, index, root, fips, year, rows)
         for label, feed, key, method, query, provider_ids in INVENTORIES:
             allowed = ",".join("?" for _ in provider_ids)
             active = {fid for (fid,) in db.execute(

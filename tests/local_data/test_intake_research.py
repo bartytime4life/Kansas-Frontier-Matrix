@@ -12,6 +12,71 @@ from tools.local_data.intake_studio.workspace import page
 
 
 class ResearchTests(unittest.TestCase):
+    def test_precipitation_uses_exact_month_products_and_latest_revision(self):
+        with sqlite3.connect(":memory:") as db:
+            db.executescript("""
+                CREATE TABLE kfm_prism_grids(grid_id,source_path,source_sha256,source_bytes,raster_path,processed_at,unit,state);
+                CREATE TABLE kfm_prism_county_stats(grid_id,county_geoid,mean,valid_pixels,quality_flag);
+            """)
+            folder = "time_series/us/an/800m/ppt/monthly/2026/"
+            normals = "normals/us/800m/ppt/monthly/"
+            grids = [
+                (1, folder + "prism_ppt_us_30s_202601.zip", "a", "2026-02-02T00:00:00Z", "complete"),
+                (2, folder + "prism_ppt_us_30s_202601.zip#sha256=" + "b" * 12, "b", "2026-04-01T02:00:00+02:00", "complete"),
+                (3, folder + "prism_ppt_us_30s_202602.zip", "c", "2026-04-01T00:00:00Z", "complete"),
+                (4, folder + "prism_ppt_us_30s_202603.zip", "d", "2026-04-01T00:00:00Z", "failed"),
+                (5, folder + "prism_ppt_us_30s_202601.zip#sha256=" + "0" * 12, "e", "2026-05-01T00:00:00Z", "complete"),
+                (6, normals + "prism_ppt_us_30s_202001_avg_30y.zip", "f", "2026-01-01T00:00:00Z", "complete"),
+                (7, normals + "prism_ppt_us_30s_202002_avg_30y.zip", "7", "2026-01-01T00:00:00Z", "complete"),
+                (8, folder.replace("/an/", "/lt/") + "prism_ppt_us_30s_202603.zip", "8", "2026-04-01T00:00:00Z", "complete"),
+                (9, folder + "prism_ppt_us_30s_2026.zip", "9", "2026-12-01T00:00:00Z", "complete"),
+            ]
+            db.executemany("INSERT INTO kfm_prism_grids VALUES(?,?,?,10,?,?,'Millimeters',?)", [
+                (gid, path, sha * 64, f"rasters/{gid}.tif", stamp, state) for gid, path, sha, stamp, state in grids
+            ])
+            db.executemany("INSERT INTO kfm_prism_county_stats VALUES(?,'20045',?,?,'')", [
+                (1, 10, 20), (2, 4, 20), (3, 6, 21), (4, 19, 20), (5, 12, 20),
+                (6, 10, 20), (7, 8, 20), (8, 34, 20), (9, 100, 20),
+            ])
+            months = [{"month": f"2026-{i:02}"} for i in range(1, 13)]
+            precip = research.add_precipitation(db, db, Path("/unused"), "20045", 2026, months)
+        self.assertEqual((months[0]["precip"], months[0]["precipDepthMm"], months[0]["precipNormalMm"]), (-6, 4, 10))
+        self.assertEqual((months[1]["precip"], months[1]["precipDepthMm"], months[1]["precipNormalMm"]), (None, 6, 8))
+        self.assertIsNone(months[2]["precipDepthMm"])
+        self.assertIsNone(months[11]["precip"])
+        self.assertEqual([grid["gridId"] for grid in precip["sources"]], [2, 6, 3, 7])
+        self.assertEqual(precip["sources"][0]["href"], "/library?text=2.tif")
+
+    def test_prism_source_links_receipt_matched_clip_without_changing_publisher_hash(self):
+        import json
+        from tools.local_data.intake import item_id
+
+        with tempfile.TemporaryDirectory() as tmp, sqlite3.connect(":memory:") as db:
+            db.executescript("CREATE TABLE items(id,sha256,present,status);")
+            root = Path(tmp)
+            relative = "sql-feeds/prism/example.tar.gz"
+            clip = "c" * 64
+            fingerprint = "b" * 64
+            identity = item_id("raw", relative)
+            db.execute("INSERT INTO items VALUES(?,?,1,'reviewed')", (identity, clip))
+            receipt = root / "data/receipts/ingest" / (relative + ".json")
+            receipt.parent.mkdir(parents=True)
+            record = {"format": "kfm-sql-feed-receipt-v1", "feed": "prism", "path": "data/raw/" + relative,
+                      "original": {"sha256": fingerprint, "bytes": 100}, "sha256": clip}
+            receipt.write_text(json.dumps(record))
+            grid = {"id": 5, "raster": record["path"], "sourcePath": "provider.zip",
+                    "sourceSha256": fingerprint, "sourceBytes": 100, "processed": "2026-04-01T00:00:00Z", "validPixels": 20}
+            source = research.prism_source(root, db, grid, "2026-03", "Monthly precipitation")
+            self.assertEqual(source["sha256"], fingerprint)
+            self.assertEqual(source["clipSha256"], clip)
+            self.assertEqual(source["itemStatus"], "reviewed")
+            self.assertEqual(source["href"], "/working-data?item=" + identity)
+            record["original"]["sha256"] = "a" * 64
+            receipt.write_text(json.dumps(record))
+            changed = research.prism_source(root, db, grid, "2026-03", "Monthly precipitation")
+            self.assertNotIn("clipSha256", changed)
+            self.assertEqual(changed["href"], "/working-data?text=example.tar.gz")
+
     def test_wheat_pairs_select_annual_survey_totals_and_require_every_spring_week(self):
         with sqlite3.connect(":memory:") as db:
             db.executescript("""
