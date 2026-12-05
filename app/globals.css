@@ -857,7 +857,7 @@ input[type="range"] { accent-color: var(--gold); }
 .runtime-overlay p { max-width: 440px; margin: 8px 20px; color: var(--muted); font-size: 12px; line-height: 1.5; }
 .runtime-overlay button { margin-top: 12px; border: 1px solid var(--line-strong); border-radius: 9px; background: var(--gold); color: #102022; padding: 9px 15px; font-weight: 850; }
 .runtime-spinner { width: 34px; height: 34px; border: 3px solid var(--line-strong); border-top-color: var(--gold); border-radius: 50%; animation: spin .8s linear infinite; }
-.runtime-overlay.error .runtime-spinner, .runtime-overlay.unsupported .runtime-spinner { border-top-color: var(--red); animation: none; }
+.runtime-overlay.error .runtime-spinner { border-top-color: var(--red); animation: none; }
 .runtime-degraded-banner { position: absolute; z-index: 17; top: var(--map-overlay-top); left: 72px; display: grid; gap: 3px; width: min(460px, calc(100% - 144px)); pointer-events: none; border: 1px solid rgba(255,155,136,.35); border-radius: 10px; background: rgba(38,20,19,.92); padding: 9px 12px; text-align: left; box-shadow: 0 12px 35px rgba(0,0,0,.25); }
 .runtime-degraded-banner strong { color: var(--red); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }
 .runtime-degraded-banner span { color: var(--muted); font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }

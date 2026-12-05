@@ -24,6 +24,7 @@ function run(code, context) {
 function fixture(requested) {
   let loads = 0;
   const context = { mapRequested: requested, mapContainerRef: { current: {} },
+    webgl2Available: () => true,
     loadConfiguredMapLibre() { loads++; return { then() { return { catch() {} }; } }; } };
   const cleanup = run(startup, context)();
   return { loads, cleanup };

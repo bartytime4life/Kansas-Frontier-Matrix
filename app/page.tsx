@@ -1306,6 +1306,8 @@ const measurementLabelFor = (mode: Exclude<MeasureMode, null>, coordinates: [num
   return formatMeasuredArea(areaSquareMiles(coordinates), unit === "metric");
 };
 
+const CountyMapFallback = lazy(() => import("./county-map-fallback"));
+
 const LocalWelcomeRecorder = __KFM_WELCOME_RECORDER__ && import.meta.env.DEV
   ? lazy(() => import("./living-welcome/dev-recorder")) : null;
 
@@ -2471,7 +2473,10 @@ export default function Home() {
     : projection === "globe"
       ? "Globe"
       : "2D";
-  const mapRepresentationLabel = `${primaryRepresentationLabel}${structures3DEnabled ? ` · Structures 3D ${structures3DState === "READY" ? "ready" : structures3DState.toLowerCase()}` : ""}`;
+  const countyMapFallback = runtime.kind === "unsupported" && earthEngineContext.manifests.length === 0;
+  const mapRepresentationLabel = runtime.kind === "unsupported"
+    ? (countyMapFallback ? "2D county map" : "2D image viewer")
+    : `${primaryRepresentationLabel}${structures3DEnabled ? ` · Structures 3D ${structures3DState === "READY" ? "ready" : structures3DState.toLowerCase()}` : ""}`;
   const assistantFocus = useMemo<AssistantFocus>(() => {
     const privateView = locationCameraRedacted || locationDerivedViewRef.current || Boolean(subsurfaceInspection && subsurfacePrivate);
     const base = {version: 1 as const, frame: temporalQuery.frame, view: primaryRepresentationLabel, surface: 'map', filters: {evidence: mapEvidenceFilter, temporalMode}, ...(temporalMode === 'comparison' ? {comparison: {frameA: compareTimeA, frameB: compareTimeB}} : {}), layers: [...activeLayers.map(layer => layer.id),...visibleOfficialSources.map(source => source.id)].slice(0,14)};
@@ -6865,18 +6870,21 @@ export default function Home() {
     const mapContainer = mapContainerRef.current;
     if (!mapContainer) return;
 
+    function showUnsupportedMap() {
+      setSourceStates(Object.fromEntries(LAYER_REGISTRY.map((layer) => [layer.id, "error"])));
+      setMaplibreProbe((current) => ({ ...current, webgl2: false, error: "WebGL2 is unavailable" }));
+      setRuntime({ kind: "unsupported", message: "WebGL2 is unavailable in this browser. A 2D view and the Layer Catalog are available." });
+    }
+
+    if (!webgl2Available()) {
+      showUnsupportedMap();
+      return;
+    }
+
     loadConfiguredMapLibre().then(({ mapLibre, version }) => {
       if (disposed || !mapContainerRef.current) return;
-      setMaplibreProbe((current) => ({ ...current, version, workerConfigured: true, runtimeAssetsReady: true, error: null }));
+      setMaplibreProbe((current) => ({ ...current, version, workerConfigured: true, runtimeAssetsReady: true, webgl2: true, error: null }));
       try {
-        const webgl2 = webgl2Available();
-        setMaplibreProbe((current) => ({ ...current, webgl2 }));
-        if (!webgl2) {
-          setSourceStates(Object.fromEntries(LAYER_REGISTRY.map((layer) => [layer.id, "error"])));
-          setMaplibreProbe((current) => ({ ...current, error: "WebGL2 is unavailable" }));
-          setRuntime({ kind: "unsupported", message: "WebGL2 is unavailable in this browser. The Layer Catalog and trust metadata remain readable, but the interactive map cannot start." });
-          return;
-        }
         const basemapHealth = createBasemapHealth();
         basemapHealth.beginStyle();
         basemapHealthRef.current = basemapHealth;
@@ -7849,7 +7857,11 @@ export default function Home() {
             setRuntime((current) => sameValues(current, next) ? current : next);
           });
         });
-      } catch {
+      } catch (error) {
+        if (error instanceof mapLibre.GPUInitializationError) {
+          showUnsupportedMap();
+          return;
+        }
         const message = mapRuntimeErrorCode("start");
         setMaplibreProbe((current) => ({ ...current, error: message }));
         setRuntime({ kind: "error", message: `MapLibre could not start: ${message}` });
@@ -12463,7 +12475,14 @@ export default function Home() {
           <ExplorerGuide open={guideOpen === true && primaryWorkspace === "map"} motionEnabled={dynamicEffects} onMotionChange={setDynamicEffects} onSearch={runWelcomeSearch} onTopic={runWelcomeTopic} onMap={runWelcomeMap} onMaps={runWelcomeMaps} initialTopics={welcomeTopics} onClose={closeExplorerGuide} onAction={runExplorerGuideAction} onMore={() => setHelpOpen(true)} onSources={() => setWelcomeSourcesOpen(true)} />
 
           {frameCheckEnabled && <FrameCheck selectedLayers={selectedMapLayerCount} map={runtime.kind === "ready" ? mapRef.current : null} />}
-          <div id="map-canvas" ref={mapContainerRef} className="map-canvas" data-terrain-line-placement={sourceTransectSession && measureMode === "distance" ? "true" : undefined} data-projection={projection} data-cinematic={sceneEffects.cinematic && scenePreset === "elevation-3d" ? "3d" : undefined} data-night-sky={sceneEffects.stars && !renderEfficient ? "on" : undefined} tabIndex={-1} role="application" aria-hidden={runtime.kind === "unsupported"} aria-label="Interactive map of real Kansas baselines and dated source layers. Use arrow keys to pan and plus or minus to zoom; use Inspect or Map layers for a keyboard feature alternative." onFocus={(event) => { if (event.target === event.currentTarget) mapRef.current?.getCanvas().focus({ preventScroll: true }); }} />
+          <div id="map-canvas" ref={mapContainerRef} className="map-canvas" data-terrain-line-placement={sourceTransectSession && measureMode === "distance" ? "true" : undefined} data-projection={projection} data-cinematic={sceneEffects.cinematic && scenePreset === "elevation-3d" ? "3d" : undefined} data-night-sky={sceneEffects.stars && !renderEfficient ? "on" : undefined} tabIndex={-1}
+            role={countyMapFallback ? "region" : "application"} aria-hidden={runtime.kind === "unsupported" && !countyMapFallback}
+            aria-label={countyMapFallback ? "Kansas county map" : "Interactive map of real Kansas baselines and dated source layers. Use arrow keys to pan and plus or minus to zoom; use Inspect or Map layers for a keyboard feature alternative."}
+            onFocus={(event) => { if (event.target === event.currentTarget) mapRef.current?.getCanvas().focus({ preventScroll: true }); }}>
+            {countyMapFallback && <Suspense fallback={<p className="runtime-overlay" role="status">Preparing the Kansas county map…</p>}>
+              <CountyMapFallback onOpenCatalog={openLayerCatalogFromUtility} />
+            </Suspense>}
+          </div>
           <NeonLidarMapBadge controller={neonLidarMap} />
           <KansasLidarBadge controller={kansasLidar} controlsOpen={showCategoryDock} />
           {cropsOn && !showCategoryDock && !welcomeShowing && primaryWorkspace === "map" && !undergroundOpen && !measureMode && (runtime.kind === "ready" || runtime.kind === "degraded") &&
@@ -12685,9 +12704,9 @@ export default function Home() {
             pickingEnabled={() => !measureModeRef.current && !aviationPickingRef.current && !undergroundOpenRef.current} />
           {buildYearCurrent && officialVisibility["nws-forecast-wind"] && temporalQuery.frame === OFFICIAL_CONTEXT_PRESENT_FRAME && <output className="wind-arrow-map-badge" data-state={windArrowState} aria-live="polite"><strong>OPEN-METEO · GFS WIND FLOW</strong><span>{windArrowState === "READY" && windArrowFrame ? `10 m forecast · valid ${windArrowFrame.validTimeUtc.replace("T", " ").slice(0, 16)} UTC · ${windArrowFrame.samples.length} grid points` : windArrowState === "ERROR" ? "Forecast unavailable · flow hidden" : "Loading forecast wind flow…"}</span></output>}
           {runtime.kind === "unsupported" && earthEngineContext.manifests.length > 0 && <EarthEngineRasterFallback manifests={earthEngineContext.manifests} display={earthEngineDisplay} onOpenLayers={openEarthEngineLayers} />}
-          {(runtime.kind === "loading" || runtime.kind === "error" || (runtime.kind === "unsupported" && !earthEngineContext.manifests.length)) && <div className={`runtime-overlay ${runtime.kind}`} role="status" aria-live="assertive">
+          {(runtime.kind === "loading" || runtime.kind === "error") && <div className={`runtime-overlay ${runtime.kind}`} role="status" aria-live="assertive">
             <span className="runtime-spinner" aria-hidden="true" />
-            <strong>{runtime.kind === "loading" ? "Preparing spatial explorer" : runtime.kind === "unsupported" ? "Map runtime unsupported" : "Map runtime unavailable"}</strong>
+            <strong>{runtime.kind === "loading" ? "Preparing spatial explorer" : "Map runtime unavailable"}</strong>
             <p>{terrainStartupLoading ? "Waiting for USGS 3DEP elevation tiles…" : runtime.message}</p>
             {terrainStartupLoading && <button type="button" onClick={() => {
               chooseTerrainProviderByHand("mapzen");
@@ -12699,13 +12718,13 @@ export default function Home() {
           {!buildYearCurrent && <div className="build-year-warning" role="status" aria-live="assertive"><strong>Current layers paused</strong><span>This site was built for {OFFICIAL_CONTEXT_PRESENT_FRAME}. Rebuild it for the current UTC year before displaying live sources.</span></div>}
           {temporalNoData.length > 0 && <div className="no-time-data" role="status"><strong>No compatible record for {temporalScopeLabel} in {temporalNoData.map((layer) => layer.title).join(", ")}</strong><span>Other active layers remain visible; choose an available frame or change the sweep semantics.</span></div>}
 
-          <nav className="map-tool-rail" aria-label="Unified map controls">
+          {runtime.kind !== "unsupported" && <nav className="map-tool-rail" aria-label="Unified map controls">
             <div className="map-tool-group" aria-label="Map navigation">
               <button type="button" onClick={() => mapRef.current?.zoomIn({ duration: motionDuration(250) })} aria-label="Zoom in"><span className="map-tool-glyph" aria-hidden="true">＋</span></button>
               <button type="button" onClick={() => mapRef.current?.zoomOut({ duration: motionDuration(250) })} aria-label="Zoom out"><span className="map-tool-glyph" aria-hidden="true">−</span></button>
               <button type="button" onClick={fitKansasView} aria-label="Reset view to Kansas"><span className="map-tool-glyph" aria-hidden="true">KS</span></button>
             </div>
-          </nav>
+          </nav>}
 
           <aside
             ref={mapUtilityPanelRef}
@@ -13505,14 +13524,14 @@ export default function Home() {
           </CompactTimeSweep>
         </section>
 
-        <footer className="status-bar" data-terrain={scenePreset === "elevation-3d"} aria-label="Map status">
+        <footer className="status-bar" data-terrain={runtime.kind !== "unsupported" && scenePreset === "elevation-3d"} aria-label="Map status">
           <span><b>{categoryMapOnScreen?.name ?? activeAtlasView?.title ?? "Kansas Overview"}</b> · {selected?.properties.title ?? "Kansas statewide"}{projection !== "globe" && styleReady && <ViewTallyStatus layers={viewTallyLayers} mapRef={mapRef} />}</span>
-          {scenePreset === "elevation-3d" ? <output className="status-terrain-readout" data-state={terrainState === "ERROR" ? "error" : terrainState !== "READY" ? "loading" : terrainElevationUnavailable ? "unavailable" : terrainElevationReading ? "sample" : "idle"} aria-live="off">
+          {runtime.kind !== "unsupported" && scenePreset === "elevation-3d" ? <output className="status-terrain-readout" data-state={terrainState === "ERROR" ? "error" : terrainState !== "READY" ? "loading" : terrainElevationUnavailable ? "unavailable" : terrainElevationReading ? "sample" : "idle"} aria-live="off">
             <em>DEM · {(terrainElevationReading?.provider ?? terrainProvider) === "usgs-3dep" ? "USGS 3DEP" : "MAPZEN"}</em>
             <strong>{terrainState === "ERROR" ? "Unavailable" : terrainState !== "READY" ? "Loading elevation" : terrainElevationReading ? `${terrainElevationReading.feet.toFixed(0)} ft` : terrainElevationUnavailable ? "No sample here" : "Hover for height"}</strong>
             <small>{terrainElevationReading ? `${terrainElevationReading.meters.toFixed(0)} m source height · ${verticalExaggeration.toFixed(1)}× display` : terrainElevationUnavailable ? "No loaded DEM tile at pointer" : "Source DEM height below pointer"}</small>
           </output> : <span>{mapRepresentationLabel}</span>}
-          <span>MapLibre {EXPECTED_MAPLIBRE_VERSION} · terrain context only</span>
+          <span>{runtime.kind === "unsupported" ? "WebGL2 unavailable" : `MapLibre ${EXPECTED_MAPLIBRE_VERSION} · terrain context only`}</span>
         </footer>
       </main>
 
