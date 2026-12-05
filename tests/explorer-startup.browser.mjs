@@ -1337,8 +1337,17 @@ for(const [width,height] of [[320,568],[390,690],[390,844],[640,360]]){
   await p.wait(`document.querySelector('.living-welcome').dataset.centeredTopic==='workspace'`,'the first card opens useful research');
   await p.call('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
   const swipe=async direction=>{
-   const r=await p.evaluate(`(()=>{const r=document.querySelector('.discovery-field--grouped').getBoundingClientRect();return {x:r.x,width:r.width,y:r.y+r.height*.4};})()`);
-   const start=r.x+r.width*(direction>0?.84:.16),end=r.x+r.width*(direction>0?.16:.84);
+   // Short landscape layouts scroll vertically. Measure the visible rail after
+   // revealing it so native touch input cannot land below the viewport.
+   await p.evaluate(`document.querySelector('.discovery-field--grouped').scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})`);
+   const r=await p.evaluate(`(()=>{
+    const rail=document.querySelector('.discovery-field--grouped'),box=rail.getBoundingClientRect(),host=rail.closest('.living-welcome').getBoundingClientRect();
+    const left=Math.max(0,box.left,host.left),right=Math.min(innerWidth,box.right,host.right),top=Math.max(0,box.top,host.top),bottom=Math.min(innerHeight,box.bottom,host.bottom);
+    const start=box.left+box.width*.84,end=box.left+box.width*.16,y=top+(bottom-top)*.4;
+    return {start,end,y,visible:bottom>top&&end>=left&&start<right,hitStart:rail.contains(document.elementFromPoint(start,y)),hitEnd:rail.contains(document.elementFromPoint(end,y))};
+   })()`);
+   assert.ok(r.visible&&r.hitStart&&r.hitEnd,'swipe endpoints are visible and hit the category rail: '+JSON.stringify(r));
+   const [start,end]=direction>0?[r.start,r.end]:[r.end,r.start];
    await p.call('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:start,y:r.y}]});
    for(let i=1;i<=12;i++){await p.call('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:start+(end-start)*i/12,y:r.y}]});await pause(25);}
    await p.call('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
