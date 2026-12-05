@@ -130,7 +130,8 @@ try {
       }
       if (!saved) console.warn(`skipped ${topic}: no complete frame; any previous still is kept`);
     }
-    manifest.stills = Object.fromEntries(topics.filter(topic => manifest.stills[topic]).map(topic => [topic, manifest.stills[topic]]));
+    // Card order first; a still whose topic has no card on the page now is kept, not silently dropped.
+    manifest.stills = Object.fromEntries([...topics.filter(topic => manifest.stills[topic]), ...Object.keys(manifest.stills).filter(topic => !topics.includes(topic))].map(topic => [topic, manifest.stills[topic]]));
     await page('Network.disable'); await page('Page.navigate', { url: 'about:blank' }); await sleep(500);
   }
 
