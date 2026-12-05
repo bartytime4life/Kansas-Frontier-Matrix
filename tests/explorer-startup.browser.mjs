@@ -1381,8 +1381,27 @@ for (const [width, height] of [[1440, 960], [390, 844]]) {
       if(topic==='evidence')await openCategoryPreview(p,topic);
       else{
         if(await p.evaluate(`document.querySelector('.living-welcome').dataset.fullscreen==='true'`))await returnStage(p);
+        if(width>600){
+          // Returning from the full-screen rail can leave a card beneath a
+          // stationary pointer. Start outside the cards before revealing the
+          // next target so this case exercises a fresh native pointer entry.
+          const outside=await p.evaluate(`(()=>{
+            for(const [x,y] of [[innerWidth-4,4],[4,4],[innerWidth-4,innerHeight-4],[4,innerHeight-4]]){
+              const hit=document.elementFromPoint(x,y);
+              if(hit&&!hit.closest('.topic-choice,.welcome-focus'))return {x,y};
+            }
+            return null;
+          })()`);
+          assert.ok(outside,'a visible point outside the category cards is available');
+          await p.call('Input.dispatchMouseEvent',{type:'mouseMoved',...outside,button:'none',buttons:0});
+          await p.wait(`!document.querySelector('.topic-callout:hover')`,'pointer leaves the category cards before the next preview');
+        }
         const point = await revealControl(p, '.topic-' + topic);
-        if (width > 600) await p.call('Input.dispatchMouseEvent', { type: 'mouseMoved', ...point, button: 'none', buttons: 0 });
+        if (width > 600) {
+          assert.equal(await p.evaluate(`!!document.querySelector('.topic-${topic}:hover')`),false,'the next card is not already hovered before pointer entry');
+          await p.call('Input.dispatchMouseEvent', { type: 'mouseMoved', ...point, button: 'none', buttons: 0 });
+          await p.wait(`!!document.querySelector('.topic-${topic}:hover')`,'native pointer entry reaches the requested card');
+        }
         else await p.evaluate(`document.querySelector('.topic-${topic}').focus()`);
       }
       await p.wait(`document.querySelector('.domain-stage').dataset.topic===${JSON.stringify(topic)} && document.querySelector('.domain-stage-data') && window.__welcomeScientificMap?.isStyleLoaded()`, topic + ' has a settled preview');
@@ -1640,7 +1659,7 @@ for (const [width, height] of [[1280, 800], [390, 844]]) {
     await p.key('Tab','Tab',9);
     // Use the sources action to preserve this map; opening the default map is
     // a separate, explicitly state-changing action.
-    await p.evaluate(`(()=>{const button=[...document.querySelectorAll('.welcome-dialog button')].find(b=>b.textContent==='Explore science & observations sources →');button.focus();button.click();button.click();button.click();})()`);
+    await p.evaluate(`(()=>{const button=[...document.querySelectorAll('.welcome-dialog button')].find(b=>b.textContent==='Explore satellite observations sources →');button.focus();button.click();button.click();button.click();})()`);
     await p.wait(`!document.querySelector('.living-welcome') && document.activeElement?.closest('.layer-panel') && !document.querySelector('.explorer-shell').inert`, 'nested notes release to a single usable Layers owner');
     await p.wait(`document.querySelector('[aria-label="Layer topic"]')?.value==='science'`, 'the selected category survives');
     assert.deepEqual(await snapshot(),before,'Layers navigation preserves selected layers, camera, category and saved device settings');
