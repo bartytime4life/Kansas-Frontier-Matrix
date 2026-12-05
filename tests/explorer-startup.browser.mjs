@@ -330,12 +330,15 @@ test('category evidence summary keeps source qualifications readable on its pape
 const CDP_CALL_TIMEOUT_MS = 60000;
 
 async function browser(t, graphics = 'swiftshader') {
-  assert.ok(['swiftshader','default'].includes(graphics));
+  assert.ok(['swiftshader', 'default', 'disabled'].includes(graphics));
   const profile = await mkdtemp(join(tmpdir(), 'kfm-guide-browser-'));
   const child = spawn(chrome, [
     '--headless=new', '--remote-debugging-pipe', `--user-data-dir=${profile}`,
     '--no-first-run', '--no-default-browser-check', '--disable-background-networking',
-    '--disable-dev-shm-usage', ...(graphics === 'swiftshader' ? ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] : []), 'about:blank',
+    '--disable-dev-shm-usage',
+    ...(graphics === 'swiftshader' ? ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] : []),
+    ...(graphics === 'disabled' ? ['--disable-webgl'] : []),
+    'about:blank',
   ], { stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe'] });
   let stderr = '', sequence = 0, buffer = '', closed = false;
   const pending = new Map(), listeners = new Set(), checks = [];
@@ -1314,7 +1317,7 @@ test('welcome categories scroll without losing focused map notes to pointer hove
   await p.wait(`document.querySelector('.welcome-focus')?.dataset.topic==='transport'`,'keyboard previews transportation');
   await droughtEnter(p,'.welcome-focus-more > summary');
   await p.wait(`document.querySelector('.welcome-focus-more')?.open`,'keyboard opens the map notes');
-  const {x,y}=await droughtPoint(p,'.topic-engineering');
+  const {x,y}=await visibleTargetPoint(p,'.topic-engineering');
   const hoverCard=()=>p.call('Input.dispatchMouseEvent',{type:'mouseMoved',x,y});
   const read=()=>p.evaluate(`({topic:document.querySelector('.welcome-focus')?.dataset.topic,open:document.querySelector('.welcome-focus-more')?.open,focused:document.activeElement.matches('.welcome-focus-more > summary:focus-visible')})`);
   assert.deepEqual(await read(),{topic:'transport',open:true,focused:true});
@@ -1768,17 +1771,60 @@ const droughtWeekInput = 'input[aria-labelledby="category-map-dock-drought-week"
 const droughtPlayButton = '.category-map-dock-drought-steps button:last-child';
 const droughtSourceLink = '.category-map-dock-drought a[href="https://droughtmonitor.unl.edu/"]';
 
-async function droughtPoint(p, selector) {
+async function visibleTargetPoint(p, selector) {
   await p.evaluate(`document.querySelector(${JSON.stringify(selector)}).scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})`);
   await p.wait(`(()=>{const node=document.querySelector(${JSON.stringify(selector)}),r=node?.getBoundingClientRect();return r&&r.width>0&&r.height>0&&r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1&&node.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));})()`, 'uncovered drought/navigation target: '+selector);
   return p.evaluate(`(()=>{const r=document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2,left:r.left,width:r.width};})()`);
 }
 
 async function droughtEnter(p, selector) {
-  await droughtPoint(p, selector);
+  await visibleTargetPoint(p, selector);
   await p.evaluate(`document.querySelector(${JSON.stringify(selector)}).focus()`);
   await p.key('Enter','Enter',13);
 }
+
+for (const [width, height] of [[1440, 900], [393, 852]]) {
+  test(`2D county fallback works with WebGL disabled at ${width}x${height}`, { timeout: 60000 }, async t => {
+    const b = await browser(t, 'disabled');
+    const p = await pageSession(b, width, height);
+    await p.open('/?base=midnight&c=-98,38.5&z=7&motion=off');
+    await p.wait(`document.querySelectorAll('[data-county-map-fallback] svg [data-county]').length === 105`, 'the published county boundaries are drawn');
+    assert.equal(await p.evaluate(`document.createElement('canvas').getContext('webgl2') === null`), true);
+    assert.equal(await p.evaluate(`document.querySelector('.maplibregl-canvas, .map-tool-rail') === null`), true);
+    assert.equal(await p.evaluate(`document.querySelector('.map-dock-current-view')?.textContent`), '2D county map');
+
+    const county = '[data-county-map-fallback] [data-county="20173"]';
+    const point = await visibleTargetPoint(p, county);
+    await p.call('Input.dispatchMouseEvent', { type: 'mousePressed', x: point.x, y: point.y, button: 'left', clickCount: 1 });
+    await p.call('Input.dispatchMouseEvent', { type: 'mouseReleased', x: point.x, y: point.y, button: 'left', clickCount: 1 });
+    await p.wait(`document.querySelector('[data-county-map-fallback] a[href="/counties/sedgwick"]')?.textContent === 'Open Sedgwick County'`, 'a county click reveals its page');
+
+    await p.evaluate(`document.getElementById('county-map-fallback-selection').focus()`);
+    await p.key('Home', 'Home', 36);
+    await p.key('ArrowDown', 'ArrowDown', 40);
+    await p.wait(`document.querySelector('[data-county="20001"]')?.dataset.selected === 'true'`, 'keyboard selection highlights Allen County');
+
+    await p.evaluate(`document.querySelector('[data-county-map-fallback] button').focus()`);
+    await p.key('Enter', 'Enter', 13);
+    await p.wait(`document.querySelector('[aria-label="Map layers"]')?.getAttribute('aria-hidden') === 'false'`, 'Layer Catalog opens from the fallback');
+  });
+}
+
+test('Explorer uses MapLibre when WebGL2 is available and falls back if context creation fails', { timeout: 60000 }, async t => {
+  const b = await browser(t);
+  const p = await pageSession(b, 1440, 900);
+  const url = '/?base=midnight&c=-98,38.5&z=7&motion=off';
+  await p.open(url);
+  await p.wait(`!!document.querySelector('#map-canvas .maplibregl-canvas') && !!document.querySelector('.map-tool-rail')`, 'the full map and its controls start');
+  assert.equal(await p.evaluate(`document.querySelector('[data-county-map-fallback]') === null`), true);
+
+  await p.open(url, null, `const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function(kind, ...args) {
+      return kind === 'webgl2' && this.classList.contains('maplibregl-canvas') ? null : getContext.call(this, kind, ...args);
+    };`);
+  await p.wait(`document.querySelectorAll('[data-county-map-fallback] svg [data-county]').length === 105`, 'MapLibre context creation failure opens the county map');
+  assert.equal(await p.evaluate(`document.createElement('canvas').getContext('webgl2') !== null`), true, 'the independent preflight could create a WebGL2 context');
+});
 
 async function openDroughtWorkbench(p, { motion = false } = {}) {
   await p.call('Emulation.setEmulatedMedia', { features: [{ name:'prefers-reduced-motion', value:motion?'no-preference':'reduce' }] });
@@ -1786,7 +1832,7 @@ async function openDroughtWorkbench(p, { motion = false } = {}) {
   await revealControl(p,'.topic-agriculture');
   await p.evaluate(`document.querySelector('.topic-agriculture').focus()`); await p.key('Enter','Enter',13);
   await p.wait(`!document.querySelector('.living-welcome') && document.querySelector('[aria-label="Layer topic"]')?.value==='agriculture'`, 'actual Agriculture map entry');
-  await p.wait(`!!document.querySelector('.runtime-overlay.unsupported')`, 'the real unsupported-WebGL notice is present');
+  await p.wait(`!!document.querySelector('[data-county-map-fallback]')`, 'the 2D map is present when WebGL2 is unavailable');
   await openCategoryTool(p,'Drought history & change');
   await droughtEnter(p,'[data-category-tool="drought"]');
   await p.wait(`document.querySelector('[data-category-tool="drought"]')?.getAttribute('aria-pressed')==='true'`, 'Drought Monitor enabled through its visible control');
@@ -1861,7 +1907,7 @@ for (const [width,height,touch] of [[1440,900,false],[1366,500,false],[393,852,t
     await fixtures.releaseHistory();
     await p.wait(`document.querySelectorAll('.category-map-dock-drought-chart svg path').length===5 && !document.querySelector('.category-map-dock-drought [role="status"]')`, 'five hydrated drought bands replace the history loading state');
     await droughtLoaded(p,fixtures.newest); await droughtSource(p);
-    const chart = await droughtPoint(p,'.category-map-dock-drought-chart svg');
+    const chart = await visibleTargetPoint(p,'.category-map-dock-drought-chart svg');
     assert.ok(chart.width>150,'chart has readable layout width');
     assert.equal(await p.evaluate(`[...document.querySelectorAll('.category-map-dock-drought-chart svg path')].every(path=>{const box=path.getBBox();return box.width>0&&box.height>0&&getComputedStyle(path).fill!=='none';})`),true,'all five filled bands have rendered SVG geometry');
     assert.equal(await p.evaluate(`!!document.querySelector('.living-welcome,.welcome-focus')`),false,'welcome and its chosen-map panel cannot cover the open chart');
@@ -1870,7 +1916,7 @@ for (const [width,height,touch] of [[1440,900,false],[1366,500,false],[393,852,t
     // Home/End and arrows must drive both the accessible date and the real
     // dated API request. A held map separately exercises weekly loading.
     if(width===1440)fixtures.holdMap(fixtures.weeks[0].date);
-    await droughtPoint(p,droughtWeekInput); await p.evaluate(`document.querySelector(${JSON.stringify(droughtWeekInput)}).focus()`);
+    await visibleTargetPoint(p,droughtWeekInput); await p.evaluate(`document.querySelector(${JSON.stringify(droughtWeekInput)}).focus()`);
     await p.key('Home','Home',36);
     await p.wait(`document.querySelector(${JSON.stringify(droughtWeekInput)})?.value==='0'`, 'Home selects the first historical week');
     if(width===1440){
@@ -1886,7 +1932,7 @@ for (const [width,height,touch] of [[1440,900,false],[1366,500,false],[393,852,t
     assert.equal(await p.evaluate(`document.querySelector('[aria-label="Week after"]').disabled`),true,'Newest is the final available week');
     await p.key('ArrowLeft','ArrowLeft',37); await droughtLoaded(p,fixtures.weeks.at(-2));
 
-    const point=await droughtPoint(p,'.category-map-dock-drought-chart svg');
+    const point=await visibleTargetPoint(p,'.category-map-dock-drought-chart svg');
     const at={x:point.left+point.width*20/(fixtures.weeks.length-1),y:point.y};
     if(touch){
       await p.call('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{...at,id:1,radiusX:2,radiusY:2,force:1}]});
@@ -1897,9 +1943,9 @@ for (const [width,height,touch] of [[1440,900,false],[1366,500,false],[393,852,t
     await droughtEnter(p,'.category-map-dock-drought-steps button:nth-child(2)'); await droughtLoaded(p,fixtures.newest);
     await p.key('Tab','Tab',9);
     assert.equal(await p.evaluate(`document.activeElement===document.querySelector(${JSON.stringify(droughtSourceLink)})`),true,'keyboard Tab reaches the always-present source link when disabled playback/next-week controls are skipped');
-    await droughtPoint(p,droughtSourceLink);
+    await visibleTargetPoint(p,droughtSourceLink);
     if(process.env.KFM_WORKSPACE_SCREENSHOTS){
-      await droughtPoint(p,'.category-map-dock-drought-chart svg');
+      await visibleTargetPoint(p,'.category-map-dock-drought-chart svg');
       await mkdir(process.env.KFM_WORKSPACE_SCREENSHOTS,{recursive:true});
       const shot=await p.call('Page.captureScreenshot',{format:'png'});
       await writeFile(join(process.env.KFM_WORKSPACE_SCREENSHOTS,`drought-chart-${width}x${height}.png`),Buffer.from(shot.data,'base64'));
@@ -1933,18 +1979,18 @@ for (const [width,height,touch] of [[1440,900,false],[1366,500,false],[393,852,t
     }
 
     if(touch){
-      const {x,y}=await droughtPoint(p,comparisonNext);
+      const {x,y}=await visibleTargetPoint(p,comparisonNext);
       await p.call('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1,radiusX:2,radiusY:2,force:1}]});
       await p.call('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
     }else await droughtEnter(p,comparisonNext);
     await p.wait(`document.querySelector(${JSON.stringify(comparisonA)})?.value===${JSON.stringify(isoDate(fixtures.weeks[1]))}`, 'native input advances only comparison week A');
     await assertComparison(1,2);
-    await droughtPoint(p,comparisonSeverity);
+    await visibleTargetPoint(p,comparisonSeverity);
     await p.evaluate(`document.querySelector(${JSON.stringify(comparisonSeverity)}).focus()`);
     await p.key('Home','Home',36);
     await p.wait(`document.querySelector(${JSON.stringify(comparisonSeverity)})?.value==='0'`, 'native keyboard changes the severity threshold');
     await assertComparison(1,0);
-    await droughtPoint(p,comparisonResult);
+    await visibleTargetPoint(p,comparisonResult);
     assert.equal(await p.evaluate(`document.documentElement.scrollWidth>innerWidth+1 || document.querySelector('.category-map-dock').scrollWidth>document.querySelector('.category-map-dock').clientWidth+1`),false,'the expanded comparison fits the viewport and the dock');
     await droughtLoaded(p,fixtures.newest);
     assert.deepEqual(fixtures.hits.maps,mapRequests,'comparison controls do not request a different map');
@@ -1953,7 +1999,7 @@ for (const [width,height,touch] of [[1440,900,false],[1366,500,false],[393,852,t
     await droughtEnter(p,'.category-map-dock-close');
     const opener=width<=1100?'.map-dock-map-menu > summary':'.map-dock-actions > button:nth-child(2)';
     await p.wait(`!document.querySelector('.category-map-dock') && document.activeElement===document.querySelector(${JSON.stringify(opener)})`, 'close returns focus to the visible Layers opener or its closed-menu summary');
-    await droughtPoint(p,opener);
+    await visibleTargetPoint(p,opener);
 
     // The panel previously called Inside this map lives in quick start. Its
     // actual desktop disclosure must remain usable after the chart closes.
@@ -1965,7 +2011,7 @@ for (const [width,height,touch] of [[1440,900,false],[1366,500,false],[393,852,t
       const overflow=await p.evaluate(`document.querySelector('.welcome-focus').scrollHeight-document.querySelector('.welcome-focus').clientHeight`);
       if(height<=500)assert.ok(overflow>2,'the short-height chosen-map panel has real overflow');
       if(overflow>2)await droughtScroll(p,'.welcome-focus');
-      await droughtPoint(p,'.welcome-focus-actions .welcome-primary');
+      await visibleTargetPoint(p,'.welcome-focus-actions .welcome-primary');
     }else{
       assert.equal(await p.evaluate(`!!document.querySelector('.welcome-focus')`),false,'compact layouts use the responsive chooser instead of the desktop aside');
       await revealControl(p,'.topic-agriculture');
@@ -1993,7 +2039,7 @@ test('drought comparison survives reopening and the shared view restores it in a
   await p.wait(`!!document.querySelector(${JSON.stringify(result)})`, 'comparison controls open');
   await droughtEnter(p,'[aria-label="Next recorded week for A"]');
   await droughtEnter(p,'[aria-label="Previous recorded week for B"]');
-  await droughtPoint(p,severity);
+  await visibleTargetPoint(p,severity);
   await p.evaluate(`document.querySelector(${JSON.stringify(severity)}).focus()`);
   await p.key('End','End',35);
   await p.wait(hasSelections,'both dates, severity and computed result update');
@@ -2017,7 +2063,7 @@ test('drought comparison survives reopening and the shared view restores it in a
   await phone.call('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
   await phone.open(share.pathname+share.search);
   await phone.wait(hasSelections,'a fresh phone-sized tab opens the exact shared comparison');
-  await droughtPoint(phone,result);
+  await visibleTargetPoint(phone,result);
   await droughtLoaded(phone,recipient.newest);
   assert.deepEqual(recipient.hits.maps,[recipient.newest.date],'receiving the link reads just the original map week');
 });
@@ -2034,11 +2080,11 @@ test('drought retained history discloses the original retrieval and keeps compar
   const notice='.category-map-dock-drought [role="status"]';
   await p.wait(`document.querySelector(${JSON.stringify(notice)})?.textContent.includes('The USDM returned an incomplete Kansas history.')`, 'retained history visibly identifies the incomplete refresh');
   assert.equal(await p.evaluate(`document.querySelector(${JSON.stringify(notice + ' time')})?.dateTime`),retrievedAt);
-  await droughtPoint(p,notice);
+  await visibleTargetPoint(p,notice);
   assert.equal(await p.evaluate(`document.querySelectorAll('.category-map-dock-drought-chart svg path').length`),5,'the retained series still draws');
   await droughtEnter(p,'.category-map-dock-drought-compare > summary');
   await p.wait(`document.querySelector('[data-comparison-result]')?.textContent==='Week B is 9.00 percentage points higher than week A.'`,'comparison uses the retained dates');
-  const next=await droughtPoint(p,'[aria-label="Next recorded week for A"]');
+  const next=await visibleTargetPoint(p,'[aria-label="Next recorded week for A"]');
   await p.call('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:next.x,y:next.y,id:1}]});
   await p.call('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   await p.wait(`document.querySelector('[data-comparison-result]')?.textContent==='Week B is 8.00 percentage points higher than week A.'`,'native touch steps a retained comparison week');
@@ -2055,7 +2101,7 @@ test('drought statistics failure preserves a usable weekly reading and public so
   await p.wait(`document.querySelector('.category-map-dock-drought .category-map-dock-reading')?.textContent.startsWith('Valid ')`, 'the separate weekly response still renders');
   assert.equal(await p.evaluate(`!!document.querySelector('.category-map-dock-drought [role="status"],.category-map-dock-drought-chart')`),false,'failed history neither spins forever nor invents a time series');
   assert.match(await p.evaluate(`document.querySelector('.category-map-dock-drought .category-map-dock-reading').textContent`),/shares measured on the map/);
-  await droughtSource(p); await droughtPoint(p,droughtSourceLink);
+  await droughtSource(p); await visibleTargetPoint(p,droughtSourceLink);
 });
 
 test('drought playback pauses while quick start, Reports or Stories owns the screen', { timeout:120000 }, async t => {
@@ -2063,7 +2109,7 @@ test('drought playback pauses while quick start, Reports or Stories owns the scr
   t.after(()=>fixtures.assertDrained());
   const b=await browser(t),p=await pageSession(b,1440,900,fixtures);
   await openDroughtWorkbench(p,{motion:true}); await droughtLoaded(p,fixtures.newest);
-  await droughtPoint(p,droughtWeekInput); await p.evaluate(`document.querySelector(${JSON.stringify(droughtWeekInput)}).focus()`); await p.key('Home','Home',36);
+  await visibleTargetPoint(p,droughtWeekInput); await p.evaluate(`document.querySelector(${JSON.stringify(droughtWeekInput)}).focus()`); await p.key('Home','Home',36);
   await droughtLoaded(p,fixtures.weeks[0]);
   await droughtEnter(p,droughtPlayButton);
   await p.wait(`Number(document.querySelector(${JSON.stringify(droughtWeekInput)})?.value)>=1`, 'playback advances a historical week');
@@ -5295,7 +5341,7 @@ for (const [width, height] of [[1440, 900], [320, 720]]) {
     const p = await pageSession(b, width, height);
     const verifyScience = () => p.wait(`location.pathname==='/science' && document.querySelector('main h1')?.textContent.includes('Science & Labs')`, 'Science & Labs directory opened');
     const openScience = async selector => {
-      await droughtPoint(p, selector);
+      await visibleTargetPoint(p, selector);
       await p.key('Tab', 'Tab', 9);
       await p.evaluate(`document.querySelector('${selector}').focus({preventScroll:true})`);
       assert.equal(await p.evaluate(`document.activeElement?.matches('${selector}:focus-visible')`), true, 'the direct entry has visible keyboard focus');
