@@ -51,7 +51,7 @@ test('the directory preserves unique native entries and leaves planned stories o
     assert.ok(!routes.has(story.href ?? `/labs?story=${encodeURIComponent(story.id)}`), story.id);
     assert.ok(entries.every(entry => entry.id !== `atlas-${story.id}`), story.id);
   }
-  for (const route of ['/labs/observatory', '/labs/signals', '/labs/notebook', '/science/wheat-trade']) {
+  for (const route of ['/labs/county-coverage', '/labs/observatory', '/labs/signals', '/labs/notebook', '/science/wheat-trade']) {
     assert.ok(entries.some(entry => entry.href === route && entry.kind === 'Workspace'), route);
   }
 });

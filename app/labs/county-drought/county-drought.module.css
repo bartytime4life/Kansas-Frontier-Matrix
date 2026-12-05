@@ -272,3 +272,20 @@
 .replaySeasons dd { margin: .05rem 0 0; font-size: 1.15rem; color: var(--teal); }
 .wheatReplay table :is(th, td) { padding-inline: clamp(.3rem, 2vw, .75rem); }
 .wheatReplay table small { display: block; color: var(--muted); }
+.wheatNass { margin-top: 1.5rem; padding: clamp(.75rem, 2vw, 1.1rem); border: 1px solid var(--line); background: #0b252e; }
+.wheatTableScroll { margin-top: 1rem; max-width: 100%; overflow-x: auto; overscroll-behavior-inline: contain; }
+.wheatTable { table-layout: fixed; }
+.wheatTable :is(th, td) { width: 33.333%; overflow-wrap: anywhere; }
+.wheatTable td[data-status=reported] { color: var(--teal); font-size: 1.05rem; }
+.wheatTable td:not([data-status=reported]) { color: var(--body); font-size: .75rem; }
+.wheatTable small { font-size: .67rem; font-weight: 400; }
+.wheatReadStatus p { font-size: .79rem; }
+.wheatReadStatus:empty { display: none; }
+.wheatNass > button { margin-top: .65rem; font-size: .8rem; }
+.wheatSourceYear { margin-top: 1rem; }
+.wheatSourceYear h4 { margin: 0; font-size: .9rem; }
+.wheatSourceRecords { list-style: none; padding: 0; margin: .5rem 0 0; }
+.wheatSourceRecords li { padding-block: .6rem; border-bottom: 1px solid var(--line); font-size: .79rem; overflow-wrap: anywhere; }
+.wheatSourceRecords a { display: inline-flex; align-items: center; min-height: 2.75rem; margin-left: .65rem; font-size: .75rem; }
+.wheatSourceRecords small { display: block; color: var(--muted); font-size: .7rem; }
+.wheatSourceRecords .wheatHash { margin-top: .25rem; }

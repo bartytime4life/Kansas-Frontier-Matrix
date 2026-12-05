@@ -1,0 +1,77 @@
+.page { min-height: 100vh; background: #071923; color: #e7f0f2; font-family: Arial, Helvetica, sans-serif; }
+.page * { box-sizing: border-box; }
+.page a { color: #a8e3e2; text-underline-offset: .2em; }
+.page a:hover { color: #fff0bc; }
+.page :focus-visible { outline: 3px solid #f5d283; outline-offset: 4px; }
+.nav { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1.5rem; max-width: 1400px; margin: auto; padding: 1rem clamp(1rem, 4vw, 3rem); border-bottom: 1px solid #35515e; }
+.nav a { display: inline-flex; align-items: center; min-height: 44px; font-size: .95rem; }
+.nav a:first-child { margin-right: auto; color: #f5d283; font-weight: 700; text-decoration: none; }
+.main { max-width: 1400px; margin: auto; padding: 2.5rem clamp(1rem, 4vw, 3rem) 4rem; }
+.header { max-width: 980px; margin-bottom: 2rem; }
+.eyebrow { color: #d8bf82; font-size: .78rem; letter-spacing: .12em; line-height: 1.7; }
+.header h1 { margin: .6rem 0 1rem; font-size: clamp(2.6rem, 6vw, 4.5rem); line-height: 1.05; letter-spacing: -.035em; }
+.lead { font-size: clamp(1.1rem, 2.2vw, 1.4rem); line-height: 1.65; color: #d6e5e9; }
+.scope { color: #c0d1d9; line-height: 1.65; }
+.jump { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }
+.sourceGrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin: 1.5rem 0 3rem; align-items: start; }
+.sourceCard { background: #0c2532; border: 1px solid #3d5966; border-radius: .7rem; padding: 1.2rem; min-width: 0; }
+.provider { min-height: 2.7em; margin: 0 0 .5rem; color: #afc6d0; font-size: .85rem; line-height: 1.4; }
+.sourceCard h2 { margin: .5rem 0; font-size: 1.35rem; color: #f5dba7; }
+.vintage { color: #cadce3; font-size: .9rem; line-height: 1.55; min-height: 3.1em; }
+.sourceCard dl { margin: 1rem 0; font-size: .88rem; line-height: 1.5; }
+.sourceCard dl div + div { margin-top: .75rem; }
+.sourceCard dt { color: #a9c0ca; }
+.sourceCard dd { margin: .2rem 0 0; color: #f1f5f6; overflow-wrap: anywhere; }
+.sourceResult { line-height: 1.65; font-size: .9rem; color: #c7dce3; min-height: 4.95em; }
+.sourceResult strong { font-size: 1.1rem; color: #b9e9cc; }
+.sourceCard details { border-top: 1px solid #38515f; padding-top: .5rem; line-height: 1.6; font-size: .9rem; }
+.sourceCard summary { min-height: 44px; cursor: pointer; color: #d3e5eb; padding: .5rem 0; }
+.sourceCard details p { color: #c3d6de; }
+.sourceCard details ul { padding-left: 1.1rem; }
+.sourceCard details li { margin: .65rem 0; overflow-wrap: anywhere; }
+.sourceLink { display: inline-flex; align-items: center; min-height: 44px; margin-top: .5rem; font-weight: 700; font-size: .92rem; }
+.hash span { display: block; }
+.hash code { display: block; font-size: .8rem; line-height: 1.6; overflow-wrap: anywhere; }
+.board { border-top: 1px solid #385462; padding-top: 1.7rem; }
+.boardHeading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.boardHeading h2, .beyond h2 { margin: 0 0 .8rem; font-size: clamp(1.45rem, 3vw, 2rem); }
+.boardHeading p { color: #bed4de; }
+.page button { min-height: 44px; border: 1px solid #9eb6c0; border-radius: .35rem; background: #173a4b; color: #f3f5f4; font: inherit; font-size: .94rem; padding: .65rem .8rem; cursor: pointer; }
+.page button:hover:not(:disabled) { background: #21516a; }
+.page button:disabled { color: #a9b9c0; border-color: #4e6773; cursor: default; }
+.filters { display: flex; align-items: end; gap: 1rem; flex-wrap: wrap; margin: 1rem 0; }
+.filters label { display: grid; gap: .5rem; font-size: .9rem; color: #d5e4e8; min-width: min(100%, 250px); }
+.filters input, .filters select { width: 100%; min-height: 44px; border: 1px solid #96aeba; border-radius: .3rem; background: #0d2634; color: #f0f5f6; padding: .6rem .7rem; font: inherit; font-size: 1rem; }
+.filters input::placeholder { color: #afc0c9; }
+.tableHelp, .exportNote { color: #bfd0d9; font-size: .9rem; line-height: 1.65; max-width: 1000px; }
+.tableScroll { width: 100%; overflow-x: auto; margin-top: 1.25rem; border: 1px solid #405c6b; border-radius: .45rem; scroll-margin-top: 1rem; }
+.tableScroll table { width: 100%; min-width: 850px; border-collapse: collapse; font-size: .94rem; }
+.tableScroll caption { text-align: left; padding: .85rem 1rem; color: #cbdfe6; background: #102b39; font-weight: 700; }
+.tableScroll th, .tableScroll td { padding: 1rem; text-align: left; vertical-align: top; border-top: 1px solid #324c5b; border-right: 1px solid #2b4655; }
+.tableScroll thead th { background: #163849; font-size: .9rem; color: #f1dfb6; }
+.tableScroll tbody th { width: 20%; background: #0b2431; font-weight: 700; }
+.tableScroll tbody tr:nth-child(even) td { background: #0b212d; }
+.tableScroll th small, .tableScroll td small, .count, .unit { display: block; }
+.tableScroll small { color: #bdcfd7; font-size: .82rem; line-height: 1.5; margin-top: .45rem; }
+.status { display: block; font-size: .84rem; color: #d1e4ec; margin-bottom: .5rem; }
+.tableScroll td[data-state="present"] .status { color: #b7e8ca; }
+.tableScroll td[data-state="empty"] .status { color: #e7ce95; }
+.tableScroll td[data-state="unavailable"] .status { color: #ffbdaf; }
+.count { font-variant-numeric: tabular-nums; font-size: 1.1rem; font-weight: 700; color: #f0f6f5; }
+.unit { font-size: .8rem; line-height: 1.5; color: #c2d7df; }
+.empty { padding: 1.2rem; background: #153240; border: 1px solid #57727f; line-height: 1.6; }
+.beyond { margin-top: 3rem; max-width: 1000px; }
+.beyond p { color: #c1d5df; line-height: 1.7; }
+.beyond > div { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; }
+.beyond a { display: inline-flex; min-height: 44px; align-items: center; }
+@media (max-width: 1050px) { .sourceGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 540px) {
+  .main { padding-top: 1.6rem; }
+  .sourceGrid { grid-template-columns: 1fr; }
+  .provider, .vintage, .sourceResult { min-height: 0; }
+  .nav { gap: .2rem 1rem; }
+  .nav a { font-size: .88rem; }
+  .nav a:first-child { width: 100%; }
+  .filters, .filters label, .boardHeading > button { width: 100%; }
+  .boardHeading { align-items: stretch; }
+}

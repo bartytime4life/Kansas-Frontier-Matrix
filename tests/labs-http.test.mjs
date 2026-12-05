@@ -22,14 +22,14 @@ test('production atlas serves its assets and retains the story publication bound
   assert.match(html, /href="\/science"[^>]*>← Science &amp; Labs/);
   assert.ok(html.indexOf('Search research labs') < html.indexOf('Preview County Observatory and Signal Studio'));
   assert.doesNotMatch(html, /Kansas county population preview|KANSAS \/ NOAA COMPLETE-YEAR RECORD|source-data preview/);
-  for (const href of ['/science', '/labs/heat-and-rain', '/labs/county-drought', '/labs/soil-profile', '/labs/daily-air-quality', '/labs/sunlight-and-sky']) assert.ok(html.includes(`href="${href}"`), href);
+  for (const href of ['/science', '/labs/county-coverage', '/labs/heat-and-rain', '/labs/county-drought', '/labs/soil-profile', '/labs/daily-air-quality', '/labs/sunlight-and-sky']) assert.ok(html.includes(`href="${href}"`), href);
   assert.ok(html.includes('These open labs include public records from NOAA'));
   assert.ok(!html.includes('kfm-story-bundle-v1'), 'no private snapshot is embedded in the HTML');
   assert.ok(!html.includes('127.0.0.1:4360'), 'no owner-PC address is a public dependency');
   const assets = [...new Set([...html.matchAll(/(?:src|href)="(\/assets\/[^"?]+\.(?:js|css))"/g)].map(match => match[1]))];
   assert.ok(assets.length > 0);
   for (const path of assets) assert.equal((await fetch(origin + path)).status, 200, path);
-  for (const [route, expected] of [['/labs/observatory', 'Where do the patterns live?'], ['/labs/signals', 'Question the connection.']]) {
+  for (const [route, expected] of [['/labs/observatory', 'Where do the patterns live?'], ['/labs/signals', 'Question the connection.'], ['/labs/county-coverage', 'County coverage']]) {
     const reply = await fetch(origin + route); assert.equal(reply.status, 200, route);
     const content = await reply.text();
     // The county content waits for exact-byte public data in the browser.
