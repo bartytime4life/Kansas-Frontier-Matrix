@@ -27,6 +27,7 @@ const SAMPLE_QUERIES = {
   'archive-search': {q:'Kansas',source:'texts'},
   'near-observations': {collection:'observations-ahcb-county-versions',bbox:'-97.5,37.5,-97,38'},
   'near-bulk': {collection:'bulk-nbi-bridges',bbox:'-97.5,37.5,-97,38'},
+  'nass-wheat': {county:'20009',year:'2023'},
   'nwm-streamflow': rows => rows.get('nwm-reaches')?.[0]?.featureId != null
     ? {feature:rows.get('nwm-reaches')[0].featureId} : null,
   'usgs-streamflow': rows => rows.get('usgs-streamflow-sites')?.[0]?.site
@@ -122,7 +123,7 @@ export async function verifyLocalData(input, fetcher = fetch) {
       continue;
     }
     const search = new URLSearchParams(params);
-    if (id !== 'ghcndex-indices') search.set('limit','2');
+    if (!['ghcndex-indices','nass-wheat'].includes(id)) search.set('limit','2');
     const dataset = DATASETS.get(id);
     try { dataset.parse(Object.fromEntries(search)); }
     catch { failures.push({label:id,error:'Invalid sample parameters'}); continue; }

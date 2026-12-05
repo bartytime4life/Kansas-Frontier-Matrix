@@ -6,6 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import ts from "typescript";
 import { analyseDrought, validateDroughtSnapshot, winterWheatSeason } from "../app/labs/county-drought/drought-model.mjs";
 import * as model from "../app/labs/county-drought/drought-model.mjs";
+import * as wheatModel from "../app/labs/county-drought/winter-wheat-model.mjs";
 import { componentHarness, findNode, settle } from "./component-harness.mjs";
 
 const route = new URL("../app/labs/county-drought/", import.meta.url);
@@ -15,6 +16,7 @@ const analysis = analyseDrought(snapshot);
 const source = (await readFile(new URL("county-drought.jsx", route), "utf8"))
   .replace('import styles from "./county-drought.module.css";', 'const styles = new Proxy({}, { get: (_target, name) => String(name) });')
   .replace('import Link from "next/link";', 'const Link = "a";')
+  .replace('import { fetchArchive } from "../../archive-layer-data";', 'const fetchArchive = async () => { throw new Error("No live relay in render tests"); };')
   .replace('import ScienceNav from "../../science/science-nav";', 'const ScienceNav = () => null;')
   .replace('import NativeScienceNotebook from "../NativeScienceNotebook.jsx";', 'const NativeScienceNotebook = () => null;');
 
@@ -23,7 +25,7 @@ function compile(source, fileName) {
     compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX }, fileName,
   }).outputText;
   for (const name of ["react", "react/jsx-runtime"]) javascript = javascript.replaceAll(`from "${name}"`, `from ${JSON.stringify(import.meta.resolve(name))}`);
-  for (const name of ["drought-model.mjs", "snapshot-loader.mjs"]) javascript = javascript.replaceAll(`from "./${name}"`, `from ${JSON.stringify(new URL(name, route).href)}`);
+  for (const name of ["drought-model.mjs", "snapshot-loader.mjs", "winter-wheat-model.mjs"]) javascript = javascript.replaceAll(`from "./${name}"`, `from ${JSON.stringify(new URL(name, route).href)}`);
   return import(`data:text/javascript;base64,${Buffer.from(javascript).toString("base64")}`);
 }
 const ui = await compile(source, "county-drought.jsx");
@@ -88,6 +90,8 @@ test("assessment stepping, copying, and Back preserve the inspected week without
     "../../science/science-nav": { default: "science-nav" }, "../NativeScienceNotebook.jsx": { default: "native-science-notebook" },
     "./snapshot-loader.mjs": { loadDroughtSnapshot: async () => snapshot },
     "./drought-model.mjs": { ...model, analyseDrought(...args) { analyses += 1; return analyseDrought(...args); } },
+    "./winter-wheat-model.mjs": wheatModel,
+    "../../archive-layer-data": { fetchArchive: async () => { throw new Error("No live relay in component tests"); } },
     "./county-drought.module.css": { default: {} },
   }, { window, URLSearchParams, navigator: { clipboard: { async writeText(href) { shared = href; } } } });
   t.after(() => harness.dispose());
@@ -234,7 +238,11 @@ test("winter wheat panel exposes distinct harvest years, reported support and of
   assert.match(html, /<dd>20<\/dd>/);
   assert.match(html, /<dd>46<\/dd>/);
   assert.match(html, /47\/47/);
-  assert.match(html, /no local copy of USDA yield, acreage or loss records/);
+  assert.match(html, /County winter wheat estimates/);
+  assert.match(html, /Reading USDA county estimates/);
+  assert.match(html, /bushels per acre/);
+  assert.match(html, /records alone do not establish causes or crop losses/);
+  assert.doesNotMatch(html, /no local copy of USDA yield/);
   for (const agency of ["nass", "fsa", "rma"]) assert.match(html, new RegExp(`href="https://www\\.${agency}\\.usda\\.gov/`));
   const waiting = render(ui.WinterWheatReplay, { county, snapshot: null, loading: true });
   assert.match(waiting, /Waiting for the verified county snapshot/);

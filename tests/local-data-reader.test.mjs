@@ -13,7 +13,7 @@ test('health opens each configured database once, closes it, and reports unavail
   const close=db.close.bind(db);db.close=()=>{closed.push(path);close();};return db;
  }});
  const h=read({kind:'health'});
- assert.equal(h.ok,true);assert.equal(h.stormEvents,0);assert.equal(h.datasets.length,22);
+ assert.equal(h.ok,true);assert.equal(h.stormEvents,0);assert.equal(h.datasets.length,23);
  assert.deepEqual(opened.sort(),['bulk','obs']);assert.deepEqual(closed.sort(),['bulk','obs']);
  assert.equal(h.datasets.find(d=>d.id==='nwm-reaches').ready,false);
 });

@@ -11,6 +11,7 @@ test('every published dataset has a warm question its own parse() accepts, and n
   for(const question of questions)assert.doesNotThrow(()=>dataset.parse(question),dataset.id+' refuses its warm question '+JSON.stringify(question));
  }
  for(const id of Object.keys(WARM_QUESTIONS))assert.ok(DATASETS.has(id),'warm question for unknown dataset '+id);
+ assert.deepEqual(questionsFor('nass-wheat'),[{county:'20009',year:'2023'}],'NASS warms one county and harvest year, never a statewide scan');
 });
 
 test('a warm pass reports every question, keeps going past failures, opens each database once and closes it',()=>{
