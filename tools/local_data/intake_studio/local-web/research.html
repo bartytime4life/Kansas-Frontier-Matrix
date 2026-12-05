@@ -14,6 +14,7 @@
       <a href="/research?fips=20173&amp;year=2025">Sedgwick · flood reports</a>
       <a href="/research?fips=20055&amp;year=2026#county-year">Finney · precipitation &amp; drought</a>
       <a href="/research?fips=20045&amp;year=2026#river-gauge">Douglas · streamflow</a>
+      <a href="/research?fips=20161&amp;year=2026&amp;gauge=9e9a1f0a82fe4f06b00341a990d58b1e#river-samples">Big Blue River · water quality</a>
       <a href="/research?fips=20045&amp;year=2025#county-inventories">Douglas · local history</a>
       <a href="/research?wheatYear=2025#harvest">Kansas · wheat &amp; drought</a>
     </div>
@@ -53,6 +54,19 @@
       <summary>Monthly flow, precipitation and source receipts</summary>
       <div id="river-table" class="research-table" role="region" aria-label="Monthly river-gauge evidence" tabindex="0"></div>
       <div id="river-methods"></div>
+    </details>
+    <details id="river-samples" class="research-samples">
+      <summary>Water samples and same-day flow</summary>
+      <p>Compare routine USGS surface-water samples with daily discharge at this gauge.</p>
+      <div class="research-section-head">
+        <div class="research-filters"><label><span id="sample-series-label">Measure and method</span>
+          <select id="sample-series" aria-labelledby="sample-series-label" disabled></select></label></div>
+        <button class="button secondary" id="sample-download" type="button" disabled>Download sample evidence</button>
+      </div>
+      <p id="sample-status" role="status">Choose a river gauge to look for samples.</p>
+      <div id="sample-chart" class="research-card research-river" hidden></div>
+      <div id="sample-table" class="research-table" role="region" aria-label="Water samples and flow" tabindex="0" hidden></div>
+      <div id="sample-sources"></div>
     </details>
   </section>
   <section id="county-inventories" class="research-section" aria-labelledby="research-inventory-heading">
