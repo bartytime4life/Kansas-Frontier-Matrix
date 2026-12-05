@@ -570,6 +570,56 @@ class CaptureTests(FeedCase):
         self.assertEqual(observed, [(first, 0), (late, 1)])
         self.assertEqual((result["reviewed"], result["held"], result["files_loaded"]), (2, 0, 2))
 
+    def test_capture_registers_a_new_receipt_published_while_waiting_for_writer(self):
+        init_store(self.root)
+        budget = fixtures.budget(github_limit_bytes=10**12, reserved_for_code_and_interface_bytes=10**11, committed=[])
+        intake.analyze(self.root, budget=budget)
+        pipeline_lock = core.pipeline_lock
+        published = []
+
+        def publish_before_lock(ctx, *args, **kwargs):
+            if not published:
+                feature = {"type": "Feature", "id": "gauge", "geometry": {"type": "Point", "coordinates": [-98, 38]},
+                           "properties": {}}
+                digest = self.capture("usgs-streamflow", [feature])
+                receipt = self.root / "data/receipts/ingest/pc-pipeline" / f"{digest}.json"
+                receipt.rename(receipt.with_name(hashlib.sha256(receipt.read_bytes()).hexdigest() + ".json"))
+                published.append(digest)
+            return pipeline_lock(ctx, *args, **kwargs)
+
+        with patch.object(core, "pipeline_lock", side_effect=publish_before_lock), \
+                patch.object(intake_route, "load_budget", return_value=budget):
+            result = feeds.captures(self.ctx)
+        self.assertEqual((result["reviewed"], result["held"], result["files_loaded"]), (1, 0, 1))
+        self.assertEqual(self.q("SELECT sha256,state FROM kfm_sql_sources"), [(published[0], "complete")])
+        registrations = [event["registered"] for event in self.logs if event["event"] == "capture_intake_registered"]
+        self.assertEqual(registrations, [1])
+
+    def test_capture_migrates_catalog_and_uses_covering_index_before_writer_lock(self):
+        init_store(self.root)
+        budget = fixtures.budget(github_limit_bytes=10**12, reserved_for_code_and_interface_bytes=10**11, committed=[])
+        self.capture("nws-alerts", [])
+        intake.analyze(self.root, budget=budget)
+        with intake.open_index(self.root) as catalog:
+            self.assertIsNone(catalog.execute("SELECT 1 FROM sqlite_master WHERE name='items_capture_status'").fetchone())
+        pipeline_lock = core.pipeline_lock
+        plans = []
+
+        def check_before_lock(ctx):
+            if not ctx.lock_depth:
+                with intake.open_index(self.root) as catalog:
+                    for query in (feeds._CAPTURE_REVIEW_SQL, feeds._CAPTURE_LOAD_SQL):
+                        plans.append(" ".join(row[3] for row in catalog.execute("EXPLAIN QUERY PLAN " + query)))
+            return pipeline_lock(ctx)
+
+        with patch.object(core, "pipeline_lock", side_effect=check_before_lock), \
+                patch.object(intake_route, "load_budget", return_value=budget):
+            result = feeds.captures(self.ctx)
+        self.assertEqual(len(plans), 2)
+        for plan in plans:
+            self.assertIn("USING COVERING INDEX items_capture_status", plan)
+        self.assertEqual((result["reviewed"], result["held"], result["files_loaded"]), (1, 0, 1))
+
     def test_capture_policy_uses_live_catalog_with_an_open_wal(self):
         init_store(self.root)
         budget = fixtures.budget(github_limit_bytes=10**12, reserved_for_code_and_interface_bytes=10**11, committed=[])
@@ -579,7 +629,8 @@ class CaptureTests(FeedCase):
         self.capture("usgs-earthquakes", [feature("quake")])
         self.capture("usgs-streamflow", [feature("gauge")])
         bad = self.capture("nws-alerts", [], receipt_bytes=1)
-        self.capture("private-survey", [feature("private")])
+        private = self.capture("private-survey", [feature("private")])
+        private_id = intake.item_id("quarantine", f"private-survey/objects/sha256/{private}/payload")
         intake.analyze(self.root, budget=budget)
         originals = {p: p.read_bytes() for p in (self.root / "data/quarantine").rglob("payload")}
         with intake.open_index(self.root) as live:
@@ -589,9 +640,12 @@ class CaptureTests(FeedCase):
             with self.assertRaisesRegex(intake.IntakeError, "IMMUTABLE_INDEX_SNAPSHOT_REQUIRED"):
                 with intake.open_index(self.root, read_only=True):
                     pass
-            with patch.object(intake_route, "load_budget", return_value=budget):
+            with patch.object(intake_route, "load_budget", return_value=budget), \
+                    patch.object(intake, "get_item", wraps=intake.get_item) as get_item:
                 first = feeds.captures(self.ctx)
                 second = feeds.captures(self.ctx)
+            self.assertTrue(get_item.called)
+            self.assertTrue(all(call.args[1] != private_id for call in get_item.call_args_list))
             self.assertEqual((first["reviewed"], first["held"], first["files_loaded"]), (2, 1, 2))
             self.assertEqual((second["reviewed"], second["files_loaded"]), (0, 0))
             statuses = {r[0].split("/")[0]: r[1] for r in live.execute("SELECT relative_path,status FROM items")}

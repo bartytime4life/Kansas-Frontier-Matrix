@@ -17,8 +17,8 @@ area" without scanning the table: a bounding-box question over 2.26 million OSM 
         [--lock pipeline.lock] spatial build|check [--table TABLE]
 
 ``build`` reconciles every geometry table under the pipeline lock; ``check`` reports each sidecar's
-state read-only and exits 1 when any is missing or stale. ``sql_feeds.py run FEED`` refreshes the
-written database's sidecars after a successful feed run, except for the non-spatial USGS Daily feed.
+state read-only and exits 1 when any is missing or stale. After a successful feed run,
+``sql_feeds.py run FEED`` refreshes the written database's sidecars unless the feed has no sidecar tables.
 """
 from __future__ import annotations
 
@@ -200,9 +200,9 @@ def refresh(ctx: Context, db: sqlite3.Connection, tables: list[str] | None = Non
 
 def refresh_after_feed(ctx: Context, feed: str) -> None:
     """After a feed wrote its database, bring that database's sidecars up to date; a failure is noted, never fatal."""
-    if feed == "usgs-daily":
-        # Daily values and series metadata have no sidecars. The site's longitude/latitude
-        # columns do not create one either. Avoid locking the pipeline for unrelated tables.
+    if feed in {"usgs-daily", "census-acs-full", "captures"}:
+        # These feeds store tabular values, metadata, or capture JSON without sidecar columns.
+        # Avoid locking the pipeline to reconcile tables written by other feeds.
         return
     try:
         db = sqlite3.connect(ctx.db_path, timeout=120, isolation_level=None)

@@ -1,0 +1,39 @@
+--- a/scripts/pc-pipeline/health.mjs
++++ b/scripts/pc-pipeline/health.mjs
+@@ -12,6 +12,25 @@
+ import { PC_CAPTURE_IDS } from '../../app/pipeline-catalog.mjs';
+ const iso = n => typeof n === 'number' && Number.isFinite(n) && n > 0 ? new Date(n).toISOString() : null;
+ const code = error => /^[A-Z][A-Z_]{1,63}$/.test(error?.message ?? '') ? error.message : 'DIAGNOSTIC_UNAVAILABLE';
++// Match the partial intake index predicate, then read only the candidate rows for the report's stricter checks.
++const captureIds = PC_CAPTURE_IDS.map(id => `'${id.replaceAll("'", "''")}'`).join(', ');
++export const INTAKE_HEALTH_SQL = `WITH totals AS (
++  SELECT status,COUNT(*) AS files FROM items WHERE present=1 GROUP BY status
++), candidate_rows AS MATERIALIZED (
++  SELECT rowid,status FROM items WHERE present=1
++    AND substr(relative_path, 1, instr(relative_path || '/', '/') - 1) IN (${captureIds})
++    AND instr(relative_path,'/')>0
++), captures AS (
++  SELECT candidate_rows.status,COUNT(*) AS files FROM candidate_rows
++  CROSS JOIN items ON items.rowid=candidate_rows.rowid
++  WHERE items.lane='quarantine' AND items.declared_json IS NULL
++  GROUP BY candidate_rows.status
++)
++SELECT 0 AS capture, totals.status, totals.files-COALESCE(captures.files,0) AS files
++  FROM totals LEFT JOIN captures ON totals.status IS captures.status
++ WHERE totals.files>COALESCE(captures.files,0)
++UNION ALL SELECT 1,status,files FROM captures ORDER BY capture,status`;
++
+ async function reader(path, work) {
+   await directory(resolve(path, '..'));
+   const info = await lstat(path);
+@@ -96,9 +115,8 @@
+   try {
+     // This pipeline's own captures carry no intake rights declaration: each source's signed profile decides
+     // rights and sensitivity once, so they are counted apart from files that await review.
+-    const capture = `lane='quarantine' AND declared_json IS NULL AND substr(relative_path,1,instr(relative_path,'/')-1) IN (${PC_CAPTURE_IDS.map(() => '?').join(',')})`;
+     intake = await reader(resolve(config.root, 'data/work/intake/index.sqlite'), db => {
+-      const rows = db.prepare(`SELECT (${capture}) AS capture,status,COUNT(*) AS files FROM items WHERE present=1 GROUP BY capture,status`).all(...PC_CAPTURE_IDS);
++      const rows = db.prepare(INTAKE_HEALTH_SQL).all();
+       const counts = own => rows.filter(row => Boolean(row.capture) === own).map(({ status, files }) => ({ status, files }));
+       return { state: 'indexed', byStatus: counts(false), pipelineCaptures: { state: 'held-for-source-profile', byStatus: counts(true) } };
+     });

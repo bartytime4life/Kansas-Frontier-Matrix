@@ -4,6 +4,7 @@ import fcntl
 import gzip
 import json
 import os
+from pathlib import Path
 import re
 import sqlite3
 import unittest
@@ -487,6 +488,38 @@ class AcsFullTests(FullCase):
         self.assertEqual(self.run_acs()["tables"], [])
         self.assertEqual(self.web.calls, [ACS + "documentation/", ACS + "data/5YRData/"])
 
+    def test_a_restored_revision_resumes_its_rows_under_the_original_receipt(self):
+        self.run_acs()
+        original_body = self.files["B19013"]
+        table = "SELECT geo_id, variable, estimate, margin_of_error FROM kfm_census_acs_values WHERE table_id='B19013' ORDER BY row_number"
+        original_rows = self.b(table)
+        receipts = ("SELECT file_id, state, receipt_json FROM kfm_sql_sources "
+                    "WHERE json_extract(receipt_json,'$.key')='acs5/2024/B19013' ORDER BY file_id")
+        original_id, _, original_receipt = self.b(receipts)[0]
+        revised = [list(values) for values in VALUES["B19013"]]
+        revised[2] = [61000, 4400]
+        self.listed["B19013"] = "2026-03-30 15:30"
+        self.files["B19013"] = acs_table("B19013", revised)
+        self.serve()
+        self.assertEqual(self.run_acs(run_rows=1, chunk_rows=1)["partial"], ["acs5/2024/B19013"])
+        remaining = self.b(table)
+        self.assertGreater(len(remaining), 0)
+        self.assertLess(len(remaining), len(original_rows))
+        self.assertEqual(remaining, original_rows[:len(remaining)])
+
+        self.listed["B19013"] = "2026-03-31 15:30"
+        self.files["B19013"] = original_body
+        self.serve()
+        restored = self.run_acs()
+        self.assertEqual((restored["tables"], restored["pending"], restored["rows"]),
+                         (["acs5/2024/B19013"], 0, len(original_rows) - len(remaining)))
+        records = self.b(receipts)
+        self.assertEqual(records[0], (original_id, "complete", original_receipt))
+        self.assertEqual(len(records), 2)
+        self.assertEqual(records[1][1], "superseded")
+        self.assertEqual(self.b(table), original_rows)
+        self.assert_clean_load("kfm_census_acs_values")
+
     def test_a_table_the_firewall_rejects_is_reported_and_holds_nothing_back(self):
         # www2.census.gov answers these with 200 and this page, as for 2023's B19053 and 2024's B18101F on 2026-11-03.
         page = (b"<html><head><title>Request Rejected</title></head><body>The requested URL was rejected. "
@@ -502,12 +535,29 @@ class AcsFullTests(FullCase):
         again = self.run_acs()
         self.assertEqual((again["rejected"], again["tables"], again["pending"]), ([], ["acs5/2024/B19013"], 0))
 
-    def test_a_table_identical_in_two_releases_is_reported_and_holds_nothing_back(self):
+    def test_identical_kansas_cuts_keep_both_vintages_and_their_receipts(self):
         routes = {**self.routes(2024), **self.routes(2023)}
-        routes[census.ACS.format(vintage=2023) + "data/5YRData/acsdt5y2023-b01003.dat"] = self.files["B01003"]
+        member = "acsdt5y2023-b01003.dat"
+        url = census.ACS.format(vintage=2023) + "data/5YRData/" + member
+        routes[url] = self.files["B01003"]
         self.web.routes = routes
         result = census.census_acs_full(self.bulk, vintages=(2024, 2023))
-        self.assertEqual((result["shared"], result["tables_loaded"], result["pending"]), (["acs5/2023/B01003"], 7, 1))
+        self.assertEqual((result["shared"], result["tables_loaded"], result["pending"]), (["acs5/2023/B01003"], 8, 0))
+        self.assertEqual(self.b("SELECT vintage, COUNT(*) FROM kfm_census_acs_values WHERE table_id='B01003' GROUP BY vintage ORDER BY vintage"),
+                         [(2023, 3), (2024, 3)])
+        sources = self.b("SELECT sha256, source_path, receipt_json FROM kfm_sql_sources WHERE state='complete' "
+                         "AND json_extract(receipt_json,'$.table_id')='B01003' ORDER BY json_extract(receipt_json,'$.vintage')")
+        self.assertEqual(len(sources), 2)
+        (digest, path, receipt_json), (shared_digest, shared_path, _) = sources
+        self.assertNotEqual(digest, shared_digest)
+        self.assertEqual(gzip.decompress(Path(path).read_bytes()), gzip.decompress(Path(shared_path).read_bytes()))
+        receipt = json.loads(receipt_json)
+        self.assertEqual(receipt["gzip_member"], "kansas-" + member)
+        self.assertEqual(receipt["shared_cut_sha256"], shared_digest)
+        self.assertEqual(receipt["original"], {"sha256": core.sha256(routes[url]), "bytes": len(routes[url]), "kept": False})
+        self.assertEqual(receipt["source_url"], url)
+        self.assertEqual(census.census_acs_full(self.bulk, vintages=(2024, 2023))["tables_loaded"], 0)
+        self.assert_clean_load("kfm_census_acs_values")
 
     def test_national_file_requests_are_spaced(self):
         sleeps = []

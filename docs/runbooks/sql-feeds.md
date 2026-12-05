@@ -369,6 +369,55 @@ current data-volume arguments; restoring an older launcher from before a storage
 move can reintroduce invalid paths. This procedure does not authorize a database
 rewrite, feed retry or data publication.
 
+#### Keeping hourly captures and Census ACS Full on the promoted release
+
+Use `systemctl --user show -p ExecStart -p DropInPaths` to inspect the effective
+launchers for `kfm-sql-feed@captures.service` and `kfm-sql-feed@census-acs-full.service`.
+Both can have instance drop-ins that take precedence over the
+default launcher. Verify those effective releases individually. When repointing
+the Census instance, preserve its launcher flags and current bulk store, update
+its verified launcher and module digests in the host's `sql-feed-pins.json`,
+and include a copied launcher in its release manifest if it lives inside the
+release. Retain the previous definitions and manifest for rollback. The promoted
+code keeps separately cited ACS vintages distinct even when their Kansas cuts
+are byte-identical.
+
+The `captures` command now registers recent approved producer receipts through
+the intake catalog before loading SQL. It validates content addresses and keeps
+the normal review policy. Sources with separate intake declarations continue
+through full discovery. The first run against an existing catalog builds the
+partial capture index before taking the shared ingestion lock. The hourly timer
+can use the feed's own registration without waiting for full discovery. After
+verifying the effective captures release contains `capture_registration.py`,
+back up the analyzer drop-in and reconcile its existing ordering with:
+
+```bash
+python3 infra/systemd/update-hourly-capture-order.py --apply \
+  "$HOME/.config/systemd/user/kfm-intake-analyze.service.d/10-sql-order.conf"
+systemctl --user daemon-reload
+systemctl --user show kfm-sql-feed@captures.service -p After -p ExecStart
+```
+
+Keep the ordering for other feeds. Observe the next native source capture and
+hourly SQL timer, check the registrations and `feed_done` in their respective
+journals, and rerun dev health. A full discovery already using the shared lock
+can still finish before a SQL writer starts.
+
+On hosts with the earlier `hourly-intake-registration.conf` drop-in, the new
+feed performs that registration itself. Once the promoted capture runner is
+verified, back up and retire that registration-only drop-in so `ExecStartPre`
+cannot keep referring to the previous release. Preserve the capture service's
+other drop-ins and reload user systemd.
+
+The bounded Node capture producer has a separate release and launcher. Keep
+its verified pin during SQL-only promotions. When promoting the standalone
+producer source, carry the [indexed reporter patch](../../infra/systemd/pc-pipeline-health-index.patch)
+in the staged standalone release. It matches the owner-hosted standalone
+reporter; check the patch with `git apply --check` from that separate source tree
+and reconcile any native backup or split-lock overlay before changing its pin.
+Verify that the new reporter still validates all three source products and
+reports ordinary intake counts separately from pipeline captures.
+
 ## Spatial sidecars
 
 Every feed table with a `geometry_geojson` column, or the four `min_lon`,
@@ -393,7 +442,10 @@ copy, a bounding box over 2.26 million OSM elements took 11.7 s by scan and
   directory to give those transactions low best-effort disk priority.
 - The hourly capture feed reads historical receipts before taking the shared
   writer lock. It checks newly published receipts after acquiring the lock,
-  then reviews captures and writes SQL under that lock.
+  then reviews captures and writes SQL under that lock. Its catalog queries use
+  the partial index for the three capture prefixes. Hourly captures and Census
+  ACS Full write non-spatial feed tables and skip the automatic database-wide
+  sidecar refresh.
 - A reader treats a sidecar as stale when the table's greatest `file_id` differs
   from the record, and refuses the collection (`DATASET_NOT_READY`) until the
   next refresh.
