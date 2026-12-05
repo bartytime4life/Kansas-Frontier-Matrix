@@ -14,11 +14,13 @@
       <a href="/research?fips=20173&amp;year=2025">Sedgwick · flood reports</a>
       <a href="/research?fips=20055&amp;year=2022">Finney · drought</a>
       <a href="/research?fips=20045&amp;year=2025#county-inventories">Douglas · local history</a>
+      <a href="/research?wheatYear=2025#harvest">Kansas · wheat &amp; drought</a>
     </div>
   </div>
   <nav class="research-jumps" aria-label="Research sections">
     <a href="#county-year">County timeline</a>
     <a href="#county-inventories">Place records</a>
+    <a href="#harvest">Wheat &amp; drought</a>
     <a href="#local-sources">Local sources</a>
     <a href="#continue-research">Related labs</a>
   </nav>
@@ -39,6 +41,30 @@
     <h2 id="research-inventory-heading">Place records</h2>
     <p>These inventories share the selected county. Each has its own edition and counts a different kind of record.</p>
     <div id="research-inventories" class="research-grid"></div>
+  </section>
+  <section id="harvest" class="research-section" aria-labelledby="harvest-heading">
+    <div class="research-section-head">
+      <div><h2 id="harvest-heading">Wheat &amp; spring drought</h2><p>Compare county winter-wheat yields with drought conditions from March through May.</p></div>
+      <button class="button secondary" type="button" id="harvest-download" disabled>Download wheat evidence</button>
+    </div>
+    <form id="harvest-form" class="research-filters">
+      <label><span id="harvest-year-label">Harvest year</span><select id="harvest-year" aria-labelledby="harvest-year-label" disabled></select></label>
+      <button class="button primary" type="submit" disabled>Compare counties</button>
+    </form>
+    <p role="status" id="harvest-status">Choose a harvest year to compare counties.</p>
+    <div id="harvest-results" class="harvest-results" hidden>
+      <div id="harvest-plot" class="research-card"></div>
+      <article class="research-card harvest-selection">
+        <h3>Inspect a county</h3>
+        <label><span id="harvest-county-label">County</span><select id="harvest-county" aria-labelledby="harvest-county-label"></select></label>
+        <div id="harvest-county-details" aria-live="polite"></div>
+      </article>
+    </div>
+    <details id="harvest-details" hidden>
+      <summary>All county values, methods and source receipts</summary>
+      <div id="harvest-methods"></div>
+      <div id="harvest-table" class="research-table" role="region" aria-label="Wheat and drought evidence by county" tabindex="0"></div>
+    </details>
   </section>
   <section id="local-sources" class="research-section" aria-labelledby="research-catalog-heading">
     <div class="research-section-head">

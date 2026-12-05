@@ -5,7 +5,9 @@ from contextlib import closing
 from datetime import date, datetime, timezone
 import json
 from pathlib import Path
+import re
 import sqlite3
+from statistics import StatisticsError, correlation
 import time
 from urllib.parse import parse_qs, urlencode, urlsplit
 
@@ -109,6 +111,19 @@ INVENTORIES = (
         WHERE s.state='complete' AND a.state_code='20' AND a.county_code=:county AND a.site_type_code='GW'
         AND a.monitoring_location_id<>''""", ("usgs-sites",)),
 )
+
+WHEAT_YIELD = "WHEAT, WINTER - YIELD, MEASURED IN BU / ACRE"
+WHEAT_ACRES = "WHEAT, WINTER - ACRES HARVESTED"
+WHEAT_METHOD = {
+    "yield": "Annual USDA NASS Survey estimate for winter wheat in bushels per harvested acre, all production and utilization practices.",
+    "drought": "Mean share of county land in severe drought or worse (D2–D4), across every Tuesday in March through May of the harvest year.",
+    "pairing": "Match five-digit Kansas county codes and the harvest year. Each county with a current yield estimate and complete drought weeks contributes one pair.",
+    "interpretation": "Drought percentages cover all county land. Yield covers harvested winter-wheat acres. Irrigation, soils, fall and winter conditions, and acreage left unharvested can also affect the comparison.",
+}
+WHEAT_PROVIDERS = {
+    "USDA NASS County Agricultural Production Survey": "https://www.nass.usda.gov/Surveys/Guide_to_NASS_Surveys/County_Agricultural_Production/",
+    "U.S. Drought Monitor county statistics": TIMELINE["drought"]["url"],
+}
 
 
 def readonly(path):
@@ -283,6 +298,88 @@ def county_profile(root, fips, year):
             "year": year, "months": rows, "measures": measures, "excludedDates": rejected, "inventories": places}
 
 
+def nass_number(values):
+    """Keep publisher suppression and conflicting source values visible."""
+    if not values:
+        return None, "No estimate in this capture"
+    if len(values) > 1:
+        return None, "Conflicting estimates"
+    value = next(iter(values))
+    if value is None:
+        return None, "Empty source value"
+    value = value.strip()
+    if not re.fullmatch(r"(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]+)?", value):
+        return None, value if re.fullmatch(r"\([A-Z]{1,4}\)", value) else "Unusable source value"
+    return float(value.replace(",", "")), "Reported"
+
+
+def wheat_rows(db, area, year):
+    wheat = defaultdict(set)
+    crop_ids = set()
+    for county, label, value, file_id in db.execute("""
+        SELECT n.county_ansi,n.short_desc,n.value,n.file_id
+        FROM kfm_nass_quickstats n INDEXED BY kfm_nass_quickstats_commodity
+        JOIN kfm_sql_sources s USING(file_id)
+        WHERE n.commodity_desc='WHEAT' AND n.year=? AND n.state_fips_code='20'
+          AND n.agg_level_desc='COUNTY' AND n.source_desc='SURVEY' AND n.freq_desc='ANNUAL'
+          AND n.reference_period_desc='YEAR' AND n.domain_desc='TOTAL' AND n.domaincat_desc='NOT SPECIFIED'
+          AND n.prodn_practice_desc='ALL PRODUCTION PRACTICES' AND n.util_practice_desc='ALL UTILIZATION PRACTICES'
+          AND n.short_desc IN (?,?) AND s.state='complete' AND s.source_id='usda-nass-quickstats'
+    """, (year, WHEAT_YIELD, WHEAT_ACRES)):
+        fips = "20" + (county or "")
+        if fips in area:
+            wheat[fips, label].add(value)
+            crop_ids.add(file_id)
+
+    keys = {date(year, month, day).strftime("%Y%m%d") for month in (3, 4, 5)
+            for day in range(1, monthrange(year, month)[1] + 1) if date(year, month, day).weekday() == 1}
+    codes = ",".join("?" for _ in area)
+    drought = defaultdict(list)
+    for fips, day, value, file_id in db.execute(f"""
+        SELECT d.fips,d.map_date,d.d2,d.file_id
+        FROM kfm_usdm_county_stats d JOIN kfm_sql_sources s USING(file_id)
+        WHERE d.fips IN ({codes}) AND d.map_date>=? AND d.map_date<?
+          AND d.measure='area_percent' AND d.statistic_format_id=1
+          AND s.state='complete' AND s.source_id='usdm-county-statistics'
+    """, (*area, f"{year}0301", f"{year}0601")):
+        if day in keys:
+            drought[fips].append((day, value, file_id))
+
+    rows = []
+    drought_ids = set()
+    for fips, name in area.items():
+        valid, rejected, ids = unique_values(drought[fips], (0, 100))
+        drought_ids.update(ids)
+        estimate, status = nass_number(wheat[fips, WHEAT_YIELD])
+        acres, acres_status = nass_number(wheat[fips, WHEAT_ACRES])
+        rows.append({"fips": fips, "county": name, "yield": estimate, "yieldStatus": status,
+                     "harvestedAcres": acres, "acresStatus": acres_status,
+                     "drought": sum(valid.values()) / len(keys) if valid.keys() == keys else None,
+                     "droughtWeeks": len(valid), "expectedWeeks": len(keys), "rejectedWeeks": rejected})
+    return rows, {"yield": crop_ids, "drought": drought_ids}
+
+
+def wheat_profile(root, year):
+    if not FIRST_YEAR <= year <= date.today().year:
+        raise ValueError("Choose a year in the offered range.")
+    area = counties(root)
+    with readonly(root / OBS) as db, readonly(root / INDEX) as index:
+        db.execute("BEGIN")
+        index.execute("BEGIN")
+        rows, ids = wheat_rows(db, area, year)
+        sources = {key: source_rows(db, index, ids[key]) for key in ids}
+    pairs = [(row["drought"], row["yield"]) for row in rows if row["drought"] is not None and row["yield"] is not None]
+    association = None
+    if len(pairs) >= 3:
+        try:
+            association = correlation(*zip(*pairs))
+        except StatisticsError:
+            pass
+    return {"schema": "kfm.wheat-drought/v1", "checkedAt": checked_at(), "year": year, "counties": rows,
+            "pairs": len(pairs), "pearson": association, "methods": WHEAT_METHOD,
+            "providers": WHEAT_PROVIDERS, "sources": sources}
+
+
 def dispatch(request, method, store, parsed):
     if not request.guard(header="X-KFM-Session"):
         return
@@ -294,6 +391,10 @@ def dispatch(request, method, store, parsed):
         store.check_volume()
         if parsed.path == "/api/workspace/research/catalog" and not parsed.query:
             return request.respond(200, archive_inventory(store.kfm_root))
+        if parsed.path == "/api/workspace/research/wheat":
+            params = parse_qs(parsed.query, max_num_fields=1, strict_parsing=True)
+            if set(params) == {"year"} and re.fullmatch(r"[0-9]{4}", params["year"][0]):
+                return request.respond(200, wheat_profile(store.kfm_root, int(params["year"][0])))
         if parsed.path == "/api/workspace/research/county":
             params = parse_qs(parsed.query, max_num_fields=2, strict_parsing=True)
             if set(params) == {"fips", "year"} and all(len(v) == 1 for v in params.values()):

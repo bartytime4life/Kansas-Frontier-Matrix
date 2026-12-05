@@ -83,11 +83,19 @@
 .research-feed-group li { padding: .45rem .9rem .65rem; }
 .research-feed-group li small { display: block; color: var(--research-muted); margin-top: .2rem; }
 .research-tools a { display: block; margin-top: .65rem; font-weight: 700; }
+.harvest-results { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: .8rem; margin: .9rem 0; }
+#harvest-form button { min-height: 44px; }
+#harvest-plot canvas { max-width: 600px; }
+.harvest-selection select { width: 100%; min-height: 44px; padding: .5rem; border: 1px solid #75897b; border-radius: 4px; background: #fffef9; color: #16342c; font: inherit; }
+.harvest-selection label { margin: .65rem 0; }
+.harvest-selection dl { margin: .7rem 0; }
+.harvest-selection dl div { padding: .5rem 0; border-bottom: 1px solid var(--research-rule); }
+.harvest-selection dd { margin: .2rem 0 0; font-weight: 700; }
 @media (max-width: 1120px) {
   .research-grid, .research-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 640px) {
-  .research-grid, .research-tools { grid-template-columns: minmax(0, 1fr); }
+  .research-grid, .research-tools, .harvest-results { grid-template-columns: minmax(0, 1fr); }
   .research-select label:first-child { flex: 1 1 100%; }
   .research-filters label { min-width: 0; max-width: 100%; }
 }
