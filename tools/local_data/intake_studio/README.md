@@ -155,6 +155,15 @@ normal (above the 90th). A month needs at least 10 reference years to be
 classed. The chart strip, readout, table and CSV carry the percentile and the
 class; the status line counts months in each class.
 
+Below the months, **Flow across years** charts each complete calendar year's
+mean of daily mean discharge at the gauge, from every retained year. A year
+needs a value for every day; provisional days can enter a recent year and are
+counted. The dashed line is the median of the complete 1991–2020 annual means
+from approved values; each year shows its percent of that median and is
+classed with the same percentile bands, again needing at least 10 reference
+years. Selecting a year opens it with the same gauge. Calendar years match the
+rest of the page; USGS also reports water years (October–September).
+
 **Water samples and same-day flow** adds routine USGS surface-water samples
 from the local modern Samples archive. The first view covers turbidity, nitrate
 as nitrogen, dissolved oxygen, specific conductance, ammonia and ammonium as

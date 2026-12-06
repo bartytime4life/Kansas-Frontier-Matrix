@@ -938,6 +938,63 @@ def river_profile(root, fips, year, series):
             "methods": GAUGE_METHODS, "months": gauge_months(values, historical, year), "daily": daily, "sources": sources}
 
 
+FLOW_HISTORY_METHOD = (
+    "Each calendar year's flow is the mean of its daily mean discharges and needs a valid value for every day. Provisional days "
+    "can enter a recent year and are counted. The reference is the median of the complete 1991–2020 annual means at this gauge, "
+    "from approved values. The percentile and condition class compare a year's mean with those reference years, as for months, "
+    "and need at least 10 of them. Calendar years are used to match the rest of this page; USGS also reports water years "
+    "(October through September)."
+)
+
+
+def gauge_years(observed, historical, first, last):
+    """Annual mean discharge for complete calendar years, placed among the complete 1991–2020 annual means."""
+    def annual(values, year):
+        days = [row for month in range(1, 13) for row in values.get((year, month), {}).values()]
+        expected = 366 if monthrange(year, 2)[1] == 29 else 365
+        return days, expected
+
+    reference = []
+    for year in range(GAUGE_REFERENCE[0], GAUGE_REFERENCE[1] + 1):
+        days, expected = annual(historical, year)
+        if len(days) == expected:
+            reference.append({"year": year, "meanCfs": sum(row["valueCfs"] for row in days) / expected})
+    baseline = median(row["meanCfs"] for row in reference) if reference else None
+    years = []
+    for year in range(first, last + 1):
+        days, expected = annual(observed, year)
+        mean = sum(row["valueCfs"] for row in days) / expected if len(days) == expected else None
+        percentile, condition = flow_standing(mean, [row["meanCfs"] for row in reference])
+        years.append({"year": year, "days": len(days), "calendarDays": expected,
+                      "provisionalDays": sum(row["approval"] == "Provisional" for row in days),
+                      "meanCfs": round(mean, 2) if mean is not None else None,
+                      "percentOfReference": round(100 * mean / baseline, 1) if mean is not None and baseline else None,
+                      "percentile": percentile, "flowClass": condition})
+    return years, {"medianAnnualMeanCfs": round(baseline, 2) if baseline is not None else None, "years": len(reference)}
+
+
+def river_history(root, fips, year, series):
+    """Every retained year of annual flow at the selected gauge."""
+    area = counties(root)
+    if fips not in area or not FIRST_YEAR <= year <= date.today().year:
+        raise ValueError("County or year is out of range.")
+    with readonly(root / OBS) as db, readonly(root / INDEX) as index:
+        db.execute("BEGIN")
+        index.execute("BEGIN")
+        gauge = next((gauge for gauge in river_gauges(db, fips, year) if gauge["series"] == series), None)
+        if gauge is None:
+            raise ValueError("Choose a gauge in the selected county and year.")
+        last = date.today().year
+        observed, _, observed_files = gauge_days(db, gauge, f"{FIRST_YEAR}-01-01", f"{last + 1}-01-01")
+        historical, _, reference_files = gauge_days(db, gauge, f"{GAUGE_REFERENCE[0]}-01-01", f"{GAUGE_REFERENCE[1] + 1}-01-01",
+                                                    approved_only=True)
+        years, reference = gauge_years(observed, historical, FIRST_YEAR, last)
+        sources = {"values": source_rows(db, index, observed_files), "reference": source_rows(db, index, reference_files)}
+    return {"schema": "kfm.river-history/v1", "checkedAt": checked_at(), "county": {"fips": fips, "name": area[fips]},
+            "gauge": gauge, "unit": "ft³/s", "referencePeriod": GAUGE_REFERENCE, "reference": reference, "years": years,
+            "method": FLOW_HISTORY_METHOD, "sources": sources}
+
+
 def surface_samples(db, gauge, year, flows, last_year=None):
     """Keep methods, sample fractions and measurement bases separate."""
     groups = {}
@@ -1344,7 +1401,8 @@ def dispatch(request, method, store, parsed):
                 return request.respond(200, cached("wheat-county", fips, evidence, lambda: wheat_history(root, fips)))
         river_routes = {"/api/workspace/research/river": river_profile,
                         "/api/workspace/research/river-samples": samples_profile,
-                        "/api/workspace/research/river-sample-history": samples_history}
+                        "/api/workspace/research/river-sample-history": samples_history,
+                        "/api/workspace/research/river-history": river_history}
         if parsed.path in river_routes:
             params = parse_qs(parsed.query, max_num_fields=3, strict_parsing=True)
             if (set(params) == {"fips", "year", "series"} and all(len(v) == 1 for v in params.values())

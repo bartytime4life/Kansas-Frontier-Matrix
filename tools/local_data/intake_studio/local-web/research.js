@@ -411,6 +411,121 @@
     return canvas;
   }
 
+  function flowHistoryPlot(years, selected, reference) {
+    const canvas = node("canvas", null, {role: "img", "aria-label":
+      "Annual mean river flow in cubic feet per second for each retained year. The dashed line is the 1991–2020 median annual mean, and the strip below classes each complete year against 1991–2020."});
+    const width = matchMedia("(max-width: 640px)").matches ? 340 : 680;
+    const height = 176, left = 52, right = width - 6, top = 14, base = 120, strip = 128;
+    const stride = (right - left) / years.length, bar = Math.max(3, stride * .7);
+    canvas.geometry = {width, first: left + stride * .15 + bar / 2, stride};
+    const ratio = Math.min(devicePixelRatio || 1, 2);
+    canvas.width = width * ratio;
+    canvas.height = height * ratio;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return canvas;
+    ctx.scale(ratio, ratio);
+    ctx.font = "10px system-ui";
+    const peak = Math.max(1, reference ?? 0, ...years.map(entry => entry.meanCfs ?? 0));
+    const step = 10 ** Math.floor(Math.log10(peak));
+    const ceiling = Math.ceil(peak / step) * step;
+    const y = value => base - (base - top) * value / ceiling;
+    for (const value of [0, ceiling / 2, ceiling]) {
+      ctx.strokeStyle = "#d7dfd4";
+      ctx.beginPath();
+      ctx.moveTo(left - 4, y(value));
+      ctx.lineTo(right, y(value));
+      ctx.stroke();
+      ctx.fillStyle = "#4b5c51";
+      ctx.fillText(count(value), 2, y(value) + 3);
+    }
+    ctx.fillText("Condition", 2, strip + 8);
+    for (const [i, entry] of years.entries()) {
+      const x = left + i * stride + stride * .15;
+      if (entry.meanCfs == null) {
+        ctx.fillStyle = "#68776a";
+        ctx.fillText("×", x, base - 3);
+      } else {
+        const h = Math.max(2, base - y(entry.meanCfs));
+        ctx.fillStyle = entry.year === selected ? "#16342c" : entry.provisionalDays ? "#779bae" : "#31577c";
+        ctx.fillRect(x, base - h, bar, h);
+      }
+      if (entry.flowClass) {
+        ctx.fillStyle = flowColor(entry.flowClass);
+        ctx.fillRect(x, strip, bar, 9);
+      } else {
+        ctx.strokeStyle = "#b9c3b5";
+        ctx.strokeRect(x + .5, strip + .5, bar - 1, 8);
+      }
+      if (entry.year === selected || (entry.year % 5 === 0 && Math.abs(entry.year - selected) > 3)) {
+        ctx.fillStyle = entry.year === selected ? "#16342c" : "#4b5c51";
+        ctx.font = entry.year === selected ? "bold 10px system-ui" : "10px system-ui";
+        ctx.fillText(String(entry.year), x - 6, 166);
+        ctx.font = "10px system-ui";
+      }
+    }
+    if (reference != null) {
+      ctx.save();
+      ctx.strokeStyle = "#9b4f26";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.moveTo(left - 4, y(reference));
+      ctx.lineTo(right, y(reference));
+      ctx.stroke();
+      ctx.restore();
+    }
+    return canvas;
+  }
+
+  function flowHistory(data) {
+    const box = node("section", null, {class: "research-flow-history", "aria-label": "Flow across years"});
+    const note = node("p", "Reading every retained year at this gauge…", {class: "research-note", role: "status"});
+    box.append(node("h4", "Flow across years"), note);
+    const query = new URLSearchParams({fips: data.county.fips, year: data.year, series: data.gauge.series});
+    read("river-history?" + query).then(history => {
+      if (!box.isConnected || river.data?.gauge.series !== data.gauge.series || river.data.year !== data.year) return;
+      const years = history.years;
+      const complete = years.filter(entry => entry.meanCfs != null);
+      if (!complete.length) {
+        note.textContent = "No calendar year has a complete daily record at this gauge.";
+        return;
+      }
+      const reference = history.reference.medianAnnualMeanCfs;
+      note.textContent = `${complete.length} complete years · ` + (reference != null
+        ? `1991–2020 median annual mean ${count(reference)} ft³/s from ${history.reference.years} complete years`
+        : "no complete 1991–2020 reference years");
+      const describe = entry => `${entry.year} · ` + (entry.meanCfs == null
+        ? `incomplete (${entry.days} of ${entry.calendarDays} days)`
+        : [`mean ${count(entry.meanCfs)} ft³/s`,
+           entry.percentOfReference != null ? `${count(entry.percentOfReference)}% of the 1991–2020 median annual mean` : null,
+           entry.flowClass ? `${entry.flowClass}, percentile ${count(entry.percentile)} among ${history.reference.years} reference years`
+             : "unclassed (10 reference years needed)",
+           entry.provisionalDays ? `${entry.provisionalDays} provisional days` : null].filter(Boolean).join(" · "))
+        + (entry.year === data.year ? "" : " · select to open");
+      const figure = readout(flowHistoryPlot(years, data.year, reference), years, describe,
+        "Point at a year for its values; select it to open that year.", "year");
+      selectableYears(figure, years, entry => {
+        if (entry.year === data.year || ![...ui.year.options].some(option => option.value === String(entry.year))) return;
+        ui.year.value = String(entry.year);
+        syncYearSteps();
+        void openProfile();
+      });
+      const counts = FLOW_CLASSES.map(([name]) => [name, years.filter(entry => entry.flowClass === name).length]).filter(([, n]) => n);
+      const details = node("details", null);
+      details.append(node("summary", "Method and gauge files"), node("p", history.method),
+        node("p", "Daily flow receipts", {class: "research-note"}), receipts(history.sources.values),
+        node("p", "Reference receipts", {class: "research-note"}), receipts(history.sources.reference));
+      box.append(figure,
+        node("p", "Bars: annual mean flow · Lighter blue includes provisional days · Darker: selected year · Dashed orange: 1991–2020 median annual mean · "
+          + "Strip: condition among 1991–2020 years; outlined boxes are not classed", {class: "research-note"}));
+      if (counts.length) box.append(node("p", "Years by condition: " + counts.map(([name, n]) => `${n} ${name.toLowerCase()}`).join(", ") + "."));
+      box.append(details);
+    }).catch(error => {
+      if (box.isConnected) note.textContent = error.message;
+    });
+    return box;
+  }
+
   function showRiver(data, county) {
     const gauge = data.gauge;
     const completed = data.months.filter(row => row.medianCfs != null);
@@ -437,7 +552,7 @@
           + "The strip shows each month's condition among the same month in 1991–2020; outlined boxes are not classed", {class: "research-note"}),
         flowLegend());
     }
-    river.result.append(link(`USGS gauge ${gauge.site} ↗`, gauge.url, true));
+    river.result.append(link(`USGS gauge ${gauge.site} ↗`, gauge.url, true), flowHistory(data));
     river.result.hidden = false;
 
     const context = config.data?.county.fips === county.county.fips && config.data.year === county.year ? config.data : null;

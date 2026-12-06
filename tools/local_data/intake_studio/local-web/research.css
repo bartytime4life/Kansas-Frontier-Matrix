@@ -149,3 +149,6 @@
 .research-sample-history .research-figure-frame { margin-left: 0; }
 .research-sample-history canvas { max-width: 700px; }
 .research-sample-history .research-section-head h3 { margin: 0; }
+.research-flow-history { margin-top: 1rem; padding-top: .8rem; border-top: 1px solid var(--research-rule); }
+.research-flow-history h4 { margin: 0 0 .2rem; font-size: 1rem; }
+.research-flow-history canvas { max-width: 700px; }

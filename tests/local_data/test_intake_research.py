@@ -6,7 +6,7 @@ from statistics import NormalDist
 import tempfile
 from types import SimpleNamespace
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 from urllib.parse import urlsplit
 
 from tools.local_data.intake_studio import research
@@ -103,6 +103,45 @@ class ResearchTests(unittest.TestCase):
         self.assertEqual((january["percentile"], january["flowClass"]), (100.0, "Much above normal"))
         self.assertEqual((february["medianCfs"], february["percentile"], february["flowClass"]), (None, None, None))
         self.assertEqual((march["percentile"], march["flowClass"]), (None, None))
+
+    def test_flow_across_years_uses_complete_calendar_years_and_approved_reference_means(self):
+        def year_of(year, value, approval="Approved", skip=None):
+            return {(year, month): {day: {"valueCfs": value, "approval": approval, "qualifier": None}
+                                    for day in range(1, monthrange(year, month)[1] + 1) if (month, day) != skip}
+                    for month in range(1, 13)}
+        history = {}
+        for year in range(1991, 2021):
+            history.update(year_of(year, float(year - 1990), skip=(2, 29) if year == 2020 else None))
+        observed = {**year_of(2023, 15.0), **year_of(2024, 100.0, "Provisional"), **year_of(2025, 2.0, skip=(7, 4))}
+        observed[2025, 1][1]["approval"] = "Provisional"
+        years, reference = research.gauge_years(observed, history, 2023, 2026)
+        # 2020 misses Feb 29, so 29 complete reference years remain; their median annual mean is 15.
+        self.assertEqual(reference, {"medianAnnualMeanCfs": 15.0, "years": 29})
+        by_year = {entry["year"]: entry for entry in years}
+        self.assertEqual((by_year[2023]["meanCfs"], by_year[2023]["percentOfReference"], by_year[2023]["flowClass"]),
+                         (15.0, 100.0, "Normal"))
+        self.assertEqual((by_year[2024]["calendarDays"], by_year[2024]["provisionalDays"], by_year[2024]["flowClass"]),
+                         (366, 366, "Much above normal"))
+        self.assertEqual((by_year[2025]["days"], by_year[2025]["meanCfs"], by_year[2025]["percentile"], by_year[2025]["flowClass"]),
+                         (364, None, None, None))
+        self.assertEqual((by_year[2026]["days"], by_year[2026]["meanCfs"]), (0, None))
+        sparse = {key: value for key, value in history.items() if key[0] < 2000}
+        years, reference = research.gauge_years(observed, sparse, 2023, 2023)
+        self.assertEqual((reference["years"], years[0]["percentOfReference"], years[0]["flowClass"]), (9, 300.0, None))
+        _, empty = research.gauge_years(observed, {}, 2023, 2023)
+        self.assertEqual(empty, {"medianAnnualMeanCfs": None, "years": 0})
+        request = SimpleNamespace(guard=Mock(return_value=True), respond=Mock())
+        store = SimpleNamespace(kfm_root=Path("/missing"), check_volume=Mock())
+        series = "a" * 32
+        with patch.object(research, "snapshot", return_value=()), \
+                patch.object(research, "river_history", return_value={"schema": "kfm.river-history/v1"}) as history_route:
+            research.clear_cache()
+            self.addCleanup(research.clear_cache)
+            for query in (f"fips=20045&year=2025&series={series}", "fips=20045&year=2025&series=nothex",
+                          f"fips=20045&year=2025"):
+                research.dispatch(request, "GET", store, urlsplit("/api/workspace/research/river-history?" + query))
+        history_route.assert_called_once_with(Path("/missing"), "20045", 2025, series)
+        self.assertEqual([call.args[0] for call in request.respond.call_args_list], [200, 404, 404])
 
     def test_mann_kendall_matches_hand_computed_tie_corrected_values(self):
         trend = research.mann_kendall([(2000 + i, value) for i, value in enumerate([1, 1, 2, 2, 3, 3, 4, 4])])
