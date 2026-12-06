@@ -126,6 +126,14 @@ same-calendar months at that gauge. The export pairs month-level flow with
 the separate county PRISM precipitation summary, and records the contributing
 daily values, qualifiers and source fingerprints.
 
+Each complete month is also placed among the same month's complete 1991–2020
+medians at that gauge (a tie counts half) and classed with the percentile bands
+USGS uses for streamflow conditions: much below normal (below the 10th), below
+normal (10th–24th), normal (25th–75th), above normal (76th–90th) and much above
+normal (above the 90th). A month needs at least 10 reference years to be
+classed. The chart strip, readout, table and CSV carry the percentile and the
+class; the status line counts months in each class.
+
 **Water samples and same-day flow** adds routine USGS surface-water samples
 from the local modern Samples archive. The first view covers turbidity, nitrate
 as nitrogen, dissolved oxygen, specific conductance, ammonia and ammonium as

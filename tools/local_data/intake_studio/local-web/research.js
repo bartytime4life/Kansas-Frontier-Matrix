@@ -290,11 +290,33 @@
     return `${qualifier} · ${count(depth)} mm compared with ${count(normal)} mm normally.`;
   }
 
+  // Streamflow condition classes, driest first. Color never carries the
+  // meaning alone: the readout, legend and table name each class.
+  const FLOW_CLASSES = [
+    ["Much below normal", "much-below", "#8f3a14", "below 10th"],
+    ["Below normal", "below", "#d9a06f", "10th–24th"],
+    ["Normal", "normal", "#7fa88a", "25th–75th"],
+    ["Above normal", "above", "#79a9c9", "76th–90th"],
+    ["Much above normal", "much-above", "#24497a", "above 90th"],
+  ];
+  const flowColor = label => FLOW_CLASSES.find(([name]) => name === label)?.[2];
+
+  function flowLegend() {
+    const list = node("ul", null, {class: "research-flow-legend", "aria-label": "Flow condition classes by percentile among 1991–2020"});
+    list.append(node("li", "Condition, percentile among 1991–2020:"));
+    for (const [name, key, , band] of FLOW_CLASSES) {
+      const item = node("li", null);
+      item.append(node("span", null, {class: "research-flow-swatch " + key, "aria-hidden": "true"}), `${name} (${band})`);
+      list.append(item);
+    }
+    return list;
+  }
+
   function riverPlot(rows) {
     const canvas = node("canvas", null, {role: "img", "aria-label":
-      "Monthly river flow in cubic feet per second. Bars show observed medians. Markers show the historical median for the same month."});
+      "Monthly river flow in cubic feet per second. Bars show observed medians. Markers show the historical median for the same month. The strip below classes each month against the same month in 1991–2020."});
     const width = matchMedia("(max-width: 640px)").matches ? 340 : 680;
-    const height = 167, left = 55, right = width - 9, top = 20, bottom = 132;
+    const height = 176, left = 55, right = width - 9, top = 20, bottom = 132, strip = 138;
     const ratio = Math.min(devicePixelRatio || 1, 2);
     canvas.width = width * ratio;
     canvas.height = height * ratio;
@@ -338,9 +360,23 @@
         ctx.stroke();
         ctx.lineWidth = 1;
       }
+      if (i === 0) {
+        ctx.save();
+        ctx.font = "10px system-ui";
+        ctx.fillStyle = "#425750";
+        ctx.fillText("Condition", 0, strip + 8);
+        ctx.restore();
+      }
+      if (row.flowClass) {
+        ctx.fillStyle = flowColor(row.flowClass);
+        ctx.fillRect(x, strip, barWidth, 9);
+      } else {
+        ctx.strokeStyle = "#b9c3b5";
+        ctx.strokeRect(x + .5, strip + .5, barWidth - 1, 8);
+      }
       if ([0, 3, 6, 9, 11].includes(i)) {
         ctx.fillStyle = "#425750";
-        ctx.fillText(month(row.month), x - 3, 156);
+        ctx.fillText(month(row.month), x - 3, 166);
       }
     }
     return canvas;
@@ -354,6 +390,8 @@
       gauge.subbasinCode ? `Hydrologic unit ${gauge.subbasinCode}` : null,
     ].filter(Boolean);
     river.status.textContent = `${county.county.name} County · ${data.year} · ${completed.length} of 12 months with complete daily flow`;
+    const classed = FLOW_CLASSES.map(([name]) => [name, data.months.filter(row => row.flowClass === name).length]).filter(([, n]) => n);
+    if (classed.length) river.status.textContent += " · " + classed.map(([name, n]) => `${n} ${name.toLowerCase()}`).join(", ");
     river.result.replaceChildren(node("h3", gauge.name));
     if (location.length) river.result.append(node("p", location.join(" · ")));
     if (gauge.subLocation) river.result.append(node("p", gauge.subLocation, {class: "research-note"}));
@@ -362,9 +400,13 @@
       river.result.append(readout(riverPlot(data.months), data.months, row => `${monthLong(row.month)} · ` + [
           row.medianCfs == null ? `incomplete month (${row.days} of ${row.calendarDays} days)` : `median ${count(row.medianCfs)} ft³/s`,
           row.referenceCfs == null ? "no 1991–2020 reference" : `1991–2020 reference ${count(row.referenceCfs)} ft³/s`,
+          row.flowClass ? `${row.flowClass}, percentile ${count(row.percentile)} among ${row.referenceYears.length} reference years`
+            : row.medianCfs != null ? `unclassed (${row.referenceYears.length} reference years; 10 needed)` : null,
           row.provisionalDays ? `${row.provisionalDays} provisional days` : null,
         ].filter(Boolean).join(" · ")),
-        node("p", "Flow (ft³/s) · Blue bars for complete months · Lighter blue includes provisional days · Orange marks the 1991–2020 reference", {class: "research-note"}));
+        node("p", "Flow (ft³/s) · Blue bars for complete months · Lighter blue includes provisional days · Orange marks the 1991–2020 reference · "
+          + "The strip shows each month's condition among the same month in 1991–2020; outlined boxes are not classed", {class: "research-note"}),
+        flowLegend());
     }
     river.result.append(link(`USGS gauge ${gauge.site} ↗`, gauge.url, true));
     river.result.hidden = false;
@@ -375,6 +417,7 @@
     table.append(node("caption", "Gauge flow and county precipitation aligned by month. — indicates unavailable data."));
     const head = node("thead", null), header = node("tr", null), body = node("tbody", null);
     for (const label of ["Month", "Median flow (ft³/s)", "Highest daily mean (ft³/s)", "Reference median (ft³/s)", "Reference years",
+                         "Percentile among reference years", "Flow condition",
                          "Usable days", "Provisional days", "Qualified days", "County precipitation departure (mm)"]) header.append(node("th", label, {scope:"col"}));
     head.append(header);
     table.append(head);
@@ -383,6 +426,7 @@
       const line = node("tr", null);
       line.append(node("th", month(row.month), {scope:"row"}));
       for (const value of [shown(row.medianCfs), shown(row.highestDailyMeanCfs), shown(row.referenceCfs), row.referenceYears.length,
+                           shown(row.percentile), row.flowClass || "—",
                            `${row.days}/${row.calendarDays}`, row.provisionalDays, row.qualifiedDays, shown(precipitation.get(row.month)?.precip)]) {
         line.append(node("td", value));
       }
@@ -1238,9 +1282,10 @@
     const precipitation = new Map((context?.months || []).map(row => [row.month, row.precip]));
     downloadCsv(`kfm-river-${data.gauge.site}-${data.year}-months.csv`,
       ["usgs_site", "gauge", "month", "median_cfs", "highest_daily_mean_cfs", "reference_median_cfs", "reference_years",
+       "reference_percentile", "flow_condition",
        "usable_days", "calendar_days", "provisional_days", "qualified_days", "county_precip_departure_mm"],
       data.months.map(row => [data.gauge.site, data.gauge.name, row.month, row.medianCfs, row.highestDailyMeanCfs, row.referenceCfs,
-        row.referenceYears.length, row.days, row.calendarDays, row.provisionalDays, row.qualifiedDays, precipitation.get(row.month)]));
+        row.referenceYears.length, row.percentile, row.flowClass, row.days, row.calendarDays, row.provisionalDays, row.qualifiedDays, precipitation.get(row.month)]));
   });
   samples.csv.addEventListener("click", () => {
     const data = samples.data;

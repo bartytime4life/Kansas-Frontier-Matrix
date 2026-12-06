@@ -1,4 +1,5 @@
 """Check the county comparison's date support, joins and access boundary."""
+from calendar import monthrange
 from pathlib import Path
 import sqlite3
 import tempfile
@@ -80,6 +81,27 @@ class ResearchTests(unittest.TestCase):
         self.assertIsNone(february["medianCfs"])
         self.assertIsNone(february["highestDailyMeanCfs"])
         self.assertEqual((february["days"], february["calendarDays"], february["provisionalDays"]), (1, 28, 1))
+
+    def test_flow_conditions_rank_complete_months_among_enough_reference_years(self):
+        reference = list(range(1, 21))
+        cases = {0.5: (0.0, "Much below normal"), 2: (7.5, "Much below normal"), 2.5: (10.0, "Below normal"),
+                 5: (22.5, "Below normal"), 5.5: (25.0, "Normal"), 15.5: (75.0, "Normal"), 16: (77.5, "Above normal"),
+                 18.5: (90.0, "Above normal"), 19: (92.5, "Much above normal"), 30: (100.0, "Much above normal")}
+        for value, expected in cases.items():
+            self.assertEqual(research.flow_standing(value, reference), expected, value)
+        # Whole-number bands: 24.5 rounds into Normal, 75.5 into Above normal.
+        self.assertEqual(research.flow_standing(49.5, list(range(1, 101)) * 2)[1], "Normal")
+        self.assertEqual(research.flow_standing(151.5, list(range(1, 201)))[1], "Above normal")
+        self.assertEqual(research.flow_standing(5, reference[:9]), (None, None))
+        self.assertEqual(research.flow_standing(None, reference), (None, None))
+        current = {(2026, 1): {day: {"valueCfs": 50.0, "approval": "Approved", "qualifier": None} for day in range(1, 32)},
+                   (2026, 2): {day: {"valueCfs": 50.0, "approval": "Approved", "qualifier": None} for day in range(1, 28)}}
+        history = {(year, month): {day: {"valueCfs": float(year - 1990)} for day in range(1, monthrange(year, month)[1] + 1)}
+                   for year in range(1991, 2021) for month in (1, 2)}
+        january, february, march = research.gauge_months(current, history, 2026)[:3]
+        self.assertEqual((january["percentile"], january["flowClass"]), (100.0, "Much above normal"))
+        self.assertEqual((february["medianCfs"], february["percentile"], february["flowClass"]), (None, None, None))
+        self.assertEqual((march["percentile"], march["flowClass"]), (None, None))
 
     def test_gauge_daily_values_respect_provider_identity_and_approval(self):
         with sqlite3.connect(":memory:") as db:

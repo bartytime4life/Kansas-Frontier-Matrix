@@ -137,3 +137,11 @@
 .harvest-history .research-figure-frame { margin-left: 0; }
 .harvest-history canvas { max-width: 700px; }
 .harvest-history .research-section-head h3 { margin: 0; }
+.research-flow-legend { display: flex; flex-wrap: wrap; gap: .3rem 1rem; margin: .4rem 0 .8rem; padding: 0; list-style: none; font-size: .8rem; color: var(--research-muted); }
+.research-flow-legend li { display: flex; align-items: center; gap: .35rem; }
+.research-flow-swatch { display: inline-block; width: .8rem; height: .55rem; border-radius: 2px; }
+.research-flow-swatch.much-below { background: #8f3a14; }
+.research-flow-swatch.below { background: #d9a06f; }
+.research-flow-swatch.normal { background: #7fa88a; }
+.research-flow-swatch.above { background: #79a9c9; }
+.research-flow-swatch.much-above { background: #24497a; }

@@ -36,6 +36,11 @@ GAUGE_METHODS = {
             "Provisional daily values can enter the current monthly median and remain labeled.",
     "reference": "The reference is the median of the complete same-month medians from 1991 through 2020 at the selected gauge. "
                  "It uses approved daily values and gives each qualifying year equal weight.",
+    "standing": "The percentile places the month's median among the complete same-month medians from 1991 through 2020 at this gauge; "
+                "a tie counts as half. Classes follow the percentile bands USGS uses for streamflow conditions: below the 10th much below "
+                "normal, 10th to 24th below normal, 25th to 75th normal, 76th to 90th above normal, above the 90th much above normal. "
+                "A month is classed only when its median is complete and at least 10 reference years qualify. "
+                "A month inside 1991–2020 is part of its own reference.",
     "place": "The gauge is located in the selected county. Its flow reflects the upstream drainage area and can be influenced by storage, diversions and releases. "
              "PRISM describes precipitation falling within the county boundary.",
 }
@@ -760,6 +765,22 @@ def gauge_days(db, gauge, first, last, *, approved_only=False):
     return values, daily, files
 
 
+GAUGE_MIN_REFERENCE_YEARS = 10
+# Upper bound of each whole-number percentile band, inclusive.
+FLOW_CLASSES = ((9, "Much below normal"), (24, "Below normal"), (75, "Normal"), (90, "Above normal"), (100, "Much above normal"))
+
+
+def flow_standing(value, reference):
+    """Mid-rank percentile of a monthly median among the same month's reference medians, and its condition class."""
+    if value is None or len(reference) < GAUGE_MIN_REFERENCE_YEARS:
+        return None, None
+    below = sum(other < value for other in reference)
+    equal = sum(other == value for other in reference)
+    percentile = round(100 * (below + equal / 2) / len(reference), 1)
+    whole = int(percentile + .5)
+    return percentile, next(label for bound, label in FLOW_CLASSES if whole <= bound)
+
+
 def gauge_months(observed, historical, year):
     def complete(record, y, m):
         return len(record) == monthrange(y, m)[1]
@@ -774,10 +795,12 @@ def gauge_months(observed, historical, year):
             if complete(dates, y, number):
                 reference.append({"year": y, "medianCfs": median(row["valueCfs"] for row in dates.values())})
         full = complete(days, year, number)
+        monthly = median(amount) if full else None
+        percentile, condition = flow_standing(monthly, [row["medianCfs"] for row in reference])
         months.append({"month": f"{year}-{number:02}", "days": len(days), "calendarDays": monthrange(year, number)[1],
                        "provisionalDays": sum(row["approval"] == "Provisional" for row in days.values()),
                        "qualifiedDays": sum(bool(row["qualifier"]) for row in days.values()),
-                       "medianCfs": median(amount) if full else None,
+                       "medianCfs": monthly, "percentile": percentile, "flowClass": condition,
                        "highestDailyMeanCfs": max(amount) if full else None,
                        "referenceCfs": median(row["medianCfs"] for row in reference) if reference else None,
                        "referenceYears": reference})
