@@ -90,6 +90,58 @@ export async function inventoryPublicClientAssets(root=process.cwd()){
   compressionWithoutOriginal,stagingTemporaries,otherEntries};
 }
 
+// Read the observed emitted directory as-is. No staging, compression,
+// cleanup, mkdir, or publication. A future build may emit other names.
+export async function forecastPublicClientAssets(root=process.cwd()){
+ root=resolve(root);
+ for(const part of ['dist','dist/client','dist/client/assets','public'])await directory(join(root,part));
+ const source=join(root,'dist/client/assets'),destination=join(root,'public/assets');
+ const entries=(await readdir(source,{withFileTypes:true})).sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:0);
+ if(entries.length>CLIENT_ASSET_ENTRY_LIMIT)fail('CLIENT_ASSET_COUNT_LIMIT',{scope:'dist/client/assets',observed:entries.length,limit:CLIENT_ASSET_ENTRY_LIMIT});
+ const items=[];let candidateBytes=0,skippedMaps=0;
+ for(const entry of entries){
+  if(entry.name.endsWith('.map')){skippedMaps++;continue;}
+  if(!entry.isFile()||!allowed.test(entry.name))fail('CLIENT_ASSET_NAME_UNSAFE');
+  const info=await lstat(join(source,entry.name));
+  if(!info.isFile()||info.isSymbolicLink()||info.size>64*1024*1024)fail('CLIENT_ASSET_FILE_UNSAFE');
+  candidateBytes+=info.size;
+  if(candidateBytes>CLIENT_ASSET_BYTE_LIMIT)fail('CLIENT_ASSET_BYTE_LIMIT',{scope:'dist/client/assets',observed:candidateBytes,limit:CLIENT_ASSET_BYTE_LIMIT});
+  items.push({name:entry.name,size:info.size});
+ }
+ if(!items.length)fail('CLIENT_ASSET_BUILD_MISSING');
+ let retainedNames=[];
+ try{await directory(destination);retainedNames=await readdir(destination);}
+ catch(error){if(error.code!=='ENOENT')throw error;}
+ const retained=new Map();let retainedBytes=0;
+ for(const name of retainedNames){
+  const info=await lstat(join(destination,name));
+  retained.set(name,info);
+  if(info.isFile())retainedBytes+=info.size;
+ }
+ let newEntries=0,newBytes=0,reusedEntries=0,immutableConflicts=0;
+ for(const item of items){
+  const existing=retained.get(item.name);
+  if(!existing){newEntries++;newBytes+=item.size;continue;}
+  if(!existing.isFile()||existing.isSymbolicLink()||existing.size!==item.size){immutableConflicts++;continue;}
+  const candidate=await readFile(join(source,item.name)),previous=await readFile(join(destination,item.name));
+  if(candidate.length!==item.size||previous.length!==item.size)fail('CLIENT_ASSET_SOURCE_CHANGED');
+  if(hash(candidate)!==hash(previous)){immutableConflicts++;continue;}
+  reusedEntries++;
+ }
+ const projectedEntries=retainedNames.length+newEntries,projectedBytes=retainedBytes+newBytes;
+ const entryHeadroom=CLIENT_ASSET_ENTRY_LIMIT-projectedEntries,byteHeadroom=CLIENT_ASSET_BYTE_LIMIT-projectedBytes;
+ const holdReasons=[];
+ if(entryHeadroom<0)holdReasons.push('CLIENT_ASSET_COUNT_LIMIT');
+ if(byteHeadroom<0)holdReasons.push('CLIENT_ASSET_BYTE_LIMIT');
+ if(immutableConflicts)holdReasons.push('CLIENT_ASSET_IMMUTABLE_CONFLICT');
+ return {schema:'kfm-client-asset-forecast/v1',scope:'observed dist/client/assets plus retained public/assets',
+  rawEntries:entries.length,skippedMaps,candidateEntries:items.length,candidateBytes,
+  retainedEntries:retainedNames.length,retainedBytes,newEntries,newBytes,reusedEntries,immutableConflicts,
+  projectedEntries,projectedBytes,entryLimit:CLIENT_ASSET_ENTRY_LIMIT,byteLimit:CLIENT_ASSET_BYTE_LIMIT,
+  entryHeadroom,byteHeadroom,holdReasons,reviewState:holdReasons.length?'HOLD':'OBSERVED_FIT_ONLY',
+  compressionSimulated:false,cleanupAllowed:false,applyAllowed:false};
+}
+
 export async function stagePublicClientAssets(root=process.cwd(),{ifBuilt=false,compress=false}={}){
  root=resolve(root);
  try{for(const part of ['dist','dist/client','dist/client/assets'])await directory(join(root,part));}
@@ -172,7 +224,12 @@ export async function stagePublicClientAssets(root=process.cwd(),{ifBuilt=false,
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){
  try{
-  if(process.argv.includes('--inventory')){
+  if(process.argv.includes('--forecast')){
+   if(process.argv.length!==3)fail('CLIENT_ASSET_FORECAST_OPTIONS');
+   const forecast=await forecastPublicClientAssets();
+   console.log(JSON.stringify(forecast));
+   if(forecast.reviewState==='HOLD')process.exitCode=1;
+  }else if(process.argv.includes('--inventory')){
    if(process.argv.length!==3)fail('CLIENT_ASSET_INVENTORY_OPTIONS');
    console.log(JSON.stringify(await inventoryPublicClientAssets()));
   }else{
