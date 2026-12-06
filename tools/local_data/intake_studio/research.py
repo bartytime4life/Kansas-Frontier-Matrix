@@ -940,50 +940,132 @@ def nass_number(values):
     return float(value.replace(",", "")), "Reported"
 
 
-def wheat_rows(db, area, year):
+def wheat_estimates(db, area, first, last):
+    """Annual county survey values as {(year, fips, label): {values}} for a span of harvest years."""
     wheat = defaultdict(set)
     crop_ids = set()
-    for county, label, value, file_id in db.execute("""
-        SELECT n.county_ansi,n.short_desc,n.value,n.file_id
+    for year, county, label, value, file_id in db.execute("""
+        SELECT n.year,n.county_ansi,n.short_desc,n.value,n.file_id
         FROM kfm_nass_quickstats n INDEXED BY kfm_nass_quickstats_commodity
         JOIN kfm_sql_sources s USING(file_id)
-        WHERE n.commodity_desc='WHEAT' AND n.year=? AND n.state_fips_code='20'
+        WHERE n.commodity_desc='WHEAT' AND n.year BETWEEN ? AND ? AND n.state_fips_code='20'
           AND n.agg_level_desc='COUNTY' AND n.source_desc='SURVEY' AND n.freq_desc='ANNUAL'
           AND n.reference_period_desc='YEAR' AND n.domain_desc='TOTAL' AND n.domaincat_desc='NOT SPECIFIED'
           AND n.prodn_practice_desc='ALL PRODUCTION PRACTICES' AND n.util_practice_desc='ALL UTILIZATION PRACTICES'
           AND n.short_desc IN (?,?) AND s.state='complete' AND s.source_id='usda-nass-quickstats'
-    """, (year, WHEAT_YIELD, WHEAT_ACRES)):
+    """, (first, last, WHEAT_YIELD, WHEAT_ACRES)):
         fips = "20" + (county or "")
         if fips in area:
-            wheat[fips, label].add(value)
+            wheat[int(year), fips, label].add(value)
             crop_ids.add(file_id)
+    # A plain dict: callers read with .get, so a shared cached copy is never extended.
+    return dict(wheat), crop_ids
 
-    keys = {date(year, month, day).strftime("%Y%m%d") for month in (3, 4, 5)
+
+def spring_weeks(year):
+    """Every USDM map date (a Tuesday) from March through May of the harvest year."""
+    return {date(year, month, day).strftime("%Y%m%d") for month in (3, 4, 5)
             for day in range(1, monthrange(year, month)[1] + 1) if date(year, month, day).weekday() == 1}
-    codes = ",".join("?" for _ in area)
-    drought = defaultdict(list)
+
+
+def spring_drought(db, codes, first, last):
+    """Spring weekly D2+ rows as {(fips, year): [(day, value, file_id)]}."""
+    keys = set().union(*(spring_weeks(year) for year in range(first, last + 1)))
+    marks = ",".join("?" for _ in codes)
+    weeks = defaultdict(list)
     for fips, day, value, file_id in db.execute(f"""
         SELECT d.fips,d.map_date,d.d2,d.file_id
         FROM kfm_usdm_county_stats d JOIN kfm_sql_sources s USING(file_id)
-        WHERE d.fips IN ({codes}) AND d.map_date>=? AND d.map_date<?
+        WHERE d.fips IN ({marks}) AND d.map_date>=? AND d.map_date<?
           AND d.measure='area_percent' AND d.statistic_format_id=1
           AND s.state='complete' AND s.source_id='usdm-county-statistics'
-    """, (*area, f"{year}0301", f"{year}0601")):
+    """, (*codes, f"{first}0301", f"{last}0601")):
         if day in keys:
-            drought[fips].append((day, value, file_id))
+            weeks[fips, int(day[:4])].append((day, value, file_id))
+    return weeks
 
+
+def spring_value(rows, year):
+    """Mean spring D2+ share, only when every spring week has one consistent value."""
+    keys = spring_weeks(year)
+    valid, rejected, ids = unique_values(rows, (0, 100))
+    value = sum(valid.values()) / len(keys) if valid.keys() == keys else None
+    return {"drought": value, "droughtWeeks": len(valid), "expectedWeeks": len(keys), "rejectedWeeks": rejected}, ids
+
+
+def wheat_rows(db, area, year):
+    wheat, crop_ids = wheat_estimates(db, area, year, year)
+    drought = spring_drought(db, tuple(area), year, year)
     rows = []
     drought_ids = set()
     for fips, name in area.items():
-        valid, rejected, ids = unique_values(drought[fips], (0, 100))
+        spring, ids = spring_value(drought.get((fips, year), []), year)
         drought_ids.update(ids)
-        estimate, status = nass_number(wheat[fips, WHEAT_YIELD])
-        acres, acres_status = nass_number(wheat[fips, WHEAT_ACRES])
+        estimate, status = nass_number(wheat.get((year, fips, WHEAT_YIELD)))
+        acres, acres_status = nass_number(wheat.get((year, fips, WHEAT_ACRES)))
         rows.append({"fips": fips, "county": name, "yield": estimate, "yieldStatus": status,
-                     "harvestedAcres": acres, "acresStatus": acres_status,
-                     "drought": sum(valid.values()) / len(keys) if valid.keys() == keys else None,
-                     "droughtWeeks": len(valid), "expectedWeeks": len(keys), "rejectedWeeks": rejected})
+                     "harvestedAcres": acres, "acresStatus": acres_status, **spring})
     return rows, {"yield": crop_ids, "drought": drought_ids}
+
+
+WHEAT_HISTORY_METHOD = {
+    "yield": WHEAT_METHOD["yield"],
+    "standing": "Each year's rank orders every Kansas county with a reported survey yield, highest first. Relative yield divides the "
+                "county's yield by the median of those counties, so conditions shared by most of Kansas largely cancel out.",
+    "drought": WHEAT_METHOD["drought"] + " A year without every spring week is left blank.",
+    "interpretation": "NASS does not publish a county estimate every year, and suppressed or missing years stay as gaps. "
+                      "Year-to-year differences also reflect harvested acreage, irrigation, disease, freeze and survey revisions.",
+    "contrast": "The spring comparison averages relative yield in years whose spring had any D2+ drought and in years whose spring had "
+                "none, using only years with both values and at least three years on each side. It describes this county's record, not a cause.",
+}
+
+
+def spring_contrast(years):
+    """Mean relative yield in drought springs and in drought-free springs."""
+    groups = {"withDrought": [], "withoutDrought": []}
+    for entry in years:
+        if entry["relative"] is not None and entry["drought"] is not None:
+            groups["withDrought" if entry["drought"] > 0 else "withoutDrought"].append(entry["relative"])
+    if min(len(values) for values in groups.values()) < 3:
+        return None
+    return {key: {"years": len(values), "meanRelative": round(sum(values) / len(values), 1)} for key, values in groups.items()}
+
+
+def wheat_history(root, fips):
+    """One county's winter-wheat yield, statewide standing and spring drought for every retained harvest year."""
+    area = counties(root)
+    if fips not in area:
+        raise ValueError("Choose a Kansas county offered in this workspace.")
+    last = date.today().year
+    statewide = snapshot(root, OBS, TIGER)
+    with readonly(root / OBS) as db, readonly(root / INDEX) as index:
+        db.execute("BEGIN")
+        index.execute("BEGIN")
+        # Statewide estimates are the same for every county, so moving between
+        # counties reuses them until the archive changes.
+        wheat, crop_ids = cached("wheat-estimates", (str(root), last), statewide,
+                                 lambda: wheat_estimates(db, area, FIRST_YEAR, last))
+        drought = spring_drought(db, (fips,), FIRST_YEAR, last)
+        years = []
+        drought_ids = set()
+        for year in range(FIRST_YEAR, last + 1):
+            reported = sorted(value for value, _ in (nass_number(wheat.get((year, code, WHEAT_YIELD))) for code in area)
+                              if value is not None)
+            estimate, status = nass_number(wheat.get((year, fips, WHEAT_YIELD)))
+            acres, acres_status = nass_number(wheat.get((year, fips, WHEAT_ACRES)))
+            spring, ids = spring_value(drought.get((fips, year), []), year)
+            drought_ids.update(ids)
+            middle = median(reported) if reported else None
+            years.append({"year": year, "yield": estimate, "yieldStatus": status,
+                          "harvestedAcres": acres, "acresStatus": acres_status,
+                          "kansasMedian": middle, "countiesReporting": len(reported),
+                          "rank": 1 + sum(value > estimate for value in reported) if estimate is not None else None,
+                          "relative": round(100 * estimate / middle, 1) if estimate is not None and middle else None,
+                          **spring})
+        sources = {"yield": source_rows(db, index, crop_ids), "drought": source_rows(db, index, drought_ids)}
+    return {"schema": "kfm.wheat-county-history/v1", "checkedAt": checked_at(),
+            "county": {"fips": fips, "name": area[fips]}, "years": years, "springContrast": spring_contrast(years),
+            "methods": WHEAT_HISTORY_METHOD, "providers": WHEAT_PROVIDERS, "sources": sources}
 
 
 def wheat_profile(root, year):
@@ -1032,6 +1114,11 @@ def dispatch(request, method, store, parsed):
             if set(params) == {"year"} and re.fullmatch(r"[0-9]{4}", params["year"][0]):
                 year = int(params["year"][0])
                 return request.respond(200, cached("wheat", year, evidence, lambda: wheat_profile(root, year)))
+        if parsed.path == "/api/workspace/research/wheat-county":
+            params = parse_qs(parsed.query, max_num_fields=1, strict_parsing=True)
+            if set(params) == {"fips"} and re.fullmatch(r"20[0-9]{3}", params["fips"][0]):
+                fips = params["fips"][0]
+                return request.respond(200, cached("wheat-county", fips, evidence, lambda: wheat_history(root, fips)))
         river_routes = {"/api/workspace/research/river": river_profile,
                         "/api/workspace/research/river-samples": samples_profile}
         if parsed.path in river_routes:

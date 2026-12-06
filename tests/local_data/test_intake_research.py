@@ -482,6 +482,64 @@ class ResearchTests(unittest.TestCase):
         self.assertIs(first.args[1], second.args[1])
         self.assertEqual(rejected.args[0], 404)
 
+    def test_wheat_history_ranks_each_year_among_reporting_counties_and_keeps_gaps(self):
+        research.clear_cache()
+        self.addCleanup(research.clear_cache)
+        filters = ("COUNTY", "SURVEY", "ANNUAL", "YEAR", "TOTAL", "NOT SPECIFIED", "ALL PRODUCTION PRACTICES", "ALL UTILIZATION PRACTICES")
+        crops = [(1, "045", 2010, "50"), (1, "173", 2010, "40"), (3, "045", 2010, "99"),
+                 (1, "045", 2011, "(D)"), (1, "173", 2011, "30"),
+                 (1, "045", 2012, "40"), (2, "045", 2012, "41"), (1, "173", 2012, "40")]
+        crops += [(1, county, year, value) for year in range(2013, 2019)
+                  for county, value in (("045", "36" if year < 2016 else "44"), ("173", "44" if year < 2016 else "36"))]
+        spring = [("20045", day, 30 if year < 2016 else 0) for year in range(2013, 2019) for day in sorted(research.spring_weeks(year))]
+        spring += [("20045", day, 5) for day in sorted(research.spring_weeks(2011))[1:]]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.archive(root, """
+                CREATE TABLE kfm_sql_sources(file_id,source_id,state,source_path,sha256,source_url,receipt_json);
+                INSERT INTO kfm_sql_sources VALUES
+                    (1,'usda-nass-quickstats','complete','legacy/nass-a.csv','a','https://quickstats.nass.usda.gov/a','{}'),
+                    (2,'usda-nass-quickstats','complete','legacy/nass-b.csv','b','https://quickstats.nass.usda.gov/b','{}'),
+                    (3,'usda-nass-quickstats','superseded','legacy/nass-c.csv','c','https://quickstats.nass.usda.gov/c','{}'),
+                    (4,'usdm-county-statistics','complete','legacy/usdm-d.csv','d','https://droughtmonitor.unl.edu/d','{}');
+                CREATE TABLE kfm_nass_quickstats(
+                    file_id,county_ansi,year INTEGER,commodity_desc,short_desc,value,state_fips_code,agg_level_desc,
+                    source_desc,freq_desc,reference_period_desc,domain_desc,domaincat_desc,prodn_practice_desc,util_practice_desc
+                );
+                CREATE INDEX kfm_nass_quickstats_commodity ON kfm_nass_quickstats(commodity_desc,year);
+                CREATE TABLE kfm_usdm_county_stats(file_id,fips,map_date,d2,measure,statistic_format_id);
+            """)
+            with sqlite3.connect(root / research.OBS) as db:
+                db.executemany("INSERT INTO kfm_nass_quickstats VALUES(?,?,?,'WHEAT',?,?,'20',?,?,?,?,?,?,?,?)",
+                               [(file_id, county, year, research.WHEAT_YIELD, value, *filters) for file_id, county, year, value in crops])
+                db.executemany("INSERT INTO kfm_usdm_county_stats VALUES(4,?,?,?,'area_percent',1)", spring)
+            douglas = research.wheat_history(root, "20045")
+            sedgwick = research.wheat_history(root, "20173")
+            again = research.wheat_history(root, "20045")
+            request = SimpleNamespace(guard=Mock(return_value=True), respond=Mock())
+            store = SimpleNamespace(kfm_root=root, check_volume=Mock())
+            for query in ("fips=20045", "fips=2004", "fips=20045&fips=20173", "fips=20999"):
+                research.dispatch(request, "GET", store, urlsplit("/api/workspace/research/wheat-county?" + query))
+        years = {entry["year"]: entry for entry in douglas["years"]}
+        self.assertEqual(douglas["schema"], "kfm.wheat-county-history/v1")
+        self.assertEqual((years[2010]["yield"], years[2010]["rank"], years[2010]["kansasMedian"], years[2010]["relative"]), (50, 1, 45, 111.1))
+        self.assertEqual(years[2010]["countiesReporting"], 2)
+        self.assertEqual((years[2011]["yield"], years[2011]["yieldStatus"], years[2011]["rank"]), (None, "(D)", None))
+        self.assertEqual((years[2011]["kansasMedian"], years[2011]["countiesReporting"]), (30, 1))
+        self.assertEqual((years[2011]["drought"], years[2011]["droughtWeeks"]), (None, years[2011]["expectedWeeks"] - 1))
+        self.assertEqual((years[2012]["yieldStatus"], years[2012]["countiesReporting"]), ("Conflicting estimates", 1))
+        self.assertEqual((years[2013]["relative"], years[2013]["rank"], years[2013]["drought"]), (90.0, 2, 30))
+        self.assertEqual(years[2009]["yieldStatus"], "No estimate in this capture")
+        self.assertEqual(douglas["springContrast"], {"withDrought": {"years": 3, "meanRelative": 90.0},
+                                                     "withoutDrought": {"years": 3, "meanRelative": 110.0}})
+        self.assertIsNone(sedgwick["springContrast"])
+        self.assertEqual({entry["year"]: entry["rank"] for entry in sedgwick["years"] if entry["rank"]}[2011], 1)
+        self.assertEqual(again["years"], douglas["years"])
+        self.assertEqual({row["fileId"] for row in douglas["sources"]["yield"]}, {1, 2})
+        self.assertEqual({row["fileId"] for row in douglas["sources"]["drought"]}, {4})
+        statuses = [call.args[0] for call in request.respond.call_args_list]
+        self.assertEqual(statuses, [200, 404, 400, 400])
+
     def test_studio_overview_starts_with_research_questions_and_every_workspace(self):
         shell = (Path(research.__file__).parent / "local-web/studio-shell.html").read_text()
         overview = shell[shell.index('id="overview-view"'):shell.index('id="recovery-view"')]
@@ -495,12 +553,13 @@ class ResearchTests(unittest.TestCase):
     def test_research_tables_export_csv_and_charts_read_out_each_month(self):
         web = Path(research.__file__).parent / "local-web"
         html, script = (web / "research.html").read_text(), (web / "research.js").read_text()
-        for button in ("research-csv", "river-csv", "sample-csv", "harvest-csv", "research-year-prev", "research-year-next"):
+        for button in ("research-csv", "river-csv", "sample-csv", "harvest-csv", "harvest-history-csv", "research-year-prev", "research-year-next"):
             self.assertIn(f'id="{button}"', html)
         self.assertIn('text/csv;charset=utf-8', script)
         # Provider text cannot become a spreadsheet formula; negative numbers stay numeric.
         self.assertIn("if (/^[=+\\-@\\t\\r]/.test(text) && !/^-?\\d/.test(text)) text = \"'\" + text;", script)
-        for chart in ("plot(rows, key, measure)", "precipitationPlot(rows)", "riverPlot(data.months)", "historyPlot(years, data.year)"):
+        for chart in ("plot(rows, key, measure)", "precipitationPlot(rows)", "riverPlot(data.months)", "historyPlot(years, data.year)",
+                      "wheatHistoryPlot(years, selected)"):
             self.assertIn("readout(" + chart, script)
 
     def test_research_uses_workspace_guard_and_rejects_writes(self):

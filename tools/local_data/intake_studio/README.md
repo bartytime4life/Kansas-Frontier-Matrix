@@ -147,6 +147,15 @@ every county, harvested acres when reported, and the status of suppressed,
 missing or conflicting values. The plot describes county-level associations
 under the selected archive editions.
 
+Choosing a county under **Inspect a county** opens its wheat history for every
+retained harvest year: the survey yield, the Kansas county median, the county's
+rank among counties with a reported yield, its yield relative to that median,
+and the complete spring D2+ share. Suppressed, conflicting and missing
+estimates remain gaps. When at least three years with both values fall on each
+side, the card compares mean relative yield in drought and drought-free springs;
+it describes the county's record, not a cause. Selecting a year compares every
+county for that harvest, and the history downloads as CSV.
+
 ## Regression checks
 
 The Studio, handoff and Workspace tests use temporary local accounts and real

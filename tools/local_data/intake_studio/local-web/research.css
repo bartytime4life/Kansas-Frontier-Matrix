@@ -133,3 +133,7 @@
 .research-standing .research-note { margin: .35rem 0 0; font-size: .82rem; }
 .research-unavailable { background: transparent; border-style: dashed; }
 .research-unavailable .research-number { font-size: 1.1rem; color: var(--research-muted); }
+.harvest-history { grid-column: 1 / -1; }
+.harvest-history .research-figure-frame { margin-left: 0; }
+.harvest-history canvas { max-width: 700px; }
+.harvest-history .research-section-head h3 { margin: 0; }

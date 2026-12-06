@@ -113,7 +113,7 @@
 
   // Charts are images; the readout gives each month's exact value by pointer,
   // touch or arrow keys. Each plot records where its first bar sits.
-  function readout(canvas, rows, describe, hint = "Point at a month for exact values.") {
+  function readout(canvas, rows, describe, hint = "Point at a month for exact values.", unit = "month") {
     const figure = node("figure", null, {class: "research-figure"});
     const output = node("output", hint, {class: "research-readout", "aria-live": "polite"});
     const {width, first, stride} = canvas.geometry || {};
@@ -137,7 +137,7 @@
       if (index >= 0 && index < rows.length) show(index);
     };
     canvas.tabIndex = 0;
-    canvas.setAttribute("aria-label", canvas.getAttribute("aria-label") + " Use the left and right arrow keys to read each month.");
+    canvas.setAttribute("aria-label", canvas.getAttribute("aria-label") + ` Use the left and right arrow keys to read each ${unit}.`);
     canvas.addEventListener("pointermove", pointer);
     canvas.addEventListener("pointerdown", pointer);
     canvas.addEventListener("focus", () => show(current < 0 ? 0 : current));
@@ -645,13 +645,31 @@
         ctx.stroke();
         ctx.lineWidth = 1;
       }
-      if (entry.year % 5 === 0 || entry.year === selected) {
+      if (entry.year === selected || (entry.year % 5 === 0 && Math.abs(entry.year - selected) > 2)) {
         ctx.fillStyle = entry.year === selected ? "#16342c" : "#4b5c51";
         ctx.font = entry.year === selected ? "bold 10px system-ui" : "10px system-ui";
         ctx.fillText(String(entry.year), x - 6, 138);
       }
     }
     return canvas;
+  }
+
+  // A year chart opens the year being read on click, tap or Enter.
+  function selectableYears(figure, years, open) {
+    const canvas = figure.querySelector("canvas");
+    const indexAt = event => {
+      const box = canvas.getBoundingClientRect(), {width, first, stride} = canvas.geometry;
+      return Math.round(((event.clientX - box.left) * width / box.width - first) / stride);
+    };
+    const choose = index => {
+      if (years[index]) open(years[index]);
+    };
+    canvas.addEventListener("click", event => choose(indexAt(event)));
+    canvas.addEventListener("keydown", event => {
+      if (event.key === "Enter" && canvas.dataset.index) choose(Number(canvas.dataset.index));
+    });
+    canvas.classList.add("research-selectable");
+    canvas.setAttribute("aria-label", canvas.getAttribute("aria-label") + " Press Enter to open the year being read.");
   }
 
   function historyCard(data) {
@@ -667,25 +685,13 @@
     const describe = entry => `${entry.year} · ` + (entry.drought == null ? "no usable maps"
       : `${count(entry.drought)}% of county land in D2+ · ${entry.weeks} of ${entry.expectedWeeks} weekly maps${entry.complete ? "" : " (incomplete)"}`)
       + (entry.kansas != null ? ` · Kansas ${count(entry.kansas)}%` : "") + (entry.year === data.year ? "" : " · select to open");
-    const figure = readout(historyPlot(years, data.year), years, describe, "Point at a year for its value; select it to open that year.");
-    const canvas = figure.querySelector("canvas");
-    const open = index => {
-      const entry = years[index];
-      if (!entry || entry.year === data.year || ![...ui.year.options].some(option => option.value === String(entry.year))) return;
+    const figure = readout(historyPlot(years, data.year), years, describe, "Point at a year for its value; select it to open that year.", "year");
+    selectableYears(figure, years, entry => {
+      if (entry.year === data.year || ![...ui.year.options].some(option => option.value === String(entry.year))) return;
       ui.year.value = String(entry.year);
       syncYearSteps();
       void openProfile();
-    };
-    const indexAt = event => {
-      const box = canvas.getBoundingClientRect(), {width, first, stride} = canvas.geometry;
-      return Math.round(((event.clientX - box.left) * width / box.width - first) / stride);
-    };
-    canvas.addEventListener("click", event => open(indexAt(event)));
-    canvas.addEventListener("keydown", event => {
-      if (event.key === "Enter" && canvas.dataset.index) open(Number(canvas.dataset.index));
     });
-    canvas.classList.add("research-selectable");
-    canvas.setAttribute("aria-label", canvas.getAttribute("aria-label") + " Press Enter to open the year being read.");
     card.append(figure);
     if (current?.drought != null && current.complete && position >= 0) {
       card.append(node("p", `${data.year} ranks ${position + 1} of ${usable.length} complete years for drought in ${data.county.name} County (1 is the most drought).`));
@@ -977,6 +983,154 @@
     return {canvas, paint};
   }
 
+  const wheatHistory = {
+    card: byId("harvest-history"), heading: byId("harvest-history-heading"), status: byId("harvest-history-status"),
+    body: byId("harvest-history-body"), csv: byId("harvest-history-csv"), request: null, data: null,
+  };
+
+  // Light sand for a drought-free spring through the drought orange at 100%.
+  function droughtShade(share) {
+    const t = Math.max(0, Math.min(1, share / 100));
+    const mix = (a, b) => Math.round(a + (b - a) * t);
+    return `rgb(${mix(243, 160)}, ${mix(239, 78)}, ${mix(226, 26)})`;
+  }
+
+  function wheatHistoryPlot(years, selected) {
+    const canvas = node("canvas", null, {role: "img", "aria-label":
+      "Winter-wheat yield in bushels per harvested acre for each harvest year. Orange ticks mark the Kansas county median, and the lower strip is shaded by the spring share of county land in severe drought or worse."});
+    const width = matchMedia("(max-width: 640px)").matches ? 340 : 680;
+    const height = 172, left = 34, right = width - 6, top = 14, base = 112, strip = 122, stripHeight = 14;
+    const stride = (right - left) / years.length, bar = Math.max(3, stride * .7);
+    canvas.geometry = {width, first: left + stride * .15 + bar / 2, stride};
+    const ratio = Math.min(devicePixelRatio || 1, 2);
+    canvas.width = width * ratio;
+    canvas.height = height * ratio;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return canvas;
+    ctx.scale(ratio, ratio);
+    ctx.font = "10px system-ui";
+    const values = years.flatMap(entry => [entry.yield, entry.kansasMedian]).filter(value => value != null);
+    const peak = Math.max(10, Math.ceil(Math.max(0, ...values) / 10) * 10);
+    const y = value => base - (base - top) * value / peak;
+    for (const value of [0, peak / 2, peak]) {
+      ctx.strokeStyle = "#d7dfd4";
+      ctx.beginPath();
+      ctx.moveTo(left - 4, y(value));
+      ctx.lineTo(right, y(value));
+      ctx.stroke();
+      ctx.fillStyle = "#4b5c51";
+      ctx.fillText(count(value), 4, y(value) + 3);
+    }
+    ctx.fillText("D2+", 4, strip + 10);
+    for (const [i, entry] of years.entries()) {
+      const x = left + i * stride + stride * .15;
+      if (entry.yield == null) {
+        ctx.fillStyle = "#68776a";
+        ctx.fillText("×", x, base - 3);
+      } else {
+        const h = Math.max(2, base - y(entry.yield));
+        ctx.fillStyle = entry.year === selected ? "#16342c" : "#2e7058";
+        ctx.fillRect(x, base - h, bar, h);
+      }
+      if (entry.kansasMedian != null) {
+        ctx.strokeStyle = "#a04e1a";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x - 1, y(entry.kansasMedian));
+        ctx.lineTo(x + bar + 1, y(entry.kansasMedian));
+        ctx.stroke();
+        ctx.lineWidth = 1;
+      }
+      if (entry.drought == null) {
+        ctx.strokeStyle = "#b9c3b5";
+        ctx.strokeRect(x + .5, strip + .5, bar - 1, stripHeight - 1);
+      } else {
+        ctx.fillStyle = droughtShade(entry.drought);
+        ctx.fillRect(x, strip, bar, stripHeight);
+      }
+      if (entry.year === selected || (entry.year % 5 === 0 && Math.abs(entry.year - selected) > 2)) {
+        ctx.fillStyle = entry.year === selected ? "#16342c" : "#4b5c51";
+        ctx.font = entry.year === selected ? "bold 10px system-ui" : "10px system-ui";
+        ctx.fillText(String(entry.year), x - 6, 158);
+        ctx.font = "10px system-ui";
+      }
+    }
+    return canvas;
+  }
+
+  function describeHarvestYear(entry, selected) {
+    const crop = entry.yield != null
+      ? `${count(entry.yield)} bu/acre · rank ${entry.rank} of ${entry.countiesReporting} counties · ${count(entry.relative)}% of the Kansas median`
+      : `no usable yield (${entry.yieldStatus})`;
+    const kansas = entry.kansasMedian != null ? ` (${count(entry.kansasMedian)})` : "";
+    const spring = entry.drought != null ? `spring D2+ ${count(entry.drought)}%`
+      : `spring drought incomplete (${entry.droughtWeeks} of ${entry.expectedWeeks} weeks)`;
+    return `${entry.year} · ${crop}${entry.yield != null ? kansas : ""} · ${spring}` + (entry.year === selected ? "" : " · select to compare counties");
+  }
+
+  function showWheatHistory(data, selected) {
+    wheatHistory.data = data;
+    const years = data.years;
+    const reported = years.filter(entry => entry.yield != null);
+    const springs = years.filter(entry => entry.drought != null).length;
+    wheatHistory.heading.textContent = `${data.county.name} County wheat across years`;
+    wheatHistory.status.textContent = reported.length
+      ? `Yield reported in ${reported.length} of ${years.length} harvest years (${reported[0].year}–${reported.at(-1).year}) · ${springs} springs with every drought week`
+      : "No usable county yield estimate for any harvest year in the local capture.";
+    const figure = readout(wheatHistoryPlot(years, selected), years, entry => describeHarvestYear(entry, selected),
+      "Point at a year for its values; select it to compare every county that year.", "year");
+    selectableYears(figure, years, entry => {
+      if (entry.year === selected || ![...harvest.year.options].some(option => option.value === String(entry.year))) return;
+      harvest.year.value = String(entry.year);
+      void openHarvest();
+    });
+    const parts = [figure, node("p", "Bars: county yield · Darker bar: selected harvest year · Orange ticks: Kansas county median · "
+      + "Lower strip: spring D2+ drought, darker is drier; outlined boxes lack a complete spring", {class: "research-note"})];
+    const current = years.find(entry => entry.year === selected);
+    if (current?.yield != null) {
+      parts.push(node("p", `${selected}: rank ${current.rank} of ${current.countiesReporting} Kansas counties with a reported yield (1 is the highest), `
+        + `${count(current.relative)}% of the Kansas county median.`));
+    }
+    const contrast = data.springContrast;
+    if (contrast) {
+      parts.push(node("p", `Relative yield averaged ${count(contrast.withDrought.meanRelative)}% of the Kansas median in the `
+        + `${contrast.withDrought.years} years with spring D2+ drought and ${count(contrast.withoutDrought.meanRelative)}% in the `
+        + `${contrast.withoutDrought.years} years without.`));
+    }
+    const details = node("details", null);
+    details.append(node("summary", "Method and source receipts"), ...Object.values(data.methods).map(text => node("p", text)));
+    for (const [label, url] of Object.entries(data.providers)) {
+      const provider = node("p", null);
+      provider.append(link(label, url, true));
+      details.append(provider);
+    }
+    for (const files of Object.values(data.sources)) if (files.length) details.append(receipts(files));
+    parts.push(details);
+    wheatHistory.body.replaceChildren(...parts);
+    wheatHistory.csv.disabled = false;
+  }
+
+  async function openWheatHistory(fips, year) {
+    wheatHistory.request?.abort();
+    const controller = new AbortController();
+    wheatHistory.request = controller;
+    wheatHistory.card.hidden = false;
+    if (wheatHistory.data?.county.fips !== fips) {
+      wheatHistory.data = null;
+      wheatHistory.csv.disabled = true;
+      wheatHistory.body.replaceChildren();
+    }
+    wheatHistory.status.textContent = "Reading this county's harvest years…";
+    try {
+      const data = await read("wheat-county?" + new URLSearchParams({fips}), controller.signal);
+      if (wheatHistory.request === controller) showWheatHistory(data, year);
+    } catch (error) {
+      if (wheatHistory.request === controller && error.name !== "AbortError") wheatHistory.status.textContent = error.message;
+    } finally {
+      if (wheatHistory.request === controller) wheatHistory.request = null;
+    }
+  }
+
   const percent = value => value == null ? "Unavailable" : count(value) + "%";
   const availableValue = (value, status, unit) => value == null ? status : count(value) + unit;
   const harvestTable = document.createElement("table");
@@ -994,8 +1148,9 @@
     if (data.pearson != null) harvest.plot.append(node("p", `Pearson r = ${count(data.pearson)} across the available county pairs. Each county counts once.`));
     harvest.plot.append(node("p", data.methods.interpretation));
 
+    const inspected = harvest.county.value || ui.county.value;
     harvest.county.replaceChildren(...data.counties.map(row => node("option", row.county, {value: row.fips})));
-    if (data.counties.some(row => row.fips === ui.county.value)) harvest.county.value = ui.county.value;
+    if (data.counties.some(row => row.fips === inspected)) harvest.county.value = inspected;
     harvest.county.onchange = () => {
       const selected = data.counties.find(row => row.fips === harvest.county.value);
       if (!selected) return;
@@ -1013,6 +1168,7 @@
       const query = new URLSearchParams({fips: selected.fips, year: data.year, wheatYear: data.year});
       harvest.selection.replaceChildren(metrics, link("Open county timeline ↗", "/research?" + query + "#county-year"));
       if (chart) chart.paint();
+      void openWheatHistory(selected.fips, data.year);
     };
     harvest.county.onchange();
     harvest.methods.replaceChildren(...Object.values(data.methods).map(method => node("p", method)));
@@ -1098,6 +1254,15 @@
         row.reportedValue, row.value, row.status, row.qualifier, row.detection,
         row.detectionLimits.map(limit => [limit.type, limit.value, limit.unit].filter(Boolean).join(" ")).join("; "),
         row.flow?.valueCfs, row.flow?.approval, row.flow?.qualifier])));
+  });
+  wheatHistory.csv.addEventListener("click", () => {
+    const data = wheatHistory.data;
+    if (!data) return;
+    downloadCsv(`kfm-wheat-history-${data.county.fips}.csv`,
+      ["county_fips", "county", "harvest_year", "yield_bu_per_acre", "yield_status", "harvested_acres", "acres_status",
+       "kansas_median_yield", "counties_reporting", "rank", "relative_yield_pct", "spring_d2_area_pct", "drought_weeks", "expected_weeks"],
+      data.years.map(row => [data.county.fips, data.county.name, row.year, row.yield, row.yieldStatus, row.harvestedAcres, row.acresStatus,
+        row.kansasMedian, row.countiesReporting, row.rank, row.relative, row.drought, row.droughtWeeks, row.expectedWeeks]));
   });
   byId("harvest-csv").addEventListener("click", () => {
     const data = harvest.data;
