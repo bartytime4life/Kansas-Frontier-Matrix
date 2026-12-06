@@ -170,8 +170,11 @@ export async function unconfiguredWaterBrowser(t, { browser, pageSession, origin
     const beforeReload = report.responses.filter(row => row.transport === 'browser').length;
     await p.call('Page.reload', { ignoreCache: true });
     await p.wait(`document.querySelector('.map-chrome-dock') && history.state?.kfmExplorerView`, 'reload hydrates');
+    // The control checks once its catalog row is on screen, not from a hidden panel.
+    // Settle like a fresh open does before using the restored chrome.
+    await pause(150); await reveal();
     await until(() => report.responses.filter(row => row.transport === 'browser').length > beforeReload, 'reload reads current server state');
-    await reveal(); await settled('reload-unavailable');
+    await settled('reload-unavailable');
     assert.ok(report.responses.filter(row => row.transport === 'browser').length > beforeReload, 'reload reads current server state');
     assert.deepEqual(report.downloads, []);
     report.runtime = await p.evaluate(`(() => {const d=window.__kfmRenderDiagnostics;return {pageErrors:d.pageErrors,consoleErrors:d.consoleErrors,mapErrors:d.errors};})()`);
