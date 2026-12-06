@@ -234,3 +234,15 @@ from candidates, refuses a linked inventory directory, and leaves the files inta
 reproduces the retained-count, retained-byte and compressed-sibling overflow cases, verifies
 no retained writes on rejection, and exercises exact-boundary retries and recovery. Byte-limit
 fixtures use sparse temporary files; no production assets are removed by these tests.
+
+## Observe candidate union without staging — 2026-12-05
+
+While the hosted application's staging/build processes are idle, after a reviewed candidate's emitted assets (including any generated transport siblings) are already present, run:
+
+```sh
+node scripts/stage-public-client-assets.mjs --forecast
+```
+
+This is a read-only projection of the observed `dist/client/assets` set plus retained `public/assets`; it does not create either directory, generate compressed variants, stage, prune or publish. It counts source-map entries against the raw source directory limit but excludes them from the union. Regular retained bytes include unrelated files; every retained entry counts. Same-name candidate/retained files must have identical length and digest. A link, type mismatch or differing immutable bytes is a conflict. All reported values are counts, not public file names. A `HOLD` result returns exit 1 for projected count/byte overflow or immutable conflicts; a malformed or unsafe candidate refuses as the existing staging path does. `OBSERVED_FIT_ONLY` is not authorization or proof of future fit: `compressionSimulated:false`, `cleanupAllowed:false`, `applyAllowed:false`. Run only with idle writers, because this is not a transaction lock. An observed candidate can omit later emissions, source-side compression, static resources elsewhere in `public`, active/rollback manifests or physical/transient disk usage. Do not treat the forecast as a retention policy or a signed release decision.
+
+The normal build path is unchanged. Exercise the exact-boundary, immutable conflict, unknown retained entry, no-write and missing-directory fixtures using `node --test tests/public-client-assets.test.mjs`. Revert the isolated forecast change to remove this optional observation command; no retained files or settings need rollback.
