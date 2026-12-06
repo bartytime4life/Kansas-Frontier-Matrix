@@ -66,7 +66,19 @@
     return (await response.json()).token;
   });
 
+  // Returning to a county, year or gauge reuses the last answer for a few
+  // minutes. Failures and aborted requests are not kept, so a retry rereads.
+  const answers = new Map();
+  const ANSWER_LIMIT = 24;
+  const ANSWER_AGE_MS = 5 * 60 * 1000;
+
   async function read(path, signal) {
+    const kept = answers.get(path);
+    if (kept && Date.now() - kept.at < ANSWER_AGE_MS) {
+      answers.delete(path);
+      answers.set(path, kept);
+      return kept.result;
+    }
     const token = await session;
     const response = await fetch("/api/workspace/research/" + path, {
       cache: "no-store", credentials: "same-origin", redirect: "error", signal,
@@ -74,6 +86,9 @@
     });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || "Could not load the local archive.");
+    answers.delete(path);
+    answers.set(path, {at: Date.now(), result});
+    while (answers.size > ANSWER_LIMIT) answers.delete(answers.keys().next().value);
     return result;
   }
 
@@ -661,8 +676,12 @@
         ui.feeds.append(details);
       }
     }
+    let pending = 0;
     ui.topic.addEventListener("change", filter);
-    ui.search.addEventListener("input", filter);
+    ui.search.addEventListener("input", () => {
+      clearTimeout(pending);
+      pending = setTimeout(filter, 120);
+    });
     filter();
   }
 
@@ -849,6 +868,22 @@
     if (harvest.data) downloadEvidence(harvest.data, `kfm-wheat-drought-${harvest.data.year}.json`);
   });
 
+  function showReadiness(overview) {
+    const labels = {partial: "Partial", missing: "Needs data"};
+    for (const jump of document.querySelectorAll(".research-jumps a[href^='#']")) {
+      const section = jump.getAttribute("href").slice(1);
+      const related = overview.questions.filter(q => q.section === section);
+      if (!related.length) continue;
+      const state = related.some(q => q.status === "ready") ? "ready"
+        : related.some(q => q.status === "partial") ? "partial" : "missing";
+      jump.dataset.state = state;
+      if (state === "ready") continue;
+      const missing = [...new Set(related.flatMap(q => q.missing))];
+      jump.append(node("span", labels[state], {class: "research-state", title: "Not installed: " + missing.join(", ")}));
+    }
+  }
+
+  read("overview").then(showReadiness).catch(() => {});
   read("catalog").then(showCatalog).catch(() => {
     ui.summary.textContent = "Local feed index unavailable. Refresh this page to retry.";
   });

@@ -101,6 +101,59 @@
     const data2=await(await api('/auth/audit')).json();const audit=$('audit');audit.replaceChildren();
     for(const e of data2.events)element('p',`${new Date(e.at*1000).toISOString()} · ${e.actor} · ${e.action} · ${e.target}`,audit);
   }
+  const count = n => new Intl.NumberFormat('en-US').format(n);
+  const plural = (n, word, many=word+'s') => count(n)+' '+(n===1?word:many);
+  const stateLabels = {ready:'Ready', partial:'Partial', missing:'Needs data'};
+  function moduleStatus(id, text, attention=false) { const e=$(id); if(!e)return; e.textContent=text; e.classList.toggle('attention',attention); }
+  function questionCard(q) {
+    const card=element('article');card.className='question '+q.status;
+    const head=element('header',undefined,card);element('span',q.view,head);
+    const chip=element('span',stateLabels[q.status]||q.status,head);chip.className='state '+q.status;
+    element('h3',q.question,card);element('p',q.summary,card);
+    element('small',q.sources.join(' · '),card);
+    if(q.status!=='ready'){const shown=q.missing.slice(0,3),more=q.missing.length-shown.length;
+      const note=element('small',(q.status==='partial'?'Missing ':'Needs ')+shown.join(', ')+(more?` and ${more} more`:''),card);note.title=q.missing.join(', ');}
+    else if(q.pipelineUpdated)element('small','Pipeline updated '+q.pipelineUpdated.slice(0,10),card);
+    const actions=element('div',undefined,card);actions.className='actions';
+    if(q.status==='missing'){const a=element('a','Find these sources →',actions);a.href=q.sourcesHref;}
+    else {const a=element('a',q.example.label+' →',actions);a.href=q.example.href;a.setAttribute('aria-label',q.question+' Open '+q.example.label);}
+    return card;
+  }
+  function renderQuestions(data) {
+    const grid=$('question-grid');
+    // Ready questions lead; the rest keep their reading order.
+    const order={ready:0,partial:1,missing:2};
+    grid.replaceChildren(...[...data.questions].sort((a,b)=>order[a.status]-order[b.status]).map(questionCard));
+    grid.setAttribute('aria-busy','false');
+    const fresh=data.latestPipelineUpdate?' Latest pipeline update '+data.latestPipelineUpdate.slice(0,10)+'.':'';
+    $('questions-status').textContent=`${data.ready} of ${data.questions.length} research questions are ready · ${plural(data.feeds,'feed')} · ${plural(data.counties,'county','counties')}.`+fresh;
+    moduleStatus('research-module-status',`${data.ready} of ${data.questions.length} questions ready`,data.ready<data.questions.length);
+    moduleStatus('working-module-status',`${plural(data.indexedFiles,'file')} indexed · ${count(data.heldForReview)} held for review`,data.heldForReview>0);
+  }
+  function questionsUnavailable(message, connected) {
+    const grid=$('question-grid');grid.replaceChildren();grid.setAttribute('aria-busy','false');
+    const box=element('div',undefined,grid);box.className='callout';
+    element('strong','Research sources are not connected.',box);
+    element('p',message+(connected?' Check that the data drive is mounted and the observations database and county layer have been built, then reload.':' Record the Working Data root with studio-admin.sh workspace setup on this PC, restart Studio, then reload.'),box);
+    $('questions-status').textContent='';
+    moduleStatus('research-module-status','Waiting for the local archive',true);
+  }
+  async function loadOverview(session) {
+    $('role-summary').textContent='Signed in as '+user.role+'. Access is enforced by the server.';
+    const ws=session.workspace||{};
+    $('workspace-state').textContent=ws.workingData?'Connected':'Not connected';
+    $('workspace-summary').textContent=ws.workingData?('Held reviews can be sent to Working Data.'+(ws.library?' Library mounted.':'')):'Send to KFM is off. On this PC run studio-admin.sh workspace setup, then restart Studio.';
+    moduleStatus('library-module-status',ws.library?'Library root mounted':'Library root not recorded',!ws.library);
+    if(!ws.workingData)moduleStatus('working-module-status','Working Data root not recorded',true);
+    // Independent reads run together; one unavailable source never blanks the others.
+    const json=path=>api(path).then(r=>r.json());
+    const [recoveryState,overview,files]=await Promise.allSettled([json('/api/recovery/state'),json('/api/workspace/research/overview'),json('/api/files')]);
+    if(recoveryState.status==='fulfilled'){const reviewed=recoveryState.value.gates.filter(g=>g.status==='REVIEWED_EVIDENCE').length;$('recovery-count').textContent=reviewed+' / 7';moduleStatus('recovery-module-status',reviewed+' of 7 checkpoints reviewed',reviewed<7);}
+    else {$('recovery-count').textContent='—';moduleStatus('recovery-module-status','Recovery record unavailable',true);}
+    if(overview.status==='fulfilled')renderQuestions(overview.value);else questionsUnavailable(overview.reason.message,ws.workingData);
+    if(files.status==='fulfilled'){const list=files.value.files||[];const open=list.filter(f=>!f.review?.decision||f.review.decision==='Needs review').length;moduleStatus('intake-module-status',`${plural(list.length,'file')} · ${count(open)} awaiting review`,open>0);}
+    else moduleStatus('intake-module-status','Inbox unavailable',true);
+  }
   wireForm('login-form',async form=> {
     const data={username:value(form,'username'),password:value(form,'password')};
     if(setup)data.setupCode=value(form,'setupCode');
@@ -159,7 +212,7 @@
         if(recovery.storage)for(const role of ['source','backup'])for(const [key,val] of Object.entries(recovery.storage[role])){const field=$('storage-form').elements.namedItem(role+'.'+key);if(field)field.value=val??'';}
       }else if(page==='users'){ $('users-view').hidden=false;await loadUsers(); }
       else if(page==='account/password'){ $('account-view').hidden=false;if(user.mustChangePassword)$('password-guidance').textContent='Change your temporary password before opening private records. Your current session cannot access them yet.'; }
-      else { $('overview-view').hidden=false;const data=await(await api('/api/recovery/state')).json();$('recovery-count').textContent=data.gates.filter(g=>g.status==='REVIEWED_EVIDENCE').length+' / 7';$('role-summary').textContent='Signed in as '+user.role+'. Access is enforced by the server.';const ws=session.workspace||{};$('workspace-state').textContent=ws.workingData?'Connected':'Not connected';$('workspace-summary').textContent=ws.workingData?('Held reviews can be sent to Working Data.'+(ws.library?' Library mounted.':'')):'Send to KFM is off. On this PC run studio-admin.sh workspace setup, then restart Studio.'; }
+      else { $('overview-view').hidden=false;await loadOverview(session); }
     } catch(error){say(error.message);}
   })();
 })();

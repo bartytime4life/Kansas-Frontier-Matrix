@@ -9,6 +9,7 @@ from math import isfinite
 from pathlib import Path
 import re
 import sqlite3
+import threading
 from statistics import StatisticsError, correlation, median
 import time
 from urllib.parse import parse_qs, urlencode, urlsplit
@@ -77,6 +78,8 @@ LABELS = {
     "usgs-groundwater": "USGS groundwater and monitoring wells",
     "usgs-daily": "USGS river and stream observations", "usgs-peaks": "USGS historical peak streamflow",
     "kgs-oil-gas": "Kansas Geological Survey oil and gas wells", "water-quality": "Water Quality Portal stations and samples",
+    "prism": "PRISM precipitation grids", "usgs-samples": "USGS surface-water samples", "banks": "FDIC bank locations",
+    "grade-crossings": "FRA highway-rail crossings", "newspaper-directory": "Library of Congress newspaper directory",
 }
 
 # All evidence queries use fixed tables and typed parameters. Request data never
@@ -176,9 +179,67 @@ def checked_at():
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+CACHE_ENTRIES = 48
+_cache = {}
+_cache_lock = threading.Lock()
+
+
+def _stamp(path):
+    try:
+        info = path.stat()
+    except FileNotFoundError:
+        return None
+    counter = None
+    if path.is_file() and info.st_size >= 100:
+        # SQLite's file change counter (header bytes 24-27) advances on every
+        # rollback-journal commit, even within one filesystem timestamp tick.
+        with path.open("rb") as handle:
+            header = handle.read(100)
+        if header.startswith(b"SQLite format 3\0"):
+            counter = int.from_bytes(header[24:28], "big")
+    return info.st_ino, info.st_mtime_ns, info.st_size, counter
+
+
+def snapshot(root, *names):
+    """Identify the archive versions a response reads, including SQLite WAL pages."""
+    parts = [str(root), date.today().isoformat()]
+    for name in names:
+        path = root / name
+        parts.append((str(name), _stamp(path), _stamp(path.with_name(path.name + "-wal"))))
+    return tuple(parts)
+
+
+def cached(kind, key, signature, build):
+    """Reuse a read-only result until a database, index or feed folder changes.
+
+    Entries are shared between requests and must not be mutated by callers.
+    Errors are never cached, so a failed read is retried on the next request.
+    """
+    entry = (kind, key)
+    with _cache_lock:
+        hit = _cache.pop(entry, None)
+        if hit is not None and hit[0] == signature:
+            _cache[entry] = hit
+            return hit[1]
+    value = build()
+    with _cache_lock:
+        _cache.pop(entry, None)
+        _cache[entry] = (signature, value)
+        while len(_cache) > CACHE_ENTRIES:
+            _cache.pop(next(iter(_cache)))
+    return value
+
+
+def clear_cache():
+    with _cache_lock:
+        _cache.clear()
+
+
 def counties(root):
-    with readonly(root / TIGER) as db:
-        return dict(db.execute("SELECT geoid,name FROM us_county WHERE geoid LIKE '20%' ORDER BY name"))
+    def build():
+        with readonly(root / TIGER) as db:
+            return dict(db.execute("SELECT geoid,name FROM us_county WHERE geoid LIKE '20%' ORDER BY name"))
+    return dict(cached("counties", None, snapshot(root, TIGER), build))
 
 
 def location_options(root):
@@ -216,6 +277,109 @@ def archive_inventory(root):
     return {"checkedAt": checked_at(), "counties": [{"fips": key, "name": value} for key, value in counties(root).items()],
             "topics": list(TOPICS), "feeds": entries, "indexed": indexed, "availableStores": available,
             "firstYear": FIRST_YEAR, "latestYear": date.today().year}
+
+
+DROUGHT_NEED = ("U.S. Drought Monitor county statistics", "kfm_usdm_county_stats", ("usdm-county-statistics",), "drought")
+GAUGE_NEEDS = (
+    ("USGS monitoring locations", "kfm_usgs_sites", ("usgs-sites",), "usgs-daily"),
+    ("USGS daily time series", "kfm_usgs_series", ("usgs-series",), "usgs-daily"),
+    ("USGS daily discharge values", "kfm_usgs_daily_values", ("usgs-daily-record", "usgs-daily-modified"), "usgs-daily"),
+)
+# Each starting question names the tables and complete provider captures its
+# Research view reads. Example links open a curated county, year or gauge.
+QUESTIONS = (
+    {"id": "county-year", "section": "county-year", "view": "County timeline",
+     "question": "Did drought, bad-air days and floods line up?",
+     "summary": "Weekly drought, monitored AQI and county flood reports on one monthly calendar.",
+     "example": ("Sedgwick County, 2025", "/research?fips=20173&year=2025#county-year"),
+     "needs": (DROUGHT_NEED,
+               ("EPA daily county AQI", "kfm_aqs_daily_aqi_county", ("epa-aqs-daily-aqi-county",), "air-quality"),
+               ("NOAA Storm Events details", "kfm_storm_event_details", ("noaa-storm-events-details",), "storm-events"))},
+    {"id": "precipitation", "section": "county-year", "view": "Precipitation",
+     "question": "Was the county wetter or drier than normal?",
+     "summary": "Monthly PRISM precipitation against the 1991–2020 normal for the same county boundary.",
+     "example": ("Finney County, 2026", "/research?fips=20055&year=2026#county-year"),
+     "needs": (("PRISM monthly grids", "kfm_prism_grids", None, "prism"),
+               ("PRISM county statistics", "kfm_prism_county_stats", None, "prism"))},
+    {"id": "river-gauge", "section": "river-gauge", "view": "River gauge",
+     "question": "How did river flow compare with its own record?",
+     "summary": "Monthly median discharge at a county gauge beside its 1991–2020 same-month reference.",
+     "example": ("Douglas County, 2026", "/research?fips=20045&year=2026#river-gauge"),
+     "needs": GAUGE_NEEDS},
+    {"id": "river-samples", "section": "river-gauge", "view": "Water samples",
+     "question": "What did water samples show at that day's flow?",
+     "summary": "Nitrate, turbidity, oxygen and other routine samples paired with same-day discharge.",
+     "example": ("Big Blue River, 2026",
+                 "/research?fips=20161&year=2026&gauge=9e9a1f0a82fe4f06b00341a990d58b1e#river-samples"),
+     "needs": GAUGE_NEEDS + (("USGS discrete samples", "kfm_usgs_samples_results", ("usgs-samples-results",), "usgs-samples"),)},
+    {"id": "harvest", "section": "harvest", "view": "Wheat & drought",
+     "question": "Did spring drought track winter-wheat yields?",
+     "summary": "County yields from the NASS survey plotted against March–May drought, every county at once.",
+     "example": ("Kansas, 2025 harvest", "/research?wheatYear=2025#harvest"),
+     "needs": (("USDA NASS Quick Stats", "kfm_nass_quickstats", ("usda-nass-quickstats",), "nass"), DROUGHT_NEED)},
+    {"id": "county-inventories", "section": "county-inventories", "view": "Place records",
+     "question": "What records describe this place?",
+     "summary": "Fossils, newspapers, mines, banks, rail crossings, towers and monitoring sites that share the county.",
+     "example": ("Douglas County, 2025", "/research?fips=20045&year=2025#county-inventories"),
+     "needs": tuple((label, query.split("FROM ", 1)[1].split()[0], ids, feed)
+                    for label, feed, _, _, query, ids in INVENTORIES)},
+)
+
+
+def _need_ready(db, tables, active, need):
+    _, table, source_ids, _ = need
+    if table not in tables:
+        return False
+    if source_ids is None:
+        return db.execute(f"SELECT 1 FROM {table} LIMIT 1").fetchone() is not None  # table names are constants above
+    return bool(active & set(source_ids))
+
+
+def research_overview(root, inventory=None):
+    """Summarize which Research questions the installed archive can answer now.
+
+    A question is ready when every table it reads exists and each provider has a
+    complete capture. Partial means some, missing means none. Readiness is about
+    installed sources, not about data for a particular county or year.
+    """
+    tables, active, updated = set(), set(), {}
+    if (root / OBS).is_file():
+        with readonly(root / OBS) as db:
+            db.execute("BEGIN")
+            tables = {name for (name,) in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+            if "kfm_sql_sources" in tables:
+                active = {sid for (sid,) in db.execute("SELECT DISTINCT source_id FROM kfm_sql_sources WHERE state='complete'")}
+            ready = {need: _need_ready(db, tables, active, need) for q in QUESTIONS for need in q["needs"]}
+    else:
+        ready = {need: False for q in QUESTIONS for need in q["needs"]}
+    inventory = inventory or archive_inventory(root)
+    for feed in inventory["feeds"]:
+        if feed["lastChecked"]:
+            updated[feed["id"]] = feed["lastChecked"]
+    questions = []
+    for q in QUESTIONS:
+        met = [need for need in q["needs"] if ready[need]]
+        status = "ready" if len(met) == len(q["needs"]) else "partial" if met else "missing"
+        feeds = sorted({need[3] for need in q["needs"]})
+        stamps = [updated[feed] for feed in feeds if feed in updated]
+        label, href = q["example"]
+        questions.append({
+            "id": q["id"], "section": q["section"], "view": q["view"], "question": q["question"],
+            "summary": q["summary"], "status": status,
+            "available": len(met), "required": len(q["needs"]),
+            "missing": [need[0] for need in q["needs"] if not ready[need]],
+            "sources": sorted({LABELS.get(feed, feed) for feed in feeds}),
+            "pipelineUpdated": max(stamps) if stamps else None,
+            "example": {"label": label, "href": href},
+            "sourcesHref": "/research#local-sources",
+        })
+    indexed = inventory["indexed"]
+    return {"schema": "kfm.research-overview/v1", "checkedAt": checked_at(), "questions": questions,
+            "ready": sum(q["status"] == "ready" for q in questions),
+            "feeds": len(inventory["feeds"]), "archivedFeeds": sum(f["hasArchive"] for f in inventory["feeds"]),
+            "indexedFiles": sum(indexed.values()), "heldForReview": indexed.get("review", 0),
+            "counties": len(inventory["counties"]), "availableStores": inventory["availableStores"],
+            "latestPipelineUpdate": max(updated.values(), default=None)}
 
 
 def unique_values(rows, value_range):
@@ -705,27 +869,37 @@ def dispatch(request, method, store, parsed):
         return request.respond(503, {"error": "The local research archive is unavailable."})
     try:
         store.check_volume()
+        root = store.kfm_root
+        archive = snapshot(root, OBS, BULK, INDEX, TIGER) + (_stamp(root / PREFIX),)
+        evidence = snapshot(root, OBS, INDEX, TIGER)
         if parsed.path == "/api/workspace/research/catalog" and not parsed.query:
-            return request.respond(200, archive_inventory(store.kfm_root))
+            return request.respond(200, cached("catalog", None, archive, lambda: archive_inventory(root)))
+        if parsed.path == "/api/workspace/research/overview" and not parsed.query:
+            def overview():
+                return research_overview(root, cached("catalog", None, archive, lambda: archive_inventory(root)))
+            return request.respond(200, cached("overview", None, archive, overview))
         if parsed.path == "/api/workspace/research/locations" and not parsed.query:
-            return request.respond(200, location_options(store.kfm_root))
+            return request.respond(200, cached("locations", None, snapshot(root, TIGER), lambda: location_options(root)))
         if parsed.path == "/api/workspace/research/wheat":
             params = parse_qs(parsed.query, max_num_fields=1, strict_parsing=True)
             if set(params) == {"year"} and re.fullmatch(r"[0-9]{4}", params["year"][0]):
-                return request.respond(200, wheat_profile(store.kfm_root, int(params["year"][0])))
+                year = int(params["year"][0])
+                return request.respond(200, cached("wheat", year, evidence, lambda: wheat_profile(root, year)))
         river_routes = {"/api/workspace/research/river": river_profile,
                         "/api/workspace/research/river-samples": samples_profile}
         if parsed.path in river_routes:
             params = parse_qs(parsed.query, max_num_fields=3, strict_parsing=True)
             if (set(params) == {"fips", "year", "series"} and all(len(v) == 1 for v in params.values())
                     and re.fullmatch(r"[0-9]{4}", params["year"][0]) and re.fullmatch(r"[a-f0-9]{32}", params["series"][0])):
-                profile = river_routes[parsed.path](store.kfm_root, params["fips"][0], int(params["year"][0]), params["series"][0])
+                key = (params["fips"][0], int(params["year"][0]), params["series"][0])
+                profile = cached(parsed.path, key, evidence, lambda: river_routes[parsed.path](root, *key))
                 return request.respond(200, profile)
         county_routes = {"/api/workspace/research/county": county_profile, "/api/workspace/research/gauges": gauge_options}
         if parsed.path in county_routes:
             params = parse_qs(parsed.query, max_num_fields=2, strict_parsing=True)
             if set(params) == {"fips", "year"} and all(len(v) == 1 for v in params.values()):
-                profile = county_routes[parsed.path](store.kfm_root, params["fips"][0], int(params["year"][0]))
+                key = (params["fips"][0], int(params["year"][0]))
+                profile = cached(parsed.path, key, evidence, lambda: county_routes[parsed.path](root, *key))
                 return request.respond(200, profile)
     except (ValueError, OverflowError):
         return request.respond(400, {"error": "Choose a Kansas county, year, or gauge offered in this workspace."})

@@ -278,6 +278,115 @@ class ResearchTests(unittest.TestCase):
         self.assertEqual(feeds["new-example"]["topic"], "Other sources")
         self.assertEqual(feeds["drought"]["lastChecked"], "2026-12-04")
 
+    def archive(self, root, observations):
+        (root / research.OBS).parent.mkdir(parents=True, exist_ok=True)
+        (root / research.INDEX).parent.mkdir(parents=True, exist_ok=True)
+        for path, sql in [
+            (research.OBS, observations),
+            (research.TIGER, "CREATE TABLE us_county(geoid,name); INSERT INTO us_county VALUES ('20045','Douglas'),('20173','Sedgwick');"),
+            (research.INDEX, "CREATE TABLE items(status,present); INSERT INTO items VALUES ('reviewed',1),('review',1),('review',1);"),
+        ]:
+            with sqlite3.connect(root / path) as db:
+                db.executescript(sql)
+
+    def test_overview_names_ready_partial_and_missing_questions(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.archive(root, """
+                CREATE TABLE kfm_feed_state(feed,updated_at);
+                INSERT INTO kfm_feed_state VALUES ('drought','2026-12-01T00:00:00Z'),('nass','2026-12-03T00:00:00Z');
+                CREATE TABLE kfm_sql_sources(file_id,source_id,state);
+                INSERT INTO kfm_sql_sources VALUES (1,'usdm-county-statistics','complete'),
+                    (2,'epa-aqs-daily-aqi-county','complete'),(3,'usda-nass-quickstats','complete'),
+                    (4,'noaa-storm-events-details','superseded');
+                CREATE TABLE kfm_usdm_county_stats(file_id);
+                CREATE TABLE kfm_aqs_daily_aqi_county(file_id);
+                CREATE TABLE kfm_storm_event_details(file_id);
+                CREATE TABLE kfm_nass_quickstats(file_id);
+                CREATE TABLE kfm_prism_grids(grid_id);
+                CREATE TABLE kfm_prism_county_stats(grid_id);
+                INSERT INTO kfm_prism_grids VALUES (1);
+            """)
+            data = research.research_overview(root)
+        questions = {q["id"]: q for q in data["questions"]}
+        self.assertEqual(len(questions), len(research.QUESTIONS))
+        self.assertEqual(questions["harvest"]["status"], "ready")
+        self.assertEqual(questions["harvest"]["pipelineUpdated"], "2026-12-03T00:00:00Z")
+        # A superseded capture does not make a view ready.
+        self.assertEqual(questions["county-year"]["status"], "partial")
+        self.assertEqual(questions["county-year"]["missing"], ["NOAA Storm Events details"])
+        # Empty county statistics leave PRISM partial even though a grid is registered.
+        self.assertEqual((questions["precipitation"]["status"], questions["precipitation"]["missing"]),
+                         ("partial", ["PRISM county statistics"]))
+        self.assertEqual(questions["river-gauge"]["status"], "missing")
+        self.assertEqual(questions["county-inventories"]["status"], "missing")
+        self.assertTrue(questions["river-samples"]["example"]["href"].startswith("/research?"))
+        self.assertEqual((data["ready"], data["counties"], data["indexedFiles"], data["heldForReview"]), (1, 2, 3, 2))
+        self.assertEqual(data["latestPipelineUpdate"], "2026-12-03T00:00:00Z")
+
+    def test_overview_without_observations_reports_every_question_missing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.archive(root, "CREATE TABLE unused(x);")
+            (root / research.OBS).unlink()
+            data = research.research_overview(root)
+        self.assertEqual({q["status"] for q in data["questions"]}, {"missing"})
+        self.assertEqual(data["ready"], 0)
+
+    def test_cached_answers_follow_database_changes_and_never_keep_errors(self):
+        research.clear_cache()
+        self.addCleanup(research.clear_cache)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.archive(root, "CREATE TABLE kfm_feed_state(feed,updated_at);")
+            calls = []
+            def build():
+                calls.append(1)
+                return {"n": len(calls)}
+            first = research.cached("test", 1, research.snapshot(root, research.OBS), build)
+            again = research.cached("test", 1, research.snapshot(root, research.OBS), build)
+            self.assertIs(first, again)
+            with sqlite3.connect(root / research.OBS) as db:
+                db.execute("INSERT INTO kfm_feed_state VALUES ('drought','2026-12-06')")
+            changed = research.cached("test", 1, research.snapshot(root, research.OBS), build)
+            self.assertEqual(changed, {"n": 2})
+            def fail():
+                raise sqlite3.OperationalError("busy")
+            with self.assertRaises(sqlite3.OperationalError):
+                research.cached("test", 2, (), fail)
+            self.assertEqual(research.cached("test", 2, (), build), {"n": 3})
+            for key in range(research.CACHE_ENTRIES + 5):
+                research.cached("fill", key, (), dict)
+            self.assertLessEqual(len(research._cache), research.CACHE_ENTRIES)
+
+    def test_overview_route_is_read_only_and_cached(self):
+        research.clear_cache()
+        self.addCleanup(research.clear_cache)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.archive(root, "CREATE TABLE kfm_feed_state(feed,updated_at);")
+            request = SimpleNamespace(guard=Mock(return_value=True), respond=Mock())
+            store = SimpleNamespace(kfm_root=root, check_volume=Mock())
+            path = urlsplit("/api/workspace/research/overview")
+            research.dispatch(request, "GET", store, path)
+            research.dispatch(request, "GET", store, path)
+            research.dispatch(request, "GET", store, urlsplit("/api/workspace/research/overview?x=1"))
+        first, second, rejected = request.respond.call_args_list
+        self.assertEqual(first.args[0], 200)
+        self.assertEqual(first.args[1]["schema"], "kfm.research-overview/v1")
+        self.assertIs(first.args[1], second.args[1])
+        self.assertEqual(rejected.args[0], 404)
+
+    def test_studio_overview_starts_with_research_questions_and_every_workspace(self):
+        shell = (Path(research.__file__).parent / "local-web/studio-shell.html").read_text()
+        overview = shell[shell.index('id="overview-view"'):shell.index('id="recovery-view"')]
+        self.assertIn('id="question-grid"', overview)
+        for href in ("/research", "/working-data", "/library", "/", "/recovery", "/account/password"):
+            self.assertIn(f'class="module" href="{href}"', overview)
+        script = (Path(research.__file__).parent / "local-web/studio-ui.js").read_text()
+        self.assertIn("/api/workspace/research/overview", script)
+        self.assertIn("Promise.allSettled", script)
+
     def test_research_uses_workspace_guard_and_rejects_writes(self):
         request = SimpleNamespace(guard=Mock(return_value=False), respond=Mock())
         store = SimpleNamespace(kfm_root=Path("/unused"), check_volume=Mock())

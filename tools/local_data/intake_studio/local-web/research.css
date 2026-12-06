@@ -105,3 +105,6 @@
   .research-select label:first-child { flex: 1 1 100%; }
   .research-filters label { min-width: 0; max-width: 100%; }
 }
+.research-jumps a[data-state="missing"] { color: var(--research-muted); }
+.research-state { display: inline-block; text-decoration: none; margin-left: .45rem; padding: .1rem .5rem; border-radius: 1rem; font-size: .72rem; font-weight: 700; background: #f4e8c9; color: #795314; }
+.research-jumps a[data-state="missing"] .research-state { background: #ecebe5; color: #5a5f58; }

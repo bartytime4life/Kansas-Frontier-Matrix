@@ -69,6 +69,21 @@ Tests live in `tests/local_data/test_studio_admin.py`.
 
 ## Research
 
+The Studio **Overview** starts with the questions the installed archive can
+answer. `/api/workspace/research/overview` reports each Research view as
+ready, partial or needing data. A view is ready when every table it reads
+exists and each of its providers has a complete capture. Readiness describes
+installed sources; a particular county or year can still lack observations.
+Each card opens a curated example, or the local source directory when nothing
+is installed. The module cards show inbox, Working Data, Library and recovery
+counts, loaded in parallel so one unavailable source does not hide the others.
+
+Research responses are cached in the Studio process until the observations
+database, Working Data index, county layer, bulk store or feed folders change.
+The cache key uses each file's identity, size, modification time, SQLite change
+counter and WAL file. Errors are not cached. The Research page keeps answers
+for five minutes, so returning to a county, year or gauge does not query again.
+
 Open **Research** in Studio when the Working Data root contains the Kansas
 observations database and 2025 TIGER county layer. The county timeline places
 weekly drought assessments, monitored EPA AQI and NOAA county-coded flood
