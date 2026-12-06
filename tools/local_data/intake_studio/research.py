@@ -2,10 +2,10 @@
 from calendar import monthrange
 from collections import defaultdict
 from contextlib import closing
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 import hashlib
 import json
-from math import erfc, isfinite, sqrt
+from math import erfc, fsum, isfinite, sqrt
 from pathlib import Path
 import re
 import sqlite3
@@ -1060,32 +1060,58 @@ FLOW_HISTORY_METHOD = (
     "and need at least 10 of them. Calendar years are used to match the rest of this page; USGS also reports water years "
     "(October through September)."
 )
+LOW_FLOW_DAYS = 7
+LOW_FLOW_METHOD = (
+    "The low flow is the lowest mean of 7 consecutive daily mean discharges inside a complete calendar year, dated by the "
+    "window's last day; zero-flow days are days reported at 0 ft³/s. Each year is placed among the complete 1991–2020 years' "
+    "7-day lows from approved values with the same percentile bands, and needs at least 10 of them. A window does not cross "
+    "into the next year. USGS low-flow statistics such as 7Q10 use climatic years (April through March) and a frequency fit; "
+    "this view only ranks observed years."
+)
+
+
+def year_flow(values, year):
+    """Annual mean, 7-day low and zero-flow days for a calendar year with every day reported, else None."""
+    days = [values[year, month][day] for month in range(1, 13) for day in sorted(values.get((year, month), {}))]
+    expected = 366 if monthrange(year, 2)[1] == 29 else 365
+    if len(days) != expected:
+        return None, days, expected
+    flows = [row["valueCfs"] for row in days]
+    # Each window is summed afresh: a running sum drifts, which can turn a dry week into -0 or move the date of a tie.
+    low, end = min((fsum(flows[index + 1 - LOW_FLOW_DAYS:index + 1]), index) for index in range(LOW_FLOW_DAYS - 1, expected))
+    return {"mean": fsum(flows) / expected, "low": low / LOW_FLOW_DAYS,
+            "lowEnds": (date(year, 1, 1) + timedelta(days=end)).isoformat(),
+            "zeroDays": sum(value == 0 for value in flows)}, days, expected
 
 
 def gauge_years(observed, historical, first, last):
-    """Annual mean discharge for complete calendar years, placed among the complete 1991–2020 annual means."""
-    def annual(values, year):
-        days = [row for month in range(1, 13) for row in values.get((year, month), {}).values()]
-        expected = 366 if monthrange(year, 2)[1] == 29 else 365
-        return days, expected
-
-    reference = []
-    for year in range(GAUGE_REFERENCE[0], GAUGE_REFERENCE[1] + 1):
-        days, expected = annual(historical, year)
-        if len(days) == expected:
-            reference.append({"year": year, "meanCfs": sum(row["valueCfs"] for row in days) / expected})
-    baseline = median(row["meanCfs"] for row in reference) if reference else None
+    """Annual mean and 7-day low flow for complete calendar years, placed among complete 1991–2020 years."""
+    reference = [summary for year in range(GAUGE_REFERENCE[0], GAUGE_REFERENCE[1] + 1)
+                 if (summary := year_flow(historical, year)[0]) is not None]
+    means = [row["mean"] for row in reference]
+    lows = [row["low"] for row in reference]
+    baseline = median(means) if means else None
+    low_baseline = median(lows) if lows else None
     years = []
     for year in range(first, last + 1):
-        days, expected = annual(observed, year)
-        mean = sum(row["valueCfs"] for row in days) / expected if len(days) == expected else None
-        percentile, condition = flow_standing(mean, [row["meanCfs"] for row in reference])
+        summary, days, expected = year_flow(observed, year)
+        mean = summary["mean"] if summary else None
+        low = summary["low"] if summary else None
+        percentile, condition = flow_standing(mean, means)
+        low_percentile, low_condition = flow_standing(low, lows)
         years.append({"year": year, "days": len(days), "calendarDays": expected,
                       "provisionalDays": sum(row["approval"] == "Provisional" for row in days),
                       "meanCfs": round(mean, 2) if mean is not None else None,
                       "percentOfReference": round(100 * mean / baseline, 1) if mean is not None and baseline else None,
-                      "percentile": percentile, "flowClass": condition})
-    return years, {"medianAnnualMeanCfs": round(baseline, 2) if baseline is not None else None, "years": len(reference)}
+                      "percentile": percentile, "flowClass": condition,
+                      "lowFlowCfs": round(low, 2) if low is not None else None,
+                      "lowFlowEnds": summary["lowEnds"] if summary else None,
+                      "zeroDays": summary["zeroDays"] if summary else None,
+                      "lowFlowPercentOfReference": round(100 * low / low_baseline, 1) if low is not None and low_baseline else None,
+                      "lowFlowPercentile": low_percentile, "lowFlowClass": low_condition})
+    return years, {"medianAnnualMeanCfs": round(baseline, 2) if baseline is not None else None,
+                   "medianLowFlowCfs": round(low_baseline, 2) if low_baseline is not None else None,
+                   "zeroFlowYears": sum(row["zeroDays"] > 0 for row in reference), "years": len(reference)}
 
 
 def river_history(root, fips, year, series):
@@ -1107,7 +1133,7 @@ def river_history(root, fips, year, series):
         sources = {"values": source_rows(db, index, observed_files), "reference": source_rows(db, index, reference_files)}
     return {"schema": "kfm.river-history/v1", "checkedAt": checked_at(), "county": {"fips": fips, "name": area[fips]},
             "gauge": gauge, "unit": "ft³/s", "referencePeriod": GAUGE_REFERENCE, "reference": reference, "years": years,
-            "method": FLOW_HISTORY_METHOD, "sources": sources}
+            "method": FLOW_HISTORY_METHOD, "lowFlowMethod": LOW_FLOW_METHOD, "sources": sources}
 
 
 def surface_samples(db, gauge, year, flows, last_year=None):

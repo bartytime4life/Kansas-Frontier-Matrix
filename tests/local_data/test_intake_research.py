@@ -117,7 +117,7 @@ class ResearchTests(unittest.TestCase):
         observed[2025, 1][1]["approval"] = "Provisional"
         years, reference = research.gauge_years(observed, history, 2023, 2026)
         # 2020 misses Feb 29, so 29 complete reference years remain; their median annual mean is 15.
-        self.assertEqual(reference, {"medianAnnualMeanCfs": 15.0, "years": 29})
+        self.assertEqual(reference, {"medianAnnualMeanCfs": 15.0, "medianLowFlowCfs": 15.0, "zeroFlowYears": 0, "years": 29})
         by_year = {entry["year"]: entry for entry in years}
         self.assertEqual((by_year[2023]["meanCfs"], by_year[2023]["percentOfReference"], by_year[2023]["flowClass"]),
                          (15.0, 100.0, "Normal"))
@@ -130,7 +130,7 @@ class ResearchTests(unittest.TestCase):
         years, reference = research.gauge_years(observed, sparse, 2023, 2023)
         self.assertEqual((reference["years"], years[0]["percentOfReference"], years[0]["flowClass"]), (9, 300.0, None))
         _, empty = research.gauge_years(observed, {}, 2023, 2023)
-        self.assertEqual(empty, {"medianAnnualMeanCfs": None, "years": 0})
+        self.assertEqual(empty, {"medianAnnualMeanCfs": None, "medianLowFlowCfs": None, "zeroFlowYears": 0, "years": 0})
         request = SimpleNamespace(guard=Mock(return_value=True), respond=Mock())
         store = SimpleNamespace(kfm_root=Path("/missing"), check_volume=Mock())
         series = "a" * 32
@@ -143,6 +143,37 @@ class ResearchTests(unittest.TestCase):
                 research.dispatch(request, "GET", store, urlsplit("/api/workspace/research/river-history?" + query))
         history_route.assert_called_once_with(Path("/missing"), "20045", 2025, series)
         self.assertEqual([call.args[0] for call in request.respond.call_args_list], [200, 404, 404])
+
+    def test_low_flow_is_the_lowest_7_day_mean_inside_a_complete_year(self):
+        def year_of(year, flow):
+            return {(year, month): {day: {"valueCfs": flow(date(year, month, day)), "approval": "Approved", "qualifier": None}
+                                    for day in range(1, monthrange(year, month)[1] + 1)} for month in range(1, 13)}
+        # Each reference year dips to (year - 1990) for one week in August; 1991 also has two dry days.
+        history = {}
+        for year in range(1991, 2021):
+            low = float(year - 1990)
+            history.update(year_of(year, lambda day, low=low: low if date(day.year, 8, 1) <= day <= date(day.year, 8, 7) else 100.0))
+        history[1991, 8][3]["valueCfs"] = history[1991, 8][4]["valueCfs"] = 0.0
+        dry = date(2024, 7, 10)
+        observed = {**year_of(2024, lambda day: 0.0 if dry <= day < dry + timedelta(days=7) else 50.0),
+                    # Equal weekly lows in March and October keep the first date; a 3-day dip at year end does not count alone.
+                    **year_of(2025, lambda day: 20.0 if day.month in (3, 10) and day.day <= 7 else 40.0 if day.month == 12 and day.day >= 29 else 60.0)}
+        years, reference = research.gauge_years(observed, history, 2024, 2025)
+        self.assertEqual((reference["medianLowFlowCfs"], reference["zeroFlowYears"]), (15.5, 1))
+        dry_year, steady = years
+        self.assertEqual((dry_year["lowFlowCfs"], dry_year["lowFlowEnds"], dry_year["zeroDays"]), (0.0, "2024-07-16", 7))
+        self.assertEqual((dry_year["lowFlowPercentOfReference"], dry_year["lowFlowPercentile"], dry_year["lowFlowClass"]),
+                         (0.0, 0.0, "Much below normal"))
+        self.assertEqual((steady["lowFlowCfs"], steady["lowFlowEnds"], steady["zeroDays"]), (20.0, "2025-03-07", 0))
+        # 1991's week averages 5/7 ft³/s, so 20 sits above 19 of the 30 reference lows.
+        self.assertEqual((steady["lowFlowPercentile"], steady["lowFlowClass"]), (65.0, "Normal"))
+        # Fractional flows before a dry week must not leave float drift behind as a negative zero.
+        drift = year_of(2023, lambda day: 0.0 if date(2023, 9, 1) <= day <= date(2023, 9, 7) else day.toordinal() % 97 / 7 + 0.1)
+        drift_year = research.gauge_years(drift, history, 2023, 2023)[0][0]
+        self.assertEqual((repr(drift_year["lowFlowCfs"]), drift_year["lowFlowEnds"]), ("0.0", "2023-09-07"))
+        partial = research.gauge_years({(2024, 1): observed[2024, 1]}, history, 2024, 2024)[0][0]
+        self.assertEqual((partial["lowFlowCfs"], partial["lowFlowEnds"], partial["zeroDays"], partial["lowFlowClass"]),
+                         (None, None, None, None))
 
     def test_mann_kendall_matches_hand_computed_tie_corrected_values(self):
         trend = research.mann_kendall([(2000 + i, value) for i, value in enumerate([1, 1, 2, 2, 3, 3, 4, 4])])
@@ -835,7 +866,7 @@ class ResearchTests(unittest.TestCase):
         for chart in ("plot(rows, key, measure, peer)", "precipitationPlot(rows, other?.measures.precip ? peer : null)",
                       "riverPlot(data.months)", "historyPlot(years, data.year, peer)",
                       "wheatHistoryPlot(years, selected)", "sampleHistoryPlot(entries, selected, history, history.trend)",
-                      "precipitationHistoryPlot(years, data.year)", "flowHistoryPlot(years, data.year, reference)",
+                      "precipitationHistoryPlot(years, data.year)", "flowHistoryPlot(years, data.year, reference)", "flowHistoryPlot(years, data.year, lowReference, FLOW_SERIES.low)",
                       "eventYearsPlot(years, data.year, {key: \"air\"", "eventYearsPlot(years, data.year, {key: \"flood\""):
             self.assertIn("readout(" + chart, script)
         self.assertIn("ui.series.append(eventsHistoryCard(data));", script)

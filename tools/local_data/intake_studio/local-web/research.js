@@ -411,9 +411,16 @@
     return canvas;
   }
 
-  function flowHistoryPlot(years, selected, reference) {
-    const canvas = node("canvas", null, {role: "img", "aria-label":
-      "Annual mean river flow in cubic feet per second for each retained year. The dashed line is the 1991–2020 median annual mean, and the strip below classes each complete year against 1991–2020."});
+  const FLOW_SERIES = {
+    mean: {value: "meanCfs", condition: "flowClass", label:
+      "Annual mean river flow in cubic feet per second for each retained year. The dashed line is the 1991–2020 median annual mean, and the strip below classes each complete year against 1991–2020."},
+    low: {value: "lowFlowCfs", condition: "lowFlowClass", label:
+      "Lowest 7-day mean river flow in cubic feet per second for each complete year. The dashed line is the 1991–2020 median 7-day low, and the strip below classes each year's low against 1991–2020."},
+  };
+
+  function flowHistoryPlot(years, selected, reference, series = FLOW_SERIES.mean) {
+    const {value: key, condition} = series;
+    const canvas = node("canvas", null, {role: "img", "aria-label": series.label});
     const width = matchMedia("(max-width: 640px)").matches ? 340 : 680;
     const height = 176, left = 52, right = width - 6, top = 14, base = 120, strip = 128;
     const stride = (right - left) / years.length, bar = Math.max(3, stride * .7);
@@ -425,7 +432,7 @@
     if (!ctx) return canvas;
     ctx.scale(ratio, ratio);
     ctx.font = "10px system-ui";
-    const peak = Math.max(1, reference ?? 0, ...years.map(entry => entry.meanCfs ?? 0));
+    const peak = Math.max(1, reference ?? 0, ...years.map(entry => entry[key] ?? 0));
     const step = 10 ** Math.floor(Math.log10(peak));
     const ceiling = Math.ceil(peak / step) * step;
     const y = value => base - (base - top) * value / ceiling;
@@ -441,16 +448,16 @@
     ctx.fillText("Condition", 2, strip + 8);
     for (const [i, entry] of years.entries()) {
       const x = left + i * stride + stride * .15;
-      if (entry.meanCfs == null) {
+      if (entry[key] == null) {
         ctx.fillStyle = "#68776a";
         ctx.fillText("×", x, base - 3);
       } else {
-        const h = Math.max(2, base - y(entry.meanCfs));
+        const h = Math.max(2, base - y(entry[key]));
         ctx.fillStyle = entry.year === selected ? "#16342c" : entry.provisionalDays ? "#779bae" : "#31577c";
         ctx.fillRect(x, base - h, bar, h);
       }
-      if (entry.flowClass) {
-        ctx.fillStyle = flowColor(entry.flowClass);
+      if (entry[condition]) {
+        ctx.fillStyle = flowColor(entry[condition]);
         ctx.fillRect(x, strip, bar, 9);
       } else {
         ctx.strokeStyle = "#b9c3b5";
@@ -504,22 +511,57 @@
         + (entry.year === data.year ? "" : " · select to open");
       const figure = readout(flowHistoryPlot(years, data.year, reference), years, describe,
         "Point at a year for its values; select it to open that year.", "year");
-      selectableYears(figure, years, entry => {
+      const open = entry => {
         if (entry.year === data.year || ![...ui.year.options].some(option => option.value === String(entry.year))) return;
         ui.year.value = String(entry.year);
         syncYearSteps();
         void openProfile();
-      });
-      const counts = FLOW_CLASSES.map(([name]) => [name, years.filter(entry => entry.flowClass === name).length]).filter(([, n]) => n);
-      const details = node("details", null);
-      details.append(node("summary", "Method and gauge files"), node("p", history.method),
-        node("p", "Daily flow receipts", {class: "research-note"}), receipts(history.sources.values),
-        node("p", "Reference receipts", {class: "research-note"}), receipts(history.sources.reference));
+      };
+      selectableYears(figure, years, open);
+      const tally = condition => FLOW_CLASSES.map(([name]) => [name, years.filter(entry => entry[condition] === name).length])
+        .filter(([, n]) => n).map(([name, n]) => `${n} ${name.toLowerCase()}`).join(", ");
+      const counts = tally("flowClass");
       box.append(figure,
         node("p", "Bars: annual mean flow · Lighter blue includes provisional days · Darker: selected year · Dashed orange: 1991–2020 median annual mean · "
           + "Strip: condition among 1991–2020 years; outlined boxes are not classed", {class: "research-note"}));
-      if (counts.length) box.append(node("p", "Years by condition: " + counts.map(([name, n]) => `${n} ${name.toLowerCase()}`).join(", ") + "."));
-      box.append(details);
+      if (counts) box.append(node("p", `Years by condition: ${counts}.`));
+
+      const lowReference = history.reference.medianLowFlowCfs;
+      box.append(node("h4", "Lowest 7-day flow"));
+      const describeLow = entry => `${entry.year} · ` + (entry.lowFlowCfs == null
+        ? `incomplete (${entry.days} of ${entry.calendarDays} days)`
+        : [`lowest 7-day mean ${count(entry.lowFlowCfs)} ft³/s, ending ${entry.lowFlowEnds}`,
+           entry.lowFlowPercentOfReference != null ? `${count(entry.lowFlowPercentOfReference)}% of the 1991–2020 median 7-day low` : null,
+           entry.lowFlowClass ? `${entry.lowFlowClass}, percentile ${count(entry.lowFlowPercentile)}` : "unclassed (10 reference years needed)",
+           entry.zeroDays ? `${entry.zeroDays} zero-flow ${entry.zeroDays === 1 ? "day" : "days"}` : "no zero-flow days"].filter(Boolean).join(" · "))
+        + (entry.year === data.year ? "" : " · select to open");
+      const low = readout(flowHistoryPlot(years, data.year, lowReference, FLOW_SERIES.low), years, describeLow,
+        "Point at a year for its low flow; select it to open that year.", "year");
+      selectableYears(low, years, open);
+      const dry = complete.filter(entry => entry.zeroDays);
+      const lowCounts = tally("lowFlowClass");
+      box.append(low, node("p", "Bars: lowest mean of 7 consecutive days in the calendar year · Dashed orange: 1991–2020 median 7-day low"
+        + (lowReference != null ? ` (${count(lowReference)} ft³/s)` : "") + " · Strip: condition of the low among 1991–2020 years", {class: "research-note"}));
+      box.append(node("p", (dry.length
+        ? `${dry.length} of ${complete.length} complete years had zero-flow days, most in ${dry.reduce((a, b) => b.zeroDays > a.zeroDays ? b : a).year} `
+          + `(${Math.max(...dry.map(entry => entry.zeroDays))} days).`
+        : `No zero-flow days in ${complete.length} complete years.`)
+        + (history.reference.years ? ` ${history.reference.zeroFlowYears} of ${history.reference.years} reference years had any.` : "")
+        + (lowCounts ? ` Low flows by condition: ${lowCounts}.` : "")));
+
+      const csv = node("button", "Download annual flow (CSV)", {class: "button secondary research-csv", type: "button"});
+      csv.addEventListener("click", () => downloadCsv(`kfm-river-${data.gauge.site}-annual.csv`,
+        ["usgs_site", "series", "year", "days", "calendar_days", "provisional_days", "mean_cfs", "percent_of_1991_2020_median",
+         "percentile", "condition", "lowest_7_day_cfs", "lowest_7_day_ends", "zero_flow_days", "low_percent_of_1991_2020_median",
+         "low_percentile", "low_condition"],
+        years.map(entry => [data.gauge.site, data.gauge.series, entry.year, entry.days, entry.calendarDays, entry.provisionalDays,
+          entry.meanCfs, entry.percentOfReference, entry.percentile, entry.flowClass, entry.lowFlowCfs, entry.lowFlowEnds,
+          entry.zeroDays, entry.lowFlowPercentOfReference, entry.lowFlowPercentile, entry.lowFlowClass])));
+      const details = node("details", null);
+      details.append(node("summary", "Method and gauge files"), node("p", history.method), node("p", history.lowFlowMethod),
+        node("p", "Daily flow receipts", {class: "research-note"}), receipts(history.sources.values),
+        node("p", "Reference receipts", {class: "research-note"}), receipts(history.sources.reference));
+      box.append(csv, details);
     }).catch(error => {
       if (box.isConnected) note.textContent = error.message;
     });

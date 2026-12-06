@@ -176,6 +176,14 @@ classed with the same percentile bands, again needing at least 10 reference
 years. Selecting a year opens it with the same gauge. Calendar years match the
 rest of the page; USGS also reports water years (October–September).
 
+**Lowest 7-day flow** follows: each complete year's lowest mean of 7
+consecutive daily values (dated by the window's last day), its percent of the
+1991–2020 median 7-day low, the same condition classes, and the count of
+zero-flow days. Windows stay inside the calendar year, and the view ranks
+observed years only; it does not estimate design low flows such as 7Q10, which
+USGS computes on climatic years with a frequency fit. **Download annual flow
+(CSV)** exports both series for every year.
+
 **Water samples and same-day flow** adds routine USGS surface-water samples
 from the local modern Samples archive. The first view covers turbidity, nitrate
 as nitrogen, dissolved oxygen, specific conductance, ammonia and ammonium as
