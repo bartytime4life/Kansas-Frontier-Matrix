@@ -358,6 +358,12 @@ QUESTIONS = (
      "example": ("Finney County, 2026", "/research?fips=20055&year=2026#county-year"),
      "needs": (("PRISM 800 m monthly precipitation", "kfm_prism_grids", "prism-monthly", "prism"),
                ("PRISM 1991–2020 monthly normals", "kfm_prism_grids", "prism-normal", "prism"))},
+    {"id": "groundwater", "section": "county-year", "view": "Groundwater",
+     "question": "Is the water table falling?",
+     "summary": "Winter depth to water at the county's USGS wells, with each well's trend and how many are falling.",
+     "example": ("Finney County, 2026", "/research?fips=20055&year=2026#county-year"),
+     "needs": (("USGS monitoring locations", "kfm_usgs_sites", ("usgs-sites",), "usgs-daily"),
+               ("USGS groundwater field measurements", "kfm_usgs_field_measurements", ("usgs-field-measurements",), "usgs-groundwater"))},
     {"id": "river-gauge", "section": "river-gauge", "view": "River gauge",
      "question": "How did river flow compare with its own record?",
      "summary": "Monthly median discharge at a county gauge beside its 1991–2020 same-month reference.",
@@ -1226,6 +1232,110 @@ def river_peaks(root, fips, year, series):
             "method": PEAKS_METHOD, "codes": PEAKS_DOC, "sources": sources}
 
 
+GROUNDWATER_DEPTH = "72019"  # depth to water level, feet below land surface
+GROUNDWATER_METHOD = (
+    "Depth to water is USGS parameter 72019, feet below land surface, at USGS groundwater sites coded to the county. Each "
+    "winter runs from December through March and is named for the year of its January; Kansas annual water-level programs "
+    "measure in winter, when irrigation pumping has eased. A well's winter value is the median of that winter's unqualified "
+    "readings; readings with a qualifier (for example pumping or dry) are counted and left out. The trend is the Sen slope of "
+    "the winter values with a two-sided, tie-corrected Mann–Kendall test, estimated with at least 8 winters. A positive slope "
+    "means the water is getting deeper. Wells measured at other times of year, and other parameters, are not shown."
+)
+NATIONAL_AQUIFERS = {"N100HGHPLN": "High Plains aquifer", "N100GLCIAL": "Glacial deposits", "N100ALLUVL": "Alluvial aquifers",
+                     "N600DKOTKO": "Dakota aquifer"}
+
+
+def winter(day):
+    """The winter a reading belongs to (December counts toward the next January), or None outside December–March."""
+    year, month = int(day[:4]), int(day[5:7])
+    return year + 1 if month == 12 else year if month <= 3 else None
+
+
+def county_wells(db, fips):
+    """Winter depth to water for each USGS groundwater site in the county."""
+    sites = {}
+    for site, name, local, national, depth, file_id in db.execute("""
+        SELECT a.site_no,a.name,a.aquifer_code,a.national_aquifer_code,a.well_constructed_depth,a.file_id
+        FROM kfm_usgs_sites a JOIN kfm_sql_sources s USING(file_id)
+        WHERE s.state='complete' AND s.source_id='usgs-sites' AND a.state_code='20' AND a.county_code=?
+          AND a.site_type_code='GW' AND a.agency_code='USGS' AND a.monitoring_location_id='USGS-' || a.site_no
+        ORDER BY a.site_no
+    """, (fips[2:],)):
+        if site and re.fullmatch(r"[0-9]{8,15}", site):
+            try:
+                depth = float(depth) if depth not in (None, "") else None
+            except ValueError:
+                depth = None
+            sites[site] = {"site": site, "name": name or f"USGS {site}", "aquifer": NATIONAL_AQUIFERS.get(national, national or local),
+                           "wellDepthFt": depth, "metadataFileId": file_id,
+                           "url": f"https://waterdata.usgs.gov/monitoring-location/USGS-{site}/"}
+    readings = defaultdict(lambda: defaultdict(list))
+    qualified = defaultdict(int)
+    files = set()
+    if sites:
+        marks = ",".join("?" for _ in sites)
+        for location, value, when, qualifier, file_id in db.execute(f"""
+            SELECT m.monitoring_location_id,m.value,m.time,m.qualifier,m.file_id
+            FROM kfm_usgs_field_measurements m JOIN kfm_sql_sources s USING(file_id)
+            WHERE s.state='complete' AND s.source_id='usgs-field-measurements' AND m.kind='groundwater_level'
+              AND m.parameter_code=? AND m.unit_of_measure='ft' AND m.monitoring_location_id IN ({marks})
+        """, (GROUNDWATER_DEPTH, *(f"USGS-{site}" for site in sites))):
+            if not when or not re.match(r"[0-9]{4}-[0-9]{2}", when):
+                continue
+            season = winter(when)
+            try:
+                number = float(value)
+            except (TypeError, ValueError):
+                continue
+            if season is None or not isfinite(number):
+                continue
+            site = location.removeprefix("USGS-")
+            files.add(file_id)
+            if qualifier:
+                qualified[site, season] += 1
+            else:
+                readings[site][season].append(number)
+    wells = []
+    for site, info in sites.items():
+        seasons = sorted(set(readings[site]) | {season for key, season in qualified if key == site})
+        if not seasons:
+            continue
+        winters = [{"winter": season, "depthFt": round(median(readings[site][season]), 2) if readings[site][season] else None,
+                    "readings": len(readings[site][season]), "qualified": qualified[site, season]} for season in seasons]
+        points = [(entry["winter"], entry["depthFt"]) for entry in winters if entry["depthFt"] is not None]
+        trend = mann_kendall(points) if len(points) >= TREND_MINIMUM_YEARS else None
+        if trend:
+            trend = {**trend, "senSlopePerYear": round(trend["senSlopePerYear"], 3), "intercept": round(trend["intercept"], 3)}
+        valued = [entry for entry in winters if entry["depthFt"] is not None]
+        wells.append({**info, "winters": winters, "trend": trend, "valuedWinters": len(points),
+                      "first": valued[0] if valued else None, "latest": valued[-1] if valued else None})
+    wells.sort(key=lambda well: (-well["valuedWinters"], well["site"]))
+    return wells, files, {well["metadataFileId"] for well in wells}
+
+
+def groundwater_profile(root, fips):
+    """Winter groundwater levels and their trends at every USGS well in the county."""
+    area = counties(root)
+    if fips not in area:
+        raise ValueError("Choose a Kansas county.")
+    with readonly(root / OBS) as db, readonly(root / INDEX) as index:
+        db.execute("BEGIN")
+        index.execute("BEGIN")
+        tables = {name for (name,) in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        wells, files, metadata = ([], set(), set())
+        if {"kfm_usgs_sites", "kfm_usgs_field_measurements"} <= tables:
+            wells, files, metadata = county_wells(db, fips)
+        sources = {"readings": source_rows(db, index, files), "sites": source_rows(db, index, metadata)}
+    trends = [well["trend"] for well in wells if well["trend"]]
+    falling = sum(t["p"] < .05 and t["senSlopePerYear"] > 0 for t in trends)
+    rising = sum(t["p"] < .05 and t["senSlopePerYear"] < 0 for t in trends)
+    return {"schema": "kfm.groundwater-levels/v1", "checkedAt": checked_at(), "county": {"fips": fips, "name": area[fips]},
+            "wells": wells, "summary": {"wells": len(wells), "withTrend": len(trends), "falling": falling, "rising": rising,
+                                        "noTrend": len(trends) - falling - rising,
+                                        "medianSlopeFtPerYear": round(median(t["senSlopePerYear"] for t in trends), 3) if trends else None},
+            "method": GROUNDWATER_METHOD, "sources": sources}
+
+
 SPEARMAN_MINIMUM = 10
 RIVER_CLIMATE_METHOD = (
     "Years pair the gauge's complete calendar years with complete PRISM years for the county (all 12 comparable months) and "
@@ -1700,6 +1810,11 @@ def dispatch(request, method, store, parsed):
             if set(params) == {"fips"} and re.fullmatch(r"20[0-9]{3}", params["fips"][0]):
                 fips = params["fips"][0]
                 return request.respond(200, cached("events-history", fips, evidence, lambda: events_history(root, fips)))
+        if parsed.path == "/api/workspace/research/groundwater":
+            params = parse_qs(parsed.query, max_num_fields=1, strict_parsing=True)
+            if set(params) == {"fips"} and re.fullmatch(r"20[0-9]{3}", params["fips"][0]):
+                fips = params["fips"][0]
+                return request.respond(200, cached("groundwater", fips, evidence, lambda: groundwater_profile(root, fips)))
         if parsed.path == "/api/workspace/research/wheat-county":
             params = parse_qs(parsed.query, max_num_fields=1, strict_parsing=True)
             if set(params) == {"fips"} and re.fullmatch(r"20[0-9]{3}", params["fips"][0]):

@@ -140,6 +140,18 @@ the same months. A month counts only when its grid and normal cover the same
 number of county cells. Only years with all 12 months are ranked (1 is the
 wettest); a partial year shows its available months. Selecting a year opens it.
 
+**Groundwater levels** reads depth to water (USGS parameter 72019, feet below
+land surface) at the county's USGS groundwater sites. Each winter runs from
+December through March, named for its January, because Kansas annual
+water-level programs measure when irrigation pumping has eased; a well's winter
+value is the median of its unqualified readings, and qualified readings (for
+example pumping or dry) are counted and left out. A well picker charts one
+well with deeper water drawn lower, and a Sen slope with a tie-corrected
+Mann–Kendall test is estimated with at least 8 winters. The card counts wells
+whose water table is falling or rising at the 5% level and gives the median
+change, and **Download winter levels (CSV)** exports every well. The Overview
+lists it as the question "Is the water table falling?".
+
 **Air and floods across years** follows with two annual charts for the county.
 The first is the share of reported days above AQI 100, with all monitored
 Kansas counties pooled as a dark line. A year is complete when at least 75% of

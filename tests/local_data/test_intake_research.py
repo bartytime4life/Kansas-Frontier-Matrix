@@ -268,6 +268,79 @@ class ResearchTests(unittest.TestCase):
                     research.river_peaks(root, "20045", 2012, "b" * 32)
         self.assertEqual((empty["peaks"], empty["first"], empty["regulatedYears"], empty["sources"]), ([], None, 0, []))
 
+    def test_groundwater_uses_unqualified_winter_readings_and_counts_well_trends(self):
+        research.clear_cache()
+        self.addCleanup(research.clear_cache)
+        self.assertEqual([research.winter(day) for day in ("2011-12-20", "2012-01-05", "2012-03-31T23:00:00Z", "2012-04-01", "2012-11-30")],
+                         [2012, 2012, 2012, None, None])
+        sites = [(2, "385700095150001", "Deepening", "20", "045", "USGS", "GW", "N100HGHPLN", "180"),
+                 (2, "385700095150002", "Rising", "20", "045", "USGS", "GW", None, ""),
+                 (2, "385700095150003", "Short", "20", "045", "USGS", "GW", "N100OTHER", "x"),
+                 (2, "385700095150004", "Stream", "20", "045", "USGS", "ST", None, None),
+                 (2, "385700095150005", "Elsewhere", "20", "173", "USGS", "GW", None, None),
+                 (2, "385700095150006", "Other agency", "20", "045", "KS001", "GW", None, None),
+                 (3, "385700095150007", "Old file", "20", "045", "USGS", "GW", None, None)]
+        readings = []
+        for year in range(2000, 2010):
+            readings += [(1, "385700095150001", "72019", "ft", f"{year - 1}-12-15", str(50 + year - 2000), None),
+                         (1, "385700095150001", "72019", "ft", f"{year}-02-15", str(52 + year - 2000), None),
+                         (1, "385700095150002", "72019", "ft", f"{year}-01-10", str(40 - (year - 2000)), None)]
+        readings += [
+            (1, "385700095150001", "72019", "ft", "2005-07-01", "999", None),       # summer
+            (1, "385700095150001", "72019", "ft", "2005-01-20", "999", "Pumping"),  # qualified
+            (1, "385700095150001", "72019", "m", "2005-01-21", "999", None),
+            (1, "385700095150001", "62611", "ft", "2005-01-22", "999", None),
+            (4, "385700095150001", "72019", "ft", "2005-01-23", "999", None),       # superseded
+            (1, "385700095150001", "72019", "ft", "2005-01-24", "dry", None),
+            (1, "385700095150003", "72019", "ft", "2020-01-10", "12.5", None),
+            (1, "385700095150003", "72019", "ft", "2021-01-10", "13", "Dry"),
+            (1, "385700095150005", "72019", "ft", "2020-01-10", "5", None),
+            (1, "385700095150006", "72019", "ft", "2020-01-10", "5", None),
+            (1, "385700095150007", "72019", "ft", "2020-01-10", "5", None),
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.archive(root, """
+                CREATE TABLE kfm_sql_sources(file_id,source_id,state,source_path,sha256,source_url,receipt_json);
+                INSERT INTO kfm_sql_sources VALUES
+                    (1,'usgs-field-measurements','complete','legacy/gw.csv','g1','https://api.waterdata.usgs.gov/gw','{}'),
+                    (2,'usgs-sites','complete','legacy/sites.csv','s2','https://api.waterdata.usgs.gov/sites','{}'),
+                    (3,'usgs-sites','superseded','legacy/old-sites.csv','s3','https://api.waterdata.usgs.gov/sites','{}'),
+                    (4,'usgs-field-measurements','superseded','legacy/old-gw.csv','g4','https://api.waterdata.usgs.gov/gw','{}');
+                CREATE TABLE kfm_usgs_sites(file_id,site_no,name,state_code,county_code,agency_code,site_type_code,
+                    national_aquifer_code,well_constructed_depth,aquifer_code,monitoring_location_id);
+                CREATE TABLE kfm_usgs_field_measurements(file_id,monitoring_location_id,parameter_code,unit_of_measure,time,value,
+                    qualifier,kind);
+            """)
+            with sqlite3.connect(root / research.OBS) as db:
+                db.executemany("INSERT INTO kfm_usgs_sites VALUES(?,?,?,?,?,?,?,?,?,NULL,'USGS-' || ?)", [(*row, row[1]) for row in sites])
+                db.executemany("INSERT INTO kfm_usgs_field_measurements VALUES(?,'USGS-' || ?,?,?,?,?,?,'groundwater_level')", readings)
+            profile = research.groundwater_profile(root, "20045")
+            request = SimpleNamespace(guard=Mock(return_value=True), respond=Mock())
+            store = SimpleNamespace(kfm_root=root, check_volume=Mock())
+            for query in ("fips=20045", "fips=045", "fips=20999"):
+                research.dispatch(request, "GET", store, urlsplit("/api/workspace/research/groundwater?" + query))
+        wells = {well["name"]: well for well in profile["wells"]}
+        self.assertEqual(list(wells), ["Deepening", "Rising", "Short"])
+        deep = wells["Deepening"]
+        self.assertEqual((deep["aquifer"], deep["wellDepthFt"], deep["valuedWinters"]), ("High Plains aquifer", 180.0, 10))
+        # December 2004 and February 2005 make winter 2005; the summer, qualified, metre, other-parameter,
+        # superseded and non-numeric readings stay out, and the pumping reading is counted.
+        winter = {entry["winter"]: entry for entry in deep["winters"]}[2005]
+        self.assertEqual((winter["depthFt"], winter["readings"], winter["qualified"]), (56.0, 2, 1))
+        self.assertEqual((deep["trend"]["senSlopePerYear"], deep["trend"]["years"]), (1.0, 10))
+        self.assertLess(deep["trend"]["p"], .05)
+        self.assertEqual(wells["Rising"]["trend"]["senSlopePerYear"], -1.0)
+        short = wells["Short"]
+        self.assertEqual((short["aquifer"], short["wellDepthFt"], short["trend"], short["valuedWinters"]), ("N100OTHER", None, None, 1))
+        self.assertEqual([(entry["winter"], entry["depthFt"], entry["qualified"]) for entry in short["winters"]],
+                         [(2020, 12.5, 0), (2021, None, 1)])
+        self.assertEqual(profile["summary"], {"wells": 3, "withTrend": 2, "falling": 1, "rising": 1, "noTrend": 0,
+                                              "medianSlopeFtPerYear": 0.0})
+        self.assertEqual(({row["fileId"] for row in profile["sources"]["readings"]}, {row["fileId"] for row in profile["sources"]["sites"]}),
+                         ({1}, {2}))
+        self.assertEqual([call.args[0] for call in request.respond.call_args_list], [200, 404, 400])
+
     def test_mann_kendall_matches_hand_computed_tie_corrected_values(self):
         trend = research.mann_kendall([(2000 + i, value) for i, value in enumerate([1, 1, 2, 2, 3, 3, 4, 4])])
         # 28 pairs, 4 tied and none decreasing; four pairs of ties shrink the variance to (1176 - 72) / 18.
@@ -758,6 +831,8 @@ class ResearchTests(unittest.TestCase):
         self.assertEqual((questions["precipitation"]["status"], questions["precipitation"]["missing"]),
                          ("partial", ["PRISM 800 m monthly precipitation"]))
         self.assertEqual(questions["river-gauge"]["status"], "missing")
+        self.assertEqual((questions["groundwater"]["status"], questions["groundwater"]["sources"]),
+                         ("missing", ["USGS groundwater and monitoring wells", "USGS river and stream observations"]))
         self.assertEqual(questions["county-inventories"]["status"], "missing")
         self.assertTrue(questions["river-samples"]["example"]["href"].startswith("/research?"))
         self.assertEqual((data["ready"], data["counties"], data["indexedFiles"], data["heldForReview"]), (1, 2, 3, 2))
@@ -959,10 +1034,10 @@ class ResearchTests(unittest.TestCase):
         for chart in ("plot(rows, key, measure, peer)", "precipitationPlot(rows, other?.measures.precip ? peer : null)",
                       "riverPlot(data.months)", "historyPlot(years, data.year, peer)",
                       "wheatHistoryPlot(years, selected)", "sampleHistoryPlot(entries, selected, history, history.trend)",
-                      "precipitationHistoryPlot(years, data.year)", "flowHistoryPlot(years, data.year, reference)", "flowHistoryPlot(years, data.year, lowReference, FLOW_SERIES.low)", "climateYearsPlot(years, data.year)", "peaksPlot(entries, data.year)",
+                      "precipitationHistoryPlot(years, data.year)", "flowHistoryPlot(years, data.year, reference)", "flowHistoryPlot(years, data.year, lowReference, FLOW_SERIES.low)", "climateYearsPlot(years, data.year)", "peaksPlot(entries, data.year)", "groundwaterPlot(entries, data.year, well.trend)",
                       "eventYearsPlot(years, data.year, {key: \"air\"", "eventYearsPlot(years, data.year, {key: \"flood\""):
             self.assertIn("readout(" + chart, script)
-        self.assertIn("ui.series.append(eventsHistoryCard(data));", script)
+        self.assertIn("ui.series.append(eventsHistoryCard(data), groundwaterCard(data));", script)
         self.assertIn("flowHistory(data), riverPeaks(data), riverClimate(data));", script)
 
     def test_county_comparison_reuses_the_county_route_for_the_same_year(self):

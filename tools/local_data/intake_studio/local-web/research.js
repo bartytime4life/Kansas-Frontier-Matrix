@@ -1576,6 +1576,173 @@
     return card;
   }
 
+  // Depth to water by winter, drawn downward so a falling water table reads as a falling line.
+  function groundwaterPlot(entries, selected, trend) {
+    const canvas = node("canvas", null, {role: "img", "aria-label":
+      "Winter depth to water below land surface at this well, in feet, for each winter in its record. Deeper water is lower on the chart; the dashed line is the Sen slope trend when one is estimated and × marks a winter without an unqualified reading."});
+    const width = matchMedia("(max-width: 640px)").matches ? 340 : 680;
+    const height = 156, left = 46, right = width - 8, top = 14, base = 120;
+    const stride = (right - left) / entries.length;
+    canvas.geometry = {width, first: left + stride / 2, stride};
+    const ratio = Math.min(devicePixelRatio || 1, 2);
+    canvas.width = width * ratio;
+    canvas.height = height * ratio;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return canvas;
+    ctx.scale(ratio, ratio);
+    ctx.font = "10px system-ui";
+    const values = entries.map(entry => entry.depthFt).filter(value => value != null);
+    const low = Math.min(...values), high = Math.max(...values);
+    const pad = Math.max(1, (high - low) * .1);
+    const shallow = Math.max(0, Math.floor((low - pad) / 5) * 5), deep = Math.ceil((high + pad) / 5) * 5;
+    const y = value => top + (base - top) * (value - shallow) / (deep - shallow);
+    for (const value of [shallow, (shallow + deep) / 2, deep]) {
+      ctx.strokeStyle = "#d7dfd4";
+      ctx.beginPath();
+      ctx.moveTo(left - 4, y(value));
+      ctx.lineTo(right, y(value));
+      ctx.stroke();
+      ctx.fillStyle = "#4b5c51";
+      ctx.fillText(`${count(value)} ft`, 2, y(value) + 3);
+    }
+    const x = index => left + (index + .5) * stride;
+    const every = [5, 10, 20, 25, 50].find(years => years * stride >= 30) ?? 100;
+    ctx.strokeStyle = "#7d9bb5";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    let drawing = false;
+    for (const [i, entry] of entries.entries()) {
+      if (entry.depthFt == null) {
+        drawing = false;
+        continue;
+      }
+      if (drawing) ctx.lineTo(x(i), y(entry.depthFt));
+      else ctx.moveTo(x(i), y(entry.depthFt));
+      drawing = true;
+    }
+    ctx.stroke();
+    ctx.lineWidth = 1;
+    for (const [i, entry] of entries.entries()) {
+      if (entry.depthFt == null) {
+        if (stride >= 5) {
+          ctx.fillStyle = "#68776a";
+          ctx.fillText("×", x(i) - 3, base - 3);
+        }
+      } else {
+        ctx.fillStyle = entry.winter === selected ? "#16342c" : "#31577c";
+        ctx.beginPath();
+        ctx.arc(x(i), y(entry.depthFt), entry.winter === selected ? 4.5 : 3, 0, 2 * Math.PI);
+        ctx.fill();
+      }
+      if (entry.winter === selected || (entry.winter % every === 0 && Math.abs(entry.winter - selected) * stride >= 30)) {
+        ctx.fillStyle = entry.winter === selected ? "#16342c" : "#4b5c51";
+        ctx.font = entry.winter === selected ? "bold 10px system-ui" : "10px system-ui";
+        ctx.fillText(String(entry.winter), Math.max(left - 12, Math.min(x(i) - 11, width - 26)), 142);
+        ctx.font = "10px system-ui";
+      }
+    }
+    if (trend) {
+      const index = year => entries.findIndex(entry => entry.winter === year);
+      const at = year => trend.intercept + trend.senSlopePerYear * year;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(left, top, right - left, base - top);
+      ctx.clip();
+      ctx.strokeStyle = "#a04e1a";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.moveTo(x(index(trend.first)), y(at(trend.first)));
+      ctx.lineTo(x(index(trend.last)), y(at(trend.last)));
+      ctx.stroke();
+      ctx.restore();
+    }
+    return canvas;
+  }
+
+  function wellTrend(well) {
+    if (!well.trend) return `No trend: needs 8 winters with an unqualified reading; this well has ${well.valuedWinters}.`;
+    const t = well.trend;
+    const slope = t.senSlopePerYear;
+    const change = slope === 0 ? "did not change" : `${slope > 0 ? "deepened" : "rose toward the surface"} by ${precise(Math.abs(slope))} ft per year`;
+    const verdict = t.p < .05 ? `${slope > 0 ? "a falling water table" : "a rising water table"} this consistent is unlikely by chance alone at the 5% level.`
+      : "no monotonic trend is detected at the 5% level.";
+    return `Depth to water ${change} (Sen slope) across ${t.years} winters, ${t.first}–${t.last}. `
+      + `Mann–Kendall ${t.p < .0001 ? "p < 0.0001" : "p = " + t.p}: ${verdict}`;
+  }
+
+  function groundwaterCard(data) {
+    const card = node("article", null, {class: "research-card research-history research-groundwater"});
+    const note = node("p", "Reading winter water levels at the county's USGS wells…", {class: "research-note", role: "status"});
+    card.append(node("h3", "Groundwater levels"), note);
+    read("groundwater?" + new URLSearchParams({fips: data.county.fips})).then(record => {
+      if (!card.isConnected || config.data !== data) return;
+      const {wells, summary} = record;
+      if (!wells.length) {
+        note.textContent = `No winter depth-to-water readings at USGS wells in ${data.county.name} County are retained in the local archive.`;
+        return;
+      }
+      note.textContent = `${summary.wells} ${summary.wells === 1 ? "well" : "wells"} with winter readings · ${summary.withTrend} with at least 8 winters`;
+      if (summary.withTrend) {
+        const median = summary.medianSlopeFtPerYear;
+        card.append(node("p", `Of ${summary.withTrend} wells with a trend, ${summary.falling} show the water table falling and `
+          + `${summary.rising} rising at the 5% level; ${summary.noTrend} show no detectable trend. Median change: `
+          + (median === 0 ? "none." : `${precise(Math.abs(median))} ft per year ${median > 0 ? "deeper" : "shallower"}.`)));
+      }
+      const label = node("label", "Well", {for: "research-well"});
+      const select = node("select", null, {id: "research-well"});
+      for (const [index, well] of wells.entries()) {
+        select.append(node("option", `${well.name} · ${well.valuedWinters} winters${well.aquifer ? ` · ${well.aquifer}` : ""}`, {value: String(index)}));
+      }
+      const view = node("div", null, {class: "research-well-view"});
+      const show = well => {
+        const valued = well.winters.filter(entry => entry.depthFt != null);
+        view.replaceChildren();
+        if (!valued.length) {
+          view.append(node("p", "Every winter reading at this well carries a qualifier, so no winter value is shown.", {class: "research-empty"}));
+          return;
+        }
+        const byWinter = new Map(well.winters.map(entry => [entry.winter, entry]));
+        const entries = [];
+        for (let year = valued[0].winter; year <= valued.at(-1).winter; year += 1) entries.push(byWinter.get(year) || {winter: year, depthFt: null, readings: 0, qualified: 0});
+        const offered = year => [...ui.year.options].some(option => option.value === String(year));
+        const describe = entry => `Winter ${entry.winter} (December ${entry.winter - 1} to March ${entry.winter}) · `
+          + (entry.depthFt == null ? "no unqualified reading" : `${count(entry.depthFt)} ft below land surface, median of ${entry.readings} ${entry.readings === 1 ? "reading" : "readings"}`)
+          + (entry.qualified ? ` · ${entry.qualified} qualified ${entry.qualified === 1 ? "reading" : "readings"} left out` : "")
+          + (entry.winter !== data.year && offered(entry.winter) ? " · select to open" : "");
+        const figure = readout(groundwaterPlot(entries, data.year, well.trend), entries, describe,
+          "Point at a winter for its depth; select an offered year to open it.", "winter");
+        selectableYears(figure, entries, entry => {
+          if (entry.winter === data.year || !offered(entry.winter)) return;
+          ui.year.value = String(entry.winter);
+          syncYearSteps();
+          void openProfile();
+        });
+        const facts = [well.aquifer, well.wellDepthFt != null ? `well depth ${count(well.wellDepthFt)} ft` : null,
+          `first winter ${well.first.winter} at ${count(well.first.depthFt)} ft`, `latest ${well.latest.winter} at ${count(well.latest.depthFt)} ft`].filter(Boolean);
+        view.append(figure, node("p", "Lower is deeper water · Darker: selected year · Dashed orange: Sen slope · ×: no unqualified winter reading", {class: "research-note"}),
+          node("p", facts.join(" · ")), node("p", wellTrend(well)), link(`USGS well ${well.site} ↗`, well.url, true));
+      };
+      select.addEventListener("change", () => show(wells[Number(select.value)]));
+      card.append(label, select, view);
+      show(wells[0]);
+      const csv = node("button", "Download winter levels (CSV)", {class: "button secondary research-csv", type: "button"});
+      csv.addEventListener("click", () => downloadCsv(`kfm-groundwater-${data.county.fips}-winters.csv`,
+        ["county_fips", "usgs_site", "well_name", "aquifer", "well_depth_ft", "winter", "depth_to_water_ft", "readings", "qualified_readings_left_out",
+         "well_sen_slope_ft_per_year", "well_mann_kendall_p"],
+        wells.flatMap(well => well.winters.map(entry => [data.county.fips, well.site, well.name, well.aquifer, well.wellDepthFt, entry.winter,
+          entry.depthFt, entry.readings, entry.qualified, well.trend?.senSlopePerYear, well.trend?.p]))));
+      const details = node("details", null);
+      details.append(node("summary", "Method and well files"), node("p", record.method),
+        node("p", "Readings", {class: "research-note"}), receipts(record.sources.readings),
+        node("p", "Site records", {class: "research-note"}), receipts(record.sources.sites));
+      card.append(csv, details);
+    }).catch(error => {
+      if (card.isConnected) note.textContent = error.message;
+    });
+    return card;
+  }
+
   // Where this county sits among all Kansas counties for one inventory.
   function standing(item) {
     const state = item.statewide;
@@ -1669,7 +1836,7 @@
 
     if (data.droughtHistory?.years.some(entry => entry.drought != null)) ui.series.append(historyCard(data));
     if (data.measures.precip) ui.series.append(precipitationHistoryCard(data));
-    ui.series.append(eventsHistoryCard(data));
+    ui.series.append(eventsHistoryCard(data), groundwaterCard(data));
 
     const table = node("table", null);
     table.append(node("caption", "Same county and calendar month. — indicates unavailable data."));

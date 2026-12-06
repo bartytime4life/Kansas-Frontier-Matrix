@@ -126,6 +126,8 @@
 .research-history .research-figure-frame { margin-left: 0; }
 .research-history canvas { max-width: 700px; }
 .research-events-history h4 { margin: 1rem 0 .25rem; font-size: .95rem; }
+.research-groundwater label { display: block; margin-top: .6rem; font-weight: 600; }
+.research-groundwater select { max-width: 100%; margin: .25rem 0 .5rem; }
 .research-selectable { cursor: pointer; }
 .research-standing { margin: .2rem 0 .6rem; }
 .research-standing-bar { position: relative; height: .45rem; border-radius: 1rem; background: #e6ebe2; overflow: visible; }
