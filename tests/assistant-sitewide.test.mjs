@@ -11,7 +11,7 @@ import {createPublicAiHandler} from '../server/public-ai-handler.mjs';
 test('only existing public surfaces get page help; private route/query values are not harvested',async()=>{
  for(const path of ['/stewards','/source-operations','/daily-archive','/acquisition','/unknown','/'])assert.equal(assistantSurfaceForPath(path),null);
  for(const surface of ASSISTANT_SURFACES.filter(s=>!['map','reports','stories'].includes(s.id)))assert.equal(assistantSurfaceForPath(surface.path).id,surface.id);
- let pathname='/downloads',id='released-record-one';
+ let pathname='/civic',id='released-record-one';
  const Panel=()=>null,h=await componentHarness(new URL('../app/site-assistant.tsx',import.meta.url),{
   'next/navigation':{usePathname:()=>pathname,useSearchParams:()=>new URLSearchParams({id,token:'DO_NOT_SEND',password:'DO_NOT_SEND',query:'DO_NOT_SEND'})},
   './assistant-surfaces.mjs':{assistantSurfaceForPath},'./assistant-panel':{default:Panel},'./build-clock':{BUILD_UTC_YEAR:2026},'./assistant-panel.module.css':{default:{}}
@@ -19,7 +19,7 @@ test('only existing public surfaces get page help; private route/query values ar
  const render=(props={})=>{const tree=h.render(h.exports.PageAssistant,props);h.commit();return tree;};
  try{
   let tree=render();findNode(tree,n=>n.type==='button').props.onClick();tree=render();
-  let focus=findNode(tree,n=>n.type===Panel).props.focus;assert.equal(focus.context.surface,'downloads');assert.doesNotMatch(JSON.stringify(focus),/DO_NOT_SEND/);
+  let focus=findNode(tree,n=>n.type===Panel).props.focus;assert.equal(focus.context.surface,'civic');assert.doesNotMatch(JSON.stringify(focus),/DO_NOT_SEND/);
   pathname='/knowledge/record';tree=render();focus=findNode(tree,n=>n.type===Panel).props.focus;assert.deepEqual(JSON.parse(JSON.stringify(focus.context.selection)),{kind:'knowledge',recordId:id});
   id='../private';tree=render();assert.equal(findNode(tree,n=>n.type===Panel).props.focus.context.selection,null);
   findNode(tree,n=>n.type===Panel).props.onClose();

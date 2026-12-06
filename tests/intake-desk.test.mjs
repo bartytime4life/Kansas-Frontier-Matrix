@@ -48,11 +48,7 @@ test('intake desk is a fixed loopback origin and the client sends no credentials
   } finally { globalThis.fetch = original; }
 });
 
-test('preserved operator summary stays read-only while hosted download routes redirect to source status', async t => {
-  const workspace = await readFile('app/downloads/workspace.tsx', 'utf8');
-  assert.match(workspace, /<div id="download-library"[^>]*><IntakeDeskSummary \/>/);
-  const summary = await readFile('app/intake-desk-summary.tsx', 'utf8');
-  assert.doesNotMatch(summary, /method:\s*"POST"|X-KFM-Session/);
+test('hosted download routes redirect to source status and advertise no visitor-PC intake service', async t => {
   const features = await import(url(await compile('app/site-features.ts')));
   assert.equal(features.SITE_FEATURES.some(feature => feature.id === 'local-intake-desk'), false,
     'the hosted feature catalog must not advertise a visitor-PC intake service');
