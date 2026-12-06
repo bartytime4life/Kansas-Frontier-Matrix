@@ -58,6 +58,14 @@ jobs:
       - name: Install pinned audit tool
         run: python tools/ci/install_python_ci.py audit-tool
 
+      - name: Verify locked audit cache compatibility
+        env:
+          KFM_NO_NETWORK: "1"
+          PYTHONPATH: tools/ci/kfm_no_network
+        run: |
+          python -m pip check
+          python tests/ci/audit_filecache_smoke.py
+
       - name: Audit every hash-locked Python CI dependency set
         run: >-
           python -m pip_audit
@@ -141,6 +149,14 @@ jobs:
 
       - name: Install pinned audit tool
         run: python tools/ci/install_python_ci.py audit-tool
+
+      - name: Verify locked audit cache compatibility
+        env:
+          KFM_NO_NETWORK: "1"
+          PYTHONPATH: tools/ci/kfm_no_network
+        run: |
+          python -m pip check
+          python tests/ci/audit_filecache_smoke.py
 
       - name: Audit the hash-locked crop-tile dependency set
         run: >-
