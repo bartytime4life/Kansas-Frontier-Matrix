@@ -119,3 +119,28 @@ def test_query_only_required(fixture):
     db.execute("PRAGMA query_only=OFF")
     with pytest.raises(ValueError, match="QUERY_ONLY_SNAPSHOT_REQUIRED"):
         inspect(fixture)
+
+
+def test_contact_values_never_read(fixture):
+    db, _ = fixture
+    def authorizer(action, table, column, *_):
+        if action == sqlite3.SQLITE_READ and table == "kfm_nasr_contacts" and column not in ("", "file_id"):
+            return sqlite3.SQLITE_DENY
+        return sqlite3.SQLITE_OK
+    db.set_authorizer(authorizer)
+    try:
+        assert inspect(fixture)["receipt"]["other_members"] == "METADATA_AND_COUNTS_ONLY"
+    finally:
+        db.set_authorizer(None)
+
+
+def test_autocommit_connection_transaction_is_closed(fixture):
+    db, _ = fixture
+    if not hasattr(db, "autocommit"):
+        pytest.skip("sqlite3.Connection.autocommit requires Python 3.12+")
+    db.autocommit = True
+    assert inspect(fixture)["receipt"]["release_state"] == "HOLD"
+    assert not db.in_transaction
+    with pytest.raises(ValueError, match="COHORT_ARCHIVE_UNBOUND"):
+        inspect(fixture, expected_archive_sha256="b" * 64)
+    assert not db.in_transaction

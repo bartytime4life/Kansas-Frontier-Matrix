@@ -157,4 +157,7 @@ def inspect_cohort(db, *, expected_cycle, expected_archive_sha256, retained_geom
         receipt["receipt_sha256"] = _digest(_stable(receipt))
         return {"sql_cohort": cohort, **result, "receipt": receipt}
     finally:
-        db.rollback()
+        # Explicit SQL rollback works for both legacy and Python 3.12+
+        # autocommit=True connections; Connection.rollback() can be a no-op.
+        if db.in_transaction:
+            db.execute("ROLLBACK")
