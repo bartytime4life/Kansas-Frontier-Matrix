@@ -535,29 +535,36 @@ def loaded(db: sqlite3.Connection, digest: str) -> bool:
     return row is not None
 
 
-def begin_source(db: sqlite3.Connection, ctx: Context, source_id: str, path: Path, digest: str, url: str, receipt: dict) -> int | None:
+def begin_source(db: sqlite3.Connection, ctx: Context, source_id: str, path: Path, digest: str, url: str, receipt: dict, *, manage_transaction: bool = True) -> int | None:
     """Open the one transaction for a source file. None if this exact file is already loaded."""
     if loaded(db, digest):
         return None
     guard(ctx)
-    db.execute("BEGIN IMMEDIATE")
+    if manage_transaction:
+        db.execute("BEGIN IMMEDIATE")
+    elif not db.in_transaction:
+        raise FeedError("COHORT_TRANSACTION_REQUIRED")
     return db.execute("INSERT INTO kfm_sql_sources(source_id,source_path,sha256,source_bytes,source_url,receipt_json,state) VALUES (?,?,?,?,?,?,?)",
                       (source_id, str(path), digest, path.stat().st_size, url, canonical(receipt), "loading")).lastrowid
 
 
-def finish_source(db: sqlite3.Connection, file_id: int, rows: int) -> None:
+def finish_source(db: sqlite3.Connection, file_id: int, rows: int, *, manage_transaction: bool = True) -> None:
     db.execute("UPDATE kfm_sql_sources SET imported_rows=?, state='complete' WHERE file_id=?", (rows, file_id))
-    db.execute("COMMIT")
+    if manage_transaction:
+        db.execute("COMMIT")
 
 
 def load_version(db: sqlite3.Connection, ctx: Context, *, source_id: str, key: str, path: Path, digest: str, url: str,
-                 table: str, rows, width: int) -> dict:
+                 table: str, rows, width: int, manage_transaction: bool = True) -> dict:
     """Load one version of a provider file that is published again over time (a year's file, a bulk
     export), replacing the version loaded before: in one transaction its rows are deleted and its
     source record is marked superseded. key names the file across versions and is recorded in the
     receipt (store_raw extra={"key": key}). rows yields tuples of width values; each is stored as
     (file_id, row_number, *values), so table needs file_id as the first column of an index.
-    Call with the pipeline lock held."""
+    Call with the pipeline lock held. With manage_transaction=False, an outer
+    caller owns one already-open cohort transaction, including rollback."""
+    if not manage_transaction and not db.in_transaction:
+        raise FeedError("COHORT_TRANSACTION_REQUIRED")
     receipt = receipt_for(ctx, path)
     if receipt.get("key") != key:
         raise FeedError(f"RECEIPT_KEY_MISMATCH {key}")
@@ -568,7 +575,7 @@ def load_version(db: sqlite3.Connection, ctx: Context, *, source_id: str, key: s
     if loaded(db, digest):
         # The same bytes are already recorded for another key, or for an older version of this one.
         raise FeedError(f"SOURCE_CONTENT_SHARED {key}")
-    file_id = begin_source(db, ctx, source_id, path, digest, url, receipt)
+    file_id = begin_source(db, ctx, source_id, path, digest, url, receipt, manage_transaction=manage_transaction)
     try:
         for old, _ in previous:
             db.execute(f"DELETE FROM {table} WHERE file_id=?", (old,))
@@ -584,9 +591,10 @@ def load_version(db: sqlite3.Connection, ctx: Context, *, source_id: str, key: s
                 batch = []
         db.executemany(sql, batch)
         count += len(batch)
-        finish_source(db, file_id, count)
+        finish_source(db, file_id, count, manage_transaction=manage_transaction)
     except BaseException:
-        db.execute("ROLLBACK")
+        if manage_transaction:
+            db.execute("ROLLBACK")
         raise
     return {"state": "loaded", "rows": count, "superseded": len(previous)}
 
