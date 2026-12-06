@@ -2268,6 +2268,8 @@ export default function Home() {
   const selectedMapLayerCount = selectedCatalogCount(catalogEntries);
   const matchingCatalogEntries = catalogEntries.filter(entry => layerEntryMatches(entry, layerCatalogView, layerCatalogView === "selected" ? "all" : officialWorkspace, layerCatalogView === "selected" ? "" : officialSourceQuery));
   const shownCatalogIds = new Set(matchingCatalogEntries.map(entry => entry.id));
+  // The Browse and On map catalog is actually on screen (mirrors the hidden wrappers around its rows).
+  const catalogBrowseShown = leftOpen && (leftPanelMode === "layers" || leftPanelMode === "live") && !starterPanelOpen && !sourceStatusOpen && layerCatalogView !== "local";
   const noaaRadarManifestFresh = noaaRadarManifestIsFresh(noaaRadarManifest, noaaRadarClock);
   const noaaRadarRenderable = Boolean(noaaRadarFrameTime && noaaRadarManifestFresh);
   useEffect(() => {
@@ -12298,8 +12300,8 @@ export default function Home() {
               <small className="daylight-band-key"><i aria-hidden="true" /> Night <i aria-hidden="true" /> Astronomical twilight <i aria-hidden="true" /> Nautical twilight <i aria-hidden="true" /> Civil twilight · apparent sunrise/sunset</small>
               </div></details>
             </section>
-            <div hidden={!shownCatalogIds.has("reviewed-water")}><GovernedWaterControl key={categoryMapSession} mapRef={mapRef} styleReady={styleReady} onSelectionChange={setReviewedWaterSelected} /></div>
-            <div hidden={!shownCatalogIds.has("reviewed-weather")}><GovernedWeatherControl key={categoryMapSession} mapRef={mapRef} styleReady={styleReady} onSelectionChange={setReviewedWeatherSelected} /></div>
+            <div hidden={!shownCatalogIds.has("reviewed-water")}><GovernedWaterControl key={categoryMapSession} mapRef={mapRef} styleReady={styleReady} shown={catalogBrowseShown && shownCatalogIds.has("reviewed-water")} onSelectionChange={setReviewedWaterSelected} /></div>
+            <div hidden={!shownCatalogIds.has("reviewed-weather")}><GovernedWeatherControl key={categoryMapSession} mapRef={mapRef} styleReady={styleReady} shown={catalogBrowseShown && shownCatalogIds.has("reviewed-weather")} onSelectionChange={setReviewedWeatherSelected} /></div>
             <ArchiveLayerControl key={`archive-${categoryMapSession}`} mapRef={mapRef} styleReady={styleReady} selected={archiveSelection} views={archiveViews} onView={saveArchiveView} shown={shownCatalogIds} onChange={setArchiveSelection} pickingEnabled={() => !measureModeRef.current && !aviationPickingRef.current && !undergroundOpenRef.current} onInspect={id => { setOfficialWorkspace("all"); setOfficialSourceQuery(""); setLayerCatalogView("selected"); setStarterPanelOpen(false); openAtlasPanel("layers"); window.requestAnimationFrame(() => document.querySelector(`[data-archive-layer="${id}"]`)?.scrollIntoView({block:"start"})); }} />
             <div hidden={!shownCatalogIds.has("soil")}><SoilMoistureControl mapRef={mapRef} styleReady={styleReady} state={soilMapState} onChange={changeSoilMapState} onEngineContextChange={setSoilMoistureContext} /></div>
             <div hidden={!shownCatalogIds.has("crop")}><CropCasmaControl key={categoryMapSession} mapRef={mapRef} styleReady={styleReady} projection={projection} onSelectionChange={setCropSelected} /></div>

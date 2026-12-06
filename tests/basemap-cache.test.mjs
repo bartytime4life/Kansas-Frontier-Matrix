@@ -10,7 +10,7 @@ const code=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.Comm
 const poolExports={};vm.runInNewContext(ts.transpileModule(await readFile('app/dem-request-pool.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:poolExports,URL,fetch,AbortSignal,DOMException,location:{origin:'https://kfm.test'}});
 const url='https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/8/97/58';
 const status={schema:'kfm-basemap-cache/v1',limitBytes:10_000_000_000,usedBytes:4096,destination:'/pc/basemap-cache',sessionToken:'a'.repeat(43),job:{state:'idle'}};
-function harness(fetch){const exports={},saved=new Map();vm.runInNewContext(code,{exports,URL,Date,fetch,AbortSignal,DOMException,location:{origin:'https://kfm.test'},require:name=>{assert.equal(name,'./dem-request-pool');return poolExports;},localStorage:{getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v)}});return exports;}
+function harness(fetch,origin='http://127.0.0.1:5173'){const exports={},saved=new Map();vm.runInNewContext(code,{exports,URL,Date,fetch,AbortSignal,DOMException,location:{origin},require:name=>{assert.equal(name,'./dem-request-pool');return poolExports;},localStorage:{getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v)}});return exports;}
 test('only allowed basemap tiles use the local transport; observation and evidence URLs stay exact',()=>{
  const m=harness();
  for(const u of ['/api/fire?day=2026-10-08','https://gibs.earthdata.nasa.gov/fire/2026-10-08.png','https://nowcoast.noaa.gov/wms?TIME=2026-10-08T12:02:00Z','/earth-engine/2023/1.png','https://tile.openstreetmap.org/8/1/2.png','https://server.arcgisonline.com/arcgis/rest/services/World_Imagery/MapServer/tile/8/1/2',url+'?TIME=2020',url.replace('https:','http:'),url.replace('nationalmap.gov','nationalmap.gov.evil')]) assert.equal(m.basemapCacheRequest(u,'Tile').url,u);
@@ -25,6 +25,14 @@ test('disk hit serves original bytes, direct fallback works, and disabling cache
  assert.deepEqual([...new Uint8Array((await m.basemapCacheProtocol(request,controller)).data)],[1,7,19]);assert.match(calls.at(-1),/127.0.0.1:8770\/resource/);
  fail=true;await m.basemapCacheProtocol(request,controller);assert.equal(calls.at(-1),url);
  m.setBasemapCacheEnabled(false);calls.length=0;await m.basemapCacheProtocol(request,controller);assert.deepEqual(calls,[url]);
+});
+test('public pages never probe the loopback companion that their CSP refuses',async()=>{
+ for(const origin of ['https://kansasfrontiermatrix.com','https://127.0.0.1:5173','http://kfm.test']){
+  const calls=[];const m=harness(async u=>{calls.push(u);return{ok:true,arrayBuffer:async()=>new Uint8Array([3]).buffer};},origin);
+  assert.equal(m.basemapCacheEnabled(),false);assert.equal(await m.connectBasemapCache(true),null);
+  await m.basemapCacheProtocol(m.basemapCacheRequest(url,'Tile'),new AbortController());
+  assert.deepEqual(calls,[url],origin+' fetches the provider tile directly');
+ }
 });
 test('offline companion failure is shared, backs off and preserves cancellation',async()=>{
  const calls=[];const m=harness(async u=>{calls.push(u);if(u.includes('/status'))throw Error('offline');return{ok:true,arrayBuffer:async()=>new ArrayBuffer(2)};});

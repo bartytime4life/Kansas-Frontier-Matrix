@@ -23,7 +23,7 @@ export function applyBrowserHeaders(_request, response) {
 // only successful public welcome videos at header commit; the framework still
 // owns file lookup, status, ranges, caching, lengths and the response stream.
 function welcomeVideoHeaders(request, response) {
-  if (!['GET', 'HEAD'].includes(request.method) || !/^\/welcome\/(?:motion|demos)\/[a-z0-9][a-z0-9_-]*\.webm$/.test((request.url ?? '').split('?')[0])) return;
+  if (!['GET', 'HEAD'].includes(request.method) || !/^\/welcome\/demos\/[a-z0-9][a-z0-9_-]*\.webm$/.test((request.url ?? '').split('?')[0])) return;
   const writeHead = response.writeHead;
   response.writeHead = function (statusCode, ...args) {
     if (Number.isInteger(statusCode) && statusCode >= 200 && statusCode < 300) {

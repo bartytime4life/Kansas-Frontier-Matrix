@@ -1,5 +1,10 @@
 # Local map archive browser
 
+> **Removed (December 2026).** No live page mounted this browser, so its
+> modules, inventory, generator and tests were deleted from the hosted Explorer.
+> This page is kept as history; restore the files from Git if the workflow
+> returns.
+
 Open **Map layers → Roads, rail & bridges → Local road & bridge map archive**,
 then **Browse local map archive**. The existing Map Workbench comparison panel
 also contains this entry. This restores the workflow from the older local

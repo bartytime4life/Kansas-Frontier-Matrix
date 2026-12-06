@@ -1022,11 +1022,16 @@ Aviation, Sky and Evidence have no verified capture: they show that limitation a
 working destination instead of invented animation. Capturing those three actual
 workflows remains open work.
 
-Use `python3 scripts/welcome-demos/build-animations.py /path/to/ffmpeg` to rebuild
-WebPs from the original local recordings. The output manifest binds source and
-derivative hashes. No remote source is fetched. At runtime only a selected
-capture is requested; the largest animation is about 5.3 MB. This trades video
-compression efficiency for the requested image-animation presentation.
+**Removed 2026-12-06.** `CapabilityPreview.jsx` now plays the selected
+`public/welcome/demos/*.webm` recording and its poster; no component read the
+animated WebPs. The 16 WebPs under `public/welcome/animations/`, their
+`build-animations.py` generator and provenance manifest were deleted, together
+with the 111 earlier stock and historical motion clips under
+`public/welcome/motion/` (their `catalog.mjs`, `motion-catalog.mjs`,
+`motion-clips.json`, `kansas-history.json`, `prepare-kansas-history.py` and
+`scripts/welcome-history/` inputs), the unmounted `TimeEmblem` hourglass sprite
+and the unreferenced `public/og.png`. All of it was still deployed and publicly
+served (about 168 MB). Recover any of it from Git history if a later design needs it.
 
 ### Live map behind the categories
 
@@ -1486,3 +1491,13 @@ publication state is touched.
 The grouped welcome is already a usable input surface when hydration completes. Its native card buttons must not inherit the former constellation's moving, fading or decorative transitions, including a change from inactive to centered/focused. Keep the button at its layout position with opacity 1 and no entrance animation or transition; decorative motion may remain on noninteractive previews and wrappers. Do not weaken the existing first-frame input assertion.
 
 The 390×844 delayed-startup test failed at the unchanged #6391 base, PR head and merged hosted head (runs 47489920053, 47555721709 and 47565662894). The same test samples the first hydrated card with the animation clock slowed, checks hit ownership and computed transition/transform, then dispatches native touch or mouse input and verifies the map handoff and saved state. Exact candidate CI and physical-device acceptance are separate requirements; a repair is not proof of publication.
+
+### Research card height budget — December 6, 2026
+
+The compact chooser's research card measured 260 px (atlas) and 308 px (tablet
+grid) against its 252 px budget in CI, where the page falls back from Inter to
+the runner's default sans-serif. Atlas now uses 2 px row gaps; the full-width
+tablet card puts **Compare counties** on the same row as its three links. Every
+44 px action, the kicker, description, collection count and browser-local
+notice remain. Measured with CI's fallback font: 248 px atlas, 242.5 px grid.
+

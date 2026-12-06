@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import ts from 'typescript';
@@ -7,8 +6,6 @@ import * as carouselGeometry from '../app/living-welcome/card-carousel.mjs';
 import * as recordLinks from '../app/living-welcome/record-links.mjs';
 import * as topicSearch from '../app/living-welcome/topic-search.mjs';
 import { componentHarness, findNode, settle } from './component-harness.mjs';
-import { SCENES, CATEGORY_IDS, HISTORY_ERAS, sceneArt } from '../app/living-welcome/catalog.mjs';
-import { MOTION_CLIPS, motionClip } from '../app/living-welcome/motion-catalog.mjs';
 
 import { capabilityPreviews, capabilityNote, categoryGlimpse } from '../app/living-welcome/capability-catalog.mjs';
 import * as cardStills from '../app/living-welcome/card-stills.mjs';
@@ -31,7 +28,7 @@ async function welcome(reduced=false,globals={}){
  const env={...environment(reduced),...globals},calls=[];
  const harness=await componentHarness('app/living-welcome/welcome.jsx',{
   './topic-search.mjs':topicSearch,
-  './card-carousel.mjs':carouselGeometry,'./record-links.mjs':recordLinks,'react-dom':{createPortal:content=>content},'../layer-workspaces':{TOPIC_STRUCTURE,TOPIC_GROUPS},'../category-maps':categoryModule,'./capability-catalog.mjs':{capabilityPreviews,capabilityNote,categoryGlimpse},'./CapabilityPreview.jsx':{CapabilityPreview:'capability-preview'},'./FocusShowcase.jsx':{FocusShowcase:'focus-showcase',FocusFacts:'focus-facts'},'./card-stills.mjs':cardStills,'./DomainStage.jsx':{DomainStage:'domain-stage'},'../welcome-map-view':welcomeViewModule,'./catalog.mjs':{SCENES,HISTORY_ERAS,sceneArt},'./motion-catalog.mjs':{MOTION_CLIPS,motionClip},
+  './card-carousel.mjs':carouselGeometry,'./record-links.mjs':recordLinks,'react-dom':{createPortal:content=>content},'../layer-workspaces':{TOPIC_STRUCTURE,TOPIC_GROUPS},'../category-maps':categoryModule,'./capability-catalog.mjs':{capabilityPreviews,capabilityNote,categoryGlimpse},'./CapabilityPreview.jsx':{CapabilityPreview:'capability-preview'},'./FocusShowcase.jsx':{FocusShowcase:'focus-showcase',FocusFacts:'focus-facts'},'./card-stills.mjs':cardStills,'./DomainStage.jsx':{DomainStage:'domain-stage'},'../welcome-map-view':welcomeViewModule,
   './FeatureGuide.jsx':{WelcomeFeatureGuide:'feature-guide'},'../modal-background':{isolateModalBackground:()=>{env.isolated=true;return()=>{env.isolated=false;};},modalFocusableElements:panel=>env.focusCandidates?.(panel)||[]},
  },env);
  const props={onClose:value=>calls.push(['close',value]),onAction:value=>calls.push(['action',value]),onMore:()=>calls.push(['help']),onSearch:value=>calls.push(['search',value]),onTopic:value=>calls.push(['topic',value]),onMap:value=>calls.push(['map',value])};
@@ -551,25 +548,6 @@ test('production welcome handlers filter existing source UI and preserve URL/dis
  assert.deepEqual(calls,[['query','Riley County'],['find','Riley County']]);calls=[];
  evaluate('runWelcomeFeature',{setGuideOpen:x=>calls.push(['open',x]),openSourceStatus:()=>calls.push(['status']),runWelcomeTopic:x=>calls.push(['topic',x])})('sources');
  assert.deepEqual(calls,[['open',false],['status']]);
-});
-
-test('every accepted motion asset is packaged with its provenance and Kansas history remains complete',async()=>{
- assert.equal(CATEGORY_IDS.length,8);let count=0;
- for(const category of CATEGORY_IDS){
-  assert.equal(MOTION_CLIPS[category].length,SCENES[category].length);
-  for(const clip of MOTION_CLIPS[category]){
-   for(const key of ['src','preview','poster']){assert.match(clip[key],/^\/welcome\/motion\/[a-z0-9-]+\.(?:webm|jpg)$/);assert.ok((await readFile('public'+clip[key])).length>0);}
-   assert.ok(clip.artist&&clip.sourceUrl&&clip.license);count++;
-  }
- }
- assert.equal(count,30);
- const manifest=JSON.parse(await readFile('scripts/welcome-history/runtime-assets.json','utf8'));
- assert.equal(manifest.files.length,90);
- for(const file of manifest.files){const bytes=await readFile('public'+file.path);assert.equal(bytes.length,file.bytes);assert.equal(createHash('sha256').update(bytes).digest('hex'),file.sha256);}
- assert.equal(manifest.files.reduce((total,file)=>total+file.bytes,0),manifest.usedBytes);
- assert.equal(MOTION_CLIPS.history.length,6);
- assert.ok(MOTION_CLIPS.history.every(clip=>clip.historicalSourceUrl&&clip.mediaKind==='historical-map'));
- for(const clip of [MOTION_CLIPS.transport[1],MOTION_CLIPS.underground[1]]){assert.equal(clip.width,1920);assert.equal(clip.height,1080);assert.equal(clip.fps,30);}
 });
 
 test('hover focus isolates one topic and restores the scene after pointer focus leaves', async()=>{
@@ -1452,7 +1430,7 @@ test('every card carries a lazy picture of its own map and mounts no player',asy
    assert.equal(badge?[badge.props.children].flat().join(''):undefined,tours?`▶ ${tours} ${tours===1?'tour':'tours'}`:undefined,`${topic.id}: the tour badge states only recorded tours`);
    // The card's own text states its catalogue count, so the picture does not repeat it.
    assert.equal(findNode(findNode(card,node=>node.props?.className==='topic-thumb'),node=>node.type==='i'),undefined);
-   assert.equal(picture.props.sizes,'(min-width:1101px) 210px, (max-width:700px) 420px, 34vw');
+   assert.equal(picture.props.sizes,'(min-width:1234px) 76px, 64px');
   }
   assert.equal(allNodes(tree,node=>node.type==='video'||node.type==='capability-preview').length,0,'choosing a card requests no tour');
   // A picture that fails to load hides itself and leaves the colour sketch behind it.

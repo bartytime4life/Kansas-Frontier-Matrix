@@ -8,6 +8,16 @@ let enabled = true;
 let retryAt = 0;
 let connecting: Promise<BasemapCacheStatus | null> | null = null;
 
+// The PC companion listens on plain-HTTP loopback. The public site's CSP (connect-src 'self' https: blob:)
+// refuses that address, so probing from a public page only logs CSP errors in every visitor's console and
+// can prompt for local-network access. Only a page that is itself served from loopback HTTP may reach it.
+function loopbackPage(): boolean {
+  try {
+    const page = new URL(location.origin);
+    return page.protocol === "http:" && ["127.0.0.1", "localhost", "[::1]"].includes(page.hostname);
+  } catch { return false; }
+}
+
 export function cacheableBasemap(url: string): boolean {
   try {
     const u = new URL(url);
@@ -27,11 +37,13 @@ export function setBasemapCacheEnabled(value: boolean): void {
   try { localStorage.setItem("kfm-basemap-cache-enabled", String(value)); } catch { /* Device storage can be disabled. */ }
 }
 export function basemapCacheEnabled(): boolean {
+  if (!loopbackPage()) return false;
   try { enabled = localStorage.getItem("kfm-basemap-cache-enabled") !== "false"; } catch { /* Use owner-requested default. */ }
   return enabled;
 }
 
 export async function connectBasemapCache(force = false): Promise<BasemapCacheStatus | null> {
+  if (!loopbackPage()) return null;
   if (!force && retryAt > Date.now()) return status;
   if (connecting) return connecting;
   connecting = (async () => {

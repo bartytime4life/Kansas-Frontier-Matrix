@@ -461,8 +461,8 @@ aligned through a small typed registry layer:
   replacing the handlers that own behavior.
 - `app/site-architecture.ts` maps coding surfaces and routes to verification
   paths.
-- `app/site-registry.ts` validates cross-file references and exposes counts used
-  by the Layer Catalog.
+- `app/site-registry.ts` validates cross-file references; the registry tests
+  read it, and no page imports it.
 
 The companion map is `docs/SITE_FEATURE_CONNECTION_ACTION_MAP.md`. It is a
 traceability surface, not a new source authority: alignment with the repository,

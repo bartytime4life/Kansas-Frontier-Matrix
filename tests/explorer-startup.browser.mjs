@@ -2709,11 +2709,11 @@ for (const unavailableApis of [false, true]) test(`isolated browser leaves cance
   };
   const deadline=Date.now()+10000;
   while(!await evaluate(`location.pathname==='/robots.txt' && !!document.body`)){assert.ok(Date.now()<deadline);await pause(10);}
-  assert.equal(await evaluate(`fetch('/welcome/motion/roots.jpg').then(r=>{r.body.cancel();return r.ok})`),true,'real local assets remain available');
+  assert.equal(await evaluate(`fetch('/welcome/demos/weather-1.jpg').then(r=>{r.body.cancel();return r.ok})`),true,'real local assets remain available');
   const engine = (await readdir('dist/client/assets')).find(name => /^map-engine-.*\.js$/.test(name));
   assert.ok(engine, 'the production build contains the real lazy map engine');
   assert.equal(await evaluate(`fetch(${JSON.stringify('/assets/' + engine)}).then(async r=>r.ok && (await r.text()).length>0)`),true,'the real engine is served without a Fetch pause in ordinary sessions');
-  await evaluate(`(async()=>{for(let i=0;i<5;i++){const v=document.createElement('video');v.preload='auto';v.src='/welcome/motion/clouds-preview.webm?cancel='+i;document.body.append(v);v.load();await new Promise(r=>setTimeout(r,10));v.removeAttribute('src');v.load();v.remove();}})()`);
+  await evaluate(`(async()=>{for(let i=0;i<5;i++){const v=document.createElement('video');v.preload='auto';v.src='/welcome/demos/weather-1.webm?cancel='+i;document.body.append(v);v.load();await new Promise(r=>setTimeout(r,10));v.removeAttribute('src');v.load();v.remove();}})()`);
   assert.equal(await evaluate(`fetch('/api/browser-isolation-probe').then(r=>r.status)`),503,'the API fixture remains unavailable');
   if(unavailableApis) {
     assert.equal(await evaluate(`new Promise((resolve,reject)=>{const url=URL.createObjectURL(new Blob([${JSON.stringify("fetch("+JSON.stringify(new URL('/api/browser-isolation-probe',origin).href)+").then(r=>postMessage('sent:'+r.status),()=>postMessage('blocked'))")}],{type:'text/javascript'}));const worker=new Worker(url);const timer=setTimeout(()=>{worker.terminate();URL.revokeObjectURL(url);reject(Error('Worker isolation timeout'));},5000);worker.onmessage=event=>{clearTimeout(timer);worker.terminate();URL.revokeObjectURL(url);resolve(event.data);};worker.onerror=event=>{clearTimeout(timer);worker.terminate();URL.revokeObjectURL(url);reject(Error(event.message));};})`),'sent:503','worker API requests receive their transport fixture before reaching the real server');

@@ -5,9 +5,12 @@ import { readBoundedJson, readSuccessfulJson } from "./bounded-json";
 import { approvalRemainingMs, type WaterResponse } from "./governed-water";
 import { waterBrowserLabel, waterBrowserStateForResponse, waterEvidenceMatchesSelection, waterExportMatchesSelection, type WaterBrowserState } from "./governed-water-availability";
 
-const SOURCE = "kfm-reviewed-water", LAYER = "kfm-reviewed-water-points";
+const SOURCE = "kfm-reviewed-water", LAYER = "kfm-reviewed-water-points", RECHECK_MS = 60000;
+// Store failures: a host with no store answers these on every check, and a configured host answers
+// RELEASE_STORE_UNAVAILABLE for a transient database or bucket error too, so they back off, never stop.
+const STORE_FAILURES = new Set(["AUTHENTICATION_REQUIRED", "RELEASE_STORE_UNAVAILABLE"]), MAX_BACKOFF_MS = 30 * 60000;
 const reasonText: Record<string, string> = { NO_APPROVED_SNAPSHOT: "No reviewed water snapshot is active.", AUTHENTICATION_REQUIRED: "Reviewed water is unavailable on this host.", RELEASE_STORE_UNAVAILABLE: "Reviewed water storage is unavailable.", REVIEW_REQUIRED: "This water package is waiting for review.", RIGHTS_OR_SENSITIVITY_HOLD: "Rights or sensitivity review is still required.", CORRECTION_HOLD: "This snapshot has been corrected or withdrawn.", RELEASE_TIME_INVALID: "The release approval has expired or is not yet valid." };
-export function GovernedWaterControl({ mapRef, styleReady, onSelectionChange }: { mapRef: RefObject<MapLibreMap | null>; styleReady: boolean; onSelectionChange?: (selected: boolean) => void }) {
+export function GovernedWaterControl({ mapRef, styleReady, shown, onSelectionChange }: { mapRef: RefObject<MapLibreMap | null>; styleReady: boolean; shown: boolean; onSelectionChange?: (selected: boolean) => void }) {
   const [response, setResponse] = useState<WaterResponse | null>(null), [status, setStatus] = useState("Not checked"), [loading, setLoading] = useState(false);
   const [clock, setClock] = useState(Date.now);
   const [browserState, setBrowserState] = useState<WaterBrowserState>("not-checked");
@@ -15,6 +18,7 @@ export function GovernedWaterControl({ mapRef, styleReady, onSelectionChange }: 
   const [evidenceRecord, setEvidenceRecord] = useState<{ stationId: string; packageId: unknown; value: WaterResponse } | null>(null);
   const [exportStatus, setExportStatus] = useState("");
   const controller = useRef<AbortController | null>(null);
+  const lastChecked = useRef(Number.NEGATIVE_INFINITY), storeFailures = useRef(0);
   const exportController = useRef<AbortController | null>(null);
   const cancelExport = useCallback(() => {
     const previous = exportController.current;
@@ -29,12 +33,13 @@ export function GovernedWaterControl({ mapRef, styleReady, onSelectionChange }: 
   }, [cancelExport]);
   const refresh = useCallback(async () => {
     cancelExport(); setExportStatus("");
-    controller.current?.abort(); const abort = new AbortController(); controller.current = abort; setLoading(true); setResponse(null); setEvidenceRecord(null); setStatus("Checking current release…"); setBrowserState("checking"); setRender("Waiting for map frame");
+    controller.current?.abort(); const abort = new AbortController(); controller.current = abort; lastChecked.current = Date.now(); setLoading(true); setResponse(null); setEvidenceRecord(null); setStatus("Checking current release…"); setBrowserState("checking"); setRender("Waiting for map frame");
     const timeout = setTimeout(() => abort.abort(), 15000);
     try {
       const fetched = await fetch("/api/governed/v1/layers", { signal: abort.signal, cache: "no-store", credentials: "same-origin" });
       const value = await readBoundedJson(fetched, 2 * 1024 * 1024, abort.signal) as WaterResponse;
       if (abort.signal.aborted) return;
+      storeFailures.current = STORE_FAILURES.has(value?.envelope?.reason_code) ? storeFailures.current + 1 : 0;
       const nextBrowserState = waterBrowserStateForResponse(value, fetched.ok);
       setBrowserState(nextBrowserState);
       if (nextBrowserState !== "received") { setResponse(null); setEvidenceRecord(null); setStatus(reasonText[value?.envelope?.reason_code] ?? (nextBrowserState === "unavailable" ? "Browser request unavailable. Try again." : "Water evidence is withheld.")); }
@@ -42,7 +47,22 @@ export function GovernedWaterControl({ mapRef, styleReady, onSelectionChange }: 
     } catch { if (controller.current === abort) { setResponse(null); setEvidenceRecord(null); setBrowserState("unavailable"); setStatus("Browser request unavailable. Try again."); } }
     finally { clearTimeout(timeout); if (controller.current === abort) setLoading(false); }
   }, [cancelExport]);
-  useEffect(() => { const initial = setTimeout(() => void refresh(), 0); const interval = setInterval(() => void refresh(), 60000); return () => { clearTimeout(initial); controller.current?.abort(); controller.current = null; cancelExport(); clearInterval(interval); }; }, [refresh, cancelExport]);
+  // Check only while this control is on screen or its layer is drawn, and never from a hidden tab.
+  // Each consecutive store failure doubles the wait (capped); any other answer resets it.
+  // "Check connection" always asks on demand.
+  const active = shown || visible;
+  useEffect(() => {
+    if (!active) return;
+    const check = () => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+      const wait = Math.min(RECHECK_MS * 2 ** storeFailures.current, MAX_BACKOFF_MS);
+      if (Date.now() - lastChecked.current >= wait - 1000) void refresh();
+    };
+    const initial = setTimeout(check, 0), interval = setInterval(check, RECHECK_MS);
+    if (typeof document !== "undefined") document.addEventListener?.("visibilitychange", check);
+    return () => { clearTimeout(initial); clearInterval(interval); if (typeof document !== "undefined") document.removeEventListener?.("visibilitychange", check); };
+  }, [active, refresh]);
+  useEffect(() => () => { controller.current?.abort(); controller.current = null; cancelExport(); }, [cancelExport]);
   useEffect(() => {
     const expiry = response?.data?.approval_expires_at;
     if (!response?.data) return;

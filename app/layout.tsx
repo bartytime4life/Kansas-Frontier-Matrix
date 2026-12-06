@@ -5,7 +5,6 @@ import SiteAssistant from "./site-assistant";
 import "./globals.css";
 import "./map-layers.css";
 import "./explorer-theme.css";
-import "./local-atlas.css";
 import "./scene-effects.css";
 
 export async function generateMetadata(): Promise<Metadata> {
