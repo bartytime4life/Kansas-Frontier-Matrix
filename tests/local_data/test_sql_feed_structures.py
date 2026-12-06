@@ -144,21 +144,27 @@ class AirportTests(FeedCase):
         kept = gzip.decompress(next((self.root / "data/raw/sql-feeds/airports/APT_BASE").glob("*.csv.gz")).read_bytes())
         self.assertEqual(kept.count(b"\r\n"), 3)
         self.assertNotIn(b"OMAHA", kept)
-        self.assertEqual(self.q("SELECT state_json FROM kfm_feed_state WHERE feed='airports'"), [('{"edition":"2026-10-29"}',)])
+        state = json.loads(self.q("SELECT state_json FROM kfm_feed_state WHERE feed='airports'")[0][0])
+        self.assertEqual(state["edition"], "2026-10-29")
+        self.assertEqual(state["archive"]["sha256"], core.sha256(archive))
+        self.assertEqual(set(state["members"]), set(st.NASR_FILES))
         # The same edition costs one APRA request and no download.
         self.assertEqual(st.airports(self.ctx), {"state": "not_due", "edition": "2026-10-29"})
         self.assertEqual(len(self.zip_calls()), 1)
-        # The next edition: a changed member replaces its rows, the unchanged members are recognized by their bytes.
+        # Every nonempty member must declare the new edition, even if its facts are unchanged.
         self.ctx.now, self.edition = at(2026, 11, 27), "11/26/2026"
         self.members["APT_RWY.csv"] = nasr_member("APT_RWY", [nasr_row("APT_RWY", site_no="06460.", arpt_id="K78", rwy_id="18/36", rwy_len="4200")])
+        self.members = {k: v.replace(b"2026/10/29", b"2026/11/26") for k, v in self.members.items()}
         result = st.airports(self.ctx)
-        self.assertEqual((result["loaded"], len(result["unchanged"])), (["APT_RWY"], 6))
+        self.assertEqual((result["loaded"], result["unchanged"]), (list(st.NASR_FILES), []))
         self.assertEqual(self.zip_calls()[-1], "https://nfdc.faa.gov/webContent/28DaySub/extra/26_Nov_2026_APT_CSV.zip")
         self.assertEqual(self.q("SELECT rwy_len FROM kfm_nasr_runways"), [("4200",)])
-        self.assertEqual(self.q("SELECT state, COUNT(*) FROM kfm_sql_sources GROUP BY state"), [("complete", 7), ("superseded", 1)])
-        self.assertEqual(core.get_state(core.open_db(self.ctx), "airports"), {"edition": "2026-11-26"})
+        self.assertEqual(self.q("SELECT state, COUNT(*) FROM kfm_sql_sources GROUP BY state"), [("complete", 7), ("superseded", 7)])
+        state = json.loads(self.q("SELECT state_json FROM kfm_feed_state WHERE feed='airports'")[0][0])
+        self.assertEqual(state["edition"], "2026-11-26")
+        self.assertEqual(set(state["members"]), set(st.NASR_FILES))
 
-    def test_an_unposted_edition_is_retried_and_a_member_problem_is_reported_after_the_others(self):
+    def test_an_unposted_edition_is_retried_and_a_member_problem_preserves_empty_cohort(self):
         self.posted = False
         self.assertEqual(st.airports(self.ctx), {"state": "not_posted", "edition": "2026-10-29"})
         self.assertEqual(self.q("SELECT COUNT(*) FROM kfm_feed_state"), [(0,)])
@@ -166,18 +172,51 @@ class AirportTests(FeedCase):
         self.members["APT_ARS.csv"] = nasr_member("APT_ARS", [], header=["EFF_DATE", "SITE_NO"])
         with self.assertRaisesRegex(core.FeedError, "NASR_FILES_FAILED APT_ARS: NASR_COLUMNS_CHANGED"):
             st.airports(self.ctx)
-        self.assertEqual(self.q("SELECT COUNT(*) FROM kfm_sql_sources WHERE state='complete'"), [(6,)])
+        self.assertEqual(self.q("SELECT COUNT(*) FROM kfm_sql_sources WHERE state='complete'"), [(0,)])
         self.assertEqual(self.q("SELECT COUNT(*) FROM kfm_feed_state"), [(0,)], "the edition is not recorded until every member loaded")
         del self.members["APT_ARS.csv"]
         with self.assertRaisesRegex(core.FeedError, "NASR_MEMBER_MISSING APT_ARS.csv"):
             st.airports(self.ctx)
         self.members["APT_ARS.csv"] = nasr_member("APT_ARS", [nasr_row("APT_ARS", site_no="06979.", arpt_id="IAB", rwy_end_id="01L", arrest_device_code="BAK-12B")])
         result = st.airports(self.ctx)
-        self.assertEqual((result["loaded"], len(result["unchanged"])), (["APT_ARS"], 6))
+        self.assertEqual((result["loaded"], result["unchanged"]), (list(st.NASR_FILES), []))
         self.assertEqual(st.airports(self.ctx)["state"], "not_due")
         self.web.routes[st.APRA] = b"<html>moved</html>"
         with self.assertRaisesRegex(core.FeedError, "NASR_EDITION_UNREADABLE"):
             st.airports(self.ctx)
+
+    def test_failed_successor_preserves_every_prior_member_and_state(self):
+        st.airports(self.ctx)
+        before = self.q("SELECT file_id, sha256, state, receipt_json FROM kfm_sql_sources ORDER BY file_id")
+        state = self.q("SELECT state_json FROM kfm_feed_state WHERE feed='airports'")
+        self.ctx.now, self.edition = at(2026, 11, 27), "11/26/2026"
+        # Old row dates in a new archive are not a complete edition.
+        with self.assertRaisesRegex(core.FeedError, "NASR_ROW_EDITION_MISMATCH"):
+            st.airports(self.ctx)
+        self.assertEqual(self.q("SELECT file_id, sha256, state, receipt_json FROM kfm_sql_sources ORDER BY file_id"), before)
+        self.members = {k: v.replace(b"2026/10/29", b"2026/11/26") for k, v in self.members.items()}
+        original = st.load_version
+
+        def fail_last(*args, **kwargs):
+            if kwargs["key"] == "APT_ARS":
+                raise core.FeedError("SYNTHETIC_LATE_SQL_FAILURE")
+            return original(*args, **kwargs)
+
+        with patch.object(st, "load_version", side_effect=fail_last):
+            with self.assertRaisesRegex(core.FeedError, "SYNTHETIC_LATE_SQL_FAILURE"):
+                st.airports(self.ctx)
+        self.assertEqual(self.q("SELECT file_id, sha256, state, receipt_json FROM kfm_sql_sources ORDER BY file_id"), before)
+        self.assertEqual(self.q("SELECT state_json FROM kfm_feed_state WHERE feed='airports'"), state)
+        self.assertEqual(self.q("SELECT DISTINCT eff_date FROM kfm_nasr_airports"), [("2026/10/29",)])
+        st.airports(self.ctx)
+        self.assertEqual(self.q("SELECT DISTINCT eff_date FROM kfm_nasr_airports"), [("2026/11/26",)])
+        self.assertEqual(self.q("SELECT COUNT(*) FROM kfm_sql_sources WHERE state='complete'"), [(7,)])
+
+    def test_apra_future_edition_is_refused(self):
+        self.edition = "11/26/2026"
+        with self.assertRaisesRegex(core.FeedError, "NASR_EDITION_NOT_CURRENT"):
+            st.airports(self.ctx)
+        self.assertEqual(self.zip_calls(), [])
 
     def test_a_missing_apra_service_falls_back_to_the_28_day_cycle_calendar(self):
         # APRA's nasr/chart query answered 404 from 2026-11-03; the clock is 2026-11-04, inside the 2026-10-29 cycle.

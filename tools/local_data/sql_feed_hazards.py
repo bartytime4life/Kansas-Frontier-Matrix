@@ -134,15 +134,21 @@ def _supersede(db, table: str, file_ids) -> None:
         db.execute("UPDATE kfm_sql_sources SET state='superseded' WHERE file_id=?", (old,))
 
 
-def load_version(db, ctx, *, source_id: str, key: str, path: Path, digest: str, url: str, table: str, rows, width: int) -> dict:
+def load_version(db, ctx, *, source_id: str, key: str, path: Path, digest: str, url: str, table: str, rows, width: int,
+                 manage_transaction: bool = True) -> dict:
     """``core.load_version``; and where the provider returns to a version loaded before (A, B, then A), which
-    core refuses as SOURCE_CONTENT_SHARED, that version is reinstated from its kept copy. Lock held."""
+    core refuses as SOURCE_CONTENT_SHARED, that version is reinstated from its kept copy. Lock held.
+    An outer cohort transaction may own all SQL effects and rollback."""
+    if not manage_transaction and not db.in_transaction:
+        raise FeedError("COHORT_TRANSACTION_REQUIRED")
     old = db.execute("SELECT file_id FROM kfm_sql_sources WHERE sha256=? AND source_id=? AND state='superseded' "
                      "AND json_extract(receipt_json,'$.key')=?", (digest, source_id, key)).fetchone()
     if old is None:
-        return core.load_version(db, ctx, source_id=source_id, key=key, path=path, digest=digest, url=url, table=table, rows=rows, width=width)
+        return core.load_version(db, ctx, source_id=source_id, key=key, path=path, digest=digest, url=url, table=table, rows=rows, width=width,
+                                 manage_transaction=manage_transaction)
     core.guard(ctx)
-    db.execute("BEGIN IMMEDIATE")
+    if manage_transaction:
+        db.execute("BEGIN IMMEDIATE")
     try:
         current = _keyed(db, source_id, key)
         _supersede(db, table, current)
@@ -158,9 +164,11 @@ def load_version(db, ctx, *, source_id: str, key: str, path: Path, digest: str, 
         db.executemany(sql, batch)
         count += len(batch)
         db.execute("UPDATE kfm_sql_sources SET state='complete', imported_rows=? WHERE file_id=?", (count, old[0]))
-        db.execute("COMMIT")
+        if manage_transaction:
+            db.execute("COMMIT")
     except BaseException:
-        db.execute("ROLLBACK")
+        if manage_transaction:
+            db.execute("ROLLBACK")
         raise
     return {"state": "reinstated", "rows": count, "superseded": len(current)}
 
