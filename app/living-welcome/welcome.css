@@ -805,8 +805,8 @@
 .living-welcome[data-builder=true] .topic-filters > summary { padding:0 10px; background:#082b3ee8; border:1px solid #658391; border-radius:8px; }
 .living-welcome[data-builder=true] .topic-finder { position:absolute; top:100%; right:0; width:min(340px,80vw); padding:12px; display:grid; gap:10px; background:#102f40; border:1px solid #658391; border-radius:8px; }
 .living-welcome[data-builder=true] .topic-finder :is(input,select) { width:100%; min-height:44px; padding:8px; border:1px solid #6d8794; border-radius:5px; color:#e9f2f6; background:#143344; font:inherit; font-size:14px; }
-.living-welcome[data-builder=true] .discovery-field--grouped { pointer-events:auto; position:static; display:grid; grid-template-columns:1fr; gap:22px; width:100%; margin:0; padding:0; }
-.living-welcome[data-builder=true] .discovery-group { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+.living-welcome[data-builder=true] .discovery-field--grouped { pointer-events:auto; position:static; display:grid; grid-template-columns:1fr; gap:12px; width:100%; margin:0; padding:0; }
+.living-welcome[data-builder=true] .discovery-group { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
 .living-welcome[data-builder=true] .discovery-group-title { color:#e2eff2; margin:0; font-size:11px; text-shadow:0 2px 8px #00131e; }
 .living-welcome[data-builder=true] .topic-choice { position:relative; display:flex; flex-direction:column; min-width:0; border:1px solid #809ba9; border-radius:11px; background:#0a2d3deb; box-shadow:0 8px 24px #00131e55; overflow:hidden; pointer-events:auto; }
 .living-welcome[data-builder=true] .topic-choice[data-selected=true] { border-color:#f0cf87; box-shadow:inset 0 0 0 1px #f0cf87,0 8px 24px #00131e55; }
@@ -913,7 +913,7 @@
 .living-welcome[data-layout=atlas] .topic-filters{float:none;margin:0 0 12px}
 .living-welcome[data-layout=atlas] .topic-filters>summary{display:inline-block;min-height:36px;padding:6px 10px;font-size:12px}
 .living-welcome[data-layout=atlas] .topic-finder{position:static;width:100%;margin-top:8px}
-.living-welcome[data-layout=atlas] .discovery-field--grouped{gap:18px}
+.living-welcome[data-layout=atlas] .discovery-field--grouped{gap:10px}
 .living-welcome[data-layout=atlas] .discovery-group{grid-template-columns:minmax(0,1fr);gap:5px}
 .living-welcome[data-layout=atlas] .discovery-group-title{margin:0 0 3px;font-size:10px;letter-spacing:.16em;color:#d8c58f}
 .living-welcome[data-layout=atlas] .topic-choice{flex-direction:row;align-items:stretch;border-radius:9px;border-color:#4e6d7a99;background:#0a2d3dbf;box-shadow:none;transition:background .22s,border-color .22s,transform .22s cubic-bezier(.16,1,.3,1)}
@@ -1089,30 +1089,30 @@
 .living-welcome[data-layout=atlas]{--atlas-rail:min(370px,30vw)}
 .living-welcome[data-layout=atlas] .topic-choice{flex-direction:column;transform:none}
 .living-welcome[data-layout=atlas] .topic-choice:hover,.living-welcome[data-layout=atlas] .topic-choice:has(.topic-callout.is-active),.living-welcome[data-layout=atlas] .topic-choice:has(:focus-visible){transform:none}
-.living-welcome[data-layout=atlas] .discovery-group{gap:10px}
-.living-welcome[data-layout=atlas] .topic-choice .topic-callout{align-items:stretch;min-height:112px;padding:13px 15px}
-.living-welcome[data-layout=atlas] .topic-copy{width:100%;gap:6px}
-.living-welcome[data-layout=atlas] .topic-copy strong{font-size:15px}
-.living-welcome[data-layout=atlas] .topic-copy .topic-summary{display:block}
-.living-welcome[data-layout=atlas] .topic-copy .topic-demo-label{display:block;font-size:11px}
+.living-welcome[data-layout=atlas] .discovery-group{gap:6px}
+.living-welcome[data-layout=atlas] .topic-choice .topic-callout{align-items:stretch;min-height:64px;padding:0}
+.living-welcome[data-layout=atlas] .topic-copy{width:100%;gap:3px;justify-content:center}
+.living-welcome[data-layout=atlas] .topic-copy strong{font-size:14px}
+.living-welcome[data-layout=atlas] .topic-copy .topic-summary{display:none}
+.living-welcome[data-layout=atlas] .topic-copy .topic-demo-label{display:none}
 .living-welcome[data-layout=atlas] .topic-card-actions{border-left:0;border-top:1px solid #66828b55}
 .living-welcome[data-layout=atlas] .topic-preview{flex:1;width:auto;font-size:12px}
 .living-welcome[data-layout=atlas] .topic-preview span{font-size:13px}
-.living-welcome[data-layout=atlas] .welcome-research-card{padding:17px;gap:9px}
-.living-welcome[data-layout=atlas] .welcome-research-card h2{font-size:24px}
-.living-welcome[data-builder=true][data-carousel=true]:not([data-fullscreen=true]){--welcome-deck:342px}
-.living-welcome[data-builder=true][data-carousel=true] .welcome-discovery-layout{height:324px}
-.living-welcome[data-builder=true][data-carousel=true] .discovery-field--grouped{--card-width:min(86vw,348px);height:276px}
-.living-welcome[data-builder=true][data-carousel=true] .topic-choice{height:276px}
+.living-welcome[data-layout=atlas] .welcome-research-card{padding:10px;gap:4px}
+.living-welcome[data-layout=atlas] .welcome-research-card h2{font-size:18px}
+.living-welcome[data-builder=true][data-carousel=true]:not([data-fullscreen=true]){--welcome-deck:270px}
+.living-welcome[data-builder=true][data-carousel=true] .welcome-discovery-layout{height:252px}
+.living-welcome[data-builder=true][data-carousel=true] .discovery-field--grouped{--card-width:min(80vw,320px);height:204px}
+.living-welcome[data-builder=true][data-carousel=true] .topic-choice{height:204px}
 .living-welcome[data-builder=true][data-carousel=true] .topic-choice .topic-callout{min-height:0;padding:17px;align-items:stretch}
-.living-welcome[data-builder=true][data-carousel=true] .topic-copy{width:100%;gap:9px}
-.living-welcome[data-builder=true][data-carousel=true] .topic-copy strong{font-size:20px;line-height:1.2}
-.living-welcome[data-builder=true][data-carousel=true] .topic-copy .topic-summary{display:block;font-size:13px;line-height:1.5}
-.living-welcome[data-builder=true][data-carousel=true] .topic-copy .topic-demo-label{display:block;font-size:12px}
-.living-welcome[data-builder=true][data-carousel=true] .welcome-research-card{display:flex;padding:14px;gap:7px}
+.living-welcome[data-builder=true][data-carousel=true] .topic-copy{width:100%;gap:4px;justify-content:center}
+.living-welcome[data-builder=true][data-carousel=true] .topic-copy strong{font-size:15px;line-height:1.2}
+.living-welcome[data-builder=true][data-carousel=true] .topic-copy .topic-summary{display:block;font-size:11px;line-height:1.35}
+.living-welcome[data-builder=true][data-carousel=true] .topic-copy .topic-demo-label{display:none}
+.living-welcome[data-builder=true][data-carousel=true] .welcome-research-card{display:flex;padding:8px;gap:3px}
 .living-welcome[data-builder=true][data-carousel=true] .welcome-research-card>.welcome-kicker{display:none}
-.living-welcome[data-builder=true][data-carousel=true] .welcome-research-card h2{font-size:23px}
-.living-welcome[data-builder=true][data-carousel=true] .welcome-research-card p{font-size:13px;line-height:1.4}
+.living-welcome[data-builder=true][data-carousel=true] .welcome-research-card h2{font-size:17px}
+.living-welcome[data-builder=true][data-carousel=true] .welcome-research-card p{display:none}
 .living-welcome[data-builder=true][data-carousel=true] .welcome-research-card .workspace-actions{margin-top:auto}
 .living-welcome[data-builder=true][data-carousel=true] .welcome-research-card>.welcome-primary{flex:none}
 @media(max-height:600px) and (max-width:700px), (max-height:500px) and (max-width:1100px){
@@ -1120,7 +1120,7 @@
  .living-welcome[data-builder=true][data-carousel=true]:not([data-fullscreen=true]) .welcome-map-stage{height:auto;min-height:100%;padding-bottom:18px}
  .living-welcome[data-builder=true][data-carousel=true]:not([data-fullscreen=true]) .welcome-capability-stage{inset:64px 0 auto;height:150px}
  .living-welcome[data-builder=true][data-carousel=true] .welcome-discovery-layout{position:relative;left:auto;right:auto;bottom:auto;margin:180px -12px 0;height:auto}
- .living-welcome[data-builder=true][data-carousel=true] .discovery-field--grouped{width:100%;--card-width:min(86vw,348px);touch-action:pan-x pan-y pinch-zoom}
+ .living-welcome[data-builder=true][data-carousel=true] .discovery-field--grouped{width:100%;--card-width:min(80vw,320px);touch-action:pan-x pan-y pinch-zoom}
 }
 /* Card pictures and the chosen-map showcase (2026-12-05).
    Every card shows its own map: a saved frame of that card's welcome preview, with the three-colour
@@ -1132,24 +1132,24 @@
 .living-welcome .topic-thumb :is(b,i){position:absolute;z-index:1;bottom:8px;padding:2px 8px;border:1px solid #e6c77a99;border-radius:999px;background:#061f2bdb;color:#f3e2b8;font-size:10px;font-style:normal;font-weight:650;letter-spacing:.04em;line-height:1.5}
 .living-welcome .topic-thumb b{right:8px}
 .living-welcome .topic-thumb i{left:8px;border-color:#9fd4c480;color:#cfeee4}
-/* Tablet grid: the picture is the card's banner. */
-.living-welcome[data-builder=true]:not([data-layout=atlas]):not([data-carousel=true]) .topic-choice .topic-callout{flex-direction:column;align-items:stretch;gap:0;padding:0}
-.living-welcome[data-builder=true]:not([data-layout=atlas]):not([data-carousel=true]) .topic-thumb{width:100%;aspect-ratio:2.3/1}
+/* Compact tablet rows: the saved picture sits beside the title and catalogue status. */
+.living-welcome[data-builder=true]:not([data-layout=atlas]):not([data-carousel=true]) .topic-choice .topic-callout{flex-direction:row;align-items:stretch;gap:0;padding:0;min-height:74px}
+.living-welcome[data-builder=true]:not([data-layout=atlas]):not([data-carousel=true]) .topic-thumb{width:64px;aspect-ratio:auto}
 .living-welcome[data-builder=true]:not([data-layout=atlas]):not([data-carousel=true]) .topic-thumb:after{content:'';position:absolute;inset:auto 0 0;height:46%;background:linear-gradient(180deg,transparent,#0a2d3de0)}
-.living-welcome[data-builder=true]:not([data-layout=atlas]):not([data-carousel=true]) .topic-copy{flex:1;padding:13px 16px 15px}
+.living-welcome[data-builder=true]:not([data-layout=atlas]):not([data-carousel=true]) .topic-copy{flex:1;min-width:0;gap:3px;justify-content:center;padding:7px 8px}
 .living-welcome[data-builder=true]:not([data-layout=atlas]):not([data-carousel=true]) .topic-choice:is(:hover,:has(:focus-visible)) .topic-thumb img{transform:scale(1.07)}
-/* Phone carousel: a picture at the head of each card; the card's height is unchanged. */
+/* Compact phone carousel: preserve the selected map and room for the research links. */
 .living-welcome[data-builder=true][data-carousel=true] .topic-choice .topic-callout{align-items:stretch;gap:0;padding:0}
-.living-welcome[data-builder=true][data-carousel=true] .topic-thumb{width:92px}
+.living-welcome[data-builder=true][data-carousel=true] .topic-thumb{width:64px}
 .living-welcome[data-builder=true][data-carousel=true] .topic-thumb :is(b,i){display:none}
 .living-welcome[data-builder=true][data-carousel=true] .topic-thumb:after{content:'';position:absolute;inset:0;box-shadow:inset -14px 0 16px -10px #061f2bd9}
-.living-welcome[data-builder=true][data-carousel=true] .topic-copy{min-width:0;padding:15px 15px 14px 14px}
+.living-welcome[data-builder=true][data-carousel=true] .topic-copy{min-width:0;padding:8px}
 .living-welcome[data-builder=true][data-carousel=true] .topic-choice[data-centered=true] .topic-thumb img{transform:scale(1.08)}
 /* Desktop atlas rail: the card's picture stands beside its text at the card's full height, and the map's colours run under the chosen card. */
 .living-welcome[data-layout=atlas] .topic-choice .topic-callout{gap:0;padding:0}
-.living-welcome[data-layout=atlas] .topic-thumb{width:108px}
+.living-welcome[data-layout=atlas] .topic-thumb{width:76px}
 .living-welcome[data-layout=atlas] .topic-thumb b{right:auto;left:7px;bottom:7px;padding:1px 7px;font-size:9px}
-.living-welcome[data-layout=atlas] .topic-copy{min-width:0;padding:12px 14px 12px 13px}
+.living-welcome[data-layout=atlas] .topic-copy{min-width:0;padding:7px 9px}
 .living-welcome[data-layout=atlas] .topic-thumb:after{content:'';position:absolute;inset:0;box-shadow:inset -10px 0 12px -8px #061f2bcc;transition:box-shadow .3s}
 .living-welcome[data-layout=atlas] .topic-choice:is(:hover,:has(.topic-callout.is-active),:has(:focus-visible)) .topic-thumb img{transform:scale(1.16)}
 .living-welcome[data-layout=atlas] .topic-choice:after{content:'';position:absolute;left:0;right:0;bottom:0;height:2px;pointer-events:none;background:linear-gradient(90deg,var(--m0,#e6c77a),var(--m1,#e6c77a),var(--m2,#e6c77a));transform:scaleX(0);transform-origin:left;transition:transform .55s cubic-bezier(.16,1,.3,1)}
@@ -1157,7 +1157,7 @@
 /* The row whose map is on screen keeps a quiet marker after the pointer moves on. */
 .living-welcome[data-layout=atlas] .topic-choice[data-shown=true]{border-color:#d9c48cb3;background:#0d3546e6}
 .living-welcome[data-layout=atlas] .topic-choice[data-shown=true] .topic-thumb:before{content:'';position:absolute;z-index:1;left:6px;top:6px;width:7px;height:7px;border-radius:50%;background:#8fe0c2;box-shadow:0 0 0 2px #061f2b99;animation:focus-live 1.8s ease-out infinite}
-@media(min-width:1101px) and (max-width:1233px){.living-welcome[data-layout=atlas] .topic-thumb{width:88px}}
+@media(min-width:1101px) and (max-width:1233px){.living-welcome[data-layout=atlas] .topic-thumb{width:64px}}
 /* Full-window preview: each "next story" card carries a faded picture of its map. */
 .living-welcome .welcome-rail-card{position:relative;overflow:hidden}
 .living-welcome .welcome-rail-card:before{content:'';position:absolute;inset:0 0 0 42%;background:var(--thumb,none) center/cover no-repeat;opacity:.5;-webkit-mask-image:linear-gradient(90deg,transparent,#000 60%);mask-image:linear-gradient(90deg,transparent,#000 60%);transition:opacity .25s;pointer-events:none}
@@ -1267,3 +1267,19 @@
 .living-welcome .welcome-card-still-note{font-size:13px;line-height:1.55;color:#c7dce6}
 .living-welcome[data-layout=atlas] .welcome-focus{border-color:color-mix(in srgb,var(--m1,#8db5c0) 34%,#8db5c070);box-shadow:0 24px 70px #00101a99,0 0 54px -22px var(--m1,#00101a),inset 0 1px 0 #ffffff14}
 .living-welcome[data-layout=atlas] .topic-thumb img{filter:saturate(1.08) contrast(1.04)}
+
+/* Compact homepage cards keep the full map description in Sources and the chosen-map panel.
+   All existing controls retain a 44px minimum hit area; the research card keeps
+   its browser-local notice and five links. No preview or source policy changes. */
+.living-welcome[data-builder=true]:not([data-layout=atlas]):not([data-carousel=true]) .topic-choice .topic-summary,
+.living-welcome[data-builder=true]:not([data-layout=atlas]):not([data-carousel=true]) .topic-copy .topic-demo-label{display:none}
+.living-welcome[data-builder=true]:not([data-layout=atlas]):not([data-carousel=true]) .topic-copy strong{font-size:14px}
+.living-welcome[data-builder=true]:not([data-layout=atlas]):not([data-carousel=true]) .topic-thumb b{left:3px;right:auto;bottom:4px;padding:1px 4px;font-size:9px}
+.living-welcome[data-builder=true]:not([data-carousel=true]) .welcome-research-card p{font-size:12px;line-height:1.3}
+.living-welcome[data-builder=true][data-carousel=true] .welcome-research-card .workspace-data{flex-wrap:nowrap;justify-content:space-between;gap:4px}
+.living-welcome[data-builder=true][data-carousel=true] .welcome-research-card .workspace-data a{flex:none}
+.living-welcome[data-builder=true][data-carousel=true] .welcome-research-card>.welcome-primary{padding:5px 9px;margin:0}
+.living-welcome[data-builder=true][data-carousel=true] .welcome-research-card .workspace-actions{gap:3px;margin-top:0}
+.living-welcome[data-builder=true][data-carousel=true] .welcome-research-card .workspace-actions a{padding:3px;overflow-wrap:anywhere}
+.living-welcome[data-builder=true][data-carousel=true] .welcome-research-card>small{line-height:1.25}
+.living-welcome[data-builder=true] .topic-card-actions button{min-width:44px;min-height:44px}

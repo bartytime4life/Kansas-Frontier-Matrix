@@ -1,5 +1,40 @@
 # Capability welcome · 2026-10-21 candidate
 
+## Compact homepage chooser — December 6, 2026 candidate
+
+The owner requested more visible views and less homepage card space. The
+desktop atlas and tablet map cards retain one saved map thumbnail, the full
+title, catalogue status, and the existing Open, Preview, Sources and Add
+actions. Detailed descriptions remain available through Sources and the chosen
+map panel instead of being repeated in every atlas/tablet card. On phones the
+centered carousel remains swipeable, retains a concise description, and reduces
+the deck from 342 to 270 CSS pixels (card height from 276 to 204); short viewports
+retain their scrollable fallback. The research entry retains all five links and
+the browser-local saved-investigation notice. Image size hints follow the smaller
+thumbnails; existing saved frames, source clocks, provenance, keyboard paths,
+focus restoration, selection and network admission are unchanged.
+
+The existing hydrated browser composition matrix now adds per-card height
+budgets, visible action counts, card-local containment, overflow and 44px
+native-action geometry. It includes desktop, tablet, short laptop, landscape,
+320px phone and zoom-equivalent dimensions. The existing swipe, focus,
+attribution and scroll journeys remain intact. Run:
+
+```sh
+KFM_NODE_TEST_ORIGIN=http://127.0.0.1:5182 node --test \
+  --test-name-pattern='welcome content stays composed|welcome categories scroll|welcome cards open directly' \
+  tests/explorer-startup.browser.mjs
+```
+
+Rendered browser acceptance remains pending. Local Chromium launch was
+attempted but the configured executable was missing; no browser assertion
+completed. Verify exact-head CI and physical iPhone Safari separately from
+source review. Placement reuses the existing welcome implementation, browser
+test and human documentation (Directory Rules / accepted ADR-0029); the
+hosted composition remains separate. Revert the candidate commit to restore
+the previous sizes. No publication, hosting configuration, data or release
+gate change is included.
+
 ## Browser regression checks for chooser scrolling and notices
 
 The hydrated Explorer suite exercises the chosen-map disclosure at 1280 × 800, 1363 × 936 and 1440 × 720. At 1440 × 720 it also sends wheel input in both directions at the panel's left edge, beside it and directly below it. The assertions track both scroll positions and check that the same explanation remains reachable in its existing expanded or collapsed state. The expanded panel consumes its own available scroll range and passes wheel input to the chooser at its boundaries.
