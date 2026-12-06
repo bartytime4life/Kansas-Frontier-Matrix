@@ -301,6 +301,44 @@ class ResearchTests(unittest.TestCase):
         self.assertEqual((months[0]["droughtKansas"], months[0]["droughtKansasWeeks"]), (20, 4))
         self.assertIsNone(months[3]["droughtKansas"])
 
+    def test_statewide_inventory_counts_match_each_county_query(self):
+        area = {"20045": "Douglas", "20173": "Sedgwick", "20117": "Marshall"}
+        with sqlite3.connect(":memory:") as db:
+            db.executescript("""
+                CREATE TABLE kfm_sql_sources(file_id,state,source_id);
+                INSERT INTO kfm_sql_sources VALUES (1,'complete','x'),(2,'superseded','x');
+                CREATE TABLE kfm_pbdb_collections(file_id,collection_no,state,cc,county);
+                CREATE TABLE kfm_pbdb_occurrences(file_id,occurrence_no,collection_no);
+                INSERT INTO kfm_pbdb_collections VALUES (1,'c1','Kansas','US','Douglas'),(1,'c2','Kansas','US','douglas'),
+                    (1,'c3','Kansas','US','Sedgwick'),(1,'c4','Missouri','US','Douglas'),(2,'c5','Kansas','US','Marshall');
+                INSERT INTO kfm_pbdb_occurrences VALUES (1,'o1','c1'),(1,'o2','c2'),(1,'o2','c2'),(1,'o3','c3'),(1,'o4','c4'),
+                    (1,'o5','c5'),(1,'','c1'),(2,'o6','c1');
+                CREATE TABLE kfm_loc_newspaper_directory(file_id,lccn,county);
+                INSERT INTO kfm_loc_newspaper_directory VALUES (1,'n1','Douglas'),(1,'n1','Douglas'),(1,'n2','SEDGWICK'),(2,'n3','Douglas'),(1,'','Douglas');
+                CREATE TABLE kfm_msha_mines(file_id,mine_id,state,fips_cnty_cd);
+                INSERT INTO kfm_msha_mines VALUES (1,'m1','KS','045'),(1,'m2','KS','045'),(1,'m3','MO','045'),(1,'m4','KS','173'),(1,'m5','KS','999');
+                CREATE TABLE kfm_fdic_locations(file_id,uninum,stcnty);
+                INSERT INTO kfm_fdic_locations VALUES (1,1,'20045'),(1,2,'20173'),(1,3,'20173'),(1,NULL,'20117');
+                CREATE TABLE kfm_fra_crossings(file_id,crossingid,statecode,countycode);
+                INSERT INTO kfm_fra_crossings VALUES (1,'x1','20','20117'),(1,'x2','29','20117');
+                CREATE TABLE kfm_asr_active_snapshot(file_id,registration_number,coordinate_county_fips,geometry_geojson);
+                INSERT INTO kfm_asr_active_snapshot VALUES (1,'t1','20045','{}'),(1,'t2','20045',NULL);
+                CREATE TABLE kfm_usgs_sites(file_id,monitoring_location_id,state_code,county_code,site_type_code);
+                INSERT INTO kfm_usgs_sites VALUES (1,'s1','20','045','ST'),(1,'s2','20','045','GW'),(1,'s3','20','173','ST');
+            """)
+            for label, _, _, _, query, _ in research.INVENTORIES:
+                counts = research.inventory_counts(db, area, label)
+                for fips, name in area.items():
+                    records = db.execute(query, {"fips": fips, "county": fips[2:], "name": name}).fetchall()
+                    self.assertEqual(counts[fips], len({r[1] for r in records}), (label, fips))
+            mines = research.inventory_counts(db, area, "Registered mines")
+        self.assertEqual(mines, {"20045": 2, "20173": 1, "20117": 0})
+        self.assertEqual(research.inventory_standing(mines, "20173"),
+                         {"rank": 2, "of": 3, "tiedWith": 0, "median": 1, "max": 2, "total": 3, "countiesWithRecords": 2})
+        self.assertEqual(research.inventory_standing({"a": 0, "b": 0, "c": 5, "d": 1}, "a")["rank"], 3)
+        self.assertEqual(research.inventory_standing({"a": 0, "b": 0, "c": 5, "d": 1}, "a")["median"], 0.5)
+        self.assertEqual(set(research.INVENTORY_GROUPS), {item[0] for item in research.INVENTORIES})
+
     def test_catalog_retains_registered_and_discovered_sources(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

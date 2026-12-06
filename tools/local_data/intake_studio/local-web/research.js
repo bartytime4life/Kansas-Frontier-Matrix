@@ -699,6 +699,25 @@
     return card;
   }
 
+  // Where this county sits among all Kansas counties for one inventory.
+  function standing(item) {
+    const state = item.statewide;
+    const box = node("div", null, {class: "research-standing"});
+    const bar = node("div", null, {class: "research-standing-bar", "aria-hidden": "true"});
+    const fill = node("span", null, {class: "research-standing-fill"});
+    const median = node("span", null, {class: "research-standing-median"});
+    const scale = state.max || 1;
+    fill.style.width = (100 * item.count / scale) + "%";
+    median.style.left = (100 * state.median / scale) + "%";
+    bar.append(fill, median);
+    const tie = state.tiedWith ? ` (tied with ${state.tiedWith} ${state.tiedWith === 1 ? "county" : "counties"})` : "";
+    const text = item.count
+      ? `Rank ${state.rank} of ${state.of} Kansas counties${tie} · Kansas median ${count(state.median)} · most ${count(state.max)}`
+      : `None recorded here · ${state.countiesWithRecords} of ${state.of} Kansas counties have records · most ${count(state.max)}`;
+    box.append(bar, node("p", text, {class: "research-note"}));
+    return box;
+  }
+
   function showProfile(data) {
     const rows = data.months;
     ui.place.textContent = `${data.county.name} County · ${data.year}`;
@@ -778,10 +797,12 @@
     ui.months.append(table);
     ui.detail.hidden = false;
 
-    for (const item of data.inventories) {
-      const article = node("article", null, {class: "research-card research-inventory"});
-      article.append(node("h3", item.label), node("p", item.count == null ? "Unavailable" : count(item.count), {class: "research-number"}),
-        node("p", item.method));
+    // Inventories with installed records lead; missing ones stay listed so the gap is visible.
+    for (const item of [...data.inventories].sort((a, b) => (a.count == null) - (b.count == null))) {
+      const article = node("article", null, {class: "research-card research-inventory" + (item.count == null ? " research-unavailable" : "")});
+      article.append(node("h3", item.label), node("p", item.count == null ? "Unavailable" : count(item.count), {class: "research-number"}));
+      if (item.statewide) article.append(standing(item));
+      article.append(node("p", item.method));
       if (item.sources.length) {
         const details = node("details", null);
         details.append(node("summary", "Connection and source"), node("p", item.relationship), receipts(item.sources));

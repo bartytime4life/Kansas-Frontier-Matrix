@@ -151,6 +151,58 @@ INVENTORIES = (
         AND a.monitoring_location_id<>''""", ("usgs-sites",)),
 )
 
+# Statewide versions of the inventory queries: the same filters and distinct
+# identifiers, grouped by the key each per-county query matches on. "name" keys
+# are lower-case county names, "county" keys three-digit county codes and "fips"
+# keys five-digit codes.
+INVENTORY_GROUPS = {
+    "Fossil occurrences": ("name", """SELECT c.place,count(DISTINCT o.occurrence_no) FROM kfm_pbdb_occurrences o
+        JOIN (SELECT DISTINCT c.collection_no,lower(c.county) AS place FROM kfm_pbdb_collections c JOIN kfm_sql_sources s USING(file_id)
+              WHERE s.state='complete' AND c.state='Kansas' AND c.cc='US') c USING(collection_no)
+        JOIN kfm_sql_sources s ON s.file_id=o.file_id
+        WHERE s.state='complete' AND o.occurrence_no<>'' GROUP BY c.place"""),
+    "Newspaper titles": ("name", """SELECT lower(n.county),count(DISTINCT n.lccn) FROM kfm_loc_newspaper_directory n JOIN kfm_sql_sources s USING(file_id)
+        WHERE s.state='complete' AND n.lccn<>'' GROUP BY lower(n.county)"""),
+    "Registered mines": ("county", """SELECT m.fips_cnty_cd,count(DISTINCT m.mine_id) FROM kfm_msha_mines m JOIN kfm_sql_sources s USING(file_id)
+        WHERE s.state='complete' AND m.state='KS' AND m.mine_id<>'' GROUP BY m.fips_cnty_cd"""),
+    "Bank offices": ("fips", """SELECT b.stcnty,count(DISTINCT b.uninum) FROM kfm_fdic_locations b JOIN kfm_sql_sources s USING(file_id)
+        WHERE s.state='complete' AND b.uninum IS NOT NULL GROUP BY b.stcnty"""),
+    "Rail crossings": ("fips", """SELECT f.countycode,count(DISTINCT f.crossingid) FROM kfm_fra_crossings f JOIN kfm_sql_sources s USING(file_id)
+        WHERE s.state='complete' AND f.statecode='20' AND f.crossingid<>'' GROUP BY f.countycode"""),
+    "Mapped antenna registrations": ("fips", """SELECT t.coordinate_county_fips,count(DISTINCT t.registration_number)
+        FROM kfm_asr_active_snapshot t JOIN kfm_sql_sources s USING(file_id)
+        WHERE s.state='complete' AND t.geometry_geojson IS NOT NULL GROUP BY t.coordinate_county_fips"""),
+    "Stream monitoring sites": ("county", """SELECT a.county_code,count(DISTINCT a.monitoring_location_id) FROM kfm_usgs_sites a JOIN kfm_sql_sources s USING(file_id)
+        WHERE s.state='complete' AND a.state_code='20' AND a.site_type_code='ST' AND a.monitoring_location_id<>'' GROUP BY a.county_code"""),
+    "Groundwater monitoring sites": ("county", """SELECT a.county_code,count(DISTINCT a.monitoring_location_id) FROM kfm_usgs_sites a JOIN kfm_sql_sources s USING(file_id)
+        WHERE s.state='complete' AND a.state_code='20' AND a.site_type_code='GW' AND a.monitoring_location_id<>'' GROUP BY a.county_code"""),
+}
+
+
+def inventory_counts(db, area, label):
+    """Count every Kansas county's records for one inventory, zero where none."""
+    kind, query = INVENTORY_GROUPS[label]
+    names = {name.lower(): code for code, name in area.items()}
+    counts = dict.fromkeys(area, 0)
+    for key, value in db.execute(query):
+        key = str(key) if key is not None else ""
+        code = names.get(key) if kind == "name" else "20" + key if kind == "county" else key
+        if code in counts:
+            counts[code] = value
+    return counts
+
+
+def inventory_standing(counts, fips):
+    """Place one county among all Kansas counties: 1 is the most records."""
+    values = sorted(counts.values())
+    own = counts[fips]
+    middle = len(values) // 2
+    statewide_median = values[middle] if len(values) % 2 else (values[middle - 1] + values[middle]) / 2
+    return {"rank": 1 + sum(value > own for value in values), "of": len(values),
+            "tiedWith": sum(value == own for value in values) - 1, "median": statewide_median,
+            "max": values[-1], "total": sum(values), "countiesWithRecords": sum(value > 0 for value in values)}
+
+
 WHEAT_YIELD = "WHEAT, WINTER - YIELD, MEASURED IN BU / ACRE"
 WHEAT_ACRES = "WHEAT, WINTER - ACRES HARVESTED"
 WHEAT_METHOD = {
@@ -834,6 +886,7 @@ def county_profile(root, fips, year):
     area = counties(root)
     if fips not in area or not FIRST_YEAR <= year <= date.today().year:
         raise ValueError("Choose a Kansas county and a year in the offered range.")
+    statewide = snapshot(root, OBS, TIGER)
     with readonly(root / OBS) as db, readonly(root / INDEX) as index:
         # A snapshot across all queries in a database keeps counts and receipts
         # on the same version during a scheduled import.
@@ -859,7 +912,13 @@ def county_profile(root, fips, year):
             table = query.split("FROM ", 1)[1].split()[0]
             has_inventory = bool(active and table in available_tables)
             records = db.execute(query, {"fips": fips, "county": fips[2:], "name": area[fips]}).fetchall() if has_inventory else []
+            standing = None
+            if has_inventory:
+                # The statewide counts depend only on the archive version, not on the county or year.
+                counts = cached("inventory-counts", (str(root), label), statewide, lambda: inventory_counts(db, area, label))
+                standing = inventory_standing(counts, fips)
             places.append({"label": label, "feed": feed, "count": len({r[1] for r in records}) if has_inventory else None,
+                           "statewide": standing,
                            "relationship": key, "method": method, "sources": source_rows(db, index, active)})
     return {"schema": "kfm.county-research/v1", "checkedAt": checked_at(), "county": {"fips": fips, "name": area[fips]},
             "year": year, "months": rows, "measures": measures, "excludedDates": rejected, "inventories": places,

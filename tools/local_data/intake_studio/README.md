@@ -86,6 +86,12 @@ years** shows the county's annual mean from 2000 through the latest map, with
 the statewide line. Only complete calendar years are ranked; selecting a year
 opens it.
 
+Each place-record inventory also reports the county's rank among all Kansas
+counties, the statewide median and the largest county count. The statewide
+counts use the same filters and distinct identifiers as the county query,
+grouped once per archive version; a test checks that both agree for every
+county. Counts reflect what each registry records, not population or area.
+
 Each monthly chart reads out the exact value for a month by pointer, touch or
 arrow keys. The county, river, water-sample and wheat tables download as CSV
 with numeric columns; missing values stay empty and are not zero. The year
