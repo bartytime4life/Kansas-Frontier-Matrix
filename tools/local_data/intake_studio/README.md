@@ -80,6 +80,12 @@ Each card opens a curated example, or the local source directory when nothing
 is installed. The module cards show inbox, Working Data, Library and recovery
 counts, loaded in parallel so one unavailable source does not hide the others.
 
+Each monthly chart reads out the exact value for a month by pointer, touch or
+arrow keys. The county, river, water-sample and wheat tables download as CSV
+with numeric columns; missing values stay empty and are not zero. The year
+arrows step through the offered years and start reading a year as you point at
+them.
+
 Research responses are cached in the Studio process until the observations
 database, Working Data index, county layer, bulk store or feed folders change.
 The cache key uses each file's identity, size, modification time, SQLite change

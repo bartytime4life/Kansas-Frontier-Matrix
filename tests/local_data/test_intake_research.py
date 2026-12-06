@@ -409,6 +409,16 @@ class ResearchTests(unittest.TestCase):
         self.assertIn("/api/workspace/research/overview", script)
         self.assertIn("Promise.allSettled", script)
 
+    def test_research_tables_export_csv_and_charts_read_out_each_month(self):
+        web = Path(research.__file__).parent / "local-web"
+        html, script = (web / "research.html").read_text(), (web / "research.js").read_text()
+        for button in ("research-csv", "river-csv", "sample-csv", "harvest-csv", "research-year-prev", "research-year-next"):
+            self.assertIn(f'id="{button}"', html)
+        self.assertIn('text/csv;charset=utf-8', script)
+        # Provider text cannot become a spreadsheet formula; negative numbers stay numeric.
+        self.assertIn("if (/^[=+\\-@\\t\\r]/.test(text) && !/^-?\\d/.test(text)) text = \"'\" + text;", script)
+        self.assertEqual(script.count("readout("), 4)
+
     def test_research_uses_workspace_guard_and_rejects_writes(self):
         request = SimpleNamespace(guard=Mock(return_value=False), respond=Mock())
         store = SimpleNamespace(kfm_root=Path("/unused"), check_volume=Mock())

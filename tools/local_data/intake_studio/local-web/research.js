@@ -27,12 +27,15 @@
   const samples = {
     detail: byId("river-samples"), select: byId("sample-series"), download: byId("sample-download"),
     status: byId("sample-status"), chart: byId("sample-chart"), table: byId("sample-table"), sources: byId("sample-sources"),
-    gauge: null, data: null, request: null,
+    gauge: null, data: null, request: null, csv: byId("sample-csv"),
   };
   const numbers = new Intl.NumberFormat("en-US", {maximumFractionDigits: 2});
   const count = value => numbers.format(value);
   const monthName = new Intl.DateTimeFormat("en-US", {month: "short", timeZone: "UTC"});
   const month = key => monthName.format(new Date(key + "-01T00:00:00Z"));
+  const monthYearName = new Intl.DateTimeFormat("en-US", {month: "long", year: "numeric", timeZone: "UTC"});
+  const monthLong = key => monthYearName.format(new Date(key + "-01T00:00:00Z"));
+  const signed = value => (value > 0 ? "+" : "") + count(value);
 
   function node(tag, text, attrs = {}) {
     const el = document.createElement(tag);
@@ -92,6 +95,77 @@
     return result;
   }
 
+  // Spreadsheet-ready exports carry numbers, not display text. Missing values
+  // stay empty, and provider text cannot start a spreadsheet formula.
+  function csvCell(value) {
+    if (value == null) return "";
+    let text = String(value);
+    if (/^[=+\-@\t\r]/.test(text) && !/^-?\d/.test(text)) text = "'" + text;
+    return /[",\r\n]/.test(text) ? '"' + text.replaceAll('"', '""') + '"' : text;
+  }
+
+  function downloadCsv(name, header, rows) {
+    const text = [header, ...rows].map(row => row.map(csvCell).join(",")).join("\r\n") + "\r\n";
+    const url = URL.createObjectURL(new Blob(["\ufeff" + text], {type: "text/csv;charset=utf-8"}));
+    node("a", null, {href: url, download: name}).click();
+    setTimeout(() => URL.revokeObjectURL(url), 3000);
+  }
+
+  // Charts are images; the readout gives each month's exact value by pointer,
+  // touch or arrow keys. Each plot records where its first bar sits.
+  function readout(canvas, rows, describe) {
+    const figure = node("figure", null, {class: "research-figure"});
+    const output = node("output", "Point at a month for exact values.", {class: "research-readout", "aria-live": "polite"});
+    const {width, first, stride} = canvas.geometry || {};
+    const frame = node("div", null, {class: "research-figure-frame"});
+    const marker = node("span", null, {class: "research-marker", "aria-hidden": "true"});
+    marker.hidden = true;
+    let current = -1;
+    const show = index => {
+      current = Math.max(0, Math.min(rows.length - 1, index));
+      output.textContent = describe(rows[current]);
+      // CSSOM positioning is allowed by the Studio's style-src 'self' policy.
+      marker.style.left = (100 * (first + current * stride) / width) + "%";
+      marker.hidden = false;
+      output.classList.add("active");
+    };
+    const pointer = event => {
+      const box = canvas.getBoundingClientRect();
+      if (!box.width || !stride) return;
+      const index = Math.round(((event.clientX - box.left) * width / box.width - first) / stride);
+      if (index >= 0 && index < rows.length) show(index);
+    };
+    canvas.tabIndex = 0;
+    canvas.setAttribute("aria-label", canvas.getAttribute("aria-label") + " Use the left and right arrow keys to read each month.");
+    canvas.addEventListener("pointermove", pointer);
+    canvas.addEventListener("pointerdown", pointer);
+    canvas.addEventListener("focus", () => show(current < 0 ? 0 : current));
+    canvas.addEventListener("keydown", event => {
+      const moves = {ArrowLeft: current - 1, ArrowRight: current + 1, Home: 0, End: rows.length - 1};
+      if (!(event.key in moves)) return;
+      event.preventDefault();
+      show(moves[event.key]);
+    });
+    frame.append(canvas, marker);
+    figure.append(frame, output);
+    return figure;
+  }
+
+  const describeMonth = {
+    drought: row => `${monthLong(row.month)} · ` + (row.drought == null
+      ? `no usable drought value (${row.droughtWeeks} of ${row.calendarWeeks} weekly maps)`
+      : `${count(row.drought)}% of land in severe drought or worse · ${row.droughtWeeks} of ${row.calendarWeeks} weekly maps`),
+    air: row => `${monthLong(row.month)} · ` + (row.air == null
+      ? "no days with a reported AQI"
+      : `${row.airElevated} of ${row.airDays} reported days above AQI 100 (${count(row.air)}%)`),
+    flood: row => `${monthLong(row.month)} · ` + (row.flood == null
+      ? "outside the months covered by the retained statewide archive"
+      : `${count(row.flood)} flood or flash flood ${row.flood === 1 ? "report" : "reports"}`),
+    precip: row => `${monthLong(row.month)} · ` + (row.precip != null
+      ? `${count(row.precipDepthMm)} mm against a ${count(row.precipNormalMm)} mm normal (${signed(row.precip)} mm)`
+      : row.precipDepthMm != null ? `${count(row.precipDepthMm)} mm; no comparable normal` : "no usable PRISM value"),
+  };
+
   function receipts(files) {
     const list = node("ul", null, {class: "research-receipts"});
     for (const file of files) {
@@ -122,6 +196,7 @@
     const baseline = 102;
     const gap = 27;
     const start = 32;
+    canvas.geometry = {width, first: start + 9, stride: gap};
     const ceiling = key === "flood" ? Math.max(1, ...rows.map(row => row[key] ?? 0)) : 100;
     ctx.font = "10px system-ui";
     ctx.fillStyle = "#4b5c51";
@@ -157,6 +232,7 @@
     const canvas = node("canvas", null, {role: "img", "aria-label":
       "Monthly precipitation departure from the 1991–2020 normal in millimeters. Positive means wetter, negative means drier, and × marks a gap."});
     const width = 360, height = 132, center = 58, span = 43, left = 35;
+    canvas.geometry = {width, first: left + 9, stride: 26};
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = width * ratio;
     canvas.height = height * ratio;
@@ -231,6 +307,7 @@
     }
     const stride = (right - left) / rows.length;
     const barWidth = stride * .56;
+    canvas.geometry = {width, first: left + stride * .46, stride};
     for (const [i, row] of rows.entries()) {
       const x = left + i * stride + stride * .18;
       if (row.medianCfs != null) {
@@ -270,7 +347,11 @@
     if (gauge.subLocation) river.result.append(node("p", gauge.subLocation, {class: "research-note"}));
     river.result.append(node("p", data.methods.place));
     if (completed.length || data.months.some(row => row.referenceCfs != null)) {
-      river.result.append(riverPlot(data.months),
+      river.result.append(readout(riverPlot(data.months), data.months, row => `${monthLong(row.month)} · ` + [
+          row.medianCfs == null ? `incomplete month (${row.days} of ${row.calendarDays} days)` : `median ${count(row.medianCfs)} ft³/s`,
+          row.referenceCfs == null ? "no 1991–2020 reference" : `1991–2020 reference ${count(row.referenceCfs)} ft³/s`,
+          row.provisionalDays ? `${row.provisionalDays} provisional days` : null,
+        ].filter(Boolean).join(" · ")),
         node("p", "Flow (ft³/s) · Blue bars for complete months · Lighter blue includes provisional days · Orange marks the 1991–2020 reference", {class: "research-note"}));
     }
     river.result.append(link(`USGS gauge ${gauge.site} ↗`, gauge.url, true));
@@ -315,7 +396,7 @@
   function resetSamples(message) {
     samples.request?.abort();
     samples.request = samples.gauge = samples.data = null;
-    samples.select.disabled = samples.download.disabled = true;
+    samples.select.disabled = samples.download.disabled = samples.csv.disabled = true;
     samples.chart.hidden = samples.table.hidden = true;
     samples.select.replaceChildren();
     samples.sources.replaceChildren();
@@ -439,7 +520,7 @@
                         [group.methodContext, group.method].filter(Boolean).join(" "), group.measurementType];
         return node("option", labels.filter(Boolean).join(" · "), {value: String(index)});
       }));
-      samples.select.disabled = samples.download.disabled = false;
+      samples.select.disabled = samples.download.disabled = samples.csv.disabled = false;
       samples.select.onchange = () => showSampleGroup(data.groups[Number(samples.select.value)]);
       samples.select.onchange();
       samples.sources.replaceChildren(node("p", data.method), link("USGS discrete sample documentation ↗", data.documentation, true));
@@ -525,7 +606,7 @@
       const shown = rows.filter(row => row[key] != null);
       card.append(node("h3", measure.label), node("p", `${measure.unit} · ${shown.length} of 12 months`, {class: "research-note"}));
       if (shown.length && key === "precip") {
-        card.append(precipitationPlot(rows),
+        card.append(readout(precipitationPlot(rows), rows, describeMonth.precip),
           node("p", "Above zero is wetter · Below zero is drier", {class: "research-note"}),
           node("p", precipitationSummary(rows)));
       } else if (shown.length) {
@@ -533,7 +614,7 @@
         const peak = shown.find(row => row[key] === max);
         const maximum = count(max) + (key === "flood" ? " reports" : "%");
         const peakText = max === 0 ? "Zero in all recorded months" : `Highest ${maximum} in ${month(peak.month)}${shown.filter(row => row[key] === max).length > 1 ? " (first of a tie)" : ""}`;
-        card.append(plot(rows, key, measure), node("p", peakText));
+        card.append(readout(plot(rows, key, measure), rows, describeMonth[key]), node("p", peakText));
       } else {
         card.append(node("p", "No usable observations in the local archive for this county and year.", {class: "research-empty"}));
       }
@@ -843,6 +924,79 @@
     }
   }
 
+  byId("research-csv").addEventListener("click", () => {
+    const data = config.data;
+    if (!data) return;
+    downloadCsv(`kfm-county-${data.county.fips}-${data.year}-months.csv`,
+      ["county_fips", "county", "month", "drought_d2_area_pct", "drought_weeks", "calendar_tuesdays",
+       "precip_mm", "precip_normal_mm", "precip_departure_mm", "precip_valid_cells", "normal_valid_cells",
+       "air_days_over_aqi_100", "air_days_reported", "air_pct_days_over_100", "calendar_days", "flood_reports"],
+      data.months.map(row => [data.county.fips, data.county.name, row.month, row.drought, row.droughtWeeks, row.calendarWeeks,
+        row.precipDepthMm, row.precipNormalMm, row.precip, row.precipPixels, row.precipNormalPixels,
+        row.airElevated, row.airDays, row.air, row.calendarDays, row.flood]));
+  });
+  byId("river-csv").addEventListener("click", () => {
+    const data = river.data;
+    if (!data) return;
+    const context = config.data?.county.fips === data.county.fips && config.data.year === data.year ? config.data : null;
+    const precipitation = new Map((context?.months || []).map(row => [row.month, row.precip]));
+    downloadCsv(`kfm-river-${data.gauge.site}-${data.year}-months.csv`,
+      ["usgs_site", "gauge", "month", "median_cfs", "highest_daily_mean_cfs", "reference_median_cfs", "reference_years",
+       "usable_days", "calendar_days", "provisional_days", "qualified_days", "county_precip_departure_mm"],
+      data.months.map(row => [data.gauge.site, data.gauge.name, row.month, row.medianCfs, row.highestDailyMeanCfs, row.referenceCfs,
+        row.referenceYears.length, row.days, row.calendarDays, row.provisionalDays, row.qualifiedDays, precipitation.get(row.month)]));
+  });
+  samples.csv.addEventListener("click", () => {
+    const data = samples.data;
+    if (!data) return;
+    downloadCsv(`kfm-water-samples-${data.gauge.site}-${data.year}.csv`,
+      ["usgs_site", "parameter_code", "measure", "unit", "fraction", "method", "date", "time", "time_zone",
+       "reported_value", "value", "result_status", "qualifier", "detection_condition", "detection_limits",
+       "daily_flow_cfs", "flow_approval", "flow_qualifier"],
+      data.groups.flatMap(group => group.rows.map(row => [data.gauge.site, group.parameterCode, group.label, group.unit, group.fraction,
+        [group.methodContext, group.method].filter(Boolean).join(" "), row.date, row.time, row.timeZone,
+        row.reportedValue, row.value, row.status, row.qualifier, row.detection,
+        row.detectionLimits.map(limit => [limit.type, limit.value, limit.unit].filter(Boolean).join(" ")).join("; "),
+        row.flow?.valueCfs, row.flow?.approval, row.flow?.qualifier])));
+  });
+  byId("harvest-csv").addEventListener("click", () => {
+    const data = harvest.data;
+    if (!data) return;
+    downloadCsv(`kfm-wheat-drought-${data.year}-counties.csv`,
+      ["county_fips", "county", "harvest_year", "yield_bu_per_acre", "yield_status", "harvested_acres", "acres_status",
+       "spring_d2_area_pct", "drought_weeks", "expected_weeks"],
+      data.counties.map(row => [row.fips, row.county, data.year, row.yield, row.yieldStatus, row.harvestedAcres, row.acresStatus,
+        row.drought, row.droughtWeeks, row.expectedWeeks]));
+  });
+
+  // Step through years from the selector. Pointing at or focusing a step
+  // starts that year's read, so the answer is usually ready by the click.
+  const yearStep = {prev: byId("research-year-prev"), next: byId("research-year-next")};
+  function steppedYear(delta) {
+    const target = String(Number(ui.year.value) + delta);
+    return [...ui.year.options].some(option => option.value === target) ? target : null;
+  }
+  function syncYearSteps() {
+    yearStep.prev.disabled = ui.year.disabled || !steppedYear(-1);
+    yearStep.next.disabled = ui.year.disabled || !steppedYear(1);
+  }
+  for (const [button, delta] of [[yearStep.prev, -1], [yearStep.next, 1]]) {
+    const prefetch = () => {
+      const year = steppedYear(delta);
+      if (year) read("county?" + new URLSearchParams({fips: ui.county.value, year})).catch(() => {});
+    };
+    button.addEventListener("pointerenter", prefetch);
+    button.addEventListener("focus", prefetch);
+    button.addEventListener("click", () => {
+      const year = steppedYear(delta);
+      if (!year) return;
+      ui.year.value = year;
+      syncYearSteps();
+      void openProfile();
+    });
+  }
+  ui.year.addEventListener("change", syncYearSteps);
+
   ui.select.addEventListener("submit", event => {
     event.preventDefault();
     void openProfile();
@@ -894,6 +1048,7 @@
     const requested = Number(params.get("year"));
     ui.year.value = requested >= catalog.firstYear && requested <= catalog.latestYear ? String(requested) : String(catalog.latestYear - 1);
     for (const input of ui.select.querySelectorAll("select, button")) input.disabled = false;
+    syncYearSteps();
     harvest.year.replaceChildren(...Array.from(ui.year.options, option => option.cloneNode(true)));
     const wheatYear = Number(params.get("wheatYear"));
     harvest.year.value = wheatYear >= catalog.firstYear && wheatYear <= catalog.latestYear ? String(wheatYear) : ui.year.value;

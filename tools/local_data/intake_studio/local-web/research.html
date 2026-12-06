@@ -7,7 +7,7 @@
     </div>
     <form id="research-select" class="research-select">
       <label><span id="research-county-label">County</span><select id="research-county" aria-labelledby="research-county-label" name="fips" disabled required></select></label>
-      <label><span id="research-year-label">Year</span><select id="research-year" aria-labelledby="research-year-label" name="year" disabled required></select></label>
+      <label><span id="research-year-label">Year</span><span class="research-year-step"><button class="button secondary" type="button" id="research-year-prev" aria-label="Previous year" disabled>‹</button><select id="research-year" aria-labelledby="research-year-label" name="year" disabled required></select><button class="button secondary" type="button" id="research-year-next" aria-label="Next year" disabled>›</button></span></label>
       <button class="button primary" type="submit" disabled>Explore</button>
     </form>
     <div class="research-examples">
@@ -36,6 +36,7 @@
     <div id="research-timelines" class="research-grid"></div>
     <details id="research-month-details" hidden>
       <summary>Monthly values, coverage and source receipts</summary>
+      <button class="button secondary research-csv" type="button" id="research-csv">Download monthly table (CSV)</button>
       <div id="research-months" class="research-table" role="region" aria-label="Monthly evidence" tabindex="0"></div>
       <div id="research-methods"></div>
     </details>
@@ -52,6 +53,7 @@
     <div id="river-result" class="research-card research-river" hidden></div>
     <details id="river-detail" hidden>
       <summary>Monthly flow, precipitation and source receipts</summary>
+      <button class="button secondary research-csv" type="button" id="river-csv">Download monthly flow (CSV)</button>
       <div id="river-table" class="research-table" role="region" aria-label="Monthly river-gauge evidence" tabindex="0"></div>
       <div id="river-methods"></div>
     </details>
@@ -61,7 +63,7 @@
       <div class="research-section-head">
         <div class="research-filters"><label><span id="sample-series-label">Measure and method</span>
           <select id="sample-series" aria-labelledby="sample-series-label" disabled></select></label></div>
-        <button class="button secondary" id="sample-download" type="button" disabled>Download sample evidence</button>
+        <div class="research-actions"><button class="button secondary" id="sample-csv" type="button" disabled>All samples (CSV)</button><button class="button secondary" id="sample-download" type="button" disabled>Download sample evidence</button></div>
       </div>
       <p id="sample-status" role="status">Choose a river gauge to look for samples.</p>
       <div id="sample-chart" class="research-card research-river" hidden></div>
@@ -94,6 +96,7 @@
     </div>
     <details id="harvest-details" hidden>
       <summary>All county values, methods and source receipts</summary>
+      <button class="button secondary research-csv" type="button" id="harvest-csv">Download county table (CSV)</button>
       <div id="harvest-methods"></div>
       <div id="harvest-table" class="research-table" role="region" aria-label="Wheat and drought evidence by county" tabindex="0"></div>
     </details>
