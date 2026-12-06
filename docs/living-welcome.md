@@ -1445,3 +1445,9 @@ Placement stays within `app/living-welcome/`, `public/welcome/`,
 `scripts/welcome-demos/`, `tests/` and `docs/`. Rollback is a revert of this
 change; no data, stored preference, provider setting, hosting configuration or
 publication state is touched.
+
+## Stable native topic input at startup — 2026-12-05
+
+The grouped welcome is already a usable input surface when hydration completes. Its native card buttons must not inherit the former constellation's moving, fading or decorative transitions, including a change from inactive to centered/focused. Keep the button at its layout position with opacity 1 and no entrance animation or transition; decorative motion may remain on noninteractive previews and wrappers. Do not weaken the existing first-frame input assertion.
+
+The 390×844 delayed-startup test failed at the unchanged #6391 base, PR head and merged hosted head (runs 47489920053, 47555721709 and 47565662894). The same test samples the first hydrated card with the animation clock slowed, checks hit ownership and computed transition/transform, then dispatches native touch or mouse input and verifies the map handoff and saved state. Exact candidate CI and physical-device acceptance are separate requirements; a repair is not proof of publication.
