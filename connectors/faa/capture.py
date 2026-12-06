@@ -13,8 +13,9 @@ import shutil
 import time
 
 from tools.local_data.candidate_capture import atomic_candidate, candidate_path, write_candidate
+from connectors.faa.edition import EDITIONS, reviewed_edition
 
-PRODUCTS = {"2026-10-01": "https://nfdc.faa.gov/webContent/28DaySub/extra/01_Oct_2026_APT_CSV.zip"}
+PRODUCTS = {edition: descriptor.archive_url for edition, descriptor in EDITIONS.items()}
 MAX_BYTES = 16 * 1024 * 1024
 RESERVE_BYTES = 128 * 1024 * 1024
 
@@ -33,7 +34,8 @@ def capture(root, edition, *, opener=None, today=None):
     destinations or disposable system temporary storage, never this repository.
     """
     today = today or datetime.now(timezone.utc).date()
-    if edition not in PRODUCTS or date.fromisoformat(edition) > today:
+    descriptor = reviewed_edition(edition)
+    if date.fromisoformat(edition) > today:
         raise ValueError("EDITION_NOT_ALLOWED")
     root = Path(root)
     if not root.is_dir() or any(p.is_symlink() for p in [root, *root.parents]):
@@ -47,7 +49,11 @@ def capture(root, edition, *, opener=None, today=None):
                 raise ValueError("INCOMPLETE_CAPTURE")
         receipt = json.loads((target / "receipt.json").read_text())
         body = (target / "archive.zip").read_bytes() if (target / "archive.zip").stat().st_size <= MAX_BYTES else b""
-        if not body or receipt.get("sha256") != hashlib.sha256(body).hexdigest() or receipt.get("edition") != edition:
+        if (not body or receipt.get("sha256") != hashlib.sha256(body).hexdigest()
+                or receipt.get("edition") != edition or receipt.get("source_id") != "faa-nasr-apt"
+                or receipt.get("url") != descriptor.archive_url or receipt.get("byte_length") != len(body)
+                or receipt.get("lifecycle") != "RAW" or receipt.get("release_state") != "HELD"
+                or receipt.get("rights") != "REVIEW_REQUIRED"):
             raise ValueError("CAPTURE_INTEGRITY_FAILED")
         return target
     if shutil.disk_usage(root).free < RESERVE_BYTES + MAX_BYTES:
@@ -55,7 +61,7 @@ def capture(root, edition, *, opener=None, today=None):
     with atomic_candidate(target) as stage:
         digest, length = hashlib.sha256(), 0
         started = time.monotonic()
-        request = Request(PRODUCTS[edition], headers={"User-Agent": "KFM-Research-Capture/1", "Accept-Encoding": "identity"})
+        request = Request(descriptor.archive_url, headers={"User-Agent": "KFM-Research-Capture/1", "Accept-Encoding": "identity"})
         try:
             response = (opener or build_opener(NoRedirect())).open(request, timeout=20)
         except HTTPError as error:
@@ -66,7 +72,7 @@ def capture(root, edition, *, opener=None, today=None):
         # Keep source acquisition separate from filesystem authority. Memory is
         # bounded by MAX_BYTES; the shared operator writer validates every sink.
         with response, io.BytesIO() as output:
-            if response.status != 200 or response.geturl() != PRODUCTS[edition]:
+            if response.status != 200 or response.geturl() != descriptor.archive_url:
                 raise ValueError("UPSTREAM_NOT_ALLOWED")
             declared = response.headers.get("Content-Length")
             if declared and (not declared.isdigit() or int(declared) > MAX_BYTES):
@@ -85,7 +91,7 @@ def capture(root, edition, *, opener=None, today=None):
             if not length or declared and length != int(declared):
                 raise ValueError("INCOMPLETE_CAPTURE")
             write_candidate(stage, "archive.zip", output.getvalue())
-        receipt = {"source_id": "faa-nasr-apt", "edition": edition, "url": PRODUCTS[edition],
+        receipt = {"source_id": "faa-nasr-apt", "edition": edition, "url": descriptor.archive_url,
                    "sha256": digest.hexdigest(), "byte_length": length,
                    "retrieved_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
                    "parser_version": "faa-apt-v1", "lifecycle": "RAW", "release_state": "HELD",

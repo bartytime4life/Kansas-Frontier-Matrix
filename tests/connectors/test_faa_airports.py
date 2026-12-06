@@ -308,3 +308,47 @@ def test_invalid_candidate_leaves_existing_database_unchanged(tmp_path):
     with pytest.raises(ValueError, match="CANDIDATE_DIGEST_MISMATCH"):
         rehearsal.rehearse(candidate, path)
     assert path.read_bytes() == before
+
+
+def test_successor_requires_explicit_reviewed_binding(monkeypatch, tmp_path):
+    from connectors.faa import edition as bindings
+    data, receipt = payload([row(EFF_DATE="2026/11/26")])
+    receipt = {**receipt, "edition": "2026-11-26",
+               "url": "https://synthetic.invalid/apt.zip",
+               "retrieved_at": "2026-12-05T00:00:00Z"}
+    with pytest.raises(ValueError, match="CAPTURE_BINDING_INVALID"):
+        faa.prepare(data, receipt)
+    with pytest.raises(ValueError, match="EDITION_NOT_ALLOWED"):
+        capture.capture(tmp_path, "2026-11-26", today=date(2026, 12, 5),
+                        opener=SimpleNamespace(open=lambda *a, **kw: pytest.fail("network")))
+    # The successor is available only in this synthetic test; no real product
+    # is enabled and the URL is deliberately non-resolving.
+    descriptor = bindings.AptEdition(receipt["url"], "https://synthetic.invalid/edition/",
+                                     faa.HEADER_DIGEST)
+    monkeypatch.setattr(bindings, "EDITIONS", {**bindings.EDITIONS, "2026-11-26": descriptor})
+    candidate = faa.prepare(data, receipt)
+    assert candidate["release_state"] == "HELD"
+    assert candidate["rights_state"] == "REVIEW_REQUIRED"
+    assert candidate["records"][0]["bundle"]["citations"] == [descriptor.subscription_url]
+    assert faa.verify_candidate(candidate) == candidate
+    with pytest.raises(ValueError, match="CAPTURE_BINDING_INVALID"):
+        faa.prepare(data, {**receipt, "url": capture.PRODUCTS["2026-10-01"]})
+    monkeypatch.setattr(bindings, "EDITIONS", {"2026-11-26": descriptor._replace(header_sha256="0" * 64)})
+    with pytest.raises(ValueError, match="SCHEMA_DRIFT"):
+        faa.prepare(data, receipt)
+    with pytest.raises(ValueError, match="EDITION_NOT_ALLOWED"):
+        capture.capture(tmp_path, "2026-11-26", today=date(2026, 11, 25),
+                        opener=SimpleNamespace(open=lambda *a, **kw: pytest.fail("network")))
+
+
+def test_replay_rejects_wrong_receipt_source(tmp_path):
+    data, _ = payload()
+    saved = capture.capture(tmp_path, "2026-10-01",
+                            opener=SimpleNamespace(open=lambda *a, **kw: Response(data)))
+    receipt_path = saved / "receipt.json"
+    receipt = json.loads(receipt_path.read_text())
+    receipt["url"] = "https://synthetic.invalid/wrong.zip"
+    receipt_path.write_text(json.dumps(receipt))
+    with pytest.raises(ValueError, match="CAPTURE_INTEGRITY_FAILED"):
+        capture.capture(tmp_path, "2026-10-01",
+                        opener=SimpleNamespace(open=lambda *a, **kw: pytest.fail("network")))
