@@ -1136,6 +1136,76 @@ def river_history(root, fips, year, series):
             "method": FLOW_HISTORY_METHOD, "lowFlowMethod": LOW_FLOW_METHOD, "sources": sources}
 
 
+SPEARMAN_MINIMUM = 10
+RIVER_CLIMATE_METHOD = (
+    "Years pair the gauge's complete calendar years with complete PRISM years for the county (all 12 comparable months) and "
+    "complete Drought Monitor years (every Tuesday mapped). The association is Spearman's rank correlation with average ranks "
+    "for ties; its two-sided p-value uses the large-sample normal approximation (z = ρ√(n−1)), and it is reported with at "
+    "least 10 paired years. The gauge drains land beyond this county, so county precipitation and drought stand in for the "
+    "basin, and an association between years does not show a cause. Reservoir releases, irrigation and groundwater pumping "
+    "also shape flow."
+)
+
+
+def ranks(values):
+    """Average ranks from 1, with ties sharing the mean of their positions."""
+    order = sorted(range(len(values)), key=values.__getitem__)
+    result = [0.0] * len(values)
+    start = 0
+    while start < len(order):
+        stop = start
+        while stop + 1 < len(order) and values[order[stop + 1]] == values[order[start]]:
+            stop += 1
+        for index in order[start:stop + 1]:
+            result[index] = (start + stop) / 2 + 1
+        start = stop + 1
+    return result
+
+
+def spearman(pairs):
+    """Spearman's rho for [(year, x, y)] with a two-sided normal-approximation p-value, or None and the reason."""
+    if len(pairs) < SPEARMAN_MINIMUM:
+        return None, f"Needs {SPEARMAN_MINIMUM} paired years; {len(pairs)} {'year pairs' if len(pairs) == 1 else 'years pair'}."
+    _, xs, ys = zip(*pairs)
+    try:
+        rho = correlation(ranks(list(xs)), ranks(list(ys)))
+    except StatisticsError:
+        return None, "One of the series does not vary across the paired years."
+    z = rho * sqrt(len(pairs) - 1)
+    return {"years": len(pairs), "first": pairs[0][0], "last": pairs[-1][0], "rho": round(rho, 3),
+            "p": round(erfc(abs(z) / sqrt(2)), 4)}, None
+
+
+def river_climate(root, fips, year, series):
+    """The gauge's annual flow beside county precipitation and drought for the same years."""
+    evidence = snapshot(root, OBS, INDEX, TIGER)
+    # Both inputs reuse the answers their own routes cache.
+    river = cached("/api/workspace/research/river-history", (fips, year, series), evidence,
+                   lambda: river_history(root, fips, year, series))
+    rain = cached("precipitation-history", fips, evidence, lambda: precipitation_history(root, fips))
+    with readonly(root / OBS) as db, readonly(root / INDEX) as index:
+        db.execute("BEGIN")
+        index.execute("BEGIN")
+        drought, drought_ids, _ = drought_history(db, fips, False)
+        drought_sources = source_rows(db, index, drought_ids)
+    precipitation = {entry["year"]: entry for entry in rain["years"] if entry["complete"] and entry["percentOfNormal"] is not None}
+    dry = {entry["year"]: entry["drought"] for entry in drought["years"] if entry["complete"] and entry["drought"] is not None}
+    years = []
+    for entry in river["years"]:
+        wet = precipitation.get(entry["year"])
+        years.append({"year": entry["year"], "meanCfs": entry["meanCfs"], "flowPercent": entry["percentOfReference"],
+                      "flowClass": entry["flowClass"], "lowFlowCfs": entry["lowFlowCfs"], "lowFlowClass": entry["lowFlowClass"],
+                      "precipPercent": wet["percentOfNormal"] if wet else None, "drought": dry.get(entry["year"])})
+    rain_flow, rain_note = spearman([(e["year"], e["precipPercent"], e["meanCfs"]) for e in years
+                                     if e["precipPercent"] is not None and e["meanCfs"] is not None])
+    drought_low, drought_note = spearman([(e["year"], e["drought"], e["lowFlowCfs"]) for e in years
+                                          if e["drought"] is not None and e["lowFlowCfs"] is not None])
+    return {"schema": "kfm.river-climate/v1", "checkedAt": checked_at(), "county": river["county"], "gauge": river["gauge"],
+            "years": years, "rainFlow": rain_flow, "rainFlowNote": rain_note,
+            "droughtLowFlow": drought_low, "droughtLowFlowNote": drought_note, "method": RIVER_CLIMATE_METHOD,
+            "sources": {"precipitation": rain["sources"], "drought": drought_sources}}
+
+
 def surface_samples(db, gauge, year, flows, last_year=None):
     """Keep methods, sample fractions and measurement bases separate."""
     groups = {}
@@ -1548,7 +1618,8 @@ def dispatch(request, method, store, parsed):
         river_routes = {"/api/workspace/research/river": river_profile,
                         "/api/workspace/research/river-samples": samples_profile,
                         "/api/workspace/research/river-sample-history": samples_history,
-                        "/api/workspace/research/river-history": river_history}
+                        "/api/workspace/research/river-history": river_history,
+                        "/api/workspace/research/river-climate": river_climate}
         if parsed.path in river_routes:
             params = parse_qs(parsed.query, max_num_fields=3, strict_parsing=True)
             if (set(params) == {"fips", "year", "series"} and all(len(v) == 1 for v in params.values())

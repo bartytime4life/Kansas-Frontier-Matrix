@@ -175,6 +175,51 @@ class ResearchTests(unittest.TestCase):
         self.assertEqual((partial["lowFlowCfs"], partial["lowFlowEnds"], partial["zeroDays"], partial["lowFlowClass"]),
                          (None, None, None, None))
 
+    def test_spearman_uses_average_ranks_and_pairs_complete_years_only(self):
+        self.assertEqual(research.ranks([3, 1, 3, 2, 3]), [4.0, 1.0, 4.0, 2.0, 4.0])
+        # Ranks of x: 1..10; y reverses two neighbours, so d² sums to 2 and ρ = 1 - 6·2/(10·99).
+        pairs = [(2000 + i, i, [0, 1, 2, 3, 4, 6, 5, 7, 8, 9][i]) for i in range(10)]
+        trend, note = research.spearman(pairs)
+        self.assertEqual((trend["years"], trend["first"], trend["last"], trend["rho"]), (10, 2000, 2009, round(1 - 12 / 990, 3)))
+        z = (1 - 12 / 990) * 3
+        self.assertAlmostEqual(trend["p"], round(2 * (1 - NormalDist().cdf(z)), 4), places=4)
+        self.assertIsNone(note)
+        self.assertEqual(research.spearman(pairs[:9]), (None, "Needs 10 paired years; 9 years pair."))
+        self.assertEqual(research.spearman([(2000 + i, 1, i) for i in range(10)])[1],
+                         "One of the series does not vary across the paired years.")
+        research.clear_cache()
+        self.addCleanup(research.clear_cache)
+        river = {"county": {"fips": "20045", "name": "Douglas"}, "gauge": {"site": "06891000", "series": "a" * 32},
+                 "years": [{"year": year, "meanCfs": None if year == 2003 else float(year), "percentOfReference": 100.0,
+                            "flowClass": "Normal", "lowFlowCfs": None if year == 2003 else float(3000 - year),
+                            "lowFlowClass": None} for year in range(2000, 2014)]}
+        rain = {"years": [{"year": year, "complete": year != 2005, "percentOfNormal": float(year - 1990)} for year in range(2000, 2014)],
+                "sources": [{"fileId": 9}]}
+        weeks = [(1, day.strftime("%Y%m%d"), float(day.year - 1990)) for day in
+                 (date(2000, 1, 4) + timedelta(weeks=n) for n in range(52 * 14 + 3)) if day.year < 2014 and day.year != 2007]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.archive(root, """
+                CREATE TABLE kfm_sql_sources(file_id,source_id,state,source_path,sha256,source_url,receipt_json);
+                INSERT INTO kfm_sql_sources VALUES (1,'usdm-county-statistics','complete','legacy/usdm.csv','u1','https://droughtmonitor.unl.edu/x','{}');
+                CREATE TABLE kfm_usdm_county_stats(file_id,map_date,d2,fips,measure,statistic_format_id);
+            """)
+            with sqlite3.connect(root / research.OBS) as db:
+                db.executemany("INSERT INTO kfm_usdm_county_stats VALUES(?,?,?,'20045','area_percent',1)", weeks)
+            with patch.object(research, "river_history", return_value=river) as history, \
+                    patch.object(research, "precipitation_history", return_value=rain):
+                climate = research.river_climate(root, "20045", 2012, "a" * 32)
+                again = research.river_climate(root, "20045", 2012, "a" * 32)
+        history.assert_called_once_with(root, "20045", 2012, "a" * 32)
+        by_year = {entry["year"]: entry for entry in climate["years"]}
+        self.assertEqual((by_year[2005]["precipPercent"], by_year[2007]["drought"], by_year[2008]["drought"]), (None, None, 18.0))
+        # 2003 has no complete flow year, 2005 no complete precipitation year and 2007 no drought maps.
+        self.assertEqual((climate["rainFlow"]["years"], climate["rainFlow"]["rho"]), (12, 1.0))
+        self.assertEqual((climate["droughtLowFlow"]["years"], climate["droughtLowFlow"]["rho"]), (12, -1.0))
+        self.assertEqual(climate["sources"]["precipitation"], [{"fileId": 9}])
+        self.assertEqual({row["fileId"] for row in climate["sources"]["drought"]}, {1})
+        self.assertEqual(again["years"], climate["years"])
+
     def test_mann_kendall_matches_hand_computed_tie_corrected_values(self):
         trend = research.mann_kendall([(2000 + i, value) for i, value in enumerate([1, 1, 2, 2, 3, 3, 4, 4])])
         # 28 pairs, 4 tied and none decreasing; four pairs of ties shrink the variance to (1176 - 72) / 18.
@@ -866,10 +911,11 @@ class ResearchTests(unittest.TestCase):
         for chart in ("plot(rows, key, measure, peer)", "precipitationPlot(rows, other?.measures.precip ? peer : null)",
                       "riverPlot(data.months)", "historyPlot(years, data.year, peer)",
                       "wheatHistoryPlot(years, selected)", "sampleHistoryPlot(entries, selected, history, history.trend)",
-                      "precipitationHistoryPlot(years, data.year)", "flowHistoryPlot(years, data.year, reference)", "flowHistoryPlot(years, data.year, lowReference, FLOW_SERIES.low)",
+                      "precipitationHistoryPlot(years, data.year)", "flowHistoryPlot(years, data.year, reference)", "flowHistoryPlot(years, data.year, lowReference, FLOW_SERIES.low)", "climateYearsPlot(years, data.year)",
                       "eventYearsPlot(years, data.year, {key: \"air\"", "eventYearsPlot(years, data.year, {key: \"flood\""):
             self.assertIn("readout(" + chart, script)
         self.assertIn("ui.series.append(eventsHistoryCard(data));", script)
+        self.assertIn("flowHistory(data), riverClimate(data));", script)
 
     def test_county_comparison_reuses_the_county_route_for_the_same_year(self):
         web = Path(research.__file__).parent / "local-web"

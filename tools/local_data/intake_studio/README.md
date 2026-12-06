@@ -184,6 +184,17 @@ observed years only; it does not estimate design low flows such as 7Q10, which
 USGS computes on climatic years with a frequency fit. **Download annual flow
 (CSV)** exports both series for every year.
 
+**Rain, drought and flow** pairs each complete gauge year with the county's
+complete PRISM year (precipitation as a percent of normal) and complete Drought
+Monitor year (annual D2+ share). The chart shows flow and precipitation as
+percents on one scale with drought as a shaded strip. Two Spearman rank
+correlations follow, with average ranks for ties and a normal-approximation
+p-value, each needing at least 10 paired years: precipitation with annual mean
+flow, and drought with the 7-day low. The gauge drains land beyond the county,
+so county values stand in for the basin, and reservoirs, irrigation and
+groundwater pumping also shape flow; an association between years does not
+show a cause.
+
 **Water samples and same-day flow** adds routine USGS surface-water samples
 from the local modern Samples archive. The first view covers turbidity, nitrate
 as nitrogen, dissolved oxygen, specific conductance, ammonia and ammonium as

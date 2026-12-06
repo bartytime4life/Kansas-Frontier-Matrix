@@ -568,6 +568,122 @@
     return box;
   }
 
+  // Flow as a percent of its reference, county precipitation as a percent of normal, and drought as a strip.
+  function climateYearsPlot(years, selected) {
+    const canvas = node("canvas", null, {role: "img", "aria-label":
+      "Annual mean river flow as a percent of the 1991–2020 median annual mean (bars) and county precipitation as a percent of the 1991–2020 normal (green dots) for each year. The strip below is shaded by the county's annual share of land in severe drought or worse."});
+    const width = matchMedia("(max-width: 640px)").matches ? 340 : 680;
+    const height = 176, left = 40, right = width - 6, top = 12, base = 120, strip = 128;
+    const stride = (right - left) / years.length, bar = Math.max(3, stride * .7);
+    canvas.geometry = {width, first: left + stride * .15 + bar / 2, stride};
+    const ratio = Math.min(devicePixelRatio || 1, 2);
+    canvas.width = width * ratio;
+    canvas.height = height * ratio;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return canvas;
+    ctx.scale(ratio, ratio);
+    ctx.font = "10px system-ui";
+    const peak = Math.max(150, ...years.map(entry => Math.max(entry.flowPercent ?? 0, entry.precipPercent ?? 0)));
+    const ceiling = Math.ceil(peak / 50) * 50;
+    const y = value => base - (base - top) * Math.min(value, ceiling) / ceiling;
+    for (const value of [0, 100, ceiling]) {
+      ctx.strokeStyle = value === 100 ? "#748278" : "#d7dfd4";
+      ctx.beginPath();
+      ctx.moveTo(left - 4, y(value));
+      ctx.lineTo(right, y(value));
+      ctx.stroke();
+      ctx.fillStyle = "#4b5c51";
+      ctx.fillText(value + "%", 2, y(value) + 3);
+    }
+    ctx.fillText("D2+", 2, strip + 8);
+    for (const [i, entry] of years.entries()) {
+      const x = left + i * stride + stride * .15;
+      if (entry.flowPercent == null) {
+        ctx.fillStyle = "#68776a";
+        ctx.fillText("×", x, base - 3);
+      } else {
+        const h = Math.max(2, base - y(entry.flowPercent));
+        ctx.fillStyle = entry.year === selected ? "#16342c" : "#6f93b2";
+        ctx.fillRect(x, base - h, bar, h);
+      }
+      if (entry.precipPercent != null) {
+        ctx.fillStyle = "#246049";
+        ctx.strokeStyle = "#fffdf7";
+        ctx.beginPath();
+        ctx.arc(x + bar / 2, y(entry.precipPercent), 3.6, 0, 2 * Math.PI);
+        ctx.fill();
+        ctx.stroke();
+      }
+      if (entry.drought != null) {
+        ctx.fillStyle = droughtShade(entry.drought);
+        ctx.fillRect(x, strip, bar, 9);
+      } else {
+        ctx.strokeStyle = "#b9c3b5";
+        ctx.strokeRect(x + .5, strip + .5, bar - 1, 8);
+      }
+      if (entry.year === selected || (entry.year % 5 === 0 && Math.abs(entry.year - selected) > 3)) {
+        ctx.fillStyle = entry.year === selected ? "#16342c" : "#4b5c51";
+        ctx.font = entry.year === selected ? "bold 10px system-ui" : "10px system-ui";
+        ctx.fillText(String(entry.year), x - 6, 166);
+        ctx.font = "10px system-ui";
+      }
+    }
+    return canvas;
+  }
+
+  function association(stat, note, subject) {
+    if (!stat) return `${subject}: not estimated. ${note}`;
+    const p = stat.p < .0001 ? "p < 0.0001" : `p = ${stat.p}`;
+    const size = Math.abs(stat.rho);
+    const strength = size >= .7 ? "strong" : size >= .4 ? "moderate" : "weak";
+    return `${subject}: Spearman ρ = ${stat.rho} across ${stat.years} paired years (${stat.first}–${stat.last}), ${p}. `
+      + (stat.p < .05 ? `A ${strength} ${stat.rho > 0 ? "positive" : "negative"} rank association, unlikely by chance alone at the 5% level.`
+        : "No association is detected at the 5% level.");
+  }
+
+  function riverClimate(data) {
+    const box = node("section", null, {class: "research-flow-history research-river-climate", "aria-label": "Rain, drought and flow"});
+    const note = node("p", "Pairing the gauge's years with county precipitation and drought…", {class: "research-note", role: "status"});
+    box.append(node("h4", "Rain, drought and flow"), note);
+    const query = new URLSearchParams({fips: data.county.fips, year: data.year, series: data.gauge.series});
+    read("river-climate?" + query).then(climate => {
+      if (!box.isConnected || river.data?.gauge.series !== data.gauge.series || river.data.year !== data.year) return;
+      const years = climate.years;
+      if (!years.some(entry => entry.flowPercent != null && (entry.precipPercent != null || entry.drought != null))) {
+        note.textContent = "No complete gauge year has a complete county precipitation or drought year to pair with.";
+        return;
+      }
+      note.textContent = `${data.county.name} County precipitation and drought beside flow at gauge ${data.gauge.site}`;
+      const describe = entry => `${entry.year} · ` + [
+        entry.flowPercent != null ? `flow ${count(entry.flowPercent)}% of the 1991–2020 median annual mean${entry.flowClass ? ` (${entry.flowClass.toLowerCase()})` : ""}`
+          : entry.meanCfs != null ? `mean flow ${count(entry.meanCfs)} ft³/s` : "flow year incomplete",
+        entry.precipPercent != null ? `precipitation ${count(entry.precipPercent)}% of normal` : "no complete precipitation year",
+        entry.drought != null ? `D2+ ${count(entry.drought)}% of county land` : "no complete drought year",
+        entry.lowFlowCfs != null ? `7-day low ${count(entry.lowFlowCfs)} ft³/s${entry.lowFlowClass ? ` (${entry.lowFlowClass.toLowerCase()})` : ""}` : null,
+      ].filter(Boolean).join(" · ") + (entry.year === data.year ? "" : " · select to open");
+      const figure = readout(climateYearsPlot(years, data.year), years, describe, "Point at a year for its values; select it to open that year.", "year");
+      selectableYears(figure, years, entry => {
+        if (entry.year === data.year || ![...ui.year.options].some(option => option.value === String(entry.year))) return;
+        ui.year.value = String(entry.year);
+        syncYearSteps();
+        void openProfile();
+      });
+      const details = node("details", null);
+      details.append(node("summary", "Method, precipitation and drought files"), node("p", climate.method),
+        node("p", "PRISM grids", {class: "research-note"}), receipts(climate.sources.precipitation),
+        node("p", "Drought Monitor files", {class: "research-note"}), receipts(climate.sources.drought));
+      box.append(figure,
+        node("p", "Bars: annual mean flow, percent of the 1991–2020 median · Green dots: county precipitation, percent of normal · "
+          + "Strip: county D2+ share, darker is drier; outlined boxes have no complete drought year", {class: "research-note"}),
+        node("p", association(climate.rainFlow, climate.rainFlowNote, "Precipitation and annual mean flow")),
+        node("p", association(climate.droughtLowFlow, climate.droughtLowFlowNote, "Drought and the 7-day low flow")),
+        details);
+    }).catch(error => {
+      if (box.isConnected) note.textContent = error.message;
+    });
+    return box;
+  }
+
   function showRiver(data, county) {
     const gauge = data.gauge;
     const completed = data.months.filter(row => row.medianCfs != null);
@@ -594,7 +710,7 @@
           + "The strip shows each month's condition among the same month in 1991–2020; outlined boxes are not classed", {class: "research-note"}),
         flowLegend());
     }
-    river.result.append(link(`USGS gauge ${gauge.site} ↗`, gauge.url, true), flowHistory(data));
+    river.result.append(link(`USGS gauge ${gauge.site} ↗`, gauge.url, true), flowHistory(data), riverClimate(data));
     river.result.hidden = false;
 
     const context = config.data?.county.fips === county.county.fips && config.data.year === county.year ? config.data : null;
