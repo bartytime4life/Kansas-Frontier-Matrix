@@ -49,7 +49,7 @@ The previous changelog recorded only the initial implementation milestones throu
 
 ### Added
 
-- Private Studio overview starts with research questions (`tools/local_data/intake_studio`): six cards (county timeline, precipitation, river gauge, water samples, wheat and drought, place records) report whether the installed archive can answer each one, name the missing provider captures, and open a curated example. New read-only route `/api/workspace/research/overview`. The Overview now also links Research, Working Data and the Data Library, with live inbox, index, Library and recovery status. Research section links mark views that need data.
+- Private Studio overview starts with research questions (`tools/local_data/intake_studio`; [#6404](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6404)): six cards (county timeline, precipitation, river gauge, water samples, wheat and drought, place records) report whether the installed archive can answer each one, name the missing provider captures, and open a curated example. New read-only route `/api/workspace/research/overview`. The Overview now also links Research, Working Data and the Data Library, with live inbox, index, Library and recovery status. Research section links mark views that need data.
   - Validated with unit tests and a browser check against a synthetic local archive; no installed-machine or production-data result is claimed.
 
 - Local Qwen intake review reads more SQL feed captures (`tools/local_data`; [#6355](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6355)): `.dat.gz` gzip text and one plain-text member of a zip, under the existing 256 KiB / 48 KiB / 6,000-character limits.
@@ -112,7 +112,7 @@ The previous changelog recorded only the initial implementation milestones throu
 
 ### Changed
 
-- Studio Research performance (`tools/local_data/intake_studio`): server responses are reused until the underlying SQLite files, index, county layer or feed folders change; the county list is read once per layer version. The page keeps answers for five minutes and debounces source search. Overview reads run in parallel.
+- Studio Research performance (`tools/local_data/intake_studio`; [#6404](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6404)): server responses are reused until the underlying SQLite files, index, county layer or feed folders change; the county list is read once per layer version. The page keeps answers for five minutes and debounces source search. Overview reads run in parallel.
 
 - Local Qwen acceptance prompt is `kfm-local-acceptance-v7-feed-formats` ([#6355](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6355)): items still in review are reviewed again on later batches; accepted items are not reopened.
 - Explorer mirror selector ([#6355](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6355)): `tools/qa/site_mirror.py` selects `site-v268-qwen-site-surfaces-knowledge-overlay-20261203.json`. Its predecessor records the npm bytes already merged, so the dependency overlay binding is retired and its receipt kept. Content parity only.
