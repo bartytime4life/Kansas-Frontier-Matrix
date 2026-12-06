@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterceptionErrorTracker } from './browser-interception.mjs';
 import { isolateBrowserNetwork } from './browser-network.mjs';
+import { welcomeNetworkAccounting } from './welcome-network-accounting.mjs';
 import { terrainBrowserFixtures } from './terrain-detail-browser-fixtures.mjs';
 import { nativeLidarBrowserFixtures } from './native-lidar-browser-fixtures.mjs';
 import { welcomeScientificBrowserFixtures } from './welcome-scientific-browser-fixtures.mjs';
@@ -2553,7 +2554,9 @@ for (const profile of [
       scope: 'Built application; isolated empty styles; unavailable API providers; software WebGL; emulated CPU/network. Renderer JS heap excludes workers, native and GPU memory.',
       completed: false, network: { requests: 0, transferredBytes: 0 }, startup: null, frames: [], actions: [], memory: [] };
     const artifactDir = process.env.KFM_WELCOME_PERFORMANCE_ARTIFACTS;
+    const matchedNetwork = welcomeNetworkAccounting(origin.origin);
     t.after(async () => {
+      report.networkMatched = matchedNetwork.snapshot();
       t.diagnostic('KFM_WELCOME_PERFORMANCE ' + JSON.stringify(report));
       if (artifactDir) {
         await mkdir(artifactDir, { recursive: true });
@@ -2561,6 +2564,7 @@ for (const profile of [
       }
     });
     b.listeners.add(message => {
+      matchedNetwork.observe(message);
       if (message.sessionId !== undefined && message.method === 'Network.requestWillBeSent'
         && message.params.request.url.startsWith(origin.origin + '/')) report.network.requests++;
       if (message.method === 'Network.loadingFinished') report.network.transferredBytes += message.params.encodedDataLength;

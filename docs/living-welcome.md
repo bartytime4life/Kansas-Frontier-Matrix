@@ -683,6 +683,10 @@ No new source, release/proof home, storage format, dependency or host setting is
 introduced. Rollback reverts this follow-up commit. Review and exact-head CI are
 separate from merge, deployment and publication authority.
 
+## Matched performance network accounting — 2026-12-05
+
+The existing `kfm-welcome-performance/v1` report's legacy `network.requests` counts same-origin request starts with a session, whereas `network.transferredBytes` sums loading-finished events across scopes. Keep those historical fields unchanged; they are not a matched numerator and denominator. The additional `networkMatched` receipt pairs same-origin request attempts with the final completion event using both CDP session and request identity, and reports bounded aggregate counts/bytes by client assets, card images, welcome media, map runtime, API and other. It stores no URL, query or filename. Redirected/superseded, failed, pending, dropped and invalid-byte observations are explicit; redirect, failed and pending transfer bytes are excluded. Incomplete tracking cannot establish a complete transfer total. Compare the new matching scope only with same-scope future runs, never reinterpret legacy totals. The fixture retains its software WebGL, isolated providers, emulated CPU/network and no-live-acceptance limitations.
+
 ## Category layer glimpses · 2026-10-27 candidate
 
 **CONFIRMED source behavior and local checks; hosted acceptance is a separate gate.**
