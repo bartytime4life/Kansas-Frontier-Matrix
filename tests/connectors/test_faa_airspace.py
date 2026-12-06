@@ -150,3 +150,84 @@ def test_committed_and_synthetic_products_match_schema():
     for product in (json.loads(PRODUCT.read_text()), airspace.prepare(*inputs(), SOURCE)):
         errors = sorted(validator.iter_errors(product), key=lambda e: list(e.path))
         assert not errors, errors[0].message
+
+
+def refresh_fixture():
+    cycle = "2026-11-26"
+    a = airport()
+    blobs = inputs(airports=[a], cycle=cycle)
+    shared = {"eff_date": "2026/11/26", "site_no": "99999.01", "site_type_code": "A", "state_code": "KS"}
+    apt = [{**shared, "arpt_id": "ZZZ", "arpt_status": "O", "facility_use_code": "PU",
+            "lat_decimal": a["lat"], "long_decimal": a["lon"], "elev": a["elevationFt"]}]
+    runway = [{**shared, "rwy_id": "17/35", "rwy_len": "6000"}]
+    ends = [{**shared, "rwy_id": "17/35", "rwy_end_id": e["id"],
+             "lat_decimal": e["lat"], "long_decimal": e["lon"]} for e in a["runways"][0]["ends"]]
+    cohort = {"edition": cycle, "archive": {"sha256": "0" * 64, "bytes": 1},
+              "members": {stem: "1" * 64 for stem in ("APT_BASE", "APT_RWY", "APT_RWY_END", "APT_ATT", "APT_RMK", "APT_CON", "APT_ARS")}}
+    return blobs, {"expected_cycle": cycle, "sql_cohort": cohort, "apt_rows": apt,
+                   "runway_rows": runway, "end_rows": ends}
+
+
+def test_refresh_candidate_matches_and_stays_held():
+    blobs, kwargs = refresh_fixture()
+    product, receipt = airspace.prepare_refresh_candidate(*blobs, SOURCE, **kwargs)
+    assert (product["valid_from"], product["valid_to_exclusive"]) == ("2026-11-26", "2026-12-24")
+    assert receipt["reconciliation"]["matched_kansas_airports"] == 1
+    assert receipt["reconciliation"]["matched_kansas_runways"] == 1
+    assert receipt["reconciliation"]["matched_kansas_endpoints"] == 2
+    assert receipt["release_state"] == "HOLD" and not receipt["publication_authorized"]
+    assert receipt["official_source_authentication"] == "NOT_VERIFIED"
+    assert receipt["asset_sha256"] == airspace.sha(airspace._public_bytes(product))
+    assert airspace.prepare_refresh_candidate(*blobs, SOURCE, **kwargs) == (product, receipt)
+
+
+@pytest.mark.parametrize("mutate,reason", [
+    (lambda k: k["sql_cohort"].update(edition="2026-10-29"), "RECONCILIATION_CYCLE_MISMATCH"),
+    (lambda k: k["apt_rows"][0].update(lat_decimal=38), "RECONCILIATION_AIRPORT_ATTRIBUTES_MISMATCH"),
+    (lambda k: k["apt_rows"].append(dict(k["apt_rows"][0])), "RECONCILIATION_SITE_DUPLICATE"),
+    (lambda k: k["end_rows"].pop(), "RECONCILIATION_ENDPOINT_MISMATCH"),
+    (lambda k: k["sql_cohort"]["members"].pop("APT_CON"), "RECONCILIATION_COHORT_UNBOUND"),
+])
+def test_refresh_candidate_reconciliation_denies(mutate, reason):
+    blobs, kwargs = refresh_fixture()
+    mutate(kwargs)
+    with pytest.raises(ValueError, match=reason):
+        airspace.prepare_refresh_candidate(*blobs, SOURCE, **kwargs)
+
+
+def test_refresh_candidate_holds_unsupported_vertical_exclusion():
+    blobs, kwargs = refresh_fixture()
+    a = json.loads(gzip.decompress(blobs[0]))
+    a["features"][0]["properties"]["exclusions"] = [{"synthetic": True}]
+    blobs[0] = gzip.compress(json.dumps(a).encode(), mtime=0)
+    with pytest.raises(ValueError, match="CANDIDATE_VERTICAL_EXCLUSION_UNSUPPORTED"):
+        airspace.prepare_refresh_candidate(*blobs, SOURCE, **kwargs)
+
+
+def test_refresh_candidate_holds_self_intersection():
+    blobs, kwargs = refresh_fixture()
+    a = json.loads(gzip.decompress(blobs[0]))
+    a["features"][0]["geometry"]["coordinates"] = [[[-98, 38], [-97, 39], [-98, 39], [-97, 38], [-98, 38]]]
+    blobs[0] = gzip.compress(json.dumps(a).encode(), mtime=0)
+    with pytest.raises(ValueError, match="CANDIDATE_TOPOLOGY_INVALID"):
+        airspace.prepare_refresh_candidate(*blobs, SOURCE, **kwargs)
+
+
+def test_refresh_expanded_and_public_byte_budgets(monkeypatch):
+    blobs, kwargs = refresh_fixture()
+    monkeypatch.setattr(airspace, "MAX_EXPANDED_BYTES", 50)
+    with pytest.raises(ValueError, match="INPUT_EXPANDED_TOO_LARGE"):
+        airspace.prepare_refresh_candidate(*blobs, SOURCE, **kwargs)
+    monkeypatch.undo()
+    product, receipt = airspace.prepare_refresh_candidate(*blobs, SOURCE, **kwargs)
+    size = len(airspace._public_bytes(product))
+    monkeypatch.setattr(airspace, "MAX_PUBLIC_BYTES", size)
+    assert airspace.prepare_refresh_candidate(*blobs, SOURCE, **kwargs)[1]["asset_bytes"] == size
+    monkeypatch.setattr(airspace, "MAX_PUBLIC_BYTES", size - 1)
+    with pytest.raises(ValueError, match="CANDIDATE_PUBLIC_BUDGET_EXCEEDED"):
+        airspace.prepare_refresh_candidate(*blobs, SOURCE, **kwargs)
+
+
+def test_refresh_candidate_exact_two_mib_boundary():
+    # The production cap is not raised for a large candidate.
+    assert airspace.MAX_PUBLIC_BYTES == 2 * 1024 * 1024

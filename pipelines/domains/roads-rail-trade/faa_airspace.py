@@ -9,6 +9,7 @@ reference (MSL/AGL/SFC); nothing here converts AGL to MSL.
 from datetime import date, timedelta
 import gzip
 import hashlib
+import io
 import json
 import math
 import re
@@ -25,6 +26,11 @@ VOLUME_TYPES = ("CLASS_B", "CLASS_C", "CLASS_D", "CLASS_E2", "CLASS_E3", "CLASS_
 REFERENCES = {"MSL", "AGL", "SFC"}
 MAX_VOLUMES = 2000
 MAX_RING_POINTS = 20000
+MAX_COMPRESSED_BYTES = 32 * 1024 * 1024
+# Proposed offline qualification limits, not provider measurements.
+MAX_EXPANDED_BYTES = 128 * 1024 * 1024
+MAX_PUBLIC_BYTES = 2 * 1024 * 1024
+MAX_TOPOLOGY_PAIRS = 5_000_000
 # Identifiers on Class B/C/D/E2-E4 are FAA location IDs of the associated airport.
 AIRPORT_KEYED = {"CLASS_B", "CLASS_C", "CLASS_D", "CLASS_E2", "CLASS_E3", "CLASS_E4"}
 # Federal airways and RNAV routes are the fixed structure IFR traffic flows along.
@@ -141,15 +147,26 @@ def _airway_segments(record):
     return segments
 
 
+def _bounded_input(blob):
+    if len(blob) > MAX_COMPRESSED_BYTES:
+        raise ValueError("INPUT_TOO_LARGE")
+    try:
+        with gzip.GzipFile(fileobj=io.BytesIO(blob), mode="rb") as handle:
+            raw = handle.read(MAX_EXPANDED_BYTES + 1)
+    except (OSError, EOFError) as error:
+        raise ValueError("INPUT_GZIP_INVALID") from error
+    if len(raw) > MAX_EXPANDED_BYTES:
+        raise ValueError("INPUT_EXPANDED_TOO_LARGE")
+    return json.loads(raw)
+
+
 def prepare(airspace_gz, airports_gz, airways_gz, source):
     """Deterministic product from one NASR cycle. Any shape drift fails the whole run.
 
     `source` binds the exact upstream package identity and integrity strings the
     operator verified; the data-file digests are recomputed here.
     """
-    if any(len(blob) > 32 * 1024 * 1024 for blob in (airspace_gz, airports_gz, airways_gz)):
-        raise ValueError("INPUT_TOO_LARGE")
-    airspace, airports, airways = (json.loads(gzip.decompress(blob)) for blob in (airspace_gz, airports_gz, airways_gz))
+    airspace, airports, airways = (_bounded_input(blob) for blob in (airspace_gz, airports_gz, airways_gz))
     cycle = airspace.get("properties", {}).get("nasrCycleDate")
     if airspace.get("type") != "FeatureCollection" or not isinstance(airspace.get("features"), list) or not cycle:
         raise ValueError("AIRSPACE_SHAPE_INVALID")
@@ -254,6 +271,260 @@ def verify(product):
     return product
 
 
+def _public_bytes(product):
+    """Exact on-disk encoding used by the existing generator CLI."""
+    return (json.dumps(product, separators=(",", ":"), sort_keys=True) + "\n").encode("utf-8")
+
+
+def _require_same_cycle(product, expected_cycle):
+    effective = date.fromisoformat(expected_cycle)
+    if (expected_cycle != effective.isoformat()
+            or product["nasr_cycle"] != expected_cycle
+            or product["valid_from"] != expected_cycle
+            or product["valid_to_exclusive"] != (effective + timedelta(days=28)).isoformat()):
+        raise ValueError("CANDIDATE_EDITION_MISMATCH")
+
+
+def _strict_source_coverage(airspace, airports, airways):
+    """Refuse lossy source structures until their meaning can be represented.
+
+    The legacy generator stays available for exact historical replay. This
+    qualification seam never guesses how altitude exclusions, holes or
+    multipart boundaries should be flattened.
+    """
+    from tools.validators.validate_spatial_geometry import validate_candidate
+
+    pairs = 0
+    for feature in airspace["features"]:
+        props = feature["properties"]
+        rings = _rings(feature["geometry"])
+        if not _intersects(_bbox(rings)):
+            continue
+        if props.get("type") not in (*VOLUME_TYPES, "CLASS_A", "ARTCC"):
+            raise ValueError("CANDIDATE_AIRSPACE_TYPE_UNREVIEWED")
+        if props.get("type") == "ARTCC":
+            continue
+        if props.get("exclusions") or feature.get("exclusions"):
+            raise ValueError("CANDIDATE_VERTICAL_EXCLUSION_UNSUPPORTED")
+        if len(rings) != 1:
+            raise ValueError("CANDIDATE_HOLE_TOPOLOGY_UNVERIFIED")
+        points = len(rings[0])
+        pairs += points * (points - 1) // 2
+        if pairs > MAX_TOPOLOGY_PAIRS:
+            raise ValueError("CANDIDATE_TOPOLOGY_BUDGET_EXCEEDED")
+        # Reuse the existing exact ring validator, including its position cap.
+        result = validate_candidate({
+            "geometry": {"type": "Polygon", "coordinates": rings},
+            "crs": "EPSG:4326", "precision_bucket": "region",
+        })
+        if not result.ok:
+            raise ValueError("CANDIDATE_TOPOLOGY_INVALID")
+        floor, ceiling = _bound(props.get("floor")), _bound(props.get("ceiling"))
+        if floor["reference"] == ceiling["reference"] and floor["value_ft"] >= ceiling["value_ft"]:
+            raise ValueError("CANDIDATE_VERTICAL_ORDER_INVALID")
+    ids = set()
+    for record in airports["records"]:
+        if not isinstance(record, dict) or not _finite(record.get("lon"), -180, 180) or not _finite(record.get("lat"), -90, 90):
+            raise ValueError("CANDIDATE_AIRPORT_POSITION_UNVERIFIED")
+        if not (REGION[0] <= record["lon"] <= REGION[2] and REGION[1] <= record["lat"] <= REGION[3]):
+            continue
+        if record.get("status") == "CLOSED":
+            continue
+        if (record.get("status") != "OPEN" or record.get("useType") not in ("PUBLIC", "PRIVATE")
+                or not _finite(record.get("elevationFt"), -1500, 15000)
+                or not isinstance(record.get("faaId"), str) or not record["faaId"]):
+            raise ValueError("CANDIDATE_AIRPORT_UNREVIEWED")
+        if record["faaId"] in ids:
+            raise ValueError("CANDIDATE_AIRPORT_ID_DUPLICATE")
+        ids.add(record["faaId"])
+        runways = record.get("runways") or []
+        if len(_airport(record)["runways"]) != len(runways):
+            raise ValueError("CANDIDATE_RUNWAY_OMISSION")
+        runway_ids = set()
+        for runway in runways:
+            if runway["id"] in runway_ids or len({end["id"] for end in runway["ends"]}) != 2:
+                raise ValueError("CANDIDATE_RUNWAY_ID_DUPLICATE")
+            runway_ids.add(runway["id"])
+    for record in airways["records"]:
+        if not isinstance(record, dict):
+            raise ValueError("CANDIDATE_AIRWAY_UNREVIEWED")
+        if record.get("type") not in AIRWAY_TYPES:
+            continue
+        points = record.get("waypoints")
+        if not isinstance(points, list) or len(points) < 2 or not record.get("designation"):
+            raise ValueError("CANDIDATE_AIRWAY_UNREVIEWED")
+        for point in points:
+            if (not isinstance(point, dict) or not _finite(point.get("lon"), -180, 180)
+                    or not _finite(point.get("lat"), -90, 90)
+                    or not (point.get("identifier") or point.get("name"))):
+                raise ValueError("CANDIDATE_AIRWAY_OMISSION")
+
+
+def prepare_refresh_candidate(airspace_gz, airports_gz, airways_gz, source, *,
+                              expected_cycle, sql_cohort, apt_rows, runway_rows, end_rows):
+    """Offline qualification of legacy-format input bytes against a SQL cohort.
+
+    Returns a held receipt and an in-memory display-context candidate. No
+    official-source authentication, direct FAA conversion, source admission,
+    pin replacement, signing or publication authority is provided.
+    """
+    product = verify(prepare(airspace_gz, airports_gz, airways_gz, source))
+    _require_same_cycle(product, expected_cycle)
+    if product["rejects"]:
+        raise ValueError("CANDIDATE_GEOMETRY_REJECTS")
+    _strict_source_coverage(*(_bounded_input(blob) for blob in (airspace_gz, airports_gz, airways_gz)))
+    if len({volume["id"] for volume in product["volumes"]}) != len(product["volumes"]):
+        raise ValueError("CANDIDATE_VOLUME_ID_DUPLICATE")
+    public_bytes = _public_bytes(product)
+    if len(public_bytes) > MAX_PUBLIC_BYTES:
+        raise ValueError("CANDIDATE_PUBLIC_BUDGET_EXCEEDED")
+    reconciliation = reconcile_kansas_airports(product, sql_cohort, apt_rows, runway_rows, end_rows)
+    receipt = {
+        "profile": "kfm.faa-refresh-qualification-draft/v1",
+        "edition": expected_cycle,
+        "product_id": product["product_id"],
+        "asset_sha256": sha(public_bytes),
+        "asset_bytes": len(public_bytes),
+        "max_bytes": MAX_PUBLIC_BYTES,
+        "source_input_sha256": {k: product["source"][k]["sha256"] for k in ("airspace", "airports", "airways")},
+        "reconciliation": reconciliation,
+        "official_source_authentication": "NOT_VERIFIED",
+        "direct_faa_conversion": "NOT_VERIFIED",
+        "independent_review": "PENDING",
+        "release_state": "HOLD",
+        "publication_authorized": False,
+    }
+    receipt["receipt_id"] = sha(canonical(receipt))
+    return product, receipt
+
+
+def reconcile_kansas_airports(product, cohort, apt_rows, runway_rows, end_rows):
+    """Compare the common Kansas cohort, not the broader display envelope.
+
+    Input rows are caller-supplied, contact-free projections of APT_BASE,
+    APT_RWY and APT_RWY_END. The caller must independently verify that these
+    rows came from the exact captured SQL cohort; this function does not
+    access a database or authenticate the provider archive. Only counts,
+    digests and a held status leave this function.
+    """
+    expected = product["nasr_cycle"]
+    if cohort.get("edition") != expected:
+        raise ValueError("RECONCILIATION_CYCLE_MISMATCH")
+    members = cohort.get("members")
+    required = {"APT_BASE", "APT_RWY", "APT_RWY_END", "APT_ATT", "APT_RMK", "APT_CON", "APT_ARS"}
+    if (not isinstance(members, dict) or set(members) != required
+            or any(not isinstance(v, str) or not re.fullmatch(r"[0-9a-f]{64}", v) for v in members.values())
+            or not isinstance(cohort.get("archive"), dict)
+            or not re.fullmatch(r"[0-9a-f]{64}", str(cohort["archive"].get("sha256", "")))):
+        raise ValueError("RECONCILIATION_COHORT_UNBOUND")
+    row_date = date.fromisoformat(expected).strftime("%Y/%m/%d")
+    def identity(row):
+        if row.get("eff_date") != row_date or row.get("state_code") != "KS":
+            raise ValueError("RECONCILIATION_ROW_SCOPE_MISMATCH")
+        if not row.get("site_no") or not row.get("site_type_code"):
+            raise ValueError("RECONCILIATION_IDENTITY_MISSING")
+        return row["site_no"], row["site_type_code"]
+
+    def num(value):
+        try:
+            result = float(value)
+        except (ValueError, TypeError, OverflowError):
+            raise ValueError("RECONCILIATION_NUMBER_INVALID") from None
+        if not math.isfinite(result):
+            raise ValueError("RECONCILIATION_NUMBER_INVALID")
+        return result
+
+    def same(value, other, tolerance):
+        return abs(num(value) - num(other)) <= tolerance
+
+    facilities, eligible = {}, {}
+    for row in apt_rows:
+        key = identity(row)
+        if key in facilities:
+            raise ValueError("RECONCILIATION_SITE_DUPLICATE")
+        facilities[key] = row
+        if row.get("arpt_status") != "O":
+            continue
+        lon, lat = num(row.get("long_decimal")), num(row.get("lat_decimal"))
+        if not (REGION[0] <= lon <= REGION[2] and REGION[1] <= lat <= REGION[3]):
+            continue
+        if row.get("facility_use_code") not in ("PU", "PR"):
+            raise ValueError("RECONCILIATION_USE_UNKNOWN")
+        airport_id = row.get("arpt_id")
+        if not airport_id or airport_id in eligible:
+            raise ValueError("RECONCILIATION_FAA_ID_DUPLICATE")
+        eligible[airport_id] = key
+    projected = {}
+    for airport in product["airports"]:
+        if airport.get("state") != "KS":
+            continue
+        if airport["faa_id"] in projected:
+            raise ValueError("RECONCILIATION_FAA_ID_DUPLICATE")
+        projected[airport["faa_id"]] = airport
+    if not eligible or set(eligible) != set(projected):
+        raise ValueError("RECONCILIATION_AIRPORT_COVERAGE_MISMATCH")
+    for airport_id, key in eligible.items():
+        row, airport = facilities[key], projected[airport_id]
+        # Half-unit rounding plus a tiny floating-point guard; this is not
+        # independent datum verification. Datum review remains mandatory.
+        if (not same(row["long_decimal"], airport["lon"], 0.00000051)
+                or not same(row["lat_decimal"], airport["lat"], 0.00000051)
+                or not same(row["elev"], airport["elevation_ft"], 0.05000001)
+                or airport["use"] != {"PU": "PUBLIC", "PR": "PRIVATE"}[row["facility_use_code"]]):
+            raise ValueError("RECONCILIATION_AIRPORT_ATTRIBUTES_MISMATCH")
+    runway_index, endpoint_index = {}, {}
+    for row in runway_rows:
+        site = identity(row)
+        if site not in facilities:
+            raise ValueError("RECONCILIATION_ORPHAN_RUNWAY")
+        key = (*site, row["rwy_id"])
+        if key in runway_index:
+            raise ValueError("RECONCILIATION_RUNWAY_DUPLICATE")
+        runway_index[key] = row
+    for row in end_rows:
+        site = identity(row)
+        parent = (*site, row["rwy_id"])
+        if parent not in runway_index:
+            raise ValueError("RECONCILIATION_ORPHAN_ENDPOINT")
+        key = (*parent, row["rwy_end_id"])
+        if key in endpoint_index:
+            raise ValueError("RECONCILIATION_ENDPOINT_DUPLICATE")
+        endpoint_index[key] = row
+    matched_runways, matched_ends = set(), set()
+    eligible_sites = set(eligible.values())
+    for airport_id, site in eligible.items():
+        for runway in projected[airport_id]["runways"]:
+            key = (*site, runway["id"])
+            row = runway_index.get(key)
+            if row is None or key in matched_runways or not same(row["rwy_len"], runway["length_ft"], 0):
+                raise ValueError("RECONCILIATION_RUNWAY_MISMATCH")
+            matched_runways.add(key)
+            for end in runway["ends"]:
+                end_key = (*key, end["id"])
+                source = endpoint_index.get(end_key)
+                if (source is None or end_key in matched_ends
+                        or not same(source["long_decimal"], end["lon"], 0.00000051)
+                        or not same(source["lat_decimal"], end["lat"], 0.00000051)):
+                    raise ValueError("RECONCILIATION_ENDPOINT_MISMATCH")
+                matched_ends.add(end_key)
+    # Do not silently discard incomplete runway geometry, even when the old
+    # renderer would. A later reviewed policy can enumerate explicit exclusions.
+    if (matched_runways != {k for k in runway_index if k[:2] in eligible_sites}
+            or matched_ends != {k for k in endpoint_index if k[:2] in eligible_sites}):
+        raise ValueError("RECONCILIATION_RUNWAY_COVERAGE_MISMATCH")
+    return {
+        "state": "SYNTHETIC_OR_OPERATOR_INPUT_MATCH",
+        "sql_cohort_sha256": sha(canonical(cohort)),
+        "sql_rows_sha256": sha(canonical([apt_rows, runway_rows, end_rows])),
+        "matched_kansas_airports": len(projected),
+        "matched_kansas_runways": len(matched_runways),
+        "matched_kansas_endpoints": len(matched_ends),
+        "excluded_sql_facilities": len(facilities) - len(eligible),
+        "other_state_display_airports": len(product["airports"]) - len(projected),
+        "datum_and_source_provenance": "REVIEW_REQUIRED",
+    }
+
+
 if __name__ == "__main__":
     import argparse
     from pathlib import Path
@@ -269,6 +540,8 @@ if __name__ == "__main__":
         raise SystemExit("OUTPUT_EXISTS")
     result = prepare(Path(args.airspace_gz).read_bytes(), Path(args.airports_gz).read_bytes(), Path(args.airways_gz).read_bytes(),
                      json.loads(args.source))
-    out.write_text(json.dumps(result, separators=(",", ":"), sort_keys=True) + "\n")
+    # Keep historical CLI encoding while refusing overwrite races.
+    with out.open("xb") as handle:
+        handle.write(_public_bytes(result))
     print(json.dumps({"product_id": result["product_id"], "volumes": len(result["volumes"]),
                       "airports": len(result["airports"]), "airway_segments": len(result["airways"]), "rejects": len(result["rejects"]), "bytes": out.stat().st_size}))

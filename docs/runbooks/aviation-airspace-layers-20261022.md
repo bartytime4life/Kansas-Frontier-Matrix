@@ -400,3 +400,34 @@ The selected qualification receipt now follows its immutable dossier-inspect
 receipt. The earlier draft receipt remains retrievable at 7746c4f7 in Git.
 Source hashes, all merged historical receipts and 258 withheld paths are
 preserved. New-head independent review and hosted checks remain separate.
+
+
+## Proposed governed refresh qualification — December 5, 2026 (draft)
+
+The public October 29 NASR pin remains expired; #6391 only reports the age.
+The November 26 edition is the candidate cycle, not an admitted source.
+`prepare_refresh_candidate` is an offline qualification seam for the existing
+legacy-format gzip inputs. It requires an explicit edition and all seven
+member digests in the caller-provided SQL cohort, then compares Kansas
+airport identities, coordinates, elevations, use, runways and endpoints.
+It cannot independently authenticate the original APT archive, prove the
+caller-provided rows came from that archive, or validate source datum or
+direct official airspace/airway conversion. Its receipt always retains HOLD.
+No native SQL query or network access is performed by the qualification seam.
+
+The candidate refuses lossy geometry (including altitude exclusions and
+unverified holes), duplicate identities, unexplained rejects, invalid ring
+topology and assets over the existing 2 MiB limit. Expanded gzip limits and
+a cumulative topology-work budget are proposed bounds, not measured source
+capacity. The current package-shaped schema remains unchanged; do not
+mislabel direct FAA bytes as npm packages. Direct FAA shapefile/AIXM/AWY
+conversion, multipart and hole semantics, exact archive/member receipts,
+independent source reconciliation and candidate acceptance require reviewed
+source layouts after separately authorized acquisition. Same-edition
+corrections need explicit lineage review.
+
+Run synthetic tests only using existing fixtures:
+`python3 -m pytest tests/connectors/test_faa_airspace.py -q`.
+Do not replace the committed JSON or application pin. Do not ingest, activate,
+install, publish, or change any signed gate. Rollback is reverting the draft
+code; no capture, database or release state changes accompany this patch.
