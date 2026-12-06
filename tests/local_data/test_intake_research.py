@@ -716,10 +716,27 @@ class ResearchTests(unittest.TestCase):
         self.assertIn('text/csv;charset=utf-8', script)
         # Provider text cannot become a spreadsheet formula; negative numbers stay numeric.
         self.assertIn("if (/^[=+\\-@\\t\\r]/.test(text) && !/^-?\\d/.test(text)) text = \"'\" + text;", script)
-        for chart in ("plot(rows, key, measure)", "precipitationPlot(rows)", "riverPlot(data.months)", "historyPlot(years, data.year)",
+        for chart in ("plot(rows, key, measure, peer)", "precipitationPlot(rows, other?.measures.precip ? peer : null)",
+                      "riverPlot(data.months)", "historyPlot(years, data.year, peer)",
                       "wheatHistoryPlot(years, selected)", "sampleHistoryPlot(entries, selected, history, history.trend)",
                       "precipitationHistoryPlot(years, data.year)"):
             self.assertIn("readout(" + chart, script)
+
+    def test_county_comparison_reuses_the_county_route_for_the_same_year(self):
+        web = Path(research.__file__).parent / "local-web"
+        html, script = (web / "research.html").read_text(), (web / "research.js").read_text()
+        self.assertIn('id="research-compare"', html)
+        self.assertIn('<option value="">No comparison</option>', html)
+        # The comparison is the existing read-only county answer for the same year, never the selected county itself.
+        self.assertIn('if (!fips || fips === selection.fips) return Promise.resolve(null);', script)
+        self.assertIn('read("county?" + new URLSearchParams({fips, year: selection.year}), signal).catch(() => null)', script)
+        self.assertIn("other.year === data.year && other.county.fips !== data.county.fips", script)
+        self.assertIn('bookmark({compare: ui.compare.value || null})', script)
+        for column in ("compare_fips", "compare_drought_d2_area_pct", "compare_precip_departure_mm",
+                       "compare_air_pct_days_over_100", "compare_flood_reports"):
+            self.assertIn(f'"{column}"', script)
+        for chart in ("plot(rows, key, measure, peer)", "historyPlot(years, data.year, peer)"):
+            self.assertIn(chart, script)
 
     def test_research_uses_workspace_guard_and_rejects_writes(self):
         request = SimpleNamespace(guard=Mock(return_value=False), respond=Mock())

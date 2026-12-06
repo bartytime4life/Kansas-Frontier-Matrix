@@ -4,14 +4,14 @@
   const byId = id => document.getElementById(id);
   const params = new URLSearchParams(location.search);
   let sampleBookmarkPending = location.hash === "#river-samples";
-  const config = { data: null, request: null };
+  const config = { data: null, request: null, compare: null };
   const ui = {
     select: byId("research-select"), county: byId("research-county"), year: byId("research-year"),
     place: byId("research-place"), description: byId("research-place-description"), status: byId("research-status"),
     download: byId("research-download"), series: byId("research-timelines"), detail: byId("research-month-details"),
     months: byId("research-months"), methods: byId("research-methods"), inventories: byId("research-inventories"),
     summary: byId("research-catalog-summary"), topic: byId("research-topic"), search: byId("research-search"),
-    feeds: byId("research-feeds"), results: byId("research-results"),
+    feeds: byId("research-feeds"), results: byId("research-results"), compare: byId("research-compare"),
   };
   const harvest = {
     form: byId("harvest-form"), year: byId("harvest-year"), county: byId("harvest-county"),
@@ -190,10 +190,25 @@
     return list;
   }
 
-  function plot(rows, key, measure) {
+  // A comparison county appears as open purple circles on the same scale.
+  const PEER = "#6d3a8c";
+  function peerMark(ctx, x, y) {
+    ctx.save();
+    ctx.fillStyle = "#fffdf7";
+    ctx.strokeStyle = PEER;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(x, y, 3.6, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function plot(rows, key, measure, peer = null) {
     const statewide = key !== "flood" && rows.some(row => row[key + "Kansas"] != null);
     const canvas = node("canvas", null, {role: "img", "aria-label": measure.label + " by month."
-      + (statewide ? " Dark lines mark the Kansas value." : "") + " Exact values are in the monthly evidence table."});
+      + (statewide ? " Dark lines mark the Kansas value." : "") + (peer ? " Purple circles mark the comparison county." : "")
+      + " Exact values are in the monthly evidence table."});
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
     const width = 360;
     const height = 132;
@@ -207,7 +222,7 @@
     const gap = 27;
     const start = 32;
     canvas.geometry = {width, first: start + 9, stride: gap};
-    const ceiling = key === "flood" ? Math.max(1, ...rows.map(row => row[key] ?? 0)) : 100;
+    const ceiling = key === "flood" ? Math.max(1, ...rows.map(row => row[key] ?? 0), ...(peer ? [...peer.values()].map(row => row[key] ?? 0) : [])) : 100;
     ctx.font = "10px system-ui";
     ctx.fillStyle = "#4b5c51";
     ctx.fillText(count(ceiling), 0, top + 3);
@@ -241,6 +256,8 @@
         ctx.stroke();
         ctx.lineWidth = 1;
       }
+      const other = peer?.get(row.month)?.[key];
+      if (other != null) peerMark(ctx, x + 9, baseline - (baseline - top) * other / ceiling);
       if ([0, 3, 6, 9, 11].includes(index)) {
         ctx.fillStyle = "#4b5c51";
         ctx.fillText(month(row.month), x, 124);
@@ -249,7 +266,7 @@
     return canvas;
   }
 
-  function precipitationPlot(rows) {
+  function precipitationPlot(rows, peer = null) {
     const canvas = node("canvas", null, {role: "img", "aria-label":
       "Monthly precipitation departure from the 1991–2020 normal in millimeters. Positive means wetter, negative means drier, and × marks a gap."});
     const width = 360, height = 132, center = 58, span = 43, left = 35;
@@ -261,7 +278,8 @@
     if (!context) return canvas;
     context.scale(ratio, ratio);
     context.font = "10px system-ui";
-    const ceiling = Math.max(10, Math.ceil(Math.max(...rows.map(row => Math.abs(row.precip ?? 0))) / 10) * 10);
+    const peerRows = peer ? [...peer.values()] : [];
+    const ceiling = Math.max(10, Math.ceil(Math.max(...[...rows, ...peerRows].map(row => Math.abs(row.precip ?? 0))) / 10) * 10);
     for (const [delta, y] of [[ceiling, center - span], [0, center], [-ceiling, center + span]]) {
       context.strokeStyle = delta === 0 ? "#748278" : "#d7dfd4";
       context.beginPath();
@@ -281,6 +299,8 @@
         context.fillStyle = row.precip > 0 ? "#31577c" : row.precip < 0 ? "#a04e1a" : "#4b5c51";
         context.fillRect(x, row.precip > 0 ? center - bar : center, 18, bar);
       }
+      const other = peer?.get(row.month)?.precip;
+      if (other != null) peerMark(context, x + 9, center - Math.max(-1, Math.min(1, other / ceiling)) * span);
       if ([0, 3, 6, 9, 11].includes(index)) {
         context.fillStyle = "#4b5c51";
         context.fillText(month(row.month), x, 124);
@@ -816,7 +836,7 @@
     void openRiver(county);
   }
 
-  function historyPlot(years, selected) {
+  function historyPlot(years, selected, peer = null) {
     const canvas = node("canvas", null, {role: "img", "aria-label":
       "Annual mean share of county land in severe drought or worse for each retained year. The selected year is highlighted, lighter bars are incomplete years, and dark lines mark Kansas statewide."});
     const width = matchMedia("(max-width: 640px)").matches ? 340 : 680;
@@ -860,6 +880,8 @@
         ctx.stroke();
         ctx.lineWidth = 1;
       }
+      const other = peer?.get(entry.year)?.drought;
+      if (other != null) peerMark(ctx, x + bar / 2, base - (base - top) * other / 100);
       if (entry.year === selected || (entry.year % 5 === 0 && Math.abs(entry.year - selected) > 3)) {
         ctx.fillStyle = entry.year === selected ? "#16342c" : "#4b5c51";
         ctx.font = entry.year === selected ? "bold 10px system-ui" : "10px system-ui";
@@ -897,10 +919,15 @@
     const current = years.find(entry => entry.year === data.year);
     card.append(node("h3", "Drought across years"),
       node("p", `Annual mean D2+ land area · ${usable.length} complete years · through ${history.through}`, {class: "research-note"}));
+    const other = config.compare;
+    const peer = other?.droughtHistory ? new Map(other.droughtHistory.years.map(entry => [entry.year, entry])) : null;
+    const peerYear = match => match?.drought == null ? "no value" : count(match.drought) + "%" + (match.complete ? "" : " (incomplete)");
     const describe = entry => `${entry.year} · ` + (entry.drought == null ? "no usable maps"
       : `${count(entry.drought)}% of county land in D2+ · ${entry.weeks} of ${entry.expectedWeeks} weekly maps${entry.complete ? "" : " (incomplete)"}`)
-      + (entry.kansas != null ? ` · Kansas ${count(entry.kansas)}%` : "") + (entry.year === data.year ? "" : " · select to open");
-    const figure = readout(historyPlot(years, data.year), years, describe, "Point at a year for its value; select it to open that year.", "year");
+      + (entry.kansas != null ? ` · Kansas ${count(entry.kansas)}%` : "")
+      + (peer ? ` · ${other.county.name} ${peerYear(peer.get(entry.year))}` : "")
+      + (entry.year === data.year ? "" : " · select to open");
+    const figure = readout(historyPlot(years, data.year, peer), years, describe, "Point at a year for its value; select it to open that year.", "year");
     selectableYears(figure, years, entry => {
       if (entry.year === data.year || ![...ui.year.options].some(option => option.value === String(entry.year))) return;
       ui.year.value = String(entry.year);
@@ -913,7 +940,8 @@
     } else if (current?.drought != null) {
       card.append(node("p", `${data.year} is incomplete (${current.weeks} of ${current.expectedWeeks} weekly maps) and is not ranked.`));
     }
-    card.append(node("p", "Darker bar: selected year · Lighter bars: incomplete years · Dark lines: Kansas statewide", {class: "research-note"}));
+    card.append(node("p", "Darker bar: selected year · Lighter bars: incomplete years · Dark lines: Kansas statewide"
+      + (peer ? ` · Purple circles: ${other.county.name} County` : ""), {class: "research-note"}));
     const details = node("details", null);
     details.append(node("summary", "Method and drought map files"), node("p", history.method), receipts(history.sources));
     card.append(details);
@@ -1034,8 +1062,19 @@
     return box;
   }
 
-  function showProfile(data) {
+  // How the comparison county's value reads for each monthly measure.
+  const peerValue = {
+    drought: row => row.drought == null ? "no value" : count(row.drought) + "%",
+    precip: row => row.precip == null ? "no comparable value" : signed(row.precip) + " mm",
+    air: row => row.air == null ? "no reported days" : `${count(row.air)}% of ${row.airDays} days`,
+    flood: row => row.flood == null ? "outside the archive months" : count(row.flood),
+  };
+
+  function showProfile(data, other = null) {
     const rows = data.months;
+    other = other && other.year === data.year && other.county.fips !== data.county.fips ? other : null;
+    config.compare = other;
+    const peer = other ? new Map(other.months.map(row => [row.month, row])) : null;
     ui.place.textContent = `${data.county.name} County · ${data.year}`;
     ui.description.textContent = "The sources share county and calendar month. Each chart uses its own unit. × marks months without a usable value.";
     ui.series.replaceChildren();
@@ -1044,6 +1083,9 @@
     ui.methods.replaceChildren();
     ui.inventories.replaceChildren();
 
+    const compared = key => peer && (key !== "precip" || other.measures.precip)
+      ? row => describeMonth[key](row) + ` · ${other.county.name} ${peerValue[key](peer.get(row.month) || {})}`
+      : describeMonth[key];
     for (const key of ["drought", "precip", "air", "flood"]) {
       const measure = data.measures[key];
       if (!measure) continue;
@@ -1051,7 +1093,7 @@
       const shown = rows.filter(row => row[key] != null);
       card.append(node("h3", measure.label), node("p", `${measure.unit} · ${shown.length} of 12 months`, {class: "research-note"}));
       if (shown.length && key === "precip") {
-        card.append(readout(precipitationPlot(rows), rows, describeMonth.precip),
+        card.append(readout(precipitationPlot(rows, other?.measures.precip ? peer : null), rows, compared("precip")),
           node("p", "Above zero is wetter · Below zero is drier", {class: "research-note"}),
           node("p", precipitationSummary(rows)));
       } else if (shown.length) {
@@ -1059,7 +1101,7 @@
         const peak = shown.find(row => row[key] === max);
         const maximum = count(max) + (key === "flood" ? " reports" : "%");
         const peakText = max === 0 ? "Zero in all recorded months" : `Highest ${maximum} in ${month(peak.month)}${shown.filter(row => row[key] === max).length > 1 ? " (first of a tie)" : ""}`;
-        card.append(readout(plot(rows, key, measure), rows, describeMonth[key]), node("p", peakText));
+        card.append(readout(plot(rows, key, measure, peer), rows, compared(key)), node("p", peakText));
         if (key === "drought" && measure.kansas) card.append(node("p", "Dark lines mark Kansas statewide", {class: "research-note"}));
         if (key === "air" && rows.some(row => row.airKansas != null)) card.append(node("p", "Dark lines mark all monitored Kansas counties", {class: "research-note"}));
         if (key === "flood" && measure.kansas) {
@@ -1069,6 +1111,9 @@
         }
       } else {
         card.append(node("p", "No usable observations in the local archive for this county and year.", {class: "research-empty"}));
+      }
+      if (peer && shown.length && (key !== "precip" || other.measures.precip)) {
+        card.append(node("p", `Purple circles: ${other.county.name} County`, {class: "research-note"}));
       }
       card.append(link(measure.provider, measure.url, true));
       ui.series.append(card);
@@ -1101,8 +1146,10 @@
     const climateHeaders = data.measures.precip ? ["Precipitation (mm)", "Normal (mm)", "From normal (mm)"] : [];
     const airKansas = rows.some(row => row.airKansas != null);
     const floodKansas = rows.some(row => row.floodKansas != null);
+    const peerHeaders = peer ? [`${other.county.name} D2+`, ...(data.measures.precip && other.measures.precip ? [`${other.county.name} from normal (mm)`] : []),
+                                `${other.county.name} AQI >100`, `${other.county.name} flood reports`] : [];
     for (const label of [...baseHeaders, ...climateHeaders, "Days AQI >100", "Air days reported", ...(airKansas ? ["Kansas AQI >100 (county-days)"] : []),
-                         "Flood reports", ...(floodKansas ? ["Kansas flood reports"] : [])]) {
+                         "Flood reports", ...(floodKansas ? ["Kansas flood reports"] : []), ...peerHeaders]) {
       headers.append(node("th", label, {scope: "col"}));
     }
     head.append(headers);
@@ -1119,6 +1166,12 @@
         ...(airKansas ? [row.airKansas == null ? "—" : `${count(row.airKansas)}% of ${count(row.airKansasDays)}`] : []),
         row.flood == null ? "—" : count(row.flood),
         ...(floodKansas ? [row.floodKansas == null ? "—" : `${count(row.floodKansas)} in ${row.floodKansasCounties}`] : [])];
+      if (peer) {
+        const match = peer.get(row.month) || {};
+        values.push(match.drought == null ? "—" : count(match.drought) + "%");
+        if (data.measures.precip && other.measures.precip) values.push(match.precip == null ? "—" : count(match.precip));
+        values.push(match.air == null ? "—" : `${match.airElevated} days (${count(match.air)}%)`, match.flood == null ? "—" : count(match.flood));
+      }
       for (const value of values) tr.append(node("td", value));
       body.append(tr);
     }
@@ -1144,11 +1197,19 @@
     ui.status.textContent = pairedClimate == null
       ? `${shared} of 12 months have values from all sources.`
       : `${pairedClimate} of 12 months pair precipitation with complete drought observations. ${shared} months have values from all sources.`;
+    if (other) ui.status.textContent += ` Compared with ${other.county.name} County.`;
     const status = byId("workspace-connection");
     if (status) status.textContent = "Local archive connected";
     config.data = data;
     ui.download.disabled = false;
     if (river.data) showRiver(river.data, data);
+  }
+
+  // The comparison county uses the same year. A failed comparison never blocks the main view.
+  function comparison(selection, signal) {
+    const fips = ui.compare.value;
+    if (!fips || fips === selection.fips) return Promise.resolve(null);
+    return read("county?" + new URLSearchParams({fips, year: selection.year}), signal).catch(() => null);
   }
 
   async function openProfile() {
@@ -1179,9 +1240,11 @@
     }).catch(error => {
       if (config.request === controller) river.status.textContent = error.message;
     });
+    const other = comparison(selection, controller.signal);
     try {
       const result = await read("county?" + query, controller.signal);
-      if (config.request === controller) showProfile(result);
+      const peer = await other;
+      if (config.request === controller) showProfile(result, peer);
     } catch (error) {
       if (config.request === controller) {
         ui.status.textContent = error.message;
@@ -1546,16 +1609,21 @@
   byId("research-csv").addEventListener("click", () => {
     const data = config.data;
     if (!data) return;
+    const peerMonths = new Map((config.compare?.months || []).map(row => [row.month, row]));
     downloadCsv(`kfm-county-${data.county.fips}-${data.year}-months.csv`,
       ["county_fips", "county", "month", "drought_d2_area_pct", "drought_weeks", "calendar_tuesdays", "kansas_d2_area_pct",
        "precip_mm", "precip_normal_mm", "precip_departure_mm", "precip_valid_cells", "normal_valid_cells",
        "air_days_over_aqi_100", "air_days_reported", "air_pct_days_over_100", "calendar_days",
        "kansas_air_pct_county_days_over_100", "kansas_air_county_days", "kansas_air_counties",
-       "flood_reports", "kansas_flood_reports", "kansas_flood_counties"],
-      data.months.map(row => [data.county.fips, data.county.name, row.month, row.drought, row.droughtWeeks, row.calendarWeeks, row.droughtKansas,
+       "flood_reports", "kansas_flood_reports", "kansas_flood_counties",
+       "compare_fips", "compare_county", "compare_drought_d2_area_pct", "compare_precip_departure_mm", "compare_air_pct_days_over_100",
+       "compare_flood_reports"],
+      data.months.map(row => [row, peerMonths.get(row.month)]).map(([row, match]) =>
+        [data.county.fips, data.county.name, row.month, row.drought, row.droughtWeeks, row.calendarWeeks, row.droughtKansas,
         row.precipDepthMm, row.precipNormalMm, row.precip, row.precipPixels, row.precipNormalPixels,
         row.airElevated, row.airDays, row.air, row.calendarDays, row.airKansas, row.airKansasDays, row.airKansasCounties,
-        row.flood, row.floodKansas, row.floodKansasCounties]));
+        row.flood, row.floodKansas, row.floodKansasCounties,
+        config.compare?.county.fips, config.compare?.county.name, match?.drought, match?.precip, match?.air, match?.flood]));
   });
   byId("river-csv").addEventListener("click", () => {
     const data = river.data;
@@ -1638,6 +1706,19 @@
     });
   }
   ui.year.addEventListener("change", syncYearSteps);
+  ui.compare.addEventListener("change", async () => {
+    bookmark({compare: ui.compare.value || null});
+    const data = config.data;
+    if (!data) return;
+    const request = config.request;
+    const peer = await comparison({fips: data.county.fips, year: String(data.year)});
+    if (config.data === data && config.request === request) {
+      showProfile(data, peer);
+      if (ui.compare.value && !peer && ui.compare.value !== data.county.fips) {
+        ui.status.textContent += " The comparison county could not be read.";
+      }
+    }
+  });
 
   ui.select.addEventListener("submit", event => {
     event.preventDefault();
@@ -1645,7 +1726,7 @@
   });
   ui.download.addEventListener("click", () => {
     const data = config.data;
-    if (data) downloadEvidence(data, `kfm-county-${data.county.fips}-${data.year}.json`);
+    if (data) downloadEvidence(config.compare ? {...data, comparison: config.compare} : data, `kfm-county-${data.county.fips}-${data.year}.json`);
   });
   river.download.addEventListener("click", () => {
     if (river.data) downloadEvidence(river.data, `kfm-river-${river.data.gauge.site}-${river.data.year}.json`);
@@ -1684,7 +1765,12 @@
     ui.summary.textContent = "Local feed index unavailable. Refresh this page to retry.";
   });
   read("locations").then(catalog => {
-    for (const county of catalog.counties) ui.county.append(node("option", county.name, {value: county.fips}));
+    for (const county of catalog.counties) {
+      ui.county.append(node("option", county.name, {value: county.fips}));
+      ui.compare.append(node("option", county.name, {value: county.fips}));
+    }
+    if (catalog.counties.some(c => c.fips === params.get("compare"))) ui.compare.value = params.get("compare");
+    ui.compare.disabled = false;
     for (let year = catalog.latestYear; year >= catalog.firstYear; year--) ui.year.append(node("option", String(year)));
     ui.county.value = catalog.counties.some(c => c.fips === params.get("fips")) ? params.get("fips") : "20173";
     const requested = Number(params.get("year"));

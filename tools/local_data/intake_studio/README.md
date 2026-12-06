@@ -94,6 +94,13 @@ states the county's share of Kansas reports in the covered months. Both appear
 in the monthly table and CSV. Statewide air is computed once per year and
 archive version.
 
+**Compare with** adds a second county for the same year. Its monthly drought,
+precipitation departure, air and flood values appear as open purple circles on
+the same scales, in each readout and in the monthly table, CSV and evidence
+download; its annual drought appears on **Drought across years**, with
+incomplete years marked. The comparison reuses the county answer, stays in the
+URL, follows year changes and never blocks the selected county if it fails.
+
 Each place-record inventory also reports the county's rank among all Kansas
 counties, the statewide median and the largest county count. The statewide
 counts use the same filters and distinct identifiers as the county query,
