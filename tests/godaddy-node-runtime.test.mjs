@@ -193,7 +193,7 @@ for (const [path,method,status] of [['/api/source-pipeline/captures','GET',404],
 test('welcome WebM GET, HEAD and Range requests preserve built assets with video MIME and nosniff',async()=>{
  const fingerprints=JSON.parse(await readFile('scripts/welcome-demos/runtime-assets.json','utf8'));
  const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
- for(const path of ['/welcome/demos/weather-1.webm','/welcome/motion/clouds-hd.webm']){
+ for(const path of ['/welcome/demos/weather-1.webm','/welcome/demos/farming-2.webm']){
   const expected=await readFile(join('dist/client',path));
   assert.equal(sha(expected),sha(await readFile(join('public',path))),'built/public identity '+path);
   if(path.includes('/demos/'))assert.equal(sha(expected),fingerprints.files.find(file=>file.path===path).sha256,'published demo fingerprint');

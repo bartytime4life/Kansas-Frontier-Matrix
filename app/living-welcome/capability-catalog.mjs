@@ -20,7 +20,6 @@ const selections = {
 export function capabilityPreviews(topic) {
  const [category, context] = selections[topic] || [];
  return (MAP_DEMOS[category] || []).map(demo => ({ ...demo,
-  animation: demo.src.replace('/demos/', '/animations/').replace('.webm', '.webp'),
   context: context || null,
  }));
 }

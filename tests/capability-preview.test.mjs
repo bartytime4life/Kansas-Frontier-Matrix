@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
 import {componentHarness,findNode} from './component-harness.mjs';
 import {capabilityPreviews,capabilityNote} from '../app/living-welcome/capability-catalog.mjs';
 
@@ -30,27 +29,3 @@ test('context reuse and uncaptured workspaces cannot invent observation coverage
  for(const id of ['sky','evidence','science','geology','aviation']){assert.deepEqual(capabilityPreviews(id),[]);assert.match(capabilityNote(id),/No verified/);}
 });
 
-test('archived hourglass component keeps reduced motion and hidden tabs still',async()=>{
- const listeners=new Map(),document={hidden:false,addEventListener:(k,v)=>listeners.set(k,v),removeEventListener:k=>listeners.delete(k)};
- const h=await componentHarness('app/time-emblem.tsx',{}, {document});const props={animated:true,reducedMotion:false};
- const render=()=>{const t=h.render(h.exports.TimeEmblem,props);h.commit();return t;};
- assert.equal(render().props['data-moving'],true);props.reducedMotion=true;assert.equal(render().props['data-moving'],false);
- props.reducedMotion=false;document.hidden=true;listeners.get('visibilitychange')();assert.equal(render().props['data-moving'],false);
- document.hidden=false;listeners.get('visibilitychange')();props.visible=false;assert.equal(render().props['data-moving'],false);
- h.dispose();assert.equal(listeners.size,0);
- // The retired component is retained for source compatibility; the Explorer no longer mounts it.
-});
-
-test('delivered animations and generated decoration retain source integrity',async()=>{
- const {createHash}=await import('node:crypto');
- const sha=b=>createHash('sha256').update(b).digest('hex');
- const manifest=JSON.parse(await readFile('public/welcome/animations/provenance.json','utf8'));
- assert.equal(manifest.live,false);assert.equal(manifest.files.length,16);
- for(const file of manifest.files){
-  const bytes=await readFile('public'+file.delivery);assert.equal(bytes.length,file.bytes);assert.equal(sha(bytes),file.sha256);
-  assert.equal(sha(await readFile('public'+file.source)),file.sourceSha256);
-  assert.equal(bytes.subarray(0,4).toString(),'RIFF');assert.equal(bytes.subarray(8,12).toString(),'WEBP');
- }
- const art=JSON.parse(await readFile('public/icons/time-sweep/hourglass-provenance.json','utf8'));
- assert.equal(art.authority,'NONE');assert.equal(sha(await readFile('public/icons/time-sweep/'+art.delivery)),art.deliverySha256);
-});

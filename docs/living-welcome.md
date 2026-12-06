@@ -1022,11 +1022,16 @@ Aviation, Sky and Evidence have no verified capture: they show that limitation a
 working destination instead of invented animation. Capturing those three actual
 workflows remains open work.
 
-Use `python3 scripts/welcome-demos/build-animations.py /path/to/ffmpeg` to rebuild
-WebPs from the original local recordings. The output manifest binds source and
-derivative hashes. No remote source is fetched. At runtime only a selected
-capture is requested; the largest animation is about 5.3 MB. This trades video
-compression efficiency for the requested image-animation presentation.
+**Removed 2026-12-06.** `CapabilityPreview.jsx` now plays the selected
+`public/welcome/demos/*.webm` recording and its poster; no component read the
+animated WebPs. The 16 WebPs under `public/welcome/animations/`, their
+`build-animations.py` generator and provenance manifest were deleted, together
+with the 111 earlier stock and historical motion clips under
+`public/welcome/motion/` (their `catalog.mjs`, `motion-catalog.mjs`,
+`motion-clips.json`, `kansas-history.json`, `prepare-kansas-history.py` and
+`scripts/welcome-history/` inputs), the unmounted `TimeEmblem` hourglass sprite
+and the unreferenced `public/og.png`. All of it was still deployed and publicly
+served (about 168 MB). Recover any of it from Git history if a later design needs it.
 
 ### Live map behind the categories
 
