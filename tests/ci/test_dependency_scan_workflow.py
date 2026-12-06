@@ -42,6 +42,27 @@ class CiLockAuditWorkflowTest(unittest.TestCase):
         self.audit = next(step["run"] for step in self.job["steps"]
                           if "-m pip_audit" in step.get("run", ""))
 
+    def test_locked_cache_smoke_runs_before_both_audits_without_python_egress(self):
+        for job_name, runtime in (("pip-audit", "3.11"), ("pip-audit-crop-casma", "3.12")):
+            with self.subTest(job=job_name):
+                steps = self.workflow["jobs"][job_name]["steps"]
+                self.assertEqual([step["with"]["python-version"] for step in steps
+                                  if str(step.get("uses", "")).startswith("actions/setup-python@")], [runtime])
+                install = next(i for i, step in enumerate(steps)
+                               if step.get("run") == "python tools/ci/install_python_ci.py audit-tool")
+                smoke = [i for i, step in enumerate(steps)
+                         if step.get("name") == "Verify locked audit cache compatibility"]
+                self.assertEqual(len(smoke), 1)
+                audit = next(i for i, step in enumerate(steps) if "-m pip_audit" in step.get("run", ""))
+                self.assertLess(install, smoke[0])
+                self.assertLess(smoke[0], audit)
+                self.assertEqual(steps[smoke[0]]["env"],
+                                 {"KFM_NO_NETWORK": "1", "PYTHONPATH": "tools/ci/kfm_no_network"})
+                self.assertEqual(steps[smoke[0]]["run"].splitlines(),
+                                 ["python -m pip check", "python tests/ci/audit_filecache_smoke.py"])
+                self.assertNotIn("continue-on-error", steps[smoke[0]])
+                self.assertNotIn("if", steps[smoke[0]])
+
     def test_audit_covers_every_ci_lock_without_installing(self):
         locks = sorted(path.relative_to(ROOT).as_posix() for path in (ROOT / "tools/ci").glob("*.lock"))
         self.assertGreaterEqual(len(locks), 6)
