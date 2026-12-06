@@ -231,3 +231,47 @@ def test_refresh_expanded_and_public_byte_budgets(monkeypatch):
 def test_refresh_candidate_exact_two_mib_boundary():
     # The production cap is not raised for a large candidate.
     assert airspace.MAX_PUBLIC_BYTES == 2 * 1024 * 1024
+
+
+
+@pytest.mark.parametrize("designation", [123, True, None, [], {}, "", "   ", "X" * 17, "🛩" * 9])
+def test_refresh_candidate_rejects_unrepresentable_airway_designation(designation):
+    blobs, kwargs = refresh_fixture()
+    routes = json.loads(gzip.decompress(blobs[2]))
+    routes["records"][0]["designation"] = designation
+    blobs[2] = gzip.compress(json.dumps(routes).encode(), mtime=0)
+    # The old generator omitted non-string designations without a reject.
+    # The held qualification seam must never issue a receipt for that result.
+    with pytest.raises(ValueError, match="CANDIDATE_AIRWAY_UNREVIEWED"):
+        airspace.prepare_refresh_candidate(*blobs, SOURCE, **kwargs)
+
+
+@pytest.mark.parametrize("label", [123, True, "", "   ", "X" * 17, "🛩" * 9])
+@pytest.mark.parametrize("field", ["identifier", "name"])
+def test_refresh_candidate_rejects_unrepresentable_waypoint_label(label, field):
+    blobs, kwargs = refresh_fixture()
+    routes = json.loads(gzip.decompress(blobs[2]))
+    point = routes["records"][0]["waypoints"][0]
+    point.pop("identifier", None)
+    point.pop("name", None)
+    point[field] = label
+    blobs[2] = gzip.compress(json.dumps(routes).encode(), mtime=0)
+    with pytest.raises(ValueError, match="CANDIDATE_AIRWAY_OMISSION"):
+        airspace.prepare_refresh_candidate(*blobs, SOURCE, **kwargs)
+
+
+def test_refresh_candidate_retains_valid_airway_identity_and_region_filter():
+    blobs, kwargs = refresh_fixture()
+    routes = json.loads(gzip.decompress(blobs[2]))
+    route = routes["records"][0]
+    route["designation"] = "V" * 16
+    start = route["waypoints"][0]
+    start.pop("identifier")
+    start["name"] = "SYNTHETIC FIX"
+    blobs[2] = gzip.compress(json.dumps(routes).encode(), mtime=0)
+    product, receipt = airspace.prepare_refresh_candidate(*blobs, SOURCE, **kwargs)
+    assert [(leg["designation"], leg["from"], leg["to"], leg["mea_ft"], leg["maa_ft"])
+            for leg in product["airways"]] == [("V" * 16, "SYNTHETIC FIX", "BBB", 4000, 17999)]
+    assert receipt["release_state"] == "HOLD"
+    assert receipt["publication_authorized"] is False
+    assert airspace.prepare_refresh_candidate(*blobs, SOURCE, **kwargs) == (product, receipt)

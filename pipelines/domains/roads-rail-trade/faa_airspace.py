@@ -285,6 +285,18 @@ def _require_same_cycle(product, expected_cycle):
         raise ValueError("CANDIDATE_EDITION_MISMATCH")
 
 
+def _airway_label_valid(value):
+    """Do not qualify labels that the pinned Site consumer cannot retain."""
+    if not isinstance(value, str) or not value.strip():
+        return False
+    # TypeScript's text(..., 16) counts UTF-16 code units. No normalization
+    # or truncation is permitted in a source qualification check.
+    try:
+        return len(value.encode("utf-16-le")) <= 32
+    except UnicodeEncodeError:
+        return False
+
+
 def _strict_source_coverage(airspace, airports, airways):
     """Refuse lossy source structures until their meaning can be represented.
 
@@ -351,12 +363,12 @@ def _strict_source_coverage(airspace, airports, airways):
         if record.get("type") not in AIRWAY_TYPES:
             continue
         points = record.get("waypoints")
-        if not isinstance(points, list) or len(points) < 2 or not record.get("designation"):
+        if not isinstance(points, list) or len(points) < 2 or not _airway_label_valid(record.get("designation")):
             raise ValueError("CANDIDATE_AIRWAY_UNREVIEWED")
         for point in points:
             if (not isinstance(point, dict) or not _finite(point.get("lon"), -180, 180)
                     or not _finite(point.get("lat"), -90, 90)
-                    or not (point.get("identifier") or point.get("name"))):
+                    or not _airway_label_valid(point.get("identifier") or point.get("name"))):
                 raise ValueError("CANDIDATE_AIRWAY_OMISSION")
 
 
