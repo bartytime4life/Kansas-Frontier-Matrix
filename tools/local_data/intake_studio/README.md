@@ -72,7 +72,9 @@ Tests live in `tests/local_data/test_studio_admin.py`.
 The Studio **Overview** starts with the questions the installed archive can
 answer. `/api/workspace/research/overview` reports each Research view as
 ready, partial or needing data. A view is ready when every table it reads
-exists and each of its providers has a complete capture. Readiness describes
+exists and each of its providers has a complete capture. Precipitation also
+needs a complete 800 m monthly grid and a 1991–2020 monthly normal, each with
+Kansas county statistics; daily, 4 km and annual grids do not count. Readiness describes
 installed sources; a particular county or year can still lack observations.
 Each card opens a curated example, or the local source directory when nothing
 is installed. The module cards show inbox, Working Data, Library and recovery

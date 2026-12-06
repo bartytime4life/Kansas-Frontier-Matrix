@@ -303,9 +303,15 @@ class ResearchTests(unittest.TestCase):
                 CREATE TABLE kfm_aqs_daily_aqi_county(file_id);
                 CREATE TABLE kfm_storm_event_details(file_id);
                 CREATE TABLE kfm_nass_quickstats(file_id);
-                CREATE TABLE kfm_prism_grids(grid_id);
-                CREATE TABLE kfm_prism_county_stats(grid_id);
-                INSERT INTO kfm_prism_grids VALUES (1);
+                CREATE TABLE kfm_prism_grids(grid_id,source_path,unit,state);
+                CREATE TABLE kfm_prism_county_stats(grid_id,county_geoid,valid_pixels);
+                INSERT INTO kfm_prism_grids VALUES
+                    (1,'normals/us/800m/ppt/monthly/prism_ppt_us_30s_202001_avg_30y.zip','Millimeters','complete'),
+                    (2,'time_series/us/an/4km/ppt/monthly/2026/prism_ppt_us_25m_202601.zip','Millimeters','complete'),
+                    (3,'time_series/us/an/800m/ppt/daily/2026/prism_ppt_us_30s_20260101.zip','Millimeters','complete'),
+                    (4,'time_series/us/an/800m/ppt/monthly/2026/prism_ppt_us_30s_2026.zip','Millimeters','complete'),
+                    (5,'time_series/us/an/800m/ppt/monthly/2026/prism_ppt_us_30s_202602.zip','Millimeters','failed');
+                INSERT INTO kfm_prism_county_stats VALUES (1,'20045',20),(2,'20045',20),(3,'20045',20),(4,'20045',20),(5,'20045',20);
             """)
             data = research.research_overview(root)
         questions = {q["id"]: q for q in data["questions"]}
@@ -315,14 +321,30 @@ class ResearchTests(unittest.TestCase):
         # A superseded capture does not make a view ready.
         self.assertEqual(questions["county-year"]["status"], "partial")
         self.assertEqual(questions["county-year"]["missing"], ["NOAA Storm Events details"])
-        # Empty county statistics leave PRISM partial even though a grid is registered.
+        # Only the 800 m monthly normal counts. 4 km, daily, annual and failed grids do not.
         self.assertEqual((questions["precipitation"]["status"], questions["precipitation"]["missing"]),
-                         ("partial", ["PRISM county statistics"]))
+                         ("partial", ["PRISM 800 m monthly precipitation"]))
         self.assertEqual(questions["river-gauge"]["status"], "missing")
         self.assertEqual(questions["county-inventories"]["status"], "missing")
         self.assertTrue(questions["river-samples"]["example"]["href"].startswith("/research?"))
         self.assertEqual((data["ready"], data["counties"], data["indexedFiles"], data["heldForReview"]), (1, 2, 3, 2))
         self.assertEqual(data["latestPipelineUpdate"], "2026-12-03T00:00:00Z")
+
+    def test_precipitation_is_ready_only_with_county_statistics_for_both_products(self):
+        def status(rows, stats):
+            with sqlite3.connect(":memory:") as db:
+                db.executescript("""CREATE TABLE kfm_prism_grids(grid_id,source_path,unit,state);
+                                    CREATE TABLE kfm_prism_county_stats(grid_id,county_geoid,valid_pixels);""")
+                db.executemany("INSERT INTO kfm_prism_grids VALUES(?,?,?,?)", rows)
+                db.executemany("INSERT INTO kfm_prism_county_stats VALUES(?,?,?)", stats)
+                tables = {"kfm_prism_grids", "kfm_prism_county_stats"}
+                needs = next(q for q in research.QUESTIONS if q["id"] == "precipitation")["needs"]
+                return [research._need_ready(db, tables, set(), need) for need in needs]
+        grids = [(1, "time_series/us/an/800m/ppt/monthly/2026/prism_ppt_us_30s_202601.zip#sha256=" + "a" * 12, "Millimeters", "complete"),
+                 (2, "normals/us/800m/ppt/monthly/prism_ppt_us_30s_202007_avg_30y.zip", "Millimeters", "complete")]
+        self.assertEqual(status(grids, [(1, "20045", 9), (2, "20173", 9)]), [True, True])
+        self.assertEqual(status(grids, [(1, "20045", 0), (2, "29047", 9)]), [False, False])
+        self.assertEqual(status([(g, p, "Inches", s) for g, p, _, s in grids], [(1, "20045", 9), (2, "20045", 9)]), [False, False])
 
     def test_overview_without_observations_reports_every_question_missing(self):
         with tempfile.TemporaryDirectory() as tmp:

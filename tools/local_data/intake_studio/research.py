@@ -299,8 +299,8 @@ QUESTIONS = (
      "question": "Was the county wetter or drier than normal?",
      "summary": "Monthly PRISM precipitation against the 1991–2020 normal for the same county boundary.",
      "example": ("Finney County, 2026", "/research?fips=20055&year=2026#county-year"),
-     "needs": (("PRISM monthly grids", "kfm_prism_grids", None, "prism"),
-               ("PRISM county statistics", "kfm_prism_county_stats", None, "prism"))},
+     "needs": (("PRISM 800 m monthly precipitation", "kfm_prism_grids", "prism-monthly", "prism"),
+               ("PRISM 1991–2020 monthly normals", "kfm_prism_grids", "prism-normal", "prism"))},
     {"id": "river-gauge", "section": "river-gauge", "view": "River gauge",
      "question": "How did river flow compare with its own record?",
      "summary": "Monthly median discharge at a county gauge beside its 1991–2020 same-month reference.",
@@ -326,12 +326,28 @@ QUESTIONS = (
 )
 
 
+# The precipitation view reads only these PRISM products (see add_precipitation).
+# Daily, 4 km, annual or failed grids do not make it answerable.
+PRISM_PROBES = {
+    "prism-monthly": ("time_series/us/an/800m/ppt/monthly/", "%/prism\\_ppt\\_us\\_30s\\_______.zip%"),
+    "prism-normal": ("normals/us/800m/ppt/monthly/", "%/prism\\_ppt\\_us\\_30s\\_2020__\\_avg\\_30y.zip%"),
+}
+
+
 def _need_ready(db, tables, active, need):
     _, table, source_ids, _ = need
     if table not in tables:
         return False
-    if source_ids is None:
-        return db.execute(f"SELECT 1 FROM {table} LIMIT 1").fetchone() is not None  # table names are constants above
+    if source_ids in PRISM_PROBES:
+        if "kfm_prism_county_stats" not in tables:
+            return False
+        folder, pattern = PRISM_PROBES[source_ids]
+        return db.execute("""
+            SELECT 1 FROM kfm_prism_grids g JOIN kfm_prism_county_stats c ON c.grid_id=g.grid_id
+            WHERE g.source_path>=? AND g.source_path<? AND g.source_path LIKE ? ESCAPE '\\'
+              AND g.unit='Millimeters' AND g.state='complete' AND c.county_geoid LIKE '20%' AND c.valid_pixels>0
+            LIMIT 1
+        """, (folder, folder[:-1] + "0", pattern)).fetchone() is not None
     return bool(active & set(source_ids))
 
 
