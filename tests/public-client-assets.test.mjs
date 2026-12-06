@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
-import {CLIENT_ASSET_ENTRY_LIMIT,CLIENT_ASSET_BYTE_LIMIT,copyBuildPublicFiles,inventoryPublicClientAssets,stagePublicClientAssets} from '../scripts/stage-public-client-assets.mjs';
+import {CLIENT_ASSET_ENTRY_LIMIT,CLIENT_ASSET_BYTE_LIMIT,copyBuildPublicFiles,forecastPublicClientAssets,inventoryPublicClientAssets,stagePublicClientAssets} from '../scripts/stage-public-client-assets.mjs';
 import {gunzipSync,brotliDecompressSync} from 'node:zlib';
 async function fixture(){
  const root=await mkdtemp(join(tmpdir(),'kfm-client-assets-'));
@@ -293,4 +293,88 @@ test('retained inventory treats missing output as empty and rejects a symlink di
  assert.deepEqual(await readdir(join(f.root,'public')),[]);
  await symlink(f.source,f.target);
  await assert.rejects(inventoryPublicClientAssets(f.root),/CLIENT_ASSET_DIRECTORY_UNSAFE/);
+});
+
+test('read-only forecast counts the observed union, immutable reuse and source maps without creating assets',async t=>{
+ const f=await fixture();t.after(f.close);
+ await writeFile(join(f.target,'old-12345678.js'),'keep');
+ await writeFile(join(f.target,'same-12345678.js'),'same');
+ await writeFile(join(f.target,'operator.bin'),'xx');
+ await writeFile(join(f.source,'same-12345678.js'),'same');
+ await writeFile(join(f.source,'new-12345678.js'),'new');
+ await writeFile(join(f.source,'new-12345678.js.br'),'br');
+ await writeFile(join(f.source,'new-12345678.js.map'),'map');
+ const beforeTarget=(await readdir(f.target)).sort(),beforeSource=(await readdir(f.source)).sort();
+ const result=await forecastPublicClientAssets(f.root);
+ assert.deepEqual(result,{
+  schema:'kfm-client-asset-forecast/v1',scope:'observed dist/client/assets plus retained public/assets',
+  rawEntries:4,skippedMaps:1,candidateEntries:3,candidateBytes:9,
+  retainedEntries:3,retainedBytes:10,newEntries:2,newBytes:5,reusedEntries:1,immutableConflicts:0,
+  projectedEntries:5,projectedBytes:15,entryLimit:CLIENT_ASSET_ENTRY_LIMIT,byteLimit:CLIENT_ASSET_BYTE_LIMIT,
+  entryHeadroom:CLIENT_ASSET_ENTRY_LIMIT-5,byteHeadroom:CLIENT_ASSET_BYTE_LIMIT-15,
+  holdReasons:[],reviewState:'OBSERVED_FIT_ONLY',compressionSimulated:false,cleanupAllowed:false,applyAllowed:false,
+ });
+ assert.deepEqual((await readdir(f.target)).sort(),beforeTarget);
+ assert.deepEqual((await readdir(f.source)).sort(),beforeSource);
+ assert.equal(await readFile(join(f.target,'old-12345678.js'),'utf8'),'keep');
+ await writeFile(join(f.target,'same-12345678.js'),'diff');
+ const conflict=await forecastPublicClientAssets(f.root);
+ assert.equal(conflict.immutableConflicts,1);assert.equal(conflict.reusedEntries,0);
+ assert.deepEqual(conflict.holdReasons,['CLIENT_ASSET_IMMUTABLE_CONFLICT']);
+ assert.equal(conflict.reviewState,'HOLD');assert.equal(conflict.applyAllowed,false);
+ assert.deepEqual((await readdir(f.target)).sort(),beforeTarget);
+});
+
+test('forecast CLI returns a read-only HOLD receipt and nonzero exit on conflict',async t=>{
+ const f=await fixture();t.after(f.close);
+ await writeFile(join(f.source,'same-12345678.js'),'same');
+ await writeFile(join(f.target,'same-12345678.js'),'diff');
+ const before=await forecastPublicClientAssets(f.root);
+ const script=fileURLToPath(new URL('../scripts/stage-public-client-assets.mjs',import.meta.url));
+ const cli=spawnSync(process.execPath,[script,'--forecast'],{cwd:f.root,encoding:'utf8',timeout:20000});
+ assert.equal(cli.error,undefined);
+ assert.equal(cli.status,1);assert.deepEqual(JSON.parse(cli.stdout),before);
+ assert.equal(await readFile(join(f.target,'same-12345678.js'),'utf8'),'diff');
+});
+
+test('forecast reports byte headroom and HOLDS over-capacity without mutating retained files',async t=>{
+ const f=await fixture();t.after(f.close);
+ const retained=join(f.target,'operator.bin'),handle=await open(retained,'wx');
+ try{await handle.truncate(CLIENT_ASSET_BYTE_LIMIT-2);}finally{await handle.close();}
+ await writeFile(join(f.source,'new-12345678.js'),'abc');
+ const before=await stat(retained);
+ const result=await forecastPublicClientAssets(f.root);
+ assert.equal(result.byteHeadroom,-1);
+ assert.equal(result.reviewState,'HOLD');
+ assert.deepEqual(result.holdReasons,['CLIENT_ASSET_BYTE_LIMIT']);
+ await writeFile(join(f.source,'new-12345678.js'),'ab');
+ assert.equal((await forecastPublicClientAssets(f.root)).byteHeadroom,0);
+ assert.deepEqual(await readdir(f.target),['operator.bin']);
+ const after=await stat(retained);
+ assert.equal(after.size,before.size);assert.equal(after.mtimeMs,before.mtimeMs);
+});
+
+test('forecast reports entry headroom and does not count same immutable name twice',async t=>{
+ const f=await fixture();t.after(f.close);
+ await retainedEntries(f.target,CLIENT_ASSET_ENTRY_LIMIT-1);
+ await writeFile(join(f.source,'older-0-12345678.js'),'');
+ await writeFile(join(f.source,'new-12345678.js'),'x');
+ const fit=await forecastPublicClientAssets(f.root);
+ assert.equal(fit.entryHeadroom,0);assert.equal(fit.reusedEntries,1);
+ await writeFile(join(f.source,'second-12345678.js'),'y');
+ const hold=await forecastPublicClientAssets(f.root);
+ assert.equal(hold.entryHeadroom,-1);assert.deepEqual(hold.holdReasons,['CLIENT_ASSET_COUNT_LIMIT']);
+ assert.equal((await readdir(f.target)).length,CLIENT_ASSET_ENTRY_LIMIT-1);
+});
+
+test('forecast does not create a missing retained directory or follow a colliding link',async t=>{
+ const f=await fixture();t.after(f.close);
+ await rm(f.target,{recursive:true});
+ await writeFile(join(f.source,'new-12345678.js'),'new');
+ assert.equal((await forecastPublicClientAssets(f.root)).retainedEntries,0);
+ await assert.rejects(stat(f.target),{code:'ENOENT'});
+ await mkdir(f.target);
+ await symlink(join(f.source,'new-12345678.js'),join(f.target,'new-12345678.js'));
+ assert.deepEqual((await forecastPublicClientAssets(f.root)).holdReasons,['CLIENT_ASSET_IMMUTABLE_CONFLICT']);
+ assert.deepEqual(await readdir(f.target),['new-12345678.js']);
 });
