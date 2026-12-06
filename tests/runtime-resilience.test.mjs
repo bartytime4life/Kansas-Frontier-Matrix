@@ -167,16 +167,15 @@ test("control-owned and buffered radar source failures never become a fatal map 
   // Read each control's actual source IDs so a renamed source cannot silently
   // fall through to "Map runtime error: MAP_SOURCE_FAILED" again.
   const read = (file) => readFile(new URL(`../app/${file}`, import.meta.url), "utf8");
-  const [soil, crop, earthEngine, geopdf] = await Promise.all([
-    read("soil-moisture-control.tsx"), read("crop-casma-control.tsx"), read("earth-engine-display.tsx"), read("local-geopdf-map.ts"),
+  const [soil, crop, earthEngine] = await Promise.all([
+    read("soil-moisture-control.tsx"), read("crop-casma-control.tsx"), read("earth-engine-display.tsx"),
   ]);
   const soilSources = JSON.parse(soil.match(/const SOURCES = (\[[^\]]+\]) as const;/)[1]);
   const cropSource = crop.match(/const SOURCE = "([^"]+)";/)[1];
   const earthEnginePrefix = earthEngine.match(/const sourceId = \(id: string\) => `([^$`]+)\$\{id\}`;/)[1];
-  const geopdfSource = geopdf.match(/export const LOCAL_REVIEW_SOURCE = "([^"]+)";/)[1];
   assert.equal(soilSources.length, 2);
   // Decorative scene overlays (2D relief DEM, Kansas glow, value columns) never fail the map runtime.
-  for (const sourceId of [...soilSources, cropSource, `${earthEnginePrefix}ee-cdl`, geopdfSource, `${geopdfSource}-5-7-12`, "scene-relief-dem", "scene-kansas-glow", "scene-value-columns"]) {
+  for (const sourceId of [...soilSources, cropSource, `${earthEnginePrefix}ee-cdl`, "scene-relief-dem", "scene-kansas-glow", "scene-value-columns"]) {
     assert.equal(perf.controlOwnsMapSourceErrors(sourceId), true, sourceId);
   }
   for (const sourceId of [undefined, "", "openmaptiles", "osm-context", "kfm-terrain-dem", "external-nws-radar", "private-token-source"]) {

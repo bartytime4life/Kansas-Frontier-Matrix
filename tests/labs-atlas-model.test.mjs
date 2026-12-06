@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { atlasCoverage, atlasFacts, atlasStatus, matchesAtlasStory, storyFromSearch, storyLocation } from './atlas-model.mjs';
+import { atlasCoverage, atlasFacts, atlasStatus, matchesAtlasStory, storyFromSearch, storyLocation } from '../app/labs/atlas-model.mjs';
 
 const stories = [
   { id: 'river-memory', title: 'River Memory', kicker: 'Water', summary: 'Streamflow observations', group: 'Living record', sources: ['USGS'], status: 'ready' },

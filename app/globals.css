@@ -4380,48 +4380,6 @@ body { font-size: 14px; }
 .bridge-record-list dt { color: var(--muted); }
 .bridge-record-list dd { margin: 0; color: var(--ink); overflow-wrap: anywhere; }
 
-.local-map-archive, .local-map-archive-entry { display: grid; gap: .85rem; min-width: 0; padding: 1rem; margin-bottom: 1rem; border: 1px solid var(--line); border-radius: 10px; background: rgba(4,28,33,.42); }
-.local-map-archive h4, .local-map-archive-entry h4 { margin: 0; color: var(--ink); font-size: 1rem; }
-.local-map-archive p, .local-map-archive-entry p { margin: 0; line-height: 1.5; font-size: .875rem; }
-.local-map-archive header { display: grid; gap: .25rem; }
-.local-map-archive header span, .local-map-archive small { font-size: .8125rem; line-height: 1.5; color: var(--muted); }
-.local-archive-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
-.local-map-archive label { display: grid; gap: .35rem; font-size: .875rem; color: var(--muted); }
-.local-map-archive :is(select, input:not([type=checkbox]), button), .local-map-archive-entry button { min-width: 0; min-height: 38px; font-size: .875rem; }
-.local-map-archive :is(select, input:not([type=checkbox])) { width: 100%; }
-.local-map-archive .local-archive-issues { display: flex; align-items: center; }
-.local-archive-results { display: grid; gap: .35rem; max-height: 22rem; overflow: auto; list-style: none; margin: 0; padding: 3px; }
-.local-archive-results button { display: grid; gap: .25rem; width: 100%; text-align: left; padding: .7rem; border: 1px solid var(--line); }
-.local-archive-results button[aria-pressed=true] { border-color: var(--gold); background: rgba(224,186,109,.1); }
-.local-archive-results :is(strong, span, small) { overflow-wrap: anywhere; }
-.local-archive-results span { font-size: .8125rem; color: var(--muted); }
-.local-archive-pages { display: flex; gap: .75rem; flex-wrap: wrap; align-items: center; justify-content: space-between; font-size: .875rem; }
-.local-archive-selection { display: grid; gap: .8rem; padding: .9rem; border: 1px solid var(--water); border-radius: 8px; min-width: 0; }
-.local-archive-selection h5 { font-size: 1rem; margin: 0; overflow-wrap: anywhere; }
-.local-archive-selection dl { display: grid; gap: .75rem; margin: 0; font-size: .875rem; }
-.local-archive-selection dt { color: var(--muted); }
-.local-archive-selection dd { margin: .2rem 0 0; overflow-wrap: anywhere; }
-.local-archive-selection code { overflow-wrap: anywhere; font-size: .8125rem; }
-.local-archive-warning { border-left: 3px solid var(--gold); padding-left: .65rem; }
-.local-archive-status { color: var(--water); }
-.local-archive-open { padding: .6rem; border: 1px solid var(--water); border-radius: 6px; font-size: .875rem; }
-.local-map-archive :is(button, input, select, a):focus-visible, .local-map-archive-entry button:focus-visible { outline: 2px solid var(--water); outline-offset: 3px; }
-@media (max-width: 520px) { .local-archive-filters { grid-template-columns: minmax(0, 1fr); } }
-
-.local-geopdf-review { display: grid; gap: .8rem; min-width: 0; padding: 1rem; border: 1px solid var(--gold); border-radius: 8px; background: rgba(224,186,109,.05); }
-.local-geopdf-review header { display: grid; gap: .3rem; }
-.local-geopdf-review header span { font-size: .875rem; color: var(--gold); }
-.local-geopdf-review p { margin: 0; font-size: 1rem; line-height: 1.5; }
-.local-geopdf-review :is(label, small, summary, button, a) { font-size: .875rem; overflow-wrap: anywhere; }
-.local-geopdf-review input[type=file] { max-width: 100%; }
-.local-geopdf-review input[type=range] { width: 100%; }
-.local-geopdf-review .local-review-visible { display: flex; align-items: center; gap: .6rem; }
-.local-geopdf-review output { color: var(--gold); }
-.local-review-actions { display: flex; flex-wrap: wrap; gap: .65rem; align-items: center; }
-.local-review-actions a { padding: .5rem 0; }
-.local-geopdf-review [role=alert] { border-left: 3px solid var(--gold); padding-left: .6rem; }
-.local-geopdf-review details p { margin-top: .75rem; }
-
 /* Lightning activity is measured from returned events, never from climate tiles. */
 .glm-time-resolution { display:flex; flex-wrap:wrap; gap:6px; }
 .glm-flash-studio .glm-time-resolution button[aria-pressed="true"] { background:#694698; border-color:#e0c7ff; }

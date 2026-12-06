@@ -185,7 +185,7 @@ export const SITE_FEATURES = Object.freeze([
     userOutcome: "Receive an evidence-bounded answer, abstention, or next action with the gate reason visible.",
     sourceIds: [],
     actionIds: ["open-focus-mode"],
-    codePaths: ["app/focus-mode.ts", "app/qwen-context.ts", "app/api/qwen/route.ts", "app/page.tsx"],
+    codePaths: ["app/focus-mode.ts", "app/api/qwen/route.ts", "app/page.tsx"],
     boundary: "The model is downstream of source/evidence/policy checks and cannot issue life-safety, regulatory, health, or engineering instructions.",
   },
   {
