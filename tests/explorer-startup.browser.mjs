@@ -1651,6 +1651,9 @@ for (const [width, height] of [[1280, 800], [390, 844]]) {
           target:a.effect?.target?.getAttribute?.('class')??null,pseudoElement:a.effect?.pseudoElement??null,timing:a.effect?.getComputedTiming(),keyframes:a.effect?.getKeyframes()}))};
     })()`);
     t.diagnostic('startup card before native input: '+JSON.stringify(inputState));
+    assert.equal(inputState.hit,true,'the first hydrated card owns the native input point: '+JSON.stringify(inputState));
+    assert.equal(inputState.computed.transform,'none','hydrated topic control stays at its layout position');
+    assert.equal(inputState.computed.transitionProperty,'none','interactive card does not inherit decorative transitions');
     assert.equal(inputState.animations.some(a=>a.playState==='running'||a.pending),false,'topic controls have no entrance animation blocking input: '+JSON.stringify(inputState));
     if(width<600){
       await p.call('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
