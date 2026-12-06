@@ -2,6 +2,7 @@
 from calendar import monthrange
 from pathlib import Path
 import sqlite3
+from statistics import NormalDist
 import tempfile
 from types import SimpleNamespace
 import unittest
@@ -102,6 +103,50 @@ class ResearchTests(unittest.TestCase):
         self.assertEqual((january["percentile"], january["flowClass"]), (100.0, "Much above normal"))
         self.assertEqual((february["medianCfs"], february["percentile"], february["flowClass"]), (None, None, None))
         self.assertEqual((march["percentile"], march["flowClass"]), (None, None))
+
+    def test_mann_kendall_matches_hand_computed_tie_corrected_values(self):
+        trend = research.mann_kendall([(2000 + i, value) for i, value in enumerate([1, 1, 2, 2, 3, 3, 4, 4])])
+        # 28 pairs, 4 tied and none decreasing; four pairs of ties shrink the variance to (1176 - 72) / 18.
+        variance = (8 * 7 * 21 - 4 * 2 * 1 * 9) / 18
+        z = 23 / variance ** .5
+        self.assertEqual(trend["mannKendallS"], 24)
+        self.assertEqual(trend["z"], round(z, 3))
+        self.assertAlmostEqual(trend["p"], 2 * (1 - NormalDist().cdf(z)), places=4)
+        self.assertEqual((trend["years"], trend["first"], trend["last"]), (8, 2000, 2007))
+        self.assertAlmostEqual(trend["senSlopePerYear"], .5)
+        flat = research.mann_kendall([(2000 + i, 5) for i in range(8)])
+        self.assertEqual((flat["mannKendallS"], flat["z"], flat["p"], flat["senSlopePerYear"]), (0, 0.0, 1.0, 0))
+
+    def test_sample_history_needs_enough_years_and_few_censored_results(self):
+        def rows(years, censored_years=()):
+            result = []
+            for year in years:
+                for month in range(1, 6):
+                    censored = year in censored_years and month == 1
+                    result.append({"date": f"{year}-{month:02}-01", "value": None if censored else year - 2000 + month / 10,
+                                   "detection": "Not Detected" if censored else None})
+            return result
+        base = {"label": "Nitrate as nitrogen", "parameterCode": "00618", "unit": "mg/L"}
+        steady, short, boundary, censored = research.sample_history([
+            {**base, "rows": rows(range(2001, 2009)) + [{"date": "2010-04-01", "value": 1.0, "detection": None}]},
+            {**base, "rows": rows(range(2001, 2008))},
+            {**base, "rows": rows(range(2001, 2009), censored_years=range(2001, 2005))},
+            {**base, "rows": rows(range(2001, 2009), censored_years=range(2001, 2006))},
+        ])
+        self.assertNotIn("rows", steady)
+        self.assertEqual(steady["trend"]["senSlopePerYear"], 1)
+        self.assertEqual((steady["trend"]["first"], steady["trend"]["last"], steady["trend"]["years"]), (2001, 2008, 8))
+        last = steady["years"][-1]
+        self.assertEqual((last["year"], last["results"], last["values"], last["median"], last["min"]), (2010, 1, 1, None, 1.0))
+        self.assertEqual(steady["years"][0]["median"], 1.3)
+        self.assertIsNone(short["trend"])
+        self.assertIn("7 years qualify", short["trendNote"])
+        # Exactly 10% censored still allows a trend; more than 10% does not.
+        self.assertEqual((boundary["censored"], boundary["trend"]["years"]), (4, 8))
+        self.assertIsNone(censored["trend"])
+        self.assertEqual((censored["results"], censored["censored"]), (40, 5))
+        self.assertEqual(censored["years"][0]["values"], 4)
+        self.assertIn("5 of 40 results", censored["trendNote"])
 
     def test_gauge_daily_values_respect_provider_identity_and_approval(self):
         with sqlite3.connect(":memory:") as db:
@@ -575,13 +620,14 @@ class ResearchTests(unittest.TestCase):
     def test_research_tables_export_csv_and_charts_read_out_each_month(self):
         web = Path(research.__file__).parent / "local-web"
         html, script = (web / "research.html").read_text(), (web / "research.js").read_text()
-        for button in ("research-csv", "river-csv", "sample-csv", "harvest-csv", "harvest-history-csv", "research-year-prev", "research-year-next"):
+        for button in ("research-csv", "river-csv", "sample-csv", "sample-history-csv", "harvest-csv", "harvest-history-csv",
+                       "research-year-prev", "research-year-next"):
             self.assertIn(f'id="{button}"', html)
         self.assertIn('text/csv;charset=utf-8', script)
         # Provider text cannot become a spreadsheet formula; negative numbers stay numeric.
         self.assertIn("if (/^[=+\\-@\\t\\r]/.test(text) && !/^-?\\d/.test(text)) text = \"'\" + text;", script)
         for chart in ("plot(rows, key, measure)", "precipitationPlot(rows)", "riverPlot(data.months)", "historyPlot(years, data.year)",
-                      "wheatHistoryPlot(years, selected)"):
+                      "wheatHistoryPlot(years, selected)", "sampleHistoryPlot(entries, selected, history, history.trend)"):
             self.assertIn("readout(" + chart, script)
 
     def test_research_uses_workspace_guard_and_rejects_writes(self):

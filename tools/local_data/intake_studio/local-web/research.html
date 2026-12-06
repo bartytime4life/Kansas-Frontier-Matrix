@@ -68,6 +68,13 @@
       <p id="sample-status" role="status">Choose a river gauge to look for samples.</p>
       <div id="sample-chart" class="research-card research-river" hidden></div>
       <div id="sample-table" class="research-table" role="region" aria-label="Water samples and flow" tabindex="0" hidden></div>
+      <article id="sample-history" class="research-card research-sample-history" aria-labelledby="sample-history-heading" hidden>
+        <div class="research-section-head">
+          <div><h3 id="sample-history-heading">Across years</h3><p id="sample-history-status" role="status"></p></div>
+          <button class="button secondary" type="button" id="sample-history-csv" disabled>Annual summary (CSV)</button>
+        </div>
+        <div id="sample-history-body"></div>
+      </article>
       <div id="sample-sources"></div>
     </details>
   </section>

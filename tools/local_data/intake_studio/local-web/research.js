@@ -28,6 +28,9 @@
     detail: byId("river-samples"), select: byId("sample-series"), download: byId("sample-download"),
     status: byId("sample-status"), chart: byId("sample-chart"), table: byId("sample-table"), sources: byId("sample-sources"),
     gauge: null, data: null, request: null, csv: byId("sample-csv"),
+    history: byId("sample-history"), historyHeading: byId("sample-history-heading"), historyStatus: byId("sample-history-status"),
+    historyBody: byId("sample-history-body"), historyCsv: byId("sample-history-csv"), historyRequest: null, historyData: null,
+    preferred: null,
   };
   const numbers = new Intl.NumberFormat("en-US", {maximumFractionDigits: 2});
   const count = value => numbers.format(value);
@@ -451,6 +454,10 @@
 
   function resetSamples(message) {
     samples.request?.abort();
+    samples.historyRequest?.abort();
+    samples.historyRequest = samples.historyData = null;
+    samples.history.hidden = true;
+    samples.historyCsv.disabled = true;
     samples.request = samples.gauge = samples.data = null;
     samples.select.disabled = samples.download.disabled = samples.csv.disabled = true;
     samples.chart.hidden = samples.table.hidden = true;
@@ -520,7 +527,162 @@
     return canvas;
   }
 
+  // A measurement group is the same parameter, unit, fraction and method.
+  const groupKey = group => JSON.stringify([group.parameterCode, group.characteristic, group.unit, group.speciation,
+    group.fraction, group.methodContext, group.method, group.measurementType]);
+  const precise = value => Number(value.toPrecision(2)).toLocaleString("en-US", {maximumSignificantDigits: 2});
+
+  function sampleHistoryPlot(entries, selected, group, trend) {
+    const canvas = node("canvas", null, {role: "img", "aria-label":
+      `Annual median ${group.label} at this gauge. Vertical lines span each year's lowest and highest unqualified result; the dashed line is the Sen slope trend when one is estimated.`});
+    const width = matchMedia("(max-width: 640px)").matches ? 340 : 680;
+    const height = 168, left = 50, right = width - 8, top = 24, base = 130;
+    const stride = (right - left) / entries.length;
+    canvas.geometry = {width, first: left + stride / 2, stride};
+    const ratio = Math.min(devicePixelRatio || 1, 2);
+    canvas.width = width * ratio;
+    canvas.height = height * ratio;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return canvas;
+    ctx.scale(ratio, ratio);
+    ctx.font = "10px system-ui";
+    const peak = Math.max(...entries.map(entry => entry.max ?? 0), Number.MIN_VALUE);
+    const step = 10 ** Math.floor(Math.log10(peak));
+    const ceiling = Math.ceil(peak / step) * step;
+    const y = value => base - (base - top) * value / ceiling;
+    for (const value of [0, ceiling / 2, ceiling]) {
+      ctx.strokeStyle = "#d7dfd4";
+      ctx.beginPath();
+      ctx.moveTo(left - 4, y(value));
+      ctx.lineTo(right, y(value));
+      ctx.stroke();
+      ctx.fillStyle = "#4b5c51";
+      ctx.fillText(precise(value), 2, y(value) + 3);
+    }
+    ctx.fillText(group.unit || "unit not reported", 2, 12);
+    const x = index => left + (index + .5) * stride;
+    for (const [i, entry] of entries.entries()) {
+      if (entry.min != null) {
+        ctx.strokeStyle = entry.year === selected ? "#16342c" : "#9aa79d";
+        ctx.lineWidth = entry.year === selected ? 2 : 1.4;
+        ctx.beginPath();
+        ctx.moveTo(x(i), y(entry.min));
+        ctx.lineTo(x(i), y(entry.max));
+        ctx.stroke();
+        ctx.lineWidth = 1;
+      }
+      if (entry.median != null) {
+        ctx.fillStyle = entry.year === selected ? "#16342c" : "#246049";
+        ctx.beginPath();
+        ctx.arc(x(i), y(entry.median), entry.year === selected ? 5 : 3.5, 0, 2 * Math.PI);
+        ctx.fill();
+      }
+      if (entry.year === selected || (entry.year % 5 === 0 && Math.abs(entry.year - selected) > 2)) {
+        ctx.fillStyle = entry.year === selected ? "#16342c" : "#4b5c51";
+        ctx.font = entry.year === selected ? "bold 10px system-ui" : "10px system-ui";
+        ctx.fillText(String(entry.year), x(i) - 11, 150);
+        ctx.font = "10px system-ui";
+      }
+    }
+    if (trend) {
+      const index = year => entries.findIndex(entry => entry.year === year);
+      const at = year => trend.intercept + trend.senSlopePerYear * year;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(left, top, right - left, base - top);
+      ctx.clip();
+      ctx.strokeStyle = "#a04e1a";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.moveTo(x(index(trend.first)), y(at(trend.first)));
+      ctx.lineTo(x(index(trend.last)), y(at(trend.last)));
+      ctx.stroke();
+      ctx.restore();
+    }
+    return canvas;
+  }
+
+  function trendSentence(trend, unit) {
+    const slope = trend.senSlopePerYear;
+    const change = slope === 0 ? "did not change" : `${slope > 0 ? "rose" : "fell"} by ${precise(Math.abs(slope))} ${unit} per year`;
+    const verdict = trend.p < .05 ? "a monotonic trend this strong is unlikely by chance alone at the 5% level."
+      : "no monotonic trend is detected at the 5% level.";
+    return `Annual medians ${change} (Sen slope) across ${trend.years} years, ${trend.first}–${trend.last}. `
+      + `Mann–Kendall ${trend.p < .0001 ? "p < 0.0001" : "p = " + trend.p}: ${verdict}`;
+  }
+
+  function showSampleHistory(history, data, selected) {
+    samples.historyData = {...history, gauge: data.gauge, sources: data.sources};
+    const span = history.years.length ? [history.years[0].year, history.years.at(-1).year] : null;
+    samples.historyHeading.textContent = `${history.label} across years`;
+    if (!span) {
+      samples.historyStatus.textContent = "No routine samples for this measurement in the retained years.";
+      samples.historyBody.replaceChildren();
+      return;
+    }
+    const byYear = new Map(history.years.map(entry => [entry.year, entry]));
+    const entries = [];
+    for (let year = span[0]; year <= span[1]; year++) {
+      entries.push(byYear.get(year) || {year, results: 0, values: 0, censored: 0, median: null, min: null, max: null});
+    }
+    const medians = history.years.filter(entry => entry.median != null).length;
+    samples.historyStatus.textContent = `${history.results} results from ${span[0]} to ${span[1]} · ${medians} years with an annual median`
+      + (history.censored ? ` · ${history.censored} below a detection limit` : "");
+    const unit = history.unit || "";
+    const describe = entry => `${entry.year} · ` + (!entry.results ? "no routine samples"
+      : [entry.median != null ? `median ${count(entry.median)} ${unit} from ${entry.values} unqualified results`
+          : `${entry.values} unqualified ${entry.values === 1 ? "result" : "results"}; ${4} needed for a median`,
+        entry.min != null && entry.values > 1 ? `range ${count(entry.min)}–${count(entry.max)}` : null,
+        entry.censored ? `${entry.censored} below a detection limit` : null,
+        entry.results - entry.values - entry.censored ? `${entry.results - entry.values - entry.censored} otherwise qualified` : null,
+      ].filter(Boolean).join(" · ")) + (entry.year === selected ? "" : " · select to open");
+    const figure = readout(sampleHistoryPlot(entries, selected, history, history.trend), entries, describe,
+      "Point at a year for its values; select it to open that year.", "year");
+    selectableYears(figure, entries, entry => {
+      if (entry.year === selected || ![...ui.year.options].some(option => option.value === String(entry.year))) return;
+      ui.year.value = String(entry.year);
+      syncYearSteps();
+      void openProfile();
+    });
+    const parts = [figure, node("p", "Dots: annual median · Lines: lowest to highest unqualified result · Darker: selected year · "
+      + "Dashed orange: Sen slope trend", {class: "research-note"}),
+      node("p", history.trend ? trendSentence(history.trend, unit) : "Trend not estimated. " + history.trendNote)];
+    const details = node("details", null);
+    details.append(node("summary", "Method and sample files"), node("p", data.method),
+      link("USGS discrete sample documentation ↗", data.documentation, true), receipts(data.sources));
+    parts.push(details);
+    samples.historyBody.replaceChildren(...parts);
+    samples.historyCsv.disabled = false;
+  }
+
+  async function openSampleHistory(group) {
+    if (!samples.gauge) return;
+    const {county, year, gauge} = samples.gauge;
+    samples.historyRequest?.abort();
+    const controller = new AbortController();
+    samples.historyRequest = controller;
+    samples.history.hidden = false;
+    samples.historyCsv.disabled = true;
+    samples.historyHeading.textContent = `${group.label} across years`;
+    samples.historyStatus.textContent = "Reading every retained year at this gauge…";
+    samples.historyBody.replaceChildren();
+    try {
+      const query = new URLSearchParams({fips: county.fips, year, series: gauge.series});
+      const data = await read("river-sample-history?" + query, controller.signal);
+      if (samples.historyRequest !== controller) return;
+      const history = data.groups.find(item => groupKey(item) === groupKey(group));
+      if (history) showSampleHistory(history, data, year);
+      else samples.historyStatus.textContent = "No routine samples for this measurement in the retained years.";
+    } catch (error) {
+      if (samples.historyRequest === controller && error.name !== "AbortError") samples.historyStatus.textContent = error.message;
+    } finally {
+      if (samples.historyRequest === controller) samples.historyRequest = null;
+    }
+  }
+
   function showSampleGroup(group) {
+    samples.preferred = groupKey(group);
     const plotted = group.rows.filter(row => row.value != null && row.flow);
     const dates = new Set(plotted.map(row => row.date));
     const censored = group.rows.filter(row => row.detection).length;
@@ -554,6 +716,7 @@
     table.append(body);
     samples.table.replaceChildren(table);
     samples.table.hidden = false;
+    void openSampleHistory(group);
   }
 
   async function openSamples() {
@@ -577,6 +740,8 @@
         return node("option", labels.filter(Boolean).join(" · "), {value: String(index)});
       }));
       samples.select.disabled = samples.download.disabled = samples.csv.disabled = false;
+      const kept = data.groups.findIndex(group => groupKey(group) === samples.preferred);
+      if (kept >= 0) samples.select.value = String(kept);
       samples.select.onchange = () => showSampleGroup(data.groups[Number(samples.select.value)]);
       samples.select.onchange();
       samples.sources.replaceChildren(node("p", data.method), link("USGS discrete sample documentation ↗", data.documentation, true));
@@ -1308,6 +1473,16 @@
        "kansas_median_yield", "counties_reporting", "rank", "relative_yield_pct", "spring_d2_area_pct", "drought_weeks", "expected_weeks"],
       data.years.map(row => [data.county.fips, data.county.name, row.year, row.yield, row.yieldStatus, row.harvestedAcres, row.acresStatus,
         row.kansasMedian, row.countiesReporting, row.rank, row.relative, row.drought, row.droughtWeeks, row.expectedWeeks]));
+  });
+  samples.historyCsv.addEventListener("click", () => {
+    const data = samples.historyData;
+    if (!data) return;
+    downloadCsv(`kfm-water-samples-${data.gauge.site}-${data.parameterCode}-annual.csv`,
+      ["usgs_site", "parameter_code", "measure", "unit", "fraction", "method", "year", "results", "unqualified_values",
+       "below_detection", "median", "min", "max"],
+      data.years.map(row => [data.gauge.site, data.parameterCode, data.label, data.unit, data.fraction,
+        [data.methodContext, data.method].filter(Boolean).join(" "), row.year, row.results, row.values, row.censored,
+        row.median, row.min, row.max]));
   });
   byId("harvest-csv").addEventListener("click", () => {
     const data = harvest.data;

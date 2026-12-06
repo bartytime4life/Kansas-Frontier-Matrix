@@ -5,7 +5,7 @@ from contextlib import closing
 from datetime import date, datetime, timezone
 import hashlib
 import json
-from math import isfinite
+from math import erfc, isfinite, sqrt
 from pathlib import Path
 import re
 import sqlite3
@@ -826,11 +826,11 @@ def river_profile(root, fips, year, series):
             "methods": GAUGE_METHODS, "months": gauge_months(values, historical, year), "daily": daily, "sources": sources}
 
 
-def surface_samples(db, gauge, year, flows):
+def surface_samples(db, gauge, year, flows, last_year=None):
     """Keep methods, sample fractions and measurement bases separate."""
     groups = {}
     sample_files, flow_files = set(), set()
-    args = (f"USGS-{gauge['site']}", f"{year}-01-01", f"{year+1}-01-01", *SAMPLE_PARAMETERS)
+    args = (f"USGS-{gauge['site']}", f"{year}-01-01", f"{(last_year or year) + 1}-01-01", *SAMPLE_PARAMETERS)
     codes = ",".join("?" for _ in SAMPLE_PARAMETERS)
     rows = db.execute(f"""
         SELECT a.file_id,a.row_number,a.activity_start_date,a.activity_start_time,a.activity_start_time_zone,
@@ -883,6 +883,83 @@ def surface_samples(db, gauge, year, flows):
     ranked = sorted(groups.values(), key=lambda group: (order[group["parameterCode"]],
                     -sum(row["value"] is not None and row["flow"] is not None for row in group["rows"])))
     return ranked, sample_files, flow_files
+
+
+SAMPLE_YEAR_MINIMUM = 4
+TREND_MINIMUM_YEARS = 8
+TREND_CENSORED_LIMIT = 0.10
+SAMPLE_HISTORY_METHOD = (
+    "Each year's median uses unqualified numeric results only and needs at least 4 of them. Results below a detection limit "
+    "or carrying a qualifier are counted but not given a value. The trend is the Sen slope of the annual medians with a "
+    "two-sided Mann–Kendall test (normal approximation with a tie correction). It is estimated only with at least 8 annual "
+    "medians and when no more than 10% of the group's results are below a detection limit. It does not adjust for streamflow "
+    "or season, and the months sampled can differ between years."
+)
+
+
+def mann_kendall(points):
+    """Sen slope and two-sided Mann–Kendall test for [(year, value)] with distinct years."""
+    n = len(points)
+    pairs = [(points[i], points[j]) for i in range(n) for j in range(i + 1, n)]
+    score = sum((b > a) - (b < a) for (_, a), (_, b) in pairs)
+    ties = defaultdict(int)
+    for _, value in points:
+        ties[value] += 1
+    variance = (n * (n - 1) * (2 * n + 5) - sum(t * (t - 1) * (2 * t + 5) for t in ties.values())) / 18
+    z = 0.0 if score == 0 or variance <= 0 else (score - (1 if score > 0 else -1)) / sqrt(variance)
+    slope = median((b - a) / (y2 - y1) for (y1, a), (y2, b) in pairs)
+    return {"years": n, "first": points[0][0], "last": points[-1][0], "senSlopePerYear": slope,
+            "intercept": median(value - slope * year for year, value in points),
+            "mannKendallS": score, "z": round(z, 3), "p": round(erfc(abs(z) / sqrt(2)), 4)}
+
+
+def sample_history(groups):
+    """Annual summaries and a trend for each measurement group across years."""
+    histories = []
+    for group in groups:
+        values, results, censored = defaultdict(list), defaultdict(int), defaultdict(int)
+        for row in group["rows"]:
+            year = int(row["date"][:4])
+            results[year] += 1
+            censored[year] += bool(row["detection"])
+            if row["value"] is not None:
+                values[year].append(row["value"])
+        years = [{"year": year, "results": results[year], "values": len(values[year]), "censored": censored[year],
+                  "median": median(values[year]) if len(values[year]) >= SAMPLE_YEAR_MINIMUM else None,
+                  "min": min(values[year], default=None), "max": max(values[year], default=None)} for year in sorted(results)]
+        points = [(entry["year"], entry["median"]) for entry in years if entry["median"] is not None]
+        total, below = sum(results.values()), sum(censored.values())
+        trend = note = None
+        if len(points) < TREND_MINIMUM_YEARS:
+            note = (f"Needs {TREND_MINIMUM_YEARS} years with at least {SAMPLE_YEAR_MINIMUM} unqualified results; "
+                    f"{len(points)} {'year qualifies' if len(points) == 1 else 'years qualify'}.")
+        elif below > TREND_CENSORED_LIMIT * total:
+            note = f"{below} of {total} results are below a detection limit, more than 10%."
+        else:
+            trend = mann_kendall(points)
+        histories.append({**{key: value for key, value in group.items() if key != "rows"},
+                          "years": years, "results": total, "censored": below, "trend": trend, "trendNote": note})
+    return histories
+
+
+def samples_history(root, fips, year, series):
+    """Every retained year of routine samples at the selected gauge, summarized by measurement group."""
+    if fips not in counties(root) or not FIRST_YEAR <= year <= date.today().year:
+        raise ValueError("County or year is out of range.")
+    with readonly(root / OBS) as db, readonly(root / INDEX) as index:
+        db.execute("BEGIN")
+        index.execute("BEGIN")
+        gauge = next((g for g in river_gauges(db, fips, year) if g["series"] == series), None)
+        if gauge is None:
+            raise ValueError("Choose a gauge in the selected county and year.")
+        available = db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='kfm_usgs_samples_results'").fetchone()
+        groups, files = [], set()
+        if available:
+            groups, files, _ = surface_samples(db, gauge, FIRST_YEAR, {}, last_year=date.today().year)
+        sources = source_rows(db, index, files)
+    return {"schema": "kfm.river-sample-history/v1", "checkedAt": checked_at(), "countyFips": fips, "gauge": gauge,
+            "firstYear": FIRST_YEAR, "groups": sample_history(groups), "sources": sources, "method": SAMPLE_HISTORY_METHOD,
+            "documentation": SAMPLE_DOC}
 
 
 def samples_profile(root, fips, year, series):
@@ -1143,7 +1220,8 @@ def dispatch(request, method, store, parsed):
                 fips = params["fips"][0]
                 return request.respond(200, cached("wheat-county", fips, evidence, lambda: wheat_history(root, fips)))
         river_routes = {"/api/workspace/research/river": river_profile,
-                        "/api/workspace/research/river-samples": samples_profile}
+                        "/api/workspace/research/river-samples": samples_profile,
+                        "/api/workspace/research/river-sample-history": samples_history}
         if parsed.path in river_routes:
             params = parse_qs(parsed.query, max_num_fields=3, strict_parsing=True)
             if (set(params) == {"fips", "year", "series"} and all(len(v) == 1 for v in params.values())

@@ -142,6 +142,16 @@ monitoring-location identifier and calendar date. The view keeps sample
 fractions, measurement units and methods distinct. Detection limits,
 qualified values and missing flow stay visible in the table and export.
 
+Below the year's samples, **Across years** summarizes the selected measurement
+group at the same gauge for every retained year: the count of results, the
+unqualified values, those below a detection limit, and the median (with at
+least 4 unqualified values) and range. The trend is the Sen slope of the annual
+medians with a two-sided, tie-corrected Mann–Kendall test. It is estimated only
+with at least 8 annual medians and when no more than 10% of the results are
+below a detection limit, and it does not adjust for streamflow or season.
+Selecting a year opens it with the same measurement, and the annual summary
+downloads as CSV.
+
 The local source directory combines the registered feeds, observed pipeline
 state and archive folders. Its links open a prefiltered Working Data view.
 Related labs lead to the existing public KFM workspaces. Research uses read-only

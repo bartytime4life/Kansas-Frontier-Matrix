@@ -145,3 +145,7 @@
 .research-flow-swatch.normal { background: #7fa88a; }
 .research-flow-swatch.above { background: #79a9c9; }
 .research-flow-swatch.much-above { background: #24497a; }
+.research-sample-history { margin: .8rem 0; }
+.research-sample-history .research-figure-frame { margin-left: 0; }
+.research-sample-history canvas { max-width: 700px; }
+.research-sample-history .research-section-head h3 { margin: 0; }
