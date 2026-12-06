@@ -126,7 +126,7 @@ test("reviewed water remains selected and hideable when a refresh withholds its 
     fetch: url => new Promise(resolve => requests.push({ url, resolve })),
     setTimeout: (fn, ms) => { timers.push({ fn, ms }); return timers.length; }, clearTimeout() {}, setInterval: () => 1, clearInterval() {},
   });
-  const props = { mapRef: { current: null }, styleReady: false, onSelectionChange: value => selections.push(value) };
+  const props = { mapRef: { current: null }, styleReady: false, shown: true, onSelectionChange: value => selections.push(value) };
   const render = () => { const tree = h.render(h.exports.GovernedWaterControl, props); h.commit(); return tree; };
   render(); timers.find(timer => timer.ms === 0).fn();
   requests[0].resolve({ ok: true, body: layers }); await settle(); let tree = render();
