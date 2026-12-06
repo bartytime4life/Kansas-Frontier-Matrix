@@ -235,3 +235,38 @@ script is for reviewed disposable use, not routine production rollback.
 - Hosted: eight targeted Node tests pass; final complete standalone suite 1,613 passed, 19 skipped, zero failures; Python-produced actual candidate passed JS digest/import preparation for all 380 records with a fake connection (no MySQL execution). Production build and generated-identity TypeScript check passed. Built Node HTTP checks returned 200 ABSTAIN for a valid county/edition query and 400 for a SQL parameter; both no-store.
 - Public hold decision was emitted by the hosted adapter and recorded in `data/receipts/validation/aviation-public-hold-20261021.json`. It is an unauthenticated ABSTAIN process receipt, not a rights/release approval or accepted general policy-evaluator claim.
 - Whole-repository topology: baseline and head both PASS with 89 identical inherited warnings, zero new drift/invariants and zero stale entries; no baseline edits. Hosted CI is pending exact-head execution; no inherited or unrun check is called passing.
+
+
+## November 26 APT inspection attempt — December 5, 2026 (held)
+
+The fixed-product standalone review helper
+`tools/local_data/inspect_faa_apt_20261126.py` is not a registered connector,
+SQL feed, source admission, or release authority. Its schema baseline is
+`main@2ed584ca4a1f5628ec36b2fb1be5fa9de923fbe9`; regressions compare all seven
+headers against the existing SQL definitions and the APT_BASE fixture.
+
+The separate authorized inspection attempt at 2026-12-06T04:28:40Z failed
+with DNS_RESOLUTION_FAILED before receiving any archive bytes. Actual
+headers, checksums, row counts and compatibility are NOT RUN. No archive
+or real source payload is committed by this patch.
+
+Only after separate explicit acquisition authorization, use a disposable
+POSIX workspace (not the Dev PC or production host). The helper performs
+one fixed HTTPS request, 16 MiB compressed/64 MiB expanded bounds, no
+redirects, no extraction and a 60-second capture deadline; only its unsigned
+inspection receipt is emitted. Contact rows are not parsed. APT_CON
+header and opaque byte integrity are checked only. All results remain HELD.
+A completed structural inspection does not imply all headers match.
+
+Synthetic no-network verification:
+
+```sh
+python3 -B tools/local_data/inspect_faa_apt_20261126.py --self-test
+python3 -m pytest tests/local_data/test_faa_apt_inspection.py -q
+```
+
+The capture command is deliberately not wired to CI, a service or a timer.
+Do not register November 26 or alter the public October pin until actual
+source-byte review, independent review and separate applicable authorization.
+Rollback: discard/revert this draft helper and tests; no production state
+or signed release control changes.
