@@ -811,6 +811,11 @@
 .living-welcome[data-builder=true] .topic-choice { position:relative; display:flex; flex-direction:column; min-width:0; border:1px solid #809ba9; border-radius:11px; background:#0a2d3deb; box-shadow:0 8px 24px #00131e55; overflow:hidden; pointer-events:auto; }
 .living-welcome[data-builder=true] .topic-choice[data-selected=true] { border-color:#f0cf87; box-shadow:inset 0 0 0 1px #f0cf87,0 8px 24px #00131e55; }
 .living-welcome[data-builder=true] .topic-choice .topic-callout { position:static; display:flex; width:100%; min-height:140px; flex:1; padding:16px; border:0; border-radius:0; background:transparent; box-shadow:none; transform:none; opacity:1; filter:none; animation:none; }
+/* The current card is a native input target, not an entering constellation.
+   Do not inherit the old immersive card transform or transitions when focus,
+   centering or hover changes during the very first hydrated frame. Decorative
+   motion belongs to the wrapper, picture and non-interactive preview. */
+.living-welcome[data-builder=true] .discovery-field .topic-choice .topic-callout { opacity:1; transform:none; animation:none; transition:none; }
 .living-welcome[data-builder=true] .topic-callout::before,.living-welcome[data-builder=true] .topic-callout::after { display:none; }
 .living-welcome[data-builder=true] .topic-copy { display:flex; flex-direction:column; gap:8px; padding:0; }
 .living-welcome[data-builder=true] .topic-copy strong { font-size:16px; line-height:1.3; }
