@@ -64,7 +64,7 @@ test('every public reading page in the sitemap names its own canonical address',
     if (path === '/labs') {
       // The labs index is a client page whose layout would also wrap every lab. A canonical declared there
       // would be inherited by labs that do not declare their own, so it is deliberately left without one.
-      assert.ok(!/canonical/.test(await read('app/labs/layout.tsx')), 'no canonical on a layout that wraps other pages');
+      assert.ok(!/canonical/.test(await read('app/labs/layout.jsx')), 'no canonical on a layout that wraps other pages');
       continue;
     }
     assertCanonicalIdentity(text,path);

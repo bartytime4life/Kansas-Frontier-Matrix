@@ -3,7 +3,7 @@ import Link from "next/link";
 const ROUTES = [
   ["/", "Explorer map", "Layers, time, Underground and the Evidence Drawer."],
   ["/observatory", "Event Observatory", "Dated radar, smoke, streamflow and weather archives."],
-  ["/knowledge", "Kansas knowledge", "Released places, people, events and stories."],
+  ["/topics", "Browse by topic", "Water, weather, history, land and every other map topic."],
   ["/about", "About the Explorer", "How evidence states, sources and limits work."],
 ] as const;
 
