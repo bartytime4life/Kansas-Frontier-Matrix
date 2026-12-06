@@ -616,16 +616,18 @@ def drought_history(db, fips, state_table):
             county_ids, kansas_ids)
 
 
-def prism_grids(db, fips, folder, filename):
-    """Choose the newest retained grid first, then check the selected county row."""
+def prism_grids(db, fips, folder, filename, key=lambda match: int(match[1])):
+    """Choose the newest retained grid first, then check the selected county row.
+
+    ``key`` turns the filename match into the slot a grid fills (a month by default)."""
     latest = {}
     for ident, path, digest, size, raster, processed, mean, cells, flag in db.execute("""
         SELECT g.grid_id,g.source_path,g.source_sha256,g.source_bytes,g.raster_path,g.processed_at,c.mean,c.valid_pixels,c.quality_flag
         FROM kfm_prism_grids g LEFT JOIN kfm_prism_county_stats c ON c.grid_id=g.grid_id AND c.county_geoid=?
         WHERE g.source_path>=? AND g.source_path<? AND g.unit='Millimeters' AND g.state='complete'
     """, (fips, folder, folder[:-1] + "0")):
-        match = re.fullmatch(filename + r"(?:#sha256=([a-f0-9]{12}))?", path.removeprefix(folder))
-        if not match or not re.fullmatch(r"[a-f0-9]{64}", digest) or (match[2] and match[2] != digest[:12]):
+        match = re.fullmatch(filename + r"(?:#sha256=(?P<sha>[a-f0-9]{12}))?", path.removeprefix(folder))
+        if not match or not re.fullmatch(r"[a-f0-9]{64}", digest) or (match["sha"] and match["sha"] != digest[:12]):
             continue
         try:
             timestamp = datetime.fromisoformat(processed)
@@ -633,11 +635,11 @@ def prism_grids(db, fips, folder, filename):
                 continue
         except (ValueError, TypeError):
             continue
-        key = int(match[1])
+        slot = key(match)
         candidate = (timestamp, ident)
-        if key not in latest or candidate > latest[key]["order"]:
+        if slot not in latest or candidate > latest[slot]["order"]:
             valid = type(mean) in (float, int) and isfinite(mean) and mean >= 0 and type(cells) is int and cells > 0 and flag == ""
-            latest[key] = {"order": candidate, "id": ident, "sourcePath": path, "sourceSha256": digest,
+            latest[slot] = {"order": candidate, "id": ident, "sourcePath": path, "sourceSha256": digest,
                            "sourceBytes": size, "raster": raster, "processed": processed,
                            "mean": mean if valid else None, "validPixels": cells if valid else None}
     return latest
@@ -673,8 +675,8 @@ def prism_source(root, index, grid, month, kind):
 
 
 def add_precipitation(db, index, root, fips, year, months):
-    normal = prism_grids(db, fips, "normals/us/800m/ppt/monthly/", r"prism_ppt_us_30s_2020(0[1-9]|1[0-2])_avg_30y\.zip")
-    actual = prism_grids(db, fips, f"time_series/us/an/800m/ppt/monthly/{year}/", rf"prism_ppt_us_30s_{year}(0[1-9]|1[0-2])\.zip")
+    normal = prism_grids(db, fips, PRISM_NORMAL_FOLDER, PRISM_NORMAL_FILE)
+    actual = prism_grids(db, fips, f"{PRISM_MONTHLY}{year}/", rf"prism_ppt_us_30s_{year}(0[1-9]|1[0-2])\.zip")
     sources = []
     for number, month in enumerate(months, 1):
         baseline = normal.get(number)
@@ -689,6 +691,63 @@ def add_precipitation(db, index, root, fips, year, months):
             if grid:
                 sources.append(prism_source(root, index, grid, month["month"], kind))
     return {**PRISM_MEASURE, "sources": sources}
+
+
+PRISM_MONTHLY = "time_series/us/an/800m/ppt/monthly/"
+PRISM_NORMAL_FOLDER = "normals/us/800m/ppt/monthly/"
+PRISM_NORMAL_FILE = r"prism_ppt_us_30s_2020(0[1-9]|1[0-2])_avg_30y\.zip"
+PRECIP_HISTORY_METHOD = (
+    "Each year adds the county mean of the PRISM 800 m monthly precipitation grids and compares the total with the sum of the "
+    "1991–2020 monthly normals for the same months. A month counts only when its grid and normal both have a county value over "
+    "the same number of cells. A year is complete with all 12 months; only complete years are ranked, with 1 the wettest. "
+    "An incomplete year compares only its available months."
+)
+
+
+def precipitation_history(root, fips):
+    """Annual county precipitation against the 1991–2020 normal for every retained year."""
+    area = counties(root)
+    if fips not in area:
+        raise ValueError("Choose a Kansas county offered in this workspace.")
+    with readonly(root / OBS) as db, readonly(root / INDEX) as index:
+        db.execute("BEGIN")
+        index.execute("BEGIN")
+        tables = {name for (name,) in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        if not {"kfm_prism_grids", "kfm_prism_county_stats"} <= tables:
+            return {"schema": "kfm.precipitation-history/v1", "checkedAt": checked_at(),
+                    "county": {"fips": fips, "name": area[fips]}, "years": [], "method": PRECIP_HISTORY_METHOD, "sources": []}
+        normal = prism_grids(db, fips, PRISM_NORMAL_FOLDER, PRISM_NORMAL_FILE)
+        # Each year's grids sit in a folder named for that year, and the file name repeats it.
+        actual = prism_grids(db, fips, PRISM_MONTHLY, r"(?P<year>[0-9]{4})/prism_ppt_us_30s_(?P=year)(?P<month>0[1-9]|1[0-2])\.zip",
+                             key=lambda match: (int(match["year"]), int(match["month"])))
+        years = []
+        sources = []
+        for year in sorted({slot[0] for slot in actual if FIRST_YEAR <= slot[0] <= date.today().year}):
+            total = expected = 0.0
+            months = 0
+            for number in range(1, 13):
+                grid, baseline = actual.get((year, number)), normal.get(number)
+                if not grid:
+                    continue
+                sources.append(prism_source(root, index, grid, f"{year}-{number:02}", "Monthly precipitation"))
+                if (baseline and grid["mean"] is not None and baseline["mean"] is not None
+                        and grid["validPixels"] == baseline["validPixels"]):
+                    total += grid["mean"]
+                    expected += baseline["mean"]
+                    months += 1
+            years.append({"year": year, "months": months, "complete": months == 12,
+                          "totalMm": round(total, 1) if months else None, "normalMm": round(expected, 1) if months else None,
+                          "departureMm": round(total - expected, 1) if months else None,
+                          "percentOfNormal": round(100 * total / expected, 1) if months and expected > 0 else None})
+        complete = sorted((entry for entry in years if entry["complete"] and entry["percentOfNormal"] is not None),
+                          key=lambda entry: -entry["totalMm"])
+        for rank, entry in enumerate(complete, 1):
+            entry["rank"] = rank
+        for number, grid in sorted(normal.items()):
+            sources.append(prism_source(root, index, grid, f"{number:02}", f"{PRISM_NORMAL_YEARS} normal"))
+    return {"schema": "kfm.precipitation-history/v1", "checkedAt": checked_at(), "county": {"fips": fips, "name": area[fips]},
+            "years": years, "completeYears": len(complete), "method": PRECIP_HISTORY_METHOD, "normalUrl": PRISM_NORMALS,
+            "sources": sources}
 
 
 def river_gauges(db, fips, year):
@@ -1214,6 +1273,11 @@ def dispatch(request, method, store, parsed):
             if set(params) == {"year"} and re.fullmatch(r"[0-9]{4}", params["year"][0]):
                 year = int(params["year"][0])
                 return request.respond(200, cached("wheat", year, evidence, lambda: wheat_profile(root, year)))
+        if parsed.path == "/api/workspace/research/precipitation-history":
+            params = parse_qs(parsed.query, max_num_fields=1, strict_parsing=True)
+            if set(params) == {"fips"} and re.fullmatch(r"20[0-9]{3}", params["fips"][0]):
+                fips = params["fips"][0]
+                return request.respond(200, cached("precipitation-history", fips, evidence, lambda: precipitation_history(root, fips)))
         if parsed.path == "/api/workspace/research/wheat-county":
             params = parse_qs(parsed.query, max_num_fields=1, strict_parsing=True)
             if set(params) == {"fips"} and re.fullmatch(r"20[0-9]{3}", params["fips"][0]):

@@ -607,6 +607,53 @@ class ResearchTests(unittest.TestCase):
         statuses = [call.args[0] for call in request.respond.call_args_list]
         self.assertEqual(statuses, [200, 404, 400, 400])
 
+    def test_precipitation_history_totals_comparable_months_and_ranks_complete_years(self):
+        research.clear_cache()
+        self.addCleanup(research.clear_cache)
+        grids, stats = [], []
+        def grid(path, mean, cells=100, processed="2026-11-01T00:00:00+00:00", county="20045"):
+            ident = len(grids) + 1
+            grids.append((ident, path, f"{ident:064x}", 1000, f"legacy/{ident}.tif", processed, "Millimeters", "complete"))
+            stats.append((ident, county, mean, cells, ""))
+        monthly = "time_series/us/an/800m/ppt/monthly/"
+        for month in range(1, 13):
+            grid(f"normals/us/800m/ppt/monthly/prism_ppt_us_30s_2020{month:02}_avg_30y.zip", 10)
+            grid(f"{monthly}2020/prism_ppt_us_30s_2020{month:02}.zip", 15)
+            grid(f"{monthly}2021/prism_ppt_us_30s_2021{month:02}.zip", 5)
+            if month < 12:
+                grid(f"{monthly}2022/prism_ppt_us_30s_2022{month:02}.zip", 10)
+            grid(f"{monthly}2023/prism_ppt_us_30s_2023{month:02}.zip", 10, cells=99 if month == 6 else 100)
+            grid(f"{monthly}1999/prism_ppt_us_30s_1999{month:02}.zip", 10)
+        # A newer edition of one 2021 month replaces the older one; other folders and mismatched names are ignored.
+        grid(f"{monthly}2021/prism_ppt_us_30s_202101.zip", 17, processed="2026-11-02T00:00:00+00:00")
+        grid(f"{monthly}2019/prism_ppt_us_30s_202001.zip", 900)
+        grid("time_series/us/an/4km/ppt/monthly/2020/prism_ppt_us_25m_202001.zip", 900)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.archive(root, """
+                CREATE TABLE kfm_prism_grids(grid_id,source_path,source_sha256,source_bytes,raster_path,processed_at,unit,state);
+                CREATE TABLE kfm_prism_county_stats(grid_id,county_geoid,mean,valid_pixels,quality_flag);
+            """)
+            with sqlite3.connect(root / research.OBS) as db:
+                db.executemany("INSERT INTO kfm_prism_grids VALUES(?,?,?,?,?,?,?,?)", grids)
+                db.executemany("INSERT INTO kfm_prism_county_stats VALUES(?,?,?,?,?)", stats)
+            history = research.precipitation_history(root, "20045")
+            request = SimpleNamespace(guard=Mock(return_value=True), respond=Mock())
+            store = SimpleNamespace(kfm_root=root, check_volume=Mock())
+            for query in ("fips=20045", "fips=045", "fips=20999"):
+                research.dispatch(request, "GET", store, urlsplit("/api/workspace/research/precipitation-history?" + query))
+        years = {entry["year"]: entry for entry in history["years"]}
+        self.assertEqual(sorted(years), [2020, 2021, 2022, 2023])
+        self.assertEqual((years[2020]["totalMm"], years[2020]["normalMm"], years[2020]["percentOfNormal"], years[2020]["rank"]),
+                         (180, 120, 150, 1))
+        self.assertEqual((years[2021]["totalMm"], years[2021]["departureMm"], years[2021]["rank"]), (72, -48, 2))
+        self.assertEqual((years[2022]["months"], years[2022]["complete"], years[2022]["totalMm"]), (11, False, 110))
+        self.assertNotIn("rank", years[2022])
+        self.assertEqual((years[2023]["months"], years[2023]["percentOfNormal"]), (11, 100))
+        self.assertEqual(history["completeYears"], 2)
+        self.assertEqual(len([row for row in history["sources"] if row["product"] == "1991–2020 normal"]), 12)
+        self.assertEqual([call.args[0] for call in request.respond.call_args_list], [200, 404, 400])
+
     def test_studio_overview_starts_with_research_questions_and_every_workspace(self):
         shell = (Path(research.__file__).parent / "local-web/studio-shell.html").read_text()
         overview = shell[shell.index('id="overview-view"'):shell.index('id="recovery-view"')]
@@ -627,7 +674,8 @@ class ResearchTests(unittest.TestCase):
         # Provider text cannot become a spreadsheet formula; negative numbers stay numeric.
         self.assertIn("if (/^[=+\\-@\\t\\r]/.test(text) && !/^-?\\d/.test(text)) text = \"'\" + text;", script)
         for chart in ("plot(rows, key, measure)", "precipitationPlot(rows)", "riverPlot(data.months)", "historyPlot(years, data.year)",
-                      "wheatHistoryPlot(years, selected)", "sampleHistoryPlot(entries, selected, history, history.trend)"):
+                      "wheatHistoryPlot(years, selected)", "sampleHistoryPlot(entries, selected, history, history.trend)",
+                      "precipitationHistoryPlot(years, data.year)"):
             self.assertIn("readout(" + chart, script)
 
     def test_research_uses_workspace_guard_and_rejects_writes(self):

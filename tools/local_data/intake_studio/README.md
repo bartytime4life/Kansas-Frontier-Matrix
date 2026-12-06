@@ -119,6 +119,12 @@ Departure requires equal valid-cell counts. The annual or year-to-date summary
 sums consecutive paired months beginning in January, and the evidence includes
 each selected grid edition and available Kansas capture receipt.
 
+**Precipitation across years** adds each year's PRISM 800 m monthly county
+means and compares the total with the sum of the 1991–2020 monthly normals for
+the same months. A month counts only when its grid and normal cover the same
+number of county cells. Only years with all 12 months are ranked (1 is the
+wettest); a partial year shows its available months. Selecting a year opens it.
+
 **River gauge** uses the primary USGS daily mean discharge series at a named
 gauge within the selected county. The observation median requires a complete
 month. The 1991–2020 reference uses only approved values from complete

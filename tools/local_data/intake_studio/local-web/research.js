@@ -39,6 +39,7 @@
   const monthYearName = new Intl.DateTimeFormat("en-US", {month: "long", year: "numeric", timeZone: "UTC"});
   const monthLong = key => monthYearName.format(new Date(key + "-01T00:00:00Z"));
   const signed = value => (value > 0 ? "+" : "") + count(value);
+  const PRISM_NORMAL_LABEL = "1991–2020";
 
   function node(tag, text, attrs = {}) {
     const el = document.createElement(tag);
@@ -577,7 +578,7 @@
         ctx.arc(x(i), y(entry.median), entry.year === selected ? 5 : 3.5, 0, 2 * Math.PI);
         ctx.fill();
       }
-      if (entry.year === selected || (entry.year % 5 === 0 && Math.abs(entry.year - selected) > 2)) {
+      if (entry.year === selected || (entry.year % 5 === 0 && Math.abs(entry.year - selected) > 3)) {
         ctx.fillStyle = entry.year === selected ? "#16342c" : "#4b5c51";
         ctx.font = entry.year === selected ? "bold 10px system-ui" : "10px system-ui";
         ctx.fillText(String(entry.year), x(i) - 11, 150);
@@ -854,7 +855,7 @@
         ctx.stroke();
         ctx.lineWidth = 1;
       }
-      if (entry.year === selected || (entry.year % 5 === 0 && Math.abs(entry.year - selected) > 2)) {
+      if (entry.year === selected || (entry.year % 5 === 0 && Math.abs(entry.year - selected) > 3)) {
         ctx.fillStyle = entry.year === selected ? "#16342c" : "#4b5c51";
         ctx.font = entry.year === selected ? "bold 10px system-ui" : "10px system-ui";
         ctx.fillText(String(entry.year), x - 6, 138);
@@ -911,6 +912,101 @@
     const details = node("details", null);
     details.append(node("summary", "Method and drought map files"), node("p", history.method), receipts(history.sources));
     card.append(details);
+    return card;
+  }
+
+  function precipitationHistoryPlot(years, selected) {
+    const canvas = node("canvas", null, {role: "img", "aria-label":
+      "Annual county precipitation as a percent of the 1991–2020 normal for each retained year. Bars above the line are wetter than normal and below are drier; lighter bars are incomplete years and the selected year is darker."});
+    const width = matchMedia("(max-width: 640px)").matches ? 340 : 680;
+    const height = 156, left = 40, right = width - 6, top = 12, middle = 66, span = 52;
+    const stride = (right - left) / years.length, bar = Math.max(3, stride * .7);
+    canvas.geometry = {width, first: left + stride * .15 + bar / 2, stride};
+    const ratio = Math.min(devicePixelRatio || 1, 2);
+    canvas.width = width * ratio;
+    canvas.height = height * ratio;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return canvas;
+    ctx.scale(ratio, ratio);
+    ctx.font = "10px system-ui";
+    const reach = Math.max(20, Math.ceil(Math.max(...years.map(entry => Math.abs((entry.percentOfNormal ?? 100) - 100))) / 10) * 10);
+    for (const offset of [reach, 0, -reach]) {
+      const y = middle - span * offset / reach;
+      ctx.strokeStyle = offset === 0 ? "#748278" : "#d7dfd4";
+      ctx.beginPath();
+      ctx.moveTo(left - 4, y);
+      ctx.lineTo(right, y);
+      ctx.stroke();
+      ctx.fillStyle = "#4b5c51";
+      ctx.fillText(`${100 + offset}%`, 2, y + 3);
+    }
+    for (const [i, entry] of years.entries()) {
+      const x = left + i * stride + stride * .15;
+      if (entry.percentOfNormal == null) {
+        ctx.fillStyle = "#68776a";
+        ctx.fillText("×", x, middle - 3);
+      } else {
+        const offset = entry.percentOfNormal - 100;
+        const h = Math.max(1.5, span * Math.min(Math.abs(offset), reach) / reach);
+        ctx.fillStyle = entry.year === selected ? "#16342c"
+          : offset >= 0 ? (entry.complete ? "#31577c" : "#9db4c8") : (entry.complete ? "#a04e1a" : "#d6a985");
+        ctx.fillRect(x, offset >= 0 ? middle - h : middle, bar, h);
+      }
+      if (entry.year === selected || (entry.year % 5 === 0 && Math.abs(entry.year - selected) > 3)) {
+        ctx.fillStyle = entry.year === selected ? "#16342c" : "#4b5c51";
+        ctx.font = entry.year === selected ? "bold 10px system-ui" : "10px system-ui";
+        ctx.fillText(String(entry.year), x - 6, 146);
+        ctx.font = "10px system-ui";
+      }
+    }
+    return canvas;
+  }
+
+  function precipitationHistoryCard(data) {
+    const card = node("article", null, {class: "research-card research-history"});
+    const note = node("p", "Reading every retained year of PRISM grids…", {class: "research-note", role: "status"});
+    card.append(node("h3", "Precipitation across years"), note);
+    read("precipitation-history?" + new URLSearchParams({fips: data.county.fips})).then(history => {
+      if (!card.isConnected || config.data !== data) return;
+      const years = history.years;
+      if (!years.some(entry => entry.percentOfNormal != null)) {
+        note.textContent = "No year has a comparable PRISM monthly grid and normal for this county.";
+        return;
+      }
+      note.textContent = `Annual total as a percent of the ${PRISM_NORMAL_LABEL} normal · ${history.completeYears} complete years`;
+      const wettest = years.find(entry => entry.rank === 1);
+      const driest = years.find(entry => entry.rank === history.completeYears);
+      const describe = entry => `${entry.year} · ` + (entry.percentOfNormal == null ? "no comparable months"
+        : `${count(entry.totalMm)} mm, ${count(entry.percentOfNormal)}% of the ${count(entry.normalMm)} mm normal (${signed(entry.departureMm)} mm)`
+          + (entry.complete ? ` · rank ${entry.rank} of ${history.completeYears} (1 is wettest)` : ` · ${entry.months} of 12 months, not ranked`))
+        + (entry.year === data.year ? "" : " · select to open");
+      const figure = readout(precipitationHistoryPlot(years, data.year), years, describe,
+        "Point at a year for its value; select it to open that year.", "year");
+      selectableYears(figure, years, entry => {
+        if (entry.year === data.year || ![...ui.year.options].some(option => option.value === String(entry.year))) return;
+        ui.year.value = String(entry.year);
+        syncYearSteps();
+        void openProfile();
+      });
+      card.append(figure);
+      const current = years.find(entry => entry.year === data.year);
+      if (current?.complete) {
+        card.append(node("p", `${data.year} ranks ${current.rank} of ${history.completeYears} complete years for precipitation in ${data.county.name} County (1 is the wettest).`));
+      } else if (current?.percentOfNormal != null) {
+        card.append(node("p", `${data.year} has ${current.months} of 12 comparable months and is not ranked.`));
+      }
+      if (wettest && driest && wettest !== driest) {
+        card.append(node("p", `Wettest complete year: ${wettest.year} (${count(wettest.percentOfNormal)}% of normal). `
+          + `Driest: ${driest.year} (${count(driest.percentOfNormal)}%).`));
+      }
+      card.append(node("p", "Blue: wetter than normal · Orange: drier · Lighter: incomplete years · Darker: selected year", {class: "research-note"}));
+      const details = node("details", null);
+      details.append(node("summary", "Method and PRISM grids"), node("p", history.method),
+        link("PRISM 1991–2020 climate normals", history.normalUrl, true), receipts(history.sources));
+      card.append(details);
+    }).catch(error => {
+      if (card.isConnected) note.textContent = error.message;
+    });
     return card;
   }
 
@@ -983,6 +1079,7 @@
     }
 
     if (data.droughtHistory?.years.some(entry => entry.drought != null)) ui.series.append(historyCard(data));
+    if (data.measures.precip) ui.series.append(precipitationHistoryCard(data));
 
     const table = node("table", null);
     table.append(node("caption", "Same county and calendar month. — indicates unavailable data."));
@@ -1257,7 +1354,7 @@
         ctx.fillStyle = droughtShade(entry.drought);
         ctx.fillRect(x, strip, bar, stripHeight);
       }
-      if (entry.year === selected || (entry.year % 5 === 0 && Math.abs(entry.year - selected) > 2)) {
+      if (entry.year === selected || (entry.year % 5 === 0 && Math.abs(entry.year - selected) > 3)) {
         ctx.fillStyle = entry.year === selected ? "#16342c" : "#4b5c51";
         ctx.font = entry.year === selected ? "bold 10px system-ui" : "10px system-ui";
         ctx.fillText(String(entry.year), x - 6, 158);
