@@ -7,7 +7,7 @@
     </div>
     <form id="research-select" class="research-select">
       <label><span id="research-county-label">County</span><select id="research-county" aria-labelledby="research-county-label" name="fips" disabled required></select></label>
-      <label><span id="research-year-label">Year</span><select id="research-year" aria-labelledby="research-year-label" name="year" disabled required></select></label>
+      <label><span id="research-year-label">Year</span><span class="research-year-step"><button class="button secondary" type="button" id="research-year-prev" aria-label="Previous year" disabled>‹</button><select id="research-year" aria-labelledby="research-year-label" name="year" disabled required></select><button class="button secondary" type="button" id="research-year-next" aria-label="Next year" disabled>›</button></span></label>
       <button class="button primary" type="submit" disabled>Explore</button>
     </form>
     <div class="research-examples">
@@ -32,10 +32,14 @@
       <div><h2 id="research-place">County timeline</h2><p id="research-place-description">Choose a county and year to see the months recorded by each source.</p></div>
       <button class="button secondary" type="button" id="research-download" disabled>Download evidence</button>
     </div>
+    <div class="research-filters research-compare">
+      <label><span id="research-compare-label">Compare with</span><select id="research-compare" aria-labelledby="research-compare-label" disabled><option value="">No comparison</option></select></label>
+    </div>
     <p role="status" id="research-status">Reading the local archive…</p>
     <div id="research-timelines" class="research-grid"></div>
     <details id="research-month-details" hidden>
       <summary>Monthly values, coverage and source receipts</summary>
+      <button class="button secondary research-csv" type="button" id="research-csv">Download monthly table (CSV)</button>
       <div id="research-months" class="research-table" role="region" aria-label="Monthly evidence" tabindex="0"></div>
       <div id="research-methods"></div>
     </details>
@@ -52,6 +56,7 @@
     <div id="river-result" class="research-card research-river" hidden></div>
     <details id="river-detail" hidden>
       <summary>Monthly flow, precipitation and source receipts</summary>
+      <button class="button secondary research-csv" type="button" id="river-csv">Download monthly flow (CSV)</button>
       <div id="river-table" class="research-table" role="region" aria-label="Monthly river-gauge evidence" tabindex="0"></div>
       <div id="river-methods"></div>
     </details>
@@ -61,17 +66,24 @@
       <div class="research-section-head">
         <div class="research-filters"><label><span id="sample-series-label">Measure and method</span>
           <select id="sample-series" aria-labelledby="sample-series-label" disabled></select></label></div>
-        <button class="button secondary" id="sample-download" type="button" disabled>Download sample evidence</button>
+        <div class="research-actions"><button class="button secondary" id="sample-csv" type="button" disabled>All samples (CSV)</button><button class="button secondary" id="sample-download" type="button" disabled>Download sample evidence</button></div>
       </div>
       <p id="sample-status" role="status">Choose a river gauge to look for samples.</p>
       <div id="sample-chart" class="research-card research-river" hidden></div>
       <div id="sample-table" class="research-table" role="region" aria-label="Water samples and flow" tabindex="0" hidden></div>
+      <article id="sample-history" class="research-card research-sample-history" aria-labelledby="sample-history-heading" hidden>
+        <div class="research-section-head">
+          <div><h3 id="sample-history-heading">Across years</h3><p id="sample-history-status" role="status"></p></div>
+          <button class="button secondary" type="button" id="sample-history-csv" disabled>Annual summary (CSV)</button>
+        </div>
+        <div id="sample-history-body"></div>
+      </article>
       <div id="sample-sources"></div>
     </details>
   </section>
   <section id="county-inventories" class="research-section" aria-labelledby="research-inventory-heading">
     <h2 id="research-inventory-heading">Place records</h2>
-    <p>These inventories share the selected county. Each has its own edition and counts a different kind of record.</p>
+    <p>These inventories share the selected county. Each has its own edition and counts a different kind of record. Bars compare the county with the Kansas county that has the most records; the orange tick marks the Kansas median.</p>
     <div id="research-inventories" class="research-grid"></div>
   </section>
   <section id="harvest" class="research-section" aria-labelledby="harvest-heading">
@@ -91,9 +103,17 @@
         <label><span id="harvest-county-label">County</span><select id="harvest-county" aria-labelledby="harvest-county-label"></select></label>
         <div id="harvest-county-details" aria-live="polite"></div>
       </article>
+      <article id="harvest-history" class="research-card harvest-history" aria-labelledby="harvest-history-heading" hidden>
+        <div class="research-section-head">
+          <div><h3 id="harvest-history-heading">County wheat across years</h3><p id="harvest-history-status" role="status"></p></div>
+          <button class="button secondary" type="button" id="harvest-history-csv" disabled>Download county history (CSV)</button>
+        </div>
+        <div id="harvest-history-body"></div>
+      </article>
     </div>
     <details id="harvest-details" hidden>
       <summary>All county values, methods and source receipts</summary>
+      <button class="button secondary research-csv" type="button" id="harvest-csv">Download county table (CSV)</button>
       <div id="harvest-methods"></div>
       <div id="harvest-table" class="research-table" role="region" aria-label="Wheat and drought evidence by county" tabindex="0"></div>
     </details>
