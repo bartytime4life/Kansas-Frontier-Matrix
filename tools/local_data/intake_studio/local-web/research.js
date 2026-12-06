@@ -684,6 +684,124 @@
     return box;
   }
 
+  // Annual peaks by water year; gaps in the record stay visible as ×.
+  function peaksPlot(entries, selected) {
+    const canvas = node("canvas", null, {role: "img", "aria-label":
+      "Annual peak discharge in cubic feet per second for each water year in the retained record. The selected water year is darker, lighter bars carry a USGS qualification code, and × marks a water year without a retained peak."});
+    const width = matchMedia("(max-width: 640px)").matches ? 340 : 680;
+    const height = 150, left = 58, right = width - 6, top = 12, base = 118;
+    const stride = (right - left) / entries.length, bar = Math.max(1.5, stride * .7);
+    canvas.geometry = {width, first: left + stride * .15 + bar / 2, stride};
+    const ratio = Math.min(devicePixelRatio || 1, 2);
+    canvas.width = width * ratio;
+    canvas.height = height * ratio;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return canvas;
+    ctx.scale(ratio, ratio);
+    ctx.font = "10px system-ui";
+    const peak = Math.max(1, ...entries.map(entry => entry.valueCfs ?? 0));
+    const step = 10 ** Math.floor(Math.log10(peak));
+    const ceiling = Math.ceil(peak / step) * step;
+    const y = value => base - (base - top) * value / ceiling;
+    for (const value of [0, ceiling / 2, ceiling]) {
+      ctx.strokeStyle = "#d7dfd4";
+      ctx.beginPath();
+      ctx.moveTo(left - 4, y(value));
+      ctx.lineTo(right, y(value));
+      ctx.stroke();
+      ctx.fillStyle = "#4b5c51";
+      ctx.fillText(count(value), 2, y(value) + 3);
+    }
+    // Space labels so they never collide, whatever the length of the record.
+    const every = [5, 10, 20, 25, 50].find(years => years * stride >= 30) ?? 100;
+    for (const [i, entry] of entries.entries()) {
+      const x = left + i * stride + stride * .15;
+      if (entry.valueCfs == null) {
+        if (stride >= 5) {
+          ctx.fillStyle = "#68776a";
+          ctx.fillText("×", x - 1, base - 3);
+        }
+      } else {
+        const h = Math.max(1.5, base - y(entry.valueCfs));
+        ctx.fillStyle = entry.waterYear === selected ? "#16342c" : entry.qualifier ? "#9db4c8" : "#31577c";
+        ctx.fillRect(x, base - h, bar, h);
+      }
+      if (entry.waterYear === selected || (entry.waterYear % every === 0 && Math.abs(entry.waterYear - selected) * stride >= 30)) {
+        ctx.fillStyle = entry.waterYear === selected ? "#16342c" : "#4b5c51";
+        ctx.font = entry.waterYear === selected ? "bold 10px system-ui" : "10px system-ui";
+        ctx.fillText(String(entry.waterYear), Math.max(left - 12, Math.min(x - 10, width - 26)), 138);
+        ctx.font = "10px system-ui";
+      }
+    }
+    return canvas;
+  }
+
+  function riverPeaks(data) {
+    const box = node("section", null, {class: "research-flow-history research-river-peaks", "aria-label": "Peak flows"});
+    const note = node("p", "Reading the gauge's annual peaks…", {class: "research-note", role: "status"});
+    box.append(node("h4", "Peak flows"), note);
+    const query = new URLSearchParams({fips: data.county.fips, year: data.year, series: data.gauge.series});
+    read("river-peaks?" + query).then(record => {
+      if (!box.isConnected || river.data?.gauge.series !== data.gauge.series || river.data.year !== data.year) return;
+      const peaks = record.peaks;
+      if (!peaks.length) {
+        note.textContent = "No annual peak discharge for this gauge is retained in the local archive.";
+        return;
+      }
+      const byYear = new Map(peaks.map(entry => [entry.waterYear, entry]));
+      const entries = [];
+      for (let year = record.first; year <= record.last; year += 1) entries.push(byYear.get(year) || {waterYear: year, valueCfs: null});
+      const gaps = entries.length - peaks.length;
+      note.textContent = `${peaks.length} water years with a peak, ${record.first}–${record.last}`
+        + (gaps ? ` · ${gaps} without a retained peak` : "");
+      const offered = year => [...ui.year.options].some(option => option.value === String(year));
+      const describe = entry => `Water year ${entry.waterYear} · ` + (entry.valueCfs == null ? "no peak in the retained record"
+        : [`peak ${count(entry.valueCfs)} ft³/s${entry.date ? ` on ${entry.date}` : ""}`,
+           `rank ${entry.rank} of ${peaks.length}`,
+           `about a 1-in-${count(entry.returnIntervalYears)}-year peak in this record (${count(entry.exceedancePercent)}% a year)`,
+           entry.qualifier ? `USGS code ${entry.qualifier}: ${entry.qualifierMeaning}` : null].filter(Boolean).join(" · "))
+        + (entry.waterYear !== data.year && offered(entry.waterYear) ? " · select to open" : "");
+      const figure = readout(peaksPlot(entries, data.year), entries, describe,
+        "Point at a water year for its peak; select an offered year to open it.", "water year");
+      selectableYears(figure, entries, entry => {
+        if (entry.waterYear === data.year || !offered(entry.waterYear)) return;
+        ui.year.value = String(entry.waterYear);
+        syncYearSteps();
+        void openProfile();
+      });
+      box.append(figure, node("p", "Bars: annual peak discharge by water year (October–September) · Darker: selected water year · "
+        + "Lighter: carries a USGS qualification code · ×: no retained peak", {class: "research-note"}));
+      const current = byYear.get(data.year);
+      box.append(node("p", current
+        ? `Water year ${data.year} (October ${data.year - 1} to September ${data.year}) peaked at ${count(current.valueCfs)} ft³/s`
+          + `${current.date ? ` on ${current.date}` : ""}, rank ${current.rank} of ${peaks.length}: about a 1-in-${count(current.returnIntervalYears)}-year peak in this record.`
+        : `No peak is retained for water year ${data.year}.`));
+      const largest = [...peaks].sort((a, b) => a.rank - b.rank || a.waterYear - b.waterYear).slice(0, 5);
+      box.append(node("p", "Largest peaks: " + largest.map(entry => `${entry.waterYear} (${count(entry.valueCfs)} ft³/s`
+        + `${entry.date ? `, ${entry.date}` : ""})`).join("; ") + "."));
+      const coded = [record.regulatedYears ? `${record.regulatedYears} ${record.regulatedYears === 1 ? "peak is" : "peaks are"} coded as affected by regulation or diversion` : null,
+        record.historicYears ? `${record.historicYears} ${record.historicYears === 1 ? "is a historic peak" : "are historic peaks"} outside systematic records` : null].filter(Boolean);
+      if (coded.length) box.append(node("p", coded.join("; ") + ". Ranks and return intervals mix these with unaffected years."));
+      if (record.conflictingWaterYears.length) {
+        box.append(node("p", `Left out for conflicting values: water ${record.conflictingWaterYears.length === 1 ? "year" : "years"} `
+          + record.conflictingWaterYears.join(", ") + ".", {class: "research-note"}));
+      }
+      const csv = node("button", "Download annual peaks (CSV)", {class: "button secondary research-csv", type: "button"});
+      csv.addEventListener("click", () => downloadCsv(`kfm-river-${data.gauge.site}-peaks.csv`,
+        ["usgs_site", "water_year", "peak_cfs", "peak_date", "usgs_qualifier", "qualifier_meaning", "rank", "record_years",
+         "return_interval_years", "annual_exceedance_percent"],
+        peaks.map(entry => [data.gauge.site, entry.waterYear, entry.valueCfs, entry.date, entry.qualifier, entry.qualifierMeaning, entry.rank, peaks.length,
+          entry.returnIntervalYears, entry.exceedancePercent])));
+      const details = node("details", null);
+      details.append(node("summary", "Method and peak files"), node("p", record.method),
+        link("USGS Water Data API annual peaks", record.codes, true), receipts(record.sources));
+      box.append(csv, details);
+    }).catch(error => {
+      if (box.isConnected) note.textContent = error.message;
+    });
+    return box;
+  }
+
   function showRiver(data, county) {
     const gauge = data.gauge;
     const completed = data.months.filter(row => row.medianCfs != null);
@@ -710,7 +828,7 @@
           + "The strip shows each month's condition among the same month in 1991–2020; outlined boxes are not classed", {class: "research-note"}),
         flowLegend());
     }
-    river.result.append(link(`USGS gauge ${gauge.site} ↗`, gauge.url, true), flowHistory(data), riverClimate(data));
+    river.result.append(link(`USGS gauge ${gauge.site} ↗`, gauge.url, true), flowHistory(data), riverPeaks(data), riverClimate(data));
     river.result.hidden = false;
 
     const context = config.data?.county.fips === county.county.fips && config.data.year === county.year ? config.data : null;

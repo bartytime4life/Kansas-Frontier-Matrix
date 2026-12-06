@@ -220,6 +220,54 @@ class ResearchTests(unittest.TestCase):
         self.assertEqual({row["fileId"] for row in climate["sources"]["drought"]}, {1})
         self.assertEqual(again["years"], climate["years"])
 
+    def test_peaks_rank_water_years_with_shared_ties_and_name_conflicts(self):
+        with sqlite3.connect(":memory:") as db:
+            db.executescript("""
+                CREATE TABLE kfm_sql_sources(file_id,source_id,state);
+                INSERT INTO kfm_sql_sources VALUES (1,'usgs-peaks','complete'),(2,'usgs-peaks','superseded'),(3,'usgs-daily-record','complete');
+                CREATE TABLE kfm_usgs_peaks(file_id,monitoring_location_id,parameter_code,value,unit_of_measure,time,water_year,qualifier);
+                INSERT INTO kfm_usgs_peaks VALUES
+                    (1,'USGS-06891000','00060','500','ft^3/s','2001-05-01',2001,NULL),
+                    (1,'USGS-06891000','00060','900','ft^3/s','2002-06-01',2002,'2,6'),
+                    (1,'USGS-06891000','00060','500','ft^3/s','2003-04-02',2003,'7'),
+                    (1,'USGS-06891000','00060','500','ft^3/s','2003-04-01',2003,'7'),
+                    (1,'USGS-06891000','00060','100','ft^3/s','2004-03-01',2004,'Estimated at the bridge'),
+                    (1,'USGS-06891000','00060','300','ft^3/s','2005-03-01',2005,NULL),
+                    (1,'USGS-06891000','00060','301','ft^3/s','2005-03-02',2005,NULL),
+                    (2,'USGS-06891000','00060','99999','ft^3/s','2006-03-01',2006,NULL),
+                    (3,'USGS-06891000','00060','99999','ft^3/s','2007-03-01',2007,NULL),
+                    (1,'USGS-06891000','00065','99999','ft','2008-03-01',2008,NULL),
+                    (1,'USGS-06891000','00060','99999','m^3/s','2009-03-01',2009,NULL),
+                    (1,'USGS-11111111','00060','99999','ft^3/s','2010-03-01',2010,NULL),
+                    (1,'USGS-06891000','00060','not a number','ft^3/s','2011-03-01',2011,NULL),
+                    (1,'USGS-06891000','00060','-5','ft^3/s','2012-03-01',2012,NULL),
+                    (1,'USGS-06891000','00060','800','ft^3/s','2013-03-01','2013',NULL);
+            """)
+            peaks, conflicts, files = research.gauge_peaks(db, "06891000")
+        by_year = {row["waterYear"]: row for row in peaks}
+        self.assertEqual(sorted(by_year), [2001, 2002, 2003, 2004, 2013])
+        self.assertEqual((conflicts, files), ([2005], {1}))
+        # Five peaks: the two tied 500s share rank 3, so the next is 5. A water year stored as text still reads.
+        self.assertEqual([by_year[year]["rank"] for year in (2001, 2002, 2003, 2004, 2013)], [3, 1, 3, 5, 2])
+        self.assertEqual((by_year[2002]["returnIntervalYears"], by_year[2002]["exceedancePercent"]), (6.0, 16.7))
+        self.assertEqual((by_year[2001]["returnIntervalYears"], by_year[2004]["returnIntervalYears"]), (2.0, 1.2))
+        self.assertEqual((by_year[2002]["qualifierMeaning"], by_year[2002]["regulated"], by_year[2002]["historic"]),
+                         ("estimate; affected by regulation or diversion", True, False))
+        self.assertEqual((by_year[2003]["date"], by_year[2003]["historic"]), ("2003-04-01", True))
+        # Free text is not read as codes.
+        self.assertEqual((by_year[2004]["qualifierMeaning"], by_year[2004]["regulated"]), ("Estimated at the bridge", False))
+        self.assertEqual(research.peak_codes("Bd, 7"), ["Bd", "7"])
+        self.assertIsNone(research.peak_codes("6 and more"))
+        gauge = {"site": "06891000", "series": "a" * 32}
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.archive(root, "CREATE TABLE kfm_sql_sources(file_id,source_id,state,source_path,sha256,source_url,receipt_json);")
+            with patch.object(research, "river_gauges", return_value=[gauge]):
+                empty = research.river_peaks(root, "20045", 2012, "a" * 32)
+                with self.assertRaises(ValueError):
+                    research.river_peaks(root, "20045", 2012, "b" * 32)
+        self.assertEqual((empty["peaks"], empty["first"], empty["regulatedYears"], empty["sources"]), ([], None, 0, []))
+
     def test_mann_kendall_matches_hand_computed_tie_corrected_values(self):
         trend = research.mann_kendall([(2000 + i, value) for i, value in enumerate([1, 1, 2, 2, 3, 3, 4, 4])])
         # 28 pairs, 4 tied and none decreasing; four pairs of ties shrink the variance to (1176 - 72) / 18.
@@ -911,11 +959,11 @@ class ResearchTests(unittest.TestCase):
         for chart in ("plot(rows, key, measure, peer)", "precipitationPlot(rows, other?.measures.precip ? peer : null)",
                       "riverPlot(data.months)", "historyPlot(years, data.year, peer)",
                       "wheatHistoryPlot(years, selected)", "sampleHistoryPlot(entries, selected, history, history.trend)",
-                      "precipitationHistoryPlot(years, data.year)", "flowHistoryPlot(years, data.year, reference)", "flowHistoryPlot(years, data.year, lowReference, FLOW_SERIES.low)", "climateYearsPlot(years, data.year)",
+                      "precipitationHistoryPlot(years, data.year)", "flowHistoryPlot(years, data.year, reference)", "flowHistoryPlot(years, data.year, lowReference, FLOW_SERIES.low)", "climateYearsPlot(years, data.year)", "peaksPlot(entries, data.year)",
                       "eventYearsPlot(years, data.year, {key: \"air\"", "eventYearsPlot(years, data.year, {key: \"flood\""):
             self.assertIn("readout(" + chart, script)
         self.assertIn("ui.series.append(eventsHistoryCard(data));", script)
-        self.assertIn("flowHistory(data), riverClimate(data));", script)
+        self.assertIn("flowHistory(data), riverPeaks(data), riverClimate(data));", script)
 
     def test_county_comparison_reuses_the_county_route_for_the_same_year(self):
         web = Path(research.__file__).parent / "local-web"

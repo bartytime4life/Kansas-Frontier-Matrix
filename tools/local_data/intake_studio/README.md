@@ -184,6 +184,16 @@ observed years only; it does not estimate design low flows such as 7Q10, which
 USGS computes on climatic years with a frequency fit. **Download annual flow
 (CSV)** exports both series for every year.
 
+**Peak flows** charts the annual instantaneous peak discharge for every water
+year (October–September) in the retained USGS peaks record at the gauge, with
+gaps marked. Peaks are ranked from the largest, ties sharing a rank; the
+observed-record return interval is (n + 1) / rank (Weibull plotting position).
+This describes the record only and is not a Bulletin 17C flood-frequency
+estimate. USGS qualification codes are decoded in the readout, peaks coded as
+affected by regulation or diversion or as historic are counted, and a water
+year with conflicting values is left out and named. **Download annual peaks
+(CSV)** exports the ranked record.
+
 **Rain, drought and flow** pairs each complete gauge year with the county's
 complete PRISM year (precipitation as a percent of normal) and complete Drought
 Monitor year (annual D2+ share). The chart shows flow and precipitation as

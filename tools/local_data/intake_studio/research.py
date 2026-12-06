@@ -1136,6 +1136,96 @@ def river_history(root, fips, year, series):
             "method": FLOW_HISTORY_METHOD, "lowFlowMethod": LOW_FLOW_METHOD, "sources": sources}
 
 
+PEAKS_METHOD = (
+    "Each water year (October through September, named for the year it ends) has one annual peak: the highest instantaneous "
+    "discharge USGS recorded at the gauge. Peaks are ranked from largest (1) over every water year in the retained record. The "
+    "observed-record return interval is (n + 1) / rank and the annual exceedance probability is its inverse (Weibull plotting "
+    "positions). These describe this record only; they are not a Bulletin 17C flood-frequency estimate, and the record can "
+    "span changes such as upstream reservoirs. USGS qualification codes are shown with their meaning; peaks coded as "
+    "affected by regulation or diversion (5, 6), historic (7) or bounded (4, 8) are ranked as reported and counted. A water "
+    "year with conflicting peak values is left out and named."
+)
+PEAKS_DOC = "https://api.waterdata.usgs.gov/ogcapi/v1/collections/peaks"
+# USGS peak streamflow qualification codes (peak_cd).
+PEAK_CODES = {
+    "1": "maximum daily average", "2": "estimate", "3": "affected by dam failure",
+    "4": "less than the indicated value (minimum recordable)", "5": "affected to an unknown degree by regulation or diversion",
+    "6": "affected by regulation or diversion", "7": "historic peak", "8": "greater than the indicated value",
+    "9": "snowmelt, hurricane, ice-jam or debris-dam breakup", "A": "year of occurrence unknown or not exact",
+    "Bd": "day of occurrence unknown or not exact", "Bm": "month of occurrence unknown or not exact",
+    "C": "record affected by urbanization, mining, agricultural changes, channelization or other",
+    "F": "supplied by another agency", "O": "opportunistic value outside systematic collection", "R": "revised",
+}
+
+
+def peak_codes(qualifier):
+    """Known USGS peak codes in a qualifier, or None when it is not a list of codes."""
+    tokens = re.split(r"[\s,;]+", (qualifier or "").strip())
+    return tokens if tokens != [""] and all(token in PEAK_CODES for token in tokens) else None
+
+
+def gauge_peaks(db, site):
+    """Annual peak discharge by water year at one USGS site, with conflicting water years named."""
+    found = defaultdict(list)
+    files = set()
+    for water_year, value, when, qualifier, file_id in db.execute("""
+        SELECT p.water_year,p.value,p.time,p.qualifier,p.file_id FROM kfm_usgs_peaks p JOIN kfm_sql_sources s USING(file_id)
+        WHERE s.state='complete' AND s.source_id='usgs-peaks' AND p.monitoring_location_id=?
+          AND p.parameter_code='00060' AND p.unit_of_measure='ft^3/s'
+    """, (f"USGS-{site}",)):
+        try:
+            number = float(value)
+            water_year = int(water_year)
+        except (TypeError, ValueError):
+            continue
+        if 1700 <= water_year <= date.today().year + 1 and isfinite(number) and number >= 0:
+            found[water_year].append((number, (when or "")[:10] or None, qualifier or None))
+            files.add(file_id)
+    peaks, conflicts = [], []
+    for water_year in sorted(found):
+        values = {row[0] for row in found[water_year]}
+        if len(values) > 1:
+            conflicts.append(water_year)
+            continue
+        number, when, qualifier = min(found[water_year], key=lambda row: row[1] or "9999")
+        codes = peak_codes(qualifier)
+        peaks.append({"waterYear": water_year, "valueCfs": number, "date": when, "qualifier": qualifier,
+                      "qualifierMeaning": "; ".join(PEAK_CODES[code] for code in codes) if codes else qualifier,
+                      "regulated": bool(codes and {"5", "6"} & set(codes)), "historic": bool(codes and "7" in codes)})
+    ordered = sorted(peaks, key=lambda row: -row["valueCfs"])
+    total = len(peaks)
+    rank, previous = 0, None
+    for position, row in enumerate(ordered, 1):
+        # Tied peaks share the best rank, as a tie cannot be ordered.
+        if row["valueCfs"] != previous:
+            rank, previous = position, row["valueCfs"]
+        row["rank"] = rank
+        row["returnIntervalYears"] = round((total + 1) / rank, 1)
+        row["exceedancePercent"] = round(100 * rank / (total + 1), 1)
+    return peaks, conflicts, files
+
+
+def river_peaks(root, fips, year, series):
+    """Every retained annual peak at the selected gauge, ranked over the record."""
+    area = counties(root)
+    if fips not in area or not FIRST_YEAR <= year <= date.today().year:
+        raise ValueError("County or year is out of range.")
+    with readonly(root / OBS) as db, readonly(root / INDEX) as index:
+        db.execute("BEGIN")
+        index.execute("BEGIN")
+        gauge = next((gauge for gauge in river_gauges(db, fips, year) if gauge["series"] == series), None)
+        if gauge is None:
+            raise ValueError("Choose a gauge in the selected county and year.")
+        available = db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='kfm_usgs_peaks'").fetchone()
+        peaks, conflicts, files = gauge_peaks(db, gauge["site"]) if available else ([], [], set())
+        sources = source_rows(db, index, files)
+    return {"schema": "kfm.river-peaks/v1", "checkedAt": checked_at(), "county": {"fips": fips, "name": area[fips]},
+            "gauge": gauge, "unit": "ft³/s", "peaks": peaks, "conflictingWaterYears": conflicts,
+            "first": peaks[0]["waterYear"] if peaks else None, "last": peaks[-1]["waterYear"] if peaks else None,
+            "regulatedYears": sum(row["regulated"] for row in peaks), "historicYears": sum(row["historic"] for row in peaks),
+            "method": PEAKS_METHOD, "codes": PEAKS_DOC, "sources": sources}
+
+
 SPEARMAN_MINIMUM = 10
 RIVER_CLIMATE_METHOD = (
     "Years pair the gauge's complete calendar years with complete PRISM years for the county (all 12 comparable months) and "
@@ -1619,7 +1709,8 @@ def dispatch(request, method, store, parsed):
                         "/api/workspace/research/river-samples": samples_profile,
                         "/api/workspace/research/river-sample-history": samples_history,
                         "/api/workspace/research/river-history": river_history,
-                        "/api/workspace/research/river-climate": river_climate}
+                        "/api/workspace/research/river-climate": river_climate,
+                        "/api/workspace/research/river-peaks": river_peaks}
         if parsed.path in river_routes:
             params = parse_qs(parsed.query, max_num_fields=3, strict_parsing=True)
             if (set(params) == {"fips", "year", "series"} and all(len(v) == 1 for v in params.values())
