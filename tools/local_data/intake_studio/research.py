@@ -493,6 +493,72 @@ def timeline(db, fips, year):
     }
 
 
+KANSAS_DROUGHT = {
+    "label": "Kansas statewide", "provider": "U.S. Drought Monitor state statistics",
+    "method": "The same cumulative D2 share of land area, published by the Drought Monitor for Kansas as a whole. "
+              "Monthly and annual values average the available weekly maps in the same way as the county.",
+}
+HISTORY_METHOD = ("Annual mean of the weekly cumulative D2 share of county land, from the first retained year through the latest map. "
+                  "A year is complete when every Tuesday of the calendar year has a usable map. Only complete years are ranked; "
+                  "the latest year's mean runs through its newest map date.")
+
+
+def tuesdays(first, last):
+    """Count Tuesdays from first through last, inclusive."""
+    if last < first:
+        return 0
+    days = (last - first).days + 1
+    lead = (1 - first.weekday()) % 7
+    return 0 if lead >= days else 1 + (days - 1 - lead) // 7
+
+
+def kansas_drought(db, first, last):
+    """Weekly statewide D2+ area percent for Kansas, keyed by YYYYMMDD map date."""
+    accepted, _, ids = unique_values(db.execute("""
+        SELECT d.map_date,d.d2,d.file_id FROM kfm_usdm_state_stats d JOIN kfm_sql_sources s USING(file_id)
+        WHERE s.state='complete' AND s.source_id='usdm-state-statistics' AND d.measure='area_percent'
+          AND d.statistic_format_id=1 AND d.state_abbreviation='KS' AND d.map_date>=? AND d.map_date<?
+    """, (first, last)), (0, 100))
+    return accepted, ids
+
+
+def add_kansas_drought(db, rows, year):
+    weekly, ids = kansas_drought(db, f"{year:04d}0101", f"{year + 1:04d}0101")
+    for row in rows:
+        values = [v for day, v in weekly.items() if day.startswith(row["month"].replace("-", ""))]
+        row["droughtKansas"] = round(sum(values) / len(values), 2) if values else None
+        row["droughtKansasWeeks"] = len(values)
+    return ids
+
+
+def drought_history(db, fips, state_table):
+    """Annual county and statewide D2+ means across every retained year."""
+    county, _, county_ids = unique_values(db.execute("""
+        SELECT d.map_date,d.d2,d.file_id FROM kfm_usdm_county_stats d JOIN kfm_sql_sources s USING(file_id)
+        WHERE s.state='complete' AND fips=? AND map_date>=? AND measure='area_percent' AND statistic_format_id=1
+    """, (fips, f"{FIRST_YEAR:04d}0101")), (0, 100))
+    kansas, kansas_ids = kansas_drought(db, f"{FIRST_YEAR:04d}0101", "99999999") if state_table else ({}, set())
+    latest = max(county, default=None)
+    if latest is None:
+        return {"years": [], "through": None, "method": HISTORY_METHOD}, county_ids, kansas_ids
+    horizon = date(int(latest[:4]), int(latest[4:6]), int(latest[6:]))
+    years = []
+    for year in range(FIRST_YEAR, horizon.year + 1):
+        prefix = f"{year:04d}"
+        values = [v for day, v in county.items() if day.startswith(prefix)]
+        statewide = [v for day, v in kansas.items() if day.startswith(prefix)]
+        expected = tuesdays(date(year, 1, 1), min(date(year, 12, 31), horizon))
+        # Complete means every Tuesday of the calendar year, so a year still in
+        # progress is never ranked against whole years.
+        whole = tuesdays(date(year, 1, 1), date(year, 12, 31))
+        years.append({"year": year, "drought": round(sum(values) / len(values), 2) if values else None,
+                      "weeks": len(values), "expectedWeeks": expected,
+                      "complete": bool(values) and len(values) == expected == whole,
+                      "kansas": round(sum(statewide) / len(statewide), 2) if statewide else None})
+    return ({"years": years, "through": f"{latest[:4]}-{latest[4:6]}-{latest[6:]}", "method": HISTORY_METHOD},
+            county_ids, kansas_ids)
+
+
 def prism_grids(db, fips, folder, filename):
     """Choose the newest retained grid first, then check the selected county row."""
     latest = {}
@@ -778,6 +844,12 @@ def county_profile(root, fips, year):
         places = []
         available_tables = {name for (name,) in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
         gauges = river_gauges(db, fips, year) if GAUGE_TABLES <= available_tables else []
+        state_table = "kfm_usdm_state_stats" in available_tables
+        history, history_ids, kansas_ids = drought_history(db, fips, state_table)
+        if state_table:
+            kansas_ids |= add_kansas_drought(db, rows, year)
+            measures["drought"]["kansas"] = {**KANSAS_DROUGHT, "sources": source_rows(db, index, kansas_ids)}
+        history["sources"] = source_rows(db, index, history_ids)
         if {"kfm_prism_grids", "kfm_prism_county_stats"} <= available_tables:
             measures["precip"] = add_precipitation(db, index, root, fips, year, rows)
         for label, feed, key, method, query, provider_ids in INVENTORIES:
@@ -791,7 +863,7 @@ def county_profile(root, fips, year):
                            "relationship": key, "method": method, "sources": source_rows(db, index, active)})
     return {"schema": "kfm.county-research/v1", "checkedAt": checked_at(), "county": {"fips": fips, "name": area[fips]},
             "year": year, "months": rows, "measures": measures, "excludedDates": rejected, "inventories": places,
-            "riverGauges": gauges}
+            "riverGauges": gauges, "droughtHistory": history}
 
 
 def nass_number(values):

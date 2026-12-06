@@ -80,6 +80,12 @@ Each card opens a curated example, or the local source directory when nothing
 is installed. The module cards show inbox, Working Data, Library and recovery
 counts, loaded in parallel so one unavailable source does not hide the others.
 
+The drought chart marks the Kansas statewide value from the Drought Monitor's
+state statistics, computed the same way as the county value. **Drought across
+years** shows the county's annual mean from 2000 through the latest map, with
+the statewide line. Only complete calendar years are ranked; selecting a year
+opens it.
+
 Each monthly chart reads out the exact value for a month by pointer, touch or
 arrow keys. The county, river, water-sample and wheat tables download as CSV
 with numeric columns; missing values stay empty and are not zero. The year

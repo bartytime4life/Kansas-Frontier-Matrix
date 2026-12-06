@@ -256,6 +256,51 @@ class ResearchTests(unittest.TestCase):
         self.assertIsNone(rows[1]["air"])
         self.assertIsNone(rows[1]["drought"])
 
+    def test_tuesdays_count_inclusive_calendar_weeks(self):
+        from datetime import date
+        self.assertEqual(research.tuesdays(date(2025, 1, 1), date(2025, 12, 31)), 52)
+        self.assertEqual(research.tuesdays(date(2024, 1, 1), date(2024, 12, 31)), 53)
+        self.assertEqual(research.tuesdays(date(2025, 1, 7), date(2025, 1, 7)), 1)
+        self.assertEqual(research.tuesdays(date(2025, 1, 8), date(2025, 1, 13)), 0)
+        self.assertEqual(research.tuesdays(date(2025, 2, 1), date(2025, 1, 1)), 0)
+
+    def test_drought_history_and_statewide_months_use_the_same_weekly_measure(self):
+        with sqlite3.connect(":memory:") as db:
+            db.executescript("""
+                CREATE TABLE kfm_sql_sources(file_id,state,source_id);
+                INSERT INTO kfm_sql_sources VALUES (1,'complete','usdm-county-statistics'),(2,'complete','usdm-state-statistics'),
+                    (3,'superseded','usdm-state-statistics');
+                CREATE TABLE kfm_usdm_county_stats(file_id,map_date,d2,fips,measure,statistic_format_id);
+                CREATE TABLE kfm_usdm_state_stats(file_id,map_date,d2,state_abbreviation,measure,statistic_format_id);
+            """)
+            from datetime import date, timedelta
+            day, county, state = date(2024, 1, 2), [], []
+            while day <= date(2025, 3, 4):
+                key = day.strftime("%Y%m%d")
+                county.append((1, key, 40 if day.year == 2024 else 10, "20045", "area_percent", 1))
+                state.append((2, key, 20, "KS", "area_percent", 1))
+                day += timedelta(days=7)
+            county += [(1, "20240102", 99, "20045", "population_percent", 1), (1, "20240102", 99, "20045", "area_percent", 2),
+                       (1, "20240109", 99, "20173", "area_percent", 1)]
+            state += [(3, "20240102", 100, "KS", "area_percent", 1), (2, "20240102", 100, "KS", "area_percent", 2)]
+            db.executemany("INSERT INTO kfm_usdm_county_stats VALUES(?,?,?,?,?,?)", county)
+            db.executemany("INSERT INTO kfm_usdm_state_stats VALUES(?,?,?,?,?,?)", state)
+            history, county_ids, kansas_ids = research.drought_history(db, "20045", True)
+            months = [{"month": f"2025-{m:02}"} for m in range(1, 13)]
+            month_ids = research.add_kansas_drought(db, months, 2025)
+        years = {entry["year"]: entry for entry in history["years"]}
+        self.assertEqual(history["through"], "2025-03-04")
+        self.assertEqual((years[2024]["drought"], years[2024]["weeks"], years[2024]["expectedWeeks"], years[2024]["complete"]),
+                         (40, 53, 53, True))
+        self.assertEqual(years[2024]["kansas"], 20)
+        # The latest year counts Tuesdays only through its newest map.
+        self.assertEqual((years[2025]["drought"], years[2025]["weeks"], years[2025]["expectedWeeks"], years[2025]["complete"]),
+                         (10, 9, 9, False))
+        self.assertIsNone(years[research.FIRST_YEAR]["drought"])
+        self.assertEqual((county_ids, kansas_ids, month_ids), ({1}, {2}, {2}))
+        self.assertEqual((months[0]["droughtKansas"], months[0]["droughtKansasWeeks"]), (20, 4))
+        self.assertIsNone(months[3]["droughtKansas"])
+
     def test_catalog_retains_registered_and_discovered_sources(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -417,7 +462,8 @@ class ResearchTests(unittest.TestCase):
         self.assertIn('text/csv;charset=utf-8', script)
         # Provider text cannot become a spreadsheet formula; negative numbers stay numeric.
         self.assertIn("if (/^[=+\\-@\\t\\r]/.test(text) && !/^-?\\d/.test(text)) text = \"'\" + text;", script)
-        self.assertEqual(script.count("readout("), 4)
+        for chart in ("plot(rows, key, measure)", "precipitationPlot(rows)", "riverPlot(data.months)", "historyPlot(years, data.year)"):
+            self.assertIn("readout(" + chart, script)
 
     def test_research_uses_workspace_guard_and_rejects_writes(self):
         request = SimpleNamespace(guard=Mock(return_value=False), respond=Mock())

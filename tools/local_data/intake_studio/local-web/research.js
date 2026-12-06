@@ -113,9 +113,9 @@
 
   // Charts are images; the readout gives each month's exact value by pointer,
   // touch or arrow keys. Each plot records where its first bar sits.
-  function readout(canvas, rows, describe) {
+  function readout(canvas, rows, describe, hint = "Point at a month for exact values.") {
     const figure = node("figure", null, {class: "research-figure"});
-    const output = node("output", "Point at a month for exact values.", {class: "research-readout", "aria-live": "polite"});
+    const output = node("output", hint, {class: "research-readout", "aria-live": "polite"});
     const {width, first, stride} = canvas.geometry || {};
     const frame = node("div", null, {class: "research-figure-frame"});
     const marker = node("span", null, {class: "research-marker", "aria-hidden": "true"});
@@ -124,6 +124,7 @@
     const show = index => {
       current = Math.max(0, Math.min(rows.length - 1, index));
       output.textContent = describe(rows[current]);
+      canvas.dataset.index = String(current);
       // CSSOM positioning is allowed by the Studio's style-src 'self' policy.
       marker.style.left = (100 * (first + current * stride) / width) + "%";
       marker.hidden = false;
@@ -154,7 +155,8 @@
   const describeMonth = {
     drought: row => `${monthLong(row.month)} · ` + (row.drought == null
       ? `no usable drought value (${row.droughtWeeks} of ${row.calendarWeeks} weekly maps)`
-      : `${count(row.drought)}% of land in severe drought or worse · ${row.droughtWeeks} of ${row.calendarWeeks} weekly maps`),
+      : `${count(row.drought)}% of land in severe drought or worse · ${row.droughtWeeks} of ${row.calendarWeeks} weekly maps`)
+      + (row.droughtKansas != null ? ` · Kansas statewide ${count(row.droughtKansas)}%` : ""),
     air: row => `${monthLong(row.month)} · ` + (row.air == null
       ? "no days with a reported AQI"
       : `${row.airElevated} of ${row.airDays} reported days above AQI 100 (${count(row.air)}%)`),
@@ -219,6 +221,16 @@
         const bar = Math.max(2, (baseline - top) * value / ceiling);
         ctx.fillStyle = {drought: "#a04e1a", air: "#3c6e50", flood: "#31577c"}[key];
         ctx.fillRect(x, baseline - bar, 18, bar);
+      }
+      if (key === "drought" && row.droughtKansas != null) {
+        const level = baseline - (baseline - top) * row.droughtKansas / ceiling;
+        ctx.strokeStyle = "#16342c";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x - 2, level);
+        ctx.lineTo(x + 20, level);
+        ctx.stroke();
+        ctx.lineWidth = 1;
       }
       if ([0, 3, 6, 9, 11].includes(index)) {
         ctx.fillStyle = "#4b5c51";
@@ -589,6 +601,104 @@
     void openRiver(county);
   }
 
+  function historyPlot(years, selected) {
+    const canvas = node("canvas", null, {role: "img", "aria-label":
+      "Annual mean share of county land in severe drought or worse for each retained year. The selected year is highlighted, lighter bars are incomplete years, and dark lines mark Kansas statewide."});
+    const width = matchMedia("(max-width: 640px)").matches ? 340 : 680;
+    const height = 150, left = 34, right = width - 6, top = 14, base = 118;
+    const stride = (right - left) / years.length, bar = Math.max(3, stride * .7);
+    canvas.geometry = {width, first: left + stride * .15 + bar / 2, stride};
+    const ratio = Math.min(devicePixelRatio || 1, 2);
+    canvas.width = width * ratio;
+    canvas.height = height * ratio;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return canvas;
+    ctx.scale(ratio, ratio);
+    ctx.font = "10px system-ui";
+    for (const value of [0, 50, 100]) {
+      const y = base - (base - top) * value / 100;
+      ctx.strokeStyle = "#d7dfd4";
+      ctx.beginPath();
+      ctx.moveTo(left - 4, y);
+      ctx.lineTo(right, y);
+      ctx.stroke();
+      ctx.fillStyle = "#4b5c51";
+      ctx.fillText(String(value), 4, y + 3);
+    }
+    for (const [i, entry] of years.entries()) {
+      const x = left + i * stride + stride * .15;
+      if (entry.drought == null) {
+        ctx.fillStyle = "#68776a";
+        ctx.fillText("×", x, base - 3);
+      } else {
+        const h = Math.max(2, (base - top) * entry.drought / 100);
+        ctx.fillStyle = entry.year === selected ? "#16342c" : entry.complete ? "#a04e1a" : "#d29b74";
+        ctx.fillRect(x, base - h, bar, h);
+      }
+      if (entry.kansas != null) {
+        const y = base - (base - top) * entry.kansas / 100;
+        ctx.strokeStyle = "#16342c";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(x - 1, y);
+        ctx.lineTo(x + bar + 1, y);
+        ctx.stroke();
+        ctx.lineWidth = 1;
+      }
+      if (entry.year % 5 === 0 || entry.year === selected) {
+        ctx.fillStyle = entry.year === selected ? "#16342c" : "#4b5c51";
+        ctx.font = entry.year === selected ? "bold 10px system-ui" : "10px system-ui";
+        ctx.fillText(String(entry.year), x - 6, 138);
+      }
+    }
+    return canvas;
+  }
+
+  function historyCard(data) {
+    const history = data.droughtHistory;
+    const years = history.years;
+    const card = node("article", null, {class: "research-card research-history"});
+    const usable = years.filter(entry => entry.drought != null && entry.complete);
+    const ranked = [...usable].sort((a, b) => b.drought - a.drought);
+    const position = ranked.findIndex(entry => entry.year === data.year);
+    const current = years.find(entry => entry.year === data.year);
+    card.append(node("h3", "Drought across years"),
+      node("p", `Annual mean D2+ land area · ${usable.length} complete years · through ${history.through}`, {class: "research-note"}));
+    const describe = entry => `${entry.year} · ` + (entry.drought == null ? "no usable maps"
+      : `${count(entry.drought)}% of county land in D2+ · ${entry.weeks} of ${entry.expectedWeeks} weekly maps${entry.complete ? "" : " (incomplete)"}`)
+      + (entry.kansas != null ? ` · Kansas ${count(entry.kansas)}%` : "") + (entry.year === data.year ? "" : " · select to open");
+    const figure = readout(historyPlot(years, data.year), years, describe, "Point at a year for its value; select it to open that year.");
+    const canvas = figure.querySelector("canvas");
+    const open = index => {
+      const entry = years[index];
+      if (!entry || entry.year === data.year || ![...ui.year.options].some(option => option.value === String(entry.year))) return;
+      ui.year.value = String(entry.year);
+      syncYearSteps();
+      void openProfile();
+    };
+    const indexAt = event => {
+      const box = canvas.getBoundingClientRect(), {width, first, stride} = canvas.geometry;
+      return Math.round(((event.clientX - box.left) * width / box.width - first) / stride);
+    };
+    canvas.addEventListener("click", event => open(indexAt(event)));
+    canvas.addEventListener("keydown", event => {
+      if (event.key === "Enter" && canvas.dataset.index) open(Number(canvas.dataset.index));
+    });
+    canvas.classList.add("research-selectable");
+    canvas.setAttribute("aria-label", canvas.getAttribute("aria-label") + " Press Enter to open the year being read.");
+    card.append(figure);
+    if (current?.drought != null && current.complete && position >= 0) {
+      card.append(node("p", `${data.year} ranks ${position + 1} of ${usable.length} complete years for drought in ${data.county.name} County (1 is the most drought).`));
+    } else if (current?.drought != null) {
+      card.append(node("p", `${data.year} is incomplete (${current.weeks} of ${current.expectedWeeks} weekly maps) and is not ranked.`));
+    }
+    card.append(node("p", "Darker bar: selected year · Lighter bars: incomplete years · Dark lines: Kansas statewide", {class: "research-note"}));
+    const details = node("details", null);
+    details.append(node("summary", "Method and drought map files"), node("p", history.method), receipts(history.sources));
+    card.append(details);
+    return card;
+  }
+
   function showProfile(data) {
     const rows = data.months;
     ui.place.textContent = `${data.county.name} County · ${data.year}`;
@@ -615,6 +725,7 @@
         const maximum = count(max) + (key === "flood" ? " reports" : "%");
         const peakText = max === 0 ? "Zero in all recorded months" : `Highest ${maximum} in ${month(peak.month)}${shown.filter(row => row[key] === max).length > 1 ? " (first of a tie)" : ""}`;
         card.append(readout(plot(rows, key, measure), rows, describeMonth[key]), node("p", peakText));
+        if (key === "drought" && measure.kansas) card.append(node("p", "Dark lines mark Kansas statewide", {class: "research-note"}));
       } else {
         card.append(node("p", "No usable observations in the local archive for this county and year.", {class: "research-empty"}));
       }
@@ -629,14 +740,22 @@
         details.append(node("summary", "PRISM precipitation and normal grids"), receipts(measure.sources));
         article.append(link("PRISM 1991–2020 climate normals", measure.normalUrl, true), details);
       } else if (measure.sources.length) article.append(receipts(measure.sources));
+      if (measure.kansas) {
+        const details = node("details", null);
+        details.append(node("summary", measure.kansas.provider), node("p", measure.kansas.method), receipts(measure.kansas.sources));
+        article.append(details);
+      }
       ui.methods.append(article);
     }
+
+    if (data.droughtHistory?.years.some(entry => entry.drought != null)) ui.series.append(historyCard(data));
 
     const table = node("table", null);
     table.append(node("caption", "Same county and calendar month. — indicates unavailable data."));
     const head = node("thead", null);
     const headers = node("tr", null);
-    const baseHeaders = ["Month", "D2+ land area", "Drought weeks"];
+    const statewide = Boolean(data.measures.drought?.kansas);
+    const baseHeaders = ["Month", "D2+ land area", "Drought weeks", ...(statewide ? ["Kansas D2+"] : [])];
     const climateHeaders = data.measures.precip ? ["Precipitation (mm)", "Normal (mm)", "From normal (mm)"] : [];
     for (const label of [...baseHeaders, ...climateHeaders, "Days AQI >100", "Air days reported", "Flood reports"]) {
       headers.append(node("th", label, {scope: "col"}));
@@ -649,7 +768,7 @@
       tr.append(node("th", month(row.month), {scope: "row"}));
       const climate = data.measures.precip ? [row.precipDepthMm, row.precipNormalMm, row.precip].map(value => value == null ? "—" : count(value)) : [];
       const values = [row.drought == null ? "—" : count(row.drought) + "%",
-        `${row.droughtWeeks}/${row.calendarWeeks}`, ...climate,
+        `${row.droughtWeeks}/${row.calendarWeeks}`, ...(statewide ? [row.droughtKansas == null ? "—" : count(row.droughtKansas) + "%"] : []), ...climate,
         row.air == null ? "—" : `${row.airElevated} days (${count(row.air)}%)`,
         `${row.airDays}/${row.calendarDays}`, row.flood == null ? "—" : count(row.flood)];
       for (const value of values) tr.append(node("td", value));
@@ -928,10 +1047,10 @@
     const data = config.data;
     if (!data) return;
     downloadCsv(`kfm-county-${data.county.fips}-${data.year}-months.csv`,
-      ["county_fips", "county", "month", "drought_d2_area_pct", "drought_weeks", "calendar_tuesdays",
+      ["county_fips", "county", "month", "drought_d2_area_pct", "drought_weeks", "calendar_tuesdays", "kansas_d2_area_pct",
        "precip_mm", "precip_normal_mm", "precip_departure_mm", "precip_valid_cells", "normal_valid_cells",
        "air_days_over_aqi_100", "air_days_reported", "air_pct_days_over_100", "calendar_days", "flood_reports"],
-      data.months.map(row => [data.county.fips, data.county.name, row.month, row.drought, row.droughtWeeks, row.calendarWeeks,
+      data.months.map(row => [data.county.fips, data.county.name, row.month, row.drought, row.droughtWeeks, row.calendarWeeks, row.droughtKansas,
         row.precipDepthMm, row.precipNormalMm, row.precip, row.precipPixels, row.precipNormalPixels,
         row.airElevated, row.airDays, row.air, row.calendarDays, row.flood]));
   });
