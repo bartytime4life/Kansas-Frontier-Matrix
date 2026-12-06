@@ -56,7 +56,7 @@ const swatch=look=>look?{'--m0':look.swatch[0],'--m1':look.swatch[1],'--m2':look
 const dropPicture=event=>{event.currentTarget.hidden=true;};
 const cardPicture=t=><span className="topic-thumb" aria-hidden="true">
   {/* eslint-disable-next-line @next/next/no-img-element -- Exact saved frame; a dated sample that starts no layer request. */}
-  {t.still&&<img src={t.still.small} srcSet={t.still.srcSet} sizes="(min-width:1101px) 210px, (max-width:700px) 420px, 34vw" width={160} height={90} alt="" loading="lazy" decoding="async" draggable={false} onError={dropPicture}/>}
+  {t.still&&<img src={t.still.small} srcSet={t.still.srcSet} sizes="(min-width:1234px) 76px, 64px" width={160} height={90} alt="" loading="lazy" decoding="async" draggable={false} onError={dropPicture}/>}
   {t.tours.length>0&&<b>▶ {t.tours.length} {t.tours.length===1?'tour':'tours'}</b>}
 </span>;
 // Siblings recede in a wave that starts at the chosen card. All rects are read

@@ -3166,6 +3166,36 @@ for (const [width,height,label] of [[1440,960,'desktop'],[1280,800,'compact desk
       }
     };
     await checkLayout('initial');
+    // The compact chooser must reclaim space without clipping titles, source
+    // counts, research links or the Preview / Sources / Add touch targets.
+    const density=await p.evaluate(`(()=>{
+      const root=document.querySelector('.living-welcome'),carousel=root.dataset.carousel==='true',atlas=root.dataset.layout==='atlas';
+      const bounds=element=>{const r=element.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};};
+      const cards=[...root.querySelectorAll('.discovery-field .topic-choice')].map(card=>{
+        const r=bounds(card),items=[...card.querySelectorAll('button,a,.topic-copy strong,.topic-data,.topic-summary,.welcome-research-card>small')].filter(el=>el.getClientRects().length>0);
+        return {id:card.dataset.carouselTopic,height:r.height,overflow:card.scrollHeight-card.clientHeight,
+          elements:items.map(el=>({text:el.textContent.trim(),control:el.matches('button,a'),...bounds(el),
+            contained:(()=>{const b=bounds(el);return b.left>=r.left-1&&b.right<=r.right+1&&b.top>=r.top-1&&b.bottom<=r.bottom+1;})()}))};
+      });
+      const rail=root.querySelector('.discovery-field'),stage=root.querySelector('.welcome-capability-stage');
+      return {carousel,atlas,cards,railHeight:bounds(rail).height,stageHeight:bounds(stage).height};
+    })()`);
+    assert.equal(density.cards.length,welcomeMapCards.length+1,'all map choices and the research workspace remain');
+    for(const card of density.cards){
+      const budget=density.carousel?205:card.id==='workspace'?252:density.atlas?140:158;
+      assert.ok(card.height<=budget,`compact height budget ${budget}px: ${JSON.stringify(card)}`);
+      assert.ok(card.overflow<=1,'compact card keeps its contents inside: '+JSON.stringify(card));
+      for(const element of card.elements){
+        assert.ok(element.contained,'card content remains inside the card: '+JSON.stringify({id:card.id,element}));
+        if(element.control)assert.ok(element.height>=43.5&&element.width>=43.5,'native action retains its 44px target: '+JSON.stringify({id:card.id,element}));
+      }
+      assert.equal(card.elements.filter(element=>element.control).length,card.id==='workspace'?5:4,'all existing native actions remain visible');
+    }
+    if(density.carousel){
+      assert.ok(density.railHeight<=205,'compact phone rail leaves more room for the map');
+      if(height>600)assert.ok(density.stageHeight>=height-360,'tall phone retains more live-preview height');
+    }
+    t.diagnostic('compact welcome card geometry: '+JSON.stringify({layout:density.carousel?'carousel':density.atlas?'atlas':'grid',railHeight:density.railHeight,stageHeight:density.stageHeight,heights:density.cards.map(({id,height})=>({id,height}))}));
     if(width===1440){
       await p.evaluate(`document.querySelector('.topic-weather').focus({preventScroll:true})`);
       await p.wait(`document.querySelector('.living-welcome').dataset.active==='weather'`,'backdrop follows keyboard interest');
