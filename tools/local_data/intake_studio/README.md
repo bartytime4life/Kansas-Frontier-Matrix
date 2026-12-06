@@ -86,6 +86,14 @@ years** shows the county's annual mean from 2000 through the latest map, with
 the statewide line. Only complete calendar years are ranked; selecting a year
 opens it.
 
+The air chart marks the share of all Kansas county-days above AQI 100, pooled
+across every county with a valid daily AQI that month, and names how many
+counties reported. The flood readout gives the Kansas total of flood and flash
+flood event IDs under the county rules and the counties they name; the card
+states the county's share of Kansas reports in the covered months. Both appear
+in the monthly table and CSV. Statewide air is computed once per year and
+archive version.
+
 Each place-record inventory also reports the county's rank among all Kansas
 counties, the statewide median and the largest county count. The statewide
 counts use the same filters and distinct identifiers as the county query,

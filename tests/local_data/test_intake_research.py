@@ -287,6 +287,49 @@ class ResearchTests(unittest.TestCase):
         self.assertEqual(research.nass_number({"5.5", "5.6"}), (None, "Conflicting estimates"))
         self.assertEqual(research.nass_number(set()), (None, "No estimate in this capture"))
 
+    def test_statewide_air_and_flood_use_the_county_rules_for_every_kansas_county(self):
+        with sqlite3.connect(":memory:") as db:
+            db.executescript("""
+                CREATE TABLE kfm_sql_sources(file_id,state,source_id,source_url);
+                INSERT INTO kfm_sql_sources VALUES
+                    (1,'complete','usdm-county-statistics',''),
+                    (2,'complete','epa-aqs-daily-aqi-county',''),
+                    (3,'complete','noaa-storm-events-details','https://example.test/StormEvents_details-ftp_v1.0_d2025_c20261001.csv.gz'),
+                    (4,'superseded','epa-aqs-daily-aqi-county','');
+                CREATE TABLE kfm_usdm_county_stats(file_id,map_date,d2,fips,measure,statistic_format_id);
+                CREATE TABLE kfm_aqs_daily_aqi_county(file_id,date,aqi,state_code,county_code);
+                INSERT INTO kfm_aqs_daily_aqi_county VALUES
+                    (2,'2025-03-01',150,'20','045'), (2,'2025-03-02',50,'20','045'),
+                    (2,'2025-03-01',120,'20','173'), (2,'2025-03-02',40,'20','173'), (2,'2025-03-03',90,'20','173'),
+                    (2,'2025-03-04',101,'20','173'), (2,'2025-03-04',20,'20','173'),
+                    (4,'2025-03-05',300,'20','173'), (2,'2025-03-05',300,'20','999'), (2,'2025-04-01',10,'20','045');
+                CREATE TABLE kfm_storm_event_details(file_id,begin_yearmonth,event_id,cz_type,cz_fips,event_type,state_fips,year);
+                INSERT INTO kfm_storm_event_details VALUES
+                    (3,'202505','a','C','045','Flood','20','2025'),
+                    (3,'202505','b','C','173','Flash Flood','20','2025'),
+                    (3,'202505','c','C','173','Flood','20','2025'),
+                    (3,'202505','d','Z','173','Flood','20','2025'),
+                    (3,'202505','e','C','173','Hail','20','2025'),
+                    (3,'202505','f','C','045','Flood','20','2025'), (3,'202506','f','C','045','Flood','20','2025'),
+                    (3,'202507','g','C','173','Flood','20','2025');
+            """)
+            rows, _, _ = research.timeline(db, "20045", 2025)
+            summary, ids = research.kansas_air(db, {"20045": "Douglas", "20173": "Sedgwick"}, 2025)
+        by_month = {row["month"]: row for row in rows}
+        may = by_month["2025-05"]
+        self.assertEqual((may["flood"], may["floodKansas"], may["floodKansasCounties"]), (1, 3, 2))
+        self.assertEqual((by_month["2025-06"]["flood"], by_month["2025-06"]["floodKansas"]), (0, 0))
+        self.assertEqual(by_month["2025-07"]["floodKansas"], 1)
+        self.assertIsNone(by_month["2025-04"]["floodKansas"])
+        # Douglas has 2 county-days and Sedgwick 3; the conflicting Sedgwick day, the superseded file and
+        # a county outside the layer stay out.
+        self.assertEqual(summary["2025-03"], {"airKansas": 40.0, "airKansasDays": 5, "airKansasCounties": 2})
+        self.assertEqual(summary["2025-04"], {"airKansas": 0.0, "airKansasDays": 1, "airKansasCounties": 1})
+        self.assertEqual(ids, {2})
+        rows = [{"month": "2025-03"}, {"month": "2025-08"}]
+        research.add_kansas_air(rows, summary)
+        self.assertEqual(rows[1], {"month": "2025-08", "airKansas": None, "airKansasDays": 0, "airKansasCounties": 0})
+
     def test_county_months_require_active_county_coded_records(self):
         with sqlite3.connect(":memory:") as db:
             db.executescript("""

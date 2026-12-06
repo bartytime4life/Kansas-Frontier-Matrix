@@ -163,10 +163,12 @@
       + (row.droughtKansas != null ? ` · Kansas statewide ${count(row.droughtKansas)}%` : ""),
     air: row => `${monthLong(row.month)} · ` + (row.air == null
       ? "no days with a reported AQI"
-      : `${row.airElevated} of ${row.airDays} reported days above AQI 100 (${count(row.air)}%)`),
+      : `${row.airElevated} of ${row.airDays} reported days above AQI 100 (${count(row.air)}%)`)
+      + (row.airKansas != null ? ` · Kansas ${count(row.airKansas)}% of ${count(row.airKansasDays)} county-days in ${row.airKansasCounties} monitored ${row.airKansasCounties === 1 ? "county" : "counties"}` : ""),
     flood: row => `${monthLong(row.month)} · ` + (row.flood == null
       ? "outside the months covered by the retained statewide archive"
-      : `${count(row.flood)} flood or flash flood ${row.flood === 1 ? "report" : "reports"}`),
+      : `${count(row.flood)} flood or flash flood ${row.flood === 1 ? "report" : "reports"}`)
+      + (row.floodKansas != null ? ` · Kansas ${count(row.floodKansas)} in ${row.floodKansasCounties} ${row.floodKansasCounties === 1 ? "county" : "counties"}` : ""),
     precip: row => `${monthLong(row.month)} · ` + (row.precip != null
       ? `${count(row.precipDepthMm)} mm against a ${count(row.precipNormalMm)} mm normal (${signed(row.precip)} mm)`
       : row.precipDepthMm != null ? `${count(row.precipDepthMm)} mm; no comparable normal` : "no usable PRISM value"),
@@ -189,7 +191,9 @@
   }
 
   function plot(rows, key, measure) {
-    const canvas = node("canvas", null, {role: "img", "aria-label": measure.label + " by month. Exact values are in the monthly evidence table."});
+    const statewide = key !== "flood" && rows.some(row => row[key + "Kansas"] != null);
+    const canvas = node("canvas", null, {role: "img", "aria-label": measure.label + " by month."
+      + (statewide ? " Dark lines mark the Kansas value." : "") + " Exact values are in the monthly evidence table."});
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
     const width = 360;
     const height = 132;
@@ -226,8 +230,9 @@
         ctx.fillStyle = {drought: "#a04e1a", air: "#3c6e50", flood: "#31577c"}[key];
         ctx.fillRect(x, baseline - bar, 18, bar);
       }
-      if (key === "drought" && row.droughtKansas != null) {
-        const level = baseline - (baseline - top) * row.droughtKansas / ceiling;
+      const kansas = key === "flood" ? null : row[key + "Kansas"];
+      if (kansas != null) {
+        const level = baseline - (baseline - top) * kansas / ceiling;
         ctx.strokeStyle = "#16342c";
         ctx.lineWidth = 2;
         ctx.beginPath();
@@ -1056,6 +1061,12 @@
         const peakText = max === 0 ? "Zero in all recorded months" : `Highest ${maximum} in ${month(peak.month)}${shown.filter(row => row[key] === max).length > 1 ? " (first of a tie)" : ""}`;
         card.append(readout(plot(rows, key, measure), rows, describeMonth[key]), node("p", peakText));
         if (key === "drought" && measure.kansas) card.append(node("p", "Dark lines mark Kansas statewide", {class: "research-note"}));
+        if (key === "air" && rows.some(row => row.airKansas != null)) card.append(node("p", "Dark lines mark all monitored Kansas counties", {class: "research-note"}));
+        if (key === "flood" && measure.kansas) {
+          const county = shown.reduce((sum, row) => sum + row.flood, 0);
+          const kansas = rows.reduce((sum, row) => sum + (row.flood != null ? row.floodKansas ?? 0 : 0), 0);
+          if (kansas) card.append(node("p", `${count(county)} of ${count(kansas)} Kansas reports in these months (${count(100 * county / kansas)}%)`, {class: "research-note"}));
+        }
       } else {
         card.append(node("p", "No usable observations in the local archive for this county and year.", {class: "research-empty"}));
       }
@@ -1088,7 +1099,10 @@
     const statewide = Boolean(data.measures.drought?.kansas);
     const baseHeaders = ["Month", "D2+ land area", "Drought weeks", ...(statewide ? ["Kansas D2+"] : [])];
     const climateHeaders = data.measures.precip ? ["Precipitation (mm)", "Normal (mm)", "From normal (mm)"] : [];
-    for (const label of [...baseHeaders, ...climateHeaders, "Days AQI >100", "Air days reported", "Flood reports"]) {
+    const airKansas = rows.some(row => row.airKansas != null);
+    const floodKansas = rows.some(row => row.floodKansas != null);
+    for (const label of [...baseHeaders, ...climateHeaders, "Days AQI >100", "Air days reported", ...(airKansas ? ["Kansas AQI >100 (county-days)"] : []),
+                         "Flood reports", ...(floodKansas ? ["Kansas flood reports"] : [])]) {
       headers.append(node("th", label, {scope: "col"}));
     }
     head.append(headers);
@@ -1101,7 +1115,10 @@
       const values = [row.drought == null ? "—" : count(row.drought) + "%",
         `${row.droughtWeeks}/${row.calendarWeeks}`, ...(statewide ? [row.droughtKansas == null ? "—" : count(row.droughtKansas) + "%"] : []), ...climate,
         row.air == null ? "—" : `${row.airElevated} days (${count(row.air)}%)`,
-        `${row.airDays}/${row.calendarDays}`, row.flood == null ? "—" : count(row.flood)];
+        `${row.airDays}/${row.calendarDays}`,
+        ...(airKansas ? [row.airKansas == null ? "—" : `${count(row.airKansas)}% of ${count(row.airKansasDays)}`] : []),
+        row.flood == null ? "—" : count(row.flood),
+        ...(floodKansas ? [row.floodKansas == null ? "—" : `${count(row.floodKansas)} in ${row.floodKansasCounties}`] : [])];
       for (const value of values) tr.append(node("td", value));
       body.append(tr);
     }
@@ -1532,10 +1549,13 @@
     downloadCsv(`kfm-county-${data.county.fips}-${data.year}-months.csv`,
       ["county_fips", "county", "month", "drought_d2_area_pct", "drought_weeks", "calendar_tuesdays", "kansas_d2_area_pct",
        "precip_mm", "precip_normal_mm", "precip_departure_mm", "precip_valid_cells", "normal_valid_cells",
-       "air_days_over_aqi_100", "air_days_reported", "air_pct_days_over_100", "calendar_days", "flood_reports"],
+       "air_days_over_aqi_100", "air_days_reported", "air_pct_days_over_100", "calendar_days",
+       "kansas_air_pct_county_days_over_100", "kansas_air_county_days", "kansas_air_counties",
+       "flood_reports", "kansas_flood_reports", "kansas_flood_counties"],
       data.months.map(row => [data.county.fips, data.county.name, row.month, row.drought, row.droughtWeeks, row.calendarWeeks, row.droughtKansas,
         row.precipDepthMm, row.precipNormalMm, row.precip, row.precipPixels, row.precipNormalPixels,
-        row.airElevated, row.airDays, row.air, row.calendarDays, row.flood]));
+        row.airElevated, row.airDays, row.air, row.calendarDays, row.airKansas, row.airKansasDays, row.airKansasCounties,
+        row.flood, row.floodKansas, row.floodKansasCounties]));
   });
   byId("river-csv").addEventListener("click", () => {
     const data = river.data;
