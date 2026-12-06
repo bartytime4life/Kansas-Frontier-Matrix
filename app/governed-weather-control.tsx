@@ -9,8 +9,9 @@ import { latestWeatherDay, weatherEvidenceMatchesSelection, weatherExportMatches
 
 // Daily data: a ten-minute recheck is enough to notice a withdrawal or replacement.
 const SOURCE = "kfm-reviewed-weather", LAYER = "kfm-reviewed-weather-points", ROUTE = "/api/governed/weather/v1", RECHECK_MS = 600000;
-// Reasons that mean this host has no reviewed-weather store at all, not that a release changed.
-const HOST_UNCONFIGURED = new Set(["AUTHENTICATION_REQUIRED", "RELEASE_STORE_UNAVAILABLE"]);
+// Store failures: a host with no store answers these on every check, and a configured host answers
+// RELEASE_STORE_UNAVAILABLE for a transient database or bucket error too, so they back off, never stop.
+const STORE_FAILURES = new Set(["AUTHENTICATION_REQUIRED", "RELEASE_STORE_UNAVAILABLE"]), MAX_BACKOFF_MS = 60 * 60000;
 const reasonText: Record<string, string> = { NO_APPROVED_SNAPSHOT: "No reviewed weather snapshot is active.", RELEASE_STORE_UNAVAILABLE: "Reviewed weather storage is unavailable.", REVIEW_REQUIRED: "This weather package is waiting for review.", RIGHTS_OR_SENSITIVITY_HOLD: "Rights or sensitivity review is still required.", CORRECTION_HOLD: "This snapshot has been corrected or withdrawn.", RELEASE_TIME_INVALID: "The release approval has expired or is not yet valid." };
 const freshnessText: Record<string, string> = { RECENT: "Reporting", STALE: "Not reporting recently", EMPTY: "No reported values in the window" };
 export function GovernedWeatherControl({ mapRef, styleReady, shown, onSelectionChange }: { mapRef: RefObject<MapLibreMap | null>; styleReady: boolean; shown: boolean; onSelectionChange?: (selected: boolean) => void }) {
@@ -21,7 +22,7 @@ export function GovernedWeatherControl({ mapRef, styleReady, shown, onSelectionC
   const [evidenceRecord, setEvidenceRecord] = useState<{ stationId: string; packageId: unknown; value: WeatherResponse } | null>(null);
   const [exportStatus, setExportStatus] = useState("");
   const controller = useRef<AbortController | null>(null);
-  const lastChecked = useRef(Number.NEGATIVE_INFINITY), hostUnconfigured = useRef(false);
+  const lastChecked = useRef(Number.NEGATIVE_INFINITY), storeFailures = useRef(0);
   const selectedRef = useRef(selected);
   const selectionGeneration = useRef(0);
   const chooseStation = useCallback((id: string) => {
@@ -35,7 +36,7 @@ export function GovernedWeatherControl({ mapRef, styleReady, shown, onSelectionC
       const fetched = await fetch(`${ROUTE}/layers`, { signal: abort.signal, cache: "no-store", credentials: "same-origin" });
       const value = await readBoundedJson(fetched, 2 * 1024 * 1024) as WeatherResponse;
       if (abort.signal.aborted) return;
-      hostUnconfigured.current = HOST_UNCONFIGURED.has(value?.envelope?.reason_code);
+      storeFailures.current = STORE_FAILURES.has(value?.envelope?.reason_code) ? storeFailures.current + 1 : 0;
       const next = waterBrowserStateForResponse(value, fetched.ok);
       setBrowserState(next);
       if (next !== "received") { setResponse(null); setEvidenceRecord(null); setStatus(reasonText[value?.envelope?.reason_code] ?? (next === "unavailable" ? "Browser request unavailable. Try again." : "Weather evidence is withheld.")); }
@@ -44,14 +45,15 @@ export function GovernedWeatherControl({ mapRef, styleReady, shown, onSelectionC
     finally { clearTimeout(timeout); if (controller.current === abort) setLoading(false); }
   }, []);
   // Check only while this control is on screen or its layer is drawn, and never from a hidden tab.
-  // A host without a release store gives the same answer until it is redeployed, so automatic
-  // rechecks stop there; "Check connection" still asks on demand.
+  // Each consecutive store failure doubles the wait (capped); any other answer resets it.
+  // "Check connection" always asks on demand.
   const active = shown || visible;
   useEffect(() => {
     if (!active) return;
     const check = () => {
-      if (hostUnconfigured.current || (typeof document !== "undefined" && document.visibilityState === "hidden")) return;
-      if (Date.now() - lastChecked.current >= RECHECK_MS - 1000) void refresh();
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+      const wait = Math.min(RECHECK_MS * 2 ** storeFailures.current, MAX_BACKOFF_MS);
+      if (Date.now() - lastChecked.current >= wait - 1000) void refresh();
     };
     const initial = setTimeout(check, 0), interval = setInterval(check, RECHECK_MS);
     if (typeof document !== "undefined") document.addEventListener?.("visibilitychange", check);
