@@ -1491,3 +1491,13 @@ publication state is touched.
 The grouped welcome is already a usable input surface when hydration completes. Its native card buttons must not inherit the former constellation's moving, fading or decorative transitions, including a change from inactive to centered/focused. Keep the button at its layout position with opacity 1 and no entrance animation or transition; decorative motion may remain on noninteractive previews and wrappers. Do not weaken the existing first-frame input assertion.
 
 The 390×844 delayed-startup test failed at the unchanged #6391 base, PR head and merged hosted head (runs 47489920053, 47555721709 and 47565662894). The same test samples the first hydrated card with the animation clock slowed, checks hit ownership and computed transition/transform, then dispatches native touch or mouse input and verifies the map handoff and saved state. Exact candidate CI and physical-device acceptance are separate requirements; a repair is not proof of publication.
+
+### Research card height budget — December 6, 2026
+
+The compact chooser's research card measured 260 px (atlas) and 308 px (tablet
+grid) against its 252 px budget in CI, where the page falls back from Inter to
+the runner's default sans-serif. Atlas now uses 2 px row gaps; the full-width
+tablet card puts **Compare counties** on the same row as its three links. Every
+44 px action, the kicker, description, collection count and browser-local
+notice remain. Measured with CI's fallback font: 248 px atlas, 242.5 px grid.
+

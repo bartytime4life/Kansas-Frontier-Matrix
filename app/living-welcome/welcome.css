@@ -1098,7 +1098,14 @@
 .living-welcome[data-layout=atlas] .topic-card-actions{border-left:0;border-top:1px solid #66828b55}
 .living-welcome[data-layout=atlas] .topic-preview{flex:1;width:auto;font-size:12px}
 .living-welcome[data-layout=atlas] .topic-preview span{font-size:13px}
-.living-welcome[data-layout=atlas] .welcome-research-card{padding:10px;gap:4px}
+/* Research card height budget (252px, explorer-startup "welcome content stays composed"): keep
+   every 44px action, trim spacing in atlas and share the action row in the full-width grid card. */
+.living-welcome[data-layout=atlas] .welcome-research-card{padding:10px;gap:2px}
+.living-welcome[data-layout=atlas] .welcome-research-card>.welcome-primary{margin:0}
+.living-welcome[data-layout=atlas] .welcome-research-card>.workspace-actions{margin-top:2px}
+.living-welcome[data-builder=true]:not([data-carousel=true]):not([data-layout=atlas]) .welcome-research-card{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center}
+.living-welcome[data-builder=true]:not([data-carousel=true]):not([data-layout=atlas]) .welcome-research-card>:not(.welcome-primary):not(.workspace-actions){grid-column:1/-1}
+.living-welcome[data-builder=true]:not([data-carousel=true]):not([data-layout=atlas]) .welcome-research-card>.welcome-primary{margin:0}
 .living-welcome[data-layout=atlas] .welcome-research-card h2{font-size:18px}
 .living-welcome[data-builder=true][data-carousel=true]:not([data-fullscreen=true]){--welcome-deck:270px}
 .living-welcome[data-builder=true][data-carousel=true] .welcome-discovery-layout{height:252px}
