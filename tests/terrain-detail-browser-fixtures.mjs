@@ -4,12 +4,35 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import ts from 'typescript';
 
+// This function is serialized with the observer into the isolated test browser.
+// Keep source-identity, attachment and visible state changes distinct from the
+// high-volume tile event ring. Both rings have independent overflow counters.
+export function terrainReadinessTransitionRecorder(trace, limit = 64) {
+  let previous = null, surface = null;
+  trace.transitions = [];
+  trace.dropped.transitions = 0;
+  return entry => {
+    if (entry.surface !== null) surface = entry.surface;
+    const state = { terrain: entry.currentTerrain, relief: entry.currentRelief,
+      attachedTerrain: entry.attachedTerrain, surface };
+    const identity = JSON.stringify(state);
+    if (identity === previous) return;
+    previous = identity;
+    if (trace.transitions.length === limit) {
+      trace.transitions.splice(Math.floor(limit / 2), 1);
+      trace.dropped.transitions++;
+    }
+    trace.transitions.push({ elapsedMs: entry.elapsedMs, type: entry.type, ...state });
+  };
+}
+
 // Serialized only into the disposable MapLibre response for the opted-in case.
 // Observe real events and source instances; do not change readiness or timers.
-function observeTerrainReadiness(map, on) {
+function observeTerrainReadiness(map, on, transitionRecorder) {
   const started = performance.now(), instances = new WeakMap();
   let nextInstance = 1, lastSurface = '';
   const trace = window.__terrainAcceptanceTrace = { events: [], errors: [], observationErrors: [], dropped: { events: 0, errors: 0 } };
+  const recordTransition = transitionRecorder(trace);
   const provider = source => {
     const tiles = source?.tiles?.[0] ?? '';
     return tiles.includes('/api/3dep-dem-tile') ? 'usgs-3dep' : tiles.includes('/terrarium/') ? 'mapzen' : null;
@@ -37,6 +60,7 @@ function observeTerrainReadiness(map, on) {
           message: String(event.error?.message ?? '').replace(/https?:\/\/\S+|\/api\/\S+/g, '<request>').slice(0,300) };
       }
       append(type === 'error' ? 'errors' : 'events', entry);
+      recordTransition(entry);
     } catch (error) {
       if (trace.observationErrors.length < 8) trace.observationErrors.push(String(error).slice(0,200));
     }
@@ -92,7 +116,7 @@ export async function terrainBrowserFixtures(origin, { fail3dep = true, flatHeig
         let js = await readFile(`dist/client${url.pathname}`, 'utf8');
         const name = js.match(/([\w$]+) as Map,/)[1];
         assert.ok(name, 'instrument the actual built Map class, only in this disposable browser response');
-        const observe = traceReadiness ? `if(!observed.has(this)){observed.add(this);(${observeTerrainReadiness.toString()})(this,original);}` : '';
+        const observe = traceReadiness ? `if(!observed.has(this)){observed.add(this);(${observeTerrainReadiness.toString()})(this,original,${terrainReadinessTransitionRecorder.toString()});}` : '';
         js += `\n;{const original=${name}.prototype.on,observed=new WeakSet();${name}.prototype.on=function(...args){if(this.getContainer().id==='map-canvas'){window.__terrainAcceptanceMap=this;${observe}}return original.apply(this,args);};}\n`;
         await fulfill(Buffer.from(js).toString('base64'), 'text/javascript'); hits.instrumented++;
         return true;

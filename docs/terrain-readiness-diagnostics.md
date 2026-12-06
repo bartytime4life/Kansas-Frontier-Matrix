@@ -126,3 +126,9 @@ and native actor/DEM data on every loaded in-view tile. It does not require
 unrelated map warnings to disappear. The subsequent source identity, recovered
 tile identity, decoded height, unchanged camera and error-history assertions
 remain required. This synthetic result does not qualify a live provider.
+
+## Independent state-transition evidence — 2026-12-05
+
+The failed #6391 PR-head synthetic trace (run 47555721709, job 145785372134) recorded a visible fallback announcement at observer elapsed 10,397 ms, the previous 3DEP source reporting loaded with no terrain attachment at 16,860 ms, and Mapzen ready afterward. Transport reported successful fixture responses; the later merge run passed the same case. These facts do not establish a provider outage or justify extending the production timeout.
+
+The passive observer now also retains `transitions`, an independent 64-record first-and-recent ring. A record is emitted only if terrain/relief source identity or loaded state, active terrain attachment, or last observed visible terrain/announcement changes. `dropped.transitions` reports overflow independently of the original event/error counts. The visible state records the last observed surface and is not an inferred provider state. The browser case's original readiness and recovery assertions are unchanged. The new isolated recorder tests cover duplicated tile events, a late loaded-but-detached source and overflow; full browser CI remains separate.
