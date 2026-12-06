@@ -140,6 +140,18 @@ the same months. A month counts only when its grid and normal cover the same
 number of county cells. Only years with all 12 months are ranked (1 is the
 wettest); a partial year shows its available months. Selecting a year opens it.
 
+**Air and floods across years** follows with two annual charts for the county.
+The first is the share of reported days above AQI 100, with all monitored
+Kansas counties pooled as a dark line. A year is complete when at least 75% of
+its days report; the trend is the Sen slope of the complete years with a
+two-sided, tie-corrected Mann–Kendall test and needs at least 8 of them. The
+second counts flood and flash flood reports under the monthly rules, beside the
+Kansas total; a year is complete when its Storm Events file covers January
+through December. The card gives the county's share of Kansas reports over
+complete years and estimates no flood trend, because reporting practice
+changed. Both charts open a year when selected. The statewide pass is computed
+once per archive version and reused by every county.
+
 **River gauge** uses the primary USGS daily mean discharge series at a named
 gauge within the selected county. The observation median requires a complete
 month. The 1991–2020 reference uses only approved values from complete

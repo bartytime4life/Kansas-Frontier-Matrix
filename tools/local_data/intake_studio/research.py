@@ -511,41 +511,11 @@ def timeline(db, fips, year):
         SELECT a.date,a.aqi,a.file_id FROM kfm_aqs_daily_aqi_county a JOIN kfm_sql_sources s USING(file_id)
         WHERE s.state='complete' AND state_code='20' AND county_code=? AND a.date>=? AND a.date<?
     """, (fips[2:], start, end)), (0, 500))
-    storm_rows = db.execute("""
-        SELECT e.file_id,e.begin_yearmonth,e.event_id,e.cz_type,e.cz_fips,e.event_type
-        FROM kfm_storm_event_details e
-        WHERE e.file_id IN (SELECT file_id FROM kfm_sql_sources WHERE source_id='noaa-storm-events-details'
-                            AND state='complete' AND source_url LIKE ?)
-              AND e.state_fips='20' AND e.year=?
-    """, (f"%StormEvents_details-ftp%_d{year}_c%", str(year))).fetchall()
-    # Use the latest recorded statewide month as an observed archive horizon.
-    # An empty county selection alone says nothing about statewide coverage.
-    valid_months = {f"{year}{month:02}" for month in range(1, 13)}
-    available = {r[1] for r in storm_rows} & valid_months
-    event_months = defaultdict(set)
-    statewide_months = defaultdict(set)
-    statewide_counties = defaultdict(set)
-    for _, key, identity, zone, code, kind in storm_rows:
-        if key in valid_months and identity and zone == "C" and code and kind in {"Flood", "Flash Flood"}:
-            statewide_months[identity].add(key)
-            statewide_counties[identity].add(code)
-            if code == fips[2:]:
-                event_months[identity].add(key)
-    flood = defaultdict(int)
-    for dates in event_months.values():
-        if len(dates) == 1:
-            flood[next(iter(dates))] += 1
-    # Statewide, each event ID counts once in the month it begins; an ID that spans months is left out, as for a county.
-    kansas_flood = defaultdict(int)
-    flood_counties = defaultdict(set)
-    for identity, dates in statewide_months.items():
-        if len(dates) == 1:
-            key = next(iter(dates))
-            kansas_flood[key] += 1
-            flood_counties[key].update(statewide_counties[identity])
-    first = min(available, default="999999")
-    last = max(available, default="000000")
-    rows = []
+    rows = storm_rows(db, year)
+    tally = flood_tally(rows, year)
+    flood, kansas_flood, flood_counties = tally["counties"].get(fips[2:], {}), tally["kansas"], tally["kansasCounties"]
+    first, last = tally["first"], tally["last"]
+    months = []
     for month in range(1, 13):
         key = f"{year}-{month:02d}"
         days = monthrange(year, month)[1]
@@ -553,16 +523,61 @@ def timeline(db, fips, year):
         d2 = [v for day, v in drought.items() if day.startswith(compact)]
         aqi = [v for day, v in air.items() if day.startswith(key)]
         elevated = sum(value > 100 for value in aqi)
-        rows.append({"month": key, "drought": round(sum(d2) / len(d2), 2) if d2 else None,
+        months.append({"month": key, "drought": round(sum(d2) / len(d2), 2) if d2 else None,
                      "droughtWeeks": len(d2), "calendarWeeks": sum(date(year, month, day).weekday() == 1 for day in range(1, days + 1)),
                      "air": round(100 * elevated / len(aqi), 2) if aqi else None,
                      "airElevated": elevated if aqi else None, "airDays": len(aqi), "calendarDays": days,
-                     "flood": flood[compact] if first <= compact <= last else None,
-                     "floodKansas": kansas_flood[compact] if first <= compact <= last else None,
-                     "floodKansasCounties": len(flood_counties[compact]) if first <= compact <= last else None})
-    return rows, {"drought": drought_rejected, "air": air_rejected}, {
-        "drought": drought_ids, "air": air_ids, "flood": {r[0] for r in storm_rows},
+                     "flood": flood.get(compact, 0) if first <= compact <= last else None,
+                     "floodKansas": kansas_flood.get(compact, 0) if first <= compact <= last else None,
+                     "floodKansasCounties": len(flood_counties.get(compact, ())) if first <= compact <= last else None})
+    return months, {"drought": drought_rejected, "air": air_rejected}, {
+        "drought": drought_ids, "air": air_ids, "flood": {r[0] for r in rows},
     }
+
+
+def storm_rows(db, year):
+    """Kansas Storm Events detail rows from the year's own complete details file."""
+    return db.execute("""
+        SELECT e.file_id,e.begin_yearmonth,e.event_id,e.cz_type,e.cz_fips,e.event_type
+        FROM kfm_storm_event_details e
+        WHERE e.file_id IN (SELECT file_id FROM kfm_sql_sources WHERE source_id='noaa-storm-events-details'
+                            AND state='complete' AND source_url LIKE ?)
+              AND e.state_fips='20' AND e.year=?
+    """, (f"%StormEvents_details-ftp%_d{year}_c%", str(year))).fetchall()
+
+
+def flood_tally(rows, year):
+    """Flood and flash flood event IDs by beginning month, for each county code and for Kansas.
+
+    An ID counts once, in the month it begins, and only when the records counted (the county's, or all of Kansas)
+    begin in that month.
+    The first and last months with any statewide record bound where a zero means no report.
+    """
+    valid_months = {f"{year}{month:02}" for month in range(1, 13)}
+    # Use the latest recorded statewide month as an observed archive horizon.
+    # An empty county selection alone says nothing about statewide coverage.
+    available = {r[1] for r in rows} & valid_months
+    event_months = defaultdict(set)
+    county_months = defaultdict(set)
+    event_counties = defaultdict(set)
+    for _, key, identity, zone, code, kind in rows:
+        if key in valid_months and identity and zone == "C" and code and kind in {"Flood", "Flash Flood"}:
+            event_months[identity].add(key)
+            county_months[identity, code].add(key)
+            event_counties[identity].add(code)
+    counties, kansas, kansas_counties = defaultdict(lambda: defaultdict(int)), defaultdict(int), defaultdict(set)
+    # A county counts an ID when that county's own records begin in one month.
+    for (identity, code), dates in county_months.items():
+        if len(dates) == 1:
+            counties[code][next(iter(dates))] += 1
+    # Statewide, each event ID counts once in the month it begins; an ID that spans months is left out, as for a county.
+    for identity, dates in event_months.items():
+        if len(dates) == 1:
+            key = next(iter(dates))
+            kansas[key] += 1
+            kansas_counties[key].update(event_counties[identity])
+    return {"first": min(available, default="999999"), "last": max(available, default="000000"),
+            "counties": counties, "kansas": kansas, "kansasCounties": kansas_counties}
 
 
 KANSAS_DROUGHT = {
@@ -639,6 +654,106 @@ def kansas_air(db, area, year):
 def add_kansas_air(rows, summary):
     for row in rows:
         row.update(summary.get(row["month"], {"airKansas": None, "airKansasDays": 0, "airKansasCounties": 0}))
+
+
+AIR_COMPLETE_SHARE = 0.75
+EVENTS_HISTORY_METHOD = {
+    "air": "Each year's share is the county's days above AQI 100 divided by its days with a valid daily AQI. A year is "
+           "complete when at least 75% of its calendar days report, the completeness level common in EPA annual summaries. "
+           "Kansas pools every monitored county-day in the same way. The trend is the Sen slope of the complete years' shares "
+           "with a two-sided, tie-corrected Mann–Kendall test, estimated with at least 8 complete years. Monitors open, close "
+           "and move, so the record describes reported days, not exposure.",
+    "flood": "Flood and flash flood event IDs counted under the monthly rules and summed over the year. A year is complete "
+             "when the Storm Events file for that year has Kansas records from January through December. Reporting practice "
+             "changed over the archive, so the counts compare reports rather than flood frequency, and no trend is estimated.",
+}
+
+
+def events_years(db, area, last_year):
+    """Daily AQI and flood report totals for every Kansas county and year, computed once per archive version."""
+    tables = {name for (name,) in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    codes = sorted(fips[2:] for fips in area)
+    marks = ",".join("?" for _ in codes)
+    air = defaultdict(lambda: [0, 0])
+    kansas = defaultdict(lambda: {"days": 0, "elevated": 0, "counties": set()})
+    air_ids = set()
+    if "kfm_aqs_daily_aqi_county" in tables:
+        values, _, air_ids = unique_values(((f"{county}|{day}", aqi, file_id) for county, day, aqi, file_id in db.execute(f"""
+            SELECT a.county_code,a.date,a.aqi,a.file_id FROM kfm_aqs_daily_aqi_county a JOIN kfm_sql_sources s USING(file_id)
+            WHERE s.state='complete' AND s.source_id='epa-aqs-daily-aqi-county' AND a.state_code='20'
+              AND a.county_code IN ({marks}) AND a.date>=? AND a.date<?
+        """, (*codes, f"{FIRST_YEAR:04d}-01-01", f"{last_year + 1:04d}-01-01"))), (0, 500))
+        for key, value in values.items():
+            county, day = key.split("|", 1)
+            year = int(day[:4])
+            air[county, year][0] += 1
+            air[county, year][1] += value > 100
+            kansas[year]["days"] += 1
+            kansas[year]["elevated"] += value > 100
+            kansas[year]["counties"].add(county)
+    floods, flood_ids = {}, set()
+    if "kfm_storm_event_details" in tables:
+        for year in range(FIRST_YEAR, last_year + 1):
+            rows = storm_rows(db, year)
+            flood_ids |= {row[0] for row in rows}
+            tally = flood_tally(rows, year)
+            if tally["first"] > tally["last"]:
+                continue
+            floods[year] = {"months": int(tally["last"][4:]) - int(tally["first"][4:]) + 1,
+                            "complete": (tally["first"], tally["last"]) == (f"{year}01", f"{year}12"),
+                            "kansas": sum(tally["kansas"].values()),
+                            "counties": {code: sum(months.values()) for code, months in tally["counties"].items()}}
+    return {"air": {key: tuple(value) for key, value in air.items()},
+            "kansasAir": {year: {"days": item["days"], "elevated": item["elevated"], "counties": len(item["counties"])}
+                          for year, item in kansas.items()},
+            "flood": floods, "airIds": air_ids, "floodIds": flood_ids}
+
+
+def events_history(root, fips):
+    """Air quality days and flood reports in one county for every retained year, beside Kansas."""
+    area = counties(root)
+    if fips not in area:
+        raise ValueError("Choose a Kansas county.")
+    statewide = snapshot(root, OBS, TIGER)
+    last = date.today().year
+    code = fips[2:]
+    with readonly(root / OBS) as db, readonly(root / INDEX) as index:
+        db.execute("BEGIN")
+        index.execute("BEGIN")
+        # Every county reads the same statewide pass, so it runs once per archive version.
+        summary = cached("kansas-events", (str(root), last), statewide, lambda: events_years(db, area, last))
+        sources = {"air": source_rows(db, index, summary["airIds"]), "flood": source_rows(db, index, summary["floodIds"])}
+    years = []
+    for year in range(FIRST_YEAR, last + 1):
+        days, elevated = summary["air"].get((code, year), (0, 0))
+        calendar = 366 if monthrange(year, 2)[1] == 29 else 365
+        state = summary["kansasAir"].get(year)
+        flood = summary["flood"].get(year)
+        years.append({"year": year, "air": round(100 * elevated / days, 2) if days else None,
+                      "airElevated": elevated if days else None, "airDays": days, "calendarDays": calendar,
+                      "airComplete": days >= AIR_COMPLETE_SHARE * calendar,
+                      "airKansas": round(100 * state["elevated"] / state["days"], 2) if state else None,
+                      "airKansasDays": state["days"] if state else 0, "airKansasCounties": state["counties"] if state else 0,
+                      "flood": flood["counties"].get(code, 0) if flood else None,
+                      "floodKansas": flood["kansas"] if flood else None,
+                      "floodMonths": flood["months"] if flood else 0, "floodComplete": bool(flood and flood["complete"])})
+    points = [(entry["year"], entry["air"]) for entry in years if entry["airComplete"]]
+    trend = mann_kendall(points) if len(points) >= TREND_MINIMUM_YEARS else None
+    complete = [entry for entry in years if entry["floodComplete"]]
+    county_total = sum(entry["flood"] for entry in complete)
+    kansas_total = sum(entry["floodKansas"] for entry in complete)
+    return {"schema": "kfm.county-events-history/v1", "checkedAt": checked_at(), "county": {"fips": fips, "name": area[fips]},
+            "years": years,
+            "air": {"completeYears": len(points), "trend": trend,
+                    "trendNote": None if trend else (f"Needs {TREND_MINIMUM_YEARS} complete years; {len(points)} "
+                                                     f"{'year is' if len(points) == 1 else 'years are'} complete."),
+                    "method": EVENTS_HISTORY_METHOD["air"], "provider": TIMELINE["air"]["provider"],
+                    "url": TIMELINE["air"]["url"], "sources": sources["air"]},
+            "flood": {"completeYears": len(complete), "countyReports": county_total, "kansasReports": kansas_total,
+                      "sharePercent": round(100 * county_total / kansas_total, 1) if kansas_total else None,
+                      "meanPerYear": round(county_total / len(complete), 1) if complete else None,
+                      "method": EVENTS_HISTORY_METHOD["flood"], "provider": TIMELINE["flood"]["provider"],
+                      "url": TIMELINE["flood"]["url"], "sources": sources["flood"]}}
 
 
 def drought_history(db, fips, state_table):
@@ -1394,6 +1509,11 @@ def dispatch(request, method, store, parsed):
             if set(params) == {"fips"} and re.fullmatch(r"20[0-9]{3}", params["fips"][0]):
                 fips = params["fips"][0]
                 return request.respond(200, cached("precipitation-history", fips, evidence, lambda: precipitation_history(root, fips)))
+        if parsed.path == "/api/workspace/research/events-history":
+            params = parse_qs(parsed.query, max_num_fields=1, strict_parsing=True)
+            if set(params) == {"fips"} and re.fullmatch(r"20[0-9]{3}", params["fips"][0]):
+                fips = params["fips"][0]
+                return request.respond(200, cached("events-history", fips, evidence, lambda: events_history(root, fips)))
         if parsed.path == "/api/workspace/research/wheat-county":
             params = parse_qs(parsed.query, max_num_fields=1, strict_parsing=True)
             if set(params) == {"fips"} and re.fullmatch(r"20[0-9]{3}", params["fips"][0]):

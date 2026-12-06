@@ -1,5 +1,6 @@
 """Check the county comparison's date support, joins and access boundary."""
 from calendar import monthrange
+from datetime import date, timedelta
 from pathlib import Path
 import sqlite3
 from statistics import NormalDist
@@ -368,6 +369,82 @@ class ResearchTests(unittest.TestCase):
         rows = [{"month": "2025-03"}, {"month": "2025-08"}]
         research.add_kansas_air(rows, summary)
         self.assertEqual(rows[1], {"month": "2025-08", "airKansas": None, "airKansasDays": 0, "airKansasCounties": 0})
+
+    def test_events_history_classes_air_years_and_counts_complete_storm_years(self):
+        research.clear_cache()
+        self.addCleanup(research.clear_cache)
+        air = []
+        def days(year, count):
+            start = date(year, 1, 1)
+            return [(start + timedelta(days=offset)).isoformat() for offset in range(count)]
+        # Douglas reports every day from 2010 to 2017 with fewer days above AQI 100 each year.
+        for year in range(2010, 2018):
+            calendar = 366 if monthrange(year, 2)[1] == 29 else 365
+            air += [(2, day, 150 if i < 10 * (2018 - year) else 40, "045") for i, day in enumerate(days(year, calendar))]
+        air += [(2, day, 40, "045") for day in days(2018, 200)]   # incomplete
+        air += [(2, day, 40, "045") for day in days(2019, 273)]   # 273 < 75% of 365
+        air += [(2, day, 40, "045") for day in days(2020, 275)]   # 275 >= 75% of 366
+        air += [(2, day, 50, "173") for day in days(2010, 100)]
+        air += [(2, "2010-01-01", 300, "173"), (3, "2010-06-01", 300, "173"), (2, "2010-06-01", 300, "999")]
+        storms = [
+            (4, "201501", "w1", "Z", "001", "Winter Storm"), (4, "201512", "w2", "Z", "001", "Winter Storm"),
+            (4, "201505", "a", "C", "045", "Flood"), (4, "201505", "b", "C", "045", "Flash Flood"),
+            (4, "201506", "b", "C", "045", "Flash Flood"), (4, "201507", "c", "C", "173", "Flood"),
+            (5, "201603", "w3", "Z", "001", "Winter Storm"),
+            (5, "201608", "d", "C", "045", "Flood"), (5, "201609", "d", "C", "173", "Flood"),
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.archive(root, """
+                CREATE TABLE kfm_sql_sources(file_id,source_id,state,source_path,sha256,source_url,receipt_json);
+                INSERT INTO kfm_sql_sources VALUES
+                    (2,'epa-aqs-daily-aqi-county','complete','legacy/aqi.csv','a2','https://aqs.epa.gov/aqi.zip','{}'),
+                    (3,'epa-aqs-daily-aqi-county','superseded','legacy/old.csv','a3','https://aqs.epa.gov/old.zip','{}'),
+                    (4,'noaa-storm-events-details','complete','legacy/s15.csv.gz','s4',
+                     'https://example.test/StormEvents_details-ftp_v1.0_d2015_c20261001.csv.gz','{}'),
+                    (5,'noaa-storm-events-details','complete','legacy/s16.csv.gz','s5',
+                     'https://example.test/StormEvents_details-ftp_v1.0_d2016_c20261001.csv.gz','{}');
+                CREATE TABLE kfm_aqs_daily_aqi_county(file_id,date,aqi,state_code,county_code);
+                CREATE TABLE kfm_storm_event_details(file_id,begin_yearmonth,event_id,cz_type,cz_fips,event_type,state_fips,year);
+            """)
+            with sqlite3.connect(root / research.OBS) as db:
+                db.executemany("INSERT INTO kfm_aqs_daily_aqi_county VALUES(?,?,?,'20',?)", air)
+                db.executemany("INSERT INTO kfm_storm_event_details VALUES(?,?,?,?,?,?,'20',?)",
+                               [(*row, row[1][:4]) for row in storms])
+            douglas = research.events_history(root, "20045")
+            sedgwick = research.events_history(root, "20173")
+            request = SimpleNamespace(guard=Mock(return_value=True), respond=Mock())
+            store = SimpleNamespace(kfm_root=root, check_volume=Mock())
+            for query in ("fips=20045", "fips=045", "fips=20999"):
+                research.dispatch(request, "GET", store, urlsplit("/api/workspace/research/events-history?" + query))
+        years = {entry["year"]: entry for entry in douglas["years"]}
+        self.assertEqual((years[2010]["airElevated"], years[2010]["airDays"], years[2010]["air"], years[2010]["airComplete"]),
+                         (80, 365, round(8000 / 365, 2), True))
+        self.assertEqual([years[year]["airComplete"] for year in (2018, 2019, 2020)], [False, False, True])
+        self.assertIsNone(years[2005]["air"])
+        # The conflicting Sedgwick day, a superseded file and a county outside the layer stay out of Kansas.
+        self.assertEqual((years[2010]["airKansasDays"], years[2010]["airKansasCounties"], years[2010]["airKansas"]),
+                         (464, 2, round(8000 / 464, 2)))
+        trend = douglas["air"]["trend"]
+        self.assertEqual((trend["years"], trend["first"], trend["last"], trend["mannKendallS"]), (9, 2010, 2020, -36))
+        self.assertLess(trend["p"], 0.01)
+        self.assertEqual(douglas["air"]["completeYears"], 9)
+        self.assertEqual((years[2015]["flood"], years[2015]["floodKansas"], years[2015]["floodComplete"]), (1, 2, True))
+        # A county counts an event whose own records begin in one month, even when Kansas leaves it out.
+        self.assertEqual((years[2016]["flood"], years[2016]["floodKansas"], years[2016]["floodMonths"],
+                          years[2016]["floodComplete"]), (1, 0, 7, False))
+        self.assertIsNone(years[2014]["flood"])
+        self.assertEqual({key: douglas["flood"][key] for key in ("completeYears", "countyReports", "kansasReports",
+                                                                   "sharePercent", "meanPerYear")},
+                         {"completeYears": 1, "countyReports": 1, "kansasReports": 2, "sharePercent": 50.0, "meanPerYear": 1.0})
+        self.assertEqual({row["fileId"] for row in douglas["air"]["sources"]}, {2})
+        self.assertEqual({row["fileId"] for row in douglas["flood"]["sources"]}, {4, 5})
+        other = {entry["year"]: entry for entry in sedgwick["years"]}
+        self.assertEqual((other[2010]["airDays"], other[2010]["airKansas"]), (99, years[2010]["airKansas"]))
+        self.assertIsNone(sedgwick["air"]["trend"])
+        self.assertEqual(sedgwick["air"]["trendNote"], "Needs 8 complete years; 0 years are complete.")
+        self.assertEqual((other[2015]["flood"], other[2016]["flood"]), (1, 1))
+        self.assertEqual([call.args[0] for call in request.respond.call_args_list], [200, 404, 400])
 
     def test_county_months_require_active_county_coded_records(self):
         with sqlite3.connect(":memory:") as db:
@@ -758,8 +835,10 @@ class ResearchTests(unittest.TestCase):
         for chart in ("plot(rows, key, measure, peer)", "precipitationPlot(rows, other?.measures.precip ? peer : null)",
                       "riverPlot(data.months)", "historyPlot(years, data.year, peer)",
                       "wheatHistoryPlot(years, selected)", "sampleHistoryPlot(entries, selected, history, history.trend)",
-                      "precipitationHistoryPlot(years, data.year)"):
+                      "precipitationHistoryPlot(years, data.year)", "flowHistoryPlot(years, data.year, reference)",
+                      "eventYearsPlot(years, data.year, {key: \"air\"", "eventYearsPlot(years, data.year, {key: \"flood\""):
             self.assertIn("readout(" + chart, script)
+        self.assertIn("ui.series.append(eventsHistoryCard(data));", script)
 
     def test_county_comparison_reuses_the_county_route_for_the_same_year(self):
         web = Path(research.__file__).parent / "local-web"

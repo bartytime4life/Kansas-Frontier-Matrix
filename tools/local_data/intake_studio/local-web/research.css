@@ -125,6 +125,7 @@
 .research-history { grid-column: 1 / -1; }
 .research-history .research-figure-frame { margin-left: 0; }
 .research-history canvas { max-width: 700px; }
+.research-events-history h4 { margin: 1rem 0 .25rem; font-size: .95rem; }
 .research-selectable { cursor: pointer; }
 .research-standing { margin: .2rem 0 .6rem; }
 .research-standing-bar { position: relative; height: .45rem; border-radius: 1rem; background: #e6ebe2; overflow: visible; }

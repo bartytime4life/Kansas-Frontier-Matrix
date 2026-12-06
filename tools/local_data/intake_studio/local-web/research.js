@@ -744,12 +744,12 @@
     return canvas;
   }
 
-  function trendSentence(trend, unit) {
+  function trendSentence(trend, unit, subject = "Annual medians") {
     const slope = trend.senSlopePerYear;
     const change = slope === 0 ? "did not change" : `${slope > 0 ? "rose" : "fell"} by ${precise(Math.abs(slope))} ${unit} per year`;
     const verdict = trend.p < .05 ? "a monotonic trend this strong is unlikely by chance alone at the 5% level."
       : "no monotonic trend is detected at the 5% level.";
-    return `Annual medians ${change} (Sen slope) across ${trend.years} years, ${trend.first}–${trend.last}. `
+    return `${subject} ${change} (Sen slope) across ${trend.years} years, ${trend.first}–${trend.last}. `
       + `Mann–Kendall ${trend.p < .0001 ? "p < 0.0001" : "p = " + trend.p}: ${verdict}`;
   }
 
@@ -1158,6 +1158,148 @@
     return card;
   }
 
+  // Annual bars for one county measure; incomplete years are lighter and the selected year is darker.
+  function eventYearsPlot(years, selected, options) {
+    const {key, label, color, light, suffix, kansas = null, trend = null} = options;
+    const canvas = node("canvas", null, {role: "img", "aria-label": label + " for each retained year. The selected year is darker"
+      + " and lighter bars are incomplete years." + (kansas ? " Dark lines mark Kansas." : "") + (trend ? " The dashed line is the Sen slope trend." : "")});
+    const width = matchMedia("(max-width: 640px)").matches ? 340 : 680;
+    const height = 132, left = 34, right = width - 6, top = 10, base = 100;
+    const stride = (right - left) / years.length, bar = Math.max(3, stride * .7);
+    canvas.geometry = {width, first: left + stride * .15 + bar / 2, stride};
+    const ratio = Math.min(devicePixelRatio || 1, 2);
+    canvas.width = width * ratio;
+    canvas.height = height * ratio;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return canvas;
+    ctx.scale(ratio, ratio);
+    ctx.font = "10px system-ui";
+    const peak = Math.max(...years.map(entry => Math.max(entry[key] ?? 0, kansas ? entry[kansas] ?? 0 : 0)));
+    const step = suffix ? 5 : 2;
+    const ceiling = Math.max(step, Math.ceil(peak / step) * step);
+    const y = value => base - (base - top) * value / ceiling;
+    for (const value of [0, ceiling / 2, ceiling]) {
+      ctx.strokeStyle = "#d7dfd4";
+      ctx.beginPath();
+      ctx.moveTo(left - 4, y(value));
+      ctx.lineTo(right, y(value));
+      ctx.stroke();
+      ctx.fillStyle = "#4b5c51";
+      ctx.fillText(count(value) + suffix, 2, y(value) + 3);
+    }
+    const x = index => left + index * stride + stride * .15;
+    for (const [i, entry] of years.entries()) {
+      if (entry[key] == null) {
+        ctx.fillStyle = "#68776a";
+        ctx.fillText("×", x(i), base - 3);
+      } else {
+        const h = Math.max(1.5, base - y(entry[key]));
+        ctx.fillStyle = entry.year === selected ? "#16342c" : entry[options.complete] ? color : light;
+        ctx.fillRect(x(i), base - h, bar, h);
+      }
+      if (kansas && entry[kansas] != null) {
+        ctx.strokeStyle = "#16342c";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(x(i) - 1, y(entry[kansas]));
+        ctx.lineTo(x(i) + bar + 1, y(entry[kansas]));
+        ctx.stroke();
+        ctx.lineWidth = 1;
+      }
+      if (entry.year === selected || (entry.year % 5 === 0 && Math.abs(entry.year - selected) > 3)) {
+        ctx.fillStyle = entry.year === selected ? "#16342c" : "#4b5c51";
+        ctx.font = entry.year === selected ? "bold 10px system-ui" : "10px system-ui";
+        ctx.fillText(String(entry.year), x(i) - 6, 120);
+        ctx.font = "10px system-ui";
+      }
+    }
+    if (trend) {
+      const centre = year => x(years.findIndex(entry => entry.year === year)) + bar / 2;
+      const at = year => trend.intercept + trend.senSlopePerYear * year;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(left, top, right - left, base - top);
+      ctx.clip();
+      ctx.strokeStyle = "#a04e1a";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.moveTo(centre(trend.first), y(at(trend.first)));
+      ctx.lineTo(centre(trend.last), y(at(trend.last)));
+      ctx.stroke();
+      ctx.restore();
+    }
+    return canvas;
+  }
+
+  function eventsHistoryCard(data) {
+    const card = node("article", null, {class: "research-card research-history research-events-history"});
+    const note = node("p", "Reading every retained year of air and storm reports…", {class: "research-note", role: "status"});
+    card.append(node("h3", "Air and floods across years"), note);
+    read("events-history?" + new URLSearchParams({fips: data.county.fips})).then(history => {
+      if (!card.isConnected || config.data !== data) return;
+      const {years, air, flood} = history;
+      const name = data.county.name;
+      const hint = "Point at a year for its value; select it to open that year.";
+      const open = entry => {
+        if (entry.year === data.year || ![...ui.year.options].some(option => option.value === String(entry.year))) return;
+        ui.year.value = String(entry.year);
+        syncYearSteps();
+        void openProfile();
+      };
+      const opener = entry => entry.year === data.year ? "" : " · select to open";
+      const plural = (value, one, many) => `${count(value)} ${value === 1 ? one : many}`;
+      note.textContent = `${air.completeYears} complete monitoring years · ${flood.completeYears} complete Storm Events years`;
+
+      card.append(node("h4", "Days above AQI 100"));
+      if (years.some(entry => entry.air != null)) {
+        const describe = entry => `${entry.year} · ` + (entry.air == null ? "no days with a reported AQI"
+          : `${entry.airElevated} of ${entry.airDays} reported days above AQI 100 (${count(entry.air)}%)`
+            + (entry.airComplete ? "" : ` · incomplete, ${entry.airDays} of ${entry.calendarDays} days`))
+          + (entry.airKansas != null ? ` · Kansas ${count(entry.airKansas)}% of ${count(entry.airKansasDays)} county-days in ${plural(entry.airKansasCounties, "county", "counties")}` : "")
+          + opener(entry);
+        const figure = readout(eventYearsPlot(years, data.year, {key: "air", complete: "airComplete", kansas: "airKansas",
+          label: "Share of reported days above AQI 100", color: "#3c6e50", light: "#a9c3b0", suffix: "%", trend: air.trend}),
+          years, describe, hint, "year");
+        selectableYears(figure, years, open);
+        card.append(figure, node("p", air.trend ? trendSentence(air.trend, "percentage points", "The share of reported days above AQI 100")
+          : `No trend: ${air.trendNote}`),
+          node("p", "Green: complete years (75% of days reported) · Lighter: incomplete · Dark lines: all monitored Kansas counties"
+            + (air.trend ? " · Dashed: Sen slope" : ""), {class: "research-note"}));
+      } else {
+        card.append(node("p", `No days with a reported AQI for ${name} County in the local archive. Many Kansas counties have no monitor.`, {class: "research-empty"}));
+      }
+
+      card.append(node("h4", "Flood and flash flood reports"));
+      if (years.some(entry => entry.flood != null)) {
+        const describe = entry => `${entry.year} · ` + (entry.flood == null ? "no Kansas Storm Events records retained for this year"
+          : plural(entry.flood, "flood or flash flood report", "flood or flash flood reports")
+            + ` · Kansas ${count(entry.floodKansas)}` + (entry.floodComplete ? "" : ` · ${entry.floodMonths} months of records, incomplete`))
+          + opener(entry);
+        const figure = readout(eventYearsPlot(years, data.year, {key: "flood", complete: "floodComplete",
+          label: "Flood and flash flood reports", color: "#31577c", light: "#9db4c8", suffix: ""}), years, describe, hint, "year");
+        selectableYears(figure, years, open);
+        card.append(figure);
+        if (flood.completeYears) {
+          card.append(node("p", `${plural(flood.countyReports, "report", "reports")} in ${flood.completeYears} complete years, `
+            + `${count(flood.meanPerYear)} a year` + (flood.kansasReports ? `; ${count(flood.sharePercent)}% of ${count(flood.kansasReports)} Kansas reports.` : ".")));
+        }
+        card.append(node("p", "Blue: complete years · Lighter: incomplete · Reports, not flood frequency", {class: "research-note"}));
+      } else {
+        card.append(node("p", "No Kansas Storm Events details files are retained in the local archive.", {class: "research-empty"}));
+      }
+
+      for (const [part, title] of [[air, "Air method and AirData files"], [flood, "Flood method and Storm Events files"]]) {
+        const details = node("details", null);
+        details.append(node("summary", title), node("p", part.method), link(part.provider, part.url, true), receipts(part.sources));
+        card.append(details);
+      }
+    }).catch(error => {
+      if (card.isConnected) note.textContent = error.message;
+    });
+    return card;
+  }
+
   // Where this county sits among all Kansas counties for one inventory.
   function standing(item) {
     const state = item.statewide;
@@ -1251,6 +1393,7 @@
 
     if (data.droughtHistory?.years.some(entry => entry.drought != null)) ui.series.append(historyCard(data));
     if (data.measures.precip) ui.series.append(precipitationHistoryCard(data));
+    ui.series.append(eventsHistoryCard(data));
 
     const table = node("table", null);
     table.append(node("caption", "Same county and calendar month. — indicates unavailable data."));
