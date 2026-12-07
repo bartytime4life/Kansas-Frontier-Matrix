@@ -132,3 +132,38 @@ remain required. This synthetic result does not qualify a live provider.
 The failed #6391 PR-head synthetic trace (run 47555721709, job 145785372134) recorded a visible fallback announcement at observer elapsed 10,397 ms, the previous 3DEP source reporting loaded with no terrain attachment at 16,860 ms, and Mapzen ready afterward. Transport reported successful fixture responses; the later merge run passed the same case. These facts do not establish a provider outage or justify extending the production timeout.
 
 The passive observer now also retains `transitions`, an independent 64-record first-and-recent ring. A record is emitted only if terrain/relief source identity or loaded state, active terrain attachment, or last observed visible terrain/announcement changes. `dropped.transitions` reports overflow independently of the original event/error counts. The visible state records the last observed surface and is not an inferred provider state. The browser case's original readiness and recovery assertions are unchanged. The new isolated recorder tests cover duplicated tile events, a late loaded-but-detached source and overflow; full browser CI remains separate.
+
+## Progress-aware startup candidate
+
+The automatic 3DEP watchdog is now scoped to the currently attached DEM source
+instance, independent of the overall map runtime state:
+
+- No current decoded mesh tile after 10 seconds: recover to Mapzen, once.
+- A current in-view mesh tile with native decoder data: permit the rest of
+  that same startup to settle, with a single absolute 25-second ceiling.
+- Current source is fully loaded: cancel the watchdog. Do not change the
+  existing application readiness, runtime-health or source-attribution checks.
+- Explicit source failures still take their existing immediate recovery path.
+  Manual selection, source replacement, detachment and disposal retire the
+  old watchdog. A delayed event may only trigger a fresh current-state read.
+- HTTP response status, decorative shade tiles and a stale detached source
+  never extend the deadline or establish readiness.
+- The 40-second individual server export timeout remains unchanged. No new
+  polling, network requests, cache changes or modified test wait allowances.
+
+The progress probe is isolated to the already pinned MapLibre 6.9.0 tile
+manager contract also used by the hosted retry browser test. If that private
+inspection is unavailable, it grants no grace; the fast recovery remains.
+The diagnostic event ring now records `currentDecodedMeshTiles`; the
+independent transition ring records the positive-progress flag so the exact
+first observed transition survives repeated tile events.
+
+The synthetic delayed-response journey permits the first eight 3DEP requests to
+complete and uses a single shared release gate for subsequent successes, at
+least 12 seconds after the initial request and at least six seconds after the
+first held request. This guarantees a real transport delay even when browser
+scheduling defers the ninth request; later requests never extend the gate.
+Desktop and mobile assertions require the attached mesh to settle after the
+original 10-second deadline without a false fallback. The original successful and outage
+journeys are retained. This is a candidate pending actual browser runs; neither
+the 25-second bound nor synthetic proof qualifies a live provider.

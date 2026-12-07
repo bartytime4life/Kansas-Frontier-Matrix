@@ -26,7 +26,10 @@ const activeTerrainContext = externalContextSource("aws-mapzen-terrarium");
 
 // Individual exports may finish after the Explorer has recovered to a usable map.
 export const USGS_DEM_TILE_TIMEOUT_MS = 40_000;
+// Recover promptly when no current mesh tile has decoded. A progressing mesh
+// gets one bounded startup allowance, independent of the per-export timeout.
 export const USGS_DEM_STARTUP_WAIT_MS = 10_000;
+export const USGS_DEM_STARTUP_HARD_DEADLINE_MS = 25_000;
 
 /**
  * The upstream Terrarium pyramid contains isolated, implausible high-zoom

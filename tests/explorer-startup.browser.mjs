@@ -2261,6 +2261,7 @@ test('terrain detail successful 3DEP and manual provider recovery (synthetic DEM
   const initialTrace = await captureReadiness('ready');
   assert.ok(initialTrace.events.some(event => event.currentTerrain?.provider === 'usgs-3dep' && event.currentTerrain.loaded), 'trace observes real initial DEM readiness');
   assert.deepEqual(initialTrace.observationErrors, [], 'passive readiness observation remains healthy');
+  assert.ok(await p.evaluate(`(()=>{const m=window.__terrainAcceptanceMap;const tiles=m.style.tileManagers['kfm-terrain-dem']?._inViewTiles.getAllTiles();return !!tiles?.some(t=>t.state==='loaded'&&t.actor&&t.dem)&&m.queryTerrainElevation(m.getCenter())>0;})()`), 'ready 3DEP has current decoded in-view mesh data and a real renderer elevation');
   assert.match(await p.evaluate(`document.querySelector('.maplibregl-ctrl-attrib').textContent`), /3D Elevation Program/);
   const choose = async provider => p.evaluate(`(()=>{const e=document.querySelector('[aria-label="Terrain elevation source"]');e.value=${JSON.stringify(provider)};e.dispatchEvent(new Event('change',{bubbles:true}));})()`);
   await choose('mapzen'); await p.wait(ready('Mapzen'), 'manual Mapzen choice is ready');
@@ -2280,6 +2281,32 @@ test('terrain detail successful 3DEP and manual provider recovery (synthetic DEM
   assert.deepEqual(recoveredTrace.observationErrors, []);
   assert.ok(recoveredTrace.events.length <= 256 && recoveredTrace.errors.length <= 64 && fixtures.transport.responses.length <= 256, 'trace storage remains bounded');
 });
+
+// Preserve existing successful/failure journeys; this adds a partial-progress
+// transport case rather than increasing their wait budget.
+for (const width of [1280, 390]) {
+  test(`terrain detail delayed successful 3DEP at ${width}px (synthetic DEM transport)`, { timeout: 150000 }, async t => {
+    const fixtures = await terrainBrowserFixtures(origin, {
+      fail3dep: false, traceReadiness: true, delay3dep: { after: 8, releaseAfterMs: 12_000, minimumHoldMs: 6_000 },
+    });
+    const b = await browser(t), p = await pageSession(b, width, 844, fixtures);
+    await p.open('/?base=midnight&scene=elevation-3d&c=-98,38.5&z=12&p=58&motion=off&panel=scene');
+    await p.wait(`document.querySelector('.terrain-mode-source')?.textContent.includes('USGS 3DEP · DEM ready') && document.querySelector('.screenreader-status')?.textContent.includes('interactions proven') && !document.querySelector('.runtime-degraded-banner')`, 'delayed but progressing 3DEP remains the active ready terrain');
+    const observed = await p.evaluate(`(()=>{const m=window.__terrainAcceptanceMap;return {trace:window.__terrainAcceptanceTrace,announcements:window.__terrainAcceptanceAnnouncements,template:m.getSource('kfm-terrain-dem').serialize().tiles[0],elevation:m.queryTerrainElevation(m.getCenter()),attribution:document.querySelector('.maplibregl-ctrl-attrib').textContent};})()`);
+    // Emit the trace before asserting so a fixture timing failure is diagnosable.
+    t.diagnostic(JSON.stringify({ phase: 'delayed-3dep-readiness', width, responses: fixtures.transport, observed }));
+    const delivered = fixtures.transport.responses.filter(r => r.provider === 'usgs-3dep' && r.completedAt !== null);
+    assert.ok(delivered.some(r => r.completedAt-r.requestedAt >= 5_000), 'at least one actual response was delayed');
+    const attached = observed.trace.transitions.find(e => e.terrain?.provider === 'usgs-3dep' && e.attachedTerrain === 'kfm-terrain-dem');
+    const settled = observed.trace.transitions.find(e => e.terrain?.provider === 'usgs-3dep' && e.attachedTerrain === 'kfm-terrain-dem' && e.terrain.loaded);
+    assert.ok(attached && settled && settled.elapsedMs-attached.elapsedMs > 10_000, 'the actual attached 3DEP mesh settles beyond the original soft cutoff');
+    assert.ok(observed.trace.transitions.some(e => e.terrain?.provider === 'usgs-3dep' && e.decodedMeshProgress && !e.terrain.loaded), 'the current mesh decoded a tile before global source settlement');
+    assert.ok(!observed.announcements.some(text => text.includes('USGS 3DEP elevation did not load')), 'no false recovery announcement');
+    assert.ok(observed.elevation > 0 && Number.isFinite(observed.elevation));
+    assert.match(observed.template, /3dep-dem-tile/); assert.match(observed.attribution, /3D Elevation Program/);
+    assert.deepEqual(observed.trace.observationErrors, []);
+  });
+}
 
 // Synthetic native-source transport; real installed WebGL2 shaders, color/ID
 // rendering and pointer dispatcher. Native-provider delivery is a separate lane.
