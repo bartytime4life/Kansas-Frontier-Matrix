@@ -24,6 +24,7 @@ import time
 import urllib.error
 import urllib.request
 import zipfile
+import zlib
 
 CYCLE = '2026-11-26'
 ROW_DATE = '2026/11/26'
@@ -342,7 +343,7 @@ def inspect_zip(path, comparisons):
             return {'member_count_including_directories': len(members), 'expanded_bytes_declared': expanded,
                     'expanded_bytes_verified': actual_total, 'inventory': inventory,
                     'private_normalizer_exact_apt_base_path': seen.get('APT_BASE') == 'APT_BASE.csv'}
-    except (zipfile.BadZipFile, RuntimeError, NotImplementedError, EOFError, OSError, ValueError):
+    except (zipfile.BadZipFile, RuntimeError, NotImplementedError, EOFError, OSError, ValueError, zlib.error):
         raise HeldError('ARCHIVE_UNREADABLE_OR_CRC_FAILED') from None
 
 
@@ -420,6 +421,27 @@ def self_test():
                 self.assertEqual(c['APT_BASE']['kansas_well_formed'],1)
                 self.assertEqual(c['APT_CON']['row_checks'],'NOT_RUN_CONTACT_ROWS_NOT_PARSED')
                 self.assertNotIn('SYNTHETIC_CONTACT_DO_NOT_EXPORT',json.dumps(c))
+        def test_decoder_failure_emits_blocked_receipt(self):
+            def synthetic_download(path):
+                self.build(path)
+                return {'sha256': sha(path.read_bytes()), 'raw_retained': False}
+            with patch(__name__+'.download', side_effect=synthetic_download), \
+                 patch.object(zipfile.ZipExtFile, 'read', side_effect=zlib.error('SYNTHETIC_PRIVATE_DETAIL')):
+                result = run_capture()
+                output = io.StringIO()
+                with patch('sys.argv', ['inspect', '--capture']), patch('sys.stdout', output):
+                    self.assertEqual(main(), 1)
+            for blocked in (result, json.loads(output.getvalue())):
+                self.assertEqual(blocked['attempt_status'], 'BLOCKED')
+                self.assertEqual(blocked['reason_code'], 'ARCHIVE_UNREADABLE_OR_CRC_FAILED')
+                self.assertIsNotNone(blocked['source_capture'])
+                self.assertIsNone(blocked['archive_inspection'])
+                self.assertEqual(blocked['release_state'], 'HELD')
+                self.assertFalse(blocked['source_admission_authorized'])
+                self.assertFalse(blocked['publication_authorized'])
+                self.assertNotIn('SYNTHETIC_PRIVATE_DETAIL', json.dumps(blocked))
+                digest = blocked.pop('inspection_receipt_sha256')
+                self.assertEqual(digest, sha(canonical(blocked)))
         def test_reordered_header(self):
             with tempfile.TemporaryDirectory() as d:
                 p=Path(d)/'fixture.zip'; self.build(p,lambda n,h,r:(list(reversed(h)),r) if n=='APT_BASE' else (h,r)); c=baseline();inspect_zip(p,c)
