@@ -27,6 +27,7 @@ function environment(reduced=false){
 async function welcome(reduced=false,globals={}){
  const env={...environment(reduced),...globals},calls=[];
  const harness=await componentHarness('app/living-welcome/welcome.jsx',{
+  '../satellite-product-control':{SatelliteProductControl:'satellite-product-control'},
   './topic-search.mjs':topicSearch,
   './card-carousel.mjs':carouselGeometry,'./record-links.mjs':recordLinks,'react-dom':{createPortal:content=>content},'../layer-workspaces':{TOPIC_STRUCTURE,TOPIC_GROUPS},'../category-maps':categoryModule,'./capability-catalog.mjs':{capabilityPreviews,capabilityNote,categoryGlimpse},'./CapabilityPreview.jsx':{CapabilityPreview:'capability-preview'},'./FocusShowcase.jsx':{FocusShowcase:'focus-showcase',FocusFacts:'focus-facts'},'./card-stills.mjs':cardStills,'./DomainStage.jsx':{DomainStage:'domain-stage'},'../welcome-map-view':welcomeViewModule,
   './FeatureGuide.jsx':{WelcomeFeatureGuide:'feature-guide'},'../modal-background':{isolateModalBackground:()=>{env.isolated=true;return()=>{env.isolated=false;};},modalFocusableElements:panel=>env.focusCandidates?.(panel)||[]},
@@ -1332,8 +1333,8 @@ test('Satellite observations identify dated imagery and expose satellite sources
  try{
   h.render();let tree=h.render();
   const card=topicChoice(tree,'science'),primary=gridCard(tree,'science');
-  assert.equal(findNode(card,node=>hasClass(node,'topic-data')).props.children,'NOAA GOES · dated imagery');
-  assert.equal(primary.props['aria-label'],'Open Satellite observations map: NOAA GOES imagery · Source times');
+  assert.equal(findNode(card,node=>hasClass(node,'topic-data')).props.children,'NOAA · four imagery products');
+  assert.equal(primary.props['aria-label'],'Open Satellite observations map: GeoColor · Infrared · Water vapor · True color');
   assert.doesNotMatch(visibleCopy(card),/catalogued collections|Models & methods/);
   findNode(card,node=>node.type==='button'&&node.props['aria-label']==='Sources for Satellite observations').props.onClick();tree=h.render();
   const dialog=findNode(tree,node=>node.props?.className==='welcome-dialog');
@@ -1482,5 +1483,34 @@ test('a tall or narrow window keeps the pictures on the cards without the deskto
   assert.equal(focusPanel(tree),undefined);assert.equal(findNode(tree,node=>node.type==='focus-showcase'),undefined);
   assert.equal(allNodes(tree,node=>node.props?.className==='topic-thumb').length,TOPIC_STRUCTURE.length-1,'every map card; the workspace card has none');
   assert.equal(allNodes(tree,node=>node.props?.['data-shown']!==undefined).length,0);
+ }finally{h.harness.dispose();}
+});
+
+test('satellite product choice drives the welcome map without replacing the selected topic',async()=>{
+ const h=await welcome();h.props.satelliteProduct='geocolor';h.props.onSatelliteProductChange=product=>{h.props.satelliteProduct=product;};
+ try{
+  let tree=h.render();previewCard(tree,'science').props.onClick();tree=h.render();
+  let choice=findNode(tree,node=>node.type==='satellite-product-control');
+  assert.ok(choice,'full-screen satellite preview exposes product selection');
+  choice.props.onChange('water-vapor');tree=h.render();
+  assert.equal(findNode(tree,node=>node.type==='domain-stage').props.satelliteProduct,'water-vapor');
+  assert.equal(findNode(tree,node=>node.type==='domain-stage').props.topic,'science');
+  assert.equal(findNode(tree,node=>node.type==='satellite-product-control').props.product,'water-vapor');
+  byText(tree,'Open this category’s map →').props.onClick();
+  assert.equal(h.props.satelliteProduct,'water-vapor','the parent keeps the chosen product on map entry');
+  assert.deepEqual(h.calls,[['map','science'],['close',false]]);
+ }finally{h.harness.dispose();}
+});
+
+test('phone product selector follows the actual preview rather than the last satellite topic',async()=>{
+ const h=await welcome(false,{window:{matchMedia:query=>({matches:query.includes('max-width:700px'),addEventListener(){},removeEventListener(){}})}});
+ h.props.satelliteProduct='true-color';h.props.onSatelliteProductChange=()=>{};
+ try{
+  h.render();let tree=h.render();
+  previewCard(tree,'science').props.onClick();tree=h.render();
+  assert.ok(findNode(tree,node=>node.type==='satellite-product-control'));
+  findNode(tree,node=>node.props?.className==='welcome-preview-expand').props.onClick();tree=h.render();
+  assert.equal(findNode(tree,node=>node.type==='domain-stage').props.topic,null,'workspace has no satellite preview');
+  assert.equal(findNode(tree,node=>node.type==='satellite-product-control'),undefined,'last science choice does not cover an unrelated preview');
  }finally{h.harness.dispose();}
 });

@@ -29,6 +29,8 @@ export function writeExplorerGuideDismissed(dismissed: boolean): void {
 export function ExplorerGuide({ open, ...props }: Readonly<{
   open: boolean;
   motionEnabled?: boolean;
+  satelliteProduct?: import("./noaa-satellite").NoaaSatelliteProduct;
+  onSatelliteProductChange?: (product: import("./noaa-satellite").NoaaSatelliteProduct) => void;
   onMotionChange?: (enabled: boolean) => void;
   onSearch: (query: string) => void;
   onTopic: (topic: import("./layer-workspaces").LayerWorkspace) => void;

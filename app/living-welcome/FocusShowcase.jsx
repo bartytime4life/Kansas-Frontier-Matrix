@@ -49,7 +49,7 @@ export function FocusShowcase({ title, still = null, tours = [], paused = false,
 const CLOCK = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
 // How each preview-layer state reads: showing, still loading, nothing to draw, or failed.
 const LAYER_TONE = { 'dated-frame': 'on', records: 'on', 'map-layer': 'on', calculated: 'on', loading: 'wait', empty: 'none', 'zoom-in': 'none', unavailable: 'off' };
-const FRAME_WORD = { calculated: 'calculated for', visible: 'visible-band', geocolor: 'GeoColor' };
+const FRAME_WORD = { calculated: 'calculated for', visible: 'visible-band', geocolor: 'GeoColor', infrared: 'Infrared', 'water-vapor': 'Water vapor' };
 
 /**
  * What one preview layer is showing right now, in the stage caption's own words:
@@ -59,6 +59,7 @@ const FRAME_WORD = { calculated: 'calculated for', visible: 'visible-band', geoc
 export function layerReading(layer) {
  const tone = LAYER_TONE[layer.state] ?? 'none', at = Date.parse(layer.observedAt ?? '');
  const value = layer.state === 'unavailable' ? 'unavailable' : layer.state === 'loading' ? 'loading…' : layer.state === 'empty' ? 'no records returned' : layer.state === 'zoom-in' ? 'closer zoom needed'
+  : layer.product === 'true-color' ? 'image date unavailable'
   : Number.isFinite(at) ? `${FRAME_WORD[layer.product] ?? 'scan'} ${CLOCK.format(at)}`
   : layer.state === 'records' && Number.isInteger(layer.count) ? `${layer.count.toLocaleString('en-US')} ${layer.count === 1 ? 'record' : 'records'} returned`
   : layer.state === 'calculated' ? 'calculated' : tone === 'on' ? 'on the map' : String(layer.state ?? 'not reported');

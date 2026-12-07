@@ -45,7 +45,7 @@ export const SOURCE_DOWNLOADS: Record<OfficialContextId, { href: string; label: 
   "noaa-nwm-short-range": { href: "https://nomads.ncep.noaa.gov/pub/data/nccf/com/nwm/prod/", label: "Download National Water Model files" },
   "usgs-earthquakes": { href: "/api/source-download?source=usgs-earthquakes", label: "Download catalog records · GeoJSON" },
   "noaa-hms-smoke": { href: "/api/source-download?source=noaa-hms-smoke", label: "Download mapped smoke · GeoJSON" },
-  "noaa-goes-geocolor": { href: "https://satellitemaps.nesdis.noaa.gov/arcgis/rest/services/MERGEDGC_Last_24hr/ImageServer", label: "NOAA dated GeoColor image catalog" },
+  "noaa-goes-geocolor": { href: "https://www.nesdis.noaa.gov/imagery/satellite-maps/earth-real-time", label: "NOAA satellite imagery products" },
   "raspberry-shake-stations": { href: "/api/source-download?source=raspberry-shake-stations", label: "Download station metadata · GeoJSON" },
   "usgs-3dep-hillshade": { href: nationalMap, label: "Download source elevation data" },
   "usgs-3dep-slope": { href: nationalMap, label: "Download source elevation data" },

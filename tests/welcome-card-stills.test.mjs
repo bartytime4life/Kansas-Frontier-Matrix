@@ -157,6 +157,7 @@ test('the glance reports the record and each preview layer in its own words, inv
   // Each state reads as the stage caption words it; a count is the number the provider returned.
   assert.deepEqual(reading({ state: 'dated-frame', observedAt: '2026-12-05T16:12:00Z', product: 'radar' }), { tone: 'on', value: 'scan 10:12 AM CST' });
   assert.deepEqual(reading({ state: 'dated-frame', observedAt: '2026-07-04T18:30:00Z', product: 'geocolor' }), { tone: 'on', value: 'GeoColor 1:30 PM CDT' });
+  assert.deepEqual(reading({ state: 'map-layer', observedAt: null, product: 'true-color' }), { tone: 'on', value: 'image date unavailable' });
   assert.deepEqual(reading({ state: 'dated-frame', observedAt: '2026-12-05T16:12:00Z', product: 'visible' }), { tone: 'on', value: 'visible-band 10:12 AM CST' });
   assert.deepEqual(reading({ state: 'calculated', observedAt: '2026-12-05T06:21:00Z', product: 'calculated' }), { tone: 'on', value: 'calculated for 12:21 AM CST' }, 'a calculated layer is showing, not empty');
   assert.deepEqual(reading({ state: 'records', count: 1 }), { tone: 'on', value: '1 record returned' });

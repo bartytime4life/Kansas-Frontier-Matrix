@@ -7,6 +7,7 @@ import { capabilityPreviews, capabilityNote, categoryGlimpse } from './capabilit
 import { CapabilityPreview } from './CapabilityPreview.jsx';
 import { FocusShowcase, FocusFacts } from './FocusShowcase.jsx';
 import { cardStill, CARD_STILL_NOTE } from './card-stills.mjs';
+import { SatelliteProductControl } from '../satellite-product-control';
 import { DomainStage } from './DomainStage.jsx';
 import { centeredCard, centeredScrollLeft } from './card-carousel.mjs';
 import { welcomeView } from '../welcome-map-view';
@@ -17,7 +18,7 @@ import { filterTopics } from './topic-search.mjs';
 // "The Kansas record" is a separate section with its own lazy chunks, not a map topic.
 const StorySection=lazy(()=>import('./stories/StorySection.jsx'));
 // Reuse the governed navigation taxonomy; a welcome tile does not admit data.
-const TOPICS=TOPIC_STRUCTURE.map(t=>({...t,target:t.id,short:t.facets.join(' · '),note:t.limitation,look:CATEGORY_MAPS[t.id],still:cardStill(t.id),tours:capabilityPreviews(t.id),...(t.id==='science'?{title:'Satellite observations',short:'NOAA GOES imagery · Source times',description:'Inspect NOAA GOES satellite imagery with its scan time and product label.',facets:['NOAA GOES imagery','Source times','Satellite context'],note:categoryGlimpse('science').limit,resources:[{title:'Satellite sources & limitations',href:'/observatory/sources'},{title:'Imagery catalogue',href:'/earth-engine'}]}:{})}));
+const TOPICS=TOPIC_STRUCTURE.map(t=>({...t,target:t.id,short:t.facets.join(' · '),note:t.limitation,look:CATEGORY_MAPS[t.id],still:cardStill(t.id),tours:capabilityPreviews(t.id),...(t.id==='science'?{title:'Satellite observations',short:'GeoColor · Infrared · Water vapor · True color',description:'Compare NOAA GeoColor, infrared, water vapor and true color with source dates.',facets:['GeoColor & true color','Infrared & water vapor','Source dates'],note:categoryGlimpse('science').limit,resources:[{title:'Satellite sources & limitations',href:'/observatory/sources'},{title:'Imagery catalogue',href:'/earth-engine'}]}:{})}));
 // A workspace opens working tools. Keep the underlying evidence/science map
 // identities for existing links and combined maps, without repeating a hub.
 const WORKSPACE={id:'workspace',title:'Research workspace',group:'Research & reference',description:'Compare counties and years, inspect source data and keep saved investigations.',facets:['Science','Labs','Studio','Notebook','Coverage','Evidence']};
@@ -42,7 +43,7 @@ const CARD_COPY={
   government:'Explore congressional districts and official civic references.',
   places:'Locate counties, communities and watershed boundaries.',
   'public-safety':'Open civic geography; reported ALPR areas are optional.',
-  science:'Inspect NOAA GOES imagery with its scan time and product label.',
+  science:'Compare GeoColor, infrared, water vapor and true color.',
   sky:'Explore modeled solar energy and calculated daylight.',
 };
 // These are catalog definitions, not row counts or a check of live services.
@@ -78,7 +79,7 @@ export function AviationGlimpse({mode,onMode,state,layersVisible}){
   <details className="welcome-aviation-notes"><summary>Source edition &amp; display limits</summary>{data?.edition&&<p>{data.edition.text} Source inventory: {data.volumes} airspace volumes; not all are visible in this view. Only zones are previewed here; airports, airways and other tools are in the opened map.</p>}<small>{mode==='slice'?'Only mapped volumes intersecting 4,000 ft MSL. ':mode==='3d'?'1× display heights above reference airport ground; not a terrain-clearance model. ':''}Not for navigation or authorization. Unshaded areas are not an all-clear; temporary restrictions and drone grids are separate.</small></details>
  </div>;
 }
-export default function LivingWelcome({onClose,onAction,onMore,onSearch,onTopic,onMap,initialRemember=false,initialTopics=/** @type {readonly string[]} */ ([]),onMaps=/** @type {((topics: readonly import('../layer-workspaces').TopicId[]) => void) | undefined} */ (undefined),motionEnabled=true,onMotionChange,onSources=/** @type {(() => void) | undefined} */ (undefined)}){
+export default function LivingWelcome({onClose,onAction,onMore,onSearch,onTopic,onMap,initialRemember=false,initialTopics=/** @type {readonly string[]} */ ([]),onMaps=/** @type {((topics: readonly import('../layer-workspaces').TopicId[]) => void) | undefined} */ (undefined),motionEnabled=true,onMotionChange,satelliteProduct='geocolor',onSatelliteProductChange=/** @type {((product: import('../noaa-satellite').NoaaSatelliteProduct) => void) | undefined} */ (undefined),onSources=/** @type {(() => void) | undefined} */ (undefined)}){
   const root=useRef(null),dialog=useRef(null),trigger=useRef(null),leave=useRef(null),wasFullscreen=useRef(false);
   const glowFrame=useRef(0),rail=useRef(null),returnCard=useRef(null),returnScroll=useRef(0),returnCardScroll=useRef(0),returnCardLeft=useRef(0);
   const carouselList=useRef(null),carouselTimer=useRef(null),carouselPointer=useRef(null),carouselDragged=useRef(false);
@@ -327,7 +328,8 @@ export default function LivingWelcome({onClose,onAction,onMore,onSearch,onTopic,
   const content = <><section className="explorer-guide living-welcome" ref={root} role="dialog" aria-modal="false" aria-label={fullscreen?`${TOPICS[selectedIndex]?.title||'Kansas'} map preview`:undefined} aria-labelledby={fullscreen?undefined:'living-welcome-title'} data-renderer="capability" data-builder="true" data-carousel={carousel} data-layout={atlas?"atlas":undefined} data-centered-topic={carousel?centered:undefined} data-selected-count={selectedTopics.length} data-active={engaged||null} data-fullscreen={fullscreen} data-cinematic={fullscreen} data-motion={paused?'paused':'playing'} data-immersive={Boolean(engaged&&!modal)}>
     <div className="welcome-map-stage">
       <div className="welcome-wash" aria-hidden="true"/>
-      <div className="welcome-capability-stage"><DomainStage topic={carousel||touched||atlas?previewTopic:null} expanded={fullscreen||carousel} aviationMode={aviationMode} layersVisible={layersVisible} paused={paused||modal||storyOpen||(!engaged&&!fullscreen&&!atlas)} reduced={reduced} onPreviewState={setPreviewState}/></div>
+      <div className="welcome-capability-stage"><DomainStage topic={carousel||touched||atlas?previewTopic:null} expanded={fullscreen||carousel} aviationMode={aviationMode} satelliteProduct={satelliteProduct} layersVisible={layersVisible} paused={paused||modal||storyOpen||(!engaged&&!fullscreen&&!atlas)} reduced={reduced} onPreviewState={setPreviewState}/></div>
+      {carousel&&!fullscreen&&previewTopic==='science'&&onSatelliteProductChange&&<div className="welcome-satellite-choice"><SatelliteProductControl product={satelliteProduct} onChange={onSatelliteProductChange}/></div>}
       {/* Phones: "The Kansas record" shares the map's caption row, so the card rail keeps the full map below it. */}
       {carousel&&!fullscreen&&<Suspense fallback={null}><StorySection paused={paused} reduced={reduced} modal={modal} compact onOpenChange={setStoryOpen}/></Suspense>}
       <div className="welcome-heading-row">
@@ -385,7 +387,7 @@ export default function LivingWelcome({onClose,onAction,onMore,onSearch,onTopic,
           </div>}
           {TOPIC_GROUPS.filter(group=>filteredTopics.some(t=>t.id!=='workspace'&&t.group===group)).map(group=><div className="discovery-group" role="group" aria-label={group} key={group}><h2 className="discovery-group-title">{group}</h2>{filteredTopics.filter(t=>t.id!=='workspace'&&t.group===group).map(t=><div className="topic-choice" data-carousel-topic={t.id} data-centered={carousel&&centered===t.id} data-selected={selectedTopics.includes(t.id)} data-shown={atlas&&previewTopic===t.id?true:undefined} key={t.id} style={swatch(t.look)}>
           <button type="button" className={`topic-callout topic-${t.id} ${engaged===t.id?'is-active':''}`} aria-label={t.id==='terrain'?'Open Terrain & elevation map and Kansas layers: Ground, Surface, Canopy height, LiDAR points':`Open ${t.title} map: ${t.short}`} onPointerEnter={e=>hoverStage(t.id,e)} onPointerMove={glow} onPointerLeave={release} onFocus={e=>{if(e?.currentTarget?.matches?.(':focus-visible')!==false){if(carousel)centerTopic(t.id,'instant');else engage(t.id);}}} onKeyDown={e=>carouselKey(e,t.id)} onBlur={release} onClick={()=>openTopicMap(t.id)}>
-            {cardPicture(t)}<span className="topic-light" aria-hidden="true"/><span className="topic-copy"><strong>{t.title}</strong><small className="topic-summary">{CARD_COPY[t.id]||t.description}</small><span className="topic-data">{t.id==='science'?'NOAA GOES · dated imagery':CARD_RECORDS[t.id].total?`${CARD_RECORDS[t.id].total} catalogued collections`:'Map sources & limitations'}</span><span className="topic-demo-label">{t.id==='terrain'?'Open Kansas terrain & layers →':'Open map →'}</span></span>
+            {cardPicture(t)}<span className="topic-light" aria-hidden="true"/><span className="topic-copy"><strong>{t.title}</strong><small className="topic-summary">{CARD_COPY[t.id]||t.description}</small><span className="topic-data">{t.id==='science'?'NOAA · four imagery products':CARD_RECORDS[t.id].total?`${CARD_RECORDS[t.id].total} catalogued collections`:'Map sources & limitations'}</span><span className="topic-demo-label">{t.id==='terrain'?'Open Kansas terrain & layers →':'Open map →'}</span></span>
           </button><div className="topic-card-actions"><button type="button" className={`topic-preview topic-preview-${t.id}`} aria-label={`Preview ${t.title}`} onClick={()=>showStage(t.id)}>Preview <span aria-hidden="true">↗</span></button><button type="button" className="topic-sources" aria-label={`Sources for ${t.title}`} onClick={()=>openTopic(t.id)}>Sources</button><button type="button" className="topic-add" data-topic={t.id} aria-label={`${selectedTopics.includes(t.id)?'Remove':'Add'} ${t.title} ${selectedTopics.includes(t.id)?'from':'to'} combined map`} aria-pressed={selectedTopics.includes(t.id)} onClick={()=>toggleTopic(t.id)}><span aria-hidden="true">{selectedTopics.includes(t.id)?'✓':'+'}</span></button></div>
         </div>)}</div>)}</section>
         {!filteredTopics.length&&<div className="topic-empty" role="status"><strong>No matching topics</strong><p>Try fewer words or another group.{selectedTopics.length>0?' Your combined map stays selected.':''}</p><button type="button" onClick={clearTopicFilters}>Show all topics</button></div>}
@@ -409,6 +411,7 @@ export default function LivingWelcome({onClose,onAction,onMore,onSearch,onTopic,
           <button type="button" aria-pressed={selectedTopics.includes(control)} onClick={()=>toggleTopic(control)}>{selectedTopics.includes(control)?'✓ In my map':'+ Add to my map'}</button>
         </div>
         {control==='terrain'&&<p className="welcome-source-note">Ground, Surface, Canopy height and LiDAR points open in the map controls. Native layers load only when you select them.</p>}
+        {control==='science'&&onSatelliteProductChange&&<SatelliteProductControl product={satelliteProduct} onChange={onSatelliteProductChange}/>}
         <FocusFacts record={record} most={MOST_COLLECTIONS} state={previewState?.topic===control?previewState.mapState:'loading'} layers={previewState?.topic===control&&previewState.mapState==='ready'?previewState.sources??[]:null} aviation={previewState?.topic===control?previewState.aviation??null:null} expect={(welcomeView(control).starters?.length??0)+(welcomeView(control).scientificLayers?.length??0)+(control==='aviation'?1:0)} scene={atlasTopic.look?categorySceneLabel(atlasTopic.look.scene):''}/>
         {/* The map keeps the screen: facets, the glimpse and the record fold away under one disclosure, their hooks unchanged. */}
         <details className="welcome-focus-more"><summary>About this map &amp; its records</summary>
@@ -431,6 +434,7 @@ export default function LivingWelcome({onClose,onAction,onMore,onSearch,onTopic,
           <button type="button" aria-label={carousel?'Details: source notes & demonstrations':'Source notes & demonstrations'} onClick={()=>openTopic(control,true)}>{carousel?'Details':'Source notes & demonstrations'}</button>
         </div>
         {control==='terrain'&&<p className="welcome-source-note">Ground, Surface, Canopy height and LiDAR points open in the map controls. Native layers load only when you select them.</p>}
+        {control==='science'&&onSatelliteProductChange&&<SatelliteProductControl product={satelliteProduct} onChange={onSatelliteProductChange}/>}
         <p>{glimpse?.try}</p><small>{glimpse?.limit}</small>
         {control==='geology'&&<button type="button" className="welcome-text-action" onClick={()=>run(()=>onAction('underground'))}>Open Underground Explorer →</button>}
         {control==='aviation'&&<details className="welcome-aviation-disclosure" open={!carousel}><summary>Airspace view &amp; source</summary><AviationGlimpse mode={aviationMode} onMode={setAviationMode} state={previewState?.topic===control?previewState:null} layersVisible={layersVisible}/></details>}
