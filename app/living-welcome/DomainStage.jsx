@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { BASEMAPS } from '../map-runtime';
 import { OFFICIAL_CONTEXT_BY_ID } from '../live-context';
 import { welcomeView } from '../welcome-map-view';
+import { cardStill } from './card-stills.mjs';
 
 const RADAR_TIME = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
 
@@ -10,7 +11,7 @@ const RADAR_TIME = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago
  * with (basemap, view, camera and its starter data), drifting slowly while the
  * welcome plays.
  * The map engine loads after the welcome has painted; until then (or without
- * WebGL) the stage stays a quiet backdrop and the caption still names the map.
+ * WebGL) terrain retains a clearly dated saved preview instead of a blank stage.
  */
 export function DomainStage({ topic, paused = false, reduced = false, layersVisible = true, aviationMode = '3d', satelliteProduct = 'geocolor', expanded = false, onGeologyModule, onPreviewState }) {
  const host = useRef(null), engine = useRef(null), latest = useRef({ topic, paused, reduced, layersVisible, aviationMode, satelliteProduct });
@@ -85,9 +86,15 @@ export function DomainStage({ topic, paused = false, reduced = false, layersVisi
  useEffect(() => { engine.current?.setPaused(paused); }, [paused]);
  useEffect(() => { engine.current?.setReduced(reduced); }, [reduced]);
  const view = welcomeView(topic);
+ const still = topic === 'terrain' && state !== 'ready' ? cardStill(topic) : null;
  const shown = sources?.topic === view.topic ? sources.sources.filter(source => source.state !== 'hidden')
   .map(source => `${source.label ?? OFFICIAL_CONTEXT_BY_ID[source.id]?.shortTitle ?? source.id}${source.observedAt ? ` · ${source.product === 'infrared' ? 'Infrared' : source.product === 'water-vapor' ? 'Water vapor' : source.product === 'calculated' ? 'calculated for' : source.product === 'visible' ? 'visible-band' : source.product === 'geocolor' ? 'GeoColor' : 'scan'} ${RADAR_TIME.format(new Date(source.observedAt))}` : source.product === 'true-color' ? ' · daily composite · image date unavailable' : ''}${source.state === 'unavailable' ? ' · unavailable' : source.state === 'loading' ? ' · loading' : source.state === 'empty' ? ' · no records returned' : source.state === 'zoom-in' ? ' · closer zoom needed' : ''}`) : [];
  return <div className="domain-stage" data-state={state} data-topic={view.topic ?? 'kansas'}>
+  {still && <figure className="domain-stage-still">
+   {/* eslint-disable-next-line @next/next/no-img-element -- Dated saved map frame while the terrain renderer starts or is unavailable. */}
+   <img src={still.src} width={still.width} height={still.height} alt="Saved terrain relief preview" decoding="async" draggable={false}/>
+   <figcaption>Saved view · {still.capturedOn} · {still.capturedTime}<small>{still.key ?? still.map}</small><small>{state === 'unavailable' ? '3D preview unavailable' : 'Loading 3D terrain…'}</small></figcaption>
+  </figure>}
   <div ref={host} className="domain-stage-map" />
   {topic==='geology'&&Spotlight&&map&&<Spotlight engine={map.engine} host={map.host} paused={paused} reduced={reduced} expanded={expanded} onPlaced={setSpotPlaced}/>}
   {/* The single-log specimen stays until a spotlight record actually fits on screen. */}

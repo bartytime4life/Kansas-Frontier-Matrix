@@ -162,7 +162,7 @@ test('DomainStage reports callback and rejected initialization failures to its w
  for(const failure of ['callback','reject']){
   let boot;const reports=[];
   const h=await componentHarness('app/living-welcome/DomainStage.jsx',{
-   '../map-runtime':{BASEMAPS:{standard:{note:'Provider credit'}}},'../live-context':{OFFICIAL_CONTEXT_BY_ID:{}},
+   './card-stills.mjs':cardStills, '../map-runtime':{BASEMAPS:{standard:{note:'Provider credit'}}},'../live-context':{OFFICIAL_CONTEXT_BY_ID:{}},
    '../welcome-map-view':{welcomeView:topic=>({topic,name:'Map',basemap:'standard',detail:'Context'})},
    './map-engine.mjs':{createWelcomeMap:async(_host,{onError})=>{if(failure==='reject')throw new Error('Initialization failed');onError();return null;}},
   },{window:{requestIdleCallback:fn=>{boot=fn;return 1;},cancelIdleCallback(){}}});
@@ -179,7 +179,7 @@ test('DomainStage reports callback and rejected initialization failures to its w
 test('DomainStage supplies its document source strip to the preview without an Explorer map',async()=>{
  let boot,received,disposed=0;const strip={};
  const h=await componentHarness('app/living-welcome/DomainStage.jsx',{
-  '../map-runtime':{BASEMAPS:{standard:{note:'Provider credit'}}},'../live-context':{OFFICIAL_CONTEXT_BY_ID:{}},
+  './card-stills.mjs':cardStills, '../map-runtime':{BASEMAPS:{standard:{note:'Provider credit'}}},'../live-context':{OFFICIAL_CONTEXT_BY_ID:{}},
   '../welcome-map-view':{welcomeView:()=>({topic:null,name:'Kansas',basemap:'standard',detail:'Context'})},
   './map-engine.mjs':{createWelcomeMap:async(_host,options)=>{received=options.attributionHost;return {setAviationMode(){},setReduced(){},setPaused(){},setLayersVisible(){},show(){},dispose(){disposed++;}};}},
  },{window:{requestIdleCallback:fn=>{boot=fn;return 1;},cancelIdleCallback(){}}});
@@ -191,11 +191,32 @@ test('DomainStage supplies its document source strip to the preview without an E
  assert.equal(disposed,1);
 });
 
+test('terrain retains its dated saved view during loading and failure, then hands off to the rendered map',async()=>{
+ let boot,callbacks;
+ const h=await componentHarness('app/living-welcome/DomainStage.jsx',{
+  './card-stills.mjs':cardStills,'../map-runtime':{BASEMAPS:{relief:{note:'Provider credit'}}},'../live-context':{OFFICIAL_CONTEXT_BY_ID:{}},
+  '../welcome-map-view':{welcomeView:topic=>({topic,name:'Relief model',basemap:'relief',detail:'Mapzen · 1×'})},
+  './map-engine.mjs':{createWelcomeMap:async(_host,options)=>{callbacks=options;return {setAviationMode(){},setReduced(){},setPaused(){},setLayersVisible(){},show(){},dispose(){}};}},
+ },{window:{requestIdleCallback:fn=>{boot=fn;return 1;},cancelIdleCallback(){}}});
+ const props={topic:'terrain'};
+ try{
+  let tree=h.render(h.exports.DomainStage,props);
+  findNode(tree,node=>node.props?.className==='domain-stage-map').props.ref.current={};h.commit();
+  const fallback=()=>findNode(tree,node=>node.props?.className==='domain-stage-still');
+  assert.ok(fallback());assert.match(JSON.stringify(fallback()),/Saved view/);
+  assert.match(JSON.stringify(fallback()),/Dec 5, 2026/,'the source capture date stays visible');
+  boot();await settle();callbacks.onError();tree=h.render(h.exports.DomainStage,props);h.commit();
+  assert.ok(fallback());assert.match(JSON.stringify(fallback()),/3D preview unavailable/);
+  callbacks.onReady();tree=h.render(h.exports.DomainStage,props);h.commit();
+  assert.equal(fallback(),undefined,'the still never covers a rendered map');
+ }finally{h.dispose();}
+});
+
 test('a hidden welcome defers its renderer, cancels queued boot and starts only once when visible',async()=>{
  const listeners=new Map(),queued=new Map();let id=0,starts=0,disposals=0;
  const document={hidden:true,addEventListener:(event,fn)=>listeners.set(event,fn),removeEventListener:event=>listeners.delete(event)};
  const h=await componentHarness('app/living-welcome/DomainStage.jsx',{
-  '../map-runtime':{BASEMAPS:{standard:{note:'Credit'}}},'../live-context':{OFFICIAL_CONTEXT_BY_ID:{}},
+  './card-stills.mjs':cardStills, '../map-runtime':{BASEMAPS:{standard:{note:'Credit'}}},'../live-context':{OFFICIAL_CONTEXT_BY_ID:{}},
   '../welcome-map-view':{welcomeView:()=>({topic:null,name:'Kansas',basemap:'standard',detail:'Context'})},
   './map-engine.mjs':{createWelcomeMap:async()=>{starts++;return {setAviationMode(){},setReduced(){},setPaused(){},setLayersVisible(){},show(){},dispose(){disposals++;}};}},
  },{document,window:{requestIdleCallback:fn=>{queued.set(++id,fn);return id;},cancelIdleCallback:key=>queued.delete(key)}});
