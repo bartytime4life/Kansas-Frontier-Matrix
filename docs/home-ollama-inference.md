@@ -302,3 +302,38 @@ timeouts, and deploy the hosted adapter together. Verify the exact GoDaddy
 source, both relay services and real browser chat after activation. Provider
 time limits on an HTTPS tunnel are separate; this candidate targets the
 existing outbound poll transport.
+
+## Per-address public limit — December 7, 2026
+
+The public guest limit was keyed only to the `__Host-kfm_ai_guest` cookie that
+the server itself issues. A script that sent no cookie got a new guest on every
+request, so one client could spend the whole 30-per-hour shared allowance and
+lock out every visitor.
+
+Accepted jobs are now also counted per visitor address: at most 10 per hour per
+address, alongside the existing 10 per guest cookie and 30 site-wide. A refused
+request answers `429 ADDRESS_RATE_LIMIT` and creates no guest.
+
+- **Address source.** Cloudflare fronts the site and overwrites
+  `CF-Connecting-IP` on every request it forwards. `server/client-address.mjs`
+  reads only that header. The socket peer and `X-Forwarded-For` hops are the
+  hosting supervisor or a Cloudflare edge, which many visitors share, so they are
+  never used. `KFM_CLIENT_ADDRESS_HEADER` can name another edge header, or `none`
+  to turn address keying off.
+- **Internal header.** `installPublicDelivery` deletes any client-sent
+  `x-kfm-client-address`, then writes the normalized edge address. Routes accept
+  only the two forms it writes: an IPv4 address, or an IPv6 `/64`. One subscriber
+  normally holds a whole `/64`, so rotating addresses within it does not help.
+- **No address.** If the edge header is missing, the per-address check is
+  skipped. Guest and site-wide limits still apply. Visitors are never pooled into
+  one shared bucket.
+- **Storage.** Only hashed keys of accepted jobs are kept, for one hour, in
+  process memory. The global limit bounds that map to 30 entries. No address is
+  logged.
+- **Verify after Publish.** The first AI question after each start logs
+  `{"event":"public_ai_client_address","keyed":true}`. `keyed:false` means the
+  edge header did not reach Node.
+- **Limit.** This stops one address. It does not stop a client that controls
+  many addresses, and it trusts Cloudflare's header. A request that reached the
+  origin without passing through Cloudflare could set that header itself.
+

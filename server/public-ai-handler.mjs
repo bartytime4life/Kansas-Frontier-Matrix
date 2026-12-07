@@ -9,6 +9,9 @@ import {generalDiscussionQuestion,blockedDiscussionRequest} from './public-discu
 import {validAssistantContext} from './assistant-context.mjs';
 import {createAiReadBuffer,isAiReadPressure} from './ai-read-buffer.mjs';
 import {HOME_PROVIDER,homeInferenceConfig,getHomeInferenceModel} from './home-inference.mjs';
+import {CLIENT_ADDRESS_HEADER,clientAddressKey} from './client-address.mjs';
+// Hourly accepted jobs: per visitor address (from the edge), per guest cookie, and site-wide.
+export const PUBLIC_AI_ADDRESS_LIMIT=10,PUBLIC_AI_GUEST_LIMIT=10,PUBLIC_AI_GLOBAL_LIMIT=30;
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Vary':'Cookie','Cross-Origin-Resource-Policy':'same-origin'};
 const reply=(body,status=200,extra={})=>Response.json(body,{status,headers:{...headers,...extra}});
 const envelope=(outcome,reasonCode)=>({outcome,reasonCode,answer:null,evidenceRefs:[],interpretation:null});
@@ -31,11 +34,13 @@ async function body(request){
  }finally{clearTimeout(timer);await reader.cancel().catch(()=>{});reader.releaseLock();}
 }
 export function createPublicAiHandler({origin,resolveEvidence,resolveContext=async()=>{throw new Error('CONTEXT_UNAVAILABLE');},model,clock=Date.now}){
- const sessions=new Map(),jobs=new Map();let requests=[],draining=false;
+ // addresses holds only accepted jobs, so the global limit also bounds its size.
+ const sessions=new Map(),jobs=new Map(),addresses=new Map();let requests=[],draining=false,addressReported=false;
  const reads=createAiReadBuffer({clock});
  const cookie=request=>(request.headers.get('cookie')??'').split(';').map(x=>x.trim()).find(x=>x.startsWith('__Host-kfm_ai_guest='))?.slice(20)??'';
  const cleanup=()=>{
   const now=clock();requests=requests.filter(t=>t>now-3600000);
+  for(const [key,times]of addresses){const recent=times.filter(t=>t>now-3600000);if(recent.length)addresses.set(key,recent);else addresses.delete(key);}
   for(const [key,value]of sessions){if((value.lastAccepted??value.created)<=now-3600000)sessions.delete(key);else value.history=(value.history??[]).filter(item=>item.at>now-900000);}
   for(const [key,job]of jobs){
    if(job.deadline<=now&&['preparing','queued','running'].includes(job.state)){job.abort?.abort();job.state='expired';job.finished=clock();job.packet=null;job.result=null;job.question='';job.query=null;job.context=null;}
@@ -162,19 +167,26 @@ export function createPublicAiHandler({origin,resolveEvidence,resolveContext=asy
     if(!['explore','evidence'].includes(mode)||!['plain','technical'].includes(style)||!['brief','expanded'].includes(depth))throw new Error('INVALID_REQUEST');
     const query={term:value.term,place:value.place??'',start:value.start??'',end:value.end??''};
     if(typeof query.place!=='string'||query.place.length>160||!date(query.start)||!date(query.end)||query.start&&query.end&&query.start>query.end)throw new Error('INVALID_REQUEST');
-    if(requests.length>=30)throw new Error('GLOBAL_RATE_LIMIT');
+    if(requests.length>=PUBLIC_AI_GLOBAL_LIMIT)throw new Error('GLOBAL_RATE_LIMIT');
+    // Set only by the Node delivery layer; without it, guest and global limits still apply.
+    const address=clientAddressKey(request.headers.get(CLIENT_ADDRESS_HEADER)),addressKey=address&&digest(['address',address]);
+    const addressTimes=addressKey?(addresses.get(addressKey)??[]).filter(t=>t>clock()-3600000):[];
+    // Once per process, so the owner can confirm the edge address arrives. Never logs the address.
+    if(!addressReported){addressReported=true;console.info(JSON.stringify({event:'public_ai_client_address',keyed:Boolean(addressKey)}));}
+    if(addressTimes.length>=PUBLIC_AI_ADDRESS_LIMIT)throw new Error('ADDRESS_RATE_LIMIT');
     if(!session){
      if(sessions.size>=100)throw new Error('QUEUE_FULL');
      guest=token();session={created:clock(),requests:[],history:[]};sessions.set(digest(guest),session);
      extra={'Set-Cookie':'__Host-kfm_ai_guest='+guest+'; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=3600'};
     }
     session.requests=session.requests.filter(t=>t>clock()-3600000);
-    if(session.requests.length>=10)throw new Error('USER_RATE_LIMIT');
+    if(session.requests.length>=PUBLIC_AI_GUEST_LIMIT)throw new Error('USER_RATE_LIMIT');
     if([...jobs.values()].some(j=>j.owner===digest(guest)&&['preparing','queued','running'].includes(j.state)))throw new Error('USER_BUSY');
     const pending=[...jobs.values()].filter(j=>['preparing','queued','running'].includes(j.state)).length;
     if(pending>=INFERENCE_BUDGETS.publicSlots)throw new Error('QUEUE_FULL');
     const now=clock(),job={id:token(),owner:digest(guest),question:value.question,query,mode,style,depth,state:'preparing',created:now,deadline:now+(mode==='explore'?(pending+1)*PUBLIC_AI_JOB_MS:90000),packet:null,result:null};
     jobs.set(job.id,job);requests.push(now);session.requests.push(now);
+    if(addressKey)addresses.set(addressKey,[...addressTimes,now]);
     // A job accepted near the old cookie expiry still owns its full run and
     // result window. Refresh the same capability, without resetting rate counts.
     session.lastAccepted=now;
@@ -251,8 +263,8 @@ export function createPublicAiHandler({origin,resolveEvidence,resolveContext=asy
    return reply({reasonCode:'ROUTE_NOT_FOUND'},404);
   }catch(error){
    if(isAiReadPressure(error))return reply({reasonCode:error.message},429,{'Retry-After':String(error.retryAfter)});
-   const code=['INVALID_REQUEST','BODY_TIMEOUT','REQUEST_TOO_LARGE','GLOBAL_RATE_LIMIT','USER_RATE_LIMIT','USER_BUSY','QUEUE_FULL'].includes(error.message)?error.message:'AI_UNAVAILABLE';
-   return reply({reasonCode:code},['GLOBAL_RATE_LIMIT','USER_RATE_LIMIT','QUEUE_FULL'].includes(code)?429:code==='AI_UNAVAILABLE'?503:400,extra);
+   const code=['INVALID_REQUEST','BODY_TIMEOUT','REQUEST_TOO_LARGE','GLOBAL_RATE_LIMIT','ADDRESS_RATE_LIMIT','USER_RATE_LIMIT','USER_BUSY','QUEUE_FULL'].includes(error.message)?error.message:'AI_UNAVAILABLE';
+   return reply({reasonCode:code},['GLOBAL_RATE_LIMIT','ADDRESS_RATE_LIMIT','USER_RATE_LIMIT','QUEUE_FULL'].includes(code)?429:code==='AI_UNAVAILABLE'?503:400,extra);
   }
  };
 }

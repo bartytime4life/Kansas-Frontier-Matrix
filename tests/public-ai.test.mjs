@@ -43,8 +43,8 @@ test('waiting discussions keep a full run budget and drain FIFO without duplicat
 function fixture(work=async()=>({text:'A synthetic discussion idea.',contextTrimmed:false,outputLimited:false}),ready=true,resolveEvidence=async value=>value,resolveContext){
  let current=structuredClone(evidence),now=1700000000000,calls=0;
  const handler=createPublicAiHandler({origin,clock:()=>now,resolveEvidence:async()=>resolveEvidence(current),resolveContext,model:{ready,online:ready,discuss:async(...args)=>{calls++;return work(...args);},select:async()=>{throw Error('Evidence selection must remain disabled');}}});
- const request=async(path,body,cookie,requestOrigin=origin)=>{
-  const response=await handler(new Request(origin+'/api/ai/'+path,{method:body===undefined?'GET':'POST',headers:{...(body===undefined?{}:{'Content-Type':'application/json',Origin:requestOrigin}),...(cookie?{Cookie:cookie}:{})},body:body===undefined?undefined:JSON.stringify(body)}));
+ const request=async(path,body,cookie,requestOrigin=origin,address)=>{
+  const response=await handler(new Request(origin+'/api/ai/'+path,{method:body===undefined?'GET':'POST',headers:{...(body===undefined?{}:{'Content-Type':'application/json',Origin:requestOrigin}),...(cookie?{Cookie:cookie}:{}),...(address?{'x-kfm-client-address':address}:{})},body:body===undefined?undefined:JSON.stringify(body)}));
   return{response,body:await response.json(),cookie:response.headers.get('set-cookie')?.split(';')[0]};
  };
  const settle=async(id,cookie)=>{for(let i=0;i<30;i++){const result=await request('jobs/'+id,undefined,cookie);if(!['preparing','queued','running'].includes(result.body.state))return result;await new Promise(resolve=>setImmediate(resolve));}throw Error('Job did not settle');};
@@ -218,6 +218,23 @@ test('per-browser and process-wide budgets survive cookie resets; jobs expire',a
  for(let i=0;i<20;i++)assert.equal((await f.request('jobs',{...question,mode:'evidence'})).response.status,202);
  assert.equal((await f.request('jobs',{...question,mode:'evidence'})).body.reasonCode,'GLOBAL_RATE_LIMIT');
  f.advance(900001);assert.equal((await f.request('jobs/'+first,undefined,cookie)).response.status,404);
+});
+test('one visitor address cannot spend the shared hourly allowance, with or without cookies',async()=>{
+ const f=fixture();f.setEvidence(null);const a='203.0.113.7',b='2001:db8:1:2::/64';
+ let cookie;
+ for(let i=0;i<5;i++){const result=await f.request('jobs',{...question,mode:'evidence'},cookie,origin,a);cookie??=result.cookie;assert.equal(result.response.status,202);}
+ // A script that drops its cookie gets a new guest each time, but not a new address.
+ for(let i=0;i<5;i++)assert.equal((await f.request('jobs',{...question,mode:'evidence'},undefined,origin,a)).response.status,202);
+ const limited=await f.request('jobs',{...question,mode:'evidence'},undefined,origin,a);
+ assert.equal(limited.response.status,429);assert.equal(limited.body.reasonCode,'ADDRESS_RATE_LIMIT');assert.equal(limited.cookie,undefined,'a refused request mints no guest');
+ assert.equal((await f.request('jobs',{...question,mode:'evidence'},cookie,origin,a)).body.reasonCode,'ADDRESS_RATE_LIMIT','an existing guest on that address is held too');
+ for(let i=0;i<10;i++)assert.equal((await f.request('jobs',{...question,mode:'evidence'},undefined,origin,b)).response.status,202,'other visitors keep their own allowance');
+ assert.equal((await f.request('jobs',{...question,mode:'evidence'},undefined,origin,b)).body.reasonCode,'ADDRESS_RATE_LIMIT');
+ for(let i=0;i<10;i++)assert.equal((await f.request('jobs',{...question,mode:'evidence'},undefined,origin,'198.51.100.'+i)).response.status,202);
+ assert.equal((await f.request('jobs',{...question,mode:'evidence'},undefined,origin,'198.51.100.200')).body.reasonCode,'GLOBAL_RATE_LIMIT','the site-wide cap still applies');
+ f.advance(3600001);
+ assert.equal((await f.request('jobs',{...question,mode:'evidence'},undefined,origin,a)).response.status,202,'an address recovers after an hour');
+ assert.equal((await f.request('jobs',{...question,mode:'evidence'},undefined,origin,'2001:db8:1:2::9')).response.status,202,'an unstamped raw value is not a key; guest and global limits apply');
 });
 test('disabled runtime has no model or private account-store effects',async()=>{
  const old=process.env.KFM_HOSTED_AI;delete process.env.KFM_HOSTED_AI;

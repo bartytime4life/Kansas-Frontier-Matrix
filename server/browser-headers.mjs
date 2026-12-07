@@ -1,3 +1,4 @@
+import { stampClientAddress } from './client-address.mjs';
 // Browser policy for this separate GoDaddy Node composition. Resource origins
 // remain HTTPS-capable for attributed map providers; hydration/MapLibre require
 // inline script/style and WebAssembly. This is not a nonce-based script policy.
@@ -67,6 +68,8 @@ export function installPublicDelivery(server) {
   const handlers=server.listeners('request');
   server.removeAllListeners('request');
   server.on('request',(request,response)=>{
+    // Replace any client-sent internal address header with the edge's visitor address.
+    stampClientAddress(request);
     applyBrowserHeaders(request,response);
     const host=String(request.headers.host??'').toLowerCase();
     const forwarded=String(request.headers['x-forwarded-host']??'').split(',')[0].trim().toLowerCase();
