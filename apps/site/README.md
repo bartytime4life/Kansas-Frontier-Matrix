@@ -1,3 +1,16 @@
+> **Dependabot matcher repair — 2026-12-07:** the TypeScript parser's scoped
+> minimatch override moves to 11.0.10 for
+> [GHSA-3924-r96c-gp9w](https://github.com/isaacs/minimatch/security/advisories/GHSA-3924-r96c-gp9w).
+> Legacy ESLint consumers retain their callable 3.1.5 API. `picomatch-legacy`
+> declares the existing, unchanged 2.x vendor tarball as a development dependency
+> so Dependabot includes it in the audit workspace; micromatch's existing
+> override still selects those same patched bytes. The
+> [dependency companion](../../data/receipts/generated/site-v268-minimatch-cache-overlay-20261207.json)
+> binds only the manifest, lockfile and matcher regressions to the selected full
+> receipt. Earlier receipts, review holds and hosted-equivalence declarations
+> remain intact. Revert this repair as a unit to roll back; that restores the
+> affected matcher and Dependabot's missing-tarball failure.
+
 > **Mirror selector — 2026-12-03:** the parity check selects the full receipt
 > [site-v268-qwen-site-surfaces-knowledge-overlay-20261203.json](../../data/receipts/generated/site-v268-qwen-site-surfaces-knowledge-overlay-20261203.json).
 > Its predecessor, [site-v268-merged-npm-security-tests-overlay-20261203.json](../../data/receipts/generated/site-v268-merged-npm-security-tests-overlay-20261203.json),

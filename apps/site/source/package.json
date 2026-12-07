@@ -49,6 +49,7 @@
     "eslint": "9.39.4",
     "eslint-config-next": "16.4.2",
     "picomatch": "file:vendor/picomatch-4.0.7-kfm.1.tgz",
+    "picomatch-legacy": "file:vendor/picomatch-2.3.2-kfm.1.tgz",
     "react-server-dom-webpack": "19.2.9",
     "tailwindcss": "4.2.1",
     "typescript": "5.9.3",
@@ -60,7 +61,7 @@
   "displayName": "Kansas Frontier Matrix",
   "overrides": {
     "@typescript-eslint/typescript-estree": {
-      "minimatch": "11.0.8"
+      "minimatch": "11.0.10"
     },
     "fast-uri": "3.1.9",
     "sharp": "0.35.5",

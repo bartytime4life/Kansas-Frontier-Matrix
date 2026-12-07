@@ -1147,6 +1147,38 @@ def test_historical_minimatch_successor_preserves_history_and_only_binds_the_sec
     ).hexdigest()
 
 
+def test_dependabot_can_fetch_every_locked_local_tarball() -> None:
+    manifest = json.loads((TOOL.DESTINATION / "package.json").read_text())
+    lock = json.loads((TOOL.DESTINATION / "package-lock.json").read_text())
+    # Dependabot collects file dependencies from direct manifest requirements;
+    # npm overrides alone do not make a tarball available to its audit helper.
+    declared = {
+        spec for section in ("dependencies", "devDependencies", "optionalDependencies")
+        for spec in manifest.get(section, {}).values() if spec.startswith("file:")
+    }
+    required = {
+        entry["resolved"] for entry in lock["packages"].values()
+        if entry.get("resolved", "").startswith("file:")
+    }
+    assert required <= declared, f"Dependabot cannot fetch {sorted(required - declared)}"
+    for spec in required:
+        assert (TOOL.DESTINATION / spec.removeprefix("file:")).is_file(), spec
+
+
+def test_current_minimatch_companion_binds_only_the_dependency_repair() -> None:
+    predecessor = TOOL.RECEIPT
+    companion = ROOT / TOOL.DEPENDENCY_OVERLAY_RECEIPTS[predecessor.name]
+    overlay = json.loads(companion.read_text())
+    assert overlay["predecessor_sha256"] == "sha256:" + hashlib.sha256(predecessor.read_bytes()).hexdigest()
+    assert set(overlay["digests"]) == {"package.json", "package-lock.json", "tests/minimatch-security.test.mjs"}
+    for name, digest in overlay["digests"].items():
+        assert digest == "sha256:" + hashlib.sha256((TOOL.DESTINATION / name).read_bytes()).hexdigest()
+    recorded = json.loads(predecessor.read_text())
+    assert recorded["status"] == "REVIEW_ONLY"
+    assert recorded["review"]["human_acceptance"] is False
+    assert recorded["review"]["hosted_equivalence"] is False
+
+
 def test_selected_receipt_verifies_current_dependency_files_and_mirror() -> None:
     receipt, expected = TOOL.reviewed_receipt()
     manifest = json.loads((TOOL.DESTINATION / "package.json").read_text())
@@ -1166,8 +1198,8 @@ def test_selected_receipt_verifies_current_dependency_files_and_mirror() -> None
     assert manifest["overrides"]["fast-uri"] == lock["packages"]["node_modules/fast-uri"]["version"] == "3.1.9"
     assert manifest["overrides"]["miniflare"]["undici"] == lock["packages"]["node_modules/undici"]["version"] == "7.30.1"
     parser_matcher = "node_modules/@typescript-eslint/typescript-estree/node_modules/minimatch"
-    assert manifest["overrides"]["@typescript-eslint/typescript-estree"]["minimatch"] == "11.0.8"
-    assert lock["packages"][parser_matcher]["version"] == "11.0.8"
+    assert manifest["overrides"]["@typescript-eslint/typescript-estree"]["minimatch"] == "11.0.10"
+    assert lock["packages"][parser_matcher]["version"] == "11.0.10"
     assert lock["packages"][parser_matcher]["dev"] is True
     assert lock["packages"]["node_modules/minimatch"]["version"] == "3.1.5"
     assert "minimatch" not in manifest["overrides"]  # Legacy ESLint plugins need the callable API.
@@ -3842,7 +3874,7 @@ def test_merged_npm_security_successor_records_merged_bytes_and_retires_the_depe
     # The full receipt holds exactly the bytes the retired companion bound to its predecessor.
     assert retired["predecessor_sha256"] == "sha256:3ebd3a092d3eedf3623b6c57920cbed7707c0fdbc5361a1e6f01ee5e8ae892c9"
     assert retired["digests"] == {name: "sha256:" + recorded[name]["mirror_sha256"] for name in retired["digests"]}
-    assert TOOL.DEPENDENCY_OVERLAY_RECEIPTS == {}
+    assert "site-v268-climate-events-daily-archive-overlay-20261130.json" not in TOOL.DEPENDENCY_OVERLAY_RECEIPTS
 
 
 def test_qwen_site_surfaces_successor_changes_only_the_knowledge_pack_paths_and_keeps_all_holds():
