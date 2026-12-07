@@ -14,7 +14,8 @@ export function terrainReadinessTransitionRecorder(trace, limit = 64) {
   return entry => {
     if (entry.surface !== null) surface = entry.surface;
     const state = { terrain: entry.currentTerrain, relief: entry.currentRelief,
-      attachedTerrain: entry.attachedTerrain, surface };
+      attachedTerrain: entry.attachedTerrain,
+      decodedMeshProgress: entry.currentDecodedMeshTiles == null ? null : entry.currentDecodedMeshTiles > 0, surface };
     const identity = JSON.stringify(state);
     if (identity === previous) return;
     previous = identity;
@@ -53,7 +54,10 @@ function observeTerrainReadiness(map, on, transitionRecorder) {
     try {
       const entry = { at: Date.now(), elapsedMs: Math.round(performance.now() - started), type,
         sourceId: event.sourceId ?? null, eventProvider: provider(event.source), eventLoaded: event.isSourceLoaded ?? null,
-        sourceDataType: event.sourceDataType ?? null, currentTerrain: sourceState('kfm-terrain-dem'),
+        sourceDataType: event.sourceDataType ?? null,
+        currentDecodedMeshTiles: map.style?.tileManagers?.['kfm-terrain-dem']?._inViewTiles?.getAllTiles?.()
+          ?.filter(tile => tile.state === 'loaded' && tile.actor && tile.dem).length ?? null,
+        currentTerrain: sourceState('kfm-terrain-dem'),
         currentRelief: sourceState('basemap-relief-dem'), attachedTerrain: map.getTerrain()?.source ?? null, surface };
       if (type === 'error') {
         entry.error = { name: String(event.error?.name ?? '').slice(0,80), status: event.error?.status ?? null,
@@ -81,7 +85,7 @@ function observeTerrainReadiness(map, on, transitionRecorder) {
   record('attached'); surface();
 }
 
-export async function terrainBrowserFixtures(origin, { fail3dep = true, flatHeight = null, traceReadiness = false } = {}) {
+export async function terrainBrowserFixtures(origin, { fail3dep = true, flatHeight = null, traceReadiness = false, delay3dep = null } = {}) {
   const compiled = { exports: {} };
   const source = await readFile('app/3dep-dem-tiles.ts', 'utf8');
   new Function('exports', 'require', ts.transpileModule(source, {
@@ -92,7 +96,7 @@ export async function terrainBrowserFixtures(origin, { fail3dep = true, flatHeig
   const png = Buffer.from(await compiled.exports.lercToTerrarium(new Uint8Array(32), () => ({ width: 256, height: 256, pixels: [pixels] }))).toString('base64');
   const hits = { mapzen: 0, usgs: 0, instrumented: 0 };
   const transport = { responses: [], dropped: 0 };
-  let failure = fail3dep;
+  let failure = fail3dep, first3depRequestAt = null;
   let mapzenFailure = false;
   const mapzen = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/';
   return {
@@ -129,6 +133,15 @@ export async function terrainBrowserFixtures(origin, { fail3dep = true, flatHeig
         if (traceReadiness) {
           if (transport.responses.length === 256) { transport.responses.splice(128, 1); transport.dropped++; }
           transport.responses.push(response);
+        }
+        // A bounded shared release time allows early real DEM progress while
+        // delaying the remaining successful synthetic responses past 10 s.
+        if (usgs && !failed && delay3dep) {
+          first3depRequestAt ??= response.requestedAt;
+          if (hits.usgs > delay3dep.after) {
+            const remaining = first3depRequestAt + delay3dep.releaseAfterMs - Date.now();
+            if (remaining > 0) await new Promise(resolve => setTimeout(resolve, remaining));
+          }
         }
         if (failed) await fulfill(Buffer.from(usgs ? 'Synthetic 3DEP outage' : 'Synthetic Mapzen outage').toString('base64'), 'text/plain', 503);
         else await fulfill(png, 'image/png');

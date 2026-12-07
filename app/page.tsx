@@ -313,7 +313,8 @@ import {
   type TrustState,
 } from "./workspace-model";
 import { LidarSourcePanel } from "./lidar-source-panel";
-import { ACTIVE_TERRAIN_SOURCE, STRUCTURE_3D_SOURCE, TERRAIN_SOURCES, TERRARIUM_RENDER_MAX_ZOOM, terrainSourceFor, USGS_DEM_STARTUP_WAIT_MS, type TerrainProvider } from "./terrain-sources";
+import { inspectTerrainStartup, watchTerrainStartup } from "./terrain-startup";
+import { ACTIVE_TERRAIN_SOURCE, STRUCTURE_3D_SOURCE, TERRAIN_SOURCES, TERRARIUM_RENDER_MAX_ZOOM, terrainSourceFor, USGS_DEM_STARTUP_WAIT_MS, USGS_DEM_STARTUP_HARD_DEADLINE_MS, type TerrainProvider } from "./terrain-sources";
 import { setWaterFlowMotion, subscribeWaterFlowStatus, syncWaterFlow, waterFlowIsAnimating, waterFlowReading, type WaterFlowStatus } from "./water-flow-sync";
 import { nightSkyIsTwinkling, setNightSkyTwinkle, syncBuildingStyle, syncKansasGlow, syncNightSky, syncNightSkyVisibility, syncRelief2d } from "./scene-overlays";
 import { CURTAIN_MIN_PITCH, DEFAULT_SCENE_EFFECTS, KANSAS_FLYOVER, SCENE_EFFECT_KEYS, SCENE_EFFECT_OPTIONS, SCENE_LOOK_PRESETS, matchingLookPreset, effectiveSceneLight, applySelectionPulse, applyTerrainReliefStyle, curtainIsVisible, sceneEffectsForTopic, readSceneEffects, setCurtainShimmer, registerSceneEffects, registerSunInstant, sunSceneLight, syncBorderCurtain, syncBorderCurtainVisibility, writeSceneEffects, type SceneEffectSettings, type SceneView } from "./scene-effects";
@@ -9892,24 +9893,47 @@ export default function Home() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wantsTerrainDetail, terrainProvider, scenePreset, view.zoom, view.center, announce]);
 
-  const terrainStartupLoading = mapRequested && runtime.kind === "loading" && scenePreset === "elevation-3d"
+  const terrainStartupLoading = mapRequested && scenePreset === "elevation-3d"
     && terrainProvider === "usgs-3dep" && terrainState === "LOADING";
   useEffect(() => {
     const detail = terrainDetailRef.current;
-    if (!terrainStartupLoading || !terrainStartupSource || !detail.auto || detail.failed || detail.byHand) return;
-    // Give the attached DEM a budget of its own. Loading the map engine and
-    // style happens before that source can request tiles.
-    const timer = window.setTimeout(() => {
-      const current = terrainDetailRef.current;
-      if (!current.auto || current.failed || current.byHand
-        || scenePresetRef.current !== "elevation-3d" || terrainProviderRef.current !== "usgs-3dep") return;
-      const map = mapRef.current;
-      if (!map || attachedTerrainProviderRef.current !== "usgs-3dep"
-        || map.getSource(TERRAIN_SOURCE_ID) !== terrainStartupSource || map.isSourceLoaded(TERRAIN_SOURCE_ID)) return;
-      terrainDetailRef.current = { ...current, auto: false, failed: true };
-      terrainDetailFallbackRef.current?.();
-    }, USGS_DEM_STARTUP_WAIT_MS);
-    return () => window.clearTimeout(timer);
+    const map = mapRef.current;
+    if (!terrainStartupLoading || !terrainStartupSource || !map || !detail.auto || detail.failed || detail.byHand) return;
+    // The DEM, not the global runtime state, owns this startup allowance.
+    // A source replacement or manual selection invalidates this observer.
+    const watcher = watchTerrainStartup({
+      now: () => performance.now(),
+      schedule: (callback, delay) => window.setTimeout(callback, delay),
+      cancel: timer => window.clearTimeout(timer),
+      noProgressMs: USGS_DEM_STARTUP_WAIT_MS,
+      hardDeadlineMs: USGS_DEM_STARTUP_HARD_DEADLINE_MS,
+      observeCurrent: needProgress => {
+        const current = terrainDetailRef.current;
+        const eligible = current.auto && !current.failed && !current.byHand
+          && mapRef.current === map && scenePresetRef.current === "elevation-3d"
+          && terrainProviderRef.current === "usgs-3dep" && attachedTerrainProviderRef.current === "usgs-3dep";
+        return inspectTerrainStartup(map, TERRAIN_SOURCE_ID, terrainStartupSource,
+          eligible, failedTerrainSourceRef.current, needProgress);
+      },
+      fallback: () => {
+        terrainDetailRef.current = { ...terrainDetailRef.current, auto: false, failed: true };
+        terrainDetailFallbackRef.current?.();
+      },
+    });
+    // A sourcedata event can come from an abandoned source with the same ID.
+    // Observe only live state of the source instance captured above.
+    const onSourceData = (event: MapSourceDataEvent) => {
+      if (event.sourceId === TERRAIN_SOURCE_ID) watcher.observe();
+    };
+    map.on("sourcedata", onSourceData);
+    map.on("idle", watcher.observe);
+    map.on("remove", watcher.stop);
+    return () => {
+      watcher.stop();
+      map.off("sourcedata", onSourceData);
+      map.off("idle", watcher.observe);
+      map.off("remove", watcher.stop);
+    };
   }, [terrainStartupLoading, terrainStartupSource]);
 
   const applyTerrainLook = (look: "natural" | "topographic" | "buildings") => {
