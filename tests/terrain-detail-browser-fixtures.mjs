@@ -96,7 +96,7 @@ export async function terrainBrowserFixtures(origin, { fail3dep = true, flatHeig
   const png = Buffer.from(await compiled.exports.lercToTerrarium(new Uint8Array(32), () => ({ width: 256, height: 256, pixels: [pixels] }))).toString('base64');
   const hits = { mapzen: 0, usgs: 0, instrumented: 0 };
   const transport = { responses: [], dropped: 0 };
-  let failure = fail3dep, first3depRequestAt = null;
+  let failure = fail3dep, first3depRequestAt = null, delayedReleaseAt = null;
   let mapzenFailure = false;
   const mapzen = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/';
   return {
@@ -139,7 +139,13 @@ export async function terrainBrowserFixtures(origin, { fail3dep = true, flatHeig
         if (usgs && !failed && delay3dep) {
           first3depRequestAt ??= response.requestedAt;
           if (hits.usgs > delay3dep.after) {
-            const remaining = first3depRequestAt + delay3dep.releaseAfterMs - Date.now();
+            // Do not assume the ninth request arrives promptly: the renderer
+            // and two-slot transport queue can defer it for several seconds.
+            // One shared gate guarantees the first held response waits at least
+            // six seconds, without compounding the delay on subsequent requests.
+            delayedReleaseAt ??= Math.max(first3depRequestAt + delay3dep.releaseAfterMs,
+              response.requestedAt + delay3dep.minimumHoldMs);
+            const remaining = delayedReleaseAt - Date.now();
             if (remaining > 0) await new Promise(resolve => setTimeout(resolve, remaining));
           }
         }

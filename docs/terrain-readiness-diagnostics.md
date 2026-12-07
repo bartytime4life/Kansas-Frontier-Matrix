@@ -159,7 +159,11 @@ independent transition ring records the positive-progress flag so the exact
 first observed transition survives repeated tile events.
 
 The synthetic delayed-response journey permits the first eight 3DEP requests to
-complete and holds subsequent successes until 12 seconds after the initial
-request, at both desktop and mobile widths. The original successful and outage
+complete and uses a single shared release gate for subsequent successes, at
+least 12 seconds after the initial request and at least six seconds after the
+first held request. This guarantees a real transport delay even when browser
+scheduling defers the ninth request; later requests never extend the gate.
+Desktop and mobile assertions require the attached mesh to settle after the
+original 10-second deadline without a false fallback. The original successful and outage
 journeys are retained. This is a candidate pending actual browser runs; neither
 the 25-second bound nor synthetic proof qualifies a live provider.
