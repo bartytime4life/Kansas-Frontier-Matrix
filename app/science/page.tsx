@@ -35,6 +35,7 @@ export default function SciencePage() {
         <Link href="/science/compare">Compare two years <span aria-hidden="true">↗</span></Link>
         <Link href="/labs/observatory">Explore a county <span aria-hidden="true">↗</span></Link>
         <Link href="/labs/signals">Compare annual signals <span aria-hidden="true">↗</span></Link>
+        <Link href="/satellites">Explore satellite layers <span aria-hidden="true">↗</span></Link>
       </div>
     </header>
     <ScienceLauncher entries={entries} />

@@ -1,0 +1,1065 @@
+{
+  "checked_date": "2026-12-07",
+  "scope": {
+    "projection": "EPSG:3857",
+    "tile": "z=6, x=14, y=24; central Kansas and surroundings, not every Kansas tile",
+    "candidate_layers": 34,
+    "initial_http_200_images": 34,
+    "layers_with_nonempty_sample_in_initial_or_bounded_earlier_probes": 33,
+    "total_tile_requests": 118,
+    "claim_limit": "Nonempty means varying visible pixels, not verified science accuracy or full statewide coverage. A blank response does not establish absence of the phenomenon."
+  },
+  "catalog_url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/1.0.0/WMTSCapabilities.xml",
+  "catalog_layer_count": 1337,
+  "layers": [
+    {
+      "id": "GOES-East_ABI_Air_Mass",
+      "existing": false,
+      "advertised_default_time": "2026-12-07T15:20:00Z",
+      "initial_probe_url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/GOES-East_ABI_Air_Mass/default/2026-12-07T15:20:00Z/GoogleMapsCompatible_Level6/6/24/14.png",
+      "initial_probe": {
+        "http_status": 200,
+        "content_type": "image/png",
+        "bytes": 32906,
+        "image_size": [
+          256,
+          256
+        ],
+        "visible_fraction": 0.6272,
+        "distinct_colors": 6087,
+        "sha256": "43e95cc7c63a76b0d6818f7b5c25962c82db3e23ecde5b1dc94e0985813bf4e9",
+        "date_headers": {
+          "Date": "Mon, 07 Dec 2026 16:57:15 GMT",
+          "Layer-Identifier-Request": "GOES-East_ABI_Air_Mass",
+          "Layer-Identifier-Actual": "GOES-East_ABI_Air_Mass_v0_NRT",
+          "Layer-Time-Request": "2026-12-07T15:20:00Z",
+          "Layer-Time-Actual": "2026-12-07T15:20:00Z"
+        }
+      },
+      "earlier_nonempty_sample": null,
+      "metadata_url": "https://gibs.earthdata.nasa.gov/layer-metadata/v1.0/GOES-East_ABI_Air_Mass.json"
+    },
+    {
+      "id": "GOES-East_ABI_Dust",
+      "existing": false,
+      "advertised_default_time": "2026-12-07T15:10:00Z",
+      "initial_probe_url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/GOES-East_ABI_Dust/default/2026-12-07T15:10:00Z/GoogleMapsCompatible_Level7/6/24/14.png",
+      "initial_probe": {
+        "http_status": 200,
+        "content_type": "image/png",
+        "bytes": 80097,
+        "image_size": [
+          256,
+          256
+        ],
+        "visible_fraction": 1.0,
+        "distinct_colors": 10078,
+        "sha256": "f4a38f14939521dc4bf8a77a408da003d81d7f3571cad70d5f63d1bc84f2279d",
+        "date_headers": {
+          "Date": "Mon, 07 Dec 2026 16:57:15 GMT",
+          "Layer-Identifier-Request": "GOES-East_ABI_Dust",
+          "Layer-Identifier-Actual": "GOES-East_ABI_Dust_v0_NRT",
+          "Layer-Time-Request": "2026-12-07T15:10:00Z",
+          "Layer-Time-Actual": "2026-12-07T15:10:00Z"
+        }
+      },
+      "earlier_nonempty_sample": null,
+      "metadata_url": "https://gibs.earthdata.nasa.gov/layer-metadata/v1.0/GOES-East_ABI_Dust.json"
+    },
+    {
+      "id": "GOES-East_ABI_FireTemp",
+      "existing": false,
+      "advertised_default_time": "2026-12-07T15:10:00Z",
+      "initial_probe_url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/GOES-East_ABI_FireTemp/default/2026-12-07T15:10:00Z/GoogleMapsCompatible_Level7/6/24/14.png",
+      "initial_probe": {
+        "http_status": 200,
+        "content_type": "image/png",
+        "bytes": 55246,
+        "image_size": [
+          256,
+          256
+        ],
+        "visible_fraction": 1.0,
+        "distinct_colors": 326,
+        "sha256": "f2d6733333e40c1516a5ff3dd708b4d3d6c05b2b5e7dcfb88f5ee500c4de3b45",
+        "date_headers": {
+          "Date": "Mon, 07 Dec 2026 16:57:15 GMT",
+          "Layer-Identifier-Request": "GOES-East_ABI_FireTemp",
+          "Layer-Identifier-Actual": "GOES-East_ABI_FireTemp_v0_NRT",
+          "Layer-Time-Request": "2026-12-07T15:10:00Z",
+          "Layer-Time-Actual": "2026-12-07T15:10:00Z"
+        }
+      },
+      "earlier_nonempty_sample": null,
+      "metadata_url": "https://gibs.earthdata.nasa.gov/layer-metadata/v1.0/GOES-East_ABI_FireTemp.json"
+    },
+    {
+      "id": "VIIRS_NOAA20_CorrectedReflectance_TrueColor",
+      "existing": false,
+      "advertised_default_time": "2026-12-07",
+      "initial_probe_url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_NOAA20_CorrectedReflectance_TrueColor/default/2026-12-07/GoogleMapsCompatible_Level9/6/24/14.jpeg",
+      "initial_probe": {
+        "http_status": 200,
+        "content_type": "image/jpeg",
+        "bytes": 1665,
+        "image_size": [
+          256,
+          256
+        ],
+        "visible_fraction": 1.0,
+        "distinct_colors": 1,
+        "sha256": "1e66d737e7fa11a9d5a0e02832431ac06f4fa5dda6f4a17f729a3ded152d8eb0",
+        "date_headers": {
+          "Date": "Mon, 07 Dec 2026 16:57:15 GMT"
+        }
+      },
+      "earlier_nonempty_sample": {
+        "requested_time": "2026-12-06",
+        "url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_NOAA20_CorrectedReflectance_TrueColor/default/2026-12-06/GoogleMapsCompatible_Level9/6/24/14.jpeg",
+        "http_status": 200,
+        "visible_fraction": 1.0,
+        "distinct_colors": 2919,
+        "actual_time": "2026-12-06T00:00:00Z",
+        "actual_layer": "VIIRS_NOAA20_CorrectedReflectance_TrueColor_v2.1_NRT",
+        "cors": "*"
+      },
+      "metadata_url": "https://gibs.earthdata.nasa.gov/layer-metadata/v1.0/VIIRS_NOAA20_CorrectedReflectance_TrueColor.json"
+    },
+    {
+      "id": "VIIRS_NOAA21_CorrectedReflectance_TrueColor",
+      "existing": false,
+      "advertised_default_time": "2026-12-07",
+      "initial_probe_url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_NOAA21_CorrectedReflectance_TrueColor/default/2026-12-07/GoogleMapsCompatible_Level9/6/24/14.jpeg",
+      "initial_probe": {
+        "http_status": 200,
+        "content_type": "image/jpeg",
+        "bytes": 1665,
+        "image_size": [
+          256,
+          256
+        ],
+        "visible_fraction": 1.0,
+        "distinct_colors": 1,
+        "sha256": "1e66d737e7fa11a9d5a0e02832431ac06f4fa5dda6f4a17f729a3ded152d8eb0",
+        "date_headers": {
+          "Date": "Mon, 07 Dec 2026 16:57:15 GMT"
+        }
+      },
+      "earlier_nonempty_sample": {
+        "requested_time": "2026-12-06",
+        "url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_NOAA21_CorrectedReflectance_TrueColor/default/2026-12-06/GoogleMapsCompatible_Level9/6/24/14.jpeg",
+        "http_status": 200,
+        "visible_fraction": 1.0,
+        "distinct_colors": 1526,
+        "actual_time": "2026-12-06T00:00:00Z",
+        "actual_layer": "VIIRS_NOAA21_CorrectedReflectance_TrueColor_v2.1_NRT",
+        "cors": "*"
+      },
+      "metadata_url": "https://gibs.earthdata.nasa.gov/layer-metadata/v1.0/VIIRS_NOAA21_CorrectedReflectance_TrueColor.json"
+    },
+    {
+      "id": "VIIRS_NOAA20_CorrectedReflectance_BandsM11-I2-I1",
+      "existing": false,
+      "advertised_default_time": "2026-12-07",
+      "initial_probe_url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_NOAA20_CorrectedReflectance_BandsM11-I2-I1/default/2026-12-07/GoogleMapsCompatible_Level9/6/24/14.jpeg",
+      "initial_probe": {
+        "http_status": 200,
+        "content_type": "image/jpeg",
+        "bytes": 1665,
+        "image_size": [
+          256,
+          256
+        ],
+        "visible_fraction": 1.0,
+        "distinct_colors": 1,
+        "sha256": "1e66d737e7fa11a9d5a0e02832431ac06f4fa5dda6f4a17f729a3ded152d8eb0",
+        "date_headers": {
+          "Date": "Mon, 07 Dec 2026 16:57:16 GMT"
+        }
+      },
+      "earlier_nonempty_sample": {
+        "requested_time": "2026-12-06",
+        "url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_NOAA20_CorrectedReflectance_BandsM11-I2-I1/default/2026-12-06/GoogleMapsCompatible_Level9/6/24/14.jpeg",
+        "http_status": 200,
+        "visible_fraction": 1.0,
+        "distinct_colors": 15435,
+        "actual_time": "2026-12-06T00:00:00Z",
+        "actual_layer": "VIIRS_NOAA20_CorrectedReflectance_BandsM11-I2-I1_v2.1_NRT",
+        "cors": "*"
+      },
+      "metadata_url": "https://gibs.earthdata.nasa.gov/layer-metadata/v1.0/VIIRS_NOAA20_CorrectedReflectance_BandsM11-I2-I1.json"
+    },
+    {
+      "id": "VIIRS_NOAA20_CorrectedReflectance_BandsM3-I3-M11",
+      "existing": false,
+      "advertised_default_time": "2026-12-07",
+      "initial_probe_url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_NOAA20_CorrectedReflectance_BandsM3-I3-M11/default/2026-12-07/GoogleMapsCompatible_Level9/6/24/14.jpeg",
+      "initial_probe": {
+        "http_status": 200,
+        "content_type": "image/jpeg",
+        "bytes": 1665,
+        "image_size": [
+          256,
+          256
+        ],
+        "visible_fraction": 1.0,
+        "distinct_colors": 1,
+        "sha256": "1e66d737e7fa11a9d5a0e02832431ac06f4fa5dda6f4a17f729a3ded152d8eb0",
+        "date_headers": {
+          "Date": "Mon, 07 Dec 2026 16:57:16 GMT"
+        }
+      },
+      "earlier_nonempty_sample": {
+        "requested_time": "2026-12-06",
+        "url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_NOAA20_CorrectedReflectance_BandsM3-I3-M11/default/2026-12-06/GoogleMapsCompatible_Level9/6/24/14.jpeg",
+        "http_status": 200,
+        "visible_fraction": 1.0,
+        "distinct_colors": 29681,
+        "actual_time": "2026-12-06T00:00:00Z",
+        "actual_layer": "VIIRS_NOAA20_CorrectedReflectance_BandsM3-I3-M11_v2.1_NRT",
+        "cors": "*"
+      },
+      "metadata_url": "https://gibs.earthdata.nasa.gov/layer-metadata/v1.0/VIIRS_NOAA20_CorrectedReflectance_BandsM3-I3-M11.json"
+    },
+    {
+      "id": "HLS_L30_Nadir_BRDF_Adjusted_Reflectance",
+      "existing": false,
+      "advertised_default_time": "2026-12-05",
+      "initial_probe_url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/HLS_L30_Nadir_BRDF_Adjusted_Reflectance/default/2026-12-05/GoogleMapsCompatible_Level12/6/24/14.png",
+      "initial_probe": {
+        "http_status": 200,
+        "content_type": "image/png",
+        "bytes": 3230,
+        "image_size": [
+          256,
+          256
+        ],
+        "visible_fraction": 0.0133,
+        "distinct_colors": 619,
+        "sha256": "ec1205fbffac6c4d42c0cdc18ae7883d1a5e2a176822e624de24c8f1cee29768",
+        "date_headers": {
+          "Date": "Mon, 07 Dec 2026 16:57:16 GMT",
+          "Layer-Identifier-Request": "HLS_L30_Nadir_BRDF_Adjusted_Reflectance",
+          "Layer-Identifier-Actual": "HLS_L30_Nadir_BRDF_Adjusted_Reflectance_v2.0_STD",
+          "Layer-Time-Request": "2026-12-05",
+          "Layer-Time-Actual": "2026-12-05T00:00:00Z"
+        }
+      },
+      "earlier_nonempty_sample": {
+        "requested_time": "2026-11-30",
+        "url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/HLS_L30_Nadir_BRDF_Adjusted_Reflectance/default/2026-11-30/GoogleMapsCompatible_Level12/6/24/14.png",
+        "http_status": 200,
+        "visible_fraction": 0.3802,
+        "distinct_colors": 17644,
+        "actual_time": "2026-11-30T00:00:00Z",
+        "actual_layer": "HLS_L30_Nadir_BRDF_Adjusted_Reflectance_v2.0_STD",
+        "cors": "*"
+      },
+      "metadata_url": "https://gibs.earthdata.nasa.gov/layer-metadata/v1.0/HLS_L30_Nadir_BRDF_Adjusted_Reflectance.json"
+    },
+    {
+      "id": "HLS_S30_Nadir_BRDF_Adjusted_Reflectance",
+      "existing": false,
+      "advertised_default_time": "2026-12-05",
+      "initial_probe_url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/HLS_S30_Nadir_BRDF_Adjusted_Reflectance/default/2026-12-05/GoogleMapsCompatible_Level12/6/24/14.png",
+      "initial_probe": {
+        "http_status": 200,
+        "content_type": "image/png",
+        "bytes": 5267,
+        "image_size": [
+          256,
+          256
+        ],
+        "visible_fraction": 0.0206,
+        "distinct_colors": 1277,
+        "sha256": "5566408e3293c8097db3fc1ae64924ab73b97b1e246df74472ca6fc1ed183eab",
+        "date_headers": {
+          "Date": "Mon, 07 Dec 2026 16:57:16 GMT",
+          "Layer-Identifier-Request": "HLS_S30_Nadir_BRDF_Adjusted_Reflectance",
+          "Layer-Identifier-Actual": "HLS_S30_Nadir_BRDF_Adjusted_Reflectance_v2.0_STD",
+          "Layer-Time-Request": "2026-12-05",
+          "Layer-Time-Actual": "2026-12-05T00:00:00Z"
+        }
+      },
+      "earlier_nonempty_sample": {
+        "requested_time": "2026-12-04",
+        "url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/HLS_S30_Nadir_BRDF_Adjusted_Reflectance/default/2026-12-04/GoogleMapsCompatible_Level12/6/24/14.png",
+        "http_status": 200,
+        "visible_fraction": 0.4262,
+        "distinct_colors": 13442,
+        "actual_time": "2026-12-04T00:00:00Z",
+        "actual_layer": "HLS_S30_Nadir_BRDF_Adjusted_Reflectance_v2.0_STD",
+        "cors": "*"
+      },
+      "metadata_url": "https://gibs.earthdata.nasa.gov/layer-metadata/v1.0/HLS_S30_Nadir_BRDF_Adjusted_Reflectance.json"
+    },
+    {
+      "id": "OPERA_L3_Dynamic_Surface_Water_Extent-HLS",
+      "existing": false,
+      "advertised_default_time": "2026-12-05",
+      "initial_probe_url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/OPERA_L3_Dynamic_Surface_Water_Extent-HLS/default/2026-12-05/GoogleMapsCompatible_Level12/6/24/14.png",
+      "initial_probe": {
+        "http_status": 200,
+        "content_type": "image/png",
+        "bytes": 1837,
+        "image_size": [
+          256,
+          256
+        ],
+        "visible_fraction": 0.0284,
+        "distinct_colors": 5,
+        "sha256": "09c8d0f06a28acc5dd822240ac7d9a02e77b60bb69e5c8766e8687dad853305e",
+        "date_headers": {
+          "Date": "Mon, 07 Dec 2026 16:57:16 GMT",
+          "Layer-Identifier-Request": "OPERA_L3_Dynamic_Surface_Water_Extent-HLS",
+          "Layer-Identifier-Actual": "OPERA_L3_Dynamic_Surface_Water_Extent-HLS_v1_STD",
+          "Layer-Time-Request": "2026-12-05",
+          "Layer-Time-Actual": "2026-12-05T00:00:00Z"
+        }
+      },
+      "earlier_nonempty_sample": {
+        "requested_time": "2026-12-04",
+        "url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/OPERA_L3_Dynamic_Surface_Water_Extent-HLS/default/2026-12-04/GoogleMapsCompatible_Level12/6/24/14.png",
+        "http_status": 200,
+        "visible_fraction": 0.4262,
+        "distinct_colors": 5,
+        "actual_time": "2026-12-04T00:00:00Z",
+        "actual_layer": "OPERA_L3_Dynamic_Surface_Water_Extent-HLS_v1_STD",
+        "cors": "*"
+      },
+      "metadata_url": "https://gibs.earthdata.nasa.gov/layer-metadata/v1.0/OPERA_L3_Dynamic_Surface_Water_Extent-HLS.json"
+    },
+    {
+      "id": "OPERA_L3_Dynamic_Surface_Water_Extent-Sentinel-1",
+      "existing": false,
+      "advertised_default_time": "2026-12-07",
+      "initial_probe_url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/OPERA_L3_Dynamic_Surface_Water_Extent-Sentinel-1/default/2026-12-07/GoogleMapsCompatible_Level12/6/24/14.png",
+      "initial_probe": {
+        "http_status": 200,
+        "content_type": "image/png",
+        "bytes": 1611,
+        "image_size": [
+          256,
+          256
+        ],
+        "visible_fraction": 0.0,
+        "distinct_colors": 1,
+        "sha256": "87193320b311f2b2274cdf7bd0cf5aba9a9587cdfb3ec70ce71de398764f3050",
+        "date_headers": {
+          "Date": "Mon, 07 Dec 2026 16:57:16 GMT",
+          "Layer-Identifier-Request": "OPERA_L3_Dynamic_Surface_Water_Extent-Sentinel-1",
+          "Layer-Identifier-Actual": "OPERA_L3_Dynamic_Surface_Water_Extent-Sentinel-1_v1_STD",
+          "Layer-Time-Request": "2026-12-07",
+          "Layer-Time-Actual": "2026-12-07T00:00:00Z"
+        }
+      },
+      "earlier_nonempty_sample": {
+        "requested_time": "2026-12-06",
+        "url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/OPERA_L3_Dynamic_Surface_Water_Extent-Sentinel-1/default/2026-12-06/GoogleMapsCompatible_Level12/6/24/14.png",
+        "http_status": 200,
+        "visible_fraction": 0.3092,
+        "distinct_colors": 4,
+        "actual_time": "2026-12-06T00:00:00Z",
+        "actual_layer": "OPERA_L3_Dynamic_Surface_Water_Extent-Sentinel-1_v1_STD",
+        "cors": "*"
+      },
+      "metadata_url": "https://gibs.earthdata.nasa.gov/layer-metadata/v1.0/OPERA_L3_Dynamic_Surface_Water_Extent-Sentinel-1.json"
+    },
+    {
+      "id": "OPERA_L2_Radiometric_Terrain_Corrected_SAR_Sentinel-1",
+      "existing": false,
+      "advertised_default_time": "2026-12-07",
+      "initial_probe_url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/OPERA_L2_Radiometric_Terrain_Corrected_SAR_Sentinel-1/default/2026-12-07/GoogleMapsCompatible_Level12/6/24/14.png",
+      "initial_probe": {
+        "http_status": 200,
+        "content_type": "image/png",
+        "bytes": 334,
+        "image_size": [
+          256,
+          256
+        ],
+        "visible_fraction": 0.0,
+        "distinct_colors": 1,
+        "sha256": "3c6c50f94ab35e9f96c772731fe6b7950048179bc81b8ab0396cc1edbde89163",
+        "date_headers": {
+          "Date": "Mon, 07 Dec 2026 16:57:16 GMT",
+          "Layer-Identifier-Request": "OPERA_L2_Radiometric_Terrain_Corrected_SAR_Sentinel-1",
+          "Layer-Identifier-Actual": "OPERA_L2_Radiometric_Terrain_Corrected_SAR_Sentinel-1_v1_STD",
+          "Layer-Time-Request": "2026-12-07",
+          "Layer-Time-Actual": "2026-12-07T00:00:00Z"
+        }
+      },
+      "earlier_nonempty_sample": {
+        "requested_time": "2026-12-06",
+        "url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/OPERA_L2_Radiometric_Terrain_Corrected_SAR_Sentinel-1/default/2026-12-06/GoogleMapsCompatible_Level12/6/24/14.png",
+        "http_status": 200,
+        "visible_fraction": 0.3094,
+        "distinct_colors": 7608,
+        "actual_time": "2026-12-06T00:00:00Z",
+        "actual_layer": "OPERA_L2_Radiometric_Terrain_Corrected_SAR_Sentinel-1_v1_STD",
+        "cors": "*"
+      },
+      "metadata_url": "https://gibs.earthdata.nasa.gov/layer-metadata/v1.0/OPERA_L2_Radiometric_Terrain_Corrected_SAR_Sentinel-1.json"
+    },
+    {
+      "id": "OPERA_L3_DIST-ALERT-HLS_Color_Index",
+      "existing": false,
+      "advertised_default_time": "2026-12-05",
+      "initial_probe_url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/OPERA_L3_DIST-ALERT-HLS_Color_Index/default/2026-12-05/GoogleMapsCompatible_Level12/6/24/14.png",
+      "initial_probe": {
+        "http_status": 200,
+        "content_type": "image/png",
+        "bytes": 2662,
+        "image_size": [
+          256,
+          256
+        ],
+        "visible_fraction": 0.0656,
+        "distinct_colors": 8,
+        "sha256": "83e87b90c1234dead2ecc22c6638064c47dcf90cdbcb0a88102971dc2d2cbc63",
+        "date_headers": {
+          "Date": "Mon, 07 Dec 2026 16:57:17 GMT",
+          "Layer-Identifier-Request": "OPERA_L3_DIST-ALERT-HLS_Color_Index",
+          "Layer-Identifier-Actual": "OPERA_L3_DIST-ALERT-HLS_Color_Index_v1_STD",
+          "Layer-Time-Request": "2026-12-05",
+          "Layer-Time-Actual": "2026-12-05T00:00:00Z"
+        }
+      },
+      "earlier_nonempty_sample": {
+        "requested_time": "2026-12-04",
+        "url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/OPERA_L3_DIST-ALERT-HLS_Color_Index/default/2026-12-04/GoogleMapsCompatible_Level12/6/24/14.png",
+        "http_status": 200,
+        "visible_fraction": 0.4812,
+        "distinct_colors": 9,
+        "actual_time": "2026-12-04T00:00:00Z",
+        "actual_layer": "OPERA_L3_DIST-ALERT-HLS_Color_Index_v1_STD",
+        "cors": "*"
+      },
+      "metadata_url": "https://gibs.earthdata.nasa.gov/layer-metadata/v1.0/OPERA_L3_DIST-ALERT-HLS_Color_Index.json"
+    },
+    {
+      "id": "OPERA_L3_DIST-ANN-HLS_Color_Index",
+      "existing": false,
+      "advertised_default_time": "2025-01-01",
+      "initial_probe_url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/OPERA_L3_DIST-ANN-HLS_Color_Index/default/2025-01-01/GoogleMapsCompatible_Level12/6/24/14.png",
+      "initial_probe": {
+        "http_status": 200,
+        "content_type": "image/png",
+        "bytes": 4247,
+        "image_size": [
+          256,
+          256
+        ],
+        "visible_fraction": 1.0,
+        "distinct_colors": 7,
+        "sha256": "9a927f1fe0fb0152822408954c708b5e3c3ad053bc9036fc20613f2954a9f50d",
+        "date_headers": {
+          "Date": "Mon, 07 Dec 2026 16:57:17 GMT",
+          "Layer-Identifier-Request": "OPERA_L3_DIST-ANN-HLS_Color_Index",
+          "Layer-Identifier-Actual": "OPERA_L3_DIST-ANN-HLS_Color_Index_v1_STD",
+          "Layer-Time-Request": "2025-01-01",
+          "Layer-Time-Actual": "2025-01-01T00:00:00Z"
+        }
+      },
+      "earlier_nonempty_sample": null,
+      "metadata_url": "https://gibs.earthdata.nasa.gov/layer-metadata/v1.0/OPERA_L3_DIST-ANN-HLS_Color_Index.json"
+    },
+    {
+      "id": "VIIRS_NOAA20_NDVI_8Day",
+      "existing": false,
+      "advertised_default_time": "2026-12-06",
+      "initial_probe_url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_NOAA20_NDVI_8Day/default/2026-12-06/GoogleMapsCompatible_Level8/6/24/14.png",
+      "initial_probe": {
+        "http_status": 200,
+        "content_type": "image/png",
+        "bytes": 49208,
+        "image_size": [
+          256,
+          256
+        ],
+        "visible_fraction": 0.9979,
+        "distinct_colors": 135,
+        "sha256": "5fa643cba13191bca3154992e75047e7dd0503f5f35ee90a166ddd604e6dda7f",
+        "date_headers": {
+          "Date": "Mon, 07 Dec 2026 16:57:17 GMT",
+          "Layer-Identifier-Request": "VIIRS_NOAA20_NDVI_8Day",
+          "Layer-Identifier-Actual": "VIIRS_NOAA20_NDVI_8Day_v2.0_NRT",
+          "Layer-Time-Request": "2026-12-06",
+          "Layer-Time-Actual": "2026-12-06T00:00:00Z"
+        }
+      },
+      "earlier_nonempty_sample": null,
+      "metadata_url": "https://gibs.earthdata.nasa.gov/layer-metadata/v1.0/VIIRS_NOAA20_NDVI_8Day.json"
+    },
+    {
+      "id": "VIIRS_NOAA20_EVI_8Day",
+      "existing": false,
+      "advertised_default_time": "2026-12-06",
+      "initial_probe_url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_NOAA20_EVI_8Day/default/2026-12-06/GoogleMapsCompatible_Level8/6/24/14.png",
+      "initial_probe": {
+        "http_status": 200,
+        "content_type": "image/png",
+        "bytes": 49348,
+        "image_size": [
+          256,
+          256
+        ],
+        "visible_fraction": 0.9979,
+        "distinct_colors": 131,
+        "sha256": "06ca7d9a6700d70da73c3270a1fdbaa1832e79978f9f6048f5c5dd2c1ae5af41",
+        "date_headers": {
+          "Date": "Mon, 07 Dec 2026 16:57:17 GMT",
+          "Layer-Identifier-Request": "VIIRS_NOAA20_EVI_8Day",
+          "Layer-Identifier-Actual": "VIIRS_NOAA20_EVI_8Day_v2.0_NRT",
+          "Layer-Time-Request": "2026-12-06",
+          "Layer-Time-Actual": "2026-12-06T00:00:00Z"
+        }
+      },
+      "earlier_nonempty_sample": null,
+      "metadata_url": "https://gibs.earthdata.nasa.gov/layer-metadata/v1.0/VIIRS_NOAA20_EVI_8Day.json"
+    },
+    {
+      "id": "VIIRS_NOAA20_L3_NDVI_16Day",
+      "existing": false,
+      "advertised_default_time": "2026-11-17",
+      "initial_probe_url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_NOAA20_L3_NDVI_16Day/default/2026-11-17/GoogleMapsCompatible_Level8/6/24/14.png",
+      "initial_probe": {
+        "http_status": 200,
+        "content_type": "image/png",
+        "bytes": 49817,
+        "image_size": [
+          256,
+          256
+        ],
+        "visible_fraction": 0.9977,
+        "distinct_colors": 128,
+        "sha256": "3ab3dc00de74158ff351477ea7db5ff534cd5547c1b8f0695034b2114fc56fd2",
+        "date_headers": {
+          "Date": "Mon, 07 Dec 2026 16:57:17 GMT",
+          "Layer-Identifier-Request": "VIIRS_NOAA20_L3_NDVI_16Day",
+          "Layer-Identifier-Actual": "VIIRS_NOAA20_L3_NDVI_16Day_v2.0_STD",
+          "Layer-Time-Request": "2026-11-17",
+          "Layer-Time-Actual": "2026-11-17T00:00:00Z"
+        }
+      },
+      "earlier_nonempty_sample": null,
+      "metadata_url": "https://gibs.earthdata.nasa.gov/layer-metadata/v1.0/VIIRS_NOAA20_L3_NDVI_16Day.json"
+    },
+    {
+      "id": "VIIRS_NOAA20_Land_Surface_Temp_Day",
+      "existing": false,
+      "advertised_default_time": "2026-12-07",
+      "initial_probe_url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_NOAA20_Land_Surface_Temp_Day/default/2026-12-07/GoogleMapsCompatible_Level7/6/24/14.png",
+      "initial_probe": {
+        "http_status": 200,
+        "content_type": "image/png",
+        "bytes": 934,
+        "image_size": [
+          256,
+          256
+        ],
+        "visible_fraction": 0.0,
+        "distinct_colors": 1,
+        "sha256": "41458685b4fb46ed3b19a9b862adbe5d1bf4c152c7763af552ae9e53dea80554",
+        "date_headers": {
+          "Date": "Mon, 07 Dec 2026 16:57:17 GMT"
+        }
+      },
+      "earlier_nonempty_sample": {
+        "requested_time": "2026-12-06",
+        "url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_NOAA20_Land_Surface_Temp_Day/default/2026-12-06/GoogleMapsCompatible_Level7/6/24/14.png",
+        "http_status": 200,
+        "visible_fraction": 0.0377,
+        "distinct_colors": 39,
+        "actual_time": "2026-12-06T00:00:00Z",
+        "actual_layer": "VIIRS_NOAA20_Land_Surface_Temp_Day_v2_NRT",
+        "cors": "*"
+      },
+      "metadata_url": "https://gibs.earthdata.nasa.gov/layer-metadata/v1.0/VIIRS_NOAA20_Land_Surface_Temp_Day.json"
+    },
+    {
+      "id": "VIIRS_NOAA20_Land_Surface_Temp_Night",
+      "existing": false,
+      "advertised_default_time": "2026-12-07",
+      "initial_probe_url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_NOAA20_Land_Surface_Temp_Night/default/2026-12-07/GoogleMapsCompatible_Level7/6/24/14.png",
+      "initial_probe": {
+        "http_status": 200,
+        "content_type": "image/png",
+        "bytes": 24381,
+        "image_size": [
+          256,
+          256
+        ],
+        "visible_fraction": 1.0,
+        "distinct_colors": 40,
+        "sha256": "b421fa16e67ab5e2285fdcbd7936ce3601f4c519e14ae4d6da37cd70d7cf8803",
+        "date_headers": {
+          "Date": "Mon, 07 Dec 2026 16:57:18 GMT",
+          "Layer-Identifier-Request": "VIIRS_NOAA20_Land_Surface_Temp_Night",
+          "Layer-Identifier-Actual": "VIIRS_NOAA20_Land_Surface_Temp_Night_v2_NRT",
+          "Layer-Time-Request": "2026-12-07",
+          "Layer-Time-Actual": "2026-12-07T00:00:00Z"
+        }
+      },
+      "earlier_nonempty_sample": null,
+      "metadata_url": "https://gibs.earthdata.nasa.gov/layer-metadata/v1.0/VIIRS_NOAA20_Land_Surface_Temp_Night.json"
+    },
+    {
+      "id": "VIIRS_NOAA20_NDSI_Snow_Cover",
+      "existing": false,
+      "advertised_default_time": "2026-12-07",
+      "initial_probe_url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_NOAA20_NDSI_Snow_Cover/default/2026-12-07/GoogleMapsCompatible_Level8/6/24/14.png",
+      "initial_probe": {
+        "http_status": 200,
+        "content_type": "image/png",
+        "bytes": 934,
+        "image_size": [
+          256,
+          256
+        ],
+        "visible_fraction": 0.0,
+        "distinct_colors": 1,
+        "sha256": "41458685b4fb46ed3b19a9b862adbe5d1bf4c152c7763af552ae9e53dea80554",
+        "date_headers": {
+          "Date": "Mon, 07 Dec 2026 16:57:17 GMT"
+        }
+      },
+      "earlier_nonempty_sample": null,
+      "metadata_url": "https://gibs.earthdata.nasa.gov/layer-metadata/v1.0/VIIRS_NOAA20_NDSI_Snow_Cover.json"
+    },
+    {
+      "id": "SMAP_L3_Passive_Enhanced_Day_Soil_Moisture",
+      "existing": false,
+      "advertised_default_time": "2026-12-04",
+      "initial_probe_url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/SMAP_L3_Passive_Enhanced_Day_Soil_Moisture/default/2026-12-04/GoogleMapsCompatible_Level6/6/24/14.png",
+      "initial_probe": {
+        "http_status": 200,
+        "content_type": "image/png",
+        "bytes": 1016,
+        "image_size": [
+          256,
+          256
+        ],
+        "visible_fraction": 0.0027,
+        "distinct_colors": 10,
+        "sha256": "75f8a2a39406d8968186ca9fc22174b9aa2bfc1464096bae2d8694bd6f16c53d",
+        "date_headers": {
+          "Date": "Mon, 07 Dec 2026 16:57:18 GMT",
+          "Layer-Identifier-Request": "SMAP_L3_Passive_Enhanced_Day_Soil_Moisture",
+          "Layer-Identifier-Actual": "SMAP_L3_Passive_Enhanced_Day_Soil_Moisture_v6_STD",
+          "Layer-Time-Request": "2026-12-04",
+          "Layer-Time-Actual": "2026-12-04T00:00:00Z"
+        }
+      },
+      "earlier_nonempty_sample": {
+        "requested_time": "2026-12-03",
+        "url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/SMAP_L3_Passive_Enhanced_Day_Soil_Moisture/default/2026-12-03/GoogleMapsCompatible_Level6/6/24/14.png",
+        "http_status": 200,
+        "visible_fraction": 0.9998,
+        "distinct_colors": 101,
+        "actual_time": "2026-12-03T00:00:00Z",
+        "actual_layer": "SMAP_L3_Passive_Enhanced_Day_Soil_Moisture_v6_STD",
+        "cors": "*"
+      },
+      "metadata_url": "https://gibs.earthdata.nasa.gov/layer-metadata/v1.0/SMAP_L3_Passive_Enhanced_Day_Soil_Moisture.json"
+    },
+    {
+      "id": "SMAP_L4_Analyzed_Root_Zone_Soil_Moisture",
+      "existing": true,
+      "advertised_default_time": "2026-12-04",
+      "initial_probe_url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/SMAP_L4_Analyzed_Root_Zone_Soil_Moisture/default/2026-12-04/GoogleMapsCompatible_Level6/6/24/14.png",
+      "initial_probe": {
+        "http_status": 200,
+        "content_type": "image/png",
+        "bytes": 6114,
+        "image_size": [
+          256,
+          256
+        ],
+        "visible_fraction": 1.0,
+        "distinct_colors": 126,
+        "sha256": "efb136de8fd4fbfda95fbf1f89c799b112298336e4c6ead005ccf014190c9599",
+        "date_headers": {
+          "Date": "Mon, 07 Dec 2026 16:57:18 GMT",
+          "Layer-Identifier-Request": "SMAP_L4_Analyzed_Root_Zone_Soil_Moisture",
+          "Layer-Identifier-Actual": "SMAP_L4_Analyzed_Root_Zone_Soil_Moisture_v8_STD",
+          "Layer-Time-Request": "2026-12-04",
+          "Layer-Time-Actual": "2026-12-04T00:00:00Z"
+        }
+      },
+      "earlier_nonempty_sample": null,
+      "metadata_url": "https://gibs.earthdata.nasa.gov/layer-metadata/v1.0/SMAP_L4_Analyzed_Root_Zone_Soil_Moisture.json"
+    },
+    {
+      "id": "SMAP_L3_Passive_Enhanced_Day_Freeze_Thaw",
+      "existing": false,
+      "advertised_default_time": "2026-12-04",
+      "initial_probe_url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/SMAP_L3_Passive_Enhanced_Day_Freeze_Thaw/default/2026-12-04/GoogleMapsCompatible_Level6/6/24/14.png",
+      "initial_probe": {
+        "http_status": 200,
+        "content_type": "image/png",
+        "bytes": 1624,
+        "image_size": [
+          256,
+          256
+        ],
+        "visible_fraction": 0.9366,
+        "distinct_colors": 3,
+        "sha256": "a670f6051537e558281540c1f4270690be53d232c539bee0fa562d465b18b27a",
+        "date_headers": {
+          "Date": "Mon, 07 Dec 2026 16:57:18 GMT",
+          "Layer-Identifier-Request": "SMAP_L3_Passive_Enhanced_Day_Freeze_Thaw",
+          "Layer-Identifier-Actual": "SMAP_L3_Passive_Enhanced_Day_Freeze_Thaw_v4_STD",
+          "Layer-Time-Request": "2026-12-04",
+          "Layer-Time-Actual": "2026-12-04T00:00:00Z"
+        }
+      },
+      "earlier_nonempty_sample": null,
+      "metadata_url": "https://gibs.earthdata.nasa.gov/layer-metadata/v1.0/SMAP_L3_Passive_Enhanced_Day_Freeze_Thaw.json"
+    },
+    {
+      "id": "MODIS_Combined_MAIAC_L2G_AerosolOpticalDepth",
+      "existing": false,
+      "advertised_default_time": "2026-12-06",
+      "initial_probe_url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/MODIS_Combined_MAIAC_L2G_AerosolOpticalDepth/default/2026-12-06/GoogleMapsCompatible_Level7/6/24/14.png",
+      "initial_probe": {
+        "http_status": 200,
+        "content_type": "image/png",
+        "bytes": 1809,
+        "image_size": [
+          256,
+          256
+        ],
+        "visible_fraction": 0.0054,
+        "distinct_colors": 91,
+        "sha256": "d684ca3f29c572cf1d63b13c958af0e588bfb2594a3cbfd119605770572af3c1",
+        "date_headers": {
+          "Date": "Mon, 07 Dec 2026 16:57:18 GMT",
+          "Layer-Identifier-Request": "MODIS_Combined_MAIAC_L2G_AerosolOpticalDepth",
+          "Layer-Identifier-Actual": "MODIS_Combined_MAIAC_L2G_AerosolOpticalDepth_v6.1_NRT",
+          "Layer-Time-Request": "2026-12-06",
+          "Layer-Time-Actual": "2026-12-06T00:00:00Z"
+        }
+      },
+      "earlier_nonempty_sample": {
+        "requested_time": "2026-12-04",
+        "url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/MODIS_Combined_MAIAC_L2G_AerosolOpticalDepth/default/2026-12-04/GoogleMapsCompatible_Level7/6/24/14.png",
+        "http_status": 200,
+        "visible_fraction": 0.0399,
+        "distinct_colors": 69,
+        "actual_time": "2026-12-04T00:00:00Z",
+        "actual_layer": "MODIS_Combined_MAIAC_L2G_AerosolOpticalDepth_v6.1_NRT",
+        "cors": "*"
+      },
+      "metadata_url": "https://gibs.earthdata.nasa.gov/layer-metadata/v1.0/MODIS_Combined_MAIAC_L2G_AerosolOpticalDepth.json"
+    },
+    {
+      "id": "TEMPO_L3_NO2_Vertical_Column_Troposphere",
+      "existing": false,
+      "advertised_default_time": "2026-12-07T13:09:38Z",
+      "initial_probe_url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/TEMPO_L3_NO2_Vertical_Column_Troposphere/default/2026-12-07T13:09:38Z/GoogleMapsCompatible_Level7/6/24/14.png",
+      "initial_probe": {
+        "http_status": 200,
+        "content_type": "image/png",
+        "bytes": 934,
+        "image_size": [
+          256,
+          256
+        ],
+        "visible_fraction": 0.0,
+        "distinct_colors": 1,
+        "sha256": "41458685b4fb46ed3b19a9b862adbe5d1bf4c152c7763af552ae9e53dea80554",
+        "date_headers": {
+          "Date": "Mon, 07 Dec 2026 16:57:18 GMT"
+        }
+      },
+      "earlier_nonempty_sample": {
+        "requested_time": "2026-12-06T18:29:28Z",
+        "url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/TEMPO_L3_NO2_Vertical_Column_Troposphere/default/2026-12-06T18:29:28Z/GoogleMapsCompatible_Level7/6/24/14.png",
+        "http_status": 200,
+        "visible_fraction": 0.1314,
+        "distinct_colors": 35,
+        "actual_time": "2026-12-06T18:29:28Z",
+        "actual_layer": "TEMPO_L3_NO2_Vertical_Column_Troposphere_v4_STD",
+        "cors": "*"
+      },
+      "metadata_url": "https://gibs.earthdata.nasa.gov/layer-metadata/v1.0/TEMPO_L3_NO2_Vertical_Column_Troposphere.json"
+    },
+    {
+      "id": "TEMPO_L3_Formaldehyde_Vertical_Column",
+      "existing": false,
+      "advertised_default_time": "2026-12-07T13:49:46Z",
+      "initial_probe_url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/TEMPO_L3_Formaldehyde_Vertical_Column/default/2026-12-07T13:49:46Z/GoogleMapsCompatible_Level7/6/24/14.png",
+      "initial_probe": {
+        "http_status": 200,
+        "content_type": "image/png",
+        "bytes": 934,
+        "image_size": [
+          256,
+          256
+        ],
+        "visible_fraction": 0.0,
+        "distinct_colors": 1,
+        "sha256": "45c676cba5f28e2a5d4e3bc15929ddd2e11f5d37d25df664f95f88a75e8b0279",
+        "date_headers": {
+          "Date": "Mon, 07 Dec 2026 16:57:18 GMT",
+          "Layer-Identifier-Request": "TEMPO_L3_Formaldehyde_Vertical_Column",
+          "Layer-Identifier-Actual": "TEMPO_L3_Formaldehyde_Vertical_Column_v2_NRT",
+          "Layer-Time-Request": "2026-12-07T13:49:46Z",
+          "Layer-Time-Actual": "2026-12-07T13:49:46Z"
+        }
+      },
+      "earlier_nonempty_sample": {
+        "requested_time": "2026-12-06T18:29:28Z",
+        "url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/TEMPO_L3_Formaldehyde_Vertical_Column/default/2026-12-06T18:29:28Z/GoogleMapsCompatible_Level7/6/24/14.png",
+        "http_status": 200,
+        "visible_fraction": 0.1313,
+        "distinct_colors": 115,
+        "actual_time": "2026-12-06T18:29:28Z",
+        "actual_layer": "TEMPO_L3_Formaldehyde_Vertical_Column_v4_STD",
+        "cors": "*"
+      },
+      "metadata_url": "https://gibs.earthdata.nasa.gov/layer-metadata/v1.0/TEMPO_L3_Formaldehyde_Vertical_Column.json"
+    },
+    {
+      "id": "TEMPO_L3_Ozone_Column_Amount",
+      "existing": false,
+      "advertised_default_time": "2026-12-07T13:09:38Z",
+      "initial_probe_url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/TEMPO_L3_Ozone_Column_Amount/default/2026-12-07T13:09:38Z/GoogleMapsCompatible_Level7/6/24/14.png",
+      "initial_probe": {
+        "http_status": 200,
+        "content_type": "image/png",
+        "bytes": 934,
+        "image_size": [
+          256,
+          256
+        ],
+        "visible_fraction": 0.0,
+        "distinct_colors": 1,
+        "sha256": "41458685b4fb46ed3b19a9b862adbe5d1bf4c152c7763af552ae9e53dea80554",
+        "date_headers": {
+          "Date": "Mon, 07 Dec 2026 16:57:18 GMT"
+        }
+      },
+      "earlier_nonempty_sample": {
+        "requested_time": "2026-12-06T18:29:28Z",
+        "url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/TEMPO_L3_Ozone_Column_Amount/default/2026-12-06T18:29:28Z/GoogleMapsCompatible_Level7/6/24/14.png",
+        "http_status": 200,
+        "visible_fraction": 1.0,
+        "distinct_colors": 25,
+        "actual_time": "2026-12-06T18:29:28Z",
+        "actual_layer": "TEMPO_L3_Ozone_Column_Amount_v4_STD",
+        "cors": "*"
+      },
+      "metadata_url": "https://gibs.earthdata.nasa.gov/layer-metadata/v1.0/TEMPO_L3_Ozone_Column_Amount.json"
+    },
+    {
+      "id": "TEMPO_L3_Ozone_UV_Aerosol_Index",
+      "existing": false,
+      "advertised_default_time": "2026-12-07T13:09:38Z",
+      "initial_probe_url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/TEMPO_L3_Ozone_UV_Aerosol_Index/default/2026-12-07T13:09:38Z/GoogleMapsCompatible_Level7/6/24/14.png",
+      "initial_probe": {
+        "http_status": 200,
+        "content_type": "image/png",
+        "bytes": 934,
+        "image_size": [
+          256,
+          256
+        ],
+        "visible_fraction": 0.0,
+        "distinct_colors": 1,
+        "sha256": "41458685b4fb46ed3b19a9b862adbe5d1bf4c152c7763af552ae9e53dea80554",
+        "date_headers": {
+          "Date": "Mon, 07 Dec 2026 16:57:18 GMT"
+        }
+      },
+      "earlier_nonempty_sample": {
+        "requested_time": "2026-12-06T18:29:28Z",
+        "url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/TEMPO_L3_Ozone_UV_Aerosol_Index/default/2026-12-06T18:29:28Z/GoogleMapsCompatible_Level7/6/24/14.png",
+        "http_status": 200,
+        "visible_fraction": 0.2184,
+        "distinct_colors": 66,
+        "actual_time": "2026-12-06T18:29:28Z",
+        "actual_layer": "TEMPO_L3_Ozone_UV_Aerosol_Index_v4_STD",
+        "cors": "*"
+      },
+      "metadata_url": "https://gibs.earthdata.nasa.gov/layer-metadata/v1.0/TEMPO_L3_Ozone_UV_Aerosol_Index.json"
+    },
+    {
+      "id": "IMERG_Precipitation_Rate_30min",
+      "existing": false,
+      "advertised_default_time": "2026-12-07T10:30:00Z",
+      "initial_probe_url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/IMERG_Precipitation_Rate_30min/default/2026-12-07T10:30:00Z/GoogleMapsCompatible_Level6/6/24/14.png",
+      "initial_probe": {
+        "http_status": 200,
+        "content_type": "image/png",
+        "bytes": 1357,
+        "image_size": [
+          256,
+          256
+        ],
+        "visible_fraction": 0.0,
+        "distinct_colors": 1,
+        "sha256": "7ee0772083ff0a6a8623da41d9e88cc5edfa42ed390838c3072f5ea96d61800b",
+        "date_headers": {
+          "Date": "Mon, 07 Dec 2026 16:57:18 GMT",
+          "Layer-Identifier-Request": "IMERG_Precipitation_Rate_30min",
+          "Layer-Identifier-Actual": "IMERG_Precipitation_Rate_30min_v7_NRT",
+          "Layer-Time-Request": "2026-12-07T10:30:00Z",
+          "Layer-Time-Actual": "2026-12-07T10:30:00Z"
+        }
+      },
+      "earlier_nonempty_sample": {
+        "requested_time": "2026-12-06T18:00:00Z",
+        "url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/IMERG_Precipitation_Rate_30min/default/2026-12-06T18:00:00Z/GoogleMapsCompatible_Level6/6/24/14.png",
+        "http_status": 200,
+        "visible_fraction": 0.352,
+        "distinct_colors": 50,
+        "actual_time": "2026-12-06T18:00:00Z",
+        "actual_layer": "IMERG_Precipitation_Rate_30min_v7_NRT",
+        "cors": "*"
+      },
+      "metadata_url": "https://gibs.earthdata.nasa.gov/layer-metadata/v1.0/IMERG_Precipitation_Rate_30min.json"
+    },
+    {
+      "id": "IMERG_Precipitation_Rate",
+      "existing": false,
+      "advertised_default_time": "2026-12-06",
+      "initial_probe_url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/IMERG_Precipitation_Rate/default/2026-12-06/GoogleMapsCompatible_Level6/6/24/14.png",
+      "initial_probe": {
+        "http_status": 200,
+        "content_type": "image/png",
+        "bytes": 3711,
+        "image_size": [
+          256,
+          256
+        ],
+        "visible_fraction": 0.7876,
+        "distinct_colors": 60,
+        "sha256": "e0440f6bb2edded665a7163defe0dd0a9f1136f15f11267cae1f4a79ce5b12c0",
+        "date_headers": {
+          "Date": "Mon, 07 Dec 2026 16:57:18 GMT",
+          "Layer-Identifier-Request": "IMERG_Precipitation_Rate",
+          "Layer-Identifier-Actual": "IMERG_Precipitation_Rate_v7_NRT",
+          "Layer-Time-Request": "2026-12-06",
+          "Layer-Time-Actual": "2026-12-06T00:00:00Z"
+        }
+      },
+      "earlier_nonempty_sample": null,
+      "metadata_url": "https://gibs.earthdata.nasa.gov/layer-metadata/v1.0/IMERG_Precipitation_Rate.json"
+    },
+    {
+      "id": "VIIRS_NOAA20_DayNightBand_At_Sensor_Radiance",
+      "existing": false,
+      "advertised_default_time": "2026-12-07",
+      "initial_probe_url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_NOAA20_DayNightBand_At_Sensor_Radiance/default/2026-12-07/GoogleMapsCompatible_Level8/6/24/14.png",
+      "initial_probe": {
+        "http_status": 200,
+        "content_type": "image/png",
+        "bytes": 23018,
+        "image_size": [
+          256,
+          256
+        ],
+        "visible_fraction": 1.0,
+        "distinct_colors": 177,
+        "sha256": "cbce19404b9f6c36b9a650a28d5c8cd351b313dab3aaa2323f0fad7c70006c22",
+        "date_headers": {
+          "Date": "Mon, 07 Dec 2026 16:57:19 GMT",
+          "Layer-Identifier-Request": "VIIRS_NOAA20_DayNightBand_At_Sensor_Radiance",
+          "Layer-Identifier-Actual": "VIIRS_NOAA20_DayNightBand_At_Sensor_Radiance_Hourly_v2.0_NRT",
+          "Layer-Time-Request": "2026-12-07",
+          "Layer-Time-Actual": "2026-12-07T00:00:00Z"
+        }
+      },
+      "earlier_nonempty_sample": null,
+      "metadata_url": "https://gibs.earthdata.nasa.gov/layer-metadata/v1.0/VIIRS_NOAA20_DayNightBand_At_Sensor_Radiance.json"
+    },
+    {
+      "id": "VIIRS_Black_Marble",
+      "existing": false,
+      "advertised_default_time": "2016-01-01",
+      "initial_probe_url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/6/24/14.png",
+      "initial_probe": {
+        "http_status": 200,
+        "content_type": "image/png",
+        "bytes": 80839,
+        "image_size": [
+          256,
+          256
+        ],
+        "visible_fraction": 1.0,
+        "distinct_colors": 3675,
+        "sha256": "914a5a7d39a3987b405d0cc1135e958b65a839986aa7b0d4c7fb5b6967ad0697",
+        "date_headers": {
+          "Date": "Mon, 07 Dec 2026 16:57:19 GMT",
+          "Layer-Identifier-Request": "VIIRS_Black_Marble",
+          "Layer-Identifier-Actual": "VIIRS_Black_Marble",
+          "Layer-Time-Request": "2016-01-01",
+          "Layer-Time-Actual": "2016-01-01T00:00:00Z"
+        }
+      },
+      "earlier_nonempty_sample": null,
+      "metadata_url": "https://gibs.earthdata.nasa.gov/layer-metadata/v1.0/VIIRS_Black_Marble.json"
+    },
+    {
+      "id": "VIIRS_Combined_Flood_3-Day",
+      "existing": false,
+      "advertised_default_time": "2026-12-07",
+      "initial_probe_url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_Combined_Flood_3-Day/default/2026-12-07/GoogleMapsCompatible_Level9/6/24/14.png",
+      "initial_probe": {
+        "http_status": 200,
+        "content_type": "image/png",
+        "bytes": 934,
+        "image_size": [
+          256,
+          256
+        ],
+        "visible_fraction": 0.0,
+        "distinct_colors": 1,
+        "sha256": "41458685b4fb46ed3b19a9b862adbe5d1bf4c152c7763af552ae9e53dea80554",
+        "date_headers": {
+          "Date": "Mon, 07 Dec 2026 16:57:19 GMT"
+        }
+      },
+      "earlier_nonempty_sample": {
+        "requested_time": "2026-12-06",
+        "url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_Combined_Flood_3-Day/default/2026-12-06/GoogleMapsCompatible_Level9/6/24/14.png",
+        "http_status": 200,
+        "visible_fraction": 0.9998,
+        "distinct_colors": 2,
+        "actual_time": "2026-12-06T00:00:00Z",
+        "actual_layer": "VIIRS_Combined_Flood_3-Day_v2.0_NRT",
+        "cors": "*"
+      },
+      "metadata_url": "https://gibs.earthdata.nasa.gov/layer-metadata/v1.0/VIIRS_Combined_Flood_3-Day.json"
+    },
+    {
+      "id": "GRACE_Tellus_Liquid_Water_Equivalent_Thickness_Mascon_CRI",
+      "existing": false,
+      "advertised_default_time": "2022-07-01",
+      "initial_probe_url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/GRACE_Tellus_Liquid_Water_Equivalent_Thickness_Mascon_CRI/default/2022-07-01/GoogleMapsCompatible_Level6/6/24/14.png",
+      "initial_probe": {
+        "http_status": 200,
+        "content_type": "image/png",
+        "bytes": 1458,
+        "image_size": [
+          256,
+          256
+        ],
+        "visible_fraction": 1.0,
+        "distinct_colors": 9,
+        "sha256": "48ff93fa50945e465f84ffa22bcd4acfbaa7e39b88c91a68eb91b6bdac77a28b",
+        "date_headers": {
+          "Date": "Mon, 07 Dec 2026 16:57:19 GMT",
+          "Layer-Identifier-Request": "GRACE_Tellus_Liquid_Water_Equivalent_Thickness_Mascon_CRI",
+          "Layer-Identifier-Actual": "GRACE_Tellus_Liquid_Water_Equivalent_Thickness_Mascon_CRI_v6_STD",
+          "Layer-Time-Request": "2022-07-01",
+          "Layer-Time-Actual": "2022-07-01T00:00:00Z"
+        }
+      },
+      "earlier_nonempty_sample": null,
+      "metadata_url": "https://gibs.earthdata.nasa.gov/layer-metadata/v1.0/GRACE_Tellus_Liquid_Water_Equivalent_Thickness_Mascon_CRI.json"
+    }
+  ]
+}
