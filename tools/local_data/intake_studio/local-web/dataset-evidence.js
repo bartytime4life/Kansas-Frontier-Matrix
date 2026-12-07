@@ -56,7 +56,10 @@
       headers:{"X-KFM-Session":token}
     });
     if (!response.ok) {
-      if (response.status === 401 || response.status === 403) throw new Error("An active administrator session is required. Sign in again.");
+      if (response.status === 401 || response.status === 403) {
+        $("dataset-reconnect").hidden = false;
+        throw new Error("An active administrator session is required. Sign in again or reconnect.");
+      }
       throw new Error("The local dataset evidence is unavailable. Check the configured Working Data volume and index; try again.");
     }
     return response.json();
@@ -91,12 +94,12 @@
         ["Indexed SHA-256", record.indexedSha256], ["Checked at (UTC)", record.checkedAt]]);
       return;
     }
-    const item = record.item, source = record.sourceReceipt, operator = record.operator, ai = record.qwen;
+    const item = record.item, source = record.sourceReceipt, origin = record.studioHandoff, operator = record.operator, ai = record.qwen;
     $("dataset-detail-heading").textContent = item.name || "Selected edition";
     const summary = node("div");
     summary.className = "dataset-summary";
     for (const [heading, value] of [["Indexed routing", label(statusLabels, item.status)],
-      ["Capture receipt", label(conciseLabels, source.state)], ["Operator review", label(conciseLabels, operator.receipt?.state || operator.state)],
+      [origin ? "Intake handoff" : "Capture receipt", origin ? (origin.state === "matched" ? "Matched" : "Unresolved") : label(conciseLabels, source.state)], ["Operator review", label(conciseLabels, operator.receipt?.state || operator.state)],
       ["Qwen review", (ai.outcome ? ai.outcome + " · " : "") + label(conciseLabels, ai.receipt?.state || ai.state)]]) {
       const box = node("div");
       box.append(node("small", heading), node("strong", value));
@@ -114,7 +117,17 @@
       ["Declared capture time", item.capturedAt], ["Last profile time", item.analyzedAt], ["Declared license", item.license],
       ["Declared redistribution", item.redistribution], ["Declared sensitivity", item.sensitivity],
       ["Indexed holds", item.holds], ["Blocking issues", item.blockingIssues], ["Profile issues", item.profileIssues]]);
-    section(holder, "Source capture receipt", [["Feed", source.feed], ["Provider host", source.providerHost],
+    if (origin) {
+      section(holder, "Native Intake handoff", [["Handoff chain", origin.state === "matched" ? "Matches receipt, saved review and index" : "Unresolved"],
+        ["Captured review version", origin.reviewVersion], ["Review SHA-256", origin.reviewSha256],
+        ["Capture relation", origin.relation], ["Native receipt state", origin.receiptState],
+        ["Receipt SHA-256", origin.receiptSha256], ["Saved review state", origin.reviewState], ["Index state", origin.indexState]]);
+      if (origin.inspectionHref) {
+        const link = node("a", origin.state === "matched" ? "Inspect captured Intake review" : "Inspect declared Intake reference (unresolved)");
+        link.href = origin.inspectionHref;
+        holder.append(link);
+      }
+    } else section(holder, "Source capture receipt", [["Feed", source.feed], ["Provider host", source.providerHost],
       ["Retrieved at", source.retrievedAt], ...receiptFields(source)]);
     section(holder, "Operator decision", [["Indexed decision state", label(recordLabels, operator.state)],
       ["Decision", operator.decision], ["Revision", operator.revision], ["Reviewed at", operator.reviewedAt],
@@ -225,26 +238,32 @@
     if (next) loadPage(page + 1, [...starts.slice(0, page + 1), next], criteria);
   });
 
-  async function connect() {
+  async function connect(renew = false) {
+    // Capture the requested edition before waiting for the shared handshake.
+    const params = new URLSearchParams(location.search), ids = params.getAll("item"), hashes = params.getAll("sha256");
+    $("dataset-reconnect").hidden = true;
     try {
-      const response = await fetch("/api/session", {cache:"no-store", credentials:"same-origin", redirect:"error"});
-      if (!response.ok) throw new Error("Sign in to the local Studio.");
-      const session = await response.json();
-      if (session.app !== "kfm-local-intake-studio" || !session.token || session.user?.role !== "admin")
+      const session = await window.kfmAcceptanceSession(renew);
+      if (session.user?.role !== "admin")
         throw new Error("Dataset evidence requires the local Studio administrator account.");
       token = session.token;
       $("dataset-connection").textContent = "Connected to the local Studio. Select an indexed record.";
       $("dataset-browser").hidden = false;
-      const params = new URLSearchParams(location.search), ids = params.getAll("item"), hashes = params.getAll("sha256");
       if (ids.length || hashes.length) {
         if (ids.length === 1 && validId(ids[0]) && (hashes.length === 0 || hashes.length === 1 && validDigest(hashes[0])))
           openRecord(ids[0], hashes[0] || null, false);
         else $("dataset-connection").textContent = "The requested edition reference is invalid. Search for a record below.";
       }
-      loadPage(0, [""], {});
+      if (params.has("intake") && !ids.length) {
+        $("dataset-list-status").textContent = "Select Find records to browse the index.";
+      } else loadPage(0, [""], {});
     } catch (error) {
+      token = "";
+      $("dataset-browser").hidden = true;
       $("dataset-connection").textContent = error.message;
+      $("dataset-reconnect").hidden = false;
     }
   }
+  $("dataset-reconnect").addEventListener("click", () => void connect(true));
   connect();
 })();

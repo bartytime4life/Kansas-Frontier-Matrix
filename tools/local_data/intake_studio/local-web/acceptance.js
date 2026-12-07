@@ -1,8 +1,28 @@
 'use strict';
+// Three evidence desks share one page-local session read. Rechecking the
+// account/capabilities separately during startup creates needless contention.
+// Credentials remain in memory; every subsequent API call is still authorized.
+window.kfmAcceptanceSession = (() => {
+  let pending = null;
+  return function session(renew = false) {
+    if (!pending || renew) {
+      const request = fetch('/api/session', {cache:'no-store', credentials:'same-origin', redirect:'error'})
+        .then(async response => {
+          if (!response.ok) throw new Error('Local session is unavailable. Sign in or reconnect.');
+          const value = await response.json();
+          if (value.app !== 'kfm-local-intake-studio' || !value.token) throw new Error('Unexpected local application identity.');
+          return value;
+        });
+      pending = request;
+      request.catch(() => { if (pending === request) pending = null; });
+    }
+    return pending;
+  };
+})();
 (() => {
   const root = '/api/workspace/acceptance';
   const $ = id => document.getElementById(id);
-  let sessionToken = '', state = null, selectedId = '', busy = false;
+  let sessionToken = '', admin = false, state = null, selectedId = '', busy = false;
   const observation = $('observation'), review = $('review');
   const field = (form, key) => form.elements.namedItem(key);
   const announce = value => { $('message').textContent = value; };
@@ -112,6 +132,11 @@
         node('p', `Run ${value.runId} · ${value.environment} · ${value.sourceId || 'Whole build'} · evidence review: ${latestReview.get(String(e.sequence)) || 'UNREVIEWED'}`, section);
         node('p', value.observed, section);
         if (value.risk) node('p', 'Unresolved risk: ' + value.risk, section);
+        if (admin && /^[a-f0-9]{32}$/.test(value.intakeFileId || '')) {
+          const link=node('a','Inspect referenced Intake record (current only · new tab)',section);
+          link.href=root+'/page?intake='+value.intakeFileId+'#intake-evidence';
+          link.target='_blank'; link.rel='noopener noreferrer';
+        }
         const button = node('button', 'Prepare linked retest', section); button.type = 'button';
         button.addEventListener('click', () => {
           for (const key of ['sourceId','lane','environment','buildIdentity','revision','browser','viewport','webgl2','steps','expected','intakeFileId']) field(observation,key).value = value[key] || '';
@@ -144,13 +169,10 @@
     }
     select.value = selectedId; render();
   }
-  async function connect() {
+  async function connect(renew = false) {
     try {
-      const response = await fetch('/api/session', {cache:'no-store',credentials:'same-origin'});
-      if (!response.ok) throw new Error('Local session is unavailable.');
-      const session = await response.json();
-      if (session.app !== 'kfm-local-intake-studio' || !session.token) throw new Error('Unexpected local application identity.');
-      sessionToken = session.token;
+      const session = await window.kfmAcceptanceSession(renew);
+      sessionToken = session.token; admin = session.user?.role === 'admin';
       $('connection').textContent = 'Local evidence desk';
       $('storage').textContent = 'Private files and evidence stay on this PC';
       $('build-identity').textContent = 'Studio ' + (session.sourceFingerprint || 'unknown').slice(0,12);
@@ -188,7 +210,7 @@
   });
   $('export').addEventListener('click', () => download('/export','kfm-acceptance-ledger.json'));
   $('original').addEventListener('click', () => download('/original/'+selectedId,'kfm-original-receipt.json'));
-  $('reconnect').addEventListener('click', connect);
+  $('reconnect').addEventListener('click', () => void connect(true));
   $('receipt').addEventListener('change', () => {
     if (!confirm('Switch evidence snapshot? This clears unsaved observation and review fields.')) {
       $('receipt').value = selectedId; return;

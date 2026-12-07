@@ -446,6 +446,100 @@ def synthetic_archive(root):
 @unittest.skipUnless(os.environ.get("KFM_INTAKE_BROWSER_TESTS") == "1",
                      "Opt in with KFM_INTAKE_BROWSER_TESTS=1 and provision Playwright/Chromium")
 class DatasetBrowserTests(unittest.TestCase):
+    def test_native_intake_handoff_history_and_exact_evidence_navigation(self):
+        from playwright.sync_api import expect, sync_playwright
+        from tests.local_data.test_intake_acceptance import observation, receipt
+        from tests.local_data.test_intake_studio_handoff import PNG, fake_extract as handoff_extract
+        from tools.local_data.intake_studio import acceptance, intake_evidence
+
+        with tempfile.TemporaryDirectory() as tmp, sync_playwright() as playwright:
+            base = Path(tmp).resolve()
+            working = base / "working"
+            manage.init_store(working)
+            store = Store(base / "studio", base / "runtime", kfm_root=working, pipeline_lock=base / "pipeline.lock")
+            with patch("tools.local_data.intake_studio.intake_server.subprocess.run", side_effect=handoff_extract):
+                original, _ = store.ingest("synthetic-history.png", PNG)
+
+            def ready(record):
+                return store.review(record["id"], {"version":record["version"], **record["review"],
+                    "source":"Generated evidence", "reviewer":"QA", "rights":"Owned by me",
+                    "sensitivity":"Public", "domain":"archaeology", "surface":"Reference library",
+                    "decision":"Ready for integration review"})
+
+            initial = ready(original)
+            first, _ = store.send(initial["id"], {"version":initial["version"]})
+            changed = store.review(first["id"], {"version":first["version"], **first["review"],
+                "source":"Corrected generated evidence"})
+            later = ready(changed)
+            second, _ = store.send(later["id"], {"version":later["version"]})
+            first_transfer = first["transfer"]
+            evidence = acceptance.EvidenceStore(store.root)
+            identity = evidence.import_receipt(acceptance.canonical(receipt()))["id"]
+            evidence.append(observation(identity, intakeFileId=original["id"]))
+            server = Server(0, store)
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            try:
+                headers = signed_in_headers(self, server.accounts)
+                executable = os.environ.get("KFM_INTAKE_TEST_CHROMIUM")
+                with playwright.chromium.launch(**({"executable_path":executable} if executable else {})) as browser:
+                    for viewport in ({"width":1365,"height":936}, {"width":390,"height":844}):
+                        with self.subTest(viewport=viewport):
+                            context = browser.new_context(viewport=viewport)
+                            add_session_cookie(context, server.origin, headers)
+                            page = context.new_page()
+                            errors, external, session_reads = [], [], []
+                            page.on("request", lambda request: session_reads.append(1)
+                                    if urlsplit(request.url).path == "/api/session" else None)
+                            page.on("pageerror", lambda error: errors.append(str(error)))
+                            def route(request):
+                                if urlsplit(request.request.url).hostname == "127.0.0.1":
+                                    request.continue_()
+                                else:
+                                    external.append(request.request.url)
+                                    request.abort()
+                            context.route("**/*", route)
+                            page.goto(server.origin + "/?file=" + original["id"])
+                            page.get_by_role("link", name="Inspect Intake evidence (admin)").click()
+                            expect(page.locator("#intake-evidence-status")).to_contain_text("Requested original and saved review revision match")
+                            expect(page.locator("#intake-evidence-heading")).to_have_text("synthetic-history.png")
+                            expect(page.locator(".intake-handoff-selected")).to_contain_text("Current recorded capture")
+                            expect(page.locator(".intake-handoff-selected")).to_contain_text("Saved handoff receipt, review snapshot digest and indexed edition match")
+                            page.get_by_role("button", name=f"Review {first_transfer['reviewVersion']} · Historical capture").click()
+                            expect(page.locator(".intake-handoff-selected")).to_contain_text(first_transfer["reviewSha256"])
+                            expect(page.locator("#intake-evidence-heading")).to_be_focused()
+                            expect(page.locator(".intake-handoff-selected")).to_contain_text("Historical capture")
+                            old_link = page.get_by_role("link", name="Inspect exact Working Data edition and Qwen evidence")
+                            expect(old_link).to_have_attribute("href", research.acceptance_link(first_transfer["itemId"], original["sha256"]))
+                            old_link.click()
+                            expect(page.locator("#dataset-fields")).to_contain_text("Native Intake handoff")
+                            expect(page.locator("#dataset-fields")).to_contain_text("Matches receipt, saved review and index")
+                            page.get_by_role("link", name="Inspect captured Intake review").click()
+                            expect(page.locator("#intake-evidence-status")).to_contain_text("Original digest matches")
+                            expect(page.locator(".intake-handoff-selected")).to_contain_text(first_transfer["reviewSha256"])
+                            expect(page.locator(".intake-handoff-selected")).to_contain_text("Historical capture")
+                            self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), viewport["width"] + 1)
+                            # An old Inbox bookmark must not silently reveal a newer review.
+                            stale = intake_evidence.inspection_href(original["id"], original["sha256"], revision=first["version"])
+                            before = len(session_reads)
+                            page.goto(server.origin + stale)
+                            expect(page.locator("#intake-evidence-access")).to_have_text("Connected to the private Intake record store.", timeout=10000)
+                            expect(page.locator("#intake-evidence-status")).to_contain_text("saved Intake review revision changed", timeout=10000)
+                            self.assertEqual(len(session_reads) - before, 1)
+                            expect(page.get_by_role("link", name="Inspect exact Working Data edition and Qwen evidence")).to_have_count(0)
+                            # The old software ledger reference only carries a file ID.
+                            history_link = page.get_by_role("link", name="Inspect referenced Intake record (current only · new tab)")
+                            expect(history_link).to_have_attribute("href", intake_evidence.inspection_href(original["id"]))
+                            expect(history_link).to_have_attribute("target", "_blank")
+                            self.assertEqual(errors, [])
+                            self.assertEqual(external, [])
+                            context.close()
+            finally:
+                server.shutdown()
+                server.server_close()
+                thread.join(2)
+                research.clear_cache()
+
     def test_overview_research_and_indexed_evidence_journey(self):
         from playwright.sync_api import expect, sync_playwright
 

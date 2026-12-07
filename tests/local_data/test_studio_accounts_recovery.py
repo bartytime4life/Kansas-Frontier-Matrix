@@ -1,5 +1,6 @@
 """Synthetic account/recovery tests. Reduced KDF cost is test-only; see real-cost test."""
 import copy
+from concurrent.futures import ThreadPoolExecutor
 from email.message import Message
 import http.client
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
@@ -60,6 +61,32 @@ class AccountTests(Base):
             with self.assertRaises(a.AccessError):a.password(p)
     def test_sessions_expire_idle(self):
         self.now[0]+=a.IDLE_SECONDS+1;self.assertIsNone(self.acc.session(self.owner_token))
+    def test_session_read_waits_for_account_journal_commit(self):
+        journal = Path(str(self.acc.path) + '-journal')
+        checking = threading.Event()
+        committed = threading.Event()
+        check = self.acc._check_path
+
+        def check_after_commit(path):
+            if path == journal:
+                checking.set()
+                if not committed.wait(2):
+                    raise AssertionError('Account writer did not finish')
+            return check(path)
+
+        # Reproduce a request observing a journal just before another request
+        # commits and removes it. A legitimate session must survive the overlap.
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            with patch.object(self.acc, '_check_path', side_effect=check_after_commit):
+                try:
+                    with self.acc.db() as db:
+                        db.execute('UPDATE sessions SET touched=touched+1')
+                        self.assertTrue(journal.is_file())
+                        pending = pool.submit(self.acc.session, self.owner_token)
+                        checking.wait(0.2)
+                finally:
+                    committed.set()
+                self.assertEqual(pending.result(timeout=3)['id'], self.owner['id'])
     def test_sessions_expire_absolute_despite_activity(self):
         for _ in range(17):self.now[0]+=1700;result=self.acc.session(self.owner_token)
         self.assertIsNone(result)
@@ -122,6 +149,25 @@ class AccountTests(Base):
     def test_symlink_refused(self):
         target=self.root/'safe';self.acc.path.rename(target);self.acc.path.symlink_to(target)
         with self.assertRaisesRegex(a.AccessError,'UNSAFE_ACCOUNT_STORAGE'):a.Accounts(self.root)
+    def test_unsafe_account_sidecars_refused(self):
+        target = self.root / 'sidecar-target'
+        target.touch(mode=0o600)
+        for suffix in ('-journal', '-wal', '-shm'):
+            sidecar = Path(str(self.acc.path) + suffix)
+            for kind in ('symlink', 'permissions', 'hardlink'):
+                with self.subTest(suffix=suffix, kind=kind):
+                    if kind == 'symlink':
+                        sidecar.symlink_to(target)
+                    elif kind == 'permissions':
+                        sidecar.touch(mode=0o600)
+                        sidecar.chmod(0o644)
+                    else:
+                        os.link(target, sidecar)
+                    try:
+                        with self.assertRaisesRegex(a.AccessError, 'UNSAFE_ACCOUNT_STORAGE'):
+                            self.acc.initialized()
+                    finally:
+                        sidecar.unlink()
     def test_local_break_glass_resets_existing_admin_only(self):
         self.acc.local_reset('owner',NEW);self.assertIsNone(self.acc.session(self.owner_token))
         self.assertTrue(self.acc.login('owner',NEW))

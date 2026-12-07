@@ -142,7 +142,7 @@ class AccessMixin:
             if path=='/api/recovery/export':return self.respond(200,self.server.recovery.export(),'application/json','kfm-recovery-evidence.json')
             if re.fullmatch(r'/api/workspace/(working|library)/session',path):raise AccessError('USE_AUTHENTICATED_STUDIO_SESSION',404)
             public_legacy_assets={'/api/workspace/acceptance/page','/api/workspace/acceptance/app.js',
-                '/api/workspace/acceptance/style.css','/api/workspace/acceptance/datasets.js'}
+                '/api/workspace/acceptance/style.css','/api/workspace/acceptance/datasets.js','/api/workspace/acceptance/intake.js'}
             if path.startswith('/api/') and path!='/api/session' and path not in public_legacy_assets:
                 self._csrf();self._legacy_headers()
             return super().do_GET()

@@ -64,3 +64,10 @@
 @media(max-width:1100px) { .dataset-grid { grid-template-columns:1fr; grid-template-areas:"detail" "index"; } .dataset-search .acceptance-fields { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:520px) { .dataset-list li { align-items:flex-start; flex-wrap:wrap; } .dataset-detail dl,.dataset-search .acceptance-fields { grid-template-columns:1fr; gap:4px; } .dataset-detail dd { margin-bottom:8px; } }
 @media(max-width:760px) { .acceptance-fields,.acceptance-metrics { grid-template-columns:1fr; } .acceptance-panel { padding:16px; } }
+
+.intake-handoff-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.4fr); grid-template-areas:"history selected"; gap:14px; margin:14px 0; }
+.intake-handoff-list { grid-area:history; min-width:0; }
+.intake-handoff-selected { grid-area:selected; border:1px solid #d6dbcf; border-radius:8px; padding:12px; min-width:0; }
+.intake-handoff-list button { display:block; width:100%; text-align:left; margin:6px 0; white-space:normal; overflow-wrap:anywhere; }
+.intake-handoff-list button[aria-pressed="true"] { background:#edf1e8; border-color:#46745c; }
+@media(max-width:900px) { .intake-handoff-grid { grid-template-columns:minmax(0,1fr); grid-template-areas:"selected" "history"; } }
