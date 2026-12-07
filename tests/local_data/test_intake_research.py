@@ -765,24 +765,73 @@ class ResearchTests(unittest.TestCase):
     def test_catalog_retains_registered_and_discovered_sources(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            (root / research.PREFIX / "new-example").mkdir(parents=True)
+            for folder in ("new-example", "drought"):
+                (root / research.PREFIX / folder).mkdir(parents=True)
+            (root / research.PREFIX / "ignored-symlink").symlink_to(root / research.PREFIX / "drought")
             (root / research.OBS).parent.mkdir(parents=True)
+            (root / research.BULK).parent.mkdir(parents=True)
             (root / research.INDEX).parent.mkdir(parents=True)
             for path, sql in [
-                (research.OBS, "CREATE TABLE kfm_feed_state(feed,updated_at); INSERT INTO kfm_feed_state VALUES ('drought','2026-12-04');"),
+                (research.OBS, """CREATE TABLE kfm_feed_state(feed,updated_at);
+                    INSERT INTO kfm_feed_state VALUES ('drought','2026-12-04'),('air-quality',NULL),('legacy-observation','2026-12-01');"""),
+                (research.BULK, """CREATE TABLE kfm_feed_state(feed,updated_at);
+                    INSERT INTO kfm_feed_state VALUES ('drought','2026-12-03'),('legacy-bulk','2026-12-05');"""),
                 (research.TIGER, "CREATE TABLE us_county(geoid,name); INSERT INTO us_county VALUES ('20045','Douglas'),('29047','Clay');"),
                 (research.INDEX, "CREATE TABLE items(status,present); INSERT INTO items VALUES ('reviewed',1),('review',0);"),
             ]:
                 with sqlite3.connect(root / path) as db:
                     db.executescript(sql)
+            databases = [root / path for path in (research.OBS, research.BULK, research.TIGER, research.INDEX)]
+            before = [path.read_bytes() for path in databases]
             data = research.archive_inventory(root)
+            self.assertEqual(before, [path.read_bytes() for path in databases])
         feeds = {f["id"]: f for f in data["feeds"]}
         self.assertTrue(set(research.FEEDS) <= feeds.keys())
+        self.assertNotIn("ignored-symlink", feeds)
         self.assertEqual(data["counties"], [{"fips": "20045", "name": "Douglas"}])
         self.assertEqual(data["indexed"], {"reviewed": 1})
         self.assertTrue(feeds["new-example"]["hasArchive"])
         self.assertEqual(feeds["new-example"]["topic"], "Other sources")
+        self.assertFalse(feeds["new-example"]["registered"])
+        self.assertIsNone(feeds["new-example"]["store"])
+        self.assertEqual(feeds["new-example"]["researchViews"], [])
         self.assertEqual(feeds["drought"]["lastChecked"], "2026-12-04")
+        self.assertEqual(feeds["drought"]["store"], "Observations")
+        self.assertEqual(feeds["drought"]["stateEntries"], [
+            {"store": "Bulk data", "updatedAt": "2026-12-03"},
+            {"store": "Observations", "updatedAt": "2026-12-04"},
+        ])
+        self.assertEqual({view["label"] for view in feeds["drought"]["researchViews"]}, {"County timeline", "Wheat & drought"})
+        self.assertEqual(feeds["air-quality"]["stateEntries"], [{"store": "Observations", "updatedAt": None}])
+        self.assertIsNone(feeds["legacy-bulk"]["store"])
+        self.assertEqual(feeds["legacy-bulk"]["stateEntries"], [{"store": "Bulk data", "updatedAt": "2026-12-05"}])
+        self.assertEqual(feeds["nass"]["stateEntries"], [])
+        self.assertTrue(feeds["nass"]["registered"])
+        self.assertFalse(feeds["nass"]["hasArchive"])
+        scope = data["scope"]
+        self.assertEqual(scope["registeredCommands"], len(research.FEEDS))
+        self.assertEqual(scope["observedEntries"], 5)  # Count drought once, not three times.
+        self.assertEqual(scope["unregisteredObserved"], 3)
+        self.assertEqual(scope["mappedEntries"], sum(bool(feed["researchViews"]) for feed in feeds.values()))
+        self.assertEqual(scope["archiveFolders"], "read")
+        self.assertEqual(scope["stateStores"], [{"store": "Observations", "status": "read"}, {"store": "Bulk data", "status": "read"}])
+
+    def test_catalog_exposes_partial_observation_scope(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.archive(root, "CREATE TABLE kfm_sql_sources(file_id,source_id,state)")
+            (root / research.BULK).parent.mkdir(parents=True)
+            bad_db = root / research.BULK
+            bad_db.write_bytes(b"synthetic not sqlite")
+            data = research.archive_inventory(root)
+            self.assertEqual(bad_db.read_bytes(), b"synthetic not sqlite")
+        scope = data["scope"]
+        self.assertEqual(scope["stateStores"], [{"store": "Observations", "status": "no-state-table"}, {"store": "Bulk data", "status": "unavailable"}])
+        self.assertEqual(scope["archiveFolders"], "not-present")
+        self.assertEqual(scope["observedEntries"], 0)
+        self.assertEqual(scope["registeredCommands"], len(research.FEEDS))
+        self.assertEqual(data["availableStores"], [])
+        self.assertEqual(data["indexed"], {"reviewed": 1, "review": 2})
 
     def archive(self, root, observations):
         (root / research.OBS).parent.mkdir(parents=True, exist_ok=True)
@@ -837,6 +886,8 @@ class ResearchTests(unittest.TestCase):
         self.assertTrue(questions["river-samples"]["example"]["href"].startswith("/research?"))
         self.assertEqual((data["ready"], data["counties"], data["indexedFiles"], data["heldForReview"]), (1, 2, 3, 2))
         self.assertEqual(data["latestPipelineUpdate"], "2026-12-03T00:00:00Z")
+        self.assertEqual(data["sourceScope"]["registeredCommands"], len(research.FEEDS))
+        self.assertEqual(data["sourceScope"]["observedEntries"], 2)
 
     def test_precipitation_is_ready_only_with_county_statistics_for_both_products(self):
         def status(rows, stats):
@@ -906,6 +957,28 @@ class ResearchTests(unittest.TestCase):
         self.assertEqual(first.args[1]["schema"], "kfm.research-overview/v1")
         self.assertIs(first.args[1], second.args[1])
         self.assertEqual(rejected.args[0], 404)
+
+    def test_catalog_refresh_rechecks_same_identity_and_unavailable_scope_is_not_cached(self):
+        research.clear_cache()
+        self.addCleanup(research.clear_cache)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.archive(root, "CREATE TABLE kfm_feed_state(feed,updated_at);")
+            available = research.archive_inventory(root)
+            unavailable = {**available, "scope": {**available["scope"], "archiveFolders": "unavailable"}}
+            request = SimpleNamespace(guard=Mock(return_value=True), respond=Mock())
+            store = SimpleNamespace(kfm_root=root, check_volume=Mock())
+            endpoint = "/api/workspace/research/catalog"
+            with patch.object(research, "archive_inventory", side_effect=[available, unavailable, available]) as build:
+                for path in (endpoint, endpoint, endpoint + "?refresh=1", endpoint, endpoint + "?refresh=0"):
+                    research.dispatch(request, "GET", store, urlsplit(path))
+                self.assertEqual(build.call_count, 3)
+            first, cached, refreshed, retried, rejected = request.respond.call_args_list
+            self.assertIs(first.args[1], available)
+            self.assertIs(cached.args[1], available)
+            self.assertIs(refreshed.args[1], unavailable)
+            self.assertIs(retried.args[1], available)
+            self.assertEqual(rejected.args[0], 404)
 
     def test_wheat_history_ranks_each_year_among_reporting_counties_and_keeps_gaps(self):
         research.clear_cache()

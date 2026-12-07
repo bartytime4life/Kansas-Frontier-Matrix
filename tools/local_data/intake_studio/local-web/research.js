@@ -1954,50 +1954,143 @@
     }
   }
 
+  const sourceFilters = {
+    scope: byId("research-source-scope"), reset: byId("research-source-reset"),
+    refresh: byId("research-source-refresh"), metrics: byId("research-catalog-metrics"),
+    coverage: byId("research-catalog-coverage"),
+  };
+  let sourceCatalog = null;
+  let pendingSourceFilter = 0;
+  const observed = feed => feed.hasArchive || feed.stateEntries.length > 0;
+  const scopeMatches = {
+    observed,
+    "registered-only": feed => feed.registered && !observed(feed),
+    unregistered: feed => !feed.registered && observed(feed),
+    mapped: feed => feed.researchViews.length > 0,
+    unmapped: feed => feed.researchViews.length === 0,
+  };
+
+  function filterCatalog() {
+    if (!sourceCatalog) return;
+    const {feeds, topics} = sourceCatalog;
+    const terms = ui.search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const scope = scopeMatches[sourceFilters.scope.value];
+    const hasFilter = Boolean(terms.length || ui.topic.value || scope);
+    const shown = feeds.filter(feed => {
+      const text = [feed.label, feed.id, feed.topic, ...feed.researchViews.map(view => view.label),
+        ...feed.stateEntries.map(record => record.store)].join(" ").toLowerCase();
+      return (!ui.topic.value || feed.topic === ui.topic.value) && (!scope || scope(feed)) &&
+        terms.every(term => text.includes(term));
+    });
+    ui.results.textContent = shown.length ? `${count(shown.length)} of ${count(feeds.length)} SQL directory entries` :
+      "No matches within this directory. Clear filters or check the other local collections.";
+    ui.feeds.replaceChildren();
+    for (const topic of topics) {
+      const group = shown.filter(feed => feed.topic === topic);
+      if (!group.length) continue;
+      const details = node("details", null, {class: "research-feed-group"});
+      details.open = hasFilter;
+      details.append(node("summary", `${topic} · ${group.length}`));
+      const list = node("ul", null);
+      for (const feed of group) {
+        const row = node("li", null, {class: "research-source-row"});
+        const title = node("div", null, {class: "research-source-title"});
+        title.append(node("strong", feed.label), node("small", feed.id));
+        title.append(link("Browse Working Data →", feed.href));
+        const status = node("div", null, {class: "research-source-status"});
+        const badges = node("div", null, {class: "research-source-badges"});
+        badges.append(node("span", feed.registered ? "Registered" : "Not registered", {class: "research-source-badge"}),
+          node("span", feed.hasArchive ? "Folder observed" : "No folder observed", {class: "research-source-badge"}),
+          node("span", feed.stateEntries.length ? "State recorded" : "No state observed", {class: "research-source-badge"}));
+        status.append(badges);
+        if (feed.store) status.append(node("small", "Configured target: " + feed.store));
+        for (const state of feed.stateEntries) status.append(node("small",
+          state.store + " · state timestamp: " + (state.updatedAt || "not available")));
+        if (feed.researchViews.length) {
+          const views = node("div", null, {class: "research-source-views"});
+          views.append(node("small", "Mapped Research:"));
+          for (const view of feed.researchViews) views.append(link(view.label, "#" + view.section));
+          status.append(views);
+        } else status.append(node("small", "No mapped Research view in this directory"));
+        row.append(title, status);
+        list.append(row);
+      }
+      details.append(list);
+      ui.feeds.append(details);
+    }
+  }
+
   function showCatalog(catalog) {
     const topics = [...catalog.topics];
     if (catalog.feeds.some(feed => !topics.includes(feed.topic))) topics.push("Other sources");
-    for (const topic of topics) ui.topic.append(node("option", topic, {value: topic}));
+    sourceCatalog = {...catalog, topics};
+    const chosenTopic = ui.topic.value;
+    ui.topic.replaceChildren(node("option", "All topics", {value: ""}),
+      ...topics.map(topic => node("option", topic, {value: topic})));
+    if (topics.includes(chosenTopic)) ui.topic.value = chosenTopic;
     const allFiles = Object.values(catalog.indexed).reduce((a, b) => a + b, 0);
-    ui.summary.textContent = `${count(catalog.feeds.length)} feeds · ${count(allFiles)} files in Working Data · ${count(catalog.indexed.review || 0)} held for review`;
-
-    function filter() {
-      const search = ui.search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-      const hasFilter = Boolean(search.length || ui.topic.value);
-      const shown = catalog.feeds.filter(feed => {
-        const text = [feed.label, feed.id, feed.topic].join(" ").toLowerCase();
-        return (!ui.topic.value || feed.topic === ui.topic.value) && search.every(term => text.includes(term));
-      });
-      ui.results.textContent = shown.length ? `${shown.length} of ${catalog.feeds.length} feeds` : "No matches. Try a provider, feed name or broader topic.";
-      ui.feeds.replaceChildren();
-      for (const topic of topics) {
-        const group = shown.filter(feed => feed.topic === topic);
-        if (!group.length) continue;
-        const details = node("details", null, {class: "research-feed-group"});
-        details.open = hasFilter;
-        details.append(node("summary", `${topic} · ${group.length}`));
-        const list = node("ul", null);
-        for (const feed of group) {
-          const row = node("li", null);
-          const info = [
-            feed.hasArchive ? "Local archive folder" : "No local SQL archive folder",
-          ];
-          if (feed.lastChecked) info.push("Pipeline state updated " + feed.lastChecked.slice(0, 10));
-          row.append(link(feed.label, feed.href), node("small", info.join(" · ")));
-          list.append(row);
-        }
-        details.append(list);
-        ui.feeds.append(details);
-      }
-    }
-    let pending = 0;
-    ui.topic.addEventListener("change", filter);
-    ui.search.addEventListener("input", () => {
-      clearTimeout(pending);
-      pending = setTimeout(filter, 120);
-    });
-    filter();
+    const scope = catalog.scope;
+    const partial = scope.stateStores.some(record => record.status !== "read") || scope.archiveFolders !== "read";
+    ui.summary.textContent = `${count(catalog.feeds.length)} distinct SQL directory entries · ${count(allFiles)} present indexed files in Working Data · ${count(catalog.indexed.review || 0)} held for review` +
+      (partial ? ". Some evidence lanes were not read; see What was inspected." : ".");
+    sourceFilters.metrics.replaceChildren(...[
+      [scope.registeredCommands, "Registered SQL commands"],
+      [scope.observedEntries, "Observed state or folder"],
+      [scope.unregisteredObserved, "Observed but unregistered"],
+      [scope.mappedEntries, "Mapped Research views (entries)"],
+    ].map(([value, label]) => {
+      const metric = node("div", null);
+      metric.append(node("strong", count(value)), node("small", label));
+      return metric;
+    }));
+    const storeStatus = {"read": "State table read", "not-present": "Database not present",
+      "no-state-table": "State table not present", "unavailable": "Read unavailable"};
+    const folderStatus = {"read": "Directory read", "not-present": "Directory not present", "unavailable": "Read unavailable"};
+    sourceFilters.coverage.replaceChildren(node("p", "Inventory snapshot: " + catalog.checkedAt),
+      ...scope.stateStores.map(record => node("p", record.store + " · " + storeStatus[record.status])),
+      node("p", "SQL archive folders · " + folderStatus[scope.archiveFolders]),
+      node("p", "Counts overlap: do not add them. Mapped views may require other feeds; timestamps are recorded pipeline state, not source freshness."));
+    filterCatalog();
   }
+
+  async function refreshCatalog(force = false) {
+    sourceFilters.refresh.disabled = true;
+    for (const input of [ui.search, ui.topic, sourceFilters.scope, sourceFilters.reset]) input.disabled = true;
+    ui.summary.textContent = "Checking the local SQL source directory…";
+    sourceCatalog = null;
+    ui.results.textContent = "";
+    ui.feeds.replaceChildren();
+    sourceFilters.metrics.replaceChildren();
+    sourceFilters.coverage.replaceChildren();
+    answers.delete("catalog");
+    answers.delete("catalog?refresh=1");
+    try {
+      showCatalog(await read(force ? "catalog?refresh=1" : "catalog"));
+      for (const input of [ui.search, ui.topic, sourceFilters.scope, sourceFilters.reset]) input.disabled = false;
+    } catch {
+      sourceCatalog = null;
+      ui.results.textContent = "";
+      ui.feeds.replaceChildren();
+      sourceFilters.metrics.replaceChildren();
+      sourceFilters.coverage.replaceChildren();
+      ui.summary.textContent = "Local SQL source directory unavailable. No coverage conclusion can be drawn. Select Refresh sources to retry.";
+    } finally {
+      sourceFilters.refresh.disabled = false;
+    }
+  }
+
+  ui.topic.addEventListener("change", filterCatalog);
+  sourceFilters.scope.addEventListener("change", filterCatalog);
+  ui.search.addEventListener("input", () => {
+    clearTimeout(pendingSourceFilter);
+    pendingSourceFilter = setTimeout(filterCatalog, 120);
+  });
+  sourceFilters.reset.addEventListener("click", () => {
+    ui.search.value = ""; ui.topic.value = ""; sourceFilters.scope.value = "";
+    filterCatalog();
+    ui.search.focus();
+  });
+  sourceFilters.refresh.addEventListener("click", () => void refreshCatalog(true));
 
   function harvestScatter(pairs) {
     const canvas = node("canvas", null, {role: "img", "aria-label": "Winter-wheat yield plotted against spring drought. The county chooser and evidence table give exact values."});
@@ -2462,9 +2555,7 @@
   }
 
   read("overview").then(showReadiness).catch(() => {});
-  read("catalog").then(showCatalog).catch(() => {
-    ui.summary.textContent = "Local feed index unavailable. Refresh this page to retry.";
-  });
+  void refreshCatalog();
   read("locations").then(catalog => {
     for (const county of catalog.counties) {
       ui.county.append(node("option", county.name, {value: county.fips}));

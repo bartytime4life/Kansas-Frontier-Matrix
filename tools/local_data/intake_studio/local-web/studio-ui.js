@@ -103,7 +103,7 @@
   }
   const count = n => new Intl.NumberFormat('en-US').format(n);
   const plural = (n, word, many=word+'s') => count(n)+' '+(n===1?word:many);
-  const stateLabels = {ready:'Ready', partial:'Partial', missing:'Needs data'};
+  const stateLabels = {ready:'Sources present', partial:'Partial', missing:'Needs data'};
   function moduleStatus(id, text, attention=false) { const e=$(id); if(!e)return; e.textContent=text; e.classList.toggle('attention',attention); }
   function questionCard(q) {
     const card=element('article');card.className='question '+q.status;
@@ -113,7 +113,7 @@
     element('small',q.sources.join(' · '),card);
     if(q.status!=='ready'){const shown=q.missing.slice(0,3),more=q.missing.length-shown.length;
       const note=element('small',(q.status==='partial'?'Missing ':'Needs ')+shown.join(', ')+(more?` and ${more} more`:''),card);note.title=q.missing.join(', ');}
-    else if(q.pipelineUpdated)element('small','Pipeline updated '+q.pipelineUpdated.slice(0,10),card);
+    else if(q.pipelineUpdated)element('small','Pipeline state recorded '+q.pipelineUpdated.slice(0,10),card);
     const actions=element('div',undefined,card);actions.className='actions';
     if(q.status==='missing'){const a=element('a','Find these sources →',actions);a.href=q.sourcesHref;}
     else {const a=element('a',q.example.label+' →',actions);a.href=q.example.href;a.setAttribute('aria-label',q.question+' Open '+q.example.label);}
@@ -125,9 +125,11 @@
     const order={ready:0,partial:1,missing:2};
     grid.replaceChildren(...[...data.questions].sort((a,b)=>order[a.status]-order[b.status]).map(questionCard));
     grid.setAttribute('aria-busy','false');
-    const fresh=data.latestPipelineUpdate?' Latest pipeline update '+data.latestPipelineUpdate.slice(0,10)+'.':'';
-    $('questions-status').textContent=`${data.ready} of ${data.questions.length} research questions are ready · ${plural(data.feeds,'feed')} · ${plural(data.counties,'county','counties')}.`+fresh;
-    moduleStatus('research-module-status',`${data.ready} of ${data.questions.length} questions ready`,data.ready<data.questions.length);
+    const scope=data.sourceScope;
+    const fresh=data.latestPipelineUpdate?' Latest recorded pipeline state '+data.latestPipelineUpdate.slice(0,10)+'.':'';
+    const sources=scope?`${plural(scope.registeredCommands,'registered SQL command')} · ${plural(scope.observedEntries,'observed directory entry','observed directory entries')}`:`${plural(data.feeds,'SQL directory entry','SQL directory entries')}`;
+    $('questions-status').textContent=`${data.ready} of ${data.questions.length} research questions have source prerequisites · ${sources} · ${plural(data.counties,'county','counties')}.`+fresh;
+    moduleStatus('research-module-status',`${data.ready} of ${data.questions.length} questions have source prerequisites`,data.ready<data.questions.length);
     moduleStatus('working-module-status',`${plural(data.indexedFiles,'file')} indexed · ${count(data.heldForReview)} held for review`,data.heldForReview>0);
   }
   function questionsUnavailable(message, connected) {

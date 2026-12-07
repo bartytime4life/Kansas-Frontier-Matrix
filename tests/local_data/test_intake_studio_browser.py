@@ -41,6 +41,97 @@ def add_session_cookie(context, origin, headers):
     "Opt in with KFM_INTAKE_BROWSER_TESTS=1 and provision Playwright/Chromium",
 )
 class BrowserTests(unittest.TestCase):
+    def test_source_directory_filters_and_refresh(self):
+        import sqlite3
+
+        from playwright.sync_api import expect, sync_playwright
+        from tools.local_data import intake, manage
+        from tools.local_data.intake_studio import research
+
+        with sync_playwright() as playwright:
+            executable = os.environ.get("KFM_INTAKE_TEST_CHROMIUM")
+            with playwright.chromium.launch(**({"executable_path": executable} if executable else {})) as browser:
+                for viewport in ({"width": 1365, "height": 936}, {"width": 390, "height": 844}):
+                    with self.subTest(viewport=viewport), tempfile.TemporaryDirectory() as tmp:
+                        base = Path(tmp).resolve()
+                        working = base / "working"
+                        manage.init_store(working)
+                        archive = working / research.PREFIX / "synthetic-history"
+                        archive.mkdir(parents=True)
+                        (archive / "example.txt").write_text("Generated catalog fixture")
+                        intake.analyze(working)
+                        (working / research.OBS).parent.mkdir(parents=True, exist_ok=True)
+                        with sqlite3.connect(working / research.OBS) as db:
+                            db.executescript("""
+                                CREATE TABLE kfm_feed_state(feed,updated_at);
+                                INSERT INTO kfm_feed_state VALUES('drought','2026-12-01T00:00:00Z');
+                                CREATE TABLE kfm_sql_sources(file_id,source_id,state);
+                            """)
+                        with sqlite3.connect(working / research.TIGER) as db:
+                            db.executescript("""
+                                CREATE TABLE us_county(geoid,name);
+                                INSERT INTO us_county VALUES('20173','Synthetic QA');
+                            """)
+                        store = Store(base / "studio", base / "runtime", kfm_root=working)
+                        server = Server(0, store)
+                        thread = threading.Thread(target=server.serve_forever, daemon=True)
+                        thread.start()
+                        context = browser.new_context(viewport=viewport)
+                        try:
+                            add_session_cookie(context, server.origin, signed_in_headers(self, server.accounts))
+                            page = context.new_page()
+                            errors, external = [], []
+                            page.on("pageerror", lambda error: errors.append(str(error)))
+                            def route(request):
+                                if urlsplit(request.request.url).hostname == "127.0.0.1":
+                                    request.continue_()
+                                else:
+                                    external.append(request.request.url)
+                                    request.abort()
+                            context.route("**/*", route)
+                            page.goto(server.origin + "/research#local-sources")
+                            expect(page.get_by_role("heading", name="Source directory")).to_be_visible()
+                            expect(page.locator("#research-catalog-summary")).to_contain_text("Some evidence lanes were not read")
+                            expect(page.locator("#research-catalog-metrics")).to_contain_text("Registered SQL commands")
+                            page.get_by_text("What was inspected", exact=True).click()
+                            expect(page.locator("#research-catalog-coverage")).to_contain_text("Bulk data · Database not present")
+                            selector = page.locator("#research-source-scope")
+                            selector.select_option("unregistered")
+                            rows = page.locator(".research-source-row")
+                            expect(rows).to_have_count(1)
+                            expect(rows).to_contain_text("synthetic-history")
+                            expect(rows).to_contain_text("Not registered")
+                            expect(rows).to_contain_text("Folder observed")
+                            expect(rows).to_contain_text("No mapped Research view")
+                            expect(rows.get_by_role("link", name="Browse Working Data")).to_have_attribute(
+                                "href", research.working_search("synthetic-history"))
+                            # A real state-table change invalidates the server snapshot;
+                            # refresh drops the page's cached result, not any private data.
+                            with sqlite3.connect(working / research.OBS) as db:
+                                db.execute("INSERT INTO kfm_feed_state VALUES('synthetic-added','2026-12-02T00:00:00Z')")
+                            page.get_by_role("button", name="Refresh sources").click()
+                            expect(rows).to_have_count(2)
+                            expect(selector).to_have_value("unregistered")
+                            expect(rows.filter(has_text="synthetic-added")).to_contain_text("State recorded")
+                            page.locator("#research-source-reset").click()
+                            expect(page.locator("#research-search")).to_be_focused()
+                            selector.select_option("mapped")
+                            page.locator("#research-search").fill("drought monitor")
+                            expect(rows).to_have_count(1)
+                            expect(rows).to_contain_text("Configured target: Observations")
+                            expect(rows).to_contain_text("Observations · state timestamp: 2026-12-01")
+                            expect(rows.get_by_role("link", name="County timeline")).to_have_attribute("href", "#county-year")
+                            expect(rows.get_by_role("link", name="Wheat & drought")).to_have_attribute("href", "#harvest")
+                            self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), viewport["width"] + 1)
+                            self.assertEqual(errors, [])
+                            self.assertEqual(external, [])
+                        finally:
+                            context.close()
+                            server.shutdown()
+                            server.server_close()
+                            thread.join(2)
+                            research.clear_cache()
+
     def test_flag_retention_reopen_restart_and_ready_denial(self):
         from playwright.sync_api import expect, sync_playwright
 
