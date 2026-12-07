@@ -12,8 +12,8 @@ const frame = (objectid, name, start, end) => ({ attributes: { objectid, name, s
 
 test("NOAA frame catalog retains exact provider times and locks tile URL to a raster ID", () => {
   const manifest = satellite.buildNoaaSatelliteManifest({ features: [
-    frame(2, "MERGEDGC.10-minute.20260923_2340.color", "2026-09-23T23:30:00Z", "2026-09-23T23:39:00Z"),
-    frame(1, "MERGEDGC.10-minute.20260923_2320.color", "2026-09-23T23:10:00Z", "2026-09-23T23:19:00Z"),
+    frame(2, "ABIGC.10-minute.20260923_2340.color", "2026-09-23T23:30:00Z", "2026-09-23T23:39:00Z"),
+    frame(1, "ABIGC.10-minute.20260923_2320.color", "2026-09-23T23:10:00Z", "2026-09-23T23:19:00Z"),
   ] }, retrievedAt);
   assert.equal(manifest.freshness, "current");
   assert.equal(manifest.product, "geocolor");
@@ -71,7 +71,7 @@ test("the frames API uses only the fixed dated NOAA fallback when GeoColor fails
 });
 
 test("malformed or stale satellite catalogs stay explicit", () => {
-  const stale = satellite.buildNoaaSatelliteManifest({ features: [frame(1, "MERGEDGC.10-minute.20260923_1900.color", "2026-09-23T18:50:00Z", "2026-09-23T18:59:00Z")] }, retrievedAt);
+  const stale = satellite.buildNoaaSatelliteManifest({ features: [frame(1, "ABIGC.10-minute.20260923_1900.color", "2026-09-23T18:50:00Z", "2026-09-23T18:59:00Z")] }, retrievedAt);
   assert.equal(stale.freshness, "delayed");
   assert.throws(() => satellite.buildNoaaSatelliteManifest({ features: [frame(1, "wrong", "2026-09-23T23:30:00Z", "2026-09-23T23:39:00Z")] }, retrievedAt));
   assert.throws(() => satellite.noaaSatelliteTileUrl({ kind: "geocolor", objectId: 0, observedAt: retrievedAt, validThrough: retrievedAt }));
@@ -86,4 +86,64 @@ test("satellite tiles carry twice the pixels on high-DPI screens, for both GeoCo
   assert.match(satellite.noaaSatelliteTileUrl(geocolor, 2), /size=512%2C512/);
   assert.match(satellite.noaaSatelliteTileUrl(visible), /width=256&height=256/);
   assert.match(satellite.noaaSatelliteTileUrl(visible, 2), /width=512&height=512/);
+});
+
+for (const [product, name] of [["infrared", "ABI13"], ["water-vapor", "ABI10"]]) {
+  test(`${product} keeps its own dated raster and cannot be relabeled GeoColor`, () => {
+    const payload = { features: [frame(42, `${name}.10-minute.20260923_2340`, "2026-09-23T23:30:00Z", "2026-09-23T23:39:00Z")] };
+    const manifest = satellite.buildNoaaSatelliteManifest(payload, retrievedAt, product);
+    assert.equal(manifest.product, product);
+    assert.equal(satellite.isNoaaSatelliteManifest(manifest), true);
+    const url = new URL(satellite.noaaSatelliteTileUrl(manifest.frames[0]));
+    assert.ok(url.href.startsWith(satellite.NOAA_SATELLITE_PRODUCTS[product].serviceUrl));
+    assert.equal(JSON.parse(url.searchParams.get("mosaicRule")).lockRasterIds[0], 42);
+    assert.throws(() => satellite.buildNoaaSatelliteManifest(payload, retrievedAt, "geocolor"));
+    assert.equal(satellite.isNoaaSatelliteManifest({ ...manifest, source: satellite.NOAA_SATELLITE_SERVICE_URL }), false);
+    assert.equal(satellite.isNoaaSatelliteManifest({ ...manifest, frames: [{ ...manifest.frames[0], kind: "geocolor" }] }), false);
+  });
+}
+
+test("true color uses NOAA's official cache and never invents an observation date from the raw catalog", () => {
+  const metadata = { name: "TRUE/TRUE_current", tileInfo: { rows: 256, cols: 256, spatialReference: { wkid: 102100, latestWkid: 3857 } } };
+  const manifest = satellite.buildNoaaSatelliteManifest(metadata, retrievedAt, "true-color");
+  assert.equal(manifest.freshness, "unknown");
+  assert.equal(manifest.latestAgeSeconds, null);
+  assert.equal(satellite.isNoaaSatelliteManifest(manifest), true);
+  assert.equal(manifest.frames[0].observedAt, null);
+  assert.equal(satellite.noaaSatelliteObservationLabel(manifest.frames[0]), "Daily composite · image date unavailable");
+  assert.match(manifest.limitation, /Catalog raster dates do not verify cached-image dates/);
+  assert.match(satellite.noaaSatelliteTileUrl(manifest.frames[0]), /TRUE_current\/ImageServer\/tile\/\{z\}\/\{y\}\/\{x\}/);
+  assert.throws(() => satellite.buildNoaaSatelliteManifest({ features: [{ attributes: { objectid: 1, name: "TRUE.daily.20240624.color" } }] }, retrievedAt, "true-color"));
+  assert.throws(() => satellite.buildNoaaSatelliteManifest({ ...metadata, tileInfo: {} }, retrievedAt, "true-color"));
+  assert.equal(satellite.isNoaaSatelliteManifest({ ...manifest, frames: [{ ...manifest.frames[0], observedAt: retrievedAt }] }), false);
+  assert.equal(satellite.isNoaaSatelliteManifest({ ...manifest, freshness: "current" }), false);
+  assert.throws(() => satellite.noaaSatelliteTileUrl({ ...manifest.frames[0], observedAt: retrievedAt }));
+});
+
+test("product API rejects unknown products and never substitutes visible imagery for infrared, water vapor or true color", async () => {
+  const routeSource = await readFile(new URL("../app/api/noaa-satellite/frames/route.ts", import.meta.url), "utf8");
+  const boundedSource = await readFile(new URL("../app/bounded-json.ts", import.meta.url), "utf8");
+  const routeUrl = asModuleUrl(routeSource
+    .replace('"../../../bounded-json"', `"${asModuleUrl(boundedSource, "bounded-json.ts")}"`)
+    .replace('"../../../noaa-satellite"', `"${asModuleUrl(source, "noaa-satellite.ts")}"`)
+    .replace('"next/server"', `"data:text/javascript,${encodeURIComponent('export const NextResponse = { json: (value, options) => Response.json(value, options) };')}"`), "route.ts");
+  const { GET } = await import(routeUrl);
+  const originalFetch = globalThis.fetch;
+  const requests = [];
+  globalThis.fetch = async url => { requests.push(new URL(url)); return new Response("Unavailable", { status: 503 }); };
+  try {
+    for (const invalid of ["visible", "__proto__", "https://example.com", ""]) {
+      assert.equal((await GET(new Request(`https://kfm.test/api/noaa-satellite/frames?product=${encodeURIComponent(invalid)}`))).status, 400);
+    }
+    assert.equal(requests.length, 0);
+    for (const product of ["infrared", "water-vapor", "true-color"]) {
+      const response = await GET(new Request(`https://kfm.test${satellite.noaaSatelliteFramesPath(product)}`));
+      assert.equal(response.status, 502);
+      assert.match((await response.json()).message, /no other product or undated image/);
+      const url = requests.at(-1);
+      assert.ok(url.href.startsWith(satellite.NOAA_SATELLITE_PRODUCTS[product].serviceUrl));
+      assert.equal(url.searchParams.has("time"), product !== "true-color");
+    }
+    assert.equal(requests.length, 3, "one fixed upstream per requested product; no cross-product fallback");
+  } finally { globalThis.fetch = originalFetch; }
 });

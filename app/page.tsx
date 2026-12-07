@@ -74,6 +74,7 @@ import "./evidence-summary.css";
 import { AviationLayerControl } from "./aviation-layer-control";
 import { pickKansasSkyAircraft } from "./kansas-sky-layer";
 import { AVIATION_RESEARCH_SOURCE } from "./aviation-research";
+import { SatelliteProductControl } from "./satellite-product-control";
 import { ExplorerGuide, readExplorerGuideDismissed, writeExplorerGuideDismissed, type ExplorerGuideAction } from "./explorer-guide";
 import { hasExplorerDestination } from "./explorer-startup";
 import { WelcomeFeatureGuide } from "./living-welcome/FeatureGuide.jsx";
@@ -371,7 +372,7 @@ import {
   type NoaaRadarManifestState,
   type NoaaRadarPlaybackSpeed,
 } from "./noaa-radar";
-import { isNoaaSatelliteManifest, NOAA_SATELLITE_FRAMES_PATH, type NoaaSatelliteFrame, type NoaaSatelliteManifest } from "./noaa-satellite";
+import { isNoaaSatelliteManifest, noaaSatelliteFramesPath, noaaSatelliteProductLabel, noaaSatelliteObservationLabel, NOAA_SATELLITE_PRODUCTS, type NoaaSatelliteProduct, type NoaaSatelliteFrame, type NoaaSatelliteManifest } from "./noaa-satellite";
 import {
   buildStreamflowFrame,
   streamflowContextPayload,
@@ -1392,6 +1393,8 @@ export default function Home() {
   const noaaRadarFrameLoadCleanupRef = useRef<(() => void) | null>(null);
   const noaaRadarFrameFailureRef = useRef<((message: string) => void) | null>(null);
   const noaaSatelliteRequestRef = useRef<AbortController | null>(null);
+  const noaaSatelliteProductRef = useRef<NoaaSatelliteProduct>("geocolor");
+  const [noaaSatelliteProduct, setNoaaSatelliteProduct] = useState<NoaaSatelliteProduct>("geocolor");
   const noaaSatelliteManifestRef = useRef<NoaaSatelliteManifest | null>(null);
   const noaaSatelliteFrameRef = useRef<NoaaSatelliteFrame | null>(null);
   const noaaSatelliteFollowLatestRef = useRef(true);
@@ -3552,13 +3555,14 @@ export default function Home() {
     if (document.hidden || !officialVisibilityRef.current["noaa-goes-geocolor"] || !buildYearCurrentRef.current || noaaSatelliteRequestRef.current || temporalQueryRef.current.frame !== OFFICIAL_CONTEXT_PRESENT_FRAME) return;
     const controller = new AbortController();
     noaaSatelliteRequestRef.current = controller;
+    const product = noaaSatelliteProductRef.current;
     setOfficialStates((current) => ({ ...current, "noaa-goes-geocolor": "loading" }));
     setOfficialErrors((current) => ({ ...current, "noaa-goes-geocolor": undefined }));
     try {
-      const response = await fetch(NOAA_SATELLITE_FRAMES_PATH, { cache: "no-store", signal: controller.signal, headers: { Accept: "application/json" } });
+      const response = await fetch(noaaSatelliteFramesPath(product), { cache: "no-store", signal: controller.signal, headers: { Accept: "application/json" } });
       const candidate = await readBoundedJson(response, 512 * 1024) as unknown;
       if (controller.signal.aborted) return;
-      if (!response.ok || !isNoaaSatelliteManifest(candidate)) throw new Error("NOAA did not provide a valid dated satellite frame list.");
+      if (!response.ok || !isNoaaSatelliteManifest(candidate) || !(candidate.product === product || product === "geocolor" && candidate.product === "visible")) throw new Error("NOAA did not provide a valid dated satellite frame list.");
       noaaSatelliteManifestRef.current = candidate;
       setNoaaSatelliteManifest(candidate);
       const prior = noaaSatelliteFrameRef.current;
@@ -3566,7 +3570,7 @@ export default function Home() {
         ? candidate.frames.at(-1)!
         : candidate.frames.find((frame) => frame.kind === prior?.kind && frame.observedAt === prior.observedAt) ?? candidate.frames.at(-1)!;
       selectNoaaSatelliteFrame(selectedFrame);
-      if (!quiet) announce(`${candidate.frameCount} dated NOAA ${candidate.product === "geocolor" ? "GeoColor" : "GOES visible fallback"} images checked; newest ${drawerTimestamp(candidate.frames.at(-1)!.observedAt)}`);
+      if (!quiet) announce(`${candidate.frameCount} NOAA ${noaaSatelliteProductLabel(candidate.product)} images checked; newest ${noaaSatelliteObservationLabel(candidate.frames.at(-1)!)}`);
     } catch (error) {
       if (controller.signal.aborted) return;
       const message = error instanceof Error ? error.message : "NOAA satellite frames are unavailable.";
@@ -3583,6 +3587,22 @@ export default function Home() {
       if (noaaSatelliteRequestRef.current === controller) noaaSatelliteRequestRef.current = null;
     }
   }, [announce, selectNoaaSatelliteFrame]);
+
+  const chooseNoaaSatelliteProduct = useCallback((product: NoaaSatelliteProduct) => {
+    if (product === noaaSatelliteProductRef.current) return;
+    noaaSatelliteProductRef.current = product;
+    setNoaaSatelliteProduct(product);
+    noaaSatelliteRequestRef.current?.abort();
+    noaaSatelliteRequestRef.current = null;
+    noaaSatelliteManifestRef.current = null;
+    noaaSatelliteFrameRef.current = null;
+    noaaSatelliteFollowLatestRef.current = true;
+    setNoaaSatelliteManifest(null);
+    setNoaaSatelliteSelectedFrame(null);
+    const map = mapRef.current;
+    if (map?.isStyleLoaded()) clearNoaaSatelliteFrame(map);
+    void refreshNoaaSatelliteFrames();
+  }, [refreshNoaaSatelliteFrames]);
 
   const stepNoaaRadar = useCallback((direction: "forward" | "reverse") => {
     if (!noaaRadarManifestFresh || noaaRadarLoopFrames.length < 2) return;
@@ -7813,7 +7833,7 @@ export default function Home() {
             const nextState = terrainRaster
               ? terrainRasterViewRef.current.status(officialSource.id as TerrainRasterId, rasterBounds!, map.getZoom(), event.isSourceLoaded)
               : officialRasterFailuresRef.current.has(officialSource.id)
-                || officialSource.id === "noaa-goes-geocolor" && (noaaSatelliteManifestRef.current?.product === "visible" || noaaSatelliteManifestRef.current?.partial || noaaSatelliteManifestRef.current?.freshness === "delayed") ? "partial" : event.isSourceLoaded ? "ready" : "loading";
+                || officialSource.id === "noaa-goes-geocolor" && (noaaSatelliteManifestRef.current?.product === "visible" || noaaSatelliteManifestRef.current?.partial || noaaSatelliteManifestRef.current?.freshness !== "current") ? "partial" : event.isSourceLoaded ? "ready" : "loading";
             setOfficialStates(current => current[officialSource.id] === nextState ? current : ({ ...current, [officialSource.id]: nextState }));
             if (nextState === "ready") setOfficialErrors(current => current[officialSource.id] ? ({ ...current, [officialSource.id]: undefined }) : current);
           }
@@ -12178,7 +12198,7 @@ export default function Home() {
               const riverArchiveMinDay = riverArchiveSpan?.start.slice(0, 10);
               const riverArchiveMaxDay = riverArchiveSpan ? [currentUtcDay(), riverArchiveSpan.end.slice(0, 10)].sort()[0] : undefined;
               return <article key={source.id} hidden={!listedOfficialSources.some(item => item.id === source.id)} className="official-context-row" data-state={state} data-visible={officialVisibility[source.id]} data-held={heldAtFrame}>
-                    <div className="official-context-primary"><label className="visibility-switch"><input type="checkbox" checked={officialVisibility[source.id]} aria-label={`${officialVisibility[source.id] ? "Hide" : "Show"} ${source.title}`} onChange={(event) => setOfficialContextVisible(source.id, event.target.checked)} /><span aria-hidden="true" /></label><i style={{ "--swatch": source.color } as React.CSSProperties} /><div><strong>{source.title}{NEW_LAYER_IDS.has(source.id) && <span className="new-layer-badge" title="Added in the November 2026 layer refresh">NEW</span>}</strong><small>{source.organization}{source.kind === "HISTORICAL_RASTER" ? " · historical composite" : ""}{source.id === "noaa-goes-geocolor" && noaaSatelliteManifest ? ` · ${noaaSatelliteManifest.product === "visible" ? "GOES visible fallback" : "GeoColor"}` : ""} · {catalogDisplayStatus(officialCatalogStatuses[source.id])}</small></div></div>
+                    <div className="official-context-primary"><label className="visibility-switch"><input type="checkbox" checked={officialVisibility[source.id]} aria-label={`${officialVisibility[source.id] ? "Hide" : "Show"} ${source.title}`} onChange={(event) => setOfficialContextVisible(source.id, event.target.checked)} /><span aria-hidden="true" /></label><i style={{ "--swatch": source.color } as React.CSSProperties} /><div><strong>{source.title}{NEW_LAYER_IDS.has(source.id) && <span className="new-layer-badge" title="Added in the November 2026 layer refresh">NEW</span>}</strong><small>{source.organization}{source.kind === "HISTORICAL_RASTER" ? " · historical composite" : ""}{source.id === "noaa-goes-geocolor" && noaaSatelliteManifest ? ` · ${noaaSatelliteProductLabel(noaaSatelliteManifest.product)}` : ""} · {catalogDisplayStatus(officialCatalogStatuses[source.id])}</small></div></div>
                 {officialVisibility[source.id] && state === "loading" && source.apiPath && <small role="status">{officialReadPhases[source.id] === "queued" ? "Waiting for a loading slot…" : "Receiving source data…"} You can hide this layer to cancel.</small>}
                 {officialVisibility[source.id] && state === "error" && <div className="layer-request-recovery">
                   <p role="alert">{officialArchiveDays[source.id as OfficialContextFeedId] ? `Could not load ${officialArchiveDays[source.id as OfficialContextFeedId]} UTC.` : feedOutageExplanation(officialErrors[source.id]) ?? "Could not load source data."} {source.apiPath ? "This layer has no data on the map." : "Check Source quality for the failure and any retained observations."} Try again or hide it.</p>
@@ -12198,6 +12218,7 @@ export default function Home() {
                 </div>}
                 {isCountedLayer(source.id) && effectiveOfficialVisibility[source.id] && projection !== "globe" && styleReady && <ViewTallyLine contextId={source.id} data={officialPayloads[source.id as OfficialContextFeedId]?.data} mapRef={mapRef} reducedMotion={reducedMotion} onShowRecord={(center, opener) => showCountedRecord(source.id, center, opener)} />}
                 {officialVisibility[source.id] && source.kind !== "MODEL_CANVAS" && <label className="opacity-control"><span>Opacity <b>{Math.round(officialOpacity[source.id] * 100)}%</b></span><input aria-label={`${source.shortTitle} opacity`} type="range" min="0" max="100" value={Math.round(officialOpacity[source.id] * 100)} onChange={(event) => setOfficialContextOpacity(source.id, Number(event.target.value) / 100)} /></label>}
+                {source.id === "noaa-goes-geocolor" && <SatelliteProductControl product={noaaSatelliteProduct} onChange={chooseNoaaSatelliteProduct} disabled={heldAtFrame}/>}
                 <details className="official-context-options"><summary>Details &amp; controls</summary><div className="official-context-option-body">                {source.id === "nws-radar" && <div className="noaa-radar-launch" aria-label="NOAA radar playback">
                   <strong>Watch radar over time</strong>
                   <p>Live nowCOAST scans use their exact observation times. Choose an older UTC day to watch NOAA/NWS-derived archive mosaics in Event Observatory.</p>
@@ -12223,7 +12244,7 @@ export default function Home() {
                 {source.id === "fema-flood-zones" && <a href="https://msc.fema.gov/portal/home" target="_blank" rel="noreferrer">Check effective FEMA map and amendments ↗</a>}
                 {source.id === "usgs-3dep-slope" && <small className="terrain-layer-key">USGS slope colors: gray flatter · yellow shallow · red-brown steeper. This is visual context, not a slope measurement.</small>}
                 <section className="source-time-control" aria-label={`${source.shortTitle} time controls`}>
-                  <header><span>TIME · {source.id === "nasa-lightning-climatology" ? "HISTORICAL COMPOSITE" : source.id === "usgs-streamflow" || source.id === "nws-radar" || source.id === "noaa-goes-geocolor" || source.id === "noaa-lightning-density" ? "EXACT SOURCE FRAMES" : source.id === "census-counties" ? "2020 EDITION" : "SOURCE CLOCK"}</span><strong>{source.id === "nasa-lightning-climatology" ? "1995–2014" : source.id === "noaa-lightning-density" ? "15-MIN DENSITY" : source.id === "usgs-streamflow" && streamflowArchiveDay ? `${streamflowArchiveDay} UTC` : officialArchiveDays[source.id as OfficialContextFeedId] ? `${officialArchiveDays[source.id as OfficialContextFeedId]} UTC` : source.id === "nws-radar" ? "RECENT LOOP" : source.id === "noaa-goes-geocolor" ? "ROLLING 24 HOURS" : "CURRENT / PINNED"}</strong></header>
+                  <header><span>TIME · {source.id === "noaa-goes-geocolor" && noaaSatelliteProduct === "true-color" ? "IMAGE DATE UNAVAILABLE" : source.id === "nasa-lightning-climatology" ? "HISTORICAL COMPOSITE" : source.id === "usgs-streamflow" || source.id === "nws-radar" || source.id === "noaa-goes-geocolor" || source.id === "noaa-lightning-density" ? "EXACT SOURCE FRAMES" : source.id === "census-counties" ? "2020 EDITION" : "SOURCE CLOCK"}</span><strong>{source.id === "nasa-lightning-climatology" ? "1995–2014" : source.id === "noaa-lightning-density" ? "15-MIN DENSITY" : source.id === "usgs-streamflow" && streamflowArchiveDay ? `${streamflowArchiveDay} UTC` : officialArchiveDays[source.id as OfficialContextFeedId] ? `${officialArchiveDays[source.id as OfficialContextFeedId]} UTC` : source.id === "nws-radar" ? "RECENT LOOP" : source.id === "noaa-goes-geocolor" ? noaaSatelliteProduct === "true-color" ? "DAILY COMPOSITE" : "ROLLING 24 HOURS" : "CURRENT / PINNED"}</strong></header>
                   {source.id === "usgs-streamflow" ? <>
                     <p>{streamflowArchiveDay ? "Selected UTC day · every returned observation time" : "Loaded River Pulse window · bounded sample of exact times. Station points may use a prior sample within the declared 30-minute tolerance."}{streamflowBundle ? ` · ${streamflowBundle.observations.length.toLocaleString("en-US")} observations${streamflowBundle.truncated ? " · PARTIAL / TRUNCATED" : ""}` : streamflowState === "loading" ? " · checking source" : " · no loaded frame"}</p>
                     <input type="range" min="0" max={Math.max(0, streamflowFrames.length - 1)} value={Math.max(0, safeStreamflowFrameIndex)} disabled={streamflowFrames.length < 2 || streamflowState === "loading" || !officialVisibility[source.id] || heldAtFrame} onChange={(event) => seekStreamflow(Number(event.target.value))} aria-label="River Pulse exact observation time" aria-valuetext={streamflowFrameTime ? `${streamflowFrameTime} UTC observation cursor` : "No confirmed observation"} />
@@ -12234,11 +12255,11 @@ export default function Home() {
                     {streamflowArchiveDraftDay && !validStreamflowArchiveDay(streamflowArchiveDraftDay, riverArchiveMaxDay ?? currentUtcDay()) && <small id="river-archive-day-guidance" role="status">Choose a valid UTC day from 1800 through {riverArchiveMaxDay ?? currentUtcDay()}; station coverage may be shorter.</small>}
                     {riverArchiveMinDay && riverArchiveMaxDay && <ArchiveDaySlider sourceLabel="River Pulse" minDay={riverArchiveMinDay} maxDay={riverArchiveMaxDay} day={streamflowArchiveDraftDay} onSelect={setStreamflowArchiveDraftDay} nextAction="Check day on map" />}
                   </> : source.id === "noaa-goes-geocolor" ? <>
-                    <p>{noaaSatelliteManifest ? `${noaaSatelliteManifest.frameCount} dated ${noaaSatelliteManifest.product === "geocolor" ? "GOES GeoColor" : "GOES visible fallback"} images · latest ${drawerTimestamp(noaaSatelliteManifest.frames.at(-1)!.observedAt)}${noaaSatelliteManifest.freshness === "delayed" ? " · DELAYED" : ""}${noaaSatelliteManifest.partial ? " · PARTIAL CATALOG" : ""}` : state === "loading" ? "Checking NOAA image times…" : "No dated NOAA image catalog loaded."}</p>
-                    <input type="range" min="0" max={Math.max(0, (noaaSatelliteManifest?.frameCount ?? 0) - 1)} value={Math.max(0, noaaSatelliteManifest?.frames.findIndex((frame) => frame.kind === noaaSatelliteFrame?.kind && frame.observedAt === noaaSatelliteFrame.observedAt) ?? 0)} disabled={!noaaSatelliteManifest || noaaSatelliteManifest.frameCount < 2 || state === "loading" || !officialVisibility[source.id] || heldAtFrame} onChange={(event) => { const frame = noaaSatelliteManifest?.frames[Number(event.target.value)]; if (frame) selectNoaaSatelliteFrame(frame); }} aria-label="NOAA satellite exact image frame" aria-valuetext={noaaSatelliteFrame ? `${noaaSatelliteFrame.observedAt} image time` : "No dated image selected"} />
-                    <output>{noaaSatelliteFrame ? noaaSatelliteFrame.kind === "geocolor" ? `Selected GeoColor image: ${drawerTimestamp(noaaSatelliteFrame.observedAt)} → ${drawerTimestamp(noaaSatelliteFrame.validThrough)} · raster ${noaaSatelliteFrame.objectId} · ${state.toUpperCase()}` : `Selected GOES visible observation: ${drawerTimestamp(noaaSatelliteFrame.observedAt)} · ${state.toUpperCase()}` : "No image selected"}</output>
-                    <small>{noaaSatelliteManifest ? `Catalog checked ${drawerTimestamp(noaaSatelliteManifest.retrievedAt)}. ${noaaSatelliteManifest.product === "visible" ? "GeoColor is unavailable; this is daylight-dependent GOES visible imagery from NOAA nowCOAST." : "GeoColor imagery is locked to the selected NOAA raster ID."} Older selected frames are not live. This is visual cloud context, not a fire or smoke finding.` : "A dated source image is required before any tile is shown. NOAA imagery is informational."}</small>
-                    <div className="source-time-actions"><button type="button" disabled={!noaaSatelliteManifest || state === "loading"} onClick={() => { const latest = noaaSatelliteManifest?.frames.at(-1); if (latest) selectNoaaSatelliteFrame(latest); }}>Newest image</button><button type="button" disabled={state === "loading" || heldAtFrame} onClick={() => void refreshNoaaSatelliteFrames()}>Refresh frames</button><a href="https://www.nesdis.noaa.gov/imagery/satellite-maps/earth-real-time" target="_blank" rel="noreferrer">NOAA Earth in Real-Time ↗</a><a href="https://satellitemaps.nesdis.noaa.gov/arcgis/rest/services/MERGEDGC_Last_24hr/ImageServer" target="_blank" rel="noreferrer">GeoColor catalog ↗</a>{noaaSatelliteManifest?.product === "visible" && <a href="https://nowcoast.noaa.gov/" target="_blank" rel="noreferrer">NOAA nowCOAST ↗</a>}</div>
+                    <p>{noaaSatelliteManifest ? `${noaaSatelliteManifest.frameCount} ${noaaSatelliteProductLabel(noaaSatelliteManifest.product)} images · latest ${noaaSatelliteObservationLabel(noaaSatelliteManifest.frames.at(-1)!)}${noaaSatelliteManifest.freshness === "delayed" ? " · DELAYED" : ""}${noaaSatelliteManifest.partial ? " · PARTIAL CATALOG" : ""}` : state === "loading" ? noaaSatelliteProduct === "true-color" ? "Checking NOAA true-color tile service…" : "Checking NOAA image times…" : noaaSatelliteProduct === "true-color" ? "True-color cache unavailable." : "No dated NOAA image catalog loaded."}</p>
+                    <input type="range" min="0" max={Math.max(0, (noaaSatelliteManifest?.frameCount ?? 0) - 1)} value={Math.max(0, noaaSatelliteManifest?.frames.findIndex((frame) => frame.kind === noaaSatelliteFrame?.kind && frame.observedAt === noaaSatelliteFrame.observedAt) ?? 0)} disabled={!noaaSatelliteManifest || noaaSatelliteManifest.frameCount < 2 || state === "loading" || !officialVisibility[source.id] || heldAtFrame} onChange={(event) => { const frame = noaaSatelliteManifest?.frames[Number(event.target.value)]; if (frame) selectNoaaSatelliteFrame(frame); }} aria-label="NOAA satellite exact image frame" aria-valuetext={noaaSatelliteFrame ? noaaSatelliteObservationLabel(noaaSatelliteFrame) : "No dated image selected"} />
+                    <output>{noaaSatelliteFrame ? `Selected ${noaaSatelliteProductLabel(noaaSatelliteFrame.kind)}: ${noaaSatelliteObservationLabel(noaaSatelliteFrame)}${"objectId" in noaaSatelliteFrame ? ` · raster ${noaaSatelliteFrame.objectId}` : ""} · ${state.toUpperCase()}` : "No image selected"}</output>
+                    <small>{noaaSatelliteManifest ? `Catalog checked ${drawerTimestamp(noaaSatelliteManifest.retrievedAt)}. ${noaaSatelliteManifest.product === "visible" ? "GeoColor is unavailable; this is daylight-dependent GOES visible imagery from NOAA nowCOAST." : noaaSatelliteManifest.product === "true-color" ? "The official true-color tile cache supplies no image date or scan time. Checked time is retrieval only; this is not claimed live or dated." : "Imagery is locked to the selected NOAA raster ID."} Older selected frames are not live. This is visual cloud context, not a fire or smoke finding.` : noaaSatelliteProduct === "true-color" ? "The official composite cache must be checked before display. Its image date is unavailable; NOAA imagery is informational." : "A dated source image is required before any tile is shown. NOAA imagery is informational."}</small>
+                    <div className="source-time-actions"><button type="button" disabled={!noaaSatelliteManifest || state === "loading"} onClick={() => { const latest = noaaSatelliteManifest?.frames.at(-1); if (latest) selectNoaaSatelliteFrame(latest); }}>Newest image</button><button type="button" disabled={state === "loading" || heldAtFrame} onClick={() => void refreshNoaaSatelliteFrames()}>Refresh frames</button><a href="https://www.nesdis.noaa.gov/imagery/satellite-maps/earth-real-time" target="_blank" rel="noreferrer">NOAA Earth in Real-Time ↗</a><a href={NOAA_SATELLITE_PRODUCTS[noaaSatelliteProduct].serviceUrl} target="_blank" rel="noreferrer">{noaaSatelliteProductLabel(noaaSatelliteProduct)} catalog</a>{noaaSatelliteManifest?.product === "visible" && <a href="https://nowcoast.noaa.gov/" target="_blank" rel="noreferrer">NOAA nowCOAST ↗</a>}</div>
                   </> : source.id === "nws-radar" ? <>
                     <p>{noaaRadarManifest ? `${noaaRadarLoopFrames.length} exact scans in ${noaaRadarLoopSpan === "all" ? "the full NOAA live window" : `the selected ${noaaRadarLoopSpan}-minute loop`} · ${noaaRadarManifest.gapCount} detected gaps` : noaaRadarManifestState === "loading" ? "Checking NOAA frames" : "No verified radar manifest loaded"}</p>
                     <input type="range" min="0" max={Math.max(0, noaaRadarLoopFrames.length - 1)} value={Math.max(0, noaaRadarFrameIndex)} disabled={!noaaRadarRenderable || noaaRadarLoopFrames.length < 2 || noaaRadarFrameLoadState === "loading" || !officialVisibility[source.id] || heldAtFrame} onChange={(event) => { const index = Number(event.target.value); const frame = noaaRadarLoopFrames[index]; if (!frame) return; setNoaaRadarPlaying(false); setNoaaRadarFollowLatest(index === noaaRadarLoopFrames.length - 1); applyNoaaRadarFrame(frame); }} aria-label="NOAA radar exact scan time" aria-valuetext={noaaRadarActiveFrame ?? "No confirmed radar scan"} />
@@ -12474,7 +12495,7 @@ export default function Home() {
             <footer>Situational display only · not an emergency warning service · time remains separate from the atlas year</footer>
           </aside>}
           <LightningFlashLoop key={glmFlashesEnabled && glmFlashesAllowed ? "enabled" : "disabled"} map={styleReady ? mapRef.current : null} enabled={glmFlashesEnabled && glmFlashesAllowed} reducedMotion={reducedMotion} onClose={() => setGlmFlashesEnabled(false)} />
-          <ExplorerGuide open={guideOpen === true && primaryWorkspace === "map"} motionEnabled={dynamicEffects} onMotionChange={setDynamicEffects} onSearch={runWelcomeSearch} onTopic={runWelcomeTopic} onMap={runWelcomeMap} onMaps={runWelcomeMaps} initialTopics={welcomeTopics} onClose={closeExplorerGuide} onAction={runExplorerGuideAction} onMore={() => setHelpOpen(true)} onSources={() => setWelcomeSourcesOpen(true)} />
+          <ExplorerGuide open={guideOpen === true && primaryWorkspace === "map"} satelliteProduct={noaaSatelliteProduct} onSatelliteProductChange={chooseNoaaSatelliteProduct} motionEnabled={dynamicEffects} onMotionChange={setDynamicEffects} onSearch={runWelcomeSearch} onTopic={runWelcomeTopic} onMap={runWelcomeMap} onMaps={runWelcomeMaps} initialTopics={welcomeTopics} onClose={closeExplorerGuide} onAction={runExplorerGuideAction} onMore={() => setHelpOpen(true)} onSources={() => setWelcomeSourcesOpen(true)} />
 
           {frameCheckEnabled && <FrameCheck selectedLayers={selectedMapLayerCount} map={runtime.kind === "ready" ? mapRef.current : null} />}
           <div id="map-canvas" ref={mapContainerRef} className="map-canvas" data-terrain-line-placement={sourceTransectSession && measureMode === "distance" ? "true" : undefined} data-projection={projection} data-cinematic={sceneEffects.cinematic && scenePreset === "elevation-3d" ? "3d" : undefined} data-night-sky={sceneEffects.stars && !renderEfficient ? "on" : undefined} tabIndex={-1}

@@ -1290,3 +1290,8 @@
 .living-welcome[data-builder=true][data-carousel=true] .welcome-research-card .workspace-actions a{padding:3px;overflow-wrap:anywhere}
 .living-welcome[data-builder=true][data-carousel=true] .welcome-research-card>small{line-height:1.25}
 .living-welcome[data-builder=true] .topic-card-actions button{min-width:44px;min-height:44px}
+
+/* The compact satellite preview keeps its product choice above the card rail. */
+.living-welcome .welcome-satellite-choice { position:absolute; z-index:4; left:14px; right:14px; bottom:calc(var(--welcome-deck) + 12px); max-width:340px; padding:8px 12px; border:1px solid #6b929f; border-radius:8px; background:#082635f2; }
+.living-welcome .welcome-satellite-choice .satellite-product-control { margin:0; }
+@media(max-height:500px) and (orientation:landscape) { .living-welcome .welcome-satellite-choice { left:calc(52% + 12px); bottom:170px; } .living-welcome .welcome-satellite-choice p { display:none; } }

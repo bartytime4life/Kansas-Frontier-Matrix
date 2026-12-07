@@ -4859,3 +4859,10 @@ input[type="file"]:not(:disabled)::file-selector-button{cursor:pointer}
 @media screen and (max-width:700px){.primary-workspace-surface[data-report-view="dashboard"] .primary-workspace-header{position:static;max-height:none;overflow:visible;flex-shrink:0}.report-dashboard-preview{flex:0 0 auto;overflow:visible}}
 
 .report-data-downloads>summary{cursor:pointer;display:flex;align-items:center}.report-data-downloads[open]{flex-basis:100%}.report-data-downloads>div{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+
+/* Shared satellite product choice stays visible above detailed source controls. */
+.satellite-product-control { display:grid; gap:.4rem; min-width:0; margin:.6rem 0; }
+.satellite-product-control label { display:grid; gap:.3rem; font-size:.875rem; font-weight:650; }
+.satellite-product-control select { width:100%; min-width:0; min-height:44px; border:1px solid #6b929f; border-radius:6px; padding:.45rem 2rem .45rem .6rem; color:#edf5f7; background:#153844; font:inherit; appearance:none; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%23dcecf1' stroke-width='2'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right .7rem center; }
+.satellite-product-control select:focus-visible { outline:2px solid #edcf8b; outline-offset:3px; }
+.satellite-product-control p { margin:0; color:#c4dae3; font-size:.875rem; line-height:1.45; }

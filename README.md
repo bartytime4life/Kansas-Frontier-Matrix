@@ -1145,13 +1145,14 @@ Scripts that need writable project-scoped home, npm, XDG, and temporary paths us
 - `app/noaa-radar.ts` owns the NOAA nowCOAST product contract, explicit-time
   parsing, recent-window selection, and exact-time WMS request construction
 - `app/api/noaa-radar/frames/route.ts` exposes the bounded radar frame manifest
-- `app/noaa-satellite.ts` keeps exact GeoColor raster IDs and validates the
-  separately labeled, daylight-dependent nowCOAST GOES visible fallback times
+- `app/noaa-satellite.ts` validates exact GeoColor, infrared and water-vapor raster
+  IDs and the separately labeled nowCOAST visible fallback. True color uses the
+  same cached tiles as NOAA Earth in Real-Time, with image date unavailable
 - `app/daylight-layer.ts` computes solar day and twilight bands and clips them
   at the antimeridian so their boundaries stay continuous in map views
-- `app/api/noaa-satellite/frames/route.ts` tries the fixed NOAA GeoColor catalog
-  first, then the fixed dated visible WMS only if the catalog is unavailable;
-  neither path substitutes an undated image
+- `app/api/noaa-satellite/frames/route.ts` accepts only the four fixed NOAA products.
+  Only GeoColor can fall back to dated visible WMS; the other products never
+  substitute a different product. True color explicitly identifies its undated cache
 - `app/api/repository-status/route.ts` contains the fixed read-only GitHub
   currentness check
 - `server/capture-worker-access.mjs` scopes scheduled capture to its existing machine capability

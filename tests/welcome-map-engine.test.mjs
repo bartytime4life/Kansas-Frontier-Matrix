@@ -7,7 +7,7 @@ import { readFile } from 'node:fs/promises';
 const toUrl = source => `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`;
 const stubs = {
   "'./geographic-focus'": toUrl(`export const syncGeographicFocus = () => {};`),
-  "'../noaa-satellite'": toUrl(`export const NOAA_SATELLITE_FRAMES_PATH = '/api/noaa-satellite/frames'; export const NOAA_SATELLITE_FRESH_AGE_MS = 5400000; export const isNoaaSatelliteManifest = value => Array.isArray(value?.frames);`),
+  "'../noaa-satellite'": toUrl(`export const noaaSatelliteFramesPath = product => product === 'geocolor' ? '/api/noaa-satellite/frames' : '/api/noaa-satellite/frames?product=' + product; export const isNoaaSatelliteProduct = value => ['geocolor', 'infrared', 'water-vapor', 'true-color'].includes(value); export const noaaSatelliteProductLabel = value => value; export const NOAA_SATELLITE_FRESH_AGE_MS = 5400000; export const isNoaaSatelliteManifest = value => Array.isArray(value?.frames);`),
   "'../maplibre-seam'": toUrl(`export const loadMapLibre = async () => ({ setWorkerUrl() {}, Map: globalThis.__welcome.FakeMap });`),
   "'../map-runtime'": toUrl(`export const BASEMAPS = { standard: { style: 'https://style.test/standard' }, relief: { style: { version: 8, name: 'relief', sources: {}, layers: [] } } };`),
   "'../basemap-cache'": toUrl(`export const basemapCacheRequest = url => ({ url });`),
@@ -70,7 +70,7 @@ async function start(budget = { pixelRatio: 1, tileCache: 8 }, overrides = {}, {
   const fetches = [];
   globalThis.__welcome = { FakeMap, budget, webgl: true, aviation: [], drawn: [], radar: [], satellite: [], prisms: [], scientific: [], fresh: () => true, ...overrides };
   // Style documents and starter payloads each wait until the test releases them.
-  globalThis.fetch = url => new Promise((resolve, reject) => fetches.push({ url, fail: () => reject(new Error('style unavailable')), resolve: () => resolve({ ok: true, json: async () => url === '/api/noaa-satellite/frames' ? globalThis.__welcome.satelliteManifest : url === '/api/noaa-radar/frames' ? globalThis.__welcome.radarManifest : url.startsWith('/api/') ? { feed: new URL(url, 'http://x').searchParams.get('feed'), data: { type: 'FeatureCollection', features: [] } } : { version: 8, url, sources: {}, layers: [] } }) }));
+  globalThis.fetch = url => new Promise((resolve, reject) => fetches.push({ url, fail: () => reject(new Error('style unavailable')), resolve: body => resolve({ ok: true, json: async () => body ?? ( url.startsWith('/api/noaa-satellite/frames') ? globalThis.__welcome.satelliteManifest : url === '/api/noaa-radar/frames' ? globalThis.__welcome.radarManifest : url.startsWith('/api/') ? { feed: new URL(url, 'http://x').searchParams.get('feed'), data: { type: 'FeatureCollection', features: [] } } : { version: 8, url, sources: {}, layers: [] }) }) }));
   let ready = 0, errors = 0;
   const radarReports = [], sourceReports = [];
   const { createWelcomeMap } = await loadEngine();
@@ -336,10 +336,10 @@ test('satellite previews request one checked current frame and preserve its prod
  for (const kind of ['geocolor', 'visible']) {
   const { engine, fetches, map, sourceReports } = await start();
   const frame = { kind, observedAt: new Date().toISOString(), validThrough: null };
-  globalThis.__welcome.satelliteManifest = { frames: [frame] };
+  globalThis.__welcome.satelliteManifest = { product: kind, frames: [frame] };
   engine.show('satellite'); await tick(); await tick();
-  assert.equal(fetches.filter(f => f.url === '/api/noaa-satellite/frames').length, 1);
-  fetches.find(f => f.url === '/api/noaa-satellite/frames').resolve();
+  assert.equal(fetches.filter(f => f.url.startsWith('/api/noaa-satellite/frames')).length, 1);
+  fetches.find(f => f.url.startsWith('/api/noaa-satellite/frames')).resolve();
   fetches.find(f => !f.url.startsWith('/api/')).resolve(); await tick(); await tick();
   map.emit('style.load');
   assert.deepEqual(globalThis.__welcome.satellite, [frame]);
@@ -353,9 +353,9 @@ test('satellite previews request one checked current frame and preserve its prod
 test('stale satellite imagery is withheld and a paused preview does not poll', async t => {
  t.mock.timers.enable({ apis: ['setInterval'] });
  const { engine, fetches, map, sourceReports } = await start();
- globalThis.__welcome.satelliteManifest = { frames: [{ kind: 'visible', observedAt: '2000-01-01T00:00:00.000Z', validThrough: null }] };
+ globalThis.__welcome.satelliteManifest = { product: 'visible', frames: [{ kind: 'visible', observedAt: '2000-01-01T00:00:00.000Z', validThrough: null }] };
  engine.show('satellite'); await tick(); await tick();
- fetches.find(f => f.url === '/api/noaa-satellite/frames').resolve();
+ fetches.find(f => f.url.startsWith('/api/noaa-satellite/frames')).resolve();
  fetches.find(f => !f.url.startsWith('/api/')).resolve(); await tick(); await tick(); map.emit('style.load');
  assert.deepEqual(globalThis.__welcome.satellite, []);
  assert.equal(sourceReports.at(-1).sources[0].state, 'unavailable');
@@ -464,4 +464,37 @@ test('preview styles cannot reuse a different elevation provider just because ba
  engine.show('terrain');await settle();assert.equal(map.log.filter(([kind])=>kind==='setStyle').length,before+1,'the same selected source is reused');
  engine.show('geology');await settle();await tick();assert.equal(map.style.provider,'mapzen','other category retains its default');
  }finally{engine.dispose();}
+});
+
+test('satellite product changes discard late old-product responses and label undated daily composites', async () => {
+ const {engine,fetches,map,sourceReports}=await start();
+ try {
+  engine.show('satellite'); await tick(); await tick();
+  const geocolor={kind:'geocolor',observedAt:new Date().toISOString(),validThrough:null};
+  const infrared={...geocolor,kind:'infrared'};
+  const vapor={...geocolor,kind:'water-vapor'};
+  engine.setSatelliteProduct('infrared');
+  const geoRead=fetches.find(f=>f.url==='/api/noaa-satellite/frames');
+  const irRead=fetches.find(f=>f.url.endsWith('?product=infrared'));
+  geoRead.resolve({product:'geocolor',frames:[geocolor]}); await tick();
+  fetches.find(f=>!f.url.startsWith('/api/')).resolve(); await tick(); map.emit('style.load');
+  assert.equal(globalThis.__welcome.satellite.length,0,'a late GeoColor response never enters the infrared view');
+  irRead.resolve({product:'infrared',frames:[infrared]}); await tick();
+  assert.equal(globalThis.__welcome.satellite.at(-1),infrared);
+  engine.setSatelliteProduct('water-vapor');
+  fetches.find(f=>f.url.endsWith('?product=water-vapor')).resolve({product:'water-vapor',frames:[vapor]}); await tick();
+  assert.equal(globalThis.__welcome.satellite.at(-1),vapor);
+  engine.setSatelliteProduct('true-color');
+  const daily={kind:'true-color',observedAt:null,validThrough:null,checkedAt:new Date().toISOString()};
+  fetches.find(f=>f.url.endsWith('?product=true-color')).resolve({product:'true-color',frames:[daily]}); await tick();
+  assert.equal(globalThis.__welcome.satellite.at(-1),daily,'the official daily cache may display without inventing a scan time');
+  assert.equal(sourceReports.at(-1).sources[0].product,'true-color');
+  assert.equal(sourceReports.at(-1).sources[0].observedAt,null);
+  assert.equal(sourceReports.at(-1).sources[0].state,'map-layer');
+  engine.setLayersVisible(false);
+  const count=fetches.length;
+  engine.setSatelliteProduct('infrared');
+  assert.equal(fetches.length,count,'a hidden layer does not fetch a newly selected product');
+  assert.equal(sourceReports.at(-1).sources[0].state,'hidden');
+ } finally { engine.dispose(); }
 });

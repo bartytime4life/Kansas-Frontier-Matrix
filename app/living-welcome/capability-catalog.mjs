@@ -11,7 +11,7 @@ const selections = {
  engineering: ['transport', 'Bridge inventory and transport context; not engineering analysis.'],
  land: ['government', 'County and survey reference context; not ownership evidence.'],
  people: ['government', 'Aggregate county geography; not individual people.'], places: ['government'],
- science: [null, 'Preview the newest available dated NOAA satellite frame. No verified satellite capture is available yet.'], disaster: ['weather', 'Weather context only; not a hazard reconstruction or warning.'],
+ science: [null, 'Compare NOAA GeoColor, infrared, water vapor and true color. No verified satellite tour is available yet.'], disaster: ['weather', 'Weather context only; not a hazard reconstruction or warning.'],
  aviation: [null, 'Preview only the pinned FAA airspace zones in 3D, a flat chart or an altitude slice. No verified aviation capture is available yet.'],
  government: ['government', 'County and city reference geography; not legal boundaries or office records.'],
  sky: [null, 'Use Sky tools for calculated daylight and solar geometry. No verified sky animation is available yet.'],
@@ -47,7 +47,7 @@ const glimpses = {
  people: ['County population in relief', 'County columns encode 2020 Census people per square mile of land.', 'Compare aggregate density rather than interpreting height as terrain.', 'The column heights are a thematic display; the 2020 baseline is not a current population estimate.'],
  government: ['Four districts. One Kansas.', 'See the Census’s four Kansas U.S. House districts for the 119th Congress (2025–2027), with distinct colors and district labels.', 'Compare the present shapes here; open the map to explore congressional plans back to Kansas statehood in 1861.', 'January 1, 2025 generalized boundaries. Colors are not parties; this does not determine your ballot, officeholder or polling place.'],
  places: ['Counties meet watersheds', 'County boundaries and closer-scale drainage units provide two ways to locate a question.', 'Start with a county; zoom in to compare the watershed reference.', 'These separate boundary systems do not establish a causal relationship.'],
- science: ['A dated view from orbit', 'The newest current NOAA GOES catalog frame is previewed when available.', 'Look for its scan time and product label, including a visible-band fallback.', 'Cloud appearance is visual context, not a surface measurement or a forecast.'],
+ science: ['Four views from orbit', 'Choose GeoColor, infrared, water vapor or true color from NOAA Earth in Real-Time.', 'Compare the product labels and source times. True color is a daily cache with its image date unavailable.', 'Satellite imagery is visual context, not a surface measurement, forecast or warning.'],
  sky: ['Kansas on the globe', 'Calculated current daylight and twilight bands follow the existing globe view.', 'Read the calculation time, then open the Sky tools to explore solar geometry through time.', 'Solar geometry is calculated; no live cloud or star observation is claimed here.'],
  evidence: ['Follow the source trail', '2020 Census county source geography supplies a real reference layer for inspecting source, time and limitations.', 'Open the map and select a mapped feature to inspect its source context.', 'Provider context and recorded tours are separate from released KFM evidence.'],
 };
