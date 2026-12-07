@@ -1,0 +1,84 @@
+# Satellite library
+
+The `/satellites` page extends the existing four NOAA satellite products with
+33 curated NASA GIBS map layers. The shared satellite selector links to the
+library from desktop, fullscreen and phone welcome views and the Explorer.
+The original GeoColor, infrared, water-vapor and true-color controls remain
+available. Existing SMAP L4 surface/root-zone/uncertainty controls are reused,
+not duplicated.
+
+## Map layers
+
+The library covers GOES dust, fire temperature and air masses; NOAA-20/21
+true color and false color; 30 m HLS Landsat/Sentinel imagery; OPERA optical
+and radar water extent, SAR backscatter and vegetation disturbance; VIIRS
+NDVI/EVI and surface temperature; snow, SMAP L3 soil moisture and freeze/thaw;
+MAIAC aerosol optical depth; TEMPO atmospheric chemistry; IMERG precipitation;
+daily nighttime radiance and two explicitly historical products.
+
+Layer descriptions, sampling, cadence, limitations, attribution and provider
+links are in `app/satellite-library-catalog.json`. Its provider identifiers,
+formats, native tile zooms and matrix sets are fixed by the application. User
+input cannot select another origin or arbitrary provider URL.
+
+## Dates and coverage
+
+`GET /api/satellite-library/availability?layer=…` reads NASA's Web Mercator
+capabilities, with an 8 MiB streamed limit and a 15-second body deadline. The
+server shares an in-flight request and caches a successful catalog for ten
+minutes. It returns at most 64 recent advertised UTC times for each product.
+Fixed and calendar intervals retain their actual phase and gaps. Future
+times are excluded; offered dates do not extend past the provider default.
+Malformed ranges are excluded with an explicit partial-catalog note; a
+catalog with no valid times fails.
+
+A daily frame is a data day, not a single scan. Composite and monthly/annual
+dates label periods. The initial daily selection prefers a completed UTC
+data day; this does not establish complete Kansas coverage. Acquisition-based
+HLS and OPERA layers may contain only a narrow swath on a selected day.
+
+`GET /api/satellite-library/tile?layer=…&time=…&z=…&x=…&y=…` requires an exact
+time in that checked list, validates coordinates against the product's tile
+grid and fetches only the fixed NASA endpoint. Redirects, non-image content,
+oversized bodies and invalid image headers are rejected. The provider's
+`Layer-Time-Actual` and `Layer-Identifier-Actual` must match the selected
+observation and layer. A nearest-time, different-product or undated response
+is not substituted. A missing coverage response returns 404 with no-store;
+verified image responses carry their actual time and processing identity.
+
+The browser clears the prior raster while changing products and ignores
+stale requests. Failed or transparent tiles mean incomplete/unknown coverage.
+Neither catalog availability nor an image loading establishes valid pixels
+across the view, absence of a phenomenon, scientific accuracy or KFM evidence
+admission. Rendered imagery is for visual context; quantitative analysis
+requires the original bands, scaling and quality flags.
+
+The two archive views stay explicitly historical: the simple Black Marble
+mosaic offers 2012/2016, while the selected GRACE service defaults to 2022
+and contains inconsistent catalog intervals. Daily nighttime radiance is a
+separate product. GRACE total water storage is not a local groundwater or
+well measurement. TEMPO columns are not ground-level AQI; surface temperature
+is not air temperature; soil retrievals are not field measurements.
+
+## Additional source discovery
+
+Eight expandable source entries cover NOAA cloud microphysics, GOES GLM,
+Landsat surface temperature, OpenET, ECOSTRESS, SWOT/Hydrocron, CyAN and NOAA
+vegetation health. Their provider links, access notes and limitations are
+available, but they do not have new KFM raster or feature adapters in this PR.
+No account, API key or Earth Engine activation is fabricated or required to
+browse the public GIBS map layers. Original science-file downloads may use
+different authentication and quotas. SWOT Level-2 measurement integrations
+must use current Version D rather than retired v2.0 measurements.
+
+## Verification
+
+See [the dated research](satellite-feed-research.md) and
+[`satellite-source-verification.json`](satellite-source-verification.json).
+The reduced capabilities fixture exercises all 33 layer definitions. Tests
+cover daily gaps, leap days, composite/subdaily phase, calendar periods,
+historical dates, malformed metadata, request allowlists, exact provider
+identity/time, streamed bounds, cache recovery and API failure responses.
+
+These records concern source discovery and local behavior. PR creation,
+CI results, merge and hosted deployment remain separate states.

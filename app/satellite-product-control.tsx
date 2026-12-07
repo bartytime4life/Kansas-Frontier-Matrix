@@ -11,5 +11,6 @@ export function SatelliteProductControl({ product, onChange, disabled = false }:
       {Object.entries(NOAA_SATELLITE_PRODUCTS).map(([id, item]) => <option key={id} value={id}>{item.label}</option>)}
     </select></label>
     <p>{NOAA_SATELLITE_PRODUCTS[product].description}</p>
+    <a href="/satellites">Explore more satellite layers →</a>
   </div>;
 }

@@ -1,0 +1,333 @@
+{
+  "checkedAt": "2026-12-07T22:22:38.348Z",
+  "rows": [
+    {
+      "id": "GOES-East_ABI_Air_Mass",
+      "catalog": true,
+      "times": 64,
+      "time": "2026-12-07T21:20:00.000Z",
+      "tile": "verified",
+      "bytes": 37387,
+      "actualLayer": "GOES-East_ABI_Air_Mass_v0_NRT",
+      "note": "Provider catalog times; Kansas coverage may be cloudy, incomplete or unavailable. A data day or composite date is not a single acquisition instant."
+    },
+    {
+      "id": "GOES-East_ABI_Dust",
+      "catalog": true,
+      "times": 64,
+      "time": "2026-12-07T21:20:00.000Z",
+      "tile": "verified",
+      "bytes": 91542,
+      "actualLayer": "GOES-East_ABI_Dust_v0_NRT",
+      "note": "Provider catalog times; Kansas coverage may be cloudy, incomplete or unavailable. A data day or composite date is not a single acquisition instant."
+    },
+    {
+      "id": "GOES-East_ABI_FireTemp",
+      "catalog": true,
+      "times": 64,
+      "time": "2026-12-07T20:50:00.000Z",
+      "tile": "verified",
+      "bytes": 69625,
+      "actualLayer": "GOES-East_ABI_FireTemp_v0_NRT",
+      "note": "Provider catalog times; Kansas coverage may be cloudy, incomplete or unavailable. A data day or composite date is not a single acquisition instant."
+    },
+    {
+      "id": "GRACE_Tellus_Liquid_Water_Equivalent_Thickness_Mascon_CRI",
+      "catalog": true,
+      "times": 64,
+      "time": "2022-07-01T00:00:00.000Z",
+      "tile": "verified",
+      "bytes": 1458,
+      "actualLayer": "GRACE_Tellus_Liquid_Water_Equivalent_Thickness_Mascon_CRI_v6_STD",
+      "note": "Provider catalog times; Kansas coverage may be cloudy, incomplete or unavailable. A data day or composite date is not a single acquisition instant. Partial catalog: 1 invalid time range(s) excluded."
+    },
+    {
+      "id": "HLS_L30_Nadir_BRDF_Adjusted_Reflectance",
+      "catalog": true,
+      "times": 64,
+      "time": "2026-12-05T00:00:00.000Z",
+      "tile": "verified",
+      "bytes": 3230,
+      "actualLayer": "HLS_L30_Nadir_BRDF_Adjusted_Reflectance_v2.0_STD",
+      "note": "Provider catalog times; Kansas coverage may be cloudy, incomplete or unavailable. A data day or composite date is not a single acquisition instant."
+    },
+    {
+      "id": "HLS_S30_Nadir_BRDF_Adjusted_Reflectance",
+      "catalog": true,
+      "times": 64,
+      "time": "2026-12-05T00:00:00.000Z",
+      "tile": "verified",
+      "bytes": 5267,
+      "actualLayer": "HLS_S30_Nadir_BRDF_Adjusted_Reflectance_v2.0_STD",
+      "note": "Provider catalog times; Kansas coverage may be cloudy, incomplete or unavailable. A data day or composite date is not a single acquisition instant."
+    },
+    {
+      "id": "IMERG_Precipitation_Rate",
+      "catalog": true,
+      "times": 64,
+      "time": "2026-12-06T00:00:00.000Z",
+      "tile": "verified",
+      "bytes": 3711,
+      "actualLayer": "IMERG_Precipitation_Rate_v7_NRT",
+      "note": "Provider catalog times; Kansas coverage may be cloudy, incomplete or unavailable. A data day or composite date is not a single acquisition instant."
+    },
+    {
+      "id": "IMERG_Precipitation_Rate_30min",
+      "catalog": true,
+      "times": 64,
+      "time": "2026-12-07T16:30:00.000Z",
+      "tile": "verified",
+      "bytes": 1357,
+      "actualLayer": "IMERG_Precipitation_Rate_30min_v7_NRT",
+      "note": "Provider catalog times; Kansas coverage may be cloudy, incomplete or unavailable. A data day or composite date is not a single acquisition instant."
+    },
+    {
+      "id": "MODIS_Combined_MAIAC_L2G_AerosolOpticalDepth",
+      "catalog": true,
+      "times": 64,
+      "time": "2026-12-06T00:00:00.000Z",
+      "tile": "verified",
+      "bytes": 1809,
+      "actualLayer": "MODIS_Combined_MAIAC_L2G_AerosolOpticalDepth_v6.1_NRT",
+      "note": "Provider catalog times; Kansas coverage may be cloudy, incomplete or unavailable. A data day or composite date is not a single acquisition instant."
+    },
+    {
+      "id": "OPERA_L2_Radiometric_Terrain_Corrected_SAR_Sentinel-1",
+      "catalog": true,
+      "times": 64,
+      "time": "2026-12-06T00:00:00.000Z",
+      "tile": "verified",
+      "bytes": 58672,
+      "actualLayer": "OPERA_L2_Radiometric_Terrain_Corrected_SAR_Sentinel-1_v1_STD",
+      "note": "Provider catalog times; Kansas coverage may be cloudy, incomplete or unavailable. A data day or composite date is not a single acquisition instant."
+    },
+    {
+      "id": "OPERA_L3_DIST-ALERT-HLS_Color_Index",
+      "catalog": true,
+      "times": 64,
+      "time": "2026-12-05T00:00:00.000Z",
+      "tile": "verified",
+      "bytes": 2662,
+      "actualLayer": "OPERA_L3_DIST-ALERT-HLS_Color_Index_v1_STD",
+      "note": "Provider catalog times; Kansas coverage may be cloudy, incomplete or unavailable. A data day or composite date is not a single acquisition instant."
+    },
+    {
+      "id": "OPERA_L3_DIST-ANN-HLS_Color_Index",
+      "catalog": true,
+      "times": 3,
+      "time": "2025-01-01T00:00:00.000Z",
+      "tile": "verified",
+      "bytes": 4247,
+      "actualLayer": "OPERA_L3_DIST-ANN-HLS_Color_Index_v1_STD",
+      "note": "Provider catalog times; Kansas coverage may be cloudy, incomplete or unavailable. A data day or composite date is not a single acquisition instant."
+    },
+    {
+      "id": "OPERA_L3_Dynamic_Surface_Water_Extent-HLS",
+      "catalog": true,
+      "times": 64,
+      "time": "2026-12-05T00:00:00.000Z",
+      "tile": "verified",
+      "bytes": 1837,
+      "actualLayer": "OPERA_L3_Dynamic_Surface_Water_Extent-HLS_v1_STD",
+      "note": "Provider catalog times; Kansas coverage may be cloudy, incomplete or unavailable. A data day or composite date is not a single acquisition instant."
+    },
+    {
+      "id": "OPERA_L3_Dynamic_Surface_Water_Extent-Sentinel-1",
+      "catalog": true,
+      "times": 64,
+      "time": "2026-12-06T00:00:00.000Z",
+      "tile": "verified",
+      "bytes": 2446,
+      "actualLayer": "OPERA_L3_Dynamic_Surface_Water_Extent-Sentinel-1_v1_STD",
+      "note": "Provider catalog times; Kansas coverage may be cloudy, incomplete or unavailable. A data day or composite date is not a single acquisition instant."
+    },
+    {
+      "id": "SMAP_L3_Passive_Enhanced_Day_Freeze_Thaw",
+      "catalog": true,
+      "times": 64,
+      "time": "2026-12-06T00:00:00.000Z",
+      "tile": "verified",
+      "bytes": 1746,
+      "actualLayer": "SMAP_L3_Passive_Enhanced_Day_Freeze_Thaw_v4_STD",
+      "note": "Provider catalog times; Kansas coverage may be cloudy, incomplete or unavailable. A data day or composite date is not a single acquisition instant."
+    },
+    {
+      "id": "SMAP_L3_Passive_Enhanced_Day_Soil_Moisture",
+      "catalog": true,
+      "times": 64,
+      "time": "2026-12-05T00:00:00.000Z",
+      "tile": "coverage-unavailable",
+      "error": "Exact dated coverage is unavailable for this tile; no other observation was substituted."
+    },
+    {
+      "id": "TEMPO_L3_Formaldehyde_Vertical_Column",
+      "catalog": true,
+      "times": 64,
+      "time": "2026-12-07T18:29:54.000Z",
+      "tile": "verified",
+      "bytes": 34209,
+      "actualLayer": "TEMPO_L3_Formaldehyde_Vertical_Column_v4_STD",
+      "note": "Provider catalog times; Kansas coverage may be cloudy, incomplete or unavailable. A data day or composite date is not a single acquisition instant."
+    },
+    {
+      "id": "TEMPO_L3_NO2_Vertical_Column_Troposphere",
+      "catalog": true,
+      "times": 64,
+      "time": "2026-12-07T18:29:54.000Z",
+      "tile": "verified",
+      "bytes": 25967,
+      "actualLayer": "TEMPO_L3_NO2_Vertical_Column_Troposphere_v4_STD",
+      "note": "Provider catalog times; Kansas coverage may be cloudy, incomplete or unavailable. A data day or composite date is not a single acquisition instant."
+    },
+    {
+      "id": "TEMPO_L3_Ozone_Column_Amount",
+      "catalog": true,
+      "times": 64,
+      "time": "2026-12-07T18:29:54.000Z",
+      "tile": "verified",
+      "bytes": 9239,
+      "actualLayer": "TEMPO_L3_Ozone_Column_Amount_v4_STD",
+      "note": "Provider catalog times; Kansas coverage may be cloudy, incomplete or unavailable. A data day or composite date is not a single acquisition instant."
+    },
+    {
+      "id": "TEMPO_L3_Ozone_UV_Aerosol_Index",
+      "catalog": true,
+      "times": 64,
+      "time": "2026-12-07T18:29:54.000Z",
+      "tile": "verified",
+      "bytes": 3495,
+      "actualLayer": "TEMPO_L3_Ozone_UV_Aerosol_Index_v4_STD",
+      "note": "Provider catalog times; Kansas coverage may be cloudy, incomplete or unavailable. A data day or composite date is not a single acquisition instant."
+    },
+    {
+      "id": "VIIRS_Black_Marble",
+      "catalog": true,
+      "times": 2,
+      "time": "2016-01-01T00:00:00.000Z",
+      "tile": "verified",
+      "bytes": 80839,
+      "actualLayer": "VIIRS_Black_Marble",
+      "note": "Provider catalog times; Kansas coverage may be cloudy, incomplete or unavailable. A data day or composite date is not a single acquisition instant."
+    },
+    {
+      "id": "VIIRS_Combined_Flood_3-Day",
+      "catalog": true,
+      "times": 64,
+      "time": "2026-12-06T00:00:00.000Z",
+      "tile": "verified",
+      "bytes": 1669,
+      "actualLayer": "VIIRS_Combined_Flood_3-Day_v2.0_NRT",
+      "note": "Provider catalog times; Kansas coverage may be cloudy, incomplete or unavailable. A data day or composite date is not a single acquisition instant."
+    },
+    {
+      "id": "VIIRS_NOAA20_CorrectedReflectance_BandsM11-I2-I1",
+      "catalog": true,
+      "times": 64,
+      "time": "2026-12-06T00:00:00.000Z",
+      "tile": "verified",
+      "bytes": 10156,
+      "actualLayer": "VIIRS_NOAA20_CorrectedReflectance_BandsM11-I2-I1_v2.1_NRT",
+      "note": "Provider catalog times; Kansas coverage may be cloudy, incomplete or unavailable. A data day or composite date is not a single acquisition instant."
+    },
+    {
+      "id": "VIIRS_NOAA20_CorrectedReflectance_BandsM3-I3-M11",
+      "catalog": true,
+      "times": 64,
+      "time": "2026-12-06T00:00:00.000Z",
+      "tile": "verified",
+      "bytes": 12089,
+      "actualLayer": "VIIRS_NOAA20_CorrectedReflectance_BandsM3-I3-M11_v2.1_NRT",
+      "note": "Provider catalog times; Kansas coverage may be cloudy, incomplete or unavailable. A data day or composite date is not a single acquisition instant."
+    },
+    {
+      "id": "VIIRS_NOAA20_CorrectedReflectance_TrueColor",
+      "catalog": true,
+      "times": 64,
+      "time": "2026-12-06T00:00:00.000Z",
+      "tile": "verified",
+      "bytes": 8994,
+      "actualLayer": "VIIRS_NOAA20_CorrectedReflectance_TrueColor_v2.1_NRT",
+      "note": "Provider catalog times; Kansas coverage may be cloudy, incomplete or unavailable. A data day or composite date is not a single acquisition instant."
+    },
+    {
+      "id": "VIIRS_NOAA20_DayNightBand_At_Sensor_Radiance",
+      "catalog": true,
+      "times": 64,
+      "time": "2026-12-06T00:00:00.000Z",
+      "tile": "verified",
+      "bytes": 21274,
+      "actualLayer": "VIIRS_NOAA20_DayNightBand_At_Sensor_Radiance_Daily_v2.0_NRT",
+      "note": "Provider catalog times; Kansas coverage may be cloudy, incomplete or unavailable. A data day or composite date is not a single acquisition instant."
+    },
+    {
+      "id": "VIIRS_NOAA20_EVI_8Day",
+      "catalog": true,
+      "times": 64,
+      "time": "2026-12-06T00:00:00.000Z",
+      "tile": "verified",
+      "bytes": 49348,
+      "actualLayer": "VIIRS_NOAA20_EVI_8Day_v2.0_NRT",
+      "note": "Provider catalog times; Kansas coverage may be cloudy, incomplete or unavailable. A data day or composite date is not a single acquisition instant."
+    },
+    {
+      "id": "VIIRS_NOAA20_L3_NDVI_16Day",
+      "catalog": true,
+      "times": 64,
+      "time": "2026-11-17T00:00:00.000Z",
+      "tile": "verified",
+      "bytes": 49817,
+      "actualLayer": "VIIRS_NOAA20_L3_NDVI_16Day_v2.0_STD",
+      "note": "Provider catalog times; Kansas coverage may be cloudy, incomplete or unavailable. A data day or composite date is not a single acquisition instant."
+    },
+    {
+      "id": "VIIRS_NOAA20_Land_Surface_Temp_Day",
+      "catalog": true,
+      "times": 64,
+      "time": "2026-12-06T00:00:00.000Z",
+      "tile": "verified",
+      "bytes": 3610,
+      "actualLayer": "VIIRS_NOAA20_Land_Surface_Temp_Day_v2_NRT",
+      "note": "Provider catalog times; Kansas coverage may be cloudy, incomplete or unavailable. A data day or composite date is not a single acquisition instant."
+    },
+    {
+      "id": "VIIRS_NOAA20_Land_Surface_Temp_Night",
+      "catalog": true,
+      "times": 64,
+      "time": "2026-12-06T00:00:00.000Z",
+      "tile": "verified",
+      "bytes": 4486,
+      "actualLayer": "VIIRS_NOAA20_Land_Surface_Temp_Night_v2_NRT",
+      "note": "Provider catalog times; Kansas coverage may be cloudy, incomplete or unavailable. A data day or composite date is not a single acquisition instant."
+    },
+    {
+      "id": "VIIRS_NOAA20_NDSI_Snow_Cover",
+      "catalog": true,
+      "times": 64,
+      "time": "2026-12-06T00:00:00.000Z",
+      "tile": "verified",
+      "bytes": 2798,
+      "actualLayer": "VIIRS_NOAA20_NDSI_Snow_Cover_v2_NRT",
+      "note": "Provider catalog times; Kansas coverage may be cloudy, incomplete or unavailable. A data day or composite date is not a single acquisition instant."
+    },
+    {
+      "id": "VIIRS_NOAA20_NDVI_8Day",
+      "catalog": true,
+      "times": 64,
+      "time": "2026-12-06T00:00:00.000Z",
+      "tile": "verified",
+      "bytes": 49208,
+      "actualLayer": "VIIRS_NOAA20_NDVI_8Day_v2.0_NRT",
+      "note": "Provider catalog times; Kansas coverage may be cloudy, incomplete or unavailable. A data day or composite date is not a single acquisition instant."
+    },
+    {
+      "id": "VIIRS_NOAA21_CorrectedReflectance_TrueColor",
+      "catalog": true,
+      "times": 64,
+      "time": "2026-12-06T00:00:00.000Z",
+      "tile": "verified",
+      "bytes": 8368,
+      "actualLayer": "VIIRS_NOAA21_CorrectedReflectance_TrueColor_v2.1_NRT",
+      "note": "Provider catalog times; Kansas coverage may be cloudy, incomplete or unavailable. A data day or composite date is not a single acquisition instant."
+    }
+  ]
+}
