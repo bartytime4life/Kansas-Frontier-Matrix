@@ -380,6 +380,11 @@
    scene change and fades back once the next scene has drawn. */
 .living-welcome .domain-stage{position:absolute;inset:0;background:radial-gradient(ellipse at 62% 38%,#0c3246,#061a24 72%)}
 .living-welcome .domain-stage-map{position:absolute;inset:0}
+.living-welcome .domain-stage-still{position:absolute;inset:0;margin:0;overflow:hidden}
+.living-welcome .domain-stage .domain-stage-still img{width:100%;height:100%;object-fit:cover!important;opacity:.85}
+.living-welcome .domain-stage .domain-stage-still figcaption{position:absolute;left:50%;right:auto;top:72px;bottom:auto;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);padding:8px 14px;border:1px solid #b6d1d059;border-radius:8px;background:#082635ed;text-align:center;font-size:12px;color:#e1edf0}
+.living-welcome .domain-stage-still figcaption small{display:block;margin-top:3px;color:#b9d1d8}
+@media(max-width:700px){.living-welcome .domain-stage .domain-stage-still figcaption{top:auto;bottom:var(--welcome-rail-clearance,160px);font-size:11px}}
 .living-welcome .domain-stage-map canvas{opacity:1;transition:opacity .6s ease}
 .living-welcome .domain-stage:not([data-state=ready]) .domain-stage-map canvas{opacity:0;transition-duration:.16s}
 /* Provider credits stay legible over the welcome wash. */

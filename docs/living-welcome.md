@@ -1501,3 +1501,20 @@ tablet card puts **Compare counties** on the same row as its three links. Every
 44 px action, the kicker, description, collection count and browser-local
 notice remain. Measured with CI's fallback font: 248 px atlas, 242.5 px grid.
 
+
+### Terrain preview loading repair — 2026-12-07
+
+The Mapzen source omits an explicit minimum zoom. The welcome style now supplies
+MapLibre's default of zero instead of passing `minzoom: undefined`, which the
+renderer rejects before `style.load`. Tests validate the actual object supplied
+to MapLibre; JSON serialization would remove the invalid property and conceal
+this failure. USGS 3DEP keeps its explicit minimum zoom of six.
+
+A source-free asynchronous style error now reports the preview unavailable and
+allows a later selection to retry. Optional source errors remain separate from
+renderer availability. While terrain loads, or if its renderer is unavailable,
+the welcome retains the existing saved terrain frame with its capture date,
+provider and display-scale label. This sample is removed on the first rendered
+frame and is never described as live. The live caption describes the Flint Hills
+camera and the actual 1× Mapzen display scale. Pause and reduced-motion behavior
+continue to control the real map camera.

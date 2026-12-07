@@ -127,7 +127,7 @@ export function welcomeStyle(style: StyleSpecification, view: WelcomeView): Styl
   const relief = style.sources?.[BASEMAP_RELIEF_DEM_SOURCE_ID];
   const selected = view.terrainProvider ? terrainSourceFor(view.terrainProvider) : null;
   const dem = selected ? { type: "raster-dem" as const, tiles: [selected.tileTemplate!], tileSize: selected.tileSize!,
-    minzoom: selected.minZoom, maxzoom: selected.maxZoom, encoding: selected.encoding,
+    minzoom: selected.minZoom ?? 0, maxzoom: selected.maxZoom, encoding: selected.encoding,
     ...(selected.bounds ? { bounds: [...selected.bounds] as [number, number, number, number] } : {}), attribution: selected.attribution }
     : relief?.type === "raster-dem" ? relief
     : { type: "raster-dem" as const, tiles: [terrarium.requestUrl], tileSize: 256, maxzoom: 11, encoding: "terrarium" as const, attribution: terrarium.attribution };

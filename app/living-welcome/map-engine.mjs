@@ -139,6 +139,15 @@ export async function createWelcomeMap(container, { onReady, onError, onRadar, o
   // those retain their independent source states below.
   map.on('render', () => { if (!ready && !disposed && styleLoaded) { contextLost = false; ready = true; onReady?.(); reportSources(); } });
   map.on('webglcontextlost', () => { if (!disposed) { contextLost = true; ready = false; onError?.(); reportSources(); } });
+  // MapLibre validates object styles asynchronously. A rejected style emits an
+  // error instead of throwing from setStyle or ever reaching style.load.
+  // Source errors remain independent: a failed optional tile is not a failed style.
+  map.on('error', event => {
+    if (disposed || styleLoaded || styleKey === null || event.sourceId || event.error?.sourceId) return;
+    ++styleEpoch; styleKey = null; ready = false;
+    onError?.();
+    onSources?.({ topic: view?.topic, mapState: 'unavailable', sources: [] });
+  });
   // The selected topic's starter layers, drawn by the Explorer's own context
   // renderer with every other provider layer hidden. Re-run after each style
   // load (a new style drops them) and as each GeoJSON payload arrives.

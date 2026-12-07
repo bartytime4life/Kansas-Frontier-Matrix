@@ -264,6 +264,21 @@ test('a rejected style installation reports unavailable and remains retryable wi
  assert.equal(map.log.filter(([name])=>name==='setStyle').length,1);
 });
 
+test('asynchronous style rejection exits loading, excludes source errors, and permits a later retry',async t=>{
+ const {engine,map,errors,sourceReports,ready}=await start();t.after(()=>engine.dispose());
+ engine.show('terrain');await tick();await tick();
+ map.emit('error',{sourceId:'optional-tiles',error:new Error('Tile failed')});
+ assert.equal(errors(),0,'optional provider failures keep their own source status');
+ map.emit('error',{error:new Error('minzoom: number expected, undefined found')});
+ assert.equal(errors(),1);
+ assert.equal(sourceReports.at(-1).mapState,'unavailable','validation rejection cannot leave the stage loading forever');
+ map.emit('style.load');map.emit('render');assert.equal(ready(),0,'late events from the rejected style cannot restore readiness');
+ engine.show('terrain');await settle();await tick();map.emit('style.load');map.emit('render');
+ assert.equal(ready(),1);assert.equal(sourceReports.at(-1).mapState,'ready');
+ map.emit('error',{error:new Error('A later tile failed')});
+ assert.equal(errors(),1,'a usable rendered style stays available');
+});
+
 test('context loss hides a rendered preview and a real restored frame recovers it',async t=>{
  const {engine,map,ready,errors,sourceReports}=await start();t.after(()=>engine.dispose());
  engine.show('terrain');await tick();map.emit('style.load');map.emit('render');assert.equal(ready(),1);
