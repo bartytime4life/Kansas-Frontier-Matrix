@@ -266,19 +266,22 @@ def snapshot(root, *names):
     return tuple(parts)
 
 
-def cached(kind, key, signature, build):
+def cached(kind, key, signature, build, *, refresh=False, cache_if=None):
     """Reuse a read-only result until a database, index or feed folder changes.
 
     Entries are shared between requests and must not be mutated by callers.
-    Errors are never cached, so a failed read is retried on the next request.
+    Errors and explicitly unavailable scopes are never cached. A requested
+    refresh rebuilds even when the recorded identity has not changed.
     """
     entry = (kind, key)
     with _cache_lock:
         hit = _cache.pop(entry, None)
-        if hit is not None and hit[0] == signature:
+        if not refresh and hit is not None and hit[0] == signature:
             _cache[entry] = hit
             return hit[1]
     value = build()
+    if cache_if is not None and not cache_if(value):
+        return value
     with _cache_lock:
         _cache.pop(entry, None)
         _cache[entry] = (signature, value)
@@ -314,31 +317,83 @@ def acceptance_link(identity, digest):
 
 
 def archive_inventory(root):
-    last_checks = {}
-    available = []
-    for name in (OBS, BULK):
-        if not (root / name).is_file():
-            continue
-        with readonly(root / name) as db:
-            for feed, checked in db.execute("SELECT feed,updated_at FROM kfm_feed_state"):
-                last_checks[feed] = max(checked, last_checks.get(feed, ""))
-            available.append("Bulk data" if name == BULK else "Observations")
+    # Keep configuration, observed state records and retained folder names
+    # distinct. A state timestamp is not provider freshness or a successful
+    # import, and a directory alone proves neither bytes nor playable data.
+    states = defaultdict(dict)
+    available, state_stores = [], []
+    for name, label in ((OBS, "Observations"), (BULK, "Bulk data")):
+        status = "not-present"
+        try:
+            if (root / name).is_file():
+                with readonly(root / name) as db:
+                    if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='kfm_feed_state'").fetchone():
+                        status = "no-state-table"
+                    else:
+                        rows = list(db.execute("SELECT feed,updated_at FROM kfm_feed_state"))
+                        for feed, checked in rows:
+                            if not isinstance(feed, str) or not feed:
+                                continue
+                            stamp = checked if isinstance(checked, str) and checked else None
+                            previous = states[feed].get(label)
+                            states[feed][label] = max((value for value in (previous, stamp) if value), default=None)
+                        available.append(label)
+                        status = "read"
+        except (OSError, sqlite3.Error):
+            status = "unavailable"
+        state_stores.append({"store": label, "status": status})
     with readonly(root / INDEX) as db:
         indexed = dict(db.execute("SELECT status,count(*) FROM items WHERE present=1 GROUP BY status"))
     feed_root = root / PREFIX
-    folders = {path.name for path in feed_root.iterdir() if not path.is_symlink() and path.is_dir()} if feed_root.is_dir() else set()
+    folders = set()
+    folder_status = "not-present"
+    try:
+        if feed_root.is_symlink():
+            folder_status = "unavailable"
+        elif feed_root.is_dir():
+            folders = {path.name for path in feed_root.iterdir() if not path.is_symlink() and path.is_dir()}
+            folder_status = "read"
+        elif feed_root.exists():
+            folder_status = "unavailable"
+    except OSError:
+        folder_status = "unavailable"
     topics = {feed: title for title, ids in TOPICS.items() for feed in ids.split()}
+    views = defaultdict(list)
+    for question in QUESTIONS:
+        for feed in sorted({need[3] for need in question["needs"]}):
+            views[feed].append({"label": question["view"], "section": question["section"]})
     entries = []
-    for feed in sorted(set(FEEDS) | last_checks.keys() | folders):
+    for feed in sorted(set(FEEDS) | states.keys() | folders):
+        registered = feed in FEEDS
+        state_entries = [{"store": label, "updatedAt": stamp} for label, stamp in sorted(states.get(feed, {}).items())]
+        configured_store = ("Bulk data" if feed in BULK_FEEDS else "Observations") if registered else None
         entries.append({
             "id": feed, "label": LABELS.get(feed, feed.replace("-", " ").capitalize()),
-            "topic": topics.get(feed, "Other sources"), "store": "Bulk data" if feed in BULK_FEEDS else "Observations",
-            "hasArchive": feed in folders, "lastChecked": last_checks.get(feed),
+            "topic": topics.get(feed, "Other sources"),
+            "registered": registered,
+            # Retain the old key as the configured target, not inference from
+            # an unregistered directory or an observation in a different DB.
+            "store": configured_store,
+            "hasArchive": feed in folders, "stateEntries": state_entries,
+            "lastChecked": max((row["updatedAt"] for row in state_entries if row["updatedAt"]), default=None),
+            "researchViews": views.get(feed, []),
             "href": working_search(feed),
         })
+    observed = [entry for entry in entries if entry["hasArchive"] or entry["stateEntries"]]
+    scope = {"registeredCommands": len(FEEDS), "observedEntries": len(observed),
+             "unregisteredObserved": sum(not entry["registered"] for entry in observed),
+             "mappedEntries": sum(bool(entry["researchViews"]) for entry in entries),
+             "stateStores": state_stores, "archiveFolders": folder_status}
     return {"checkedAt": checked_at(), "counties": [{"fips": key, "name": value} for key, value in counties(root).items()],
             "topics": list(TOPICS), "feeds": entries, "indexed": indexed, "availableStores": available,
-            "firstYear": FIRST_YEAR, "latestYear": date.today().year}
+            "scope": scope, "firstYear": FIRST_YEAR, "latestYear": date.today().year}
+
+
+def stable_catalog_scope(scope):
+    # A missing file/table has an observable signature. A transient read
+    # failure must be retried even when timestamps and WAL have not changed.
+    return scope["archiveFolders"] != "unavailable" and all(
+        record["status"] != "unavailable" for record in scope["stateStores"])
 
 
 DROUGHT_NEED = ("U.S. Drought Monitor county statistics", "kfm_usdm_county_stats", ("usdm-county-statistics",), "drought")
@@ -461,6 +516,7 @@ def research_overview(root, inventory=None):
     return {"schema": "kfm.research-overview/v1", "checkedAt": checked_at(), "questions": questions,
             "ready": sum(q["status"] == "ready" for q in questions),
             "feeds": len(inventory["feeds"]), "archivedFeeds": sum(f["hasArchive"] for f in inventory["feeds"]),
+            "sourceScope": inventory["scope"],
             "indexedFiles": sum(indexed.values()), "heldForReview": indexed.get("review", 0),
             "counties": len(inventory["counties"]), "availableStores": inventory["availableStores"],
             "latestPipelineUpdate": max(updated.values(), default=None)}
@@ -1796,12 +1852,16 @@ def dispatch(request, method, store, parsed):
         root = store.kfm_root
         archive = snapshot(root, OBS, BULK, INDEX, TIGER) + (_stamp(root / PREFIX),)
         evidence = snapshot(root, OBS, INDEX, TIGER)
-        if parsed.path == "/api/workspace/research/catalog" and not parsed.query:
-            return request.respond(200, cached("catalog", None, archive, lambda: archive_inventory(root)))
+        def catalog(refresh=False):
+            return cached("catalog", None, archive, lambda: archive_inventory(root),
+                          refresh=refresh, cache_if=lambda result: stable_catalog_scope(result["scope"]))
+        if parsed.path == "/api/workspace/research/catalog" and parsed.query in ("", "refresh=1"):
+            return request.respond(200, catalog(refresh=bool(parsed.query)))
         if parsed.path == "/api/workspace/research/overview" and not parsed.query:
             def overview():
-                return research_overview(root, cached("catalog", None, archive, lambda: archive_inventory(root)))
-            return request.respond(200, cached("overview", None, archive, overview))
+                return research_overview(root, catalog())
+            return request.respond(200, cached("overview", None, archive, overview,
+                                                cache_if=lambda result: stable_catalog_scope(result["sourceScope"])))
         if parsed.path == "/api/workspace/research/locations" and not parsed.query:
             return request.respond(200, cached("locations", None, snapshot(root, TIGER), lambda: location_options(root)))
         if parsed.path == "/api/workspace/research/wheat":

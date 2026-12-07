@@ -86,8 +86,28 @@
 .research-filters label:first-child { flex: 1 1 14rem; max-width: 34rem; }
 .research-feed-group { border-top: 1px solid var(--research-rule); }
 .research-feed-group ul { margin: 0; padding: 0; list-style: none; }
-.research-feed-group li { padding: .45rem .9rem .65rem; }
-.research-feed-group li small { display: block; color: var(--research-muted); margin-top: .2rem; }
+.research-feed-group li { padding: .65rem .8rem; }
+.research-feed-group li small { display: block; color: var(--research-muted); margin-top: .2rem; overflow-wrap: anywhere; }
+.research-catalog-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: .5rem; margin: .8rem 0; }
+.research-catalog-metrics > div { padding: .65rem .8rem; background: var(--research-paper); border: 1px solid var(--research-rule); border-radius: 5px; min-width: 0; }
+.research-catalog-metrics strong { display: block; font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+.research-catalog-metrics small { display: block; color: var(--research-muted); font-size: .78rem; }
+#research-catalog-scope { margin-bottom: .7rem; }
+#research-catalog-coverage p { font-size: .85rem; overflow-wrap: anywhere; }
+.research-source-filters label { flex: 1 1 10rem; min-width: 0; max-width: 25rem; }
+.research-source-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
+.research-source-actions button { min-height: 44px; }
+.research-source-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: .5rem 1.2rem; border-top: 1px solid var(--research-rule); }
+.research-source-title, .research-source-status { min-width: 0; overflow-wrap: anywhere; }
+.research-source-title a { display: inline-block; margin-top: .4rem; font-size: .85rem; }
+.research-source-badges, .research-source-views { display: flex; flex-wrap: wrap; gap: .35rem .5rem; align-items: baseline; }
+.research-source-badge { background: #edf2e6; border: 1px solid var(--research-rule); border-radius: 4px; padding: .14rem .4rem; font-size: .72rem; font-weight: 600; }
+.research-source-views { font-size: .8rem; margin-top: .3rem; }
+@media (max-width: 640px) {
+  .research-source-row { grid-template-columns: minmax(0, 1fr); }
+  .research-source-filters label { flex: 1 1 100%; }
+  .research-source-actions { width: 100%; }
+}
 .research-tools a { display: block; margin-top: .65rem; font-weight: 700; }
 .harvest-results { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: .8rem; margin: .9rem 0; }
 #harvest-form button { min-height: 44px; }

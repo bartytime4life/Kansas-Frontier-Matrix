@@ -24,7 +24,7 @@
     <a href="#river-gauge">River gauge</a>
     <a href="#county-inventories">Place records</a>
     <a href="#harvest">Wheat &amp; drought</a>
-    <a href="#local-sources">Local sources</a>
+    <a href="#local-sources">Source directory</a>
     <a href="#continue-research">Related labs</a>
   </nav>
   <section id="county-year" class="research-section" aria-labelledby="research-place">
@@ -120,12 +120,26 @@
   </section>
   <section id="local-sources" class="research-section" aria-labelledby="research-catalog-heading">
     <div class="research-section-head">
-      <div><h2 id="research-catalog-heading">Local sources</h2><p id="research-catalog-summary" role="status">Reading the feed and Working Data indexes…</p></div>
+      <div><h2 id="research-catalog-heading">Source directory</h2><p id="research-catalog-summary" role="status">Reading the SQL feed and Working Data indexes…</p></div>
       <a href="/working-data#indexing-workspace">Browse Working Data ↗</a>
     </div>
-    <div class="research-filters">
-      <label>Find a source <input type="search" id="research-search" placeholder="Try wells, GBIF or Census" maxlength="160"></label>
-      <label>Topic <select id="research-topic"><option value="">All topics</option></select></label>
+    <p class="research-note">This directory covers SQL feed commands, recorded pipeline state and retained archive folders. A registered command, a folder and a mapped Research view are not evidence of a current or complete dataset.</p>
+    <div id="research-catalog-metrics" class="research-catalog-metrics" aria-label="SQL source discovery scope"></div>
+    <details id="research-catalog-scope"><summary>What was inspected</summary><div id="research-catalog-coverage"></div>
+      <p class="research-note">Other local collections, native research kits, non-SQL captures and public products are outside this inventory. Use <a href="/library">Data Library</a>, <a href="/working-data">Working Data</a> and <a href="/studio">Dev overview</a> for those separately governed workflows.</p>
+    </details>
+    <div class="research-filters research-source-filters">
+      <label>Find a source <input type="search" id="research-search" placeholder="Try wells, GBIF or Census" maxlength="160" disabled></label>
+      <label>Topic <select id="research-topic" disabled><option value="">All topics</option></select></label>
+      <label>Evidence scope <select id="research-source-scope" disabled>
+        <option value="">All directory entries</option>
+        <option value="observed">State or folder observed</option>
+        <option value="registered-only">Registered, no observation in scope</option>
+        <option value="unregistered">Observed, not registered</option>
+        <option value="mapped">Mapped Research view</option>
+        <option value="unmapped">No mapped Research view</option>
+      </select></label>
+      <div class="research-source-actions"><button class="button secondary" type="button" id="research-source-reset" disabled>Clear filters</button><button class="button secondary" type="button" id="research-source-refresh">Refresh sources</button></div>
     </div>
     <p id="research-results" role="status"></p>
     <div id="research-feeds"></div>

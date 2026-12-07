@@ -241,11 +241,23 @@ below a detection limit, and it does not adjust for streamflow or season.
 Selecting a year opens it with the same measurement, and the annual summary
 downloads as CSV.
 
-The local source directory combines the registered feeds, observed pipeline
-state and archive folders. Its links open a prefiltered Working Data view.
-Related labs lead to the existing public KFM workspaces. Research uses read-only
-SQLite connections and the Studio session. County and year remain in the local
-URL for bookmarking.
+The **Source directory** distinguishes registered SQL commands, actual state
+records in Observations and Bulk data, and retained SQL archive folder names.
+The observed count is the union of names found in state or folders, not a
+count of captured editions. Unregistered observations and commands with no
+observed state or folder can be filtered separately; each row shows the
+configured storage target (if registered), the recorded state stores and
+timestamps, and linked Research views whose declared prerequisites use that
+feed. A mapped view does not establish that its other prerequisites are met.
+The coverage disclosure distinguishes read, not present, no state table and
+unavailable lanes. No observed entry in the inspected scope is not proof that
+no data exists. Refresh sources rereads the local metadata snapshot only.
+Related Working Data links filter the native index; the Library and native
+non-SQL research kits are separate inventory scopes. Neither the directory nor
+its timestamps establish source freshness, payload completeness, Qwen approval,
+or public release. Related labs lead to the existing public KFM workspaces.
+Research uses read-only SQLite connections and the Studio session. County and
+year remain in the local URL for bookmarking.
 
 **Wheat & spring drought** matches the annual NASS county winter-wheat survey
 estimate to all March–May USDM weeks in the harvest year. A county appears in
