@@ -24,3 +24,9 @@
 .module:focus-visible,.question a:focus-visible,.text-link:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 @media(prefers-reduced-motion:reduce){.module{transition:none}}
 @media(max-width:760px){.question-grid,.module-grid{grid-template-columns:1fr}}
+.overview-heading h1 { margin-bottom:12px; }
+.overview-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:18px; }
+.overview-actions a { display:inline-flex; align-items:center; min-height:44px; padding:9px 13px; border:1px solid var(--line); border-radius:6px; background:var(--panel); color:var(--ink); font-size:14px; font-weight:650; text-decoration:none; }
+.overview-actions a.primary-action { background:var(--ink); color:#fffef9; border-color:var(--ink); }
+.overview-actions a:focus-visible { outline:3px solid var(--gold); outline-offset:3px; }
+@media(max-width:440px) { .overview-actions a { flex:1 1 145px; justify-content:center; text-align:center; } }

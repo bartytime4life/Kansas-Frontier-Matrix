@@ -324,9 +324,11 @@ class EvidenceStore:
 
 def dispatch(request, method, studio_store):
     """Invoked only by the established same-origin Workspace dispatcher."""
-    path = urlsplit(request.path).path
+    parsed = urlsplit(request.path)
+    path = parsed.path
     assets = {PREFIX + "/page": ("acceptance.html", "text/html"),
               PREFIX + "/app.js": ("acceptance.js", "application/javascript"),
+              PREFIX + "/datasets.js": ("dataset-evidence.js", "application/javascript"),
               PREFIX + "/style.css": ("acceptance.css", "text/css")}
     if not request.guard(token=path not in assets, header="X-KFM-Session"):
         return
@@ -345,6 +347,9 @@ def dispatch(request, method, studio_store):
                 sidebar = sidebar.replace('class="nav-item" id="acceptance-nav"', 'class="nav-item active" aria-current="page" id="acceptance-nav"')
                 content = content.replace("<!-- WORKSPACE_SIDEBAR -->", sidebar)
             return request.respond(200, content, mime)
+        if path in {PREFIX + "/datasets", PREFIX + "/dataset"}:
+            from tools.local_data.intake_studio import dataset_evidence
+            return dataset_evidence.dispatch(request, method, studio_store, parsed)
         store = EvidenceStore(studio_store.root)
         if method == "GET" and path == PREFIX + "/state":
             return request.respond(200, store.snapshot())

@@ -43,6 +43,12 @@ Its separate append-only ledger cannot change intake review, sensitivity,
 source admission or publication. See the [local acceptance runbook](../../../docs/runbooks/local-acceptance-evidence.md)
 for limits, evidence export, remaining acceptance checks and rollback.
 
+The administrator's **Dataset evidence** inspector browses the existing
+Working Data index in bounded read-only pages. Exact edition links in Research
+and Working Data open the native capture, operator-review and Qwen receipt
+projection, with unresolved evidence visible independently of routing status.
+The Studio overview links directly to this inspector.
+
 ## Private accounts and recovery evidence
 
 The supported server and launcher now require local Studio accounts. A one-time
