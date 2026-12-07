@@ -1,4 +1,24 @@
 'use strict';
+// Three evidence desks share one page-local session read. Rechecking the
+// account/capabilities separately during startup creates needless contention.
+// Credentials remain in memory; every subsequent API call is still authorized.
+window.kfmAcceptanceSession = (() => {
+  let pending = null;
+  return function session(renew = false) {
+    if (!pending || renew) {
+      const request = fetch('/api/session', {cache:'no-store', credentials:'same-origin', redirect:'error'})
+        .then(async response => {
+          if (!response.ok) throw new Error('Local session is unavailable. Sign in or reconnect.');
+          const value = await response.json();
+          if (value.app !== 'kfm-local-intake-studio' || !value.token) throw new Error('Unexpected local application identity.');
+          return value;
+        });
+      pending = request;
+      request.catch(() => { if (pending === request) pending = null; });
+    }
+    return pending;
+  };
+})();
 (() => {
   const root = '/api/workspace/acceptance';
   const $ = id => document.getElementById(id);
@@ -149,12 +169,9 @@
     }
     select.value = selectedId; render();
   }
-  async function connect() {
+  async function connect(renew = false) {
     try {
-      const response = await fetch('/api/session', {cache:'no-store',credentials:'same-origin'});
-      if (!response.ok) throw new Error('Local session is unavailable.');
-      const session = await response.json();
-      if (session.app !== 'kfm-local-intake-studio' || !session.token) throw new Error('Unexpected local application identity.');
+      const session = await window.kfmAcceptanceSession(renew);
       sessionToken = session.token; admin = session.user?.role === 'admin';
       $('connection').textContent = 'Local evidence desk';
       $('storage').textContent = 'Private files and evidence stay on this PC';
@@ -193,7 +210,7 @@
   });
   $('export').addEventListener('click', () => download('/export','kfm-acceptance-ledger.json'));
   $('original').addEventListener('click', () => download('/original/'+selectedId,'kfm-original-receipt.json'));
-  $('reconnect').addEventListener('click', connect);
+  $('reconnect').addEventListener('click', () => void connect(true));
   $('receipt').addEventListener('change', () => {
     if (!confirm('Switch evidence snapshot? This clears unsaved observation and review fields.')) {
       $('receipt').value = selectedId; return;

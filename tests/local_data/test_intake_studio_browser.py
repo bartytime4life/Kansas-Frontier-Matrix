@@ -397,7 +397,9 @@ class DatasetBrowserTests(unittest.TestCase):
                             context = browser.new_context(viewport=viewport)
                             add_session_cookie(context, server.origin, headers)
                             page = context.new_page()
-                            errors, external = [], []
+                            errors, external, session_reads = [], [], []
+                            page.on("request", lambda request: session_reads.append(1)
+                                    if urlsplit(request.url).path == "/api/session" else None)
                             page.on("pageerror", lambda error: errors.append(str(error)))
                             def route(request):
                                 if urlsplit(request.request.url).hostname == "127.0.0.1":
@@ -428,8 +430,11 @@ class DatasetBrowserTests(unittest.TestCase):
                             self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), viewport["width"] + 1)
                             # An old Inbox bookmark must not silently reveal a newer review.
                             stale = intake_evidence.inspection_href(original["id"], original["sha256"], revision=first["version"])
+                            before = len(session_reads)
                             page.goto(server.origin + stale)
-                            expect(page.locator("#intake-evidence-status")).to_contain_text("saved Intake review revision changed")
+                            expect(page.locator("#intake-evidence-access")).to_have_text("Connected to the private Intake record store.", timeout=10000)
+                            expect(page.locator("#intake-evidence-status")).to_contain_text("saved Intake review revision changed", timeout=10000)
+                            self.assertEqual(len(session_reads) - before, 1)
                             expect(page.get_by_role("link", name="Inspect exact Working Data edition and Qwen evidence")).to_have_count(0)
                             # The old software ledger reference only carries a file ID.
                             history_link = page.get_by_role("link", name="Inspect referenced Intake record (current only · new tab)")

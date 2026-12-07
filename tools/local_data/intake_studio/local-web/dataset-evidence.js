@@ -56,7 +56,10 @@
       headers:{"X-KFM-Session":token}
     });
     if (!response.ok) {
-      if (response.status === 401 || response.status === 403) throw new Error("An active administrator session is required. Sign in again.");
+      if (response.status === 401 || response.status === 403) {
+        $("dataset-reconnect").hidden = false;
+        throw new Error("An active administrator session is required. Sign in again or reconnect.");
+      }
       throw new Error("The local dataset evidence is unavailable. Check the configured Working Data volume and index; try again.");
     }
     return response.json();
@@ -235,26 +238,32 @@
     if (next) loadPage(page + 1, [...starts.slice(0, page + 1), next], criteria);
   });
 
-  async function connect() {
+  async function connect(renew = false) {
+    // Capture the requested edition before waiting for the shared handshake.
+    const params = new URLSearchParams(location.search), ids = params.getAll("item"), hashes = params.getAll("sha256");
+    $("dataset-reconnect").hidden = true;
     try {
-      const response = await fetch("/api/session", {cache:"no-store", credentials:"same-origin", redirect:"error"});
-      if (!response.ok) throw new Error("Sign in to the local Studio.");
-      const session = await response.json();
-      if (session.app !== "kfm-local-intake-studio" || !session.token || session.user?.role !== "admin")
+      const session = await window.kfmAcceptanceSession(renew);
+      if (session.user?.role !== "admin")
         throw new Error("Dataset evidence requires the local Studio administrator account.");
       token = session.token;
       $("dataset-connection").textContent = "Connected to the local Studio. Select an indexed record.";
       $("dataset-browser").hidden = false;
-      const params = new URLSearchParams(location.search), ids = params.getAll("item"), hashes = params.getAll("sha256");
       if (ids.length || hashes.length) {
         if (ids.length === 1 && validId(ids[0]) && (hashes.length === 0 || hashes.length === 1 && validDigest(hashes[0])))
           openRecord(ids[0], hashes[0] || null, false);
         else $("dataset-connection").textContent = "The requested edition reference is invalid. Search for a record below.";
       }
-      loadPage(0, [""], {});
+      if (params.has("intake") && !ids.length) {
+        $("dataset-list-status").textContent = "Select Find records to browse the index.";
+      } else loadPage(0, [""], {});
     } catch (error) {
+      token = "";
+      $("dataset-browser").hidden = true;
       $("dataset-connection").textContent = error.message;
+      $("dataset-reconnect").hidden = false;
     }
   }
+  $("dataset-reconnect").addEventListener("click", () => void connect(true));
   connect();
 })();

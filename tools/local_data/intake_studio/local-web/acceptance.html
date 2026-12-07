@@ -24,6 +24,7 @@
   <p>Browse indexed files across KFM domains. Open a source edition from <a href="/research">Research</a> or select a record below.</p>
   <div class="dataset-note">Receipt matches describe retained metadata. Fresh payload verification, scientific validation and signed release have separate gates.</div>
   <p id="dataset-connection" role="status" aria-live="polite">Connecting to the private dataset index…</p>
+  <button type="button" class="dataset-secondary" id="dataset-reconnect" hidden>Reconnect dataset evidence</button>
   <div id="dataset-browser" hidden>
     <form id="dataset-search" class="dataset-search" autocomplete="off">
       <div class="acceptance-fields">
@@ -54,6 +55,7 @@
   <p>Trace a saved Intake original and recorded transfers to Working Data. <a href="/">Open native Intake Inbox</a> to choose a document or photo.</p>
   <p class="dataset-note">Current review, historical captured review and indexed dataset acceptance are different decisions. This view does not open original bytes, start extraction or run Qwen.</p>
   <p id="intake-evidence-access" role="status">Connecting to local Intake…</p>
+  <button type="button" class="dataset-secondary" id="intake-evidence-reconnect" hidden>Reconnect Intake evidence</button>
   <form id="intake-evidence-form" autocomplete="off" hidden>
     <label>Intake file ID<input id="intake-evidence-file" maxlength="32" pattern="[a-f0-9]{32}" required placeholder="32-character record ID"></label>
     <div class="acceptance-actions"><button type="submit">Inspect original</button><button type="button" class="dataset-secondary" id="intake-evidence-clear">Clear Intake selection</button><button type="button" class="dataset-secondary" id="intake-evidence-refresh" disabled>Refresh Intake evidence</button></div>

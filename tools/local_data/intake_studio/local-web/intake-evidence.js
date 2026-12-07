@@ -171,6 +171,7 @@
       if (sequence === requestId) {
         $("intake-evidence-fields").replaceChildren();
         $("intake-evidence-status").textContent = error.message;
+        $("intake-evidence-reconnect").hidden = false;
       }
     } finally {
       if (sequence === requestId) $("intake-evidence-refresh").disabled = false;
@@ -194,17 +195,16 @@
     $("intake-evidence-file").focus();
   });
 
-  async function connect() {
+  async function connect(renew = false) {
+    const params = new URLSearchParams(location.search);
+    $("intake-evidence-reconnect").hidden = true;
     try {
-      const response = await fetch("/api/session", {cache:"no-store", credentials:"same-origin", redirect:"error"});
-      if (!response.ok) throw new Error("Sign in to local Studio.");
-      const session = await response.json();
-      if (session.app !== "kfm-local-intake-studio" || !session.token || session.user?.role !== "admin")
+      const session = await window.kfmAcceptanceSession(renew);
+      if (session.user?.role !== "admin")
         throw new Error("Intake evidence requires the local administrator account.");
       token = session.token;
       $("intake-evidence-access").textContent = "Connected to the private Intake record store.";
       $("intake-evidence-form").hidden = false;
-      const params = new URLSearchParams(location.search);
       const names = ["intake","intakeSha256","intakeRevision","intakeReview"];
       if (!names.some(name => params.has(name))) return;
       if (names.some(name => params.getAll(name).length > 1)) throw new Error("Duplicate Intake reference fields.");
@@ -213,8 +213,15 @@
       void openRecord({file:params.get("intake"), sha:params.get("intakeSha256"),
         revision, review:params.get("intakeReview")});
     } catch (error) {
+      token = "";
       $("intake-evidence-access").textContent = error.message;
+      $("intake-evidence-status").textContent = "No Intake evidence loaded. Reconnect to retry the exact reference.";
+      $("intake-evidence-form").hidden = true;
+      $("intake-evidence-fields").replaceChildren();
+      $("intake-evidence-heading").textContent = "Selected Intake original";
+      $("intake-evidence-reconnect").hidden = false;
     }
   }
+  $("intake-evidence-reconnect").addEventListener("click", () => void connect(true));
   void connect();
 })();
