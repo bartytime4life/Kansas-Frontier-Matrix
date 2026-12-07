@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 import ts from 'typescript';
+import {validateStyleMin} from '@maplibre/maplibre-gl-style-spec';
 import {installWelcomeAttributionFixture} from './welcome-attribution-browser-fixtures.mjs';
 
 // The welcome map's view module and its local dependencies as CommonJS in one context.
@@ -17,6 +18,15 @@ function load(id){
 }
 const view=load('./welcome-map-view'),maps=load('./category-maps'),basemaps=load('./category-basemaps');
 const plain=value=>JSON.parse(JSON.stringify(value));
+
+test('terrain preview styles pass MapLibre validation before JSON serialization for both providers',()=>{
+ for(const provider of ['mapzen','usgs-3dep']){
+  const style=view.welcomeStyle(basemaps.CATEGORY_BASEMAPS.relief.style(),{...view.welcomeView('terrain'),terrainProvider:provider});
+  // Passing through JSON would drop undefined properties and conceal the live bug.
+  assert.deepEqual(validateStyleMin(style).map(error=>error.message),[],provider);
+  assert.equal(style.sources[view.WELCOME_DEM_SOURCE_ID].minzoom,provider==='mapzen'?0:6);
+ }
+});
 
 test('each topic previews real map renderers and starters, and the idle view is the default map of Kansas',()=>{
  for(const [topic,look] of Object.entries(maps.CATEGORY_MAPS)){
