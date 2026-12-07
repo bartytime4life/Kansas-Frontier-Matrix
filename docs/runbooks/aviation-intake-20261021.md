@@ -257,6 +257,11 @@ redirects, no extraction and a 60-second capture deadline; only its unsigned
 inspection receipt is emitted. Contact rows are not parsed. APT_CON
 header and opaque byte integrity are checked only. All results remain HELD.
 A completed structural inspection does not imply all headers match.
+DEFLATE decoder errors are classified as `ARCHIVE_UNREADABLE_OR_CRC_FAILED`;
+the CLI emits a hashed BLOCKED attempt receipt and exits nonzero without
+exporting decoder diagnostics. The synthetic self-test mocks the decoder
+failure and uses no network. The receipt is emitted to stdout, not a durable
+receipt store; operators must retain that output separately.
 
 Synthetic no-network verification:
 
