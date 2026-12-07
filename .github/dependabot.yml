@@ -1,42 +1,100 @@
 # Kansas Frontier Matrix Dependabot configuration
-# Version: v1.9
-# Updated: 2026-12-01
+# Version: v2.0
+# Updated: 2026-12-07
 #
 # Authority boundary:
 # - Dependabot proposes dependency changes through pull requests.
 # - It does not approve, merge, release, publish, change policy, or establish
 #   that an update is compatible, secure, rights-cleared, or production-ready.
-# - Security updates stay on the default branch because no target-branch is set.
-# - Version groups and cooldowns below govern scheduled version updates.
-#   The three standalone npm lockfiles and the nested Earth Engine Python
-#   requirements use security-only entries. Security PR grouping follows the
-#   repository settings and the applicable security-group configuration.
-# - Cross-directory Python groups use dependency-name grouping so the same
-#   dependency can be reviewed once across matching manifests.
-# - npm, GitHub Actions, and pre-commit major updates remain individual.
-#   Vite and Vitest minor/patch updates share a dedicated build-tool group,
-#   and checkout and runtime setup actions are reviewed individually.
-# - pip/npm use 30-day major, 7-day minor, and 3-day patch stabilization
-#   windows. GitHub Actions uses one 30-day default window because SemVer
-#   cooldown fields are unsupported; pre-commit hooks use 7 days.
 # - Configured labels are advisory routing only. GitHub ignores a configured
 #   label that does not already exist; labels never establish compatibility,
 #   security, approval, or merge readiness.
-# - Docker base-image updates are monitored from /infra/docker. Dependabot's
-#   Docker fetcher discovers case-insensitive filenames containing Dockerfile,
-#   including the current Dockerfile.* placeholders. Each image update remains
-#   isolated for digest, compatibility, and security review.
-# - Dependabot does not provide Docker security updates; this lane proposes
-#   version updates only, and vulnerability assessment remains a review step.
 # - Private registries are not configured; adding one requires a separate
 #   credentials, least-privilege, and external-code-execution review.
+#
+# Lanes:
+#   Lane                      Ecosystem(s)                       Cadence (America/Chicago)
+#   python                    pip (monorepo globs)               Mon 06:00, weekly
+#   node                      npm (root pnpm workspace)          Tue 06:00, weekly
+#   ci-pins                   github-actions + docker +          Wed 06:00, weekly,
+#                             pre-commit                         one combined PR
+#   security-only             npm site mirror, npm recovery and  security advisories only
+#                             corepack, pip Earth Engine scripts
+#
+# Why the ci-pins lane is one pull request:
+# - Workflow, Dockerfile, and hook pins are bytes that receipts under
+#   data/receipts/generated/ and tools/ci/python-dependency-lock-migration.json
+#   hash. Each merged bump needs successor receipts (and, for the governed-api
+#   image, `make governed-api-image-receipt`). Before v2.0 one week could raise
+#   a grouped Actions PR, separate checkout and setup-python PRs (each touching
+#   500+ workflows), and a base-image digest PR, which meant several receipt
+#   repairs. The multi-ecosystem group raises one PR per cycle so the repair
+#   happens once.
+# - Majors in Actions and hooks are no longer split into their own PR. Review
+#   the release notes for each major listed in the combined PR body.
+#
+# Security updates:
+# - Security updates stay on the default branch because no target-branch is set.
+# - Cooldowns, schedules, and open-pull-requests-limit govern version updates
+#   only; security updates are raised when an advisory applies.
+# - Each lane declares an `applies-to: security-updates` group so advisories
+#   for one lane arrive as one PR with a stable lane name. Security PR grouping
+#   also follows the repository's Dependabot settings.
+# - Dependabot does not raise Docker security updates; base-image vulnerability
+#   assessment remains a review step (see .github/workflows/security.yml).
+#
+# Stabilization windows (version updates):
+# - pip/npm: 30-day major, 7-day minor, 3-day patch.
+# - github-actions: one 30-day default window because SemVer cooldown keys are
+#   unsupported for Actions. docker: 3 days. pre-commit: 7 days.
+#
+# Not monitored here, by design:
+# - tools/ci/*.lock, infra/docker/governed-api-requirements.lock, and
+#   pipelines/domains/soil/crop_casma_tiles/requirements-tiles.lock are
+#   hash-locked pip-compile outputs that Dependabot does not parse. They are
+#   audited by .github/workflows/dependency-scan.yml. When Dependabot bumps
+#   requirements-tiles.txt, regenerate its .lock with the command in the lock
+#   header in the same PR.
+# - infra/compose/docker-compose.yml builds from infra/docker and pulls no
+#   image; add a docker-compose entry if it ever references a registry image.
+# - Container images in workflow `services:`/`container:` keys.
+#
+# Path-specific review obligations:
+# - apps/site/source/** is a hash-bound parity mirror. Any Dependabot change
+#   there needs a successor mirror receipt (tools/qa/site_mirror.py) in the
+#   same PR or the water-conformance job fails with MIRROR_CONTENT_DRIFT.
+# - maplibre-gl is pinned with a patch (configs/dependency-patches/); move it
+#   by hand together with the patch, the Explorer mirror, and #2906 evidence.
+#
+# Guarded by tests/ci/test_dependabot_config.py, which fails when a tracked
+# manifest falls outside every lane or a lane loses its required settings.
 
 version: 2
 
+multi-ecosystem-groups:
+  ci-pins:
+    schedule:
+      interval: "weekly"
+      day: "wednesday"
+      time: "06:00"
+      timezone: "America/Chicago"
+    assignees:
+      - "bartytime4life"
+    labels:
+      - "dependencies"
+      - "ci"
+      - "needs-review"
+    commit-message:
+      prefix: "ci(pins)"
+      include: "scope"
+
 updates:
-  # Python monorepo: root app, application, package, domain-package, pipeline,
-  # and connector manifests. Globs are intentionally bounded to known
-  # responsibility roots rather than scanning every repository directory.
+  # ---------------------------------------------------------------------------
+  # Lane: python
+  # Root app, application, package, domain-package, pipeline, and connector
+  # manifests. Globs are bounded to known responsibility roots rather than
+  # scanning every repository directory.
+  # ---------------------------------------------------------------------------
   - package-ecosystem: "pip"
     directories:
       - "/"
@@ -44,7 +102,8 @@ updates:
       - "/packages/*"
       - "/packages/domains/*"
       - "/pipelines/*"
-      # Nested pipeline with its own requirements file; /pipelines/* stops one level down.
+      # Nested pipeline with its own requirements file; /pipelines/* stops one
+      # level down. Its requirements-tiles.lock must be regenerated by hand.
       - "/pipelines/domains/soil/crop_casma_tiles"
       - "/connectors/*"
       - "/connectors/*/*"
@@ -71,7 +130,8 @@ updates:
     pull-request-branch-name:
       separator: "-"
     groups:
-      # Cross-directory grouping remains per dependency, including majors.
+      # Cross-directory grouping stays per dependency, including majors, so the
+      # same dependency is reviewed once across every manifest that pins it.
       python-minor-patch:
         applies-to: "version-updates"
         patterns:
@@ -87,28 +147,17 @@ updates:
         update-types:
           - "major"
         group-by: "dependency-name"
+      python-security:
+        applies-to: "security-updates"
+        patterns:
+          - "*"
 
-  # The Explorer's Earth Engine preparation scripts have a separately pinned
-  # requirements file below the Python monorepo globs. Routine upgrades to
-  # these native/scientific dependencies need a fixture and export review.
-  - package-ecosystem: "pip"
-    directory: "/apps/site/source/scripts/earth-engine"
-    schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "06:00"
-      timezone: "America/Chicago"
-    open-pull-requests-limit: 0
-    assignees:
-      - "bartytime4life"
-    labels:
-      - "dependencies"
-      - "python"
-      - "needs-review"
-
+  # ---------------------------------------------------------------------------
+  # Lane: node
   # The root pnpm lockfile covers the declared apps/* and packages/* workspaces.
   # Production and development minor/patch updates stay in separate PRs;
   # major updates are intentionally left ungrouped.
+  # ---------------------------------------------------------------------------
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
@@ -173,9 +222,74 @@ updates:
         update-types:
           - "minor"
           - "patch"
+      node-security:
+        applies-to: "security-updates"
+        patterns:
+          - "*"
+
+  # ---------------------------------------------------------------------------
+  # Lane: ci-pins (one combined PR; see header)
+  # Entries in a multi-ecosystem group take their schedule, commit message,
+  # and base labels from the group. `patterns` selects what joins the group.
+  # ---------------------------------------------------------------------------
+
+  # External GitHub Actions references in .github/workflows. Every reference
+  # is pinned to a full commit SHA; Dependabot keeps the trailing version
+  # comment in step with the new SHA.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    multi-ecosystem-group: "ci-pins"
+    patterns:
+      - "*"
+    # Actions supports one cooldown window; retain the longest prior delay.
+    cooldown:
+      default-days: 30
+    labels:
+      - "github_actions"
+
+  # The governed API Dockerfile pins an image digest. Review the image change
+  # alongside a successor digest-bound image receipt and compatibility checks.
+  # Dependabot's Docker fetcher discovers case-insensitive filenames containing
+  # Dockerfile, including Dockerfile.governed-api.
+  - package-ecosystem: "docker"
+    directory: "/infra/docker"
+    multi-ecosystem-group: "ci-pins"
+    patterns:
+      - "*"
+    cooldown:
+      default-days: 3
+    # A Python minor or major release changes the interpreter the image ships,
+    # not just its patch level, and release candidates were proposed this way
+    # (3.11 -> 3.14 -> 3.15.0rc3 within two days). Move those by hand after a
+    # compatibility review; patch and digest updates within the current minor
+    # still flow.
+    ignore:
+      - dependency-name: "python"
+        update-types:
+          - "version-update:semver-major"
+          - "version-update:semver-minor"
+
+  # Root .pre-commit-config.yaml hook revisions.
+  - package-ecosystem: "pre-commit"
+    directory: "/"
+    multi-ecosystem-group: "ci-pins"
+    patterns:
+      - "*"
+    cooldown:
+      default-days: 7
+    labels:
+      - "pre_commit"
+
+  # ---------------------------------------------------------------------------
+  # Lane: security-only
+  # open-pull-requests-limit: 0 stops scheduled version updates; security
+  # advisories still raise PRs. Each entry carries its own commit prefix and
+  # one security group so its fixes arrive together.
+  # ---------------------------------------------------------------------------
 
   # The Explorer mirror has its own npm lockfile outside the pnpm workspace.
-  # Review each proposed change with the mirror parity receipt before merging.
+  # Every change needs a successor mirror receipt in the same PR; grouping
+  # keeps that to one receipt per advisory batch.
   - package-ecosystem: "npm"
     directory: "/apps/site/source"
     schedule:
@@ -189,7 +303,48 @@ updates:
     labels:
       - "dependencies"
       - "javascript"
+      - "security"
       - "needs-review"
+    commit-message:
+      prefix: "deps(site-mirror)"
+      prefix-development: "deps(site-mirror-dev)"
+      include: "scope"
+    pull-request-branch-name:
+      separator: "-"
+    groups:
+      site-mirror-security:
+        applies-to: "security-updates"
+        patterns:
+          - "*"
+
+  # The Explorer's Earth Engine preparation scripts have a separately pinned
+  # requirements file inside the site mirror. Changes need a fixture and
+  # export review plus a successor mirror receipt.
+  - package-ecosystem: "pip"
+    directory: "/apps/site/source/scripts/earth-engine"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "America/Chicago"
+    open-pull-requests-limit: 0
+    assignees:
+      - "bartytime4life"
+    labels:
+      - "dependencies"
+      - "python"
+      - "security"
+      - "needs-review"
+    commit-message:
+      prefix: "deps(site-earth-engine)"
+      include: "scope"
+    pull-request-branch-name:
+      separator: "-"
+    groups:
+      site-earth-engine-security:
+        applies-to: "security-updates"
+        patterns:
+          - "*"
 
   # Recovery Console and the CI Corepack bootstrap each have an npm lockfile.
   - package-ecosystem: "npm"
@@ -207,108 +362,16 @@ updates:
     labels:
       - "dependencies"
       - "javascript"
-      - "needs-review"
-
-  # The governed API Dockerfile pins an image digest. Review each image
-  # proposal alongside the digest-bound image receipt and compatibility checks.
-  - package-ecosystem: "docker"
-    directory: "/infra/docker"
-    schedule:
-      interval: "weekly"
-      day: "saturday"
-      time: "06:00"
-      timezone: "America/Chicago"
-    cooldown:
-      default-days: 3
-    open-pull-requests-limit: 2
-    assignees:
-      - "bartytime4life"
-    labels:
-      - "dependencies"
-      - "ci"
-      - "needs-review"
-    # A Python minor or major release changes the interpreter the image ships,
-    # not just its patch level, and release candidates were proposed this way
-    # (3.11 -> 3.14 -> 3.15.0rc3 within two days). Move those by hand after a
-    # compatibility review; patch updates within the current minor still flow.
-    ignore:
-      - dependency-name: "python"
-        update-types:
-          - "version-update:semver-major"
-          - "version-update:semver-minor"
-    commit-message:
-      prefix: "deps(docker)"
-      include: "scope"
-    pull-request-branch-name:
-      separator: "-"
-
-  # External GitHub Actions references in .github/workflows.
-  # Checkout and runtime setup changes get individual compatibility review.
-  - package-ecosystem: "github-actions"
-    directory: "/"
-    schedule:
-      interval: "weekly"
-      day: "wednesday"
-      time: "06:00"
-      timezone: "America/Chicago"
-    # Actions supports one cooldown window; retain the longest prior delay.
-    cooldown:
-      default-days: 30
-    open-pull-requests-limit: 3
-    assignees:
-      - "bartytime4life"
-    labels:
-      - "dependencies"
-      - "github_actions"
-      - "ci"
+      - "security"
       - "needs-review"
     commit-message:
-      prefix: "ci(actions)"
+      prefix: "deps(node-tooling)"
+      prefix-development: "deps(node-tooling-dev)"
       include: "scope"
     pull-request-branch-name:
       separator: "-"
     groups:
-      actions-minor-patch:
-        applies-to: "version-updates"
+      node-tooling-security:
+        applies-to: "security-updates"
         patterns:
           - "*"
-        exclude-patterns:
-          - "actions/checkout"
-          - "actions/setup-node"
-          - "actions/setup-python"
-        update-types:
-          - "minor"
-          - "patch"
-
-  # Root .pre-commit-config.yaml hook revisions.
-  # Minor/patch updates are grouped; major hook changes stay isolated.
-  - package-ecosystem: "pre-commit"
-    directory: "/"
-    schedule:
-      interval: "weekly"
-      day: "friday"
-      time: "06:00"
-      timezone: "America/Chicago"
-    cooldown:
-      default-days: 7
-    open-pull-requests-limit: 2
-    assignees:
-      - "bartytime4life"
-    labels:
-      - "dependencies"
-      - "pre_commit"
-      - "ci"
-      - "needs-review"
-    commit-message:
-      prefix: "chore(pre-commit)"
-      include: "scope"
-    pull-request-branch-name:
-      separator: "-"
-    groups:
-      pre-commit-minor-patch:
-        applies-to: "version-updates"
-        patterns:
-          - "*"
-        update-types:
-          - "minor"
-          - "patch"
