@@ -106,6 +106,22 @@ class WorkspaceTests(unittest.TestCase):
         code, _, _ = self.request("/api/workspace/research/catalog")
         self.assertEqual(code, 401)
 
+    def test_dataset_evidence_uses_authenticated_admin_and_existing_store(self):
+        route = "/api/workspace/acceptance/datasets"
+        self.assertEqual(self.request(route)[0], 401)
+        self.assertEqual(self.request(route, headers={**self.auth, "X-KFM-CSRF": "incorrect"})[0], 403)
+        status, body, _ = self.request(route, headers=self.auth)
+        self.assertEqual(status, 200)
+        item = json.loads(body)["items"][0]
+        detail = "/api/workspace/acceptance/dataset?item=" + item["id"] + "&sha256=" + item["sha256"]
+        status, body, _ = self.request(detail, headers=self.auth)
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(body)["state"], "matched")
+        self.assertEqual(self.request("/api/workspace/acceptance/datasets.js", headers={
+            "Cookie": self.account_headers["Cookie"]})[0], 200)
+        self.assertEqual(self.request(detail, method="POST", headers=self.auth)[0], 403)
+        self.assertFalse((self.store.root / "acceptance.sqlite3").exists())
+
     def test_workspace_data_require_session_host_and_origin(self):
         for route in ("/api/workspace/working/overview", "/api/workspace/library/items?limit=1"):
             self.assertEqual(self.request(route)[0], 401)

@@ -308,6 +308,11 @@ def working_search(feed):
     return "/working-data?" + urlencode({"text": "sql-feeds/" + feed + "/"})
 
 
+def acceptance_link(identity, digest):
+    """Link to the exact indexed edition, not the next capture at that path."""
+    return "/api/workspace/acceptance/page?" + urlencode({"item": identity, "sha256": digest}) + "#dataset-evidence"
+
+
 def archive_inventory(root):
     last_checks = {}
     available = []
@@ -499,9 +504,12 @@ def source_rows(db, index, ids):
             feed = "legacy-archive"
             href = "/library?" + urlencode({"text": Path(path).name})
         retrieved = json.loads(receipt or "{}").get("retrieved_at")
+        acceptance_href = (acceptance_link(item[0], sha) if item and isinstance(sha, str)
+                           and re.fullmatch(r"[a-f0-9]{64}", sha) else None)
         result.append({"fileId": file_id, "file": Path(path).name, "feed": feed, "sha256": sha,
                        "provider": urlsplit(url or "").hostname, "retrieved": retrieved,
                        "itemStatus": item[1] if item else None,
+                       "acceptanceHref": acceptance_href,
                        "href": href})
     return result
 
@@ -842,7 +850,8 @@ def prism_source(root, index, grid, month, kind):
         item = index.execute("SELECT id,status FROM items WHERE id=? AND sha256=? AND present=1", (key, clip_sha)).fetchone()
         result.update(clipSha256=clip_sha, receiptSha256=hashlib.sha256(raw).hexdigest(), retrieved=entry.get("retrieved_at"))
         if item:
-            result.update(href="/working-data?" + urlencode({"item": item[0]}), itemStatus=item[1])
+            result.update(href="/working-data?" + urlencode({"item": item[0]}), itemStatus=item[1],
+                          acceptanceHref=acceptance_link(item[0], clip_sha))
     except (OSError, ValueError, KeyError, TypeError):
         pass
     return result

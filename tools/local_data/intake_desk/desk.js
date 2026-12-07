@@ -336,6 +336,12 @@ async function openItem(id) {
   const body = $("d-body");
   body.replaceChildren();
   body.append(el("p", {}, el("span", { class: `chip ${d.status}`, text: STATUS_LABELS[d.status] || d.status }), " ", el("span", { class: "muted", text: `${item.lane} · ${bytes(item.size_bytes)}` })));
+  if (WORKSPACE === "working" && FILE_ID.test(item.id)) {
+    const evidence = new URLSearchParams({item: item.id});
+    if (/^[a-f0-9]{64}$/.test(item.sha256 || "")) evidence.set("sha256", item.sha256);
+    body.append(el("p", {}, el("a", {href: "/api/workspace/acceptance/page?" + evidence + "#dataset-evidence",
+      text: "Inspect dataset acceptance evidence (admin)"})));
+  }
   const origin = item.studio_origin;
   if (WORKSPACE === "working" && origin && FILE_ID.test(origin.fileId)) {
     body.append(el("div", {class:"record-origin"}, el("a", {href:`/?file=${origin.fileId}`,text:"Open original in Studio"}),

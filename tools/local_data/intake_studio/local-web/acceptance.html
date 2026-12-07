@@ -6,16 +6,49 @@
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/api/workspace/acceptance/style.css">
 <script src="/api/workspace/acceptance/app.js" defer></script>
+<script src="/api/workspace/acceptance/datasets.js" defer></script>
 </head>
 <body><a class="skip" href="#acceptance-main">Skip to acceptance workspace</a>
 <!-- WORKSPACE_SIDEBAR -->
 <main id="acceptance-main" class="acceptance-main">
 <header class="topbar"><span>WORKSPACE / ACCEPTANCE</span><span id="connection" role="status">Connecting locally…</span></header>
-<section class="acceptance-heading"><div class="eyebrow">SAME WORKSPACE · SEPARATE DECISIONS</div><h1>From evidence<br>to a checked claim.</h1>
-<p>Intake prepares files. This desk records software and source checks. Neither step grants public release or sensitivity clearance.</p></section>
+<section class="acceptance-heading"><div class="eyebrow">PRIVATE STUDIO</div><h1>Acceptance &amp; evidence</h1>
+<p>Trace a dataset to its source and local review, inspect unresolved evidence, and record software checks.</p>
+<nav class="acceptance-tabs acceptance-jumps" aria-label="Acceptance and workspace navigation"><a href="#dataset-evidence">Dataset evidence</a><a href="#software-evidence">Software checks</a><a href="/research#local-sources">Source directory</a><a href="/working-data">Working Data</a><a href="/recovery">Recovery</a></nav>
+</section>
 <p class="acceptance-boundary"><strong>Public acceptance: HOLD.</strong> Imported reports are historical, unreviewed evidence. A valid checksum proves matching bytes—not truth, identity, or approval.</p>
 <div id="message" role="status" aria-live="polite"></div>
-<section class="acceptance-panel" aria-labelledby="import-heading"><h2 id="import-heading">Bring the existing evidence with you</h2>
+<section class="acceptance-panel" id="dataset-evidence" aria-labelledby="dataset-heading">
+  <h2 id="dataset-heading">Dataset evidence</h2>
+  <p>Browse indexed files across KFM domains. Open a source edition from <a href="/research">Research</a> or select a record below.</p>
+  <div class="dataset-note">Receipt matches describe retained metadata. Fresh payload verification, scientific validation and signed release have separate gates.</div>
+  <p id="dataset-connection" role="status" aria-live="polite">Connecting to the private dataset index…</p>
+  <div id="dataset-browser" hidden>
+    <form id="dataset-search" class="dataset-search" autocomplete="off">
+      <div class="acceptance-fields">
+        <label>Search indexed file names or paths<input id="dataset-query" type="search" maxlength="100" placeholder="e.g. drought, newspaper, grain"></label>
+        <label>Domain (optional)<input id="dataset-domain" type="text" maxlength="100" list="dataset-domains" placeholder="All domains"><datalist id="dataset-domains"></datalist></label>
+        <label>Indexed routing status<select id="dataset-filter"><option value="">All indexed records</option><option value="reviewed">Reviewed locally</option><option value="ready">Ready for routing</option><option value="review">Needs review</option><option value="blocked">Blocked</option><option value="missing">Missing according to index</option></select></label>
+      </div>
+      <div class="acceptance-actions"><button type="submit">Find records</button><button type="button" class="dataset-secondary" id="dataset-reset">Clear filters</button><button type="button" class="dataset-secondary" id="dataset-refresh">Refresh local evidence</button></div>
+    </form>
+    <div class="dataset-grid">
+      <section aria-labelledby="dataset-list-heading" class="dataset-index">
+        <h3 id="dataset-list-heading">Indexed records</h3>
+        <p id="dataset-list-status" role="status" aria-live="polite"></p>
+        <ul id="dataset-list" class="dataset-list"></ul>
+        <div class="acceptance-actions"><button type="button" class="dataset-secondary" id="dataset-previous" disabled>Previous</button><button type="button" class="dataset-secondary" id="dataset-next" disabled>Next</button></div>
+      </section>
+      <section id="dataset-detail" class="dataset-detail" aria-labelledby="dataset-detail-heading">
+        <h3 id="dataset-detail-heading" tabindex="-1">Selected edition</h3>
+        <p id="dataset-detail-status" role="status" aria-live="polite">Choose an indexed record to inspect its evidence.</p>
+        <div id="dataset-fields"></div>
+      </section>
+    </div>
+  </div>
+  <noscript>JavaScript is required to open the existing local index in this view.</noscript>
+</section>
+<section class="acceptance-panel" id="software-evidence" aria-labelledby="import-heading"><h2 id="import-heading">Software checks and historical evidence</h2>
 <p>Import the saved PR #5856 JSON receipt (maximum 2 MiB). Its 59 source plans, 13 download observations, build comparison and original timestamps stay intact. No provider or cloud is contacted.</p>
 <label for="receipt-file">Saved evidence receipt</label><input id="receipt-file" type="file" accept=".json,application/json">
 <div class="acceptance-actions"><button id="import" type="button" disabled>Import locally</button><button id="reconnect" type="button">Reconnect</button><button id="export" type="button" disabled>Export ledger</button></div>

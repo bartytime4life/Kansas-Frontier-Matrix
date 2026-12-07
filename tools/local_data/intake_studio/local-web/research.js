@@ -185,6 +185,12 @@
       item.append(node("small", [file.month, file.product, file.provider, date, state].filter(Boolean).join(" · ")),
         node("code", file.sha256));
       if (file.clipSha256) item.append(node("small", "Hash shown for the publisher archive. The download also includes the Kansas clip hash."));
+      if (typeof file.acceptanceHref === "string" &&
+          /^\/api\/workspace\/acceptance\/page\?item=[a-f0-9]{32}&sha256=[a-f0-9]{64}#dataset-evidence$/.test(file.acceptanceHref)) {
+        item.append(link("Inspect dataset evidence (admin)", file.acceptanceHref));
+      } else {
+        item.append(node("small", "A digest-matched Working Data edition is unavailable for this source."));
+      }
       list.append(item);
     }
     return list;

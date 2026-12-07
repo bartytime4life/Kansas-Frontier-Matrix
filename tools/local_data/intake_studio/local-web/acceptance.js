@@ -12,7 +12,7 @@
     $('receipt').disabled = busy || !state?.receipts.length;
     $('export').disabled = !sessionToken || busy;
     $('original').disabled = !selectedId || busy;
-    for (const button of document.querySelectorAll('form button')) button.disabled = !selectedId || busy;
+    for (const button of document.querySelectorAll('#observation button, #review button')) button.disabled = !selectedId || busy;
   }
   async function request(path, options = {}) {
     const response = await fetch(root + path, {

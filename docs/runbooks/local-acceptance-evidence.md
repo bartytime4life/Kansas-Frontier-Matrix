@@ -26,6 +26,59 @@ not a recovered copy of the hosted Category Acceptance Site application.
 The hosted Site and its ledger remain unchanged. There is no automatic sync,
 cloud upload, provider request, repository write, model call or deployment action.
 
+## Inspect dataset editions
+
+The Studio overview offers a direct **Inspect acceptance evidence** action.
+**Dataset evidence** in Acceptance & evidence uses the existing Working Data
+index. It is available to a signed-in local administrator, with the same
+loopback origin and session-request token as the private workspace. No second
+database, ingestion job, model execution or release connection is introduced.
+
+- Filter indexed files by name/path, exact domain or native routing status.
+  Pages contain at most 40 records, including an explicit missing-record filter.
+  The domain suggestions combine native review choices and up to 100 observed
+  values; a domain can also be entered directly. Each page reflects the index
+  at read time. Changing data between pages may change results.
+- The selected record has separate capture, operator-review and Qwen evidence
+  summaries. Expand the edition and coverage groups for the recorded SHA-256,
+  identity, rights, sensitivity, temporal scope, profile issues and holds.
+  Use the native Working Data link for full profiling, review and history.
+- In Research, expand a result's source receipts. An **Inspect dataset
+  evidence (admin)** link is offered only for an indexed item whose digest
+  matches the Research capture. A PRISM link uses the Kansas **clip** digest,
+  while Research continues to display the publisher-archive digest separately.
+  The same inspector is linked from Working Data item details. Browser Back
+  returns to the original bookmarked Research selection.
+- The detail read compares the requested item and edition SHA-256 with the
+  current index. A changed edition, absent item, missing indexed file or absent
+  digest yields an explicit unresolved state, without presenting a newer
+  edition's review as the requested one. Refresh rereads the same requested
+  edition. The check time is displayed in Central time and retained in UTC.
+
+The adapter opens the existing SQLite index in read-only/query-only mode,
+including its committed WAL state, and uses the native current-review and
+Qwen-context logic. It checks a supported SQL capture receipt against the index
+and compares bounded operator and Qwen review receipt bytes with their
+indexed records. A matching operator-receipt or Qwen-receipt digest identifies
+the retained receipt; it does not rehash the source payload, verify all model
+input/response bytes, assess scientific measurements, or establish release
+authority. An indexed routing status or recorded model outcome stays visible
+even when its receipt is unavailable or mismatched. A stale/reopened review is
+not treated as current. Model-pin comparison uses the configured tag/digest,
+not a new inference.
+
+Non-SQL captures, legacy Library records, standalone hosted-kit grain review,
+and unindexed data may lack a projected capture receipt. Follow their owning
+native workflows; an unmatched capture receipt does not prove the data is
+missing. No private file paths supplied by the browser are resolved and no
+provider URLs are followed. Receipt references, hashes, model attribution and
+screen images are owner-local operational information. Keep actual evidence
+outside Git checkouts and cloud-synced folders. Submit only portable code and
+synthetic tests to GitHub.
+
+The software evidence ledger below remains independent. Dataset inspection
+works without importing its historical report.
+
 ## Open and import
 
 After a separately reviewed and authorized installation of this candidate,

@@ -471,11 +471,13 @@ class ResearchTests(unittest.TestCase):
             self.assertEqual(source["clipSha256"], clip)
             self.assertEqual(source["itemStatus"], "reviewed")
             self.assertEqual(source["href"], "/working-data?item=" + identity)
+            self.assertEqual(source["acceptanceHref"], research.acceptance_link(identity, clip))
             record["original"]["sha256"] = "a" * 64
             receipt.write_text(json.dumps(record))
             changed = research.prism_source(root, db, grid, "2026-03", "Monthly precipitation")
             self.assertNotIn("clipSha256", changed)
             self.assertEqual(changed["href"], "/working-data?text=example.tar.gz")
+            self.assertNotIn("acceptanceHref", changed)
 
     def test_wheat_pairs_select_annual_survey_totals_and_require_every_spring_week(self):
         with sqlite3.connect(":memory:") as db:
