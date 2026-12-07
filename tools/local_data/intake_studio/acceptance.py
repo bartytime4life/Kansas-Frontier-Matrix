@@ -329,6 +329,7 @@ def dispatch(request, method, studio_store):
     assets = {PREFIX + "/page": ("acceptance.html", "text/html"),
               PREFIX + "/app.js": ("acceptance.js", "application/javascript"),
               PREFIX + "/datasets.js": ("dataset-evidence.js", "application/javascript"),
+              PREFIX + "/intake.js": ("intake-evidence.js", "application/javascript"),
               PREFIX + "/style.css": ("acceptance.css", "text/css")}
     if not request.guard(token=path not in assets, header="X-KFM-Session"):
         return
@@ -350,6 +351,9 @@ def dispatch(request, method, studio_store):
         if path in {PREFIX + "/datasets", PREFIX + "/dataset"}:
             from tools.local_data.intake_studio import dataset_evidence
             return dataset_evidence.dispatch(request, method, studio_store, parsed)
+        if path == PREFIX + "/intake":
+            from tools.local_data.intake_studio import intake_evidence
+            return intake_evidence.dispatch(request, method, studio_store, parsed)
         store = EvidenceStore(studio_store.root)
         if method == "GET" and path == PREFIX + "/state":
             return request.respond(200, store.snapshot())

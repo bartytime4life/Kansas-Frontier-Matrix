@@ -91,12 +91,12 @@
         ["Indexed SHA-256", record.indexedSha256], ["Checked at (UTC)", record.checkedAt]]);
       return;
     }
-    const item = record.item, source = record.sourceReceipt, operator = record.operator, ai = record.qwen;
+    const item = record.item, source = record.sourceReceipt, origin = record.studioHandoff, operator = record.operator, ai = record.qwen;
     $("dataset-detail-heading").textContent = item.name || "Selected edition";
     const summary = node("div");
     summary.className = "dataset-summary";
     for (const [heading, value] of [["Indexed routing", label(statusLabels, item.status)],
-      ["Capture receipt", label(conciseLabels, source.state)], ["Operator review", label(conciseLabels, operator.receipt?.state || operator.state)],
+      [origin ? "Intake handoff" : "Capture receipt", origin ? (origin.state === "matched" ? "Matched" : "Unresolved") : label(conciseLabels, source.state)], ["Operator review", label(conciseLabels, operator.receipt?.state || operator.state)],
       ["Qwen review", (ai.outcome ? ai.outcome + " · " : "") + label(conciseLabels, ai.receipt?.state || ai.state)]]) {
       const box = node("div");
       box.append(node("small", heading), node("strong", value));
@@ -114,7 +114,17 @@
       ["Declared capture time", item.capturedAt], ["Last profile time", item.analyzedAt], ["Declared license", item.license],
       ["Declared redistribution", item.redistribution], ["Declared sensitivity", item.sensitivity],
       ["Indexed holds", item.holds], ["Blocking issues", item.blockingIssues], ["Profile issues", item.profileIssues]]);
-    section(holder, "Source capture receipt", [["Feed", source.feed], ["Provider host", source.providerHost],
+    if (origin) {
+      section(holder, "Native Intake handoff", [["Handoff chain", origin.state === "matched" ? "Matches receipt, saved review and index" : "Unresolved"],
+        ["Captured review version", origin.reviewVersion], ["Review SHA-256", origin.reviewSha256],
+        ["Capture relation", origin.relation], ["Native receipt state", origin.receiptState],
+        ["Receipt SHA-256", origin.receiptSha256], ["Saved review state", origin.reviewState], ["Index state", origin.indexState]]);
+      if (origin.inspectionHref) {
+        const link = node("a", origin.state === "matched" ? "Inspect captured Intake review" : "Inspect declared Intake reference (unresolved)");
+        link.href = origin.inspectionHref;
+        holder.append(link);
+      }
+    } else section(holder, "Source capture receipt", [["Feed", source.feed], ["Provider host", source.providerHost],
       ["Retrieved at", source.retrievedAt], ...receiptFields(source)]);
     section(holder, "Operator decision", [["Indexed decision state", label(recordLabels, operator.state)],
       ["Decision", operator.decision], ["Revision", operator.revision], ["Reviewed at", operator.reviewedAt],

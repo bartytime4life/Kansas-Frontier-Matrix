@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="/api/workspace/acceptance/style.css">
 <script src="/api/workspace/acceptance/app.js" defer></script>
 <script src="/api/workspace/acceptance/datasets.js" defer></script>
+<script src="/api/workspace/acceptance/intake.js" defer></script>
 </head>
 <body><a class="skip" href="#acceptance-main">Skip to acceptance workspace</a>
 <!-- WORKSPACE_SIDEBAR -->
@@ -14,7 +15,7 @@
 <header class="topbar"><span>WORKSPACE / ACCEPTANCE</span><span id="connection" role="status">Connecting locally…</span></header>
 <section class="acceptance-heading"><div class="eyebrow">PRIVATE STUDIO</div><h1>Acceptance &amp; evidence</h1>
 <p>Trace a dataset to its source and local review, inspect unresolved evidence, and record software checks.</p>
-<nav class="acceptance-tabs acceptance-jumps" aria-label="Acceptance and workspace navigation"><a href="#dataset-evidence">Dataset evidence</a><a href="#software-evidence">Software checks</a><a href="/research#local-sources">Source directory</a><a href="/working-data">Working Data</a><a href="/recovery">Recovery</a></nav>
+<nav class="acceptance-tabs acceptance-jumps" aria-label="Acceptance and workspace navigation"><a href="#dataset-evidence">Dataset evidence</a><a href="#intake-evidence">Intake originals</a><a href="#software-evidence">Software checks</a><a href="/research#local-sources">Source directory</a><a href="/working-data">Working Data</a><a href="/recovery">Recovery</a></nav>
 </section>
 <p class="acceptance-boundary"><strong>Public acceptance: HOLD.</strong> Imported reports are historical, unreviewed evidence. A valid checksum proves matching bytes—not truth, identity, or approval.</p>
 <div id="message" role="status" aria-live="polite"></div>
@@ -47,6 +48,21 @@
     </div>
   </div>
   <noscript>JavaScript is required to open the existing local index in this view.</noscript>
+</section>
+<section class="acceptance-panel" id="intake-evidence" aria-labelledby="intake-evidence-title">
+  <h2 id="intake-evidence-title">Intake originals &amp; handoffs</h2>
+  <p>Trace a saved Intake original and recorded transfers to Working Data. <a href="/">Open native Intake Inbox</a> to choose a document or photo.</p>
+  <p class="dataset-note">Current review, historical captured review and indexed dataset acceptance are different decisions. This view does not open original bytes, start extraction or run Qwen.</p>
+  <p id="intake-evidence-access" role="status">Connecting to local Intake…</p>
+  <form id="intake-evidence-form" autocomplete="off" hidden>
+    <label>Intake file ID<input id="intake-evidence-file" maxlength="32" pattern="[a-f0-9]{32}" required placeholder="32-character record ID"></label>
+    <div class="acceptance-actions"><button type="submit">Inspect original</button><button type="button" class="dataset-secondary" id="intake-evidence-clear">Clear Intake selection</button><button type="button" class="dataset-secondary" id="intake-evidence-refresh" disabled>Refresh Intake evidence</button></div>
+  </form>
+  <section class="dataset-detail" aria-labelledby="intake-evidence-heading">
+    <h3 id="intake-evidence-heading" tabindex="-1">Selected Intake original</h3>
+    <p id="intake-evidence-status" role="status" aria-live="polite">Select an Intake original.</p>
+    <div id="intake-evidence-fields"></div>
+  </section>
 </section>
 <section class="acceptance-panel" id="software-evidence" aria-labelledby="import-heading"><h2 id="import-heading">Software checks and historical evidence</h2>
 <p>Import the saved PR #5856 JSON receipt (maximum 2 MiB). Its 59 source plans, 13 download observations, build comparison and original timestamps stay intact. No provider or cloud is contacted.</p>

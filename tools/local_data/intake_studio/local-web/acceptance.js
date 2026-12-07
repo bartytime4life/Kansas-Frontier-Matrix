@@ -2,7 +2,7 @@
 (() => {
   const root = '/api/workspace/acceptance';
   const $ = id => document.getElementById(id);
-  let sessionToken = '', state = null, selectedId = '', busy = false;
+  let sessionToken = '', admin = false, state = null, selectedId = '', busy = false;
   const observation = $('observation'), review = $('review');
   const field = (form, key) => form.elements.namedItem(key);
   const announce = value => { $('message').textContent = value; };
@@ -112,6 +112,11 @@
         node('p', `Run ${value.runId} · ${value.environment} · ${value.sourceId || 'Whole build'} · evidence review: ${latestReview.get(String(e.sequence)) || 'UNREVIEWED'}`, section);
         node('p', value.observed, section);
         if (value.risk) node('p', 'Unresolved risk: ' + value.risk, section);
+        if (admin && /^[a-f0-9]{32}$/.test(value.intakeFileId || '')) {
+          const link=node('a','Inspect referenced Intake record (current only · new tab)',section);
+          link.href=root+'/page?intake='+value.intakeFileId+'#intake-evidence';
+          link.target='_blank'; link.rel='noopener noreferrer';
+        }
         const button = node('button', 'Prepare linked retest', section); button.type = 'button';
         button.addEventListener('click', () => {
           for (const key of ['sourceId','lane','environment','buildIdentity','revision','browser','viewport','webgl2','steps','expected','intakeFileId']) field(observation,key).value = value[key] || '';
@@ -150,7 +155,7 @@
       if (!response.ok) throw new Error('Local session is unavailable.');
       const session = await response.json();
       if (session.app !== 'kfm-local-intake-studio' || !session.token) throw new Error('Unexpected local application identity.');
-      sessionToken = session.token;
+      sessionToken = session.token; admin = session.user?.role === 'admin';
       $('connection').textContent = 'Local evidence desk';
       $('storage').textContent = 'Private files and evidence stay on this PC';
       $('build-identity').textContent = 'Studio ' + (session.sourceFingerprint || 'unknown').slice(0,12);

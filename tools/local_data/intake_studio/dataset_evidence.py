@@ -202,6 +202,8 @@ def dataset_record(root, identity, expected, store):
         # raw file bytes or arbitrary paths are requested here.
         from tools.local_data.intake_studio.workspace import matched_source_receipt
         source = matched_source_receipt(root, item)
+        from tools.local_data.intake_studio.intake_evidence import origin_for_dataset
+        origin = origin_for_dataset(store, item)
         operator, review = operator_evidence(root, db, item)
         qwen = qwen_evidence(root, db, item, review, store)
         return {**response, "state": "matched" if expected else "current-index",
@@ -219,7 +221,7 @@ def dataset_record(root, identity, expected, store):
                 "sourceReceipt": ({"state": "matches-index", "feed": source["feed"],
                                    "providerHost": source["providerHost"], "retrievedAt": source["retrievedAt"],
                                    "reference": source["path"], "sha256": source["sha256"]} if source else {"state": "not-matched"}),
-                "operator": operator, "qwen": qwen}
+                "studioHandoff": origin, "operator": operator, "qwen": qwen}
 
 
 def dispatch(request, method, store, parsed):

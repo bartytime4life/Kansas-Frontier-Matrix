@@ -67,7 +67,7 @@ even when its receipt is unavailable or mismatched. A stale/reopened review is
 not treated as current. Model-pin comparison uses the configured tag/digest,
 not a new inference.
 
-Non-SQL captures, legacy Library records, standalone hosted-kit grain review,
+Other non-SQL captures, legacy Library records, standalone hosted-kit grain review,
 and unindexed data may lack a projected capture receipt. Follow their owning
 native workflows; an unmatched capture receipt does not prove the data is
 missing. No private file paths supplied by the browser are resolved and no
@@ -78,6 +78,46 @@ synthetic tests to GitHub.
 
 The software evidence ledger below remains independent. Dataset inspection
 works without importing its historical report.
+
+## Inspect Intake originals and handoff editions
+
+- From the native Intake Inbox, open a saved document or photograph and choose
+  **Inspect Intake evidence (admin)**. The link binds file ID, original
+  SHA-256 and saved record revision. A changed digest or revision clears the
+  selected evidence; open the current native detail separately.
+- In Dataset evidence, a declared Studio original is inspected through its
+  fixed native file ID and captured review digest. A matched handoff has a
+  direct **Inspect captured Intake review** link. An unverified declaration
+  is explicitly unresolved, even if the current indexed file has a digest.
+- In Intake originals, the current saved decision and extraction/sensitivity
+  summary are separate from each captured review. Select the current or
+  historical handoff. The native transfer receipt must match the saved
+  transfer metadata, its review.json byte digest must match the captured
+  review digest, and the current Working Data index must retain that exact
+  source ID, item ID, original digest, byte count and declared version. Only
+  all three matches offer the exact dataset and Qwen evidence link.
+- A software observation's optional Intake file ID still binds neither an
+  original digest nor a captured review revision. Its explicit drill-down
+  opens the current record in a new tab without changing the observation or
+  clearing the current form; do not treat the result as historical evidence.
+
+The projection reads one existing Studio SQLite record in read-only/query-only
+mode, with a maximum 8 MiB record and the database/sidecar directory guards.
+It recomputes the native conservative sensitivity projection in memory and
+does not save it. Up to 20 recent unique recorded handoffs are listed; the
+omitted count remains visible and a link with an exact earlier captured-review
+digest can still inspect that one recorded handoff. Invalid or conflicting
+references remain unresolved, not accepted. Only the selected 16 KiB receipt,
+up to 4 MiB saved review digest and exact indexed item are checked, using the
+fixed native metadata folder; no browser-supplied paths are resolved. The
+native original and capture manifest/payload are not reverified, and metadata
+agreement does not establish authenticity, scientific interpretation, Qwen
+execution, source clearance or publication. The view returns no OCR, review
+description, source/reviewer text or raw model responses. If Working Data is
+not configured or its volume is unavailable, the Intake original can still
+be inspected without claiming a match. The existing sealed native files and
+history remain authoritative. Keep actual record identifiers, receipts,
+screenshots and raw review context in approved local storage, not Git.
 
 ## Open and import
 
@@ -122,8 +162,11 @@ observation belongs in the separate browser-catalog lane; WebGL2 unavailable is
 not a successful rendered-feature test. These validations check completeness of
 operator declarations, not the factual truth of the attached references.
 
-An optional 32-character Intake file ID is a reference only: it neither reads nor
-changes the file, confirms its existence, nor copies its review or clearance.
+An optional 32-character Intake file ID in a software observation is a reference
+only: appending the observation neither reads nor changes the file, confirms its
+existence, nor copies its review or clearance. An explicit administrator
+drill-down can inspect current Intake metadata separately; it does not bind the
+previous observation to that current revision.
 
 Observations are immutable. Reusing the same run ID with identical fields is
 idempotent; changed content under that ID is refused. A retest appends a record

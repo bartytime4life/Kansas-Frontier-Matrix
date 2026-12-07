@@ -49,6 +49,17 @@ and Working Data open the native capture, operator-review and Qwen receipt
 projection, with unresolved evidence visible independently of routing status.
 The Studio overview links directly to this inspector.
 
+The **Intake originals & handoffs** section follows the existing private
+upload/review history. An administrator can open it from the saved Intake
+detail (file ID, original SHA-256 and current revision), an indexed Studio
+capture (exact captured review digest), or an older software observation
+(file ID only, explicitly a current pointer). Select a recorded handoff to
+compare the native transfer receipt, saved review snapshot digest and exact
+Working Data item. A corrected review never replaces an earlier captured
+review. The verified return link leads to the dataset and applicable Qwen
+evidence. No source admission, extraction, inference or publication is
+performed by this inspection.
+
 ## Private accounts and recovery evidence
 
 The supported server and launcher now require local Studio accounts. A one-time
