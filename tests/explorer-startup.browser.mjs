@@ -34,13 +34,13 @@ new Function('exports', ts.transpileModule(await readFile('app/layer-workspaces.
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText)(taxonomy);
 const welcomeTopics = taxonomy.TOPIC_STRUCTURE.map(({ id, title, facets, limitation }) => ({ id, title, facets, limitation,
-  ...(id==='science'?{title:'Satellite observations',facets:['NOAA GOES imagery','Source times','Satellite context'],limitation:categoryGlimpse('science').limit}:{}),
+  ...(id==='science'?{title:'Satellite observations',facets:['GeoColor & true color','Infrared & water vapor','Source dates'],limitation:categoryGlimpse('science').limit}:{}),
 }));
 assert.equal(welcomeTopics.length, 22, 'the shared taxonomy includes Flora, Fauna and crime, justice & public safety');
 const welcomeMapCards=welcomeTopics.filter(topic=>topic.id!=='evidence');
 assert.equal(welcomeMapCards.length,21,'source inspection remains in the full rail rather than repeating the Research workspace');
 const welcomeCardLabel=topic=>topic.id==='terrain'?'Open Terrain & elevation map and Kansas layers: Ground, Surface, Canopy height, LiDAR points'
-  :topic.id==='science'?'Open Satellite observations map: NOAA GOES imagery · Source times'
+  :topic.id==='science'?'Open Satellite observations map: GeoColor · Infrared · Water vapor · True color'
   :'Open '+topic.title+' map: '+topic.facets.join(' · ');
 
 // Bind pathway acceptance to the published local tool/source contract. This
@@ -58,7 +58,7 @@ async function readyWelcome(p) {
   const actual = await p.evaluate(`Array.from(document.querySelectorAll('.living-welcome .topic-callout'),card=>({id:[...card.classList].find(name=>name.startsWith('topic-')&&name!=='topic-callout')?.slice(6),title:card.querySelector('strong')?.textContent,summary:card.querySelector('.topic-summary')?.textContent.trim(),data:card.querySelector('.topic-data')?.textContent.trim(),sourceLabel:card.closest('.topic-choice')?.querySelector('.topic-sources')?.getAttribute('aria-label'),label:card.getAttribute('aria-label')}))`);
   assert.deepEqual(actual.map(({id,title,label})=>({id,title,label})), welcomeMapCards.map(topic => ({id:topic.id,title:topic.title,label:welcomeCardLabel(topic)})), 'every distinct homepage map appears once, in order, with its actual accessible name');
   assert.ok(actual.every(card=>card.summary&&card.data&&card.sourceLabel==='Sources for '+card.title),'each map explains its use and source context, with a direct Sources action');
-  assert.equal(actual.find(card=>card.id==='science').data,'NOAA GOES · dated imagery','the satellite map does not claim broad science collection coverage');
+  assert.equal(actual.find(card=>card.id==='science').data,'NOAA · four imagery products','the satellite map does not claim broad science collection coverage');
   assert.equal(await p.evaluate(`document.querySelectorAll('.welcome-research-card').length`),1,'one Research workspace replaces overlapping hub cards');
   assert.equal(await p.evaluate(`document.querySelector('.welcome-research-card')?.textContent.includes('Saved investigations stay in this browser.')`),true,'saved notebook scope is explicit');
   assert.deepEqual(await p.evaluate(`[...document.querySelectorAll('.workspace-actions a')].map(link=>({href:link.getAttribute('href'),label:link.textContent.trim()}))`),[
