@@ -170,6 +170,10 @@
     finally { busy = false; controls(); }
   }
   async function download(path, filename) {
+    if (!window.confirm('This download contains private evidence. Check that your browser saves to an owner-only folder outside Git checkouts and cloud sync. Continue downloading?')) {
+      announce('Download cancelled.');
+      return;
+    }
     try {
       const response = await request(path), blob = await response.blob();
       const url = URL.createObjectURL(blob), a = document.createElement('a');
