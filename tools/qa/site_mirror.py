@@ -13,9 +13,12 @@ ROOT = Path(__file__).resolve().parents[2]
 # Content parity does not approve overlays, activation, or publication.
 RECEIPT = ROOT / "data/receipts/generated/site-v268-qwen-site-surfaces-knowledge-overlay-20261203.json"
 # Maps a full receipt's file name to a small companion that binds later npm bytes.
-# Empty since 2026-12-03: the selected full receipt records those bytes itself.
-# The retired companion, site-v268-npm-security-tests-overlay-20261202.json, is kept as history.
-DEPENDENCY_OVERLAY_RECEIPTS = {}
+# The 2026-12-07 companion binds only the matcher update and its regressions.
+# The selected full receipt and retired 2026-12-02 companion remain immutable.
+DEPENDENCY_OVERLAY_RECEIPTS = {
+    "site-v268-qwen-site-surfaces-knowledge-overlay-20261203.json":
+        "data/receipts/generated/site-v268-minimatch-cache-overlay-20261207.json",
+}
 DESTINATION = ROOT / "apps/site/source"
 
 

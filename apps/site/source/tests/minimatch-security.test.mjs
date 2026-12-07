@@ -19,6 +19,36 @@ function isolatedMatcherCheck(source) {
   assert.equal(result.status, 0, result.stderr || result.stdout);
 }
 
+test("untrusted own prototype keys cannot change another caller's case matching", () => {
+  isolatedMatcherCheck(`
+    const pattern = "cache-case-guard.txt";
+    const file = "CACHE-CASE-GUARD.TXT";
+    const options = JSON.parse('{"__proto__":{"nocase":true}}');
+    assert.equal(new Minimatch(pattern).match(file), false);
+    minimatch(file, pattern, options);
+    assert.equal(minimatch(file, pattern), false);
+    assert.equal(minimatch(file, pattern, {}), false);
+    assert.equal(minimatch(file, pattern, { nocase: true }), true);
+    assert.equal(minimatch(pattern, pattern), true);
+    assert.equal(Object.prototype.nocase, undefined);
+  `);
+});
+
+test("inherited prototype keys cannot enable hidden-file matching for another caller", () => {
+  isolatedMatcherCheck(`
+    const pattern = "cache-dot-guard/*.txt";
+    const file = "cache-dot-guard/.private.txt";
+    const options = Object.create(JSON.parse('{"__proto__":{"dot":true}}'));
+    assert.equal(new Minimatch(pattern).match(file), false);
+    minimatch(file, pattern, options);
+    assert.equal(minimatch(file, pattern), false);
+    assert.equal(minimatch(file, pattern, {}), false);
+    assert.equal(minimatch(file, pattern, { dot: true }), true);
+    assert.equal(minimatch("cache-dot-guard/public.txt", pattern), true);
+    assert.equal(Object.prototype.dot, undefined);
+  `);
+});
+
 test("parser minimatch rejects optimization beyond its configured limit", () => {
   isolatedMatcherCheck(`
     const pattern = "src/**/../fixtures/example.ts";
