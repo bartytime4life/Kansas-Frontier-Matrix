@@ -9,6 +9,8 @@ import * as recordModel from '../app/living-welcome/stories/record-model.mjs';
 import * as scienceModel from '../app/living-welcome/stories/science-model.mjs';
 import * as kit from '../app/living-welcome/stories/story-kit.mjs';
 import { STORIES } from '../app/living-welcome/stories/registry.mjs';
+import {terrainGuideReport} from '../app/labs/guided-report-model.mjs';
+import previews from '../app/labs/record-previews.json' with {type:'json'};
 import { PUBLIC_LAB_SNAPSHOTS } from '../app/labs/public-snapshots.mjs';
 
 const url = source => `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`;
@@ -27,7 +29,7 @@ function receiptFixture() {
       source: { site: 'KONZ', month: '2024-09', acquisition_run: '2024_KONZ_10', release: 'RELEASE-2026', tile, attribution: 'Analytic unit-test fixture; not a real provider observation', horizontal_crs: 'PROJCRS["Test projected reference"]', vertical_reference: 'Unverified test reference', vertical_reference_basis: 'Unit-test fixture', canopy_floor_m: null, canopy_floor_basis: 'Unknown', files: ['dtm','dsm','chm'].map((kind, index) => ({ kind, name: `${tile}_${kind.toUpperCase()}.tif`, product: kind === 'chm' ? 'DP3.30015.001' : 'DP3.30024.001', bytes: 1000, sha256: String(index+1).repeat(64) })) },
       grid: { width: 8, height: 8, bounds: [706000,4336000,707000,4337000], source_resolution_m: 1, preview_resolution_m: 125, sampling: 'nearest-neighbor', dtm: Array(64).fill(309.65), dsm: Array(64).fill(321.65), chm: [0,null,...Array(62).fill(12.25)] }, lifecycle: 'local-preview-only', source_admitted: false, released: false } };
 }
-const componentImports = (controller, extra = {}) => ({ '../../lidar-source-panel': { LidarSourcePanel: 'lidar-catalog' }, 'next/link': { default: 'a' }, '../../neon-lidar-panel': { useNeonLidarPreview: () => controller, NeonLidarWorkspace: 'raster-workspace' }, '../../neon-lidar-science': adapter, '../../living-welcome/stories/record-lab.jsx': { default: 'record-lab', toCSV: (bundle, options) => recordModel.recordsCSV(bundle, options) }, '../../living-welcome/stories/story-kit.mjs': kit, './terrain.module.css': css, ...extra });
+const componentImports = (controller, extra = {}) => ({ '../../lidar-source-panel': { LidarSourcePanel: 'lidar-catalog' }, 'next/link': { default: 'a' }, '../../neon-lidar-panel': { useNeonLidarPreview: () => controller, NeonLidarWorkspace: 'raster-workspace' }, '../../neon-lidar-science': adapter, '../../living-welcome/stories/record-lab.jsx': { default: 'record-lab', toCSV: (bundle, options) => recordModel.recordsCSV(bundle, options) }, '../../living-welcome/stories/story-kit.mjs': kit, './terrain.module.css': css, '../record-research.css':{}, '../record-figures.jsx':{getRecordPreview:id=>previews[id],ReportFigure:'figure'}, ...extra });
 const controllerFor = receipt => ({ pilotReceipt: receipt, preview: receipt?.preview ?? null, coordinateDraft: { row: '', column: '' }, setCoordinateDraft(next) { this.coordinateDraft = next; } });
 
 test('the terrain route passes one exact loaded preview to raster and science and excludes a local-only import', async () => {
@@ -125,4 +127,9 @@ test('terrain is discoverable as a guided lab without entering static snapshot m
   assert.equal(STORIES.find(story => story.id === 'neon-terrain')?.href, '/labs/terrain'); assert.equal(STORIES.find(story => story.id === 'neon-terrain')?.status, 'guided'); assert.ok(!Object.hasOwn(PUBLIC_LAB_SNAPSHOTS,'neon-terrain'));
   const acquisition = await readFile('app/acquisition/workspace.tsx','utf8'); assert.ok(acquisition.indexOf('<NeonLidarPanel') < acquisition.indexOf('<StoragePanel'));
   assert.ok(!acquisition.includes('This page does not connect to your computer'));
+});
+
+test('NEON guided report binds the actual validated pilot source files and selected metric without sample coordinates',()=>{
+ const dataset=adapter.createNeonScienceDataset(receiptFixture()),report=terrainGuideReport(dataset,{metric:'chm_m',minValue:'1',view:'chart'});
+ assert.equal(report.mode,'view-receipt');assert.equal(report.sourceBindings.length,3);assert.equal(report.sourceHashes[0],'1'.repeat(64));assert.match(report.scope,/62 selected display-sample rows/);assert.match(report.note,/review|pending/);assert.doesNotMatch(JSON.stringify(report),/easting_m|northing_m|"latitude"|"longitude"|regional ground overview/);assert.throws(()=>terrainGuideReport(null,{}),/validated NEON/);
 });

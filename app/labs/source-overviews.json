@@ -1,0 +1,2522 @@
+{
+  "format": "kfm-public-source-overviews-v1",
+  "entries": {
+    "ice-age-prairie": {
+      "study": "ice-age-prairie",
+      "selection": null,
+      "provider": "Neotoma Paleoecology Database",
+      "sourceUrl": "https://kansasfrontiermatrix.com/api/local-data/recovered-observations?collection=observations-neotoma-datasets&limit=20",
+      "retrievedAt": "2026-12-07T05:34:13.147Z",
+      "capturedAt": "2026-12-07T05:34:16.700Z",
+      "scope": "First 20 archived public record rows in import-identity order. This is a retained selection, not a representative sample of all Kansas records.",
+      "note": "Archive dataset metadata, not a pollen percentage reconstruction. Age conventions differ; no ages are added or combined. Site names, coordinates and archaeological locations are omitted. The linked radiocarbon tool uses its own source and units.",
+      "readings": [
+        {
+          "url": "https://kansasfrontiermatrix.com/api/local-data/recovered-observations?collection=observations-neotoma-datasets&limit=20",
+          "capturedAt": "2026-12-07T05:34:16.700Z",
+          "retrievedAt": "2026-12-07T05:34:13.147Z",
+          "cacheState": "fresh",
+          "sourceRowCount": 20,
+          "selected": 20,
+          "sourceHashes": [
+            "66f7396f508fe205f37c98b25cd1cbc363b1e4ad988683cc829eca559539330e"
+          ],
+          "safeProjectionSha256": "f5c152347bad6af606ec27d44eab6bdb1f28118ed2c939a186c6c983e6f786c5"
+        }
+      ],
+      "charts": [
+        {
+          "id": "groups",
+          "label": "Returned paleoecological dataset types",
+          "unit": "source records",
+          "values": [
+            {
+              "label": "geochronologic",
+              "value": 5
+            },
+            {
+              "label": "pollen surface sample",
+              "value": 5
+            },
+            {
+              "label": "pollen",
+              "value": 4
+            },
+            {
+              "label": "vertebrate fauna",
+              "value": 3
+            },
+            {
+              "label": "geochemistry",
+              "value": 1
+            },
+            {
+              "label": "loss-on-ignition",
+              "value": 1
+            },
+            {
+              "label": "physical sedimentology",
+              "value": 1
+            }
+          ],
+          "method": "Counts within this source selection. Different dataset types and recording effort do not establish a vegetation transition.",
+          "kind": "bars"
+        },
+        {
+          "id": "age",
+          "label": "Reported dataset age ranges",
+          "unit": "Radiocarbon years BP",
+          "values": [
+            {
+              "label": "pollen · 2",
+              "value": 0,
+              "high": 29736
+            },
+            {
+              "label": "pollen · 3",
+              "value": 58,
+              "high": 29469
+            },
+            {
+              "label": "pollen · 1",
+              "value": 15976,
+              "high": 24883
+            },
+            {
+              "label": "pollen · 4",
+              "value": 10169,
+              "high": 11214
+            },
+            {
+              "label": "vertebrate fauna · 5",
+              "value": 11100,
+              "high": 11100
+            },
+            {
+              "label": "vertebrate fauna · 6",
+              "value": 600,
+              "high": 700
+            }
+          ],
+          "method": "Only the most represented supplied age-unit context in this selection is shown. Older and younger source bounds are not converted, calibrated or pooled.",
+          "kind": "range"
+        }
+      ],
+      "primaryChartId": "age",
+      "sourceHashes": [
+        "66f7396f508fe205f37c98b25cd1cbc363b1e4ad988683cc829eca559539330e"
+      ],
+      "overviewSha256": "c3794d33605056327429031cab96d95fbb7b22ffc8ea4695ac4a70b41962c8fb"
+    },
+    "shifting-lines": {
+      "study": "shifting-lines",
+      "selection": null,
+      "provider": "Newberry · Atlas of Historical County Boundaries",
+      "sourceUrl": "https://kansasfrontiermatrix.com/api/local-data/recovered-observations?collection=observations-ahcb-changes&limit=20",
+      "retrievedAt": "2026-12-07T05:34:12.689Z",
+      "capturedAt": "2026-12-07T05:34:16.700Z",
+      "scope": "First 20 archived public record rows in import-identity order. This is a retained selection, not a representative sample of all Kansas records.",
+      "note": "Dated administrative statements are not parcel ownership, tribal sovereignty or a released historical boundary map. This uses the published archive chronology, not the separately reviewed geometry release.",
+      "readings": [
+        {
+          "url": "https://kansasfrontiermatrix.com/api/local-data/recovered-observations?collection=observations-ahcb-changes&limit=20",
+          "capturedAt": "2026-12-07T05:34:16.700Z",
+          "retrievedAt": "2026-12-07T05:34:12.689Z",
+          "cacheState": "fresh",
+          "sourceRowCount": 20,
+          "selected": 20,
+          "sourceHashes": [
+            "d4a7540280084d7c657c7b85227864f85ad3eb42355a15da87ba8c3be00d59d6"
+          ],
+          "safeProjectionSha256": "8dac9d1ad6b99b3b8158c8b7b25619527f8d08dc81cde89080f185b7dbed093a"
+        }
+      ],
+      "charts": [
+        {
+          "id": "time",
+          "label": "Recorded starts by decade",
+          "unit": "source records",
+          "values": [
+            {
+              "label": "1810s",
+              "value": 1
+            },
+            {
+              "label": "1820s",
+              "value": 1
+            },
+            {
+              "label": "1830s",
+              "value": 2
+            },
+            {
+              "label": "1840s",
+              "value": 3
+            },
+            {
+              "label": "1850s",
+              "value": 12
+            },
+            {
+              "label": "1860s",
+              "value": 1
+            }
+          ],
+          "method": "Counts of administrative chronology rows by source start decade; neither parcel title nor a historical boundary area.",
+          "kind": "bars"
+        },
+        {
+          "id": "time",
+          "label": "Recorded ends by decade",
+          "unit": "source records",
+          "values": [
+            {
+              "label": "1820s",
+              "value": 1
+            },
+            {
+              "label": "1840s",
+              "value": 1
+            },
+            {
+              "label": "1850s",
+              "value": 3
+            },
+            {
+              "label": "1860s",
+              "value": 5
+            },
+            {
+              "label": "2000s",
+              "value": 3
+            },
+            {
+              "label": "Not supplied",
+              "value": 7
+            }
+          ],
+          "method": "Counts of source end dates. A missing end date is not inferred to mean the present.",
+          "kind": "bars"
+        }
+      ],
+      "primaryChartId": "time",
+      "sourceHashes": [
+        "d4a7540280084d7c657c7b85227864f85ad3eb42355a15da87ba8c3be00d59d6"
+      ],
+      "overviewSha256": "90524b913fd05897fc536dbffff64e2af4091c75c834b2e6077e96d8304bdbe2"
+    },
+    "treaty-lands": {
+      "study": "treaty-lands",
+      "selection": null,
+      "provider": "USFS · Royce Tribal Ceded Lands compilation",
+      "sourceUrl": "https://kansasfrontiermatrix.com/api/local-data/recovered-observations?collection=observations-usfs-ceded-land-cessions&limit=20",
+      "retrievedAt": "2026-12-07T05:34:13.606Z",
+      "capturedAt": "2026-12-07T05:34:16.700Z",
+      "scope": "First 20 archived public record rows in import-identity order. This is a retained selection, not a representative sample of all Kansas records.",
+      "note": "Read these archival descriptions in their historical context, alongside the original treaties and the nations’ own accounts. They do not determine present-day sovereignty, title or legal boundaries. No geometry or culturally sensitive locality data is shown.",
+      "readings": [
+        {
+          "url": "https://kansasfrontiermatrix.com/api/local-data/recovered-observations?collection=observations-usfs-ceded-land-cessions&limit=20",
+          "capturedAt": "2026-12-07T05:34:16.700Z",
+          "retrievedAt": "2026-12-07T05:34:13.606Z",
+          "cacheState": "fresh",
+          "sourceRowCount": 20,
+          "selected": 20,
+          "sourceHashes": [
+            "9fb22de2b23f371468a28438e9563ace0e51648db43012a453259caeea09b1f2"
+          ],
+          "safeProjectionSha256": "fe9349985455e51bcef2fe1589681113256b9329da5bdb7042b9faef84804bb4"
+        }
+      ],
+      "charts": [
+        {
+          "id": "time",
+          "label": "Recorded cession dates by decade",
+          "unit": "source records",
+          "values": [
+            {
+              "label": "1800s",
+              "value": 1
+            },
+            {
+              "label": "1820s",
+              "value": 3
+            },
+            {
+              "label": "1830s",
+              "value": 6
+            },
+            {
+              "label": "1840s",
+              "value": 2
+            },
+            {
+              "label": "1850s",
+              "value": 1
+            },
+            {
+              "label": "1860s",
+              "value": 3
+            },
+            {
+              "label": "1870s",
+              "value": 3
+            },
+            {
+              "label": "1880s",
+              "value": 1
+            }
+          ],
+          "method": "Counts of dates in this historical compilation selection, not legal or political boundaries, extent or sovereign status.",
+          "kind": "bars"
+        }
+      ],
+      "primaryChartId": "time",
+      "sourceHashes": [
+        "9fb22de2b23f371468a28438e9563ace0e51648db43012a453259caeea09b1f2"
+      ],
+      "overviewSha256": "24ec82d6c300825edd87bf480bb4bab1ca87fd968261155b6e33f544b8070e62"
+    },
+    "kansans": {
+      "study": "kansans",
+      "selection": null,
+      "provider": "unitedstates · Congress legislators",
+      "sourceUrl": "https://kansasfrontiermatrix.com/api/local-data/recovered-observations?collection=observations-congress-legislators&limit=20",
+      "retrievedAt": "2026-12-07T05:34:12.174Z",
+      "capturedAt": "2026-12-07T05:34:16.700Z",
+      "scope": "First 20 archived public record rows in import-identity order. This is a retained selection, not a representative sample of all Kansas records.",
+      "note": "Public office service only. The archive is not a complete biography, living-person directory or inference about identity. Birth details, family records, contact information and private fields are not carried into this study.",
+      "readings": [
+        {
+          "url": "https://kansasfrontiermatrix.com/api/local-data/recovered-observations?collection=observations-congress-legislators&limit=20",
+          "capturedAt": "2026-12-07T05:34:16.700Z",
+          "retrievedAt": "2026-12-07T05:34:12.174Z",
+          "cacheState": "fresh",
+          "sourceRowCount": 20,
+          "selected": 20,
+          "sourceHashes": [
+            "35396118627e1ef8a7bd24099156fbb7a86894f3511ea14b0d360ff2b526fba5",
+            "ed7dc56ce6889b96e33f40d98eb81a99b2c339348b7b6b0971d15649f3d9089b"
+          ],
+          "safeProjectionSha256": "21c7c125bd5140ec46bf9cda3270deb8c2eeeab57092a743449cc7a85a939461"
+        }
+      ],
+      "charts": [
+        {
+          "id": "time",
+          "label": "Recorded Kansas service starts by decade",
+          "unit": "source records",
+          "values": [
+            {
+              "label": "1870s",
+              "value": 1
+            },
+            {
+              "label": "1890s",
+              "value": 6
+            },
+            {
+              "label": "1900s",
+              "value": 2
+            },
+            {
+              "label": "1910s",
+              "value": 1
+            },
+            {
+              "label": "1920s",
+              "value": 2
+            },
+            {
+              "label": "1950s",
+              "value": 2
+            },
+            {
+              "label": "1990s",
+              "value": 1
+            },
+            {
+              "label": "2010s",
+              "value": 3
+            },
+            {
+              "label": "2020s",
+              "value": 2
+            }
+          ],
+          "method": "Counts of returned public officeholder records by first Kansas service start, not unique offices or a complete list of people.",
+          "kind": "bars"
+        },
+        {
+          "id": "terms",
+          "label": "Kansas terms stated per record",
+          "unit": "reported terms",
+          "values": [
+            {
+              "label": "Office record 01",
+              "value": 4
+            },
+            {
+              "label": "Office record 02",
+              "value": 5
+            },
+            {
+              "label": "Office record 03",
+              "value": 3
+            },
+            {
+              "label": "Office record 04",
+              "value": 10
+            },
+            {
+              "label": "Office record 05",
+              "value": 3
+            },
+            {
+              "label": "Office record 06",
+              "value": 1
+            },
+            {
+              "label": "Office record 07",
+              "value": 1
+            },
+            {
+              "label": "Office record 08",
+              "value": 6
+            },
+            {
+              "label": "Office record 09",
+              "value": 5
+            },
+            {
+              "label": "Office record 10",
+              "value": 11
+            },
+            {
+              "label": "Office record 11",
+              "value": 9
+            },
+            {
+              "label": "Office record 12",
+              "value": 1
+            },
+            {
+              "label": "Office record 13",
+              "value": 1
+            },
+            {
+              "label": "Office record 14",
+              "value": 3
+            },
+            {
+              "label": "Office record 15",
+              "value": 1
+            },
+            {
+              "label": "Office record 16",
+              "value": 1
+            },
+            {
+              "label": "Office record 17",
+              "value": 1
+            },
+            {
+              "label": "Office record 18",
+              "value": 1
+            },
+            {
+              "label": "Office record 19",
+              "value": 4
+            },
+            {
+              "label": "Office record 20",
+              "value": 3
+            }
+          ],
+          "method": "Individual source-reported counts; not a career estimate beyond the record.",
+          "kind": "bars"
+        }
+      ],
+      "primaryChartId": "time",
+      "sourceHashes": [
+        "35396118627e1ef8a7bd24099156fbb7a86894f3511ea14b0d360ff2b526fba5",
+        "ed7dc56ce6889b96e33f40d98eb81a99b2c339348b7b6b0971d15649f3d9089b"
+      ],
+      "overviewSha256": "512220e3c4c16628e7dd7d743fa656fb35ac94ff471569204ea5a7f60f8ec753"
+    },
+    "black-gold": {
+      "study": "black-gold",
+      "selection": null,
+      "provider": "Kansas Geological Survey · lease production archive",
+      "sourceUrl": "https://kansasfrontiermatrix.com/api/local-data/recovered-observations?collection=observations-kgs-lease-production&limit=20",
+      "retrievedAt": "2026-12-07T05:34:13.560Z",
+      "capturedAt": "2026-12-07T05:34:16.700Z",
+      "scope": "First 20 archived public record rows in import-identity order. This is a retained selection, not a representative sample of all Kansas records.",
+      "note": "Separate product and reporting units; this page does not calculate statewide totals, individual well locations or current operating status. Lease identifiers, operators and coordinates are omitted.",
+      "readings": [
+        {
+          "url": "https://kansasfrontiermatrix.com/api/local-data/recovered-observations?collection=observations-kgs-lease-production&limit=20",
+          "capturedAt": "2026-12-07T05:34:16.700Z",
+          "retrievedAt": "2026-12-07T05:34:13.560Z",
+          "cacheState": "fresh",
+          "sourceRowCount": 20,
+          "selected": 20,
+          "sourceHashes": [
+            "318b0a0937be16b3595a4517b999a6089d1f39a5d88944000608f17293cab806"
+          ],
+          "safeProjectionSha256": "f94f0bf81f5158390ca91992b2af1908e11ccb66e0411e4af1d5e80a44ab0830"
+        }
+      ],
+      "charts": [
+        {
+          "id": "time",
+          "label": "Reported production records by month",
+          "unit": "source records",
+          "values": [
+            {
+              "label": "1985-01",
+              "value": 1
+            },
+            {
+              "label": "1985-02",
+              "value": 1
+            },
+            {
+              "label": "1985-03",
+              "value": 1
+            },
+            {
+              "label": "1985-04",
+              "value": 1
+            },
+            {
+              "label": "1985-05",
+              "value": 1
+            },
+            {
+              "label": "1985-06",
+              "value": 1
+            },
+            {
+              "label": "1985-07",
+              "value": 1
+            },
+            {
+              "label": "1985-08",
+              "value": 1
+            },
+            {
+              "label": "1985-09",
+              "value": 1
+            },
+            {
+              "label": "1985-10",
+              "value": 1
+            },
+            {
+              "label": "1985-11",
+              "value": 1
+            },
+            {
+              "label": "1986-01",
+              "value": 1
+            },
+            {
+              "label": "1986-02",
+              "value": 1
+            },
+            {
+              "label": "1986-03",
+              "value": 1
+            },
+            {
+              "label": "1986-04",
+              "value": 1
+            },
+            {
+              "label": "1986-06",
+              "value": 1
+            },
+            {
+              "label": "1986-07",
+              "value": 1
+            },
+            {
+              "label": "1986-08",
+              "value": 1
+            },
+            {
+              "label": "1986-09",
+              "value": 1
+            },
+            {
+              "label": "1986-11",
+              "value": 1
+            }
+          ],
+          "method": "Counts of returned reporting rows by source month. These are not amounts of oil or gas, operating wells, or statewide totals.",
+          "kind": "bars"
+        },
+        {
+          "id": "groups",
+          "label": "Recorded product codes",
+          "unit": "source records",
+          "values": [
+            {
+              "label": "O",
+              "value": 20
+            }
+          ],
+          "method": "Counts within the displayed source rows, not counts of unique people, events or sites.",
+          "kind": "bars"
+        }
+      ],
+      "primaryChartId": "time",
+      "sourceHashes": [
+        "318b0a0937be16b3595a4517b999a6089d1f39a5d88944000608f17293cab806"
+      ],
+      "overviewSha256": "765262f61b8c0a242d9f4a128c0963d4fe8e9dd0768b2d441bddcae67e470852"
+    },
+    "harvest": {
+      "study": "harvest",
+      "selection": null,
+      "provider": "USDA NASS · Quick Stats archive",
+      "sourceUrl": "https://kansasfrontiermatrix.com/api/local-data/recovered-observations?collection=observations-nass-quickstats&limit=20",
+      "retrievedAt": "2026-12-07T05:34:12.747Z",
+      "capturedAt": "2026-12-07T05:34:16.700Z",
+      "scope": "First 20 archived public record rows in import-identity order. This is a retained selection, not a representative sample of all Kansas records.",
+      "note": "Keeps original statistical units and suppression codes. County and statewide estimates, surveys and censuses must not be summed. This is an archive page, not the entire series since 1866.",
+      "readings": [
+        {
+          "url": "https://kansasfrontiermatrix.com/api/local-data/recovered-observations?collection=observations-nass-quickstats&limit=20",
+          "capturedAt": "2026-12-07T05:34:16.700Z",
+          "retrievedAt": "2026-12-07T05:34:12.747Z",
+          "cacheState": "fresh",
+          "sourceRowCount": 20,
+          "selected": 20,
+          "sourceHashes": [
+            "dc637f68cb4011ee513494ace0deab5a7f147edbcfd1ce3932b5fbe81ea3e8ea"
+          ],
+          "safeProjectionSha256": "9046ecc923596f833a3a4bdd3cf6b75254ac0dcad645608f6b8c1bc0e5fcd2e9"
+        }
+      ],
+      "charts": [
+        {
+          "id": "groups",
+          "label": "Returned crop and commodity records",
+          "unit": "source records",
+          "values": [
+            {
+              "label": "CORN",
+              "value": 4
+            },
+            {
+              "label": "SORGHUM",
+              "value": 4
+            },
+            {
+              "label": "WHEAT",
+              "value": 4
+            },
+            {
+              "label": "HAY",
+              "value": 3
+            },
+            {
+              "label": "CROP TOTALS",
+              "value": 1
+            },
+            {
+              "label": "CUT CHRISTMAS TREES",
+              "value": 1
+            },
+            {
+              "label": "ORCHARDS",
+              "value": 1
+            },
+            {
+              "label": "SOYBEANS",
+              "value": 1
+            },
+            {
+              "label": "SUNFLOWER",
+              "value": 1
+            }
+          ],
+          "method": "Record counts across the displayed selection, not crop quantities. Geographic levels, statistics and units differ.",
+          "kind": "bars"
+        },
+        {
+          "id": "time",
+          "label": "Reference years by decade",
+          "unit": "source records",
+          "values": [
+            {
+              "label": "1950s",
+              "value": 1
+            },
+            {
+              "label": "1960s",
+              "value": 1
+            },
+            {
+              "label": "1970s",
+              "value": 1
+            },
+            {
+              "label": "1980s",
+              "value": 2
+            },
+            {
+              "label": "1990s",
+              "value": 5
+            },
+            {
+              "label": "2000s",
+              "value": 5
+            },
+            {
+              "label": "2010s",
+              "value": 3
+            },
+            {
+              "label": "2020s",
+              "value": 2
+            }
+          ],
+          "method": "Counts of published statistical record rows, not production or survey completeness.",
+          "kind": "bars"
+        },
+        {
+          "id": "units",
+          "label": "Native statistical units",
+          "unit": "source records",
+          "values": [
+            {
+              "label": "ACRES",
+              "value": 7
+            },
+            {
+              "label": "OPERATIONS",
+              "value": 3
+            },
+            {
+              "label": "BU",
+              "value": 2
+            },
+            {
+              "label": "TONS / ACRE",
+              "value": 2
+            },
+            {
+              "label": "$ / CWT",
+              "value": 1
+            },
+            {
+              "label": "BU / ACRE",
+              "value": 1
+            },
+            {
+              "label": "LB",
+              "value": 1
+            },
+            {
+              "label": "PCT PLANTED",
+              "value": 1
+            },
+            {
+              "label": "PCT SILKING",
+              "value": 1
+            },
+            {
+              "label": "TONS",
+              "value": 1
+            }
+          ],
+          "method": "Counts within the displayed source rows, not counts of unique people, events or sites.",
+          "kind": "bars"
+        }
+      ],
+      "primaryChartId": "groups",
+      "sourceHashes": [
+        "dc637f68cb4011ee513494ace0deab5a7f147edbcfd1ce3932b5fbe81ea3e8ea"
+      ],
+      "overviewSha256": "405a1a2bdaf48d365ccdc43f21880da947652f0f82c186b5320725bf6cc02368"
+    },
+    "ice-age-radiocarbon": {
+      "study": "ice-age-radiocarbon",
+      "selection": null,
+      "provider": "p3k14c · radiocarbon compilation",
+      "sourceUrl": "https://kansasfrontiermatrix.com/api/local-data/recovered-observations?collection=observations-p3k14c-dates&limit=20",
+      "retrievedAt": "2026-12-07T05:34:13.207Z",
+      "capturedAt": "2026-12-07T05:34:16.700Z",
+      "scope": "First 20 archived public record rows in import-identity order. This is a retained selection, not a representative sample of all Kansas records.",
+      "note": "No site names, coordinates, laboratory identifiers or location metadata are displayed. Dates are uncalibrated or source-stated unless documented otherwise. Do not sum ages or infer population, activity or archaeological locations.",
+      "readings": [
+        {
+          "url": "https://kansasfrontiermatrix.com/api/local-data/recovered-observations?collection=observations-p3k14c-dates&limit=20",
+          "capturedAt": "2026-12-07T05:34:16.700Z",
+          "retrievedAt": "2026-12-07T05:34:13.207Z",
+          "cacheState": "fresh",
+          "sourceRowCount": 20,
+          "selected": 20,
+          "sourceHashes": [
+            "0fe02bf82b8354f7e76a6d62c395c75ad2e2942710f634224473f64417022387"
+          ],
+          "safeProjectionSha256": "f0b0729f90804f1ba6611b3692104f1f76e70f657f25bd9d6cad23b82fd23d6b"
+        }
+      ],
+      "charts": [
+        {
+          "id": "age",
+          "label": "Reported radiocarbon dates ± stated error",
+          "unit": "source-reported years",
+          "values": [
+            {
+              "label": "Date 16",
+              "value": 1730,
+              "high": 1820
+            },
+            {
+              "label": "Date 17",
+              "value": 1675,
+              "high": 1775
+            },
+            {
+              "label": "Date 04",
+              "value": 1615,
+              "high": 1705
+            },
+            {
+              "label": "Date 07",
+              "value": 1170,
+              "high": 1270
+            },
+            {
+              "label": "Date 05",
+              "value": 1160,
+              "high": 1240
+            },
+            {
+              "label": "Date 06",
+              "value": 1125,
+              "high": 1205
+            },
+            {
+              "label": "Date 20",
+              "value": 945,
+              "high": 1025
+            },
+            {
+              "label": "Date 19",
+              "value": 935,
+              "high": 1015
+            },
+            {
+              "label": "Date 12",
+              "value": 865,
+              "high": 985
+            },
+            {
+              "label": "Date 10",
+              "value": 890,
+              "high": 980
+            },
+            {
+              "label": "Date 11",
+              "value": 905,
+              "high": 975
+            },
+            {
+              "label": "Date 18",
+              "value": 885,
+              "high": 975
+            },
+            {
+              "label": "Date 14",
+              "value": 355,
+              "high": 425
+            },
+            {
+              "label": "Date 08",
+              "value": 315,
+              "high": 385
+            },
+            {
+              "label": "Date 13",
+              "value": 310,
+              "high": 380
+            },
+            {
+              "label": "Date 15",
+              "value": 260,
+              "high": 350
+            },
+            {
+              "label": "Date 03",
+              "value": 255,
+              "high": 335
+            },
+            {
+              "label": "Date 01",
+              "value": 180,
+              "high": 260
+            },
+            {
+              "label": "Date 09",
+              "value": 160,
+              "high": 240
+            },
+            {
+              "label": "Date 02",
+              "value": 140,
+              "high": 220
+            }
+          ],
+          "method": "Arithmetic spans from the source age and stated error; not a calibrated date, confidence interval or population reconstruction.",
+          "kind": "range"
+        },
+        {
+          "id": "groups",
+          "label": "Recorded dated-material classes",
+          "unit": "source records",
+          "values": [
+            {
+              "label": "SEEDS",
+              "value": 18
+            },
+            {
+              "label": "CHARCOAL",
+              "value": 2
+            }
+          ],
+          "method": "Counts within the displayed source rows, not counts of unique people, events or sites.",
+          "kind": "bars"
+        }
+      ],
+      "primaryChartId": "age",
+      "sourceHashes": [
+        "0fe02bf82b8354f7e76a6d62c395c75ad2e2942710f634224473f64417022387"
+      ],
+      "overviewSha256": "711859c7f47bebd034a0b1821675f3a2c4f7a9f65ff3fb9430d30ad13ccd6637"
+    },
+    "congress-terms": {
+      "study": "congress-terms",
+      "selection": null,
+      "provider": "unitedstates · Congress legislators",
+      "sourceUrl": "https://kansasfrontiermatrix.com/api/local-data/recovered-observations?collection=observations-congress-terms&limit=20",
+      "retrievedAt": "2026-12-07T05:34:11.940Z",
+      "capturedAt": "2026-12-07T05:34:16.700Z",
+      "scope": "First 20 archived public record rows in import-identity order. This is a retained selection, not a representative sample of all Kansas records.",
+      "note": "These are public office-service records, not a population or living-person directory. Repeated terms are not unique people. No contact, family or address fields are retained.",
+      "readings": [
+        {
+          "url": "https://kansasfrontiermatrix.com/api/local-data/recovered-observations?collection=observations-congress-terms&limit=20",
+          "capturedAt": "2026-12-07T05:34:16.700Z",
+          "retrievedAt": "2026-12-07T05:34:11.940Z",
+          "cacheState": "fresh",
+          "sourceRowCount": 20,
+          "selected": 20,
+          "sourceHashes": [
+            "35396118627e1ef8a7bd24099156fbb7a86894f3511ea14b0d360ff2b526fba5"
+          ],
+          "safeProjectionSha256": "7fac191b0466c1a632b32cf0a98fec450c96dd1f7222ec3dd6fd2da6477b942d"
+        }
+      ],
+      "charts": [
+        {
+          "id": "groups",
+          "label": "Reported terms by chamber",
+          "unit": "source records",
+          "values": [
+            {
+              "label": "rep",
+              "value": 19
+            },
+            {
+              "label": "sen",
+              "value": 1
+            }
+          ],
+          "method": "Counts within the displayed source rows, not counts of unique people, events or sites.",
+          "kind": "bars"
+        },
+        {
+          "id": "time",
+          "label": "Recorded term starts by decade",
+          "unit": "source records",
+          "values": [
+            {
+              "label": "1990s",
+              "value": 2
+            },
+            {
+              "label": "2000s",
+              "value": 5
+            },
+            {
+              "label": "2010s",
+              "value": 4
+            },
+            {
+              "label": "2020s",
+              "value": 9
+            }
+          ],
+          "method": "Counts of returned term records, not unique officeholders.",
+          "kind": "bars"
+        }
+      ],
+      "primaryChartId": "groups",
+      "sourceHashes": [
+        "35396118627e1ef8a7bd24099156fbb7a86894f3511ea14b0d360ff2b526fba5"
+      ],
+      "overviewSha256": "56d621b8bb06a388f2ebf4e0c7c3f1c2ab38a3745ca4b7ba19e5c35a893bc217"
+    },
+    "iron-horse": {
+      "study": "iron-horse",
+      "selection": null,
+      "provider": "Jeremy Atack · Historical railroad GIS",
+      "sourceUrl": "https://kansasfrontiermatrix.com/api/local-data/near-observations?collection=observations-atack-railroads&bbox=-98.6,37.9,-97.1,39.3&limit=20&offset=0",
+      "retrievedAt": "2026-12-07T05:36:04.751Z",
+      "capturedAt": "2026-12-07T05:36:09.408Z",
+      "scope": "First 20 Kansas-labelled historical rail segment records from a fixed central-Kansas regional window. Extents touch the window; lengths are source segment lengths, not lengths clipped to the window or statewide totals.",
+      "note": "The fixed central-Kansas search selects segment extents touching a regional window and displays only Kansas-labelled rows. A benchmark means in operation by, not an exact construction or abandonment date. The page is ordered by import identity, not year; segment lengths are not totaled as system mileage. No line geometry is carried into the study.",
+      "readings": [
+        {
+          "url": "https://kansasfrontiermatrix.com/api/local-data/near-observations?collection=observations-atack-railroads&bbox=-98.6,37.9,-97.1,39.3&limit=20&offset=0",
+          "capturedAt": "2026-12-07T05:36:09.408Z",
+          "retrievedAt": "2026-12-07T05:36:04.751Z",
+          "cacheState": "fresh",
+          "sourceRowCount": 20,
+          "selected": 20,
+          "sourceHashes": [
+            "6b60f77307b81bfaad12c39fe5d3e257db85696dd1ad6d9640a9d27ce500ab2a"
+          ],
+          "safeProjectionSha256": "1bc79b2920be2582fb8a0827059f88f57c0c81c81f6205611da68001452f2778"
+        }
+      ],
+      "charts": [
+        {
+          "id": "length",
+          "label": "Reported segment lengths",
+          "unit": "source miles",
+          "values": [
+            {
+              "label": "Segment 12",
+              "value": 14.856
+            },
+            {
+              "label": "Segment 11",
+              "value": 1.977
+            },
+            {
+              "label": "Segment 20",
+              "value": 1.24
+            },
+            {
+              "label": "Segment 05",
+              "value": 1.224
+            },
+            {
+              "label": "Segment 04",
+              "value": 1.103
+            },
+            {
+              "label": "Segment 15",
+              "value": 0.876
+            },
+            {
+              "label": "Segment 01",
+              "value": 0.784
+            },
+            {
+              "label": "Segment 06",
+              "value": 0.225
+            },
+            {
+              "label": "Segment 02",
+              "value": 0.203
+            },
+            {
+              "label": "Segment 07",
+              "value": 0.202
+            },
+            {
+              "label": "Segment 17",
+              "value": 0.166
+            },
+            {
+              "label": "Segment 08",
+              "value": 0.153
+            },
+            {
+              "label": "Segment 09",
+              "value": 0.123
+            },
+            {
+              "label": "Segment 18",
+              "value": 0.122
+            },
+            {
+              "label": "Segment 03",
+              "value": 0.11
+            },
+            {
+              "label": "Segment 13",
+              "value": 0.099
+            },
+            {
+              "label": "Segment 16",
+              "value": 0.078
+            },
+            {
+              "label": "Segment 19",
+              "value": 0.053
+            },
+            {
+              "label": "Segment 14",
+              "value": 0.049
+            },
+            {
+              "label": "Segment 10",
+              "value": 0.043
+            }
+          ],
+          "method": "Individual source segment lengths in the fixed-area sample, ordered by the reported value. No total railroad mileage, unique route count, or construction date is inferred.",
+          "kind": "bars"
+        },
+        {
+          "id": "time",
+          "label": "Operation-by benchmarks",
+          "unit": "source records",
+          "values": [
+            {
+              "label": "1872",
+              "value": 20
+            }
+          ],
+          "method": "Benchmark counts, not construction or abandonment dates.",
+          "kind": "bars"
+        }
+      ],
+      "primaryChartId": "length",
+      "sourceHashes": [
+        "6b60f77307b81bfaad12c39fe5d3e257db85696dd1ad6d9640a9d27ce500ab2a"
+      ],
+      "overviewSha256": "410b41b50d41ebd1b434671a68b7452ec33b4db56f21ce66d152317cefa5b889"
+    },
+    "fossil-period:carboniferous": {
+      "study": "fossil-period",
+      "selection": "carboniferous",
+      "provider": "Paleobiology Database · collection API",
+      "sourceUrl": "https://paleobiodb.org/data1.2/colls/list.json?cc=US&state=Kansas&interval=Carboniferous&limit=20&show=loc%2Ctime%2Cstrat&vocab=pbdb",
+      "retrievedAt": "2026-12-07T05:36:09.408Z",
+      "capturedAt": "2026-12-07T05:36:09.408Z",
+      "scope": "PBDB Kansas, US, Carboniferous query · first 20 provider collection records. This is a bounded provider selection; gaps and recording effort do not establish fossil absence.",
+      "note": "Each selection is a separate fixed Kansas, US, period query; bounded to the first 20 collections. The observed age intervals are not a census, a continuous time series, a fossil abundance estimate or evidence of absence. No coordinates, collection identifiers or locality descriptions are displayed.",
+      "readings": [
+        {
+          "url": "https://paleobiodb.org/data1.2/colls/list.json?cc=US&state=Kansas&interval=Carboniferous&limit=20&show=loc%2Ctime%2Cstrat&vocab=pbdb",
+          "capturedAt": "2026-12-07T05:36:09.408Z",
+          "retrievedAt": "2026-12-07T05:36:09.408Z",
+          "cacheState": "provider-read",
+          "sourceRowCount": 20,
+          "selected": 20,
+          "sourceHashes": [],
+          "safeProjectionSha256": "c3ff547d43ecb97756e0c37cc20f25ae0f49b9e39447a6bde62f2b70ce93227b"
+        }
+      ],
+      "charts": [
+        {
+          "id": "age",
+          "label": "Reported collection age intervals",
+          "unit": "Ma before present",
+          "values": [
+            {
+              "label": "Carboniferous · 16",
+              "value": 298.9,
+              "high": 358.86
+            },
+            {
+              "label": "Desmoinesian · 02",
+              "value": 306,
+              "high": 312.8
+            },
+            {
+              "label": "Desmoinesian · 03",
+              "value": 306,
+              "high": 312.8
+            },
+            {
+              "label": "Desmoinesian · 04",
+              "value": 306,
+              "high": 312.8
+            },
+            {
+              "label": "Desmoinesian · 05",
+              "value": 306,
+              "high": 312.8
+            },
+            {
+              "label": "Desmoinesian · 06",
+              "value": 306,
+              "high": 312.8
+            },
+            {
+              "label": "Desmoinesian · 07",
+              "value": 306,
+              "high": 312.8
+            },
+            {
+              "label": "Desmoinesian · 08",
+              "value": 306,
+              "high": 312.8
+            },
+            {
+              "label": "Desmoinesian · 09",
+              "value": 306,
+              "high": 312.8
+            },
+            {
+              "label": "Desmoinesian · 10",
+              "value": 306,
+              "high": 312.8
+            },
+            {
+              "label": "Desmoinesian · 11",
+              "value": 306,
+              "high": 312.8
+            },
+            {
+              "label": "Desmoinesian · 12",
+              "value": 306,
+              "high": 312.8
+            },
+            {
+              "label": "Desmoinesian · 13",
+              "value": 306,
+              "high": 312.8
+            },
+            {
+              "label": "Desmoinesian · 14",
+              "value": 306,
+              "high": 312.8
+            },
+            {
+              "label": "Desmoinesian · 15",
+              "value": 306,
+              "high": 312.8
+            },
+            {
+              "label": "Desmoinesian · 17",
+              "value": 306,
+              "high": 312.8
+            },
+            {
+              "label": "Desmoinesian · 18",
+              "value": 306,
+              "high": 312.8
+            },
+            {
+              "label": "Missourian · 19",
+              "value": 303.7,
+              "high": 306
+            },
+            {
+              "label": "Missourian · 20",
+              "value": 303.7,
+              "high": 306
+            },
+            {
+              "label": "Missourian · 01",
+              "value": 298.9,
+              "high": 306
+            }
+          ],
+          "method": "Each row spans the provider’s younger and older reported ages; no age midpoint, location, abundance or continuous history is inferred. Older ages are on the left. Missing or inconsistent bounds are omitted.",
+          "kind": "range"
+        },
+        {
+          "id": "groups",
+          "label": "Older named intervals",
+          "unit": "source records",
+          "values": [
+            {
+              "label": "Desmoinesian",
+              "value": 16
+            },
+            {
+              "label": "Missourian",
+              "value": 3
+            },
+            {
+              "label": "Carboniferous",
+              "value": 1
+            }
+          ],
+          "method": "Counts within the displayed source rows, not counts of unique people, events or sites.",
+          "kind": "bars"
+        },
+        {
+          "id": "occurrences",
+          "label": "Recorded occurrences per returned collection",
+          "unit": "occurrence records",
+          "values": [
+            {
+              "label": "Collection 01",
+              "value": 17
+            },
+            {
+              "label": "Collection 02",
+              "value": 4
+            },
+            {
+              "label": "Collection 03",
+              "value": 13
+            },
+            {
+              "label": "Collection 04",
+              "value": 1
+            },
+            {
+              "label": "Collection 05",
+              "value": 7
+            },
+            {
+              "label": "Collection 06",
+              "value": 10
+            },
+            {
+              "label": "Collection 07",
+              "value": 6
+            },
+            {
+              "label": "Collection 08",
+              "value": 7
+            },
+            {
+              "label": "Collection 09",
+              "value": 9
+            },
+            {
+              "label": "Collection 10",
+              "value": 11
+            },
+            {
+              "label": "Collection 11",
+              "value": 3
+            },
+            {
+              "label": "Collection 12",
+              "value": 3
+            },
+            {
+              "label": "Collection 13",
+              "value": 1
+            },
+            {
+              "label": "Collection 14",
+              "value": 18
+            },
+            {
+              "label": "Collection 15",
+              "value": 6
+            },
+            {
+              "label": "Collection 16",
+              "value": 11
+            },
+            {
+              "label": "Collection 17",
+              "value": 8
+            },
+            {
+              "label": "Collection 18",
+              "value": 19
+            },
+            {
+              "label": "Collection 19",
+              "value": 4
+            },
+            {
+              "label": "Collection 20",
+              "value": 6
+            }
+          ],
+          "method": "Counts are source fields on individual displayed collection records; not abundance and not summed across overlapping collections.",
+          "kind": "bars"
+        }
+      ],
+      "primaryChartId": "age",
+      "sourceHashes": [],
+      "overviewSha256": "916a3d883692455ca0b08480bc4247492e52a27889bf1031beaf4f92c695d2ea"
+    },
+    "fossil-period:permian": {
+      "study": "fossil-period",
+      "selection": "permian",
+      "provider": "Paleobiology Database · collection API",
+      "sourceUrl": "https://paleobiodb.org/data1.2/colls/list.json?cc=US&state=Kansas&interval=Permian&limit=20&show=loc%2Ctime%2Cstrat&vocab=pbdb",
+      "retrievedAt": "2026-12-07T05:36:09.408Z",
+      "capturedAt": "2026-12-07T05:36:09.408Z",
+      "scope": "PBDB Kansas, US, Permian query · first 20 provider collection records. This is a bounded provider selection; gaps and recording effort do not establish fossil absence.",
+      "note": "Each selection is a separate fixed Kansas, US, period query; bounded to the first 20 collections. The observed age intervals are not a census, a continuous time series, a fossil abundance estimate or evidence of absence. No coordinates, collection identifiers or locality descriptions are displayed.",
+      "readings": [
+        {
+          "url": "https://paleobiodb.org/data1.2/colls/list.json?cc=US&state=Kansas&interval=Permian&limit=20&show=loc%2Ctime%2Cstrat&vocab=pbdb",
+          "capturedAt": "2026-12-07T05:36:09.408Z",
+          "retrievedAt": "2026-12-07T05:36:09.408Z",
+          "cacheState": "provider-read",
+          "sourceRowCount": 20,
+          "selected": 20,
+          "sourceHashes": [],
+          "safeProjectionSha256": "ff72596485ca61534fafb028bd6658239c3505e237f6f31cdbdc0e2853dcb96d"
+        }
+      ],
+      "charts": [
+        {
+          "id": "age",
+          "label": "Reported collection age intervals",
+          "unit": "Ma before present",
+          "values": [
+            {
+              "label": "Asselian · 01",
+              "value": 293.52,
+              "high": 298.9
+            },
+            {
+              "label": "Asselian · 02",
+              "value": 293.52,
+              "high": 298.9
+            },
+            {
+              "label": "Asselian · 03",
+              "value": 293.52,
+              "high": 298.9
+            },
+            {
+              "label": "Asselian · 04",
+              "value": 293.52,
+              "high": 298.9
+            },
+            {
+              "label": "Asselian · 05",
+              "value": 293.52,
+              "high": 298.9
+            },
+            {
+              "label": "Asselian · 06",
+              "value": 293.52,
+              "high": 298.9
+            },
+            {
+              "label": "Asselian · 07",
+              "value": 293.52,
+              "high": 298.9
+            },
+            {
+              "label": "Asselian · 08",
+              "value": 293.52,
+              "high": 298.9
+            },
+            {
+              "label": "Asselian · 09",
+              "value": 293.52,
+              "high": 298.9
+            },
+            {
+              "label": "Asselian · 10",
+              "value": 293.52,
+              "high": 298.9
+            },
+            {
+              "label": "Asselian · 12",
+              "value": 293.52,
+              "high": 298.9
+            },
+            {
+              "label": "Asselian · 13",
+              "value": 293.52,
+              "high": 298.9
+            },
+            {
+              "label": "Asselian · 14",
+              "value": 293.52,
+              "high": 298.9
+            },
+            {
+              "label": "Asselian · 15",
+              "value": 293.52,
+              "high": 298.9
+            },
+            {
+              "label": "Asselian · 16",
+              "value": 293.52,
+              "high": 298.9
+            },
+            {
+              "label": "Asselian · 17",
+              "value": 293.52,
+              "high": 298.9
+            },
+            {
+              "label": "Asselian · 18",
+              "value": 293.52,
+              "high": 298.9
+            },
+            {
+              "label": "Asselian · 19",
+              "value": 293.52,
+              "high": 298.9
+            },
+            {
+              "label": "Asselian · 20",
+              "value": 293.52,
+              "high": 298.9
+            },
+            {
+              "label": "Wolfcampian · 11",
+              "value": 286,
+              "high": 298.9
+            }
+          ],
+          "method": "Each row spans the provider’s younger and older reported ages; no age midpoint, location, abundance or continuous history is inferred. Older ages are on the left. Missing or inconsistent bounds are omitted.",
+          "kind": "range"
+        },
+        {
+          "id": "groups",
+          "label": "Older named intervals",
+          "unit": "source records",
+          "values": [
+            {
+              "label": "Asselian",
+              "value": 19
+            },
+            {
+              "label": "Wolfcampian",
+              "value": 1
+            }
+          ],
+          "method": "Counts within the displayed source rows, not counts of unique people, events or sites.",
+          "kind": "bars"
+        },
+        {
+          "id": "occurrences",
+          "label": "Recorded occurrences per returned collection",
+          "unit": "occurrence records",
+          "values": [
+            {
+              "label": "Collection 01",
+              "value": 10
+            },
+            {
+              "label": "Collection 02",
+              "value": 9
+            },
+            {
+              "label": "Collection 03",
+              "value": 7
+            },
+            {
+              "label": "Collection 04",
+              "value": 7
+            },
+            {
+              "label": "Collection 05",
+              "value": 3
+            },
+            {
+              "label": "Collection 06",
+              "value": 6
+            },
+            {
+              "label": "Collection 07",
+              "value": 13
+            },
+            {
+              "label": "Collection 08",
+              "value": 5
+            },
+            {
+              "label": "Collection 09",
+              "value": 5
+            },
+            {
+              "label": "Collection 10",
+              "value": 3
+            },
+            {
+              "label": "Collection 11",
+              "value": 6
+            },
+            {
+              "label": "Collection 12",
+              "value": 6
+            },
+            {
+              "label": "Collection 13",
+              "value": 3
+            },
+            {
+              "label": "Collection 14",
+              "value": 3
+            },
+            {
+              "label": "Collection 15",
+              "value": 6
+            },
+            {
+              "label": "Collection 16",
+              "value": 5
+            },
+            {
+              "label": "Collection 17",
+              "value": 5
+            },
+            {
+              "label": "Collection 18",
+              "value": 6
+            },
+            {
+              "label": "Collection 19",
+              "value": 6
+            },
+            {
+              "label": "Collection 20",
+              "value": 5
+            }
+          ],
+          "method": "Counts are source fields on individual displayed collection records; not abundance and not summed across overlapping collections.",
+          "kind": "bars"
+        }
+      ],
+      "primaryChartId": "age",
+      "sourceHashes": [],
+      "overviewSha256": "0243cbbf513e27c4f5396ad062a3e28f83a0b137cf8104e22290780d3180cdc4"
+    },
+    "fossil-period:cretaceous": {
+      "study": "fossil-period",
+      "selection": "cretaceous",
+      "provider": "Paleobiology Database · collection API",
+      "sourceUrl": "https://paleobiodb.org/data1.2/colls/list.json?cc=US&state=Kansas&interval=Cretaceous&limit=20&show=loc%2Ctime%2Cstrat&vocab=pbdb",
+      "retrievedAt": "2026-12-07T05:36:09.408Z",
+      "capturedAt": "2026-12-07T05:36:09.408Z",
+      "scope": "PBDB Kansas, US, Cretaceous query · first 20 provider collection records. This is a bounded provider selection; gaps and recording effort do not establish fossil absence.",
+      "note": "Each selection is a separate fixed Kansas, US, period query; bounded to the first 20 collections. The observed age intervals are not a census, a continuous time series, a fossil abundance estimate or evidence of absence. No coordinates, collection identifiers or locality descriptions are displayed.",
+      "readings": [
+        {
+          "url": "https://paleobiodb.org/data1.2/colls/list.json?cc=US&state=Kansas&interval=Cretaceous&limit=20&show=loc%2Ctime%2Cstrat&vocab=pbdb",
+          "capturedAt": "2026-12-07T05:36:09.408Z",
+          "retrievedAt": "2026-12-07T05:36:09.408Z",
+          "cacheState": "provider-read",
+          "sourceRowCount": 20,
+          "selected": 20,
+          "sourceHashes": [],
+          "safeProjectionSha256": "cc436817df6b3973fb372639b946decfd45e7dd31f0fd18a3014d2fafc41f4d3"
+        }
+      ],
+      "charts": [
+        {
+          "id": "age",
+          "label": "Reported collection age intervals",
+          "unit": "Ma before present",
+          "values": [
+            {
+              "label": "Albian · 01",
+              "value": 100.5,
+              "high": 113.2
+            },
+            {
+              "label": "Albian · 02",
+              "value": 100.5,
+              "high": 113.2
+            },
+            {
+              "label": "Albian · 03",
+              "value": 100.5,
+              "high": 113.2
+            },
+            {
+              "label": "Albian · 04",
+              "value": 100.5,
+              "high": 113.2
+            },
+            {
+              "label": "Albian · 05",
+              "value": 100.5,
+              "high": 113.2
+            },
+            {
+              "label": "Albian · 06",
+              "value": 100.5,
+              "high": 113.2
+            },
+            {
+              "label": "Albian · 07",
+              "value": 100.5,
+              "high": 113.2
+            },
+            {
+              "label": "Albian · 08",
+              "value": 100.5,
+              "high": 113.2
+            },
+            {
+              "label": "Albian · 09",
+              "value": 100.5,
+              "high": 113.2
+            },
+            {
+              "label": "Albian · 10",
+              "value": 100.5,
+              "high": 113.2
+            },
+            {
+              "label": "Albian · 11",
+              "value": 100.5,
+              "high": 113.2
+            },
+            {
+              "label": "Albian · 12",
+              "value": 100.5,
+              "high": 113.2
+            },
+            {
+              "label": "Albian · 13",
+              "value": 100.5,
+              "high": 113.2
+            },
+            {
+              "label": "Albian · 14",
+              "value": 100.5,
+              "high": 113.2
+            },
+            {
+              "label": "Albian · 15",
+              "value": 100.5,
+              "high": 113.2
+            },
+            {
+              "label": "Albian · 16",
+              "value": 100.5,
+              "high": 113.2
+            },
+            {
+              "label": "Albian · 17",
+              "value": 100.5,
+              "high": 113.2
+            },
+            {
+              "label": "Albian · 18",
+              "value": 100.5,
+              "high": 113.2
+            },
+            {
+              "label": "Albian · 19",
+              "value": 100.5,
+              "high": 113.2
+            },
+            {
+              "label": "Albian · 20",
+              "value": 100.5,
+              "high": 113.2
+            }
+          ],
+          "method": "Each row spans the provider’s younger and older reported ages; no age midpoint, location, abundance or continuous history is inferred. Older ages are on the left. Missing or inconsistent bounds are omitted.",
+          "kind": "range"
+        },
+        {
+          "id": "groups",
+          "label": "Older named intervals",
+          "unit": "source records",
+          "values": [
+            {
+              "label": "Albian",
+              "value": 20
+            }
+          ],
+          "method": "Counts within the displayed source rows, not counts of unique people, events or sites.",
+          "kind": "bars"
+        },
+        {
+          "id": "occurrences",
+          "label": "Recorded occurrences per returned collection",
+          "unit": "occurrence records",
+          "values": [
+            {
+              "label": "Collection 01",
+              "value": 2
+            },
+            {
+              "label": "Collection 02",
+              "value": 8
+            },
+            {
+              "label": "Collection 03",
+              "value": 4
+            },
+            {
+              "label": "Collection 04",
+              "value": 8
+            },
+            {
+              "label": "Collection 05",
+              "value": 5
+            },
+            {
+              "label": "Collection 06",
+              "value": 12
+            },
+            {
+              "label": "Collection 07",
+              "value": 13
+            },
+            {
+              "label": "Collection 08",
+              "value": 6
+            },
+            {
+              "label": "Collection 09",
+              "value": 2
+            },
+            {
+              "label": "Collection 10",
+              "value": 5
+            },
+            {
+              "label": "Collection 11",
+              "value": 7
+            },
+            {
+              "label": "Collection 12",
+              "value": 7
+            },
+            {
+              "label": "Collection 13",
+              "value": 4
+            },
+            {
+              "label": "Collection 14",
+              "value": 5
+            },
+            {
+              "label": "Collection 15",
+              "value": 2
+            },
+            {
+              "label": "Collection 16",
+              "value": 4
+            },
+            {
+              "label": "Collection 17",
+              "value": 14
+            },
+            {
+              "label": "Collection 18",
+              "value": 6
+            },
+            {
+              "label": "Collection 19",
+              "value": 5
+            },
+            {
+              "label": "Collection 20",
+              "value": 5
+            }
+          ],
+          "method": "Counts are source fields on individual displayed collection records; not abundance and not summed across overlapping collections.",
+          "kind": "bars"
+        }
+      ],
+      "primaryChartId": "age",
+      "sourceHashes": [],
+      "overviewSha256": "a371eeaeee612039e947a7a764012bad2995178420d09605f13e4d48e5cacd17"
+    },
+    "inland-sea": {
+      "study": "inland-sea",
+      "selection": null,
+      "provider": "Paleobiology Database · collection API",
+      "sourceUrl": "https://paleobiodb.org/data1.2/colls/list.json?cc=US&state=Kansas&interval=Cretaceous&limit=20&show=loc%2Ctime%2Cstrat&vocab=pbdb",
+      "retrievedAt": "2026-12-07T05:36:09.408Z",
+      "capturedAt": "2026-12-07T05:36:09.408Z",
+      "scope": "PBDB Kansas, US, Cretaceous query · first 20 provider collection records. This is a bounded provider selection; gaps and recording effort do not establish fossil absence.",
+      "note": "First bounded page of the provider’s US / Kansas / Cretaceous query. State and age overlap are checked. Formation names are geological labels, not locations. Collection coordinates, identifiers and locality descriptions are omitted; Cretaceous age does not prove a marine environment.",
+      "readings": [
+        {
+          "url": "https://paleobiodb.org/data1.2/colls/list.json?cc=US&state=Kansas&interval=Cretaceous&limit=20&show=loc%2Ctime%2Cstrat&vocab=pbdb",
+          "capturedAt": "2026-12-07T05:36:09.408Z",
+          "retrievedAt": "2026-12-07T05:36:09.408Z",
+          "cacheState": "provider-read",
+          "sourceRowCount": 20,
+          "selected": 20,
+          "sourceHashes": [],
+          "safeProjectionSha256": "cc436817df6b3973fb372639b946decfd45e7dd31f0fd18a3014d2fafc41f4d3"
+        }
+      ],
+      "charts": [
+        {
+          "id": "age",
+          "label": "Reported collection age intervals",
+          "unit": "Ma before present",
+          "values": [
+            {
+              "label": "Albian · 01",
+              "value": 100.5,
+              "high": 113.2
+            },
+            {
+              "label": "Albian · 02",
+              "value": 100.5,
+              "high": 113.2
+            },
+            {
+              "label": "Albian · 03",
+              "value": 100.5,
+              "high": 113.2
+            },
+            {
+              "label": "Albian · 04",
+              "value": 100.5,
+              "high": 113.2
+            },
+            {
+              "label": "Albian · 05",
+              "value": 100.5,
+              "high": 113.2
+            },
+            {
+              "label": "Albian · 06",
+              "value": 100.5,
+              "high": 113.2
+            },
+            {
+              "label": "Albian · 07",
+              "value": 100.5,
+              "high": 113.2
+            },
+            {
+              "label": "Albian · 08",
+              "value": 100.5,
+              "high": 113.2
+            },
+            {
+              "label": "Albian · 09",
+              "value": 100.5,
+              "high": 113.2
+            },
+            {
+              "label": "Albian · 10",
+              "value": 100.5,
+              "high": 113.2
+            },
+            {
+              "label": "Albian · 11",
+              "value": 100.5,
+              "high": 113.2
+            },
+            {
+              "label": "Albian · 12",
+              "value": 100.5,
+              "high": 113.2
+            },
+            {
+              "label": "Albian · 13",
+              "value": 100.5,
+              "high": 113.2
+            },
+            {
+              "label": "Albian · 14",
+              "value": 100.5,
+              "high": 113.2
+            },
+            {
+              "label": "Albian · 15",
+              "value": 100.5,
+              "high": 113.2
+            },
+            {
+              "label": "Albian · 16",
+              "value": 100.5,
+              "high": 113.2
+            },
+            {
+              "label": "Albian · 17",
+              "value": 100.5,
+              "high": 113.2
+            },
+            {
+              "label": "Albian · 18",
+              "value": 100.5,
+              "high": 113.2
+            },
+            {
+              "label": "Albian · 19",
+              "value": 100.5,
+              "high": 113.2
+            },
+            {
+              "label": "Albian · 20",
+              "value": 100.5,
+              "high": 113.2
+            }
+          ],
+          "method": "Each row spans the provider’s younger and older reported ages; no age midpoint, location, abundance or continuous history is inferred. Older ages are on the left. Missing or inconsistent bounds are omitted.",
+          "kind": "range"
+        },
+        {
+          "id": "groups",
+          "label": "Older named intervals",
+          "unit": "source records",
+          "values": [
+            {
+              "label": "Albian",
+              "value": 20
+            }
+          ],
+          "method": "Counts within the displayed source rows, not counts of unique people, events or sites.",
+          "kind": "bars"
+        },
+        {
+          "id": "occurrences",
+          "label": "Recorded occurrences per returned collection",
+          "unit": "occurrence records",
+          "values": [
+            {
+              "label": "Collection 01",
+              "value": 2
+            },
+            {
+              "label": "Collection 02",
+              "value": 8
+            },
+            {
+              "label": "Collection 03",
+              "value": 4
+            },
+            {
+              "label": "Collection 04",
+              "value": 8
+            },
+            {
+              "label": "Collection 05",
+              "value": 5
+            },
+            {
+              "label": "Collection 06",
+              "value": 12
+            },
+            {
+              "label": "Collection 07",
+              "value": 13
+            },
+            {
+              "label": "Collection 08",
+              "value": 6
+            },
+            {
+              "label": "Collection 09",
+              "value": 2
+            },
+            {
+              "label": "Collection 10",
+              "value": 5
+            },
+            {
+              "label": "Collection 11",
+              "value": 7
+            },
+            {
+              "label": "Collection 12",
+              "value": 7
+            },
+            {
+              "label": "Collection 13",
+              "value": 4
+            },
+            {
+              "label": "Collection 14",
+              "value": 5
+            },
+            {
+              "label": "Collection 15",
+              "value": 2
+            },
+            {
+              "label": "Collection 16",
+              "value": 4
+            },
+            {
+              "label": "Collection 17",
+              "value": 14
+            },
+            {
+              "label": "Collection 18",
+              "value": 6
+            },
+            {
+              "label": "Collection 19",
+              "value": 5
+            },
+            {
+              "label": "Collection 20",
+              "value": 5
+            }
+          ],
+          "method": "Counts are source fields on individual displayed collection records; not abundance and not summed across overlapping collections.",
+          "kind": "bars"
+        }
+      ],
+      "primaryChartId": "age",
+      "sourceHashes": [],
+      "overviewSha256": "28a521fa7d10149cc2186ca782b1b817ef7e5fd601dc83649d09a7505e080df4"
+    },
+    "fossil-period:quaternary": {
+      "study": "fossil-period",
+      "selection": "quaternary",
+      "provider": "Paleobiology Database · collection API",
+      "sourceUrl": "https://paleobiodb.org/data1.2/colls/list.json?cc=US&state=Kansas&interval=Quaternary&limit=20&show=loc%2Ctime%2Cstrat&vocab=pbdb",
+      "retrievedAt": "2026-12-07T05:36:09.408Z",
+      "capturedAt": "2026-12-07T05:36:09.408Z",
+      "scope": "PBDB Kansas, US, Quaternary query · first 20 provider collection records. This is a bounded provider selection; gaps and recording effort do not establish fossil absence.",
+      "note": "Each selection is a separate fixed Kansas, US, period query; bounded to the first 20 collections. The observed age intervals are not a census, a continuous time series, a fossil abundance estimate or evidence of absence. No coordinates, collection identifiers or locality descriptions are displayed.",
+      "readings": [
+        {
+          "url": "https://paleobiodb.org/data1.2/colls/list.json?cc=US&state=Kansas&interval=Quaternary&limit=20&show=loc%2Ctime%2Cstrat&vocab=pbdb",
+          "capturedAt": "2026-12-07T05:36:09.408Z",
+          "retrievedAt": "2026-12-07T05:36:09.408Z",
+          "cacheState": "provider-read",
+          "sourceRowCount": 20,
+          "selected": 20,
+          "sourceHashes": [],
+          "safeProjectionSha256": "4a3cdd0e5838d3092f4ff60a98a7aea43c54220ded5132f67e65370c8f61eca1"
+        }
+      ],
+      "charts": [
+        {
+          "id": "age",
+          "label": "Reported collection age intervals",
+          "unit": "Ma before present",
+          "values": [
+            {
+              "label": "Gelasian · 01",
+              "value": 1.8,
+              "high": 2.58
+            },
+            {
+              "label": "Irvingtonian · 02",
+              "value": 0.21,
+              "high": 1.4
+            },
+            {
+              "label": "Irvingtonian · 03",
+              "value": 0.21,
+              "high": 1.4
+            },
+            {
+              "label": "Irvingtonian · 04",
+              "value": 0.21,
+              "high": 1.4
+            },
+            {
+              "label": "Irvingtonian · 05",
+              "value": 0.21,
+              "high": 1.4
+            },
+            {
+              "label": "Irvingtonian · 06",
+              "value": 0.21,
+              "high": 1.4
+            },
+            {
+              "label": "Irvingtonian · 07",
+              "value": 0.21,
+              "high": 1.4
+            },
+            {
+              "label": "Irvingtonian · 08",
+              "value": 0.21,
+              "high": 1.4
+            },
+            {
+              "label": "Irvingtonian · 09",
+              "value": 0.21,
+              "high": 1.4
+            },
+            {
+              "label": "Irvingtonian · 10",
+              "value": 0.21,
+              "high": 1.4
+            },
+            {
+              "label": "Irvingtonian · 11",
+              "value": 0.21,
+              "high": 1.4
+            },
+            {
+              "label": "Irvingtonian · 12",
+              "value": 0.21,
+              "high": 1.4
+            },
+            {
+              "label": "Irvingtonian · 13",
+              "value": 0.21,
+              "high": 1.4
+            },
+            {
+              "label": "Irvingtonian · 14",
+              "value": 0.21,
+              "high": 1.4
+            },
+            {
+              "label": "Irvingtonian · 15",
+              "value": 0.21,
+              "high": 1.4
+            },
+            {
+              "label": "Irvingtonian · 16",
+              "value": 0.21,
+              "high": 1.4
+            },
+            {
+              "label": "Irvingtonian · 17",
+              "value": 0.21,
+              "high": 1.4
+            },
+            {
+              "label": "Irvingtonian · 18",
+              "value": 0.21,
+              "high": 1.4
+            },
+            {
+              "label": "Irvingtonian · 19",
+              "value": 0.21,
+              "high": 1.4
+            },
+            {
+              "label": "Irvingtonian · 20",
+              "value": 0.21,
+              "high": 1.4
+            }
+          ],
+          "method": "Each row spans the provider’s younger and older reported ages; no age midpoint, location, abundance or continuous history is inferred. Older ages are on the left. Missing or inconsistent bounds are omitted.",
+          "kind": "range"
+        },
+        {
+          "id": "groups",
+          "label": "Older named intervals",
+          "unit": "source records",
+          "values": [
+            {
+              "label": "Irvingtonian",
+              "value": 19
+            },
+            {
+              "label": "Gelasian",
+              "value": 1
+            }
+          ],
+          "method": "Counts within the displayed source rows, not counts of unique people, events or sites.",
+          "kind": "bars"
+        },
+        {
+          "id": "occurrences",
+          "label": "Recorded occurrences per returned collection",
+          "unit": "occurrence records",
+          "values": [
+            {
+              "label": "Collection 01",
+              "value": 40
+            },
+            {
+              "label": "Collection 02",
+              "value": 13
+            },
+            {
+              "label": "Collection 03",
+              "value": 5
+            },
+            {
+              "label": "Collection 04",
+              "value": 2
+            },
+            {
+              "label": "Collection 05",
+              "value": 7
+            },
+            {
+              "label": "Collection 06",
+              "value": 32
+            },
+            {
+              "label": "Collection 07",
+              "value": 11
+            },
+            {
+              "label": "Collection 08",
+              "value": 16
+            },
+            {
+              "label": "Collection 09",
+              "value": 19
+            },
+            {
+              "label": "Collection 10",
+              "value": 3
+            },
+            {
+              "label": "Collection 11",
+              "value": 2
+            },
+            {
+              "label": "Collection 12",
+              "value": 6
+            },
+            {
+              "label": "Collection 13",
+              "value": 56
+            },
+            {
+              "label": "Collection 14",
+              "value": 42
+            },
+            {
+              "label": "Collection 15",
+              "value": 33
+            },
+            {
+              "label": "Collection 16",
+              "value": 13
+            },
+            {
+              "label": "Collection 17",
+              "value": 8
+            },
+            {
+              "label": "Collection 18",
+              "value": 4
+            },
+            {
+              "label": "Collection 19",
+              "value": 4
+            },
+            {
+              "label": "Collection 20",
+              "value": 5
+            }
+          ],
+          "method": "Counts are source fields on individual displayed collection records; not abundance and not summed across overlapping collections.",
+          "kind": "bars"
+        }
+      ],
+      "primaryChartId": "age",
+      "sourceHashes": [],
+      "overviewSha256": "cb1f56401b8977e4635eec22be521632d043c29979bcf7c9f99a7dcbb982ea9d"
+    },
+    "deep-time-column": {
+      "study": "deep-time-column",
+      "selection": null,
+      "provider": "Paleobiology Database",
+      "sourceUrl": "https://paleobiodb.org/",
+      "retrievedAt": "2026-12-07T05:36:09.408Z",
+      "capturedAt": "2026-12-07T05:36:09.408Z",
+      "scope": "Four separate PBDB Kansas, US, period-filtered first-page selections (20 collection records each). Envelopes are the smallest younger and largest older ages reported within each returned selection. They are not period boundaries or a continuous history.",
+      "note": "Collection age ranges and occurrence counts are source assertions, not abundance or a complete geological inventory. Locations, locality descriptions, collector details and collection identifiers are omitted.",
+      "readings": [
+        {
+          "url": "https://paleobiodb.org/data1.2/colls/list.json?cc=US&state=Kansas&interval=Carboniferous&limit=20&show=loc%2Ctime%2Cstrat&vocab=pbdb",
+          "capturedAt": "2026-12-07T05:36:09.408Z",
+          "retrievedAt": "2026-12-07T05:36:09.408Z",
+          "cacheState": "provider-read",
+          "sourceRowCount": 20,
+          "selected": 20,
+          "sourceHashes": [],
+          "safeProjectionSha256": "c3ff547d43ecb97756e0c37cc20f25ae0f49b9e39447a6bde62f2b70ce93227b"
+        },
+        {
+          "url": "https://paleobiodb.org/data1.2/colls/list.json?cc=US&state=Kansas&interval=Permian&limit=20&show=loc%2Ctime%2Cstrat&vocab=pbdb",
+          "capturedAt": "2026-12-07T05:36:09.408Z",
+          "retrievedAt": "2026-12-07T05:36:09.408Z",
+          "cacheState": "provider-read",
+          "sourceRowCount": 20,
+          "selected": 20,
+          "sourceHashes": [],
+          "safeProjectionSha256": "ff72596485ca61534fafb028bd6658239c3505e237f6f31cdbdc0e2853dcb96d"
+        },
+        {
+          "url": "https://paleobiodb.org/data1.2/colls/list.json?cc=US&state=Kansas&interval=Cretaceous&limit=20&show=loc%2Ctime%2Cstrat&vocab=pbdb",
+          "capturedAt": "2026-12-07T05:36:09.408Z",
+          "retrievedAt": "2026-12-07T05:36:09.408Z",
+          "cacheState": "provider-read",
+          "sourceRowCount": 20,
+          "selected": 20,
+          "sourceHashes": [],
+          "safeProjectionSha256": "cc436817df6b3973fb372639b946decfd45e7dd31f0fd18a3014d2fafc41f4d3"
+        },
+        {
+          "url": "https://paleobiodb.org/data1.2/colls/list.json?cc=US&state=Kansas&interval=Quaternary&limit=20&show=loc%2Ctime%2Cstrat&vocab=pbdb",
+          "capturedAt": "2026-12-07T05:36:09.408Z",
+          "retrievedAt": "2026-12-07T05:36:09.408Z",
+          "cacheState": "provider-read",
+          "sourceRowCount": 20,
+          "selected": 20,
+          "sourceHashes": [],
+          "safeProjectionSha256": "4a3cdd0e5838d3092f4ff60a98a7aea43c54220ded5132f67e65370c8f61eca1"
+        }
+      ],
+      "charts": [
+        {
+          "id": "age",
+          "label": "Age envelopes of four Kansas fossil selections",
+          "kind": "range",
+          "unit": "Ma before present",
+          "values": [
+            {
+              "label": "Carboniferous",
+              "value": 298.9,
+              "high": 358.86
+            },
+            {
+              "label": "Permian",
+              "value": 286,
+              "high": 298.9
+            },
+            {
+              "label": "Cretaceous",
+              "value": 100.5,
+              "high": 113.2
+            },
+            {
+              "label": "Quaternary",
+              "value": 0.21,
+              "high": 2.58
+            }
+          ],
+          "method": "Each bar joins the youngest and oldest reported bound among the first 20 collections in its named period query. The selections are separate; their counts, ages, and spans are not summed. Older ages are on the left."
+        }
+      ],
+      "primaryChartId": "age",
+      "sourceHashes": [],
+      "overviewSha256": "5ed00cb82e9213ca61ca58d3bf3a4f7275e384f88bfd4a41298dd724fe69e7e1"
+    },
+    "species:plants": {
+      "study": "species",
+      "selection": "plants",
+      "provider": "GBIF · occurrence search API",
+      "sourceUrl": "https://api.gbif.org/v1/occurrence/search?country=US&stateProvince=Kansas&taxonKey=6&limit=0&facet=year&facetLimit=6&year=2020%2C2025",
+      "retrievedAt": "2026-12-07T05:36:09.408Z",
+      "capturedAt": "2026-12-07T05:36:09.408Z",
+      "scope": "Plants (Plantae) · provider year facets, Kansas stateProvince, US · 2020–2025. The six returned facet counts reconcile to 79,085 indexed occurrence records. Recording and index effort are not abundance or population.",
+      "note": "Counts use country US and the provider’s literal Kansas stateProvince filter for one broad kingdom, 2020–2025. They are not counts of organisms, abundance, absence, or a population trend. No exact occurrence coordinates, taxon drill-downs or sensitive localities are retrieved.",
+      "readings": [
+        {
+          "url": "https://api.gbif.org/v1/occurrence/search?country=US&stateProvince=Kansas&taxonKey=6&limit=0&facet=year&facetLimit=6&year=2020%2C2025",
+          "capturedAt": "2026-12-07T05:36:09.408Z",
+          "retrievedAt": "2026-12-07T05:36:09.408Z",
+          "cacheState": "provider-read",
+          "sourceRowCount": 6,
+          "selected": 6,
+          "sourceHashes": [],
+          "safeProjectionSha256": "9a71b37d14d4d0997a9973e1b9ca5bb0a87f02b220d7d2124704bebd993433d2"
+        }
+      ],
+      "charts": [
+        {
+          "id": "years",
+          "label": "Plantae · indexed occurrence records by year",
+          "unit": "occurrence records",
+          "values": [
+            {
+              "label": "2020",
+              "value": 10209
+            },
+            {
+              "label": "2021",
+              "value": 10953
+            },
+            {
+              "label": "2022",
+              "value": 13209
+            },
+            {
+              "label": "2023",
+              "value": 13442
+            },
+            {
+              "label": "2024",
+              "value": 14575
+            },
+            {
+              "label": "2025",
+              "value": 16697
+            }
+          ],
+          "method": "Provider year facets for a broad kingdom and literal Kansas state label. Recording effort and index changes are not population or abundance trends.",
+          "kind": "bars"
+        }
+      ],
+      "primaryChartId": "years",
+      "sourceHashes": [],
+      "overviewSha256": "b435b6cc698f2025c5dae7170434a9853dd1d8b320e1abee3371d0c20749476c"
+    },
+    "species:animals": {
+      "study": "species",
+      "selection": "animals",
+      "provider": "GBIF · occurrence search API",
+      "sourceUrl": "https://api.gbif.org/v1/occurrence/search?country=US&stateProvince=Kansas&taxonKey=1&limit=0&facet=year&facetLimit=6&year=2020%2C2025",
+      "retrievedAt": "2026-12-07T05:36:09.408Z",
+      "capturedAt": "2026-12-07T05:36:09.408Z",
+      "scope": "Animals (Animalia) · provider year facets, Kansas stateProvince, US · 2020–2025. The six returned facet counts reconcile to 4,878,749 indexed occurrence records. Recording and index effort are not abundance or population.",
+      "note": "Counts use country US and the provider’s literal Kansas stateProvince filter for one broad kingdom, 2020–2025. They are not counts of organisms, abundance, absence, or a population trend. No exact occurrence coordinates, taxon drill-downs or sensitive localities are retrieved.",
+      "readings": [
+        {
+          "url": "https://api.gbif.org/v1/occurrence/search?country=US&stateProvince=Kansas&taxonKey=1&limit=0&facet=year&facetLimit=6&year=2020%2C2025",
+          "capturedAt": "2026-12-07T05:36:09.408Z",
+          "retrievedAt": "2026-12-07T05:36:09.408Z",
+          "cacheState": "provider-read",
+          "sourceRowCount": 6,
+          "selected": 6,
+          "sourceHashes": [],
+          "safeProjectionSha256": "779ec2d26c1db16822fe5a43e4426633adfbbcd5c2c04e4239deeec329fcdb54"
+        }
+      ],
+      "charts": [
+        {
+          "id": "years",
+          "label": "Animalia · indexed occurrence records by year",
+          "unit": "occurrence records",
+          "values": [
+            {
+              "label": "2020",
+              "value": 747047
+            },
+            {
+              "label": "2021",
+              "value": 786666
+            },
+            {
+              "label": "2022",
+              "value": 776766
+            },
+            {
+              "label": "2023",
+              "value": 806941
+            },
+            {
+              "label": "2024",
+              "value": 845242
+            },
+            {
+              "label": "2025",
+              "value": 916087
+            }
+          ],
+          "method": "Provider year facets for a broad kingdom and literal Kansas state label. Recording effort and index changes are not population or abundance trends.",
+          "kind": "bars"
+        }
+      ],
+      "primaryChartId": "years",
+      "sourceHashes": [],
+      "overviewSha256": "841fcb5e0a5129f5c19ad774c00c745517d0b46100241d9a7365b5aaf8737be6"
+    }
+  }
+}

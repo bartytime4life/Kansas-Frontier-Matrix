@@ -20,6 +20,6 @@ export async function loadPublicLabSnapshot(id, { signal, fetcher = fetch, diges
     if (hash !== snapshot.sha256) throw new Error('Lab snapshot integrity mismatch');
     const bundle = JSON.parse(text);
     if (!validStoryBundle(bundle, id)) throw new Error('Lab snapshot contract mismatch');
-    return { state: 'ready', bundle };
+    return { state: 'ready', bundle, snapshotSha256: hash };
   }, { signal });
 }

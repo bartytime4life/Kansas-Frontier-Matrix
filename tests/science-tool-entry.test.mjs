@@ -41,30 +41,16 @@ test('science tools are direct guided routes and preserve the independent public
   assert.ok(Object.hasOwn(PUBLIC_LAB_SNAPSHOTS, 'air-and-health'), 'the annual air story keeps its existing public snapshot');
 });
 
-test('the hosted atlas renders science questions as links instead of opening a modal loader', async () => {
-  const harness = await componentHarness('app/labs/page.jsx', {
-    'next/link': { default: 'a' },
-    '../living-welcome/stories/registry.mjs': { STORIES, STORY_GROUPS, storyById },
-    '../living-welcome/stories/story-parts.jsx': {},
-    '../living-welcome/stories/useStoryBundle.js': {},
-    './atlas-model.mjs': atlas,
-    './public-snapshots.mjs': { PUBLIC_LAB_SNAPSHOTS },
-    '../living-welcome/stories/story-kit.mjs': {},
-    '../living-welcome/stories/science-model.mjs': {},
-    '../living-welcome/stories/stories.css': {},
-    './page.module.css': { default: styles },
+test('the hosted atlas routes each science question directly through its linked collection', async () => {
+  const catalog=await import('../app/labs/record-catalog.mjs');const card={RecordCard:function RecordCard(){}};
+  const harness=await componentHarness('app/labs/page.jsx',{
+    'next/link':{default:'a'},'../living-welcome/stories/registry.mjs':{STORIES,STORY_GROUPS,storyById},
+    '../living-welcome/stories/useStoryBundle.js':{},'./atlas-model.mjs':atlas,'./record-catalog.mjs':catalog,'./record-cards.jsx':card,'./record-figures.jsx':{FigureMarks:'svg',getRecordPreview:()=>({values:[{label:'2004'},{label:'2025'}],unit:'°F'})},
+    '../living-welcome/stories/story-kit.mjs':{},'../living-welcome/stories/science-model.mjs':{},'../living-welcome/stories/stories.css':{},'./record-research.css':{},'./page.module.css':{default:styles}
   });
-  const tree = harness.render(harness.exports.default, {});
-  const questions = findNode(tree, (node) => node.props?.['aria-labelledby'] === 'questions-title');
-  const questionLinks = nodes(questions, (node) => node.type === 'a');
-  for (const id of ids) {
-    const link = questionLinks.find((node) => node.props.href === `/labs/${id}`);
-    assert.ok(link, id);
-    assert.equal(link.props.onClick, undefined, 'dedicated questions do not open StoryLab');
-  }
-  const navigation = findNode(tree, (node) => node.props?.['aria-label'] === 'Atlas navigation');
-  assert.ok(findNode(navigation, (node) => node.type === 'a' && node.props.href === '/science'));
-  harness.dispose();
+  const tree=harness.render(harness.exports.default,{}),families=nodes(tree,n=>n.type===card.RecordCard).map(n=>n.props.family);
+  for(const id of ids){const family=families.find(f=>f.members.some(s=>s.id===id));assert.ok(family,id);assert.equal(catalog.recordRoute(id),`/labs/${id}`);}
+  const nav=findNode(tree,n=>n.props?.['aria-label']==='Atlas navigation');assert.ok(findNode(nav,n=>n.type==='a'&&n.props.href==='/science'));harness.dispose();
 });
 
 test('Research Discovery composes statewide pathways with direct science links and a bounded terrain case', async t => {

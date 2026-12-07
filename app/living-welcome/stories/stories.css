@@ -124,3 +124,7 @@ a.story-card-open{text-decoration:none}
 
 .story-atlas-link{display:inline-flex;align-items:center;min-height:44px;padding:8px 0;color:#ffe9b5;text-underline-offset:4px;font-size:13px;font-weight:650}
 .story-atlas-link:focus-visible{outline:2px solid #ffe9b5;outline-offset:4px}
+.story-waiting-real .kfm-full-figure{margin:8px 0 12px;max-width:100%}
+.story-waiting-real .kfm-full-figure figcaption{color:#deebde}
+.story-waiting-real .story-tool{margin:5px 0}
+.story-related-lenses a{min-height:44px;display:inline-flex;align-items:center;gap:4px;color:#c8e9de}

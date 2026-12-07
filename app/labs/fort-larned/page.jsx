@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import {HistoricPhotoReportActions} from '../guided-report-actions.jsx';
 import stops from './stops.json';
 import styles from './fort-larned.module.css';
 
@@ -46,6 +47,7 @@ export default function FortLarnedPage() {
               <figcaption>{stop.caption} David von Riesen, July 1965 · {stop.survey}, Library of Congress.</figcaption>
             </figure>
             <p>{stop.story}</p>
+            <HistoricPhotoReportActions stop={stop}/>
             <div className={styles.sourceLinks}>
               <a href={stop.photo}>Photo record</a><a href={stop.original}>Original JPEG</a><a href={stop.interpretation}>NPS building history</a><a href="#plan-title">Back to the plan <span aria-hidden="true">↑</span></a>
             </div>

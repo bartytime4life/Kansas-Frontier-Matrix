@@ -1,5 +1,7 @@
 import { STORIES } from '../living-welcome/stories/registry.mjs';
 import { PUBLIC_LAB_SNAPSHOTS } from '../labs/public-snapshots.mjs';
+import { familyForStory,recordMode,recordRoute } from '../labs/record-catalog.mjs';
+import { archiveStudy } from '../labs/source-studies.mjs';
 import { atlasCoverage } from '../labs/atlas-model.mjs';
 
 const workspaces = [
@@ -15,6 +17,18 @@ const workspaces = [
   { id: 'atlas-notebook', label: 'Research notebook', href: '/labs/notebook', topic: 'Reports & workspaces',
     question: 'Open, organize, or export investigations saved on this device.', coverage: 'Browser-local saved investigations',
     source: 'Your saved KFM views and notes', keywords: 'saved notes report export reproducible workspace' },
+  { id: 'atlas-reports', label: 'Research Report Studio', href: '/labs/reports', topic: 'Reports & workspaces', question: 'Compose a free personal research draft with figures, captured records and citations.', coverage: 'Browser-local report drafts · source-specific sections', source: 'Retained public snapshots, archive and provider context, and your own writing', keywords: 'report create draft download HTML markdown evidence source notes' },
+  { id: 'atlas-literature', label: 'Research literature', href: '/labs/source-records?study=research-literature', topic: 'Reports & workspaces', question: 'Find bibliography for Kansas environmental science questions.', coverage: 'Bounded provider lookup · availability checked on open', source: 'Europe PMC', keywords: 'science papers publication citations PubMed life science prairie ecology water nitrate soils fossils' },
+  { id:'atlas-fossil-periods',label:'Fossil Period Explorer',href:'/labs/source-records?study=fossil-period',topic:'Deep time',
+    question:'Compare Kansas collection age intervals across four fixed periods; inspect original reported age bounds.',
+    coverage:'Four retained first-page selections · current source checked on open',source:'Paleobiology Database',
+    keywords:'geological periods fossil collections Carboniferous Permian Cretaceous Quaternary age ranges' },
+  { id:'atlas-radiocarbon',label:'Radiocarbon metadata',href:'/labs/source-records?study=ice-age-radiocarbon',topic:'Deep time',
+    question:'Read dated material classes and reported ages with their stated uncertainties.',coverage:'Retained public archive selection · read more on open',source:'p3k14c',
+    keywords:'paleoecology prairie radiocarbon chronology dating uncertainty' },
+  { id:'atlas-congress-terms',label:'Congressional terms',href:'/labs/source-records?study=congress-terms',topic:'People',
+    question:'Inspect recorded Kansas public-service terms by chamber and decade.',coverage:'Retained archive selection · paged source reads',source:'unitedstates Congress legislators',
+    keywords:'public office legislature congress senate house terms' },
   { id: 'atlas-grain', label: 'Grain markets & freight', href: '/science/wheat-trade', topic: 'Water & land',
     question: 'Compare crop delivery costs and trace changes in freight and trade.', coverage: 'Kansas bids and selected historical transport cases',
     source: 'USDA AMS and named transportation sources', keywords: 'agriculture farming wheat corn sorghum market rail export supply chain' },
@@ -28,15 +42,17 @@ export function atlasScienceDirectory(native) {
   const listed = new Set(entries.map(entry => entry.href));
   for (const story of STORIES) {
     const snapshot = Object.hasOwn(PUBLIC_LAB_SNAPSHOTS, story.id) ? PUBLIC_LAB_SNAPSHOTS[story.id] : null;
-    if (story.status !== 'guided' && (story.status !== 'ready' || !snapshot)) continue;
-    const href = story.href ?? '/labs?story=' + encodeURIComponent(story.id);
+    const mode=recordMode(story);
+    if (mode === 'unavailable') continue;
+    const href = recordRoute(story);
+    const spec=archiveStudy(story.id);
     if (listed.has(href)) continue;
     listed.add(href);
     entries.push({
-      id: 'atlas-' + story.id, label: story.title, href, topic: story.group,
-      question: story.summary,
+      id: 'atlas-' + story.id, label: story.title, href, topic: familyForStory(story.id)?.group||story.group,
+      question: spec?.question||story.summary,
       coverage: [atlasCoverage(snapshot), snapshot?.records ? snapshot.records.toLocaleString('en-US') + ' bundled source records' : null]
-        .filter(Boolean).join(' · ') || 'Scope and dates in the lab',
+        .filter(Boolean).join(' · ') || (mode==='archive'?'Public archive connection · paged records':mode==='provider'?'Bounded provider lookup · availability checked on open':'Scope and dates in the lab'),
       source: story.sources.join(', '),
       keywords: [story.kicker, story.try, story.limit, story.keywords].filter(Boolean).join(' '),
       kind: 'Lab',

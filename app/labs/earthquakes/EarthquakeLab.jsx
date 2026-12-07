@@ -1,5 +1,7 @@
 'use client';
 
+import GuidedReportActions from '../guided-report-actions.jsx';
+import { earthquakeGuideReport } from '../guided-report-model.mjs';
 import Link from 'next/link';
 import { useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { downloadCSV, KANSAS_OUTLINE_CREDIT } from '../../living-welcome/stories/story-kit.mjs';
@@ -136,7 +138,7 @@ export default function EarthquakeLab({ initial }) {
   const shareId = useRef(0);
   const selectionKey = JSON.stringify(settings);
   const mapHeading = useRef(null);
-  const { bundle, state, retry } = useStoryBundle('shaking-ground');
+  const { bundle, state, retry, snapshotSha256 } = useStoryBundle('shaking-ground');
   const source = bundle?.data.sourceSnapshot;
   const coverage = useMemo(() => catalogWindow(source?.url), [source?.url]);
   const { first, second, mag: threshold, layer } = settings;
@@ -242,7 +244,8 @@ export default function EarthquakeLab({ initial }) {
           <Records key={`${first}-${second}-${threshold}`} comparison={comparison} onLocate={locate}/>
         </section>
       </>}
-      <section className={styles.card} aria-labelledby="catalog-method">
+      <GuidedReportActions ready={Boolean(ready&&snapshotSha256)} capture={()=>earthquakeGuideReport(bundle,settings,snapshotSha256)}/>
+        <section className={styles.card} aria-labelledby="catalog-method">
         <h2 id="catalog-method">What the catalog can tell us</h2>
         <p>The comparison divides qualifying records by four calendar years. A zero means the snapshot returned no records at that threshold. Detection varies by place and year, especially for small earthquakes. Magnitude types are kept as USGS reported them.</p>
         <p>Depths are source estimates. The chart and map describe catalog records and cannot establish what caused an earthquake or predict future shaking.</p>

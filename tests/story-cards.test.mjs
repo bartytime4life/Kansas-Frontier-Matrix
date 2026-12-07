@@ -85,9 +85,10 @@ test('the lab is a real dialog: focus trap, Escape, focus return and an isolated
   assert.match(lab, /isolateModalBackground\(/);
   assert.match(lab, /modalFocusableElements\(/);
   assert.match(lab, /event\.key === 'Escape'/);
-  assert.match(section, /\.story-card\[data-story="\$\{last\}"\] \.story-card-open/, 'focus returns to the card of the story last shown');
-  assert.match(section, /Boolean\(paused \|\| reduced \|\| modal \|\| labId\)/, 'an open dialog holds the cards still');
-  assert.match(section, /lazy\(\(\) => import\('\.\/StoryLab\.jsx'\)/, 'the lab is its own chunk');
+  const atlas=read('app/labs/page.jsx');
+  assert.match(atlas, /visible\?original:catalogue\.current/, 'focus returns to the initiating card or catalogue');
+  assert.match(section, /launcher\.current\?\.focus/, 'phone sheet returns focus to its launcher');
+  assert.match(atlas, /lazy\(\(\)=>import\('\.\.\/living-welcome\/stories\/StoryLab\.jsx'\)/, 'the lab is its own chunk');
 });
 
 test('story controls are at least 44 px', () => {

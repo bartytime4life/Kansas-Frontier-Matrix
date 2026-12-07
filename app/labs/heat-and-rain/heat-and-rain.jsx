@@ -1,5 +1,7 @@
 "use client";
 
+import GuidedReportActions from '../guided-report-actions.jsx';
+import { climateGuideReport } from '../guided-report-model.mjs';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import ScienceNav from "../../science/science-nav";
@@ -509,7 +511,8 @@ export default function HeatAndRain({ manifest }) {
         </>}
       </section>
 
-      <section className={styles.evidence} id="climate-evidence" aria-labelledby="climate-evidence-heading">
+      <GuidedReportActions ready={Boolean(analysis&&days.length)} capture={()=>climateGuideReport(analysis,descriptor,selection)} description="Capture the applied year, month, station, weather view and thresholds. Event runs and corn degree-day studies retain their separate downloads."/>
+        <section className={styles.evidence} id="climate-evidence" aria-labelledby="climate-evidence-heading">
         <div className={styles.sectionHeader}><div><span className={styles.eyebrow}>03 / Take the evidence with you</span><h2 id="climate-evidence-heading">Useful science keeps its source.</h2></div><span className={styles.evidenceTag}>Provider context</span></div>
         <div className={styles.downloads}><button type="button" disabled={!analysis || !days.length} onClick={() => exportAnalysis("csv")}>Download daily CSV ↓</button><button type="button" disabled={!analysis || !days.length} onClick={() => exportAnalysis("receipt")}>Download analysis receipt ↓</button><a href={descriptor.source.url} target="_blank" rel="noreferrer">Original NOAA source ↗</a></div><p className={styles.downloadNote}>The provider’s source file may update. Your receipt identifies the version captured for this snapshot.</p>
         {exportError && ["csv", "receipt"].includes(exportError.kind) && <p className={styles.errorText} role="alert">{exportError.text}</p>}
