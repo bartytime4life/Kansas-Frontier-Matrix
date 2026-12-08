@@ -63,3 +63,37 @@ export function buildStudyFigures(study,rows,selection=null){
  }
  return figures.filter(f=>f.values.length&&f.values.some(p=>p.value!==null&&Number.isFinite(p.value)));
 }
+
+// NASS values are published as strings, including correctly grouped thousands
+// and non-numeric disclosure/rounding codes. Do not turn a code such as (D)
+// or (Z) into a numeric observation, or silently round oversized integers.
+export function nassReportedValue(value){
+ if(typeof value==='string'){
+  const s=value.trim();if(!/^[-+]?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/.test(s))return null;
+  value=Number(s.replaceAll(',',''));
+ }
+ return typeof value==='number'&&Number.isFinite(value)&&Math.abs(value)<=Number.MAX_SAFE_INTEGER?value:null;
+}
+export function harvestValueFigures(rows){
+ const groups=new Map();
+ for(const [i,row] of rows.entries()){
+  const fields=[row.commodity_desc,row.statisticcat_desc,row.unit_desc,row.agg_level_desc];
+  if(fields.some(field=>typeof field!=='string'||!field.trim())||fields[2].length>100)continue;
+  const label='Reported values · '+fields.join(' · ');if(label.length>180)continue;
+  const key=JSON.stringify(fields);if(!groups.has(key))groups.set(key,{label,unit:fields[2],values:[]});
+  const area=fields[3]==='STATE'?'State row':safeLabel(row.county_name),year=sourceYear(row.year);
+  groups.get(key).values.push({label:`Row ${String(i+1).padStart(2,'0')} · ${area.slice(0,70)} · ${year??'Year not supplied'}`,value:nassReportedValue(row.value)});
+ }
+ return [...groups].filter(([,g])=>g.values.some(p=>p.value!==null)).map(([key,g])=>chart('harvest-values:'+key,g.label,g.unit,g.values,'Individual returned statistics with the same named commodity, statistic, native unit and geographic level. Records may still differ in programs, domains, reference periods or geography; no total, mean, yield comparison or time trend is calculated. A null mark means a value was not quantified (including source disclosure/rounding codes); the exact returned table retains the original code. Row numbers refer to the filtered table.'));
+}
+// Current-source tools can add view-specific figures without silently changing
+// the dated, fingerprinted retained overview plates or their reproduction.
+export function buildSourceViewFigures(study,rows,selection=null){
+ const figures=buildStudyFigures(study,rows,selection);
+ if(study!=='harvest'||!Array.isArray(rows))return figures;
+ // The first figure is a real reported-value context, not a count of rows.
+ // Order by displayed support to make the default deterministic; this does
+ // not imply a representative sample or comparable statistical programs.
+ const native=harvestValueFigures(rows).sort((a,b)=>b.values.length-a.values.length||a.label.localeCompare(b.label));
+ return native.concat(figures);
+}
