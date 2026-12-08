@@ -1,8 +1,8 @@
 {
-  "format": "kfm-harvest-history-context-v1",
+  "format": "kfm-harvest-history-context-v2",
   "capturedAt": "2026-12-08T17:42:09Z",
   "source": {
-    "provider": "USDA NASS · State Agriculture Overview",
+    "provider": "USDA NASS · State Agriculture Overview and Crop Production",
     "state": "Kansas",
     "from": 2000,
     "to": 2025,
@@ -478,6 +478,119 @@
       }
     },
     {
+      "year": 2013,
+      "crops": {
+        "wheat": {
+          "plantedAcres": 9500000,
+          "harvestedAcres": 8450000,
+          "yieldBuPerAcre": 38,
+          "productionBu": 321100000
+        },
+        "corn": {
+          "plantedAcres": 4300000,
+          "harvestedAcres": 4000000,
+          "yieldBuPerAcre": 126,
+          "productionBu": 504000000
+        },
+        "sorghum": {
+          "plantedAcres": 3150000,
+          "harvestedAcres": 2850000,
+          "yieldBuPerAcre": 59,
+          "productionBu": 168150000
+        },
+        "soybeans": {
+          "plantedAcres": 3600000,
+          "harvestedAcres": 3540000,
+          "yieldBuPerAcre": 37,
+          "productionBu": 130980000
+        }
+      },
+      "receipt": {
+        "kind": "historical-publication",
+        "url": "https://downloads.usda.library.cornell.edu/usda-esmis/files/k3569432s/kh04dr985/cc08hh91c/CropProdSu-01-12-2016.pdf",
+        "title": "USDA NASS Crop Production 2015 Summary, January 2016",
+        "originalOverviewUrl": "https://nass.usda.gov/Quick_Stats/Ag_Overview/stateOverview.php?state=Kansas&year=2013",
+        "originalOverviewStatus": "HTTP 403 — original capture not retrieved",
+        "processedAt": "2026-12-08T21:52:51Z",
+        "primary": {
+          "url": "https://downloads.usda.library.cornell.edu/usda-esmis/files/k3569432s/kh04dr985/cc08hh91c/CropProdSu-01-12-2016.pdf",
+          "title": "USDA NASS Crop Production 2015 Summary, January 2016",
+          "columns": "2013, 2014, 2015 planted (1000 acres), harvested (1000 acres); 2013, 2014, 2015 yield (bu/acre), production (1000 bu)",
+          "rows": [
+            {
+              "crop": "wheat",
+              "pages": "22–23",
+              "acreage": "Kansas | 9,500 | 9,600 | 9,200 | 8,450 | 8,800 | 8,700",
+              "output": "Kansas | 38.0 | 28.0 | 37.0 | 321,100 | 246,400 | 321,900"
+            },
+            {
+              "crop": "corn",
+              "pages": "8–9",
+              "acreage": "Kansas | 4,300 | 4,050 | 4,150 | 4,000 | 3,800 | 3,920",
+              "output": "Kansas | 126.0 | 149.0 | 148.0 | 504,000 | 566,200 | 580,160"
+            },
+            {
+              "crop": "sorghum",
+              "pages": "14",
+              "acreage": "Kansas | 3,150 | 2,850 | 3,400 | 2,850 | 2,700 | 3,200",
+              "output": "Kansas | 59.0 | 74.0 | 88.0 | 168,150 | 199,800 | 281,600"
+            },
+            {
+              "crop": "soybeans",
+              "pages": "46–47",
+              "acreage": "Kansas | 3,600 | 4,000 | 3,900 | 3,540 | 3,960 | 3,860",
+              "output": "Kansas | 37.0 | 35.5 | 38.5 | 130,980 | 140,580 | 148,610"
+            }
+          ]
+        },
+        "corroboration": {
+          "url": "https://www.agriculture.ks.gov/home/showpublisheddocument/14700/639015680188930000",
+          "title": "Kansas Department of Agriculture 2025 Kansas Farm Facts",
+          "columns": "2013 planted acres, harvested acres, production bushels, yield bu/acre",
+          "rows": [
+            {
+              "crop": "wheat",
+              "values": [
+                9500000,
+                8450000,
+                321100000,
+                38
+              ]
+            },
+            {
+              "crop": "corn",
+              "values": [
+                4300000,
+                4000000,
+                504000000,
+                126
+              ]
+            },
+            {
+              "crop": "sorghum",
+              "values": [
+                3150000,
+                2850000,
+                168150000,
+                59
+              ]
+            },
+            {
+              "crop": "soybeans",
+              "values": [
+                3600000,
+                3540000,
+                130980000,
+                37
+              ]
+            }
+          ]
+        },
+        "transcribedRowsSha256": "830c902883b49dd92d6762665ce99f033c37932ae07750ba5fa247eb3432234b",
+        "corroborationSha256": "c0b85f3ee8783efec516b7cd9c2fa4ee4029058c7bbb73dbb74a102846019af5"
+      }
+    },
+    {
       "year": 2014,
       "crops": {
         "wheat": {
@@ -910,8 +1023,6 @@
       }
     }
   ],
-  "unreadYears": [
-    2013
-  ],
-  "projectionSha256": "3d3408e6f0d4acfba569fa02deb945211aa928272ddf8cc901bda8662bb37678"
+  "unreadYears": [],
+  "projectionSha256": "5c233bc931fed33161205b7e616716941df1b76eeb2283f35b3435e1c65bd6e5"
 }
