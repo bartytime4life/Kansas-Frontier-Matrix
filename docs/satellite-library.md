@@ -82,6 +82,31 @@ separate product. GRACE total water storage is not a local groundwater or
 well measurement. TEMPO columns are not ground-level AQI; surface temperature
 is not air temperature; soil retrievals are not field measurements.
 
+## Sharing a view
+
+`Copy view link` carries the verified layer/time, map camera and opacity.
+Camera changes update the address bar after movement ends; they do not
+request a new provider date list or replace the raster. Reload and browser
+history restore those fields, and map restart preserves the camera.
+
+The optional `view` query holds longitude, latitude, zoom, bearing and pitch.
+It is bounded to the renderer's Mercator latitude limit, zoom 2–17 and
+pitch 0–60. Opacity accepts 0–100 in five-percent steps, including zero.
+Malformed or duplicate fields fall back independently. Native neighboring
+world copies are normalized; coordinates are rounded to six decimal places
+for URL stability. These are camera coordinates, not claimed image precision.
+Visible extent still depends on the recipient's screen dimensions.
+
+Clipboard access occurs only after the copy action. The copied URL contains
+only the satellite selection and view fields; unrelated queries, fragments
+and credentials are excluded. A read-only selectable URL remains available
+when the browser cannot write to the clipboard. A late copy completion
+cannot claim that a newer view was copied.
+
+Links recheck the current provider catalog and do not freeze an image's
+processing version or establish an immutable archive. A date that is no
+longer advertised follows the existing explicit default-period explanation.
+
 ## Additional source discovery
 
 Eight expandable source entries cover NOAA cloud microphysics, GOES GLM,
