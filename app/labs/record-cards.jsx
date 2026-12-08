@@ -1,6 +1,27 @@
+'use client';
+import {useState} from 'react';
 import {recordMode, recordRoute, recordStatus, recordLensLabel} from './record-catalog.mjs';
 import {getRecordPreview,RecordThumbnail,FigureMarks} from './record-figures.jsx';
+import {BIODIVERSITY_LENSES,SPECIES_KINGDOMS,sourceStudyHref} from './source-studies.mjs';
+import {getStudyOverview,overviewChart} from './source-overviews.mjs';
+import {startBiodiversityReport} from './research-reports.mjs';
 import './record-research.css';
+
+export function BiodiversityLenses(){
+ const [error,setError]=useState('');
+ function start(){try{const href=startBiodiversityReport();window.location.assign(href);}catch(error){setError(error.message||'Could not save a local report. Open Report Studio to start an unsaved draft.');}}
+ return <div className="kfm-biodiversity-lenses">
+  <nav aria-label="Biodiversity group investigations">{BIODIVERSITY_LENSES.map(selection=>{
+   const group=SPECIES_KINGDOMS[selection],overview=getStudyOverview('species',selection),chart=overviewChart(overview);
+   return <a key={selection} data-biodiversity-lens={selection} href={sourceStudyHref('species',selection)}>
+    <span className="kfm-biodiversity-lens-copy"><strong>{group.label}</strong><span>{group.question||`How do indexed ${selection} records vary by year?`}</span><small>{chart?'2020–2025 occurrence-record counts · retained '+overview.capturedAt.slice(0,10):'Read the provider for source status'}</small></span>
+    {chart&&<span className="kfm-biodiversity-lens-figure"><FigureMarks chart={chart} compact/><span>{chart.values[0]?.label}–{chart.values.at(-1)?.label}</span></span>}
+   </a>;
+  })}</nav>
+  <div className="kfm-biodiversity-starter"><button type="button" onClick={start}>Birds, mammals &amp; insects report ↗</button><small>Three retained figures with separate scales and receipts.</small></div>
+  {error&&<p role="status" className="kfm-research-status">{error}</p>}
+ </div>;
+}
 
 export function RecordCard({family,onOpen}) {
  const story=family.story,mode=recordMode(story),preview=getRecordPreview(story.id),status=recordStatus(story,preview);
@@ -10,6 +31,7 @@ export function RecordCard({family,onOpen}) {
    <div className="kfm-record-thumb"><RecordThumbnail preview={preview} wide={Boolean(onOpen)}/></div>
    <div className="kfm-record-copy"><div className="kfm-record-meta"><span className="kfm-record-status" data-tone={status.tone}>{status.label}</span>{status.detail&&<span>{status.detail}</span>}</div><h4>{family.title}</h4><p>{family.summary}</p><div className="kfm-record-bottom"><small>{preview?.provider||story.sources[0]}</small><span className="kfm-record-visit">{family.members.length>1?recordLensLabel(story):mode==='archive'?'Browse records':mode==='provider'?'Explore records':'Open lab'}</span></div></div>
   </a>
+  {story.id==='species'&&<BiodiversityLenses/>}
   {(family.members.length>1||family.tools?.length>0)&&<nav className="kfm-record-lenses" aria-label={`${family.title} research lenses`}>{family.members.slice(1).map(entry=>{const p=getRecordPreview(entry.id);return <a key={entry.id} data-story-lens={entry.id} href={recordRoute(entry)} onClick={event=>activate(event,entry)}>{p?.values.length>0&&<span className="kfm-lens-mark" aria-hidden="true"><FigureMarks chart={p} compact/></span>}<span className="kfm-lens-copy">{recordLensLabel(entry)}<small>{p?.label||"Open research lens"} · {recordStatus(entry,p).label}</small></span><span className="kfm-lens-arrow" aria-hidden="true">↗</span></a>;})}{family.tools?.map(tool=><a key={tool.id} data-research-tool={tool.id} href={tool.href} className={tool.preview?"kfm-tool-with-preview":undefined} title={tool.scope}><span className="kfm-lens-copy">{tool.label}<small>{tool.detail}</small>{tool.preview&&<small>{tool.preview.unit} · source-derived figure</small>}</span>{tool.preview&&<span className="kfm-tool-figure" aria-hidden="true"><FigureMarks chart={tool.preview} compact/></span>}<span className="kfm-lens-arrow" aria-hidden="true">↗</span></a>)}</nav>}
  </article>;
 }

@@ -90,7 +90,7 @@ export function projectFossilPeriod(reply,query,retrievedAt){
 export function projectCretaceous(reply,retrievedAt){return projectFossilPeriod(reply,{study:'inland-sea'},retrievedAt);}
 export function gbifQuery(kingdom){
   const key=SPECIES_KINGDOMS[kingdom]?.key;
-  if(!key)throw new Error('Unknown broad kingdom.');
+  if(!key)throw new Error('Unknown biodiversity group.');
   return 'https://api.gbif.org/v1/occurrence/search?'+new URLSearchParams({country:'US',stateProvince:'Kansas',taxonKey:String(key),limit:'0',facet:'year',facetLimit:'6',year:'2020,2025'});
 }
 export function projectSpecies(reply,query,retrievedAt){
@@ -102,7 +102,7 @@ export function projectSpecies(reply,query,retrievedAt){
   const complete=sum===reply.count;
   return finish({format,study:'species',state:'ready',kind:'provider',selection:query.kingdom,provider:'GBIF',sourceUrl:gbifQuery(query.kingdom),retrievedAt,cache:'live',sourceHashes:[],loaded:6,
     rows:Array.from({length:6},(_,i)=>({year:2020+i,count:byYear.get(2020+i)??(complete?0:null)})),total:reply.count,hasMore:false,nextCursor:null,
-    scope:`${SPECIES_KINGDOMS[query.kingdom].label} · indexed occurrence records, stateProvince=Kansas · 2020–2025. ${complete?'Returned year facets reconcile to the provider total.':'Unreturned year facets remain missing.'}`,note:archiveStudy('species').note});
+    scope:`${SPECIES_KINGDOMS[query.kingdom].label} · ${SPECIES_KINGDOMS[query.kingdom].rank.toLowerCase()}, GBIF Backbone taxon ${SPECIES_KINGDOMS[query.kingdom].key} · indexed occurrence records, country=US, stateProvince=Kansas · 2020–2025. ${complete?'Returned year facets reconcile to the provider total.':'Unreturned year facets remain missing.'}`,note:archiveStudy('species').note});
 }
 export function literatureQuery(topic){
   return literatureIndexUrl(topic,'europe-pmc');

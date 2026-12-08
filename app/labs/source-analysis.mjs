@@ -1,6 +1,7 @@
 // Pure study figures shared by the live desk and retained source-context plates.
 // Counts are counts of returned records, never inferred abundance or totals of
 // incompatible units. Numeric strings retain missing and suppression codes.
+import {SPECIES_KINGDOMS} from './source-studies.mjs';
 export function sourceNumber(value){
  if(typeof value==='number')return Number.isFinite(value)?value:null;
  if(typeof value!=='string'||!/^[-+]?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][-+]?\d+)?$/.test(value.trim()))return null;
@@ -57,7 +58,9 @@ export function buildStudyFigures(study,rows,selection=null){
  }else if(study==='harvest'){
   figures=[grouped(rows,'commodity_desc','Returned crop and commodity records','Record counts across the displayed selection, not crop quantities. Geographic levels, statistics and units differ.'),timeline(rows,'year','Reference years by decade','Counts of published statistical record rows, not production or survey completeness.'),{...grouped(rows,'unit_desc','Native statistical units'),id:'units'}];
  }else if(study==='species'){
-  figures=[chart('years',`${selection==='animals'?'Animalia':'Plantae'} · indexed occurrence records by year`,'occurrence records',rows.toSorted((a,b)=>Number(a.year)-Number(b.year)).map(r=>({label:String(r.year),value:sourceNumber(r.count)})),'Provider year facets for a broad kingdom and literal Kansas state label. Recording effort and index changes are not population or abundance trends.')];
+  const group=SPECIES_KINGDOMS[selection??'plants'];
+  if(!group)return [];
+  figures=[chart('years',`${group.scientificName} · indexed occurrence records by year`,'occurrence records',rows.toSorted((a,b)=>Number(a.year)-Number(b.year)).map(r=>({label:String(r.year),value:sourceNumber(r.count)})),'Provider year facets for one fixed kingdom or class and the literal Kansas state label, US, 2020–2025. Recording effort and index changes are not population or abundance trends. Classes are subsets of Animals; these totals must not be added to that parent.')];
  }else if(study==='research-literature'){
   figures=[timeline(rows,'year','Returned publication years','Counts of displayed bibliography matches, not all publications or scientific findings.',false)];
  }

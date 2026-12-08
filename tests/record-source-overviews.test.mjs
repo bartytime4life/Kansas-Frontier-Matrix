@@ -7,7 +7,7 @@ import {buildStudyFigures,sourceYear,sourceNumber} from '../app/labs/source-anal
 import {FOSSIL_PERIODS} from '../app/labs/source-studies.mjs';
 import {pbdbPeriodQuery,gbifQuery} from '../server/record-research.mjs';
 test('all retained source figures are bound to actual selected read receipts and exact figure fingerprints, without raw rows',()=>{
- assert.equal(artifact.format,'kfm-public-source-overviews-v1');assert.equal(Object.keys(artifact.entries).length,17);
+ assert.equal(artifact.format,'kfm-public-source-overviews-v1');assert.equal(Object.keys(artifact.entries).length,20);
  for(const [key,o] of Object.entries(artifact.entries)){
   const {overviewSha256,...record}=o;assert.equal(createHash('sha256').update(JSON.stringify(record)).digest('hex'),overviewSha256,key);
   assert.ok(overviewChart(o));assert.ok(o.readings.length>0);assert.ok(o.charts.every(c=>c.method&&c.values.length&&c.values.every(p=>p.value===null||Number.isFinite(p.value))));assert.ok(o.readings.every(r=>r.selected<=r.sourceRowCount&&r.sourceRowCount<=20&&Date.parse(r.retrievedAt)<=Date.parse(r.capturedAt)&&/^[a-f0-9]{64}$/.test(r.safeProjectionSha256)));

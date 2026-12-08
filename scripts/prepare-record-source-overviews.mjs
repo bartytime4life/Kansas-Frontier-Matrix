@@ -74,10 +74,22 @@ for(const [selection,period] of Object.entries(FOSSIL_PERIODS)){
 }
 entry('deep-time-column',null,'Four separate PBDB Kansas, US, period-filtered first-page selections (20 collection records each). Envelopes are the smallest younger and largest older ages reported within each returned selection. They are not period boundaries or a continuous history.',periodReads,[{id:'age',label:'Age envelopes of four Kansas fossil selections',kind:'range',unit:'Ma before present',values:periodValues,method:'Each bar joins the youngest and oldest reported bound among the first 20 collections in its named period query. The selections are separate; their counts, ages, and spans are not summed. Older ages are on the left.'}],'age','https://paleobiodb.org/');
 for(const [selection,kingdom] of Object.entries(SPECIES_KINGDOMS)){
+ // The original mixed archive capture contains the two kingdom selections.
+ // Class captures have a separate additive workflow with verified taxonomy.
+ if(kingdom.rank!=='KINGDOM')continue;
  const c=input.provider['species-'+selection],r=check(c,gbifQuery(selection),['year','count'],'provider-aggregate');
  if(c.selection!==selection||c.rows.length!==6||new Set(c.rows.map(row=>row.year)).size!==6||c.rows.some(row=>!Number.isInteger(row.year)||row.year<2020||row.year>2025||!Number.isSafeInteger(row.count)||row.count<0)||c.rows.reduce((n,row)=>n+row.count,0)!==c.total)throw new Error('GBIF facet reconciliation failed.');
  entry('species',selection,`${kingdom.label} · provider year facets, Kansas stateProvince, US · 2020–2025. The six returned facet counts reconcile to ${c.total.toLocaleString('en-US')} indexed occurrence records. Recording and index effort are not abundance or population.`,[r],buildStudyFigures('species',c.rows,selection),'years');
 }
 const artifact={format:'kfm-public-source-overviews-v1',entries};
+// Preserve independently captured class contexts, with their own clocks/hashes.
+const prior=JSON.parse(readFileSync('app/labs/source-overviews.json','utf8'));
+for(const [selection,group] of Object.entries(SPECIES_KINGDOMS))if(group.rank==='CLASS'){
+ const key='species:'+selection,value=prior.entries?.[key];
+ if(!value)continue;
+ const {overviewSha256,...record}=value;
+ if(digest(record)!==overviewSha256)throw Error('Existing class context fingerprint mismatch.');
+ entries[key]=value;
+}
 writeFileSync('app/labs/source-overviews.json',JSON.stringify(artifact,null,2)+'\n');
 console.log('Derived',Object.keys(entries).length,'retained source contexts; raw rows remain outside the application.');
