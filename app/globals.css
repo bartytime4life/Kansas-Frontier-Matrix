@@ -4789,16 +4789,7 @@ input[type="file"]:not(:disabled)::file-selector-button{cursor:pointer}
  .map-topic-actions > button:hover { border-color:#88a9b1;background:#1c3c48; }
  .map-topic-actions > button:focus-visible { outline:3px solid #f4d198;outline-offset:2px; }
 }
-@media (max-width:700px) {
- .atlas-studio .topbar > .map-topic-bar[data-fauna="true"] { grid-area:features;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:44px auto;align-content:center;gap:2px;min-width:0;border-top:1px solid #365361;padding-block:3px; }
- .map-topic-bar[data-fauna="true"] > .map-topic-actions { display:flex;align-items:center;gap:4px;min-width:0;overflow-x:auto;scrollbar-width:none; }
- .map-topic-bar[data-fauna="true"] .map-topic-actions > button { flex:none;min-height:44px;padding:6px 8px;border:1px solid #486875;border-radius:4px;background:#102c38;color:#dceae6;font:inherit;font-size:12px;line-height:1.3;cursor:pointer; }
- .map-topic-bar[data-fauna="true"] .map-topic-actions > .map-topic-edit { flex:1;min-width:90px;border-color:transparent;background:transparent;text-align:left; }
- .map-topic-bar[data-fauna="true"] .map-topic-edit strong { display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px; }
- .map-topic-bar[data-fauna="true"] .map-topic-edit span { display:none; }
- .map-topic-bar[data-fauna="true"] .map-topic-actions > button:focus-visible { outline:2px solid #f4d198;outline-offset:-3px; }
- .map-topic-fauna-reading { font-size:11px; }
-}
+
 
 .atlas-studio .qwen-header-entry { flex:none; }
 .atlas-studio .topbar .atlas-scope-strip { flex-wrap:nowrap;gap:8px; }
