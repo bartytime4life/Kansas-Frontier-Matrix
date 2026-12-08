@@ -348,3 +348,27 @@ Native store and intake writer exclusions are retained; caller must own the
 established pipeline exclusion and audit all competing writers before adoption.
 Only native local-upload receipts are supported; RAW inventory bootstrap and
 other receipt types remain separate. Held entries require operator review.
+
+### Coordinated one-shot scheduling (draft; not installed)
+
+The internal scheduler admits only one explicitly selected native receipt or one
+bounded batch, acquiring the existing private pipeline lock without waiting,
+then native store and intake writer exclusions. It does not create, truncate or
+remove the lock. Storage-pressure, backup-active and source-due observations
+must be fresh trusted local inputs; missing/unknown or failed observation defers.
+Exit 75 is a deferral, never completed capture. A partial batch with progress
+stays partial; a deadline with no work defers. No automatic retry, provider
+request, Qwen, service installation or timer changes are included.
+
+Before runtime wiring: reconcile all installed writers' lock ordering and
+ownership (including captures, backups, SQL and review); implement and qualify
+an actual bounded local observer, including monotonic freshness and unknown
+handling, source deadlines, storage pressure, and starvation alerts. Prefer
+existing source cadence and a short cooperative batch after eligible source
+work; preserve existing full reconciliation as separately governed maintenance.
+Select timer windows only from observed workload and backup schedules. Record
+pending age, explicit deferral reason, batch timing, last actual capture and
+reconciliation completeness separately; do not derive freshness from systemd
+success. Validate exact-head synthetic concurrency, crash/rollback, metadata
+and payload limits, real read-only Dev readiness and changed-component restore
+before authorizing any service switch. No runtime activation by this draft.
