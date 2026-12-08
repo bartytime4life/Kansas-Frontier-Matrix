@@ -10,7 +10,7 @@ import {projectArchivePage} from '../server/record-research.mjs';
 const origin=process.env.KFM_RECORD_ORIGIN||'http://127.0.0.1:5187',cdp=process.env.KFM_CDP_ORIGIN||'http://127.0.0.1:9223',shots=process.env.KFM_WORKSPACE_SCREENSHOTS;
 const tabs=await(await fetch(cdp+'/json/list')).json(),tab=tabs.find(t=>t.type==='page'&&t.url.startsWith(origin))||tabs.find(t=>t.type==='page');assert.ok(tab,'open a dedicated headless Chromium tab');
 const ws=new WebSocket(tab.webSocketDebuggerUrl);await new Promise((resolve,reject)=>{ws.addEventListener('open',resolve,{once:true});ws.addEventListener('error',reject,{once:true});});
-let sequence=0;const pending=new Map();ws.addEventListener('message',event=>{const m=JSON.parse(event.data);if(!pending.has(m.id))return;const [resolve,reject]=pending.get(m.id);pending.delete(m.id);m.error?reject(Error(JSON.stringify(m.error))):resolve(m.result);});
+let sequence=0;const pending=new Map();ws.addEventListener('message',event=>{const m=JSON.parse(event.data);if(!pending.has(m.id))return;const [resolve,reject]=pending.get(m.id);pending.delete(m.id);if(m.error)reject(Error(JSON.stringify(m.error)));else resolve(m.result);});
 function call(method,params={}){return new Promise((resolve,reject)=>{const id=++sequence;pending.set(id,[resolve,reject]);ws.send(JSON.stringify({id,method,params}));});}
 async function evaluate(expression){const r=await call('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw Error(JSON.stringify(r.exceptionDetails));return r.result.value;}
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));

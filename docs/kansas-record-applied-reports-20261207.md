@@ -130,3 +130,29 @@ availability, and truthful live/provider/cache behavior after publication.
   `e64ae41` application. This pass did not push, deploy or change the
   existing public origin. The prepared candidate cannot be treated as
   live until a separate authorized publication and readback succeed.
+
+### Pull request validation follow-up
+
+The candidate was opened in [PR #6421](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6421)
+against the hosted branch. Its first broader CI run identified two issues:
+three added lint warnings exceeded the existing nine-warning budget, and
+the new navigation strip pushed fixed-height guided reading areas below
+the screen on portrait and short landscape viewports. The retained,
+already-encoded archive images now explicitly use the existing native
+preview convention. The browser test's message handler uses an explicit
+conditional. Guided page roots with the report strip share document flow;
+the atlas modal and unrelated workspaces retain their independent scroll
+behavior.
+
+The corrected production build, TypeScript check, repository lint gate
+(`--max-warnings=9`, nine existing warnings and zero errors), 34-plate
+reproducibility check, and full ordinary suite passed again (**4,488
+passed, 27 skipped, zero failed**). All ten native labs scroll and
+snapshot-recovery browser cases passed on the served candidate, including
+every one of the 34 canonical perspectives and six workspace routes at
+1440×900, 390×844, and 568×320. The independent research browser journey
+also passed again, including the 14 available applied-report handoffs.
+
+Corrected local served application input identity (1,526 files):
+`sha256:b73f35e87f3dc1a6aab7dfc98b3ff3e72b6afd64c115c880ec4d025a8c54476e`.
+The pull request is not a public deployment or source-admission approval.
