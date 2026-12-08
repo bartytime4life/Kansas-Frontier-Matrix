@@ -1,5 +1,14 @@
 # SQL feeds on the pipeline PC
 
+## Diagnose a missing observation
+
+1. Select the feed and the expected source period. A successful service can ingest zero revised rows, and a recent service start can precede a failed or deferred capture.
+2. Read the [recovery report](#failure-and-recovery). The default group covers 19 hourly or daily feeds. Select weekly or other supported feeds explicitly. Look for a terminal event for the same invocation and inspect the SQL checkpoint.
+3. For an hourly capture, follow its item registration and native receipt. The capture-specific registration path lets the job proceed independently of unrelated full-index maintenance. The installed unit and drop-in determine the actual ordering on a PC. [Registration implementation](../../tools/local_data/capture_registration.py) · [ordering helper](../../infra/systemd/update-hourly-capture-order.py)
+4. If the source read failed, preserve the last successful edition and the failure reason. If data is held, inspect the file-level blockers. A retry, elapsed interval or release of a lock supplies no evidence that a subsequent capture completed.
+
+The [cadence table and status logic](../../tools/local_data/sql_feed_recovery.py) define the reporting window. Use the [Studio acceptance desk](local-acceptance-evidence.md) to inspect an indexed edition after capture.
+
 ## Record recovery evidence without running a feed
 
 The [browser-local recovery desk](../../apps/review-console/recovery-desk.md) records IEM wind, USGS daily and Wikidata Kansas recovery evidence. Its PR #5751 baseline is a dated source snapshot, with historical journal and test totals labelled author-reported. Current installed identity, preserved database state and after-change outcomes require separate evidence. The desk never starts ingestion, installs a release, fetches a provider or connects to operational tables. Export/import moves local working notes and preserves history; imported claims need fresh review.

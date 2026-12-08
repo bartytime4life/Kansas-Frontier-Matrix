@@ -6,7 +6,7 @@ type: runbook
 status: draft
 owners: ["@bartytime4life"]
 created: 2026-10-21
-updated: 2026-10-21
+updated: 2026-12-08
 owning_root: docs/
 responsibility: Evidence-backed aviation discovery, placement, validation and remaining gates.
 truth_posture: CONFIRMED source inspection and local implementation; PROPOSED infrastructure; no release.
@@ -14,6 +14,8 @@ policy_label: public
 [/KFM_META_BLOCK_V2] -->
 
 # Aviation intake: October 21, 2026
+
+For the November 26 FAA APT edition, start with the [held inspection record](#november-26-apt-inspection-attempt--december-5-2026-held). The [inspection helper](../../tools/local_data/inspect_faa_apt_20261126.py) emits a hashed BLOCKED attempt on a DEFLATE decoder failure and exits nonzero. Preserve stdout to retain that attempt. A blocked receipt records why inspection stopped. A successful inspection still requires separate edition, geometry, SQL and release decisions.
 
 Implementation is a private FAA candidate lane and a held hosted control. It is
 not a released aviation capability. No deployment, live database migration,

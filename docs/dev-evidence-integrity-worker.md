@@ -1,5 +1,7 @@
 # Bounded verification candidate (draft B)
 
+For the status of the native dependency at the December 8 checkpoint, see the [documentation review](reports/documentation-review-20261208.md). The resource limits below describe the candidate worker. Opening the Studio evidence desk does not constitute a worker run or issue a payload-verification receipt.
+
 Native verifier I/O callbacks retain the existing default behavior and permit
 a scoped reader with independent actual payload and metadata byte counters.
 Defaults: 512 MiB payload, 64 MiB metadata, 120 s cooperative deadline.

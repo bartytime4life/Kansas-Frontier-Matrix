@@ -6,14 +6,16 @@ version: v3.8.0
 status: source-grounded documentation candidate; independent review pending
 owners: ["@bartytime4life"]
 created: 2026-05-11
-updated: 2026-11-23
+updated: 2026-12-08
 policy_label: public
 current_path: README.md
 owning_root: repository-root
 responsibility: repository-wide identity, orientation, contribution, and validation entry point
 truth_posture: cite-or-abstain; implementation and validation claims retain exact source identities
-base_commit: d4d84171653a2f2582b48ece511dc010857fde15
-hosted_commit: bbcec824fe57e6be0409ba1e35d737fa99581560
+previous_base_commit: d4d84171653a2f2582b48ece511dc010857fde15
+previous_hosted_commit: bbcec824fe57e6be0409ba1e35d737fa99581560
+base_commit: d0192637d2afa0c0d572ac6ebc982c2d943c26dc
+hosted_commit: eb0878c3ba4c9c5a17d2f158e349f51a095f6943
 media_commit: 974d3b340e619effc91d8da98cf9e67d95119df9
 related:
   - docs/doctrine/directory-rules.md
@@ -36,16 +38,27 @@ notes:
 Explore Kansas from river valleys to the ground beneath them. Move through maps,
 source dates and recorded observations. Keep the evidence close enough to inspect.
 
-[Open the Explorer](https://kansasfrontiermatrix.com/) · [See what is new](#new-on-the-public-site--november-2026) · [Look up a county](https://kansasfrontiermatrix.com/counties) · [Watch the visual tour](docs/wiki/visual-tour.md) · [Run the program](#try-it-yourself) · [Read the wiki](docs/wiki/Home.md) · [Inspect the checks](docs/reports/documentation-showcase-qualification-20261027.md)
+[Open the Explorer](https://kansasfrontiermatrix.com/) · [December source guide](#december-source-guide) · [Look up a county](https://kansasfrontiermatrix.com/counties) · [Watch the visual tour](docs/wiki/visual-tour.md) · [Run the program](#try-it-yourself) · [Read the wiki](docs/wiki/Home.md) · [Inspect the checks](docs/reports/documentation-showcase-qualification-20261027.md)
+
+## December source guide
+
+| To do this | Start here | What to look for |
+| --- | --- | --- |
+| Research a Kansas county on the Dev PC | [Private Studio](docs/runbooks/local-intake-studio.md) | Choose a question on Overview. Check the available tables, provider captures and period before interpreting a chart. |
+| Trace a file back to a saved review | [Acceptance & evidence](docs/runbooks/local-acceptance-evidence.md) | Match the original, saved review and indexed edition. Byte verification has a separate procedure. |
+| Diagnose missing or late data | [SQL feed recovery](docs/runbooks/sql-feeds.md#failure-and-recovery) | Compare the last terminal event, checkpoint, capture receipt and observed period. |
+| Explore a source or write a report | [Hosted science directory](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/eb0878c3ba4c9c5a17d2f158e349f51a095f6943/docs/science-custom-work.md) · [Research report workflow](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/eb0878c3ba4c9c5a17d2f158e349f51a095f6943/docs/kansas-research-report-portability-20261207.md) | Keep the applied selection, source edition, missing values and interpretation limits with the draft. |
+
+The [December documentation review](docs/reports/documentation-review-20261208.md) identifies both source revisions, the native verifier blocker and the evidence still needed on Dev and GoDaddy.
 
 **Public site verified — November 23, 2026.** The public site was read back
 against its source eight times on November 22 and 23; the latest record is in the
 [hosting runbook](docs/runbooks/godaddy-node-hosting.md#public-readback-2026-11-23-third),
-and every change is in the [changelog](CHANGELOG.md). County pages, Kansas records,
+and selected repository changes are in the [changelog](CHANGELOG.md). County pages, Kansas records,
 counted map circles and a repaired drought history all arrived this month:
 [see them below](#new-on-the-public-site--november-2026).
 
-**Repository review — November 11, 2026.** The current monorepo includes the
+**Repository review — November 11, 2026.** The monorepo at that checkpoint included the
 [Explorer recovery and replay fixes](apps/site/source/docs/README.md).
 [Current source, validation and documentation limits](docs/reports/documentation-currentness-review-20261111.md)
 are recorded separately from the October public-website and media observations
@@ -59,7 +72,7 @@ tour is not a recording of real-time performance. [Still image](docs/brand/readm
 
 ## New on the public site — November 2026
 
-**Six things you can open right now.** Every picture below is the public site itself,
+**Six views recorded on November 23.** Every picture below is the public site itself,
 captured on November 23, 2026. Select one to open that view.
 
 <table>
@@ -244,7 +257,7 @@ Commands, skip boundaries and review limits are in the [qualification record](do
 
 | Work | Source |
 |---|---|
-| Public Node composition, last qualified October 27 | Separate [`a0-hosted-ai-web-20261017` tree](https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/bbcec824fe57e6be0409ba1e35d737fa99581560); this edition tested `bbcec824fe57e6be0409ba1e35d737fa99581560` |
+| Public Node application and science reports | [Inspected hosted tree](https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/eb0878c3ba4c9c5a17d2f158e349f51a095f6943) · [branch and deployment evidence](docs/reports/documentation-review-20261208.md) |
 | Contracts, schemas, connectors, validators and release support | This monorepo's `main`; root npm commands report intentional `WORKFLOW_HOLD` |
 | Current repository Explorer and preserved Sites lineage | [apps/site/](apps/site/README.md), with its own source, lockfile, [guide index](apps/site/source/docs/README.md) and checks; deployment is separately verified |
 | Wiki orientation | Reviewable [docs/wiki/](docs/wiki/README.md); native sync follows source review |
@@ -254,7 +267,7 @@ site publication has its own identity; it does not retroactively change this tes
 
 ## Try it yourself
 
-To review the current **repository Explorer**, use a separate checkout and the
+To reproduce the **November 11 repository Explorer**, use a separate checkout and the
 Site's own lockfile:
 
 ```bash
@@ -298,7 +311,7 @@ monorepo, preserved Sites app and separate local-data tools.
 | See the experience | [Visual tour](docs/wiki/visual-tour.md) |
 | Evaluate the engineering | [Case studies](docs/wiki/engineering-case-studies.md) · [This edition's tests](docs/reports/documentation-showcase-qualification-20261027.md) |
 | Find a responsibility root | [Repository map](#repository-map) · [Directory Rules](docs/doctrine/directory-rules.md) |
-| Review photos and PDFs locally | [Local Intake Studio](docs/runbooks/local-intake-studio.md) · Private preparation and placement proposals |
+| Work with local research and evidence | [Dev Studio](docs/runbooks/local-intake-studio.md) · Source discovery, archive coverage, intake, Working Data and handoff evidence |
 | Run source or store local data | [Installation](docs/installation.md) · [Local data store](docs/runbooks/local-pc-data-store.md) |
 | Review trust or contribute | [Doctrine](docs/doctrine/README.md) · [CONTRIBUTING](CONTRIBUTING.md) · [SECURITY](SECURITY.md) |
 
@@ -348,7 +361,7 @@ Placement follows adopted [Directory Rules](docs/doctrine/directory-rules.md) an
 ## Validation
 
 Run the command for the component under review. The November 11 repository
-checks are recorded in the [current review](docs/reports/documentation-currentness-review-20261111.md).
+checks are recorded in the [November review](docs/reports/documentation-currentness-review-20261111.md).
 The October 27 edition ran `npm test`
 (build plus Node tests) and `node_modules/.bin/tsc --noEmit` in the pinned standalone
 application. Root npm scripts intentionally fail with `WORKFLOW_HOLD`; they are
@@ -386,14 +399,16 @@ deployment, merge and release remain separate actions.
 
 [Documentation](docs/README.md) · [Wiki sources](docs/wiki/README.md) · [Source/hosting](docs/runbooks/godaddy-node-hosting.md) · [LICENSE](LICENSE) · [CITATION.cff](CITATION.cff) · [CHANGELOG](CHANGELOG.md) · [Verification backlog](docs/registers/VERIFICATION_BACKLOG.md)
 
-## Last evidence review
+## Evidence review history
+
+The [December 8 review](docs/reports/documentation-review-20261208.md) covers Studio, pipeline recovery and hosted science and reporting.
 
 Public site readbacks through November 23, 2026 are recorded in the
 [hosting runbook](docs/runbooks/godaddy-node-hosting.md#public-readback-2026-11-23-third);
 the six screenshots were captured the same day from the public site.
 Repository documentation inspected at main
 `d4d84171653a2f2582b48ece511dc010857fde15` on November 11, 2026; see the
-[current review](docs/reports/documentation-currentness-review-20261111.md).
+[November review](docs/reports/documentation-currentness-review-20261111.md).
 The earlier showcase inspected monorepo `17f106d558674ec92a11809bcf3a06c82453777e` and standalone application `bbcec824fe57e6be0409ba1e35d737fa99581560`;
 October 27, 2026. Media is pinned independently at `974d3b340e619effc91d8da98cf9e67d95119df9`.
 The [qualification record](docs/reports/documentation-showcase-qualification-20261027.md) is the detailed account of this edition's

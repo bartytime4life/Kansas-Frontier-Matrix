@@ -6,7 +6,7 @@ version: v1.0
 status: source-grounded; review-required; documentation-only
 owners: ["@bartytime4life"]
 created: 2026-11-11
-updated: 2026-11-11
+updated: 2026-12-08
 policy_label: public-documentation
 owning_root: docs/
 responsibility: source-bound documentation maintenance and reproducible local QA
@@ -21,7 +21,7 @@ related:
 
 Use this procedure when implementation, configuration, source identity or reader
 navigation changes. Begin with the [documentation map](../README.md) and
-[currentness review](../reports/documentation-currentness-review-20261111.md).
+[December cross-branch review](../reports/documentation-review-20261208.md).
 
 ## Preserve identity before editing
 

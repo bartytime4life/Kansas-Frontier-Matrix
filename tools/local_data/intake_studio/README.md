@@ -6,16 +6,16 @@ version: v1.1
 status: implementation-candidate
 owners: ["@bartytime4life"]
 created: 2026-11-06
-updated: 2026-11-20
+updated: 2026-12-08
 policy_label: public
 owning_root: tools/
 responsibility: Describe local photo and PDF preparation implementation.
 truth_posture: CONFIRMED targeted local regressions; NEEDS VERIFICATION camera and browser acceptance; no admission or publication.
 [/KFM_META_BLOCK_V2] -->
 
-# Local photo and PDF preparation operator
+# Private KFM Studio operator
 
-Run `./tools/local_data/intake_studio/start-local.sh` from the repository root.
+Use the [checkout check](../../../docs/installation.md#start-the-private-studio-on-linux) before launching a replacement. From a qualified repository root, run `./tools/local_data/intake_studio/start-local.sh`.
 See the [setup, review and handoff runbook](../../../docs/runbooks/local-intake-studio.md).
 
 This Linux loopback operator prepares private held proposals and can explicitly

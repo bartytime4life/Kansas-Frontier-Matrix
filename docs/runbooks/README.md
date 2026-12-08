@@ -10,7 +10,7 @@ owners:
   - "@bartytime4life — verified GitHub review route"
   - "NEEDS VERIFICATION — accountable runbook, domain, security, release, and independent-review assignments"
 created: 2026-05-12
-updated: 2026-11-11
+updated: 2026-12-08
 policy_label: repository-facing; mixed child sensitivity
 current_path: docs/runbooks/README.md
 owning_root: docs/
@@ -78,7 +78,11 @@ notes:
 
 # `docs/runbooks/` — Operational Procedure and Recovery Index
 
-## Current operational reading routes — November 11, 2026
+## Private Dev operations
+
+Start with the [Studio workspace guide](local-intake-studio.md) for local research and intake. For a missing observation use [SQL feed diagnosis](sql-feeds.md#diagnose-a-missing-observation). For a disputed edition use the [acceptance evidence table](local-acceptance-evidence.md#decide-what-the-evidence-supports). For a restore or new capture use the [local store runbook](local-pc-data-store.md).
+
+## Operational reading routes recorded — November 11, 2026
 
 - [Install and verify the repository Explorer](../installation.md#explorer-site-mirror).
 - [Maintain documentation and run local QA](documentation-maintenance.md).

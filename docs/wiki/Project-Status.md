@@ -3,14 +3,25 @@ KFM_WIKI_SOURCE
 page_id: Project-Status
 title: Project Status
 status: source-grounded documentation candidate; independent review pending
-updated: 2026-11-23
+updated: 2026-12-08
 authority: orientation-only; repository evidence and adopted authority outrank this page
 source_path: docs/wiki/Project-Status.md
-evidence_checkpoint: main@d4d84171653a2f2582b48ece511dc010857fde15; historical-hosted@bbcec824fe57e6be0409ba1e35d737fa99581560
+previous_evidence_checkpoint: main@d4d84171653a2f2582b48ece511dc010857fde15; historical-hosted@bbcec824fe57e6be0409ba1e35d737fa99581560
+reviewed_sources: main@d0192637d2afa0c0d572ac6ebc982c2d943c26dc; hosted@eb0878c3ba4c9c5a17d2f158e349f51a095f6943
 publication_effect: none until reviewed source is separately synchronized
 -->
 
 # Project Status
+
+## December 8 source checkpoint
+
+| Area | Finding at the inspected source | Outstanding evidence |
+| --- | --- | --- |
+| [Dev Studio](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/d0192637d2afa0c0d572ac6ebc982c2d943c26dc/tools/local_data/intake_studio/README.md) | Overview, Research, the source directory and historical handoff drill-down are present. | Installed revision, real archive coverage and local integrity results. |
+| [Capture CLI](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/d0192637d2afa0c0d572ac6ebc982c2d943c26dc/tools/local_data/manage.py) | Python compilation fails on line 287 of `d0192637`. [Repair #6447](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6447) is tracked separately. | Qualification of a repaired checkout before Dev use. |
+| [Hosted investigation reports](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/eb0878c3ba4c9c5a17d2f158e349f51a095f6943/docs/kansas-record-applied-reports-20261207.md) | The hosted tree contains applied-source reports with exports and provenance. | Matching delivered build and rendered browser acceptance. |
+
+Release posture remains **HOLD**. Dated readbacks below refer to the builds and features they identify.
 
 **November 11, 2026: source identity first, then the claim.**
 
@@ -45,7 +56,7 @@ commit `9c8e5447` on November 23, 2026
 None of this is production readiness, security certification or scientific validation. It is
 what was checked, and what was found, on the dates shown.
 
-## Current repository checkpoint
+## November 11 repository checkpoint
 
 | Surface | Recorded result | Boundary |
 |---|---|---|

@@ -6,7 +6,7 @@ version: v1.3
 status: repository-integrated baseline; draft consolidation extension; quarantine-only
 owners: ["@bartytime4life"]
 created: 2026-09-17
-updated: 2026-10-11
+updated: 2026-12-08
 policy_label: public
 owning_root: tools/
 responsibility: Describe bounded workstation inspection and offline quarantine capture tools.
@@ -146,6 +146,8 @@ remains unimplemented; its DIR-PLACE-003 output allowlist is unchanged.
 
 <sub>Illustration, not a data product — this page's text is authoritative. See <a href="../../docs/brand/readme/README.md">README artwork</a>.</sub>
 <!-- kfm-showcase:end -->
+
+**Checkout check for local capture.** At `d0192637`, Python stops at line 287 of `tools/local_data/manage.py` with an indentation error before it can dispatch a command. Check the selected revision before using the capture examples below. The [repair PR](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6447) and its test results belong to their own revision. Keep an existing working installation in place while qualifying its replacement.
 
 ## Commands
 
