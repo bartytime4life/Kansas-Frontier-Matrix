@@ -48,6 +48,18 @@ class IntakeEvidenceTests(unittest.TestCase):
         acceptance.dispatch(request, method, store or self.store)
         return request.respond
 
+    def test_integrity_plan_is_metadata_only_and_requires_exact_selection(self):
+        sent = self.capture()
+        key = sent["transfer"]["reviewSha256"]
+        pointer = self.view(sent)["integrityPlan"]
+        self.assertFalse(pointer["executionEnabled"])
+        self.assertFalse(any(scope["selectionMatched"] for scope in pointer["scopes"]))
+        exact = self.view(sent, sha=sent["sha256"], revision=sent["version"], review=key)["integrityPlan"]
+        self.assertEqual(exact["mode"], "metadata-only")
+        self.assertEqual(exact["release"], "HOLD")
+        self.assertTrue(all(scope["selectionMatched"] for scope in exact["scopes"]))
+        self.assertEqual(exact["scopes"][2]["payloadBytes"], 2 * sent["size"])
+
     def test_unsent_original_metadata_only_no_rewrite(self):
         r = self.ready()
         db = self.store.root / "intake.sqlite"
