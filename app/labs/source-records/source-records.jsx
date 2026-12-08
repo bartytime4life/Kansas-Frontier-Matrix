@@ -49,6 +49,7 @@ function RelatedStudies({study,onNavigate}){
  return <div className="kfm-research-actions" aria-label="Related research lenses" onClick={onNavigate}>
  {family?.members.filter(s=>s.id!==study).map(s=><a key={s.id} className="kfm-action" href={recordRoute(s)}>{recordLensLabel(s)} ↗</a>)}
  {fossils&&study!=='fossil-period'&&<a className="kfm-action kfm-primary" href={sourceStudyHref('fossil-period',study==='inland-sea'?'cretaceous':'carboniferous')}>Fossil Period Explorer ↗</a>}
+ {family?.tools?.map(tool=><a key={tool.id} className="kfm-action kfm-primary" href={tool.href}>{tool.label} ↗</a>)}
  {study==='ice-age-prairie'&&<a className="kfm-action" href={sourceStudyHref('ice-age-radiocarbon')}>Radiocarbon metadata ↗</a>}
  {study==='ice-age-radiocarbon'&&family?.members.every(s=>s.id!=='ice-age-prairie')&&<a className="kfm-action" href={sourceStudyHref('ice-age-prairie')}>Paleoecological datasets</a>}
  {study==='kansans'&&<a className="kfm-action" href={sourceStudyHref('congress-terms')}>Congressional terms ↗</a>}
