@@ -71,3 +71,11 @@
 .intake-handoff-list button { display:block; width:100%; text-align:left; margin:6px 0; white-space:normal; overflow-wrap:anywhere; }
 .intake-handoff-list button[aria-pressed="true"] { background:#edf1e8; border-color:#46745c; }
 @media(max-width:900px) { .intake-handoff-grid { grid-template-columns:minmax(0,1fr); grid-template-areas:"selected" "history"; } }
+
+/* Candidate-only integrity scope preview; no execution control is enabled. */
+.integrity-preview { margin-block: 1rem; padding: 1rem; border: 1px solid currentColor; border-radius: .6rem; min-width: 0; overflow-wrap: anywhere; }
+.integrity-preview h4 { margin: 0 0 .6rem; }
+.integrity-preview select { display: block; width: 100%; max-width: 34rem; margin-block: .4rem; }
+.integrity-preview-checks { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .35rem 1rem; }
+.integrity-preview-checks dt, .integrity-preview-checks dd { margin: 0; min-width: 0; }
+@media (max-width: 480px) { .integrity-preview-checks { grid-template-columns: 1fr; } .integrity-preview-checks dd { margin-bottom: .4rem; } }
