@@ -10,3 +10,15 @@
 .scope {
   display: contents;
 }
+
+/* The guide's report navigation is a sibling above its page. A full-viewport
+   inner scroller would start below that strip and end below the screen (most
+   noticeably when the strip wraps on phones). Let these reading guides and
+   their navigation share the document scroll instead. The atlas modal and
+   other lab workspaces keep their existing, independently scoped scroll. */
+.scope:has(> :global(.kfm-lab-report-strip)) > :is(main, div) {
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  overflow: visible;
+}

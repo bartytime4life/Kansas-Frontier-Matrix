@@ -59,7 +59,14 @@ export function FigureMarks({chart,compact=false,wide=false}){
 }
 export function RecordThumbnail({preview,wide=false}){
  if(!preview)return <div className="kfm-source-plate"><strong>No verified figure</strong><small>Open the source for status.</small></div>;
- if(preview.kind==='photo')return <div className={`kfm-photo-plate${preview.image2?' kfm-photo-pair':''}`}><img src={preview.image} decoding="async" loading="lazy" alt={preview.image2?'2021 aerial edition':preview.label}/>{preview.image2&&<img src={preview.image2} decoding="async" loading="lazy" alt="2024 aerial edition"/>}<span>{preview.label}</span></div>;
+ if(preview.kind==='photo')return <div className={`kfm-photo-plate${preview.image2?' kfm-photo-pair':''}`}>
+  {/* These already encoded, fingerprinted archival previews are served unchanged; no runtime image service. */}
+  {/* eslint-disable-next-line @next/next/no-img-element */}
+  <img src={preview.image} decoding="async" loading="lazy" alt={preview.image2?'2021 aerial edition':preview.label}/>
+  {/* eslint-disable-next-line @next/next/no-img-element -- The same retained-source preview contract applies to the comparison edition. */}
+  {preview.image2&&<img src={preview.image2} decoding="async" loading="lazy" alt="2024 aerial edition"/>}
+  <span>{preview.label}</span>
+ </div>;
  return <figure className="kfm-record-plate" title={`${preview.scope} ${preview.note}`}><FigureMarks chart={preview} compact wide={wide}/><figcaption>{preview.contextOnly?'Regional context · ':''}{preview.label}{preview.unit?` · ${preview.unit}`:''}</figcaption></figure>;
 }
 export function ReportFigure({chart}){
