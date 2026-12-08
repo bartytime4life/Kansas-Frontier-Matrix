@@ -7,6 +7,7 @@ import { componentHarness, findNode } from './component-harness.mjs';
 import { flowSettings } from '../app/labs/river-flow/flow-model.mjs';
 import { seasonSettings } from '../app/labs/tornado-season/season-model.mjs';
 import { catalogSettings } from '../app/labs/earthquakes/catalog-model.mjs';
+import previews from '../app/labs/record-previews.json' with {type:'json'};
 import { storyById } from '../app/living-welcome/stories/registry.mjs';
 
 // Execute the actual view functions and handlers with their pure source models.
@@ -16,6 +17,7 @@ async function view(t, file, resource, extra = '') {
   for (const [, path] of source.matchAll(/^import\s+(?:[^;]+?\s+from\s+)?['"]([^'"]+)['"];?/gm)) {
     if (path === 'react') continue;
     imports[path] = path.endsWith('/useStoryBundle.js') ? { useStoryBundle: key => typeof resource === 'function' ? resource(key) : resource }
+      : path.endsWith('/record-figures.jsx')?{getRecordPreview:id=>previews[id],ReportFigure:'figure'}
       : path.endsWith('.mjs') ? await import(pathToFileURL(resolve(dirname(file), path)).href)
       : { default: path === 'next/link' ? 'a' : new Proxy({}, { get: (_, key) => String(key) }) };
   }
@@ -42,15 +44,16 @@ for (const [file, initial] of [
   assert.equal(calls, 2, 'retry does not reload the page or discard settings');
 });
 
-test('the modal offers Retry only for an implemented story, never a planned release', async t => {
+test('the modal retries bundled snapshots and shows retained source figures, never a held archive retry', async t => {
   let calls = 0;
   const h = await view(t, 'app/living-welcome/stories/StoryLab.jsx', {}, '\nexport { WaitingPanel };');
   const draw = (story, state) => h.render(h.exports.WaitingPanel, { story, state, retry: () => calls++ });
-  const button = retryButton(draw(storyById('iron-horse'), 'offline'));
+  const button = retryButton(draw(storyById('climate-stripes'), 'offline'));
   assert.ok(button); button.props.onClick(); assert.equal(calls, 1);
-  assert.equal(retryButton(draw(storyById('iron-horse'), 'loading')).props.disabled, true);
-  assert.equal(retryButton(draw(storyById('iron-horse'), 'ready')), undefined, 'a pending visual module is not a failed snapshot');
-  const planned = { ...storyById('iron-horse'), status: 'planned' };
+  assert.equal(retryButton(draw(storyById('climate-stripes'), 'loading')).props.disabled, true);
+  assert.equal(retryButton(draw(storyById('climate-stripes'), 'ready')), undefined, 'a pending visual module is not a failed snapshot');
+  const held=draw(storyById('iron-horse'),'offline');assert.equal(retryButton(held),undefined);assert.ok(findNode(held,n=>n.type==='figure'&&n.props.chart?.story==='iron-horse'));assert.ok(findNode(held,n=>n.type==='a'&&n.props.href==='/labs/source-records?study=iron-horse'));
+  const planned = { ...storyById('climate-stripes'), status: 'planned' };
   assert.equal(retryButton(draw(planned, 'waiting')), undefined);
 });
 

@@ -13,6 +13,8 @@ const manifest = JSON.parse(await readFile(new URL("snapshot-manifest.json", rou
 // Compile only the assigned view. Use the actual model and captured observations;
 // CSS and client routing are presentation adapters in this server-rendered check.
 const source = (await readFile(new URL("heat-and-rain.jsx", route), "utf8"))
+  .replace("import GuidedReportActions from '../guided-report-actions.jsx';", 'const GuidedReportActions = () => null;')
+  .replace("from '../guided-report-model.mjs';", `from ${JSON.stringify(new URL("../guided-report-model.mjs", route).href)};`)
   .replace('import styles from "./heat-and-rain.module.css";', 'const styles = new Proxy({}, { get: (_target, name) => String(name) });')
   .replace('import Link from "next/link";', 'const Link = "a";')
   .replace('import ScienceNav from "../../science/science-nav";', 'const ScienceNav = () => null;')

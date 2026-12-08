@@ -1,69 +1,20 @@
-'use client';
-
+"use client";
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { STORIES, STORY_GROUPS, storyById } from '../living-welcome/stories/registry.mjs';
-import { StoryBoundary, useStoryModule } from '../living-welcome/stories/story-parts.jsx';
+import { STORIES, storyById } from '../living-welcome/stories/registry.mjs';
 import { useStoryBundle } from '../living-welcome/stories/useStoryBundle.js';
-import { atlasCoverage, atlasFacts, atlasStatus, matchesAtlasStory, storyFromSearch, storyLocation } from './atlas-model.mjs';
-import { PUBLIC_LAB_SNAPSHOTS } from './public-snapshots.mjs';
+import { storyFromSearch, storyLocation } from './atlas-model.mjs';
+import { RECORD_COUNTS, RECORD_FAMILIES, RECORD_GROUPS, matchesRecordFamily, recordMode, recordRoute } from './record-catalog.mjs';
+import { RecordCard } from './record-cards.jsx';
+import { FigureMarks, getRecordPreview } from './record-figures.jsx';
 import { cividis, kansasProjection } from '../living-welcome/stories/story-kit.mjs';
 import { climateAnnualAnalysis } from '../living-welcome/stories/science-model.mjs';
 import '../living-welcome/stories/stories.css';
+import './record-research.css';
 import styles from './page.module.css';
-
-const StoryLab = lazy(() => import('../living-welcome/stories/StoryLab.jsx').then(module => ({ default: module.StoryLab })));
-const IMPLEMENTED = STORIES.filter(story => story.status === 'ready');
-const GUIDED = STORIES.filter(story => story.status === 'guided');
-const AVAILABLE = Object.keys(PUBLIC_LAB_SNAPSHOTS).length + GUIDED.length;
-const QUESTIONS = [
-  ['heat-and-rain', 'When did heat, freezing temperatures and precipitation shape the season?', '3 stations · 2020–2025 · daily weather observations'],
-  ['county-drought', 'How often did drought cover your county?', '105 counties · 313 weekly assessments · 2020–2025'],
-  ['soil-profile', 'What changed beneath the surface?', '2 stations · 5 measured depths · daily soil moisture & temperature'],
-  ['daily-air-quality', 'When did the air change?', '12 reporting counties · EPA daily AQI · 2020–2025'],
-  ['sunlight-and-sky', 'How did daily sunlight differ across Kansas?', '3 query points · NASA POWER modeled energy · 2020–2025'],
-  ['climate-stripes', 'How has Kansas warmed?', 'Since 1895 · 10 areas · temperature, rain & drought'],
-  ['census-mosaic', 'Which counties are changing?', '105 counties · population, births & migration'],
-  ['river-memory', 'When did the rivers surge?', '3 gauges · daily flow · compare the record'],
-  ['river-flow', 'How often did the rivers run high?', 'River Flow Lab · gauge comparison and daily records'],
-  ['tornado-tracks', 'Where have tornadoes traveled?', 'Since 1950 · tracks, ratings & reported impacts'],
-  ['tornado-season', 'When were tornadoes most often recorded?', 'Compare tracks, tornado days, and reported starts by month'],
-  ['shaking-ground', 'Where has the ground shaken?', 'Since 2010 · magnitude, depth & source records'],
-  ['earthquake-catalog', 'How often did earthquakes of different sizes occur?', 'Compare time periods, magnitude thresholds, and epicenters'],
-  ['built-kansas', 'What carries Kansas?', 'Bridge inventory · age, traffic, dimensions & condition'],
-  ['energy-shift', 'How has our energy changed?', 'Annual energy series · sources, sectors & the long view'],
-  ['air-and-health', 'What is in the air?', 'County air quality · monitored days & annual AQI'],
-  ['neon-terrain', 'What rises above the ground?', 'Compare one Konza Prairie tile: ground, surface and independent canopy heights.'],
-].filter(([id]) => Object.hasOwn(PUBLIC_LAB_SNAPSHOTS, id) || storyById(id)?.status === 'guided');
-const number = new Intl.NumberFormat('en-US');
-const PUBLIC_RECORDS = Object.values(PUBLIC_LAB_SNAPSHOTS).reduce((sum, snapshot) => sum + (snapshot.records || 0), 0);
-
-function useNear(ref, enabled) {
-  const [near, setNear] = useState(() => typeof window !== 'undefined' && typeof IntersectionObserver === 'undefined');
-  useEffect(() => {
-    if (!enabled || !ref.current || typeof IntersectionObserver === 'undefined') return undefined;
-    const observer = new IntersectionObserver(entries => setNear(entries.at(-1).isIntersecting), { rootMargin: '260px 0px' });
-    observer.observe(ref.current);
-    return () => observer.disconnect();
-  }, [enabled, ref]);
-  return enabled && near;
-}
-
-function SourceStatus({ story, state }) {
-  const status = atlasStatus(story, state);
-  return <span className={styles.status} data-tone={status.tone}><i aria-hidden="true"/>{status.label}</span>;
-}
-
-function EmptyVisual({ state, story }) {
-  return <div className={styles.emptyVisual}><span className={styles.emptyCross} aria-hidden="true">+</span><span>{state === 'offline' ? 'The source could not be reached.' : state === 'waiting' ? 'No released source snapshot is available here.' : 'Reading the source record…'}</span><small>{story.sources[0]}</small></div>;
-}
-
-function DataVisual({ story, bundle, state, held, enabled = true }) {
-  const storyModule = useStoryModule(story, enabled && state === 'ready');
-  const Visual = bundle && state === 'ready' && storyModule?.default;
-  return Visual ? <StoryBoundary key={story.id} fallback={<div className={styles.emptyVisual}>This preview could not be drawn. Open the lab to inspect its source.</div>}><Visual bundle={bundle} mode="card" paused={held} reduced={held}/></StoryBoundary> : <EmptyVisual state={state} story={story}/>;
-}
-
+const StoryLab=lazy(()=>import('../living-welcome/stories/StoryLab.jsx').then(module=>({default:module.StoryLab})));
+const number=new Intl.NumberFormat('en-US');
+const featuredClimate=getRecordPreview('climate-stripes');
 function ConnectedWorkspaces() {
   const population = useStoryBundle('census-mosaic'), climate = useStoryBundle('climate-stripes');
   const [measure, setMeasure] = useState('population'), [county, setCounty] = useState('20173'), [element, setElement] = useState('tmpc');
@@ -85,101 +36,30 @@ function ConnectedWorkspaces() {
   </div>;
 }
 
-function ResearchCard({ story, previews, held, onOpen, onState, hidden }) {
-  const ref = useRef(null), near = useNear(ref, previews && !hidden);
-  const { state, bundle, known } = useStoryBundle(story.id, { enabled: near });
-  const effectiveState = state === 'idle' ? known?.state || state : state;
-  const status = effectiveState === 'idle' && Object.hasOwn(PUBLIC_LAB_SNAPSHOTS, story.id)
-    ? 'Bundled source snapshot' : atlasStatus(story, effectiveState).label;
-  useEffect(() => { if (effectiveState !== 'idle') onState(story.id, effectiveState); }, [story.id, effectiveState, onState]);
-  const facts = atlasFacts(bundle);
-  return <article ref={ref} hidden={hidden} className={styles.researchCard} data-story={story.id} style={{ '--atlas-accent': story.palette[1] }}>
-    <button type="button" className={styles.cardOpen} onClick={event => onOpen(story.id, event.currentTarget)} aria-label={`Explore ${story.title}. ${status}.`}>
-      {previews && <div className={styles.cardPlate}><div className={styles.cardVisual} role="img" aria-label={`${story.title} source-data preview`}>{near && <DataVisual story={story} bundle={bundle} state={state} enabled={near} held={held}/>}</div></div>}
-      <div className={styles.cardCopy}>
-        {effectiveState === 'idle' ? <span className={styles.status}>{status}</span> : <SourceStatus story={story} state={effectiveState}/>}
-        <h3>{story.title}</h3><p>{story.summary}</p><div className={styles.cardFacts}>{facts.length ? facts.map(fact => <span key={fact.label}><strong>{number.format(fact.value)}</strong> {fact.label}</span>) : <span>{story.kicker}</span>}</div>
-        <span className={styles.cardVisit}>Open instrument <span aria-hidden="true">↗</span></span>
-      </div>
-    </button>
-    <div className={styles.cardSource}><span>{bundle?.sources?.[0]?.name || story.sources[0]}</span>{bundle && <span>{atlasCoverage(bundle)}</span>}</div>
-  </article>;
-}
 
-export default function LabsPage() {
-  const [labId, setLabId] = useState(null), [paused, setPaused] = useState(false), [reduced, setReduced] = useState(true);
-  const [previews, setPreviews] = useState(false), [workspacePreviews, setWorkspacePreviews] = useState(false);
-  const [query, setQuery] = useState(''), [group, setGroup] = useState('All'), [availability, setAvailability] = useState('available'), [states, setStates] = useState({});
-  const trigger = useRef(null), catalogue = useRef(null), title = useRef(null), previousLabId = useRef(null);
-  const onState = useCallback((id, state) => setStates(current => current[id] === state ? current : { ...current, [id]: state }), []);
-  useEffect(() => {
-    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const update = () => setReduced(media.matches);
-    const readURL = () => setLabId(storyFromSearch(window.location.search, STORIES));
-    update(); readURL();
-    media.addEventListener('change', update); window.addEventListener('popstate', readURL);
-    return () => { media.removeEventListener('change', update); window.removeEventListener('popstate', readURL); };
-  }, []);
-  const open = useCallback((id, node) => {
-    if (!storyById(id)) return;
-    if (node) trigger.current = node;
-    window.history.pushState({ ...window.history.state, kfmAtlasStory: id }, '', storyLocation(window.location.href, id));
-    setLabId(id);
-  }, []);
-  const close = useCallback(() => {
-    window.history.replaceState({ ...window.history.state, kfmAtlasStory: null }, '', storyLocation(window.location.href, null));
-    setLabId(null);
-  }, []);
-  // Close, browser Back and forward history share one focus handoff after the
-  // dialog has released its background isolation. Filtered-out cards cannot
-  // receive focus, so the catalogue is the stable return point in that case.
-  useLayoutEffect(() => {
-    const wasOpen = previousLabId.current !== null;
-    previousLabId.current = labId;
-    if (!wasOpen || labId !== null) return;
-    const original = trigger.current;
-    const visible = original?.isConnected && original.getClientRects().length > 0 && !original.closest('[hidden], [inert]');
-    (visible ? original : catalogue.current)?.focus({ preventScroll: true });
-  }, [labId]);
-  const story = labId ? storyById(labId) : null;
-  const readyCount = Object.values(states).filter(state => state === 'ready').length;
-  const filters = { query, group, availability };
-  const shownReady = IMPLEMENTED.filter(entry => matchesAtlasStory(entry, filters));
-  const guided = GUIDED.filter(entry => matchesAtlasStory(entry, filters));
-  const planned = STORIES.filter(entry => entry.status === 'planned' && matchesAtlasStory(entry, filters));
-  const resultCount = shownReady.length + guided.length + planned.length;
-  const resetFilters = () => { setQuery(''); setGroup('All'); setAvailability('all'); };
-  return <div className={styles.page}>
-    <header className={styles.masthead}><Link prefetch={false} className={styles.brand} href="/" aria-label="Kansas Frontier Matrix map"><span className={styles.brandMark} aria-hidden="true">K<span>F</span>M</span><span>KANSAS FRONTIER MATRIX<small>The research atlas</small></span></Link><nav aria-label="Atlas navigation"><Link prefetch={false} className={styles.scienceLink} href="/science">← Science &amp; Labs</Link><a href="#research-labs" aria-current="page">Research atlas</a></nav></header>
-    <main>
-      <section className={styles.connectedHero} aria-labelledby="atlas-title"><div className={styles.connectedIntro}><div><h1 id="atlas-title" ref={title} tabIndex={-1}>Research atlas</h1><p>Search by topic or data source, or start with a workspace below.</p></div></div><nav className={styles.workspaceLinks} aria-label="Research workspaces"><Link prefetch={false} href="/labs/county-coverage">County data coverage</Link><Link prefetch={false} href="/labs/observatory">County Observatory</Link><Link prefetch={false} href="/labs/signals">Signal Studio</Link><Link prefetch={false} href="/labs/notebook">Research notebook</Link><Link prefetch={false} href="/research">Research pathways</Link><Link prefetch={false} href="/observatory/sources">Source observatory</Link></nav></section>
-      <section className={styles.catalogue} id="research-labs" ref={catalogue} tabIndex={-1} aria-labelledby="research-title"><header className={styles.catalogueHeading}><div><h2 id="research-title">Find a lab</h2></div><p>{Object.keys(PUBLIC_LAB_SNAPSHOTS).length} bundled snapshots · {number.format(PUBLIC_RECORDS)} source rows</p></header>
-        <div className={styles.finder}><label className={styles.search}><span aria-hidden="true">⌕</span><span className={styles.srOnly}>Search research labs</span><input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search water, census, railroads…"/></label><label className={styles.availability}><span>SHOW</span><select value={availability} onChange={event => setAvailability(event.target.value)} aria-label="Data availability"><option value="available">Open labs with data ({AVAILABLE})</option><option value="bundled">Bundled snapshots</option><option value="all">All research</option><option value="planned">In development</option></select></label></div>
-        <div className={styles.catalogueFilters}><div className={styles.groupFilters} role="group" aria-label="Filter research by field">{['All', ...STORY_GROUPS.filter(entry => entry !== 'Data to come' || IMPLEMENTED.some(story => story.group === entry))].map(entry => <button key={entry} type="button" aria-pressed={group === entry} onClick={() => setGroup(entry)}>{entry === 'All' ? 'All fields' : entry}</button>)}</div><span className={styles.resultCount} role="status">{resultCount} {resultCount === 1 ? 'perspective' : 'perspectives'}</span></div>
-        {guided.length > 0 && <section className={styles.guided} aria-labelledby="guided-labs-title">
-          <div className={styles.sectionRule}><h3 id="guided-labs-title">Guided investigations</h3></div>
-          <div className={styles.guidedGrid}>{guided.map(entry => <Link key={entry.id} href={entry.href} prefetch={false} className={styles.guidedCard} style={{ '--atlas-accent': entry.palette[1] }}>
-            <span className={styles.guidedTitle}>{entry.title}<span aria-hidden="true">↗</span></span>
-            <span>{entry.summary}</span>
-            <small>{entry.sources[0]}</small>
-          </Link>)}</div>
-        </section>}
-        {shownReady.length > 0 && <div className={styles.sectionRule}><h3>Research instruments</h3><div className={styles.previewActions}><button type="button" aria-pressed={previews} onClick={() => setPreviews(value => !value)}>{previews ? 'Hide source previews' : 'Show source previews'}</button>{previews && !reduced && <button type="button" aria-pressed={paused} onClick={() => setPaused(value => !value)}>{paused ? 'Play previews' : 'Pause previews'}</button>}{previews && <span>{readyCount} source {readyCount === 1 ? 'snapshot' : 'snapshots'} checked this visit</span>}</div></div>}
-        <div className={styles.researchGrid}>{IMPLEMENTED.map(entry => <ResearchCard key={entry.id} story={entry} hidden={!shownReady.includes(entry)} previews={previews} held={paused || reduced || Boolean(story)} onOpen={open} onState={onState}/>)}</div>
-        {!resultCount && <div className={styles.noResults} role="status"><h3>No labs match these filters.</h3><p>Try a source name, a broader topic, or a different field.</p><button type="button" onClick={resetFilters}>Clear filters</button></div>}
-        {planned.length > 0 && <section className={styles.planned} aria-labelledby="planned-title"><div className={styles.sectionRule}><h3 id="planned-title">On the horizon</h3><span>{planned.length} stories in development</span></div><p className={styles.plannedIntro}>The next questions are already taking shape. These entries describe the intended research; they do not yet have a working source-backed instrument.</p><div className={styles.plannedGrid}>{planned.map(entry => <button type="button" key={entry.id} onClick={event => open(entry.id, event.currentTarget)} className={styles.plannedRow}><span className={styles.plannedNumber}>{String(STORIES.indexOf(entry) + 1).padStart(2, '0')}</span><span><small>{entry.kicker}</small><strong>{entry.title}</strong><span>{entry.sources[0]}</span></span><span aria-hidden="true">↗</span></button>)}</div></section>}
-      </section>
-      <details className={styles.workspacePreviews} onToggle={event => setWorkspacePreviews(event.currentTarget.open)}><summary>Preview County Observatory and Signal Studio</summary>{workspacePreviews && <ConnectedWorkspaces />}</details>
-      <section className={styles.questions} aria-labelledby="questions-title"><div><h2 id="questions-title">Start with a question</h2></div><div className={styles.questionGrid}>{QUESTIONS.map(([id, question, detail]) => {
-        const href = storyById(id)?.href;
-        const label = <><span>{question}</span><small>{detail}</small><b aria-hidden="true">↗</b></>;
-        return href
-          ? <Link key={id} href={href} prefetch={false}>{label}</Link>
-          : <button key={id} type="button" onClick={event => open(id, event.currentTarget)}>{label}</button>;
-      })}</div></section>
-      <aside className={styles.researchNote}><span className={styles.noteSymbol} aria-hidden="true">∴</span><div><p className={styles.eyebrow}>BEAUTY IN THE PATTERN. TRUST IN THE RECORD.</p><h2>Curiosity is open. Evidence is specific.</h2><p>These open labs include public records from NOAA, the U.S. Census Bureau and USGS, with infrastructure, energy and air-quality records from their named public sources. Coverage dates and retrieval times travel with the data. Filter a view, inspect a record, and take the selection and its sources with you. Snapshots can lag their providers; an observed pattern does not establish a cause.</p></div><Link prefetch={false} href="/observatory/sources">Meet the sources <span aria-hidden="true">↗</span></Link></aside>
-    </main>
-    <footer className={styles.footer}><span>KANSAS FRONTIER MATRIX <span aria-hidden="true">/</span> THE RESEARCH ATLAS</span><Link prefetch={false} href="/labs/notebook">Your research notebook ↗</Link><Link prefetch={false} href="/">Return to the Kansas map ↑</Link></footer>
-    {story && <Suspense fallback={<div className={styles.loading} role="status">Opening the research instrument… <button type="button" onClick={close}>Cancel</button></div>}><StoryLab story={story} paused={paused} reduced={reduced} onMove={id => open(id)} onClose={close}/></Suspense>}
-  </div>;
+export default function LabsPage(){
+ const [labId,setLabId]=useState(null),[reduced,setReduced]=useState(true),[workspacePreviews,setWorkspacePreviews]=useState(false);
+ const [query,setQuery]=useState(''),[group,setGroup]=useState('All'),[availability,setAvailability]=useState('all'),[notice,setNotice]=useState('');
+ const trigger=useRef(null),catalogue=useRef(null),previousLabId=useRef(null);
+ useEffect(()=>{
+  const media=window.matchMedia('(prefers-reduced-motion: reduce)'),update=()=>setReduced(media.matches);
+  const readURL=()=>{const params=new URLSearchParams(window.location.search),id=storyFromSearch(window.location.search,STORIES);if(id&&recordMode(storyById(id))!=='snapshot'){window.location.replace(recordRoute(id));return;}setLabId(id);setNotice(params.has('story')&&!id?'That research perspective is not in this catalogue. Choose a card below.':'');};
+  update();readURL();media.addEventListener('change',update);window.addEventListener('popstate',readURL);return()=>{media.removeEventListener('change',update);window.removeEventListener('popstate',readURL);};
+ },[]);
+ const open=useCallback((id,node)=>{const entry=storyById(id);if(!entry)return;if(recordMode(entry)!=='snapshot'){window.location.assign(recordRoute(entry));return;}if(node)trigger.current=node;window.history.pushState({...window.history.state,kfmAtlasStory:id,kfmAtlasOwned:true},'',storyLocation(window.location.href,id));setLabId(id);},[]);
+ const move=useCallback(id=>{const entry=storyById(id);if(!entry)return;if(recordMode(entry)!=='snapshot'){window.location.assign(recordRoute(entry));return;}window.history.replaceState({...window.history.state,kfmAtlasStory:id},'',storyLocation(window.location.href,id));setLabId(id);},[]);
+ const close=useCallback(()=>{if(window.history.state?.kfmAtlasOwned===true){window.history.back();return;}window.history.replaceState({...window.history.state,kfmAtlasStory:null,kfmAtlasOwned:false},'',storyLocation(window.location.href,null));setLabId(null);},[]);
+ useLayoutEffect(()=>{const wasOpen=previousLabId.current!==null;previousLabId.current=labId;if(!wasOpen||labId!==null)return;const original=trigger.current;const visible=original?.isConnected&&original.getClientRects().length>0&&!original.closest('[hidden], [inert]');(visible?original:catalogue.current)?.focus({preventScroll:true});},[labId]);
+ const story=labId?storyById(labId):null;
+ const shown=RECORD_FAMILIES.filter(f=>matchesRecordFamily(f,{query,group,availability}));
+ return <div className="kfm-research-page kfm-atlas-page"><div className="kfm-research-frame">
+  <header className="kfm-research-nav"><Link href="/" prefetch={false}>← Kansas map</Link><strong>KANSAS FRONTIER MATRIX / THE RESEARCH ATLAS</strong><nav aria-label="Atlas navigation"><Link href="/science" prefetch={false}>Science &amp; Labs</Link><Link href="/labs/notebook" prefetch={false}>Notebook</Link><Link href="/data-library" prefetch={false}>Data library</Link></nav></header>
+  <main>
+   <section className="kfm-research-hero"><div><span className="kfm-research-kicker">The Kansas record</span><h1>Find a question.<br/>Follow the data.</h1><p>Explore {RECORD_COUNTS.instruments} research perspectives in {RECORD_COUNTS.families} collections, from deep time to the living landscape. Related experiments share a card, but retain their own sources and methods.</p><div className="kfm-research-actions"><Link className="kfm-action kfm-primary" href="/labs/reports" prefetch={false}>Create a research report</Link><Link className="kfm-action" href="/labs/source-records?study=research-literature" prefetch={false}>Find scientific literature</Link></div></div><aside className="kfm-research-scope kfm-featured-plate"><span>Featured record · NOAA nClimDiv</span><strong>Kansas annual temperature</strong><a href="/labs?story=climate-stripes" className="kfm-featured-figure" aria-label="Open Climate Stripes"><FigureMarks chart={featuredClimate} compact wide/><small>Annual means · {featuredClimate.values[0].label}–{featuredClimate.values.at(-1).label} · {featuredClimate.unit} · open Climate Stripes</small></a><strong>{RECORD_COUNTS.snapshots} snapshot labs</strong><small>{RECORD_COUNTS.guided} guided investigations · {RECORD_COUNTS.archive} connected archive perspectives · {RECORD_COUNTS.provider} provider lookups. A configured connection is not a successful read; live and archive checks run only when a lab is opened.</small></aside></section>
+   <section className="kfm-research-panel" id="research-labs" aria-labelledby="research-title" tabIndex={-1} ref={catalogue}><h2 id="research-title">Research collections</h2><div className="kfm-research-controls"><label>Search by topic or source<input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Water, fossils, railroads, NOAA…"/></label><label>Field<select value={group} onChange={e=>setGroup(e.target.value)}><option value="All">All fields</option>{RECORD_GROUPS.map(g=><option key={g}>{g}</option>)}</select></label><label>Source mode<select aria-label="Data availability" value={availability} onChange={e=>setAvailability(e.target.value)}><option value="all">All perspectives</option><option value="snapshot">Bundled snapshots</option><option value="guided">Guided investigations</option><option value="archive">Connected archive</option><option value="provider">Provider lookup</option></select></label><button type="button" onClick={()=>{setQuery('');setGroup('All');setAvailability('all');}}>Reset filters</button></div><p className="kfm-research-status" role="status">{notice||`${shown.length} of ${RECORD_COUNTS.families} collections. Search includes all linked perspectives.`}</p></section>
+   <div className="kfm-record-index kfm-atlas-record">{RECORD_GROUPS.map(g=>{const cards=shown.filter(f=>f.group===g);return cards.length>0&&<section className="story-group" key={g} aria-label={g}><h3 className="story-group-title">{g}</h3><div className="kfm-record-grid">{cards.map(f=><RecordCard key={f.id} family={f} onOpen={open}/>)}</div></section>;})}{!shown.length&&<div className="kfm-record-empty"><strong>No collections match.</strong><p>Try another source, field or broader topic.</p></div>}</div>
+   <section className="kfm-research-panel" aria-label="More research tools"><h2>Connect ideas, not incompatible measurements</h2><p>Compare independent sources by place or time, inspect coverage before making a claim, and keep the results in your notebook or report.</p><div className="kfm-research-actions"><Link className="kfm-action" href="/labs/county-coverage" prefetch={false}>County data coverage</Link><Link className="kfm-action" href="/labs/observatory" prefetch={false}>County Observatory</Link><Link className="kfm-action" href="/labs/signals" prefetch={false}>Signal Studio</Link><Link className="kfm-action" href="/science/compare" prefetch={false}>Cross-source comparison</Link><Link className="kfm-action" href="/research" prefetch={false}>Research pathways</Link><Link className="kfm-action" href="/observatory/sources" prefetch={false}>Source observatory</Link></div><details className={styles.workspacePreviews} onToggle={event=>setWorkspacePreviews(event.currentTarget.open)}><summary>Preview County Observatory and Signal Studio</summary>{workspacePreviews&&<ConnectedWorkspaces/>}</details></section>
+   <aside className="kfm-research-panel"><span className="kfm-research-kicker">Beauty in the pattern. Trust in the record.</span><p>Every perspective has a figure or archival photograph derived from retained source data. Retained context does not mean the current provider is online; the terrain context uses regional USGS heights, not NEON canopy measurements. Provider context, a citizen-science occurrence, an archival document, and admitted evidence have different meanings.</p><Link href="/observatory/sources" prefetch={false}>Meet the sources</Link></aside>
+  </main><footer className="kfm-research-nav"><Link href="/labs/reports" prefetch={false}>Your research reports</Link><Link href="/labs/notebook" prefetch={false}>Your notebook</Link><Link href="/" prefetch={false}>Return to the map ↑</Link></footer>
+ </div>{story&&<Suspense fallback={<div className={styles.loading} role="status">Opening the research instrument… <button type="button" onClick={close}>Cancel</button></div>}><StoryLab story={story} paused={false} reduced={reduced} onMove={move} onClose={close}/></Suspense>}</div>;
 }

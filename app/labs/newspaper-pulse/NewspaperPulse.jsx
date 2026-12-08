@@ -1,5 +1,7 @@
 'use client';
 
+import GuidedReportActions from '../guided-report-actions.jsx';
+import { newspaperGuideReport } from '../guided-report-model.mjs';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { compareIssues, comparisonReceipt, TOPIC_COMPARISONS } from './cohort.mjs';
@@ -194,7 +196,8 @@ export default function NewspaperPulse() {
         </div>
       </section>
 
-      <footer className={styles.sources}>
+      <GuidedReportActions ready={true} capture={()=>newspaperGuideReport(cohort,result,issueDate,matchesOnly)} description="Capture the applied OCR words, page-count comparison and inspected edition. The report retains the two fixed edition denominators."/>
+        <footer className={styles.sources}>
         <p><a href={cohort.source.url}>{cohort.source.provider}</a> · Digitized by {cohort.source.digitizedBy} · Retrieved {dateLabel(cohort.retrievedAt.slice(0, 10))}</p>
         <a href={cohort.source.rightsUrl}>Rights and access</a>
       </footer>

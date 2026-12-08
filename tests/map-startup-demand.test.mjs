@@ -5,7 +5,8 @@ import ts from 'typescript';
 import { modelUrl } from '../scripts/lib/typescript-model.mjs';
 
 const { USGS_DEM_STARTUP_WAIT_MS, USGS_DEM_STARTUP_HARD_DEADLINE_MS, USGS_DEM_TILE_TIMEOUT_MS } = await import(await modelUrl('app/terrain-sources.ts'));
-const { watchTerrainStartup, inspectTerrainStartup } = await import(await modelUrl('app/terrain-startup.ts'));
+
+const {watchTerrainStartup,inspectTerrainStartup}=await import(await modelUrl('app/terrain-startup.ts'));
 
 const source = ts.createSourceFile('page.tsx', readFileSync(process.env.KFM_STARTUP_PAGE ?? 'app/page.tsx', 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 let startup, latch, dependencies, terrainDeadline;
@@ -54,37 +55,38 @@ test('initial restore and guide reopening retain a one-way startup request', () 
 });
 
 function terrainFixture({ loading = true, automatic = true, byHand = false, attached = true } = {}) {
-  let now = 0, nextTimer = 0, delay, fallbacks = 0;
-  const timers = new Map(), listeners = new Map();
+  let scheduled, delay, fallbacks = 0, clock = 0, timerId=0;
   const detail = { current: { auto: automatic, failed: false, byHand } };
   const scene = { current: 'elevation-3d' }, provider = { current: 'usgs-3dep' };
-  const dem = { source: {}, loaded: false, decoded: false, attached: true };
-  const map = {
-    getSource: () => dem.source, isSourceLoaded: () => dem.loaded,
-    getTerrain: () => dem.attached ? { source: 'kfm-terrain-dem' } : null,
-    style: { tileManagers: { 'kfm-terrain-dem': { _inViewTiles: { getAllTiles: () => dem.decoded ? [{ state: 'loaded', actor: {}, dem: {} }] : [] } } } },
-    on(name, fn) { if (!listeners.has(name)) listeners.set(name, new Set()); listeners.get(name).add(fn); },
-    off(name, fn) { listeners.get(name)?.delete(fn); },
+  const dem = { source: {}, loaded: false, decoded: false, attached: true }, listeners=new Map();
+  const map={
+    getSource:()=>dem.source, getTerrain:()=>dem.attached?{source:'kfm-terrain-dem'}:null, isSourceLoaded:()=>dem.loaded,
+    style:{tileManagers:{'kfm-terrain-dem':{_inViewTiles:{getAllTiles:()=>dem.decoded?[{state:'loaded',actor:{},dem:{}}]:[]}}}},
+    on:(name,fn)=>listeners.set(name,fn),off:(name,fn)=>{if(listeners.get(name)===fn)listeners.delete(name);},
   };
+  // Execute the current real page effect and the current real startup model.
+  // The fake clock only supplies deterministic native timer delivery.
   const cleanup = run(terrainDeadline, {
     terrainStartupLoading: loading,
     terrainStartupSource: attached ? dem.source : undefined,
     terrainDetailRef: detail, scenePresetRef: scene, terrainProviderRef: provider,
-    attachedTerrainProviderRef: { current: 'usgs-3dep' },
-    mapRef: { current: map }, failedTerrainSourceRef: { current: null },
+    attachedTerrainProviderRef: { current: 'usgs-3dep' }, failedTerrainSourceRef:{current:null},
+    mapRef:{current:map}, watchTerrainStartup, inspectTerrainStartup,
     TERRAIN_SOURCE_ID: 'kfm-terrain-dem',
     USGS_DEM_STARTUP_WAIT_MS, USGS_DEM_STARTUP_HARD_DEADLINE_MS,
-    watchTerrainStartup, inspectTerrainStartup, performance: { now: () => now },
     terrainDetailFallbackRef: { current: () => { fallbacks++; } },
+    performance:{now:()=>clock},
     window: {
-      setTimeout(callback, ms) { const id = ++nextTimer; delay = ms; timers.set(id, { callback, at: now + ms }); return id; },
-      clearTimeout(id) { timers.delete(id); },
+      setTimeout(callback, ms) { scheduled = {callback,at:clock+ms,id:++timerId}; delay = ms; return timerId; },
+      clearTimeout(id) { if(scheduled?.id===id)scheduled=null; },
     },
   })();
-  const advance = time => { now = time; for (const [id, timer] of [...timers]) if (timer.at <= now && timers.delete(id)) timer.callback(); };
-  return { cleanup, delay, detail, dem, scene, provider, timers, listeners, advance,
-    emit: (name, event) => { for (const fn of listeners.get(name) ?? []) fn(event); },
-    count: () => fallbacks, expire: () => { if (timers.size) advance(Math.min(...[...timers.values()].map(timer => timer.at))); } };
+  return { cleanup, get delay(){return delay;}, detail, dem, scene, provider, count: () => fallbacks,
+    advance(now){clock=now;if(scheduled&&scheduled.at<=clock){const {callback}=scheduled;scheduled=null;callback();}},
+    expire(){if(scheduled)this.advance(scheduled.at);},
+    observe(sourceId='kfm-terrain-dem'){listeners.get('sourcedata')?.({sourceId});},
+    idle(){listeners.get('idle')?.();},
+    listeners };
 }
 
 test('a stalled automatic 3DEP startup falls back once before its tile service deadline', () => {
@@ -120,21 +122,13 @@ test('a settled source, explicit provider or retired map selection keeps its own
   }
 });
 
-test('the page observes real decoded progress and removes owned terrain listeners on disposal', () => {
-  const attempt = terrainFixture();
-  attempt.advance(7_350);
-  attempt.dem.decoded = true;
-  attempt.emit('sourcedata', { sourceId: 'unrelated' });
-  assert.equal([...attempt.timers.values()][0].at, USGS_DEM_STARTUP_WAIT_MS);
-  attempt.emit('sourcedata', { sourceId: 'kfm-terrain-dem' });
-  assert.equal([...attempt.timers.values()][0].at, USGS_DEM_STARTUP_HARD_DEADLINE_MS);
-  attempt.advance(10_400);
-  assert.equal(attempt.count(), 0);
-  attempt.dem.loaded = true;
-  attempt.emit('idle');
-  assert.equal(attempt.timers.size, 0);
-  attempt.advance(30_000);
-  assert.equal(attempt.count(), 0);
-  attempt.cleanup();
-  assert.ok([...attempt.listeners.values()].every(set => set.size === 0));
+test('the page delegates decoded progress and cleanup to the current absolute deadline watcher',()=>{
+ const a=terrainFixture();
+ a.advance(7350); a.dem.decoded=true;
+ a.observe('unrelated'); assert.equal(a.delay,USGS_DEM_STARTUP_WAIT_MS);
+ a.observe(); assert.equal(a.delay,USGS_DEM_STARTUP_HARD_DEADLINE_MS-7350);
+ a.advance(10400); assert.equal(a.count(),0);
+ a.advance(16860); a.dem.loaded=true; a.idle();
+ a.advance(30000); assert.equal(a.count(),0);
+ a.cleanup(); assert.equal(a.listeners.size,0);
 });

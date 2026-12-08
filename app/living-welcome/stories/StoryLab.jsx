@@ -5,20 +5,32 @@ import Link from 'next/link';
 import { isolateModalBackground, modalFocusableElements } from '../../modal-background';
 import { STORIES } from './registry.mjs';
 import { KANSAS_OUTLINE_CREDIT, downloadCSV, fmt } from './story-kit.mjs';
-import { StoryBoundary, WaitingSketch, useStoryModule } from './story-parts.jsx';
+import { StoryBoundary, useStoryModule } from './story-parts.jsx';
 import { useStoryBundle } from './useStoryBundle.js';
 import { PUBLIC_LAB_SNAPSHOTS } from '../../labs/public-snapshots.mjs';
+import { previewAttachment, snapshotViewAttachment, queueReportAttachment, startResearchReport } from '../../labs/research-reports.mjs';
+import { getRecordPreview, ReportFigure } from '../../labs/record-figures.jsx';
+import { familyForStory, recordMode, recordRoute, recordLensLabel } from '../../labs/record-catalog.mjs';
+import '../../labs/record-research.css';
 import { decodeLabView, encodeLabView } from '../../labs/view-state.mjs';
 import './record-lab.css';
 
 const SPEEDS = [{ id: .5, label: '½×' }, { id: 1, label: '1×' }, { id: 2, label: '2×' }];
 
 function WaitingPanel({ story, state, retry }) {
-  const text = story.status === 'planned' ? 'This story is in the works.' : state === 'offline' ? 'The record cannot be reached right now.' : state === 'loading' ? 'Looking for the record…' : 'No released source snapshot is available here.';
-  return <div className="story-waiting">
-    <div className="story-waiting-sketch"><WaitingSketch story={story} held/></div>
+  const preview=getRecordPreview(story.id),family=familyForStory(story.id),mode=recordMode(story);
+  const [feedback,setFeedback]=useState('');
+  const text = state==='loading'?'Checking the released snapshot…':mode!=='snapshot'?'This perspective has a dedicated source study.':'The released snapshot cannot be reached right now.';
+  function makeReport(){try{window.location.assign(startResearchReport(previewAttachment(story.id)));}catch(error){setFeedback(error.message);}}
+  return <div className="story-waiting story-waiting-real">
+    <div className="story-panel"><p className="story-kicker">RETAINED SOURCE FIGURE</p>{preview?<><ReportFigure chart={preview}/><p>{preview.scope}</p><p><a href={preview.sourceUrl} target="_blank" rel="noreferrer">{preview.provider}</a> · {preview.coverage}</p><p>{preview.note}</p></>:<p>No verified figure is available for this perspective. No illustrative data is substituted.</p>}</div>
     <div className="story-panel"><p className="story-kicker">{story.kicker}</p><p role="status"><strong>{text}</strong></p><p>{story.summary}</p><p><strong>In the lab:</strong> {story.try}</p>
-      {retry && story.status === 'ready' && ['offline', 'waiting', 'loading'].includes(state) && <button type="button" className="story-tool" disabled={state === 'loading'} onClick={retry}>Retry snapshot</button>}</div>
+      <p>{preview?'The retained figure has its own source, date and scope; it is not an unverified replacement for the current data.':'Try another research lens or check the provider.'}</p>
+      {retry&&mode==='snapshot'&&story.status==='ready'&&['offline','waiting','loading'].includes(state)&&<button type="button" className="story-tool" disabled={state==='loading'} onClick={retry}>Retry snapshot</button>}
+      {mode!=='snapshot'&&<p><a href={recordRoute(story)}>Open the connected research study ↗</a></p>}
+      {preview&&<button type="button" className="story-tool" onClick={makeReport}>Create overview report</button>}{feedback&&<p role="status">{feedback}</p>}
+      {family?.members.filter(entry=>entry.id!==story.id).map(entry=><p key={entry.id}><a href={recordRoute(entry)}>{recordLensLabel(entry)} ↗</a></p>)}
+      <p><a href="/labs#research-labs">All research collections</a></p></div>
   </div>;
 }
 
@@ -62,6 +74,7 @@ function LabContent({ story, paused, reduced }) {
   const range = Visual && storyModule.range ? storyModule.range(bundle) : null;
   const canCSV = Boolean(Visual && storyModule.toCSV);
   const [time, setTime] = useState(null), [controls, setControls] = useState({}), [playRequested, setPlaying] = useState(false), [speed, setSpeed] = useState(1);
+  const [reportFeedback,setReportFeedback]=useState('');
   const [replayNotice, setReplayNotice] = useState(''), [shareURL, setShareURL] = useState(''), [shareStatus, setShareStatus] = useState('');
   const replayAttempted = useRef(false), shareRequest = useRef(0), shareButton = useRef(null);
   const snapshotSha256 = PUBLIC_LAB_SNAPSHOTS[story.id]?.sha256 || null;
@@ -147,6 +160,7 @@ function LabContent({ story, paused, reduced }) {
     window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
   };
   const download = () => { const result = storyModule.toCSV(bundle, { time: shownTime, controls, snapshotSha256 }); if (result) downloadCSV(result.filename, result.rows); };
+  const makeReport = (existing=false) => { try { const attachment=snapshotViewAttachment(story.id,bundle,{controls,time:shownTime},snapshotSha256); window.location.assign(existing?queueReportAttachment(attachment):startResearchReport(attachment)); } catch(error) { setReportFeedback(error.message||'Could not create a local report.'); } };
   const scrubberLabel = range ? `${range.label}: ${range.format ? range.format(shownTime) : fmt(shownTime)}` : '';
   return <>
     <div className="story-lab-body" tabIndex={0} role="region" aria-label={`${story.title} content`} onKeyDown={event => {
@@ -163,6 +177,8 @@ function LabContent({ story, paused, reduced }) {
           ? <Visual bundle={bundle} mode="lab" paused={paused} reduced={reduced} time={shownTime} onTime={value => { setPlaying(false); setTime(value); }} controls={controls} onControls={setControls} snapshotSha256={snapshotSha256}/>
           : <WaitingPanel story={story} state={story.status === 'planned' ? 'planned' : state} retry={retry}/>}
       </StoryBoundary>
+      {Visual && snapshotSha256 && <div className="story-panel"><h3>Create a source-linked research report</h3><p>Capture the view settings and a scoped figure calculated from the verified snapshot. Your report stays local and editable; download the CSV for the exact record export.</p><div className="story-export-actions"><button type="button" className="story-tool" onClick={()=>makeReport()}>Create report</button><button type="button" className="story-tool" onClick={()=>makeReport(true)}>Add to a report</button><Link href="/labs/reports" prefetch={false}>Report Studio</Link></div>{reportFeedback&&<p role="status">{reportFeedback}</p>}</div>}
+      {familyForStory(story.id)?.members.length>1&&<div className="story-panel story-related-lenses"><h3>Other perspectives in this collection</h3><div className="story-export-actions">{familyForStory(story.id).members.filter(s=>s.id!==story.id).map(s=><a key={s.id} href={recordRoute(s)}>{recordLensLabel(s)} ↗</a>)}</div></div>}
       {story.relatedLab && <p className="story-lab-related"><Link href={story.relatedLab.href} prefetch={false}>{story.relatedLab.label}</Link></p>}
       <Sources story={story} bundle={state === 'ready' ? bundle : null} controls={controls} time={shownTime} snapshotSha256={snapshotSha256}/>
     </div>

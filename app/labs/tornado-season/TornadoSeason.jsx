@@ -1,5 +1,7 @@
 'use client';
 
+import GuidedReportActions from '../guided-report-actions.jsx';
+import { tornadoGuideReport } from '../guided-report-model.mjs';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { downloadCSV, KANSAS_OUTLINE_CREDIT } from '../../living-welcome/stories/story-kit.mjs';
@@ -107,7 +109,7 @@ function Records({ rows }) {
 export default function TornadoSeason({ initial, publicOrigin }) {
   const [settings, setSettings] = useState(initial);
   const [receiptError, setReceiptError] = useState('');
-  const { state, bundle, retry } = useStoryBundle('tornado-tracks');
+  const { state, bundle, retry, snapshotSha256 } = useStoryBundle('tornado-tracks');
   const { period: periodId, month, year, layer } = settings;
   const period = PERIODS.find(option => option.id === periodId);
   const summary = useMemo(() => bundle ? summarizeSeason(bundle.data.records, period) : null, [bundle, period]);
@@ -202,6 +204,7 @@ export default function TornadoSeason({ initial, publicOrigin }) {
           <p className={styles.note}>Each line connects two reported points. The actual path and damage area can differ. {KANSAS_OUTLINE_CREDIT}</p>
         </section>
 
+        <GuidedReportActions ready={state==='ready'&&Boolean(snapshotSha256)} capture={()=>tornadoGuideReport(bundle,settings,snapshotSha256)}/>
         <section className={styles.section} aria-labelledby="track-records">
           <div className={styles.heading}>
             <div><h2 id="track-records">Inspect the source records</h2>
@@ -217,6 +220,7 @@ export default function TornadoSeason({ initial, publicOrigin }) {
           <Records key={`${periodId}-${month}-${year}`} rows={rows}/>
         </section>
       </>}
+      {state!=='ready'&&<GuidedReportActions ready={false} capture={()=>null}/>}
 
       <section className={styles.section} aria-labelledby="season-method">
         <h2 id="season-method">What’s in the archive?</h2>

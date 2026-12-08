@@ -1,5 +1,7 @@
 'use client';
 
+import GuidedReportActions from '../guided-report-actions.jsx';
+import { waterGuideReport } from '../guided-report-model.mjs';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { downloadCSV } from '../../living-welcome/stories/story-kit.mjs';
@@ -209,7 +211,8 @@ export default function WaterChemistry({ snapshot }) {
         </div>
       </section>
 
-      <section className={styles.sources} id="water-sources" aria-labelledby="water-source-title">
+      <GuidedReportActions ready={true} capture={()=>waterGuideReport(snapshot,period,detection,interval)}/>
+        <section className={styles.sources} id="water-sources" aria-labelledby="water-source-title">
         <div className={styles.sectionHead}><h2 id="water-source-title">Sources and limits</h2></div>
         <p>{snapshot.credit.name}. Results were reported as computations by the NWIS algorithm. This comparison retains routine surface-water samples with USGS collection method 15 and the US DH-81 sampler.</p>
         <ul>{waterLimits.map(limit => <li key={limit}>{limit}</li>)}</ul>

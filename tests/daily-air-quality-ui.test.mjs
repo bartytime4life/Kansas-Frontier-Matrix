@@ -11,6 +11,8 @@ const route = new URL("../app/labs/daily-air-quality/", import.meta.url);
 const manifest = JSON.parse(await readFile(new URL("snapshot-manifest.json", route), "utf8"));
 const snapshot = model.validateAirSnapshot(JSON.parse(await readFile(new URL(`../public${manifest.snapshot.url}`, import.meta.url), "utf8")), manifest);
 const source = (await readFile(new URL("daily-air-quality.jsx", route), "utf8"))
+  .replace("import GuidedReportActions from '../guided-report-actions.jsx';", 'const GuidedReportActions = () => null;')
+  .replace("from '../guided-report-model.mjs';", `from ${JSON.stringify(new URL("../guided-report-model.mjs", route).href)};`)
   .replace('import styles from "./daily-air-quality.module.css";', 'const styles = new Proxy({}, { get: (_target, name) => String(name) });')
   .replace('import Link from "next/link";', 'const Link = "a";')
   .replace('import ScienceNav from "../../science/science-nav";', 'const ScienceNav = () => null;')

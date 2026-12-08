@@ -1,0 +1,2009 @@
+{
+  "climate-stripes": {
+    "story": "climate-stripes",
+    "provider": "NOAA NCEI nClimDiv",
+    "sourceUrl": "https://www.ncei.noaa.gov/pub/data/cirs/climdiv/",
+    "coverage": "1895-01–2026-10",
+    "retrievedAt": "2026-11-16T21:49:24+00:00",
+    "sourceHashes": [
+      "b7a72751684ef8ddda12c2f93f21f0f13117694c3cc074b50807a3cb17176f8e"
+    ],
+    "projectionSha256": null,
+    "scope": "Kansas statewide · 22 annual positions ending 2025; 12 reported months required.",
+    "note": "Color encodes annual mean temperature within this displayed span, not a climate-normal anomaly. Missing years would remain uncolored. Area averages from station reports, with fewer stations in the early decades; recent values can be revised.",
+    "kind": "stripes",
+    "label": "Annual temperature",
+    "unit": "°F",
+    "values": [
+      {
+        "label": "2004",
+        "value": 55.07
+      },
+      {
+        "label": "2005",
+        "value": 55.89
+      },
+      {
+        "label": "2006",
+        "value": 56.88
+      },
+      {
+        "label": "2007",
+        "value": 55.08
+      },
+      {
+        "label": "2008",
+        "value": 53.58
+      },
+      {
+        "label": "2009",
+        "value": 53.6
+      },
+      {
+        "label": "2010",
+        "value": 55.28
+      },
+      {
+        "label": "2011",
+        "value": 55.21
+      },
+      {
+        "label": "2012",
+        "value": 58.22
+      },
+      {
+        "label": "2013",
+        "value": 53.72
+      },
+      {
+        "label": "2014",
+        "value": 53.68
+      },
+      {
+        "label": "2015",
+        "value": 56.3
+      },
+      {
+        "label": "2016",
+        "value": 57.17
+      },
+      {
+        "label": "2017",
+        "value": 56.5
+      },
+      {
+        "label": "2018",
+        "value": 54.6
+      },
+      {
+        "label": "2019",
+        "value": 53.82
+      },
+      {
+        "label": "2020",
+        "value": 55.62
+      },
+      {
+        "label": "2021",
+        "value": 56.12
+      },
+      {
+        "label": "2022",
+        "value": 55.15
+      },
+      {
+        "label": "2023",
+        "value": 56.34
+      },
+      {
+        "label": "2024",
+        "value": 57.55
+      },
+      {
+        "label": "2025",
+        "value": 55.98
+      }
+    ]
+  },
+  "census-mosaic": {
+    "story": "census-mosaic",
+    "provider": "U.S. Census Population Estimates, Vintage 2025",
+    "sourceUrl": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2025/counties/totals/co-est2025-alldata.csv",
+    "coverage": "2020–2025",
+    "retrievedAt": "2026-11-16T21:50:48+00:00",
+    "sourceHashes": [
+      "a3c82ebd5d89619c498db370861f1288eed6199c3ae8ec0407aea999410c7399"
+    ],
+    "projectionSha256": null,
+    "scope": "Five largest reported county population estimates in the 2025 vintage.",
+    "note": "July 1 estimates, 2020–2025. The 2020 components cover a partial year; geometries are contemporary.",
+    "kind": "bars",
+    "label": "Largest 2025 county estimates",
+    "unit": "people",
+    "values": [
+      {
+        "label": "Johnson County",
+        "value": 636906
+      },
+      {
+        "label": "Sedgwick County",
+        "value": 538433
+      },
+      {
+        "label": "Shawnee County",
+        "value": 178607
+      },
+      {
+        "label": "Wyandotte County",
+        "value": 170597
+      },
+      {
+        "label": "Douglas County",
+        "value": 120920
+      }
+    ]
+  },
+  "county-conditions": {
+    "story": "county-conditions",
+    "provider": "Census ACS 2014 public bulk summary file",
+    "sourceUrl": "https://www2.census.gov/programs-surveys/acs/summary_file/2014/",
+    "coverage": "2010–2024",
+    "retrievedAt": "2026-11-17T00:48:16+00:00",
+    "sourceHashes": [
+      "63b3f2578632390e6322fc7cff37d1b02d90f0ccb575db24b1a6d797c786f6fb"
+    ],
+    "projectionSha256": null,
+    "scope": "Three separate five-year ACS period median-age estimates. The lab retains the source margins of error; small changes are not necessarily significant.",
+    "note": "Five-year survey estimates describe periods, not single years. Dollar values use each vintage’s dollars; uncertainty matters.",
+    "kind": "bars",
+    "label": "Median age · Sedgwick County",
+    "unit": "years",
+    "values": [
+      {
+        "label": "2010–2014",
+        "value": 34.5
+      },
+      {
+        "label": "2015–2019",
+        "value": 35.4
+      },
+      {
+        "label": "2020–2024",
+        "value": 36
+      }
+    ]
+  },
+  "river-memory": {
+    "story": "river-memory",
+    "provider": "USGS daily mean discharge",
+    "sourceUrl": "https://waterservices.usgs.gov/nwis/dv/?format=json&sites=06892350%2C07144300%2C06887000&startDT=2020-01-01&endDT=2026-11-16&parameterCd=00060&statCd=00003&siteStatus=all",
+    "coverage": "2020–2026",
+    "retrievedAt": "2026-11-16T21:49:47+00:00",
+    "sourceHashes": [
+      "3d47cda637d3d60f2e13b9f69127e6b332dcb40703fd63244b2c542e6d8b736f"
+    ],
+    "projectionSha256": null,
+    "scope": "Big Blue River near Manhattan · last 16 reported values in the retained snapshot; not a current forecast.",
+    "note": "Three gauges are a selected comparison, not statewide coverage. Discharge is daily mean flow, not a flood forecast.",
+    "kind": "bars",
+    "label": "Recent reported daily means",
+    "unit": "ft³/s",
+    "values": [
+      {
+        "label": "2026-10-31",
+        "value": 1840
+      },
+      {
+        "label": "2026-11-01",
+        "value": 1840
+      },
+      {
+        "label": "2026-11-02",
+        "value": 2660
+      },
+      {
+        "label": "2026-11-03",
+        "value": 3600
+      },
+      {
+        "label": "2026-11-04",
+        "value": 3530
+      },
+      {
+        "label": "2026-11-05",
+        "value": 3470
+      },
+      {
+        "label": "2026-11-06",
+        "value": 3440
+      },
+      {
+        "label": "2026-11-07",
+        "value": 3410
+      },
+      {
+        "label": "2026-11-08",
+        "value": 3390
+      },
+      {
+        "label": "2026-11-09",
+        "value": 3390
+      },
+      {
+        "label": "2026-11-10",
+        "value": 3360
+      },
+      {
+        "label": "2026-11-11",
+        "value": 3330
+      },
+      {
+        "label": "2026-11-12",
+        "value": 3470
+      },
+      {
+        "label": "2026-11-13",
+        "value": 3660
+      },
+      {
+        "label": "2026-11-14",
+        "value": 3630
+      },
+      {
+        "label": "2026-11-15",
+        "value": 3580
+      }
+    ]
+  },
+  "river-flow": {
+    "story": "river-flow",
+    "provider": "USGS daily mean discharge",
+    "sourceUrl": "https://waterservices.usgs.gov/nwis/dv/?format=json&sites=06892350%2C07144300%2C06887000&startDT=2020-01-01&endDT=2026-11-16&parameterCd=00060&statCd=00003&siteStatus=all",
+    "coverage": "2020–2026",
+    "retrievedAt": "2026-11-16T21:49:47+00:00",
+    "sourceHashes": [
+      "3d47cda637d3d60f2e13b9f69127e6b332dcb40703fd63244b2c542e6d8b736f"
+    ],
+    "projectionSha256": null,
+    "scope": "Counts of quantified daily means in each retained gauge series, not matched comparison days.",
+    "note": "Daily mean discharge at three selected gauges. Coverage and drainage area differ by site.",
+    "kind": "bars",
+    "label": "Reported days by gauge",
+    "unit": "records",
+    "values": [
+      {
+        "label": "06887000",
+        "value": 2506
+      },
+      {
+        "label": "06892350",
+        "value": 2504
+      },
+      {
+        "label": "07144300",
+        "value": 2511
+      }
+    ]
+  },
+  "tornado-tracks": {
+    "story": "tornado-tracks",
+    "provider": "NOAA Storm Prediction Center",
+    "sourceUrl": "https://www.spc.noaa.gov/wcm/data/1950-2025_actual_tornadoes.csv",
+    "coverage": "1950–2025",
+    "retrievedAt": "2026-11-16T21:49:17+00:00",
+    "sourceHashes": [
+      "5ecb6c60d8652940fd559ba6a00ed61c389e92a5380fb66ddf8b0362242e2023"
+    ],
+    "projectionSha256": null,
+    "scope": "Records starting in Kansas; the 2020s bin ends at the snapshot date and is not a full decade.",
+    "note": "Some whole tracks cross state borders. Straight lines join reported endpoints; they are not damage footprints.",
+    "kind": "bars",
+    "label": "Reported tracks by decade",
+    "unit": "records",
+    "values": [
+      {
+        "label": "1950s",
+        "value": 553
+      },
+      {
+        "label": "1960s",
+        "value": 456
+      },
+      {
+        "label": "1970s",
+        "value": 301
+      },
+      {
+        "label": "1980s",
+        "value": 338
+      },
+      {
+        "label": "1990s",
+        "value": 784
+      },
+      {
+        "label": "2000s",
+        "value": 1131
+      },
+      {
+        "label": "2010s",
+        "value": 763
+      },
+      {
+        "label": "2020s",
+        "value": 256
+      }
+    ]
+  },
+  "tornado-season": {
+    "story": "tornado-season",
+    "provider": "NOAA Storm Prediction Center",
+    "sourceUrl": "https://www.spc.noaa.gov/wcm/data/1950-2025_actual_tornadoes.csv",
+    "coverage": "1950–2025",
+    "retrievedAt": "2026-11-16T21:49:17+00:00",
+    "sourceHashes": [
+      "5ecb6c60d8652940fd559ba6a00ed61c389e92a5380fb66ddf8b0362242e2023"
+    ],
+    "projectionSha256": null,
+    "scope": "Calendar-month counts across all retained reported tracks; not rates or forecasts.",
+    "note": "Earlier reports missed more events. Records without mapped paths still contribute to the counts.",
+    "kind": "bars",
+    "label": "Reported tracks by month",
+    "unit": "records",
+    "values": [
+      {
+        "label": "01",
+        "value": 3
+      },
+      {
+        "label": "02",
+        "value": 31
+      },
+      {
+        "label": "03",
+        "value": 221
+      },
+      {
+        "label": "04",
+        "value": 644
+      },
+      {
+        "label": "05",
+        "value": 1758
+      },
+      {
+        "label": "06",
+        "value": 990
+      },
+      {
+        "label": "07",
+        "value": 346
+      },
+      {
+        "label": "08",
+        "value": 189
+      },
+      {
+        "label": "09",
+        "value": 144
+      },
+      {
+        "label": "10",
+        "value": 157
+      },
+      {
+        "label": "11",
+        "value": 83
+      },
+      {
+        "label": "12",
+        "value": 16
+      }
+    ]
+  },
+  "shaking-ground": {
+    "story": "shaking-ground",
+    "provider": "USGS ComCat",
+    "sourceUrl": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&starttime=2010-01-01&endtime=2026-11-16&minlatitude=36.8&maxlatitude=40.1&minlongitude=-102.1&maxlongitude=-94.5&minmagnitude=1&eventtype=earthquake&orderby=time-asc&limit=10000",
+    "coverage": "2010–2026",
+    "retrievedAt": "2026-11-16T21:49:20+00:00",
+    "sourceHashes": [
+      "cb257aed9b857dac699c90b465959d5de624fcc34f137409d9532245e5f9945d"
+    ],
+    "projectionSha256": null,
+    "scope": "Earthquakes in the retained regional query; 2026 is partial, and detection changes over time.",
+    "note": "The query includes nearby states. Detection varies, magnitude scales differ, and occurrence does not establish cause.",
+    "kind": "bars",
+    "label": "Catalogued events by year",
+    "unit": "records",
+    "values": [
+      {
+        "label": "2010",
+        "value": 2
+      },
+      {
+        "label": "2011",
+        "value": 0
+      },
+      {
+        "label": "2012",
+        "value": 0
+      },
+      {
+        "label": "2013",
+        "value": 13
+      },
+      {
+        "label": "2014",
+        "value": 1123
+      },
+      {
+        "label": "2015",
+        "value": 2446
+      },
+      {
+        "label": "2016",
+        "value": 813
+      },
+      {
+        "label": "2017",
+        "value": 633
+      },
+      {
+        "label": "2018",
+        "value": 387
+      },
+      {
+        "label": "2019",
+        "value": 267
+      },
+      {
+        "label": "2020",
+        "value": 362
+      },
+      {
+        "label": "2021",
+        "value": 246
+      },
+      {
+        "label": "2022",
+        "value": 219
+      },
+      {
+        "label": "2023",
+        "value": 64
+      },
+      {
+        "label": "2024",
+        "value": 51
+      },
+      {
+        "label": "2025",
+        "value": 105
+      },
+      {
+        "label": "2026",
+        "value": 31
+      }
+    ]
+  },
+  "earthquake-catalog": {
+    "story": "earthquake-catalog",
+    "provider": "USGS ComCat",
+    "sourceUrl": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&starttime=2010-01-01&endtime=2026-11-16&minlatitude=36.8&maxlatitude=40.1&minlongitude=-102.1&maxlongitude=-94.5&minmagnitude=1&eventtype=earthquake&orderby=time-asc&limit=10000",
+    "coverage": "2010–2026",
+    "retrievedAt": "2026-11-16T21:49:20+00:00",
+    "sourceHashes": [
+      "cb257aed9b857dac699c90b465959d5de624fcc34f137409d9532245e5f9945d"
+    ],
+    "projectionSha256": null,
+    "scope": "All retained regional catalog records at each inclusive threshold. Threshold cohorts overlap.",
+    "note": "The search box includes parts of neighboring states. Catalog detection varies, especially for smaller earthquakes.",
+    "kind": "bars",
+    "label": "Recorded magnitude thresholds",
+    "unit": "records at or above",
+    "values": [
+      {
+        "label": "M ≥ 1",
+        "value": 6762
+      },
+      {
+        "label": "M ≥ 2",
+        "value": 3499
+      },
+      {
+        "label": "M ≥ 3",
+        "value": 681
+      },
+      {
+        "label": "M ≥ 4",
+        "value": 24
+      },
+      {
+        "label": "M ≥ 5",
+        "value": 0
+      }
+    ]
+  },
+  "air-and-health": {
+    "story": "air-and-health",
+    "provider": "EPA county AQI annual summary 2000",
+    "sourceUrl": "https://aqs.epa.gov/aqsweb/airdata/annual_aqi_by_county_2000.zip",
+    "coverage": "2000–2025",
+    "retrievedAt": "2026-11-16T22:29:52+00:00",
+    "sourceHashes": [
+      "38f4e3baf9f4cd8282b8ee63eb47a2c4c0425fea0cfcadde31e441b6c9362786"
+    ],
+    "projectionSha256": null,
+    "scope": "Sedgwick County · source annual 90th percentile of monitored daily AQI; monitoring coverage and pollutants vary by year.",
+    "note": "Unmonitored counties are missing, not clean air. AQI does not measure individual exposure or health outcomes.",
+    "kind": "bars",
+    "label": "90th percentile daily AQI",
+    "unit": "AQI",
+    "values": [
+      {
+        "label": "2010",
+        "value": 74
+      },
+      {
+        "label": "2011",
+        "value": 90
+      },
+      {
+        "label": "2012",
+        "value": 97
+      },
+      {
+        "label": "2013",
+        "value": 71
+      },
+      {
+        "label": "2014",
+        "value": 64
+      },
+      {
+        "label": "2015",
+        "value": 58
+      },
+      {
+        "label": "2016",
+        "value": 58
+      },
+      {
+        "label": "2017",
+        "value": 60
+      },
+      {
+        "label": "2018",
+        "value": 64
+      },
+      {
+        "label": "2019",
+        "value": 58
+      },
+      {
+        "label": "2020",
+        "value": 56
+      },
+      {
+        "label": "2021",
+        "value": 66
+      },
+      {
+        "label": "2022",
+        "value": 71
+      },
+      {
+        "label": "2023",
+        "value": 67
+      },
+      {
+        "label": "2024",
+        "value": 64
+      },
+      {
+        "label": "2025",
+        "value": 63
+      }
+    ]
+  },
+  "energy-shift": {
+    "story": "energy-shift",
+    "provider": "EIA SEDS public bulk download",
+    "sourceUrl": "https://www.eia.gov/opendata/bulk/SEDS.zip",
+    "coverage": "1960–2024",
+    "retrievedAt": "2026-11-16T22:29:48+00:00",
+    "sourceHashes": [
+      "58b58e26d0bbd76e46bcacc06034c62b3831f258fae9efe478a47ff6407fdc13"
+    ],
+    "projectionSha256": null,
+    "scope": "One EIA Kansas SEDS consumption series, 2000 onward; not summed with other series.",
+    "note": "Production, fuel totals and sector totals are overlapping accounting views; do not add them together.",
+    "kind": "line",
+    "label": "Biomass consumption",
+    "unit": "billion Btu",
+    "values": [
+      {
+        "label": "2000",
+        "value": 9482
+      },
+      {
+        "label": "2001",
+        "value": 9945
+      },
+      {
+        "label": "2002",
+        "value": 14350
+      },
+      {
+        "label": "2003",
+        "value": 17649
+      },
+      {
+        "label": "2004",
+        "value": 15360
+      },
+      {
+        "label": "2005",
+        "value": 18006
+      },
+      {
+        "label": "2006",
+        "value": 17739
+      },
+      {
+        "label": "2007",
+        "value": 23834
+      },
+      {
+        "label": "2008",
+        "value": 39900
+      },
+      {
+        "label": "2009",
+        "value": 37590
+      },
+      {
+        "label": "2010",
+        "value": 40829
+      },
+      {
+        "label": "2011",
+        "value": 43655
+      },
+      {
+        "label": "2012",
+        "value": 39092
+      },
+      {
+        "label": "2013",
+        "value": 41440
+      },
+      {
+        "label": "2014",
+        "value": 47100
+      },
+      {
+        "label": "2015",
+        "value": 46074
+      },
+      {
+        "label": "2016",
+        "value": 47187
+      },
+      {
+        "label": "2017",
+        "value": 47028
+      },
+      {
+        "label": "2018",
+        "value": 49044
+      },
+      {
+        "label": "2019",
+        "value": 49588
+      },
+      {
+        "label": "2020",
+        "value": 46582
+      },
+      {
+        "label": "2021",
+        "value": 46363
+      },
+      {
+        "label": "2022",
+        "value": 48891
+      },
+      {
+        "label": "2023",
+        "value": 45035
+      },
+      {
+        "label": "2024",
+        "value": 48345
+      }
+    ]
+  },
+  "built-kansas": {
+    "story": "built-kansas",
+    "provider": "Kansas Department of Transportation bridge inventories",
+    "sourceUrl": "https://kanplan.ksdot.gov/arcgis_web_adaptor/rest/services/Structures/",
+    "coverage": "1870–2026",
+    "retrievedAt": "2026-11-16T22:35:19+00:00",
+    "sourceHashes": [
+      "4d6df39613ba521910c3ad144763db7c1eed3696d4db13744c67268a999931db"
+    ],
+    "projectionSha256": null,
+    "scope": "Present inventory rows with a source built year, 1880 onward; earlier or undated rows excluded from this plate. Not a count of unique structures.",
+    "note": "A present inventory is not a complete history. Records can repeat structures; source scores are not current safety findings.",
+    "kind": "bars",
+    "label": "Inventory rows by built decade",
+    "unit": "records",
+    "values": [
+      {
+        "label": "1880s",
+        "value": 1
+      },
+      {
+        "label": "1890s",
+        "value": 5
+      },
+      {
+        "label": "1900s",
+        "value": 133
+      },
+      {
+        "label": "1910s",
+        "value": 252
+      },
+      {
+        "label": "1920s",
+        "value": 897
+      },
+      {
+        "label": "1930s",
+        "value": 2632
+      },
+      {
+        "label": "1940s",
+        "value": 1296
+      },
+      {
+        "label": "1950s",
+        "value": 2698
+      },
+      {
+        "label": "1960s",
+        "value": 3197
+      },
+      {
+        "label": "1970s",
+        "value": 2911
+      },
+      {
+        "label": "1980s",
+        "value": 3215
+      },
+      {
+        "label": "1990s",
+        "value": 2802
+      },
+      {
+        "label": "2000s",
+        "value": 2447
+      },
+      {
+        "label": "2010s",
+        "value": 1596
+      },
+      {
+        "label": "2020s",
+        "value": 767
+      }
+    ]
+  },
+  "heat-and-rain": {
+    "story": "heat-and-rain",
+    "provider": "NOAA NCEI GHCN-Daily",
+    "sourceUrl": "https://www.ncei.noaa.gov/pub/data/ghcn/daily/readme.txt",
+    "coverage": "2020–2025",
+    "retrievedAt": "2026-11-26T22:03:29Z",
+    "sourceHashes": [
+      "b945aa52a206ad3f462aea239f75ed0b81c4d574ca0628089023e9aa82dcc1f8"
+    ],
+    "projectionSha256": null,
+    "scope": "Wichita GHCN-Daily station · days with usable daily maximum ≥32.2°C in each year. Missing, flagged and inconsistent readings are excluded.",
+    "note": "Station observation days are not county estimates or a climate normal. Missing values and traces stay explicit; provider-context review and dataset admission remain pending.",
+    "kind": "bars",
+    "label": "Reported days ≥ 32.2°C",
+    "unit": "days",
+    "values": [
+      {
+        "label": "2020",
+        "value": 72
+      },
+      {
+        "label": "2021",
+        "value": 66
+      },
+      {
+        "label": "2022",
+        "value": 94
+      },
+      {
+        "label": "2023",
+        "value": 70
+      },
+      {
+        "label": "2024",
+        "value": 77
+      },
+      {
+        "label": "2025",
+        "value": 52
+      }
+    ]
+  },
+  "county-drought": {
+    "story": "county-drought",
+    "provider": "U.S. Drought Monitor",
+    "sourceUrl": "https://droughtmonitor.unl.edu/DmData/DataDownload/WebServiceInfo.aspx",
+    "coverage": "2020–2025",
+    "retrievedAt": "2026-11-26T22:35:55Z",
+    "sourceHashes": [
+      "4ca3a97c9d597afebb409c080f60fc16dfc3a3f0da9a401c4bc571ad27542680"
+    ],
+    "projectionSha256": null,
+    "scope": "Finney County · cumulative D2 or worse across ≥20% of area, by assessment year; missing assessments excluded.",
+    "note": "Percentages describe county area, not residents or physical drought days. Missing weeks break runs; provider-context review and dataset admission remain pending.",
+    "kind": "bars",
+    "label": "Weeks with D2+ area ≥ 20%",
+    "unit": "weekly assessments",
+    "values": [
+      {
+        "label": "2020",
+        "value": 17
+      },
+      {
+        "label": "2021",
+        "value": 3
+      },
+      {
+        "label": "2022",
+        "value": 52
+      },
+      {
+        "label": "2023",
+        "value": 29
+      },
+      {
+        "label": "2024",
+        "value": 4
+      },
+      {
+        "label": "2025",
+        "value": 0
+      }
+    ]
+  },
+  "soil-profile": {
+    "story": "soil-profile",
+    "provider": "NOAA NCEI U.S. Climate Reference Network",
+    "sourceUrl": "https://www.ncei.noaa.gov/pub/data/uscrn/products/daily01/README.txt",
+    "coverage": "2020–2025",
+    "retrievedAt": "2026-11-26T22:36:01Z",
+    "sourceHashes": [
+      "d7476f6fba73aa93c6bd02f8368671e21f36aef19451b5868c2f6d7a61905c40"
+    ],
+    "projectionSha256": null,
+    "scope": "Manhattan 6 SSW · mean of usable daily moisture readings in 2025, independently at each measured depth. Missing and out-of-range readings excluded; coverage can differ.",
+    "note": "Five sensor depths do not reconstruct a continuous soil column or plant-available water. Provider-context review and dataset admission remain pending.",
+    "kind": "bars",
+    "label": "Mean daily soil moisture · 2025",
+    "unit": "m³/m³",
+    "values": [
+      {
+        "label": "5 cm",
+        "value": 0.3
+      },
+      {
+        "label": "10 cm",
+        "value": 0.28
+      },
+      {
+        "label": "20 cm",
+        "value": 0.44
+      },
+      {
+        "label": "50 cm",
+        "value": 0.31
+      },
+      {
+        "label": "100 cm",
+        "value": 0.26
+      }
+    ]
+  },
+  "daily-air-quality": {
+    "story": "daily-air-quality",
+    "provider": "U.S. EPA AirData AQS",
+    "sourceUrl": "https://www.epa.gov/outdoor-air-quality-data/about-airdata-reports",
+    "coverage": "2020–2025",
+    "retrievedAt": "2026-11-27T00:49:22Z",
+    "sourceHashes": [
+      "b571e1266c363d9d0b888c7f47bd2fbc2c7f2a210c194597e7faa5f8e45f05a0"
+    ],
+    "projectionSha256": null,
+    "scope": "Sedgwick County · reported daily county AQI above 100 in each calendar year. Missing days are not assumed clean.",
+    "note": "Highest reported monitor AQI is not individual exposure or statewide coverage. Missing dates remain missing; provider-context review and dataset admission remain pending.",
+    "kind": "bars",
+    "label": "Monitored days AQI >100",
+    "unit": "days",
+    "values": [
+      {
+        "label": "2020",
+        "value": 3
+      },
+      {
+        "label": "2021",
+        "value": 5
+      },
+      {
+        "label": "2022",
+        "value": 4
+      },
+      {
+        "label": "2023",
+        "value": 5
+      },
+      {
+        "label": "2024",
+        "value": 3
+      },
+      {
+        "label": "2025",
+        "value": 1
+      }
+    ]
+  },
+  "sunlight-and-sky": {
+    "story": "sunlight-and-sky",
+    "provider": "NASA POWER",
+    "sourceUrl": "https://power.larc.nasa.gov/docs/services/api/temporal/daily/",
+    "coverage": "2020–2025",
+    "retrievedAt": "2026-11-27T03:13:28Z",
+    "sourceHashes": [
+      "34cb2b0a4c18b671c927fd234426f8f3e6e6725cc33267d054d32910aa4ce0d4"
+    ],
+    "projectionSha256": null,
+    "scope": "Dodge City query point · mean of available modeled daily horizontal solar energy. Not station observations or panel generation.",
+    "note": "Satellite-derived model estimates on nominal 1° grids are not station readings or panel yield. Missing values remain unavailable; provider-context review and dataset admission remain pending.",
+    "kind": "line",
+    "label": "Mean daily all-sky energy",
+    "unit": "kWh/m²/day",
+    "values": [
+      {
+        "label": "2020",
+        "value": 4.91
+      },
+      {
+        "label": "2021",
+        "value": 4.85
+      },
+      {
+        "label": "2022",
+        "value": 5.06
+      },
+      {
+        "label": "2023",
+        "value": 4.85
+      },
+      {
+        "label": "2024",
+        "value": 4.94
+      },
+      {
+        "label": "2025",
+        "value": 4.8
+      }
+    ]
+  },
+  "drought-replay-2012": {
+    "story": "drought-replay-2012",
+    "provider": "U.S. Geological Survey · U.S. Drought Monitor",
+    "sourceUrl": "https://droughtmonitor.unl.edu/",
+    "coverage": "2012-06–2012-09",
+    "retrievedAt": "2026-11-18T19:27:21Z",
+    "sourceHashes": [
+      "56a9b855324874a1e3c96b5b734bdf3a38e03ba409e1a63f5a908cd3bdf7103e"
+    ],
+    "projectionSha256": null,
+    "scope": "Finney County · each assessment’s reported D2 or worse cumulative area; not gauge flow or physical drought days.",
+    "note": "County drought categories and observations at one gauge describe different places, measures and times.",
+    "kind": "bars",
+    "label": "D2+ county area",
+    "unit": "% of county",
+    "values": [
+      {
+        "label": "2012-06-05",
+        "value": 92.02
+      },
+      {
+        "label": "2012-06-12",
+        "value": 92.02
+      },
+      {
+        "label": "2012-06-19",
+        "value": 92.02
+      },
+      {
+        "label": "2012-06-26",
+        "value": 100
+      },
+      {
+        "label": "2012-07-03",
+        "value": 100
+      },
+      {
+        "label": "2012-07-10",
+        "value": 100
+      },
+      {
+        "label": "2012-07-17",
+        "value": 100
+      },
+      {
+        "label": "2012-07-24",
+        "value": 100
+      },
+      {
+        "label": "2012-07-31",
+        "value": 100
+      },
+      {
+        "label": "2012-08-07",
+        "value": 100
+      },
+      {
+        "label": "2012-08-14",
+        "value": 100
+      },
+      {
+        "label": "2012-08-21",
+        "value": 100
+      },
+      {
+        "label": "2012-08-28",
+        "value": 100
+      },
+      {
+        "label": "2012-09-04",
+        "value": 100
+      },
+      {
+        "label": "2012-09-11",
+        "value": 100
+      },
+      {
+        "label": "2012-09-18",
+        "value": 100
+      },
+      {
+        "label": "2012-09-25",
+        "value": 100
+      }
+    ]
+  },
+  "water-chemistry": {
+    "story": "water-chemistry",
+    "provider": "Water Quality Portal · USGS Samples",
+    "sourceUrl": "https://www.waterqualitydata.us/",
+    "coverage": "2019–2022",
+    "retrievedAt": null,
+    "sourceHashes": [
+      "7dcf8a71161c7ecfa186be32963f1af0953e670a07348a03ef76b662750ab8cc"
+    ],
+    "projectionSha256": null,
+    "scope": "Little Arkansas River near Sedgwick · quantified dissolved nitrate results in two sampling windows. Non-detects not substituted; sample conditions differ and this is not a drinking-water assessment.",
+    "note": "A historical station comparison describes sampled conditions, with its own method, timing, and reporting limits.",
+    "kind": "bars",
+    "label": "Median quantified nitrate",
+    "unit": "mg/L as N",
+    "values": [
+      {
+        "label": "2019–2020",
+        "value": 0.6194999999999999
+      },
+      {
+        "label": "2021–2022",
+        "value": 0.639
+      }
+    ]
+  },
+  "boom-and-ghost-towns": {
+    "story": "boom-and-ghost-towns",
+    "provider": "Blevins & Helbock · US Post Offices",
+    "sourceUrl": "https://doi.org/10.7910/DVN/NUKCNA",
+    "coverage": "Douglas County historical record",
+    "retrievedAt": null,
+    "sourceHashes": [
+      "a7af8156fb5ac2a0b8b018b18b33a6a11da9c25fabaf213151c028119802be2c"
+    ],
+    "projectionSha256": null,
+    "scope": "Douglas County source records with an established year in the displayed decades; not settlements or population.",
+    "note": "Postal records describe office events. Some offices lack a reliable mapped location or had interruptions in service.",
+    "kind": "bars",
+    "label": "Recorded office openings",
+    "unit": "records",
+    "values": [
+      {
+        "label": "1850s",
+        "value": 24
+      },
+      {
+        "label": "1860s",
+        "value": 7
+      },
+      {
+        "label": "1870s",
+        "value": 12
+      },
+      {
+        "label": "1880s",
+        "value": 9
+      },
+      {
+        "label": "1890s",
+        "value": 5
+      },
+      {
+        "label": "1900s",
+        "value": 1
+      },
+      {
+        "label": "1910s",
+        "value": 0
+      },
+      {
+        "label": "1920s",
+        "value": 0
+      },
+      {
+        "label": "1930s",
+        "value": 0
+      }
+    ]
+  },
+  "newspaper-pulse": {
+    "story": "newspaper-pulse",
+    "provider": "Library of Congress · Chronicling America",
+    "sourceUrl": "https://www.loc.gov/chronicling-america/",
+    "coverage": "January 1890 & 1900",
+    "retrievedAt": "2026-11-18T07:59:19.019Z",
+    "sourceHashes": [
+      "e7fd8db60fcae4b299fed36285c3ae9f5eb3e14ed8101f65685870a7683e2479"
+    ],
+    "projectionSha256": null,
+    "scope": "Count of issues in the pinned Reflector January cohort, not article or term frequencies.",
+    "note": "OCR quality and digitized issue coverage affect both sides of the comparison.",
+    "kind": "bars",
+    "label": "Selected issue dates",
+    "unit": "issues",
+    "values": [
+      {
+        "label": "1890",
+        "value": 1
+      },
+      {
+        "label": "1900",
+        "value": 1
+      }
+    ]
+  },
+  "historic-places": {
+    "story": "historic-places",
+    "provider": "Library of Congress · HABS",
+    "sourceUrl": "https://www.loc.gov/pictures/collection/hh/",
+    "coverage": "July 1965",
+    "retrievedAt": null,
+    "sourceHashes": [
+      "bc9ba16b4fa56cb01d3c8f1e8e115bee9fc4ebac0e04216bf452f814088d7354",
+      "c8a809e93a936b5c2cb79e3a6f4938a601b45b27ddc6bba4915fde8240ad87d5",
+      "d26485b846279a22621df7cf2cc1375b3eea5c64f48c4c6b19da0f10de0f9e05",
+      "45fb5a5e2a2e89394dfe78995ddff31b383bbeeb9e3a16949d74120eb9be944e"
+    ],
+    "projectionSha256": null,
+    "scope": "Fort Larned · 3 selected locations and historical survey photographs.",
+    "note": "The photographs record the buildings in 1965. The plan shows three selected locations.",
+    "kind": "photo",
+    "label": "HABS survey photograph",
+    "unit": "",
+    "values": [],
+    "image": "/labs/fort-larned/barracks.jpg"
+  },
+  "kansas-then-and-now": {
+    "story": "kansas-then-and-now",
+    "provider": "Kansas Data Access and Support Center · KDOT",
+    "sourceUrl": "https://www.kansasgis.org/",
+    "coverage": "2021 & 2024 editions",
+    "retrievedAt": "2026-11-18T19:45:07.086151+00:00",
+    "sourceHashes": [
+      "0a7dcb07ff4b53eed4b072f40bc8b2529fad3261865cf99083622458de2bd2a9",
+      "6ae882345d3e0b4b2fe7610485691a8f9bb38278a1d3f4eedff3ad412827013c",
+      "409917b768f1f26e5930bd572eea15ff3802364f424ecec983265b0d8e2225fd"
+    ],
+    "projectionSha256": null,
+    "scope": "Arkansas River crossing at Garden City · aligned historical and newer editions; exact flight dates unconfirmed.",
+    "note": "Edition labels identify the statewide collections. Exact flight dates at the crossing remain unconfirmed.",
+    "kind": "photo",
+    "label": "Two aerial editions",
+    "unit": "",
+    "values": [],
+    "image": "/labs/then-now/garden-city-2021.webp",
+    "image2": "/labs/then-now/garden-city-2024.webp"
+  },
+  "deep-time-column": {
+    "story": "deep-time-column",
+    "provider": "Paleobiology Database",
+    "sourceUrl": "https://paleobiodb.org/",
+    "coverage": "2026-12-07 UTC · retained read",
+    "retrievedAt": "2026-12-07T05:36:09.408Z",
+    "sourceHashes": [],
+    "projectionSha256": "5ed00cb82e9213ca61ca58d3bf3a4f7275e384f88bfd4a41298dd724fe69e7e1",
+    "scope": "Four separate PBDB Kansas, US, period-filtered first-page selections (20 collection records each). Envelopes are the smallest younger and largest older ages reported within each returned selection. They are not period boundaries or a continuous history.",
+    "note": "Collection age ranges and occurrence counts are source assertions, not abundance or a complete geological inventory. Locations, locality descriptions, collector details and collection identifiers are omitted.",
+    "method": "Each bar joins the youngest and oldest reported bound among the first 20 collections in its named period query. The selections are separate; their counts, ages, and spans are not summed. Older ages are on the left.",
+    "kind": "range",
+    "label": "Age envelopes of four Kansas fossil selections",
+    "unit": "Ma before present",
+    "values": [
+      {
+        "label": "Carboniferous",
+        "value": 298.9,
+        "high": 358.86
+      },
+      {
+        "label": "Permian",
+        "value": 286,
+        "high": 298.9
+      },
+      {
+        "label": "Cretaceous",
+        "value": 100.5,
+        "high": 113.2
+      },
+      {
+        "label": "Quaternary",
+        "value": 0.21,
+        "high": 2.58
+      }
+    ]
+  },
+  "inland-sea": {
+    "story": "inland-sea",
+    "provider": "Paleobiology Database · collection API",
+    "sourceUrl": "https://paleobiodb.org/data1.2/colls/list.json?cc=US&state=Kansas&interval=Cretaceous&limit=20&show=loc%2Ctime%2Cstrat&vocab=pbdb",
+    "coverage": "2026-12-07 UTC · retained read",
+    "retrievedAt": "2026-12-07T05:36:09.408Z",
+    "sourceHashes": [],
+    "projectionSha256": "28a521fa7d10149cc2186ca782b1b817ef7e5fd601dc83649d09a7505e080df4",
+    "scope": "PBDB Kansas, US, Cretaceous query · first 20 provider collection records. This is a bounded provider selection; gaps and recording effort do not establish fossil absence.",
+    "note": "First bounded page of the provider’s US / Kansas / Cretaceous query. State and age overlap are checked. Formation names are geological labels, not locations. Collection coordinates, identifiers and locality descriptions are omitted; Cretaceous age does not prove a marine environment.",
+    "method": "Each row spans the provider’s younger and older reported ages; no age midpoint, location, abundance or continuous history is inferred. Older ages are on the left. Missing or inconsistent bounds are omitted.",
+    "kind": "range",
+    "label": "Reported collection age intervals",
+    "unit": "Ma before present",
+    "values": [
+      {
+        "label": "Albian · 01",
+        "value": 100.5,
+        "high": 113.2
+      },
+      {
+        "label": "Albian · 02",
+        "value": 100.5,
+        "high": 113.2
+      },
+      {
+        "label": "Albian · 03",
+        "value": 100.5,
+        "high": 113.2
+      },
+      {
+        "label": "Albian · 04",
+        "value": 100.5,
+        "high": 113.2
+      },
+      {
+        "label": "Albian · 05",
+        "value": 100.5,
+        "high": 113.2
+      },
+      {
+        "label": "Albian · 06",
+        "value": 100.5,
+        "high": 113.2
+      },
+      {
+        "label": "Albian · 07",
+        "value": 100.5,
+        "high": 113.2
+      },
+      {
+        "label": "Albian · 08",
+        "value": 100.5,
+        "high": 113.2
+      },
+      {
+        "label": "Albian · 09",
+        "value": 100.5,
+        "high": 113.2
+      },
+      {
+        "label": "Albian · 10",
+        "value": 100.5,
+        "high": 113.2
+      },
+      {
+        "label": "Albian · 11",
+        "value": 100.5,
+        "high": 113.2
+      },
+      {
+        "label": "Albian · 12",
+        "value": 100.5,
+        "high": 113.2
+      },
+      {
+        "label": "Albian · 13",
+        "value": 100.5,
+        "high": 113.2
+      },
+      {
+        "label": "Albian · 14",
+        "value": 100.5,
+        "high": 113.2
+      },
+      {
+        "label": "Albian · 15",
+        "value": 100.5,
+        "high": 113.2
+      },
+      {
+        "label": "Albian · 16",
+        "value": 100.5,
+        "high": 113.2
+      },
+      {
+        "label": "Albian · 17",
+        "value": 100.5,
+        "high": 113.2
+      },
+      {
+        "label": "Albian · 18",
+        "value": 100.5,
+        "high": 113.2
+      },
+      {
+        "label": "Albian · 19",
+        "value": 100.5,
+        "high": 113.2
+      },
+      {
+        "label": "Albian · 20",
+        "value": 100.5,
+        "high": 113.2
+      }
+    ]
+  },
+  "ice-age-prairie": {
+    "story": "ice-age-prairie",
+    "provider": "Neotoma Paleoecology Database",
+    "sourceUrl": "https://kansasfrontiermatrix.com/api/local-data/recovered-observations?collection=observations-neotoma-datasets&limit=20",
+    "coverage": "2026-12-07 UTC · retained read",
+    "retrievedAt": "2026-12-07T05:34:13.147Z",
+    "sourceHashes": [
+      "66f7396f508fe205f37c98b25cd1cbc363b1e4ad988683cc829eca559539330e"
+    ],
+    "projectionSha256": "c3794d33605056327429031cab96d95fbb7b22ffc8ea4695ac4a70b41962c8fb",
+    "scope": "First 20 archived public record rows in import-identity order. This is a retained selection, not a representative sample of all Kansas records.",
+    "note": "Archive dataset metadata, not a pollen percentage reconstruction. Age conventions differ; no ages are added or combined. Site names, coordinates and archaeological locations are omitted. The linked radiocarbon tool uses its own source and units.",
+    "method": "Only the most represented supplied age-unit context in this selection is shown. Older and younger source bounds are not converted, calibrated or pooled.",
+    "kind": "range",
+    "label": "Reported dataset age ranges",
+    "unit": "Radiocarbon years BP",
+    "values": [
+      {
+        "label": "pollen · 2",
+        "value": 0,
+        "high": 29736
+      },
+      {
+        "label": "pollen · 3",
+        "value": 58,
+        "high": 29469
+      },
+      {
+        "label": "pollen · 1",
+        "value": 15976,
+        "high": 24883
+      },
+      {
+        "label": "pollen · 4",
+        "value": 10169,
+        "high": 11214
+      },
+      {
+        "label": "vertebrate fauna · 5",
+        "value": 11100,
+        "high": 11100
+      },
+      {
+        "label": "vertebrate fauna · 6",
+        "value": 600,
+        "high": 700
+      }
+    ]
+  },
+  "iron-horse": {
+    "story": "iron-horse",
+    "provider": "Jeremy Atack · Historical railroad GIS",
+    "sourceUrl": "https://kansasfrontiermatrix.com/api/local-data/near-observations?collection=observations-atack-railroads&bbox=-98.6,37.9,-97.1,39.3&limit=20&offset=0",
+    "coverage": "2026-12-07 UTC · retained read",
+    "retrievedAt": "2026-12-07T05:36:04.751Z",
+    "sourceHashes": [
+      "6b60f77307b81bfaad12c39fe5d3e257db85696dd1ad6d9640a9d27ce500ab2a"
+    ],
+    "projectionSha256": "410b41b50d41ebd1b434671a68b7452ec33b4db56f21ce66d152317cefa5b889",
+    "scope": "First 20 Kansas-labelled historical rail segment records from a fixed central-Kansas regional window. Extents touch the window; lengths are source segment lengths, not lengths clipped to the window or statewide totals.",
+    "note": "The fixed central-Kansas search selects segment extents touching a regional window and displays only Kansas-labelled rows. A benchmark means in operation by, not an exact construction or abandonment date. The page is ordered by import identity, not year; segment lengths are not totaled as system mileage. No line geometry is carried into the study.",
+    "method": "Individual source segment lengths in the fixed-area sample, ordered by the reported value. No total railroad mileage, unique route count, or construction date is inferred.",
+    "kind": "bars",
+    "label": "Reported segment lengths",
+    "unit": "source miles",
+    "values": [
+      {
+        "label": "Segment 12",
+        "value": 14.856
+      },
+      {
+        "label": "Segment 11",
+        "value": 1.977
+      },
+      {
+        "label": "Segment 20",
+        "value": 1.24
+      },
+      {
+        "label": "Segment 05",
+        "value": 1.224
+      },
+      {
+        "label": "Segment 04",
+        "value": 1.103
+      },
+      {
+        "label": "Segment 15",
+        "value": 0.876
+      },
+      {
+        "label": "Segment 01",
+        "value": 0.784
+      },
+      {
+        "label": "Segment 06",
+        "value": 0.225
+      },
+      {
+        "label": "Segment 02",
+        "value": 0.203
+      },
+      {
+        "label": "Segment 07",
+        "value": 0.202
+      },
+      {
+        "label": "Segment 17",
+        "value": 0.166
+      },
+      {
+        "label": "Segment 08",
+        "value": 0.153
+      },
+      {
+        "label": "Segment 09",
+        "value": 0.123
+      },
+      {
+        "label": "Segment 18",
+        "value": 0.122
+      },
+      {
+        "label": "Segment 03",
+        "value": 0.11
+      },
+      {
+        "label": "Segment 13",
+        "value": 0.099
+      },
+      {
+        "label": "Segment 16",
+        "value": 0.078
+      },
+      {
+        "label": "Segment 19",
+        "value": 0.053
+      },
+      {
+        "label": "Segment 14",
+        "value": 0.049
+      },
+      {
+        "label": "Segment 10",
+        "value": 0.043
+      }
+    ]
+  },
+  "shifting-lines": {
+    "story": "shifting-lines",
+    "provider": "Newberry · Atlas of Historical County Boundaries",
+    "sourceUrl": "https://kansasfrontiermatrix.com/api/local-data/recovered-observations?collection=observations-ahcb-changes&limit=20",
+    "coverage": "2026-12-07 UTC · retained read",
+    "retrievedAt": "2026-12-07T05:34:12.689Z",
+    "sourceHashes": [
+      "d4a7540280084d7c657c7b85227864f85ad3eb42355a15da87ba8c3be00d59d6"
+    ],
+    "projectionSha256": "90524b913fd05897fc536dbffff64e2af4091c75c834b2e6077e96d8304bdbe2",
+    "scope": "First 20 archived public record rows in import-identity order. This is a retained selection, not a representative sample of all Kansas records.",
+    "note": "Dated administrative statements are not parcel ownership, tribal sovereignty or a released historical boundary map. This uses the published archive chronology, not the separately reviewed geometry release.",
+    "method": "Counts of administrative chronology rows by source start decade; neither parcel title nor a historical boundary area.",
+    "kind": "bars",
+    "label": "Recorded starts by decade",
+    "unit": "source records",
+    "values": [
+      {
+        "label": "1810s",
+        "value": 1
+      },
+      {
+        "label": "1820s",
+        "value": 1
+      },
+      {
+        "label": "1830s",
+        "value": 2
+      },
+      {
+        "label": "1840s",
+        "value": 3
+      },
+      {
+        "label": "1850s",
+        "value": 12
+      },
+      {
+        "label": "1860s",
+        "value": 1
+      }
+    ]
+  },
+  "treaty-lands": {
+    "story": "treaty-lands",
+    "provider": "USFS · Royce Tribal Ceded Lands compilation",
+    "sourceUrl": "https://kansasfrontiermatrix.com/api/local-data/recovered-observations?collection=observations-usfs-ceded-land-cessions&limit=20",
+    "coverage": "2026-12-07 UTC · retained read",
+    "retrievedAt": "2026-12-07T05:34:13.606Z",
+    "sourceHashes": [
+      "9fb22de2b23f371468a28438e9563ace0e51648db43012a453259caeea09b1f2"
+    ],
+    "projectionSha256": "24ec82d6c300825edd87bf480bb4bab1ca87fd968261155b6e33f544b8070e62",
+    "scope": "First 20 archived public record rows in import-identity order. This is a retained selection, not a representative sample of all Kansas records.",
+    "note": "Read these archival descriptions in their historical context, alongside the original treaties and the nations’ own accounts. They do not determine present-day sovereignty, title or legal boundaries. No geometry or culturally sensitive locality data is shown.",
+    "method": "Counts of dates in this historical compilation selection, not legal or political boundaries, extent or sovereign status.",
+    "kind": "bars",
+    "label": "Recorded cession dates by decade",
+    "unit": "source records",
+    "values": [
+      {
+        "label": "1800s",
+        "value": 1
+      },
+      {
+        "label": "1820s",
+        "value": 3
+      },
+      {
+        "label": "1830s",
+        "value": 6
+      },
+      {
+        "label": "1840s",
+        "value": 2
+      },
+      {
+        "label": "1850s",
+        "value": 1
+      },
+      {
+        "label": "1860s",
+        "value": 3
+      },
+      {
+        "label": "1870s",
+        "value": 3
+      },
+      {
+        "label": "1880s",
+        "value": 1
+      }
+    ]
+  },
+  "kansans": {
+    "story": "kansans",
+    "provider": "unitedstates · Congress legislators",
+    "sourceUrl": "https://kansasfrontiermatrix.com/api/local-data/recovered-observations?collection=observations-congress-legislators&limit=20",
+    "coverage": "2026-12-07 UTC · retained read",
+    "retrievedAt": "2026-12-07T05:34:12.174Z",
+    "sourceHashes": [
+      "35396118627e1ef8a7bd24099156fbb7a86894f3511ea14b0d360ff2b526fba5",
+      "ed7dc56ce6889b96e33f40d98eb81a99b2c339348b7b6b0971d15649f3d9089b"
+    ],
+    "projectionSha256": "512220e3c4c16628e7dd7d743fa656fb35ac94ff471569204ea5a7f60f8ec753",
+    "scope": "First 20 archived public record rows in import-identity order. This is a retained selection, not a representative sample of all Kansas records.",
+    "note": "Public office service only. The archive is not a complete biography, living-person directory or inference about identity. Birth details, family records, contact information and private fields are not carried into this study.",
+    "method": "Counts of returned public officeholder records by first Kansas service start, not unique offices or a complete list of people.",
+    "kind": "bars",
+    "label": "Recorded Kansas service starts by decade",
+    "unit": "source records",
+    "values": [
+      {
+        "label": "1870s",
+        "value": 1
+      },
+      {
+        "label": "1890s",
+        "value": 6
+      },
+      {
+        "label": "1900s",
+        "value": 2
+      },
+      {
+        "label": "1910s",
+        "value": 1
+      },
+      {
+        "label": "1920s",
+        "value": 2
+      },
+      {
+        "label": "1950s",
+        "value": 2
+      },
+      {
+        "label": "1990s",
+        "value": 1
+      },
+      {
+        "label": "2010s",
+        "value": 3
+      },
+      {
+        "label": "2020s",
+        "value": 2
+      }
+    ]
+  },
+  "black-gold": {
+    "story": "black-gold",
+    "provider": "Kansas Geological Survey · lease production archive",
+    "sourceUrl": "https://kansasfrontiermatrix.com/api/local-data/recovered-observations?collection=observations-kgs-lease-production&limit=20",
+    "coverage": "2026-12-07 UTC · retained read",
+    "retrievedAt": "2026-12-07T05:34:13.560Z",
+    "sourceHashes": [
+      "318b0a0937be16b3595a4517b999a6089d1f39a5d88944000608f17293cab806"
+    ],
+    "projectionSha256": "765262f61b8c0a242d9f4a128c0963d4fe8e9dd0768b2d441bddcae67e470852",
+    "scope": "First 20 archived public record rows in import-identity order. This is a retained selection, not a representative sample of all Kansas records.",
+    "note": "Separate product and reporting units; this page does not calculate statewide totals, individual well locations or current operating status. Lease identifiers, operators and coordinates are omitted.",
+    "method": "Counts of returned reporting rows by source month. These are not amounts of oil or gas, operating wells, or statewide totals.",
+    "kind": "bars",
+    "label": "Reported production records by month",
+    "unit": "source records",
+    "values": [
+      {
+        "label": "1985-01",
+        "value": 1
+      },
+      {
+        "label": "1985-02",
+        "value": 1
+      },
+      {
+        "label": "1985-03",
+        "value": 1
+      },
+      {
+        "label": "1985-04",
+        "value": 1
+      },
+      {
+        "label": "1985-05",
+        "value": 1
+      },
+      {
+        "label": "1985-06",
+        "value": 1
+      },
+      {
+        "label": "1985-07",
+        "value": 1
+      },
+      {
+        "label": "1985-08",
+        "value": 1
+      },
+      {
+        "label": "1985-09",
+        "value": 1
+      },
+      {
+        "label": "1985-10",
+        "value": 1
+      },
+      {
+        "label": "1985-11",
+        "value": 1
+      },
+      {
+        "label": "1986-01",
+        "value": 1
+      },
+      {
+        "label": "1986-02",
+        "value": 1
+      },
+      {
+        "label": "1986-03",
+        "value": 1
+      },
+      {
+        "label": "1986-04",
+        "value": 1
+      },
+      {
+        "label": "1986-06",
+        "value": 1
+      },
+      {
+        "label": "1986-07",
+        "value": 1
+      },
+      {
+        "label": "1986-08",
+        "value": 1
+      },
+      {
+        "label": "1986-09",
+        "value": 1
+      },
+      {
+        "label": "1986-11",
+        "value": 1
+      }
+    ]
+  },
+  "harvest": {
+    "story": "harvest",
+    "provider": "USDA NASS · Quick Stats archive",
+    "sourceUrl": "https://kansasfrontiermatrix.com/api/local-data/recovered-observations?collection=observations-nass-quickstats&limit=20",
+    "coverage": "2026-12-07 UTC · retained read",
+    "retrievedAt": "2026-12-07T05:34:12.747Z",
+    "sourceHashes": [
+      "dc637f68cb4011ee513494ace0deab5a7f147edbcfd1ce3932b5fbe81ea3e8ea"
+    ],
+    "projectionSha256": "405a1a2bdaf48d365ccdc43f21880da947652f0f82c186b5320725bf6cc02368",
+    "scope": "First 20 archived public record rows in import-identity order. This is a retained selection, not a representative sample of all Kansas records.",
+    "note": "Keeps original statistical units and suppression codes. County and statewide estimates, surveys and censuses must not be summed. This is an archive page, not the entire series since 1866.",
+    "method": "Record counts across the displayed selection, not crop quantities. Geographic levels, statistics and units differ.",
+    "kind": "bars",
+    "label": "Returned crop and commodity records",
+    "unit": "source records",
+    "values": [
+      {
+        "label": "CORN",
+        "value": 4
+      },
+      {
+        "label": "SORGHUM",
+        "value": 4
+      },
+      {
+        "label": "WHEAT",
+        "value": 4
+      },
+      {
+        "label": "HAY",
+        "value": 3
+      },
+      {
+        "label": "CROP TOTALS",
+        "value": 1
+      },
+      {
+        "label": "CUT CHRISTMAS TREES",
+        "value": 1
+      },
+      {
+        "label": "ORCHARDS",
+        "value": 1
+      },
+      {
+        "label": "SOYBEANS",
+        "value": 1
+      },
+      {
+        "label": "SUNFLOWER",
+        "value": 1
+      }
+    ]
+  },
+  "species": {
+    "story": "species",
+    "provider": "GBIF · occurrence search API",
+    "sourceUrl": "https://api.gbif.org/v1/occurrence/search?country=US&stateProvince=Kansas&taxonKey=6&limit=0&facet=year&facetLimit=6&year=2020%2C2025",
+    "coverage": "2020–2025 · retained facets",
+    "retrievedAt": "2026-12-07T05:36:09.408Z",
+    "sourceHashes": [],
+    "projectionSha256": "b435b6cc698f2025c5dae7170434a9853dd1d8b320e1abee3371d0c20749476c",
+    "scope": "Plants (Plantae) · provider year facets, Kansas stateProvince, US · 2020–2025. The six returned facet counts reconcile to 79,085 indexed occurrence records. Recording and index effort are not abundance or population.",
+    "note": "Counts use country US and the provider’s literal Kansas stateProvince filter for one broad kingdom, 2020–2025. They are not counts of organisms, abundance, absence, or a population trend. No exact occurrence coordinates, taxon drill-downs or sensitive localities are retrieved.",
+    "method": "Provider year facets for a broad kingdom and literal Kansas state label. Recording effort and index changes are not population or abundance trends.",
+    "kind": "bars",
+    "label": "Plantae · indexed occurrence records by year",
+    "unit": "occurrence records",
+    "values": [
+      {
+        "label": "2020",
+        "value": 10209
+      },
+      {
+        "label": "2021",
+        "value": 10953
+      },
+      {
+        "label": "2022",
+        "value": 13209
+      },
+      {
+        "label": "2023",
+        "value": 13442
+      },
+      {
+        "label": "2024",
+        "value": 14575
+      },
+      {
+        "label": "2025",
+        "value": 16697
+      }
+    ]
+  },
+  "neon-terrain": {
+    "story": "neon-terrain",
+    "provider": "USGS · 3DEP regional ground context",
+    "sourceUrl": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer",
+    "coverage": "Regional ground · Nov 2026 retrieval",
+    "retrievedAt": "2026-11-24T05:40:53.089Z",
+    "sourceHashes": [
+      "6bfde1777a0895321d62b6e02d6ae8d801601b39ad27cf6d04c78cf3a4f7cf88",
+      "1b99e6d0943283be11d21e5b6f55edd9daa0393b4b25213b94f0d06e2a0adaae"
+    ],
+    "projectionSha256": null,
+    "scope": "Kansas-region USGS 3DEP ground overview: row 49, columns 1, 5, …, 93 of the retained 96 × 96 nearest-neighbor DEM. Includes the rectangular regional window; not the Konza tile, canopy or native-resolution LiDAR. Values rounded to 0.01 m.",
+    "note": "Regional context only. Per-cell vertical datum, acquisition and scientific accuracy are not verified; the separately validated NEON pilot is still required for canopy analysis.",
+    "contextOnly": true,
+    "kind": "line",
+    "label": "Regional west-to-east ground profile",
+    "unit": "m",
+    "values": [
+      {
+        "label": "Column 1",
+        "value": 1220.48
+      },
+      {
+        "label": "Column 5",
+        "value": 1122.43
+      },
+      {
+        "label": "Column 9",
+        "value": 1041.37
+      },
+      {
+        "label": "Column 13",
+        "value": 976.92
+      },
+      {
+        "label": "Column 17",
+        "value": 907.28
+      },
+      {
+        "label": "Column 21",
+        "value": 858.06
+      },
+      {
+        "label": "Column 25",
+        "value": 771.28
+      },
+      {
+        "label": "Column 29",
+        "value": 711.88
+      },
+      {
+        "label": "Column 33",
+        "value": 653.49
+      },
+      {
+        "label": "Column 37",
+        "value": 613.9
+      },
+      {
+        "label": "Column 41",
+        "value": 599.05
+      },
+      {
+        "label": "Column 45",
+        "value": 552.34
+      },
+      {
+        "label": "Column 49",
+        "value": 537.02
+      },
+      {
+        "label": "Column 53",
+        "value": 490.87
+      },
+      {
+        "label": "Column 57",
+        "value": 437.17
+      },
+      {
+        "label": "Column 61",
+        "value": 434.59
+      },
+      {
+        "label": "Column 65",
+        "value": 441.43
+      },
+      {
+        "label": "Column 69",
+        "value": 451.71
+      },
+      {
+        "label": "Column 73",
+        "value": 363.46
+      },
+      {
+        "label": "Column 77",
+        "value": 347.17
+      },
+      {
+        "label": "Column 81",
+        "value": 312
+      },
+      {
+        "label": "Column 85",
+        "value": 307.64
+      },
+      {
+        "label": "Column 89",
+        "value": 267.75
+      },
+      {
+        "label": "Column 93",
+        "value": 307.18
+      }
+    ]
+  }
+}

@@ -1,0 +1,99 @@
+import { STORIES, STORY_GROUPS, storyById } from '../living-welcome/stories/registry.mjs';
+import { PUBLIC_LAB_SNAPSHOTS } from './public-snapshots.mjs';
+import { SOURCE_STUDIES, sourceStudyHref } from './source-studies.mjs';
+
+// Source identity and analytical lens are separate. Each family gets one card;
+// the original IDs, dedicated labs and shared-view links all remain addressable.
+const companions = Object.freeze({
+  'deep-time-column': ['inland-sea'],
+  'river-memory': ['river-flow', 'water-chemistry'],
+  'tornado-tracks': ['tornado-season'],
+  'shaking-ground': ['earthquake-catalog'],
+  'air-and-health': ['daily-air-quality'],
+  'county-drought': ['drought-replay-2012'],
+  'shifting-lines': ['treaty-lands'],
+  'iron-horse': ['built-kansas'],
+  'census-mosaic': ['county-conditions'],
+  'climate-stripes': ['heat-and-rain'],
+  'black-gold': ['energy-shift'],
+  'harvest': ['soil-profile'],
+});
+const childIds = new Set(Object.values(companions).flat());
+const names = Object.freeze({
+  'deep-time-column': 'Deep Time & Fossils', 'river-memory': 'Rivers, flow & chemistry',
+  'tornado-tracks': 'Tornado record', 'shaking-ground': 'Earthquake record',
+  'air-and-health': 'Air quality record', 'county-drought': 'Drought record',
+  'shifting-lines': 'Boundaries & treaty history', 'iron-horse': 'Transportation & infrastructure',
+  'census-mosaic': 'Counties & communities', 'climate-stripes': 'Climate & weather observations',
+  'black-gold': 'Energy & resources', 'harvest': 'Agriculture & soils',
+});
+const labels = Object.freeze({
+  'deep-time-column':'Fossil ages', 'inland-sea':'Inland Sea · Cretaceous',
+  'river-memory':'River Memory · daily record', 'river-flow':'River Flow Lab · gauge comparison',
+  'tornado-tracks':'Tornado Tracks · events', 'tornado-season':'Tornado Season Lab · seasonality',
+  'shaking-ground':'Shaking Ground · catalogue', 'earthquake-catalog':'Earthquake Lab · thresholds',
+  'air-and-health':'Annual AQI · coverage', 'daily-air-quality':'Daily Air Quality Lab',
+  'county-drought':'County Drought Lab', 'drought-replay-2012':'2012 Drought Replay',
+  'shifting-lines':'Shifting Lines · administrative chronology', 'treaty-lands':'Treaty Lands · source dates',
+  'iron-horse':'Iron Horse · historical rail segments', 'built-kansas':'Built Kansas · bridge inventory',
+  'census-mosaic':'County Pulse · population estimates', 'county-conditions':'County Conditions · ACS periods',
+  'climate-stripes':'Climate Stripes · annual record', 'heat-and-rain':'Heat & Rain Lab · station observations',
+  'black-gold':'Black Gold · archived reporting records', 'energy-shift':'Energy Shift · statewide annual series',
+  'harvest':'Harvest · crop statistics', 'soil-profile':'Soil Profile Lab · station depths',
+  'water-chemistry':'Water Chemistry · sampled nitrate',
+});
+const summaries = Object.freeze({
+  'deep-time-column':'Read actual Kansas fossil age intervals across selected geological periods, or explore the Cretaceous and the retained collection records.',
+  'ice-age-prairie':'Explore archived paleoecological dataset types and age metadata; read the source context.',
+  'iron-horse':'Examine historical central-Kansas railroad segments and separately inspect the present bridge inventory.',
+  'shifting-lines':'Read county administrative changes and the separately sourced historical treaty and cession statements; neither establishes title or sovereignty.',
+  'treaty-lands':'Read historic cession dates, the nations named in the compilation and treaty references.',
+  'kansans':'Explore recorded Kansas Congressional service and public officeholders.',
+  'river-memory':'Explore daily discharge, matched gauge comparisons, and sampled nitrate records. Each retains its own site, period and unit.',
+  'tornado-tracks':'Explore reported tracks and impacts; compare months and tornado days in the seasonal lab.',
+  'shaking-ground':'Examine recorded earthquakes around Kansas and compare periods at different magnitude thresholds.',
+  'county-drought':'Compare weekly county-area drought assessments or revisit the 2012 Finney County case study.',
+  'air-and-health':'Compare annual county monitoring coverage and inspect daily reported AQI in a related lab.',
+  'black-gold':'Explore archived product and reporting records alongside independently dated EIA annual energy series; do not sum the accounting views.',
+  'harvest':'Read source crop statistics and compare measured soil conditions by station and depth, with original units and gaps preserved.',
+  'census-mosaic':'Read county population estimates and separate ACS income, poverty, education and housing periods with their uncertainty.',
+  'climate-stripes':'Explore annual statewide and climate-division observations, then inspect daily temperature, frost and rainfall at three stations.',
+  'species':'Compare indexed plant and animal occurrence-record counts by year, without precise locations.',
+});
+export const RECORD_GROUPS = Object.freeze(STORY_GROUPS.filter(group=>group!=='Data to come'));
+export const storySnapshot = id => Object.hasOwn(PUBLIC_LAB_SNAPSHOTS,id) ? PUBLIC_LAB_SNAPSHOTS[id] : null;
+export function recordMode(story) {
+  if (!story) return 'unavailable';
+  if (storySnapshot(story.id)) return 'snapshot';
+  if (Object.hasOwn(SOURCE_STUDIES,story.id)) return SOURCE_STUDIES[story.id].collection ? 'archive' : 'provider';
+  if (story.href) return 'guided';
+  return 'unavailable';
+}
+export function recordRoute(storyOrId) {
+  const story=typeof storyOrId==='string'?storyById(storyOrId):storyOrId;
+  if (!story) return '/labs';
+  if (Object.hasOwn(SOURCE_STUDIES,story.id)) return sourceStudyHref(story.id);
+  if (story.href) return story.href;
+  return `/labs?story=${encodeURIComponent(story.id)}`;
+}
+export const recordLensLabel = story => labels[story.id] || story.title;
+export function recordStatus(story, preview) {
+  switch (recordMode(story)) {
+    case 'snapshot': return {label:'Bundled snapshot', tone:'snapshot', detail:preview?.coverage || 'Verified on open'};
+    case 'archive': return {label:'Archive study', tone:'archive', detail:preview?.coverage || 'Availability checked on open'};
+    case 'provider': return {label:'Provider study', tone:'provider', detail:preview?.coverage || 'Availability checked on open'};
+    case 'guided': return preview ? {label:preview.contextOnly?'Guided · context plate':'Guided · source data',tone:preview.contextOnly?'provider':'snapshot',detail:preview.coverage} : {label:'Guided · source check',tone:'provider',detail:'Availability checked in lab'};
+    default:return {label:'Source currently unavailable',tone:'held',detail:'No published read configured'};
+  }
+}
+export const RECORD_FAMILIES = Object.freeze(STORIES.filter(story=>!childIds.has(story.id)).map(story=>Object.freeze({
+  id:story.id, story, members:Object.freeze([story,...(companions[story.id]||[]).map(storyById)]), title:names[story.id]||story.title,
+  group:story.group==='Data to come'?'Living record':story.group, summary:summaries[story.id]||story.summary,
+})));
+export const familyForStory = id => RECORD_FAMILIES.find(family=>family.members.some(story=>story.id===id)) || null;
+export function matchesRecordFamily(family,{query='',group='All',availability='all'}={}) {
+  const terms=query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
+  const haystack=[family.title,family.summary,family.group,...family.members.flatMap(s=>[s.id,s.title,s.kicker,s.summary,s.keywords,...s.sources])].filter(Boolean).join(' ').toLocaleLowerCase();
+  return (group==='All'||family.group===group)&&terms.every(term=>haystack.includes(term))&&(availability==='all'||family.members.some(s=>recordMode(s)===availability));
+}
+export const RECORD_COUNTS = Object.freeze({families:RECORD_FAMILIES.length,instruments:STORIES.length,snapshots:STORIES.filter(s=>recordMode(s)==='snapshot').length,archive:STORIES.filter(s=>recordMode(s)==='archive').length,provider:STORIES.filter(s=>recordMode(s)==='provider').length,guided:STORIES.filter(s=>recordMode(s)==='guided').length});

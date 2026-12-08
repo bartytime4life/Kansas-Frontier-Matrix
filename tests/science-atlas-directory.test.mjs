@@ -30,7 +30,10 @@ test('hosted science directory opens real lab pages, tools and bundled Atlas sto
     const files = await readdir(new URL(`../app${url.pathname}/`, import.meta.url));
     assert.ok(files.some(file => /^page\.[jt]sx?$/.test(file)), `${href} has an application route`);
 
-    if (url.search) {
+    if (url.pathname==='/labs/source-records') {
+      assert.deepEqual([...url.searchParams.keys()], ['study']);
+      assert.ok((await import('../app/labs/source-studies.mjs')).archiveStudy(url.searchParams.get('study')));
+    } else if (url.search) {
       assert.equal(url.pathname, '/labs');
       assert.deepEqual([...url.searchParams.keys()], ['story']);
       const id = url.searchParams.get('story');
@@ -42,14 +45,14 @@ test('hosted science directory opens real lab pages, tools and bundled Atlas sto
   }
 });
 
-test('the directory preserves unique native entries and leaves planned stories out', () => {
+test('the directory preserves unique native entries and connects formerly planned stories to published records or provider lookups', () => {
   assert.deepEqual(entries.slice(0, native.length), native);
   assert.equal(new Set(entries.map(entry => entry.id)).size, entries.length);
   assert.equal(new Set(entries.map(entry => entry.href)).size, entries.length);
   const routes = new Set(entries.map(entry => entry.href));
   for (const story of STORIES.filter(story => story.status === 'planned')) {
-    assert.ok(!routes.has(story.href ?? `/labs?story=${encodeURIComponent(story.id)}`), story.id);
-    assert.ok(entries.every(entry => entry.id !== `atlas-${story.id}`), story.id);
+    assert.ok(routes.has(`/labs/source-records?study=${encodeURIComponent(story.id)}`), story.id);
+    assert.ok(entries.some(entry => entry.id === `atlas-${story.id}`), story.id);
   }
   for (const route of ['/labs/county-coverage', '/labs/observatory', '/labs/signals', '/labs/notebook', '/science/wheat-trade']) {
     assert.ok(entries.some(entry => entry.href === route && entry.kind === 'Workspace'), route);
