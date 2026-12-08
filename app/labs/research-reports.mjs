@@ -6,7 +6,8 @@ import {storySnapshot} from './record-catalog.mjs';
 import {recordMode,recordRoute} from './record-catalog.mjs';
 import {encodeLabView} from './view-state.mjs';
 import {guidedReportRoute} from './guided-report-route.mjs';
-import {archiveStudy,sourceStudyHref,studySelections} from './source-studies.mjs';
+import {archiveStudy,sourceStudyHref,studySelections,LITERATURE_INDEXES} from './source-studies.mjs';
+import {RESEARCH_DISPLAY_CONTEXT} from './source-records/read-model.mjs';
 import {buildStudyFigures} from './source-analysis.mjs';
 import {getStudyOverview,overviewChart} from './source-overviews.mjs';
 import previews from './record-previews.json' with {type:'json'};
@@ -87,11 +88,12 @@ export function groupedRecordCounts(rows,key){
  const items=[...counts].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
  const head=items.slice(0,10).map(([label,value])=>({label,value}));if(items.length>10)head.push({label:'Other groups',value:items.slice(10).reduce((n,[,v])=>n+v,0)});return head;
 }
-export function captureRecordAttachment(studyId,reply,visibleRows,filter='',chartId=null){
+export function captureRecordAttachment(studyId,reply,visibleRows,filter='',chartId=null,context='current'){
  const spec=archiveStudy(studyId),story=storyById(studyId);
- if(!spec||reply?.study!==studyId||reply.state!=='ready'||!Array.isArray(visibleRows)||visibleRows.length>20||visibleRows.some(row=>!reply.rows.includes(row)))throw new Error('Open a verified source page before creating a report.');
+ if(!spec||!Object.hasOwn(RESEARCH_DISPLAY_CONTEXT,context)||reply?.study!==studyId||reply.state!=='ready'||context==='retained-bibliography'&&(studyId!=='research-literature'||reply.index!=='crossref')||!Array.isArray(visibleRows)||visibleRows.length>20||visibleRows.some(row=>!reply.rows.includes(row)))throw new Error('Open a verified source page before creating a report.');
  const charts=buildStudyFigures(studyId,visibleRows,reply.selection),figure=charts.find(c=>c.id===chartId)||charts[0]||null;
- return validateAttachment({id:id(),story:studyId,title:story?.title||spec.title||'Research literature',mode:'source-read',provider:reply.provider,sourceUrl:reply.sourceUrl,coverage:reply.scope,retrievedAt:reply.retrievedAt,sourceHashes:reply.sourceHashes||[],projectionSha256:reply.projectionSha256,scope:`${reply.scope} ${visibleRows.length} displayed rows of ${reply.loaded} returned positions${filter?`; within-page filter: ${text(filter,120)}`:''}. Cache: ${reply.cache}.`,note:spec.note,labUrl:sourceStudyHref(studyId,reply.selection),chart:figure,table:{columns:spec.columns.map(c=>c.label),rows:visibleRows.map(row=>spec.columns.map(c=>row[c.key]??null))}});
+ const title=studyId==='research-literature'?`Research literature · ${studySelections(studyId)?.[reply.selection]?.label||'Selected topic'} · ${reply.provider}`:story?.title||spec.title||'Research source';
+ return validateAttachment({id:id(),story:studyId,title,mode:'source-read',provider:reply.provider,sourceUrl:reply.sourceUrl,coverage:reply.scope,retrievedAt:reply.retrievedAt,sourceHashes:reply.sourceHashes||[],projectionSha256:reply.projectionSha256,scope:`${reply.scope} ${visibleRows.length} displayed rows of ${reply.loaded} returned positions${filter?`; within-page filter: ${text(filter,120)}`:''}. Receipt cache: ${reply.cache}. Display context: ${RESEARCH_DISPLAY_CONTEXT[context]}.`,note:reply.note||spec.note,labUrl:sourceStudyHref(studyId,reply.selection,reply.index),chart:figure,table:{columns:spec.columns.map(c=>c.label),rows:visibleRows.map(row=>spec.columns.map(c=>row[c.key]??null))}});
 }
 export function sourceOverviewAttachment(studyId,selection,chartId){
  const o=getStudyOverview(studyId,selection),chart=overviewChart(o,chartId);
@@ -102,7 +104,7 @@ export function sourceOverviewAttachment(studyId,selection,chartId){
 function validateAttachment(v){
  if(!object(v)||!safeId(v.id)||!bounded(v.story,80)||!bounded(v.title,150)||!['overview','view-receipt','source-read'].includes(v.mode)||!bounded(v.provider,240)||!https(v.sourceUrl)||!bounded(v.coverage,1200)||!(v.retrievedAt===null||date(v.retrievedAt))||!Array.isArray(v.sourceHashes)||v.sourceHashes.length>30||!v.sourceHashes.every(sha)||!(v.projectionSha256===null||sha(v.projectionSha256))||!bounded(v.scope,2000)||!bounded(v.note,2000))throw new Error('Invalid report source attachment.');
  const route=storyById(v.story)?recordRoute(v.story):archiveStudy(v.story)?sourceStudyHref(v.story):null;
- const choices=studySelections(v.story),alternate=choices?Object.keys(choices).some(selection=>v.labUrl===sourceStudyHref(v.story,selection)):false;
+ const choices=studySelections(v.story),alternate=choices?Object.keys(choices).some(selection=>v.labUrl===sourceStudyHref(v.story,selection)||v.story==='research-literature'&&Object.keys(LITERATURE_INDEXES).some(index=>v.labUrl===sourceStudyHref(v.story,selection,index))):false;
  const guideRoute=v.mode==='view-receipt'&&recordMode(storyById(v.story))==='guided'&&v.view?.settings?guidedReportRoute(v.story,v.view.settings):null;
  const snapshotRoute=v.mode==='view-receipt'&&storySnapshot(v.story)&&v.view? snapshotReportRoute(v.story,v.view):null;
  if(!route||v.labUrl!==route&&!alternate&&v.labUrl!==guideRoute&&v.labUrl!==snapshotRoute)throw new Error('Unknown report lab.');
