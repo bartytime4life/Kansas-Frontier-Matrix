@@ -96,6 +96,27 @@
 @media(max-width:650px){.kfm-report-jump a{flex:1 1 100px;justify-content:center;text-align:center}.kfm-report-jump>span{margin-left:0;width:100%}}
 
 /* Source-page state and coverage: one reachable pager for ready, loading and failed reads. */
+.kfm-biodiversity-lenses{padding:0 14px 12px;border-top:1px solid #355662;min-width:0}
+.kfm-biodiversity-lenses nav{display:grid;min-width:0}
+.kfm-biodiversity-lenses nav>a{display:grid;grid-template-columns:minmax(0,1fr) 94px;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid #345562;color:#e3eeeb;text-decoration:none;min-width:0;min-height:44px}
+.kfm-biodiversity-lens-copy{display:grid;gap:3px;min-width:0}
+.kfm-biodiversity-lens-copy strong{font-size:13px;color:#e8e6bf;line-height:1.4}
+.kfm-biodiversity-lens-copy>span{font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+.kfm-biodiversity-lens-copy small{font-size:11px;color:#b3ccd0;line-height:1.5}
+.kfm-biodiversity-lens-figure{display:grid;align-self:center;gap:1px;min-width:0;color:#b1d9c0}
+.kfm-biodiversity-lens-figure .kfm-figure-marks{display:block;width:100%;height:48px}
+.kfm-biodiversity-lens-figure>span{font-size:10px;text-align:center;color:#b3ccd0}
+.kfm-biodiversity-lenses nav>a:hover,.kfm-biodiversity-lenses nav>a:focus-visible{color:#fff4cc;background:#153944}
+.kfm-biodiversity-lenses nav>a:focus-visible,.kfm-biodiversity-starter button:focus-visible{outline:3px solid #e5cd8d;outline-offset:3px}
+.kfm-biodiversity-starter{display:grid;gap:4px;padding-top:12px}
+.kfm-biodiversity-starter button{min-height:44px;max-width:100%;padding:9px 10px;border:1px solid #bca36c;border-radius:6px;background:#173b45;color:#f0dcaa;cursor:pointer;text-align:left;font:650 12px/1.45 system-ui,sans-serif;overflow-wrap:anywhere}
+.kfm-biodiversity-starter button:hover{background:#24515a}
+.kfm-biodiversity-starter small{font-size:11px;line-height:1.45;color:#b4ccd0}
+.kfm-biodiversity-scope{padding:10px 13px;border-left:3px solid #91bb93;font-size:13px;line-height:1.55;color:#c0d6cf;background:#102d34;overflow-wrap:anywhere}
+.kfm-taxonomy-receipt{margin:12px 0;font-size:12px;overflow-wrap:anywhere}.kfm-taxonomy-receipt summary{min-height:44px;cursor:pointer;color:#d5e5cc}.kfm-taxonomy-receipt dl{display:grid;gap:8px}.kfm-taxonomy-receipt dt{color:#a3c5c3}.kfm-taxonomy-receipt dd{margin:2px 0 0;color:#e2e8d9}
+.kfm-report-library .kfm-biodiversity-report-start{border-color:#a99569;color:#f1dfae}
+@media(max-width:380px){.kfm-biodiversity-lenses{padding-right:10px;padding-left:10px}.kfm-biodiversity-lenses nav>a{grid-template-columns:minmax(0,1fr) 76px;gap:8px}.kfm-biodiversity-lens-figure .kfm-figure-marks{height:40px}}
+
 .kfm-source-jump{display:inline-flex;align-items:center;min-height:40px;font-size:13px;font-weight:650;margin-top:4px}
 .kfm-archive-pager{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;padding:14px 18px;background:#102e3b;border:1px solid #416673;border-radius:9px;margin:16px 0;min-width:0}
 .kfm-archive-pager>div:first-child{display:grid;gap:4px;min-width:0}.kfm-archive-pager strong{color:#f3ebd6;font-size:20px;line-height:1.2}.kfm-archive-pager small{color:#afc9d1;font-size:12px}.kfm-archive-pager .kfm-research-actions{margin:0}
