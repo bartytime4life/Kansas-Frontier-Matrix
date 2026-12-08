@@ -83,12 +83,12 @@ export function snapshotViewAttachment(storyId,bundle,view,snapshotSha256){
  * Builders project only the declared safe metrics and provenance. A guide must
  * pass the verified source bindings for the applied selection, never borrow the
  * default card's fingerprint for another station, county or provider product. */
-export function guidedViewAttachment(storyId,{scope,note,settings,description,chart=null,table=null,sourceBindings,provider,sourceUrl,coverage,retrievedAt=null}){
+export function guidedViewAttachment(storyId,{title,scope,note,settings,description,chart=null,table=null,sourceBindings,provider,sourceUrl,coverage,retrievedAt=null}){
  const story=storyById(storyId);
  if(recordMode(story)!=='guided'||!Array.isArray(sourceBindings)||!sourceBindings.length)throw new Error('Open a verified guided study before capturing its investigation.');
  const p=readPreview(storyId);
  const sourceHashes=[...new Set(sourceBindings.map(binding=>binding.sha256))];
- return validateAttachment({id:id(),story:storyId,title:story.title,mode:'view-receipt',provider:provider||p.provider,sourceUrl:sourceUrl||p.sourceUrl,coverage:coverage||p.coverage,retrievedAt,sourceHashes,sourceBindings,projectionSha256:null,scope,note:note||p.note,labUrl:guidedReportRoute(storyId,settings),chart,table,view:{time:null,settings,description:description||'The figure and summary table describe the current applied selection of the verified guide, not the card overview. Raw source rows and location details are not copied.'}});
+ return validateAttachment({id:id(),story:storyId,title:title??story.title,mode:'view-receipt',provider:provider||p.provider,sourceUrl:sourceUrl||p.sourceUrl,coverage:coverage||p.coverage,retrievedAt,sourceHashes,sourceBindings,projectionSha256:null,scope,note:note||p.note,labUrl:guidedReportRoute(storyId,settings),chart,table,view:{time:null,settings,description:description||'The figure and summary table describe the current applied selection of the verified guide, not the card overview. Raw source rows and location details are not copied.'}});
 }
 export function groupedRecordCounts(rows,key){
  const counts=new Map();for(const row of rows){const v=row[key];const label=v==null||v===''?'Not supplied':String(v).slice(0,85);counts.set(label,(counts.get(label)||0)+1);}

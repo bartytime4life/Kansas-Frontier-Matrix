@@ -4,6 +4,7 @@ import { SOURCE_STUDIES, sourceStudyHref } from './source-studies.mjs';
 import { POLLEN_CORE_ROUTE } from './pollen-core/pollen-model.mjs';
 import harvestHistory from './harvest-history/harvest-history.json' with {type:'json'};
 import { HARVEST_ROUTE, harvestSeries, harvestCoverage } from './harvest-history/harvest-model.mjs';
+import weatherStudyPreviews from './weather-study-previews.json' with {type:'json'};
 
 // Source identity and analytical lens are separate. Each family gets one card;
 // the original IDs, dedicated labs and shared-view links all remain addressable.
@@ -27,6 +28,7 @@ const childIds = new Set(Object.values(companions).flat());
 export const RECORD_SUPPORTING_TOOLS=Object.freeze({
   'ice-age-prairie':Object.freeze([{id:'pollen-core',href:POLLEN_CORE_ROUTE,label:'Cheyenne Bottoms pollen core',detail:'100 measured levels · retained NOAA/NAPD counts',keywords:'pollen composition sediment depth chronology radiocarbon grass trees shrubs artemisia'}]),
   'harvest':Object.freeze([{id:'harvest-history',href:HARVEST_ROUTE,label:'Kansas harvest ledger',detail:harvestCoverage(harvestHistory),keywords:'wheat corn sorghum soybeans harvest acreage production yield agriculture crops',preview:Object.freeze({kind:'bars',label:'Winter wheat production',unit:'bushels',values:harvestSeries(harvestHistory,'wheat','production').map(r=>({label:String(r.year),value:r.value}))})}]),
+ 'climate-stripes':Object.freeze(weatherStudyPreviews.map(tool=>Object.freeze({...tool,keywords:tool.search}))),
 });
 const names = Object.freeze({
   'deep-time-column': 'Deep Time & Fossils', 'river-memory': 'Rivers, flow & chemistry',

@@ -1,13 +1,13 @@
 "use client";
 
 import GuidedReportActions from '../guided-report-actions.jsx';
-import { climateGuideReport } from '../guided-report-model.mjs';
+import { climateGuideReport, climateEventGuideReport, cornHeatGuideReport } from '../guided-report-model.mjs';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import ScienceNav from "../../science/science-nav";
 import NativeScienceNotebook from "../NativeScienceNotebook.jsx";
 import { loadClimateSnapshot } from "./snapshot-loader.mjs";
-import { analyseClimate, analyseCornHeat, climateCsv, climateReceipt, cornHeatCsv, CORN_HEAT_METHOD, readingLabel, validClimateDate, validCornWindow } from "./climate-model.mjs";
+import { analyseClimate, analyseCornHeat, climateCsv, climateReceipt, cornHeatCsv, cornHeatReceipt, CORN_HEAT_METHOD, readingLabel, validClimateDate, validCornWindow } from "./climate-model.mjs";
 import { analyseClimateEvents, climateEventCsv, climateEventReceipt } from "./climate-events.mjs";
 import styles from "./heat-and-rain.module.css";
 
@@ -38,6 +38,7 @@ export function climateSelection(manifest, search = "") {
   const cornFrom = query.get("cornFrom"), cornTo = query.get("cornTo");
   const event = query.get("event");
   const eventDays = validNumber(query.get("eventDays"), 1, 366, null, true);
+  const reportStudy = query.getAll("reportStudy");
   return {
     station: manifest.stations.some((station) => station.id === query.get("station")) ? query.get("station") : defaultStation.id,
     year,
@@ -50,6 +51,7 @@ export function climateSelection(manifest, search = "") {
     ...(validCornWindow(year, cornFrom, cornTo) ? { cornFrom, cornTo } : {}),
     ...(validEventKind(event) ? { event } : {}),
     ...(validEventDays(eventDays) ? { eventDays } : {}),
+    ...(reportStudy.length === 1 && ["events", "corn"].includes(reportStudy[0]) ? { reportStudy: reportStudy[0] } : {}),
   };
 }
 
@@ -66,6 +68,7 @@ export function climateLink(href, selection) {
   }
   if (validEventKind(selection.event)) url.searchParams.set("event", selection.event);
   if (validEventDays(selection.eventDays)) url.searchParams.set("eventDays", String(selection.eventDays));
+  if (["events", "corn"].includes(selection.reportStudy)) url.searchParams.set("reportStudy", selection.reportStudy);
   return url.toString();
 }
 
@@ -269,7 +272,7 @@ export function ClimateDayInspector({ days, selectedIndex, units, onSelectDate }
   </div>;
 }
 
-export function ClimateEventPanel({ analysis, units, onApply, onInspect, onDownload, downloadError, page = 0, onPage }) {
+export function ClimateEventPanel({ analysis, units, onApply, onInspect, onDownload, downloadError, page = 0, onPage, captureReport, headingRef }) {
   const { selection, support, events, period } = analysis;
   const kind = selection.kind;
   const wet = kind === "wet";
@@ -289,7 +292,7 @@ export function ClimateEventPanel({ analysis, units, onApply, onInspect, onDownl
   return <section className={styles.events} data-kind={kind} aria-labelledby="climate-events-heading">
     <div className={styles.sectionHeader}><div>
       <span className={styles.eyebrow}>Consecutive observations</span>
-      <h3 id="climate-events-heading">Find a run of weather.</h3>
+      <h3 id="climate-events-heading" ref={headingRef} tabIndex={-1}>Find a run of weather.</h3>
       <p>When did heat, freezing minimums or wet days persist at this station?</p>
     </div><span className={styles.eventPeriod}>{dateLabel(period.from, true)} – {dateLabel(period.to, true)}, {selection.year}</span></div>
     <div className={styles.eventControls}>
@@ -319,11 +322,12 @@ export function ClimateEventPanel({ analysis, units, onApply, onInspect, onDownl
     </>}
     <p className={styles.coverageNote}>Duration counts confirmed consecutive observation days. Selection edges can clip a run. Unavailable days stop confirmation; weather may continue across an unavailable neighbor or outside the selection. A qualified nonmatching day is an observed threshold failure. These descriptive runs are not formal heatwave, frost-damage, hazard, drought, crop-loss or forecast classifications. A freezing daily minimum does not establish whether frost formed.</p>
     <div className={styles.eventDownloads}><button type="button" onClick={() => onDownload?.("events-csv")}>Download events CSV ↓</button><button type="button" onClick={() => onDownload?.("events-json")}>Download events JSON ↓</button><span>Coverage, thresholds and source context · export units: °C and mm.</span></div>
+    <div role="group" aria-label="Weather run report actions"><GuidedReportActions id="applied-weather-events-report" ready={Boolean(captureReport)} capture={captureReport} label="Report the applied weather runs" description="Capture up to the 20 longest runs across the applied station, period, event and duration settings, with total runs, coverage and boundary uncertainty. This includes runs beyond the current table page; complete events remain in CSV and JSON." /></div>
     {downloadError && <p className={styles.errorText} role="alert">{downloadError}</p>}
   </section>;
 }
 
-export function CornHeatPanel({ analysis, units, onApply, onDownload, downloadError }) {
+export function CornHeatPanel({ analysis, units, onApply, onDownload, onDownloadJson, downloadError, captureReport, headingRef }) {
   const [error, setError] = useState("");
   const { year, from, to, expected, paired, degreeDaysC, monthly } = analysis;
   const unit = units === "imperial" ? "°F·days" : "°C·days";
@@ -342,9 +346,9 @@ export function CornHeatPanel({ analysis, units, onApply, onDownload, downloadEr
 
   return <section className={styles.cornHeat} aria-labelledby="corn-heat-heading">
     <div className={styles.sectionHeader}><div>
-      <h3 id="corn-heat-heading">Corn growing degree days</h3>
+      <h3 id="corn-heat-heading" ref={headingRef} tabIndex={-1}>Corn growing degree days</h3>
       <p>Measure how much heat accumulated between two dates at this weather station in {year}.</p>
-    </div><button type="button" onClick={onDownload}>Download corn GDD CSV ↓</button></div>
+    </div><div className={styles.studyDownloads}><button type="button" onClick={onDownload}>Download corn GDD CSV ↓</button><button type="button" onClick={onDownloadJson}>Download corn GDD JSON + receipt ↓</button></div></div>
     <form className={styles.cornWindow} onSubmit={apply}>
       <label>Start date<input key={from} name="cornFrom" type="date" min={`${year}-01-01`} max={`${year}-12-31`} defaultValue={from} required /></label>
       <label>End date<input key={to} name="cornTo" type="date" min={`${year}-01-01`} max={`${year}-12-31`} defaultValue={to} required /></label>
@@ -370,6 +374,7 @@ export function CornHeatPanel({ analysis, units, onApply, onDownload, downloadEr
     </table>
     <p className={styles.coverageNote}>The calculation limits both daily temperatures to 50–86 °F (10–30 °C), averages them, then subtracts the 50 °F (10 °C) base. Days with either temperature missing or withheld add no estimate. Station heat describes the selected dates. Crop stages also depend on planting date, hybrid, and field conditions.</p>
     <a href={CORN_HEAT_METHOD.documentation} target="_blank" rel="noreferrer">Kansas Mesonet degree-day method ↗</a>
+    <div role="group" aria-label="Corn growing degree-day report actions"><GuidedReportActions id="applied-corn-gdd-report" ready={Boolean(captureReport)} capture={captureReport} label="Report the applied corn GDD window" description="Capture the calculated start and end dates, monthly degree days and paired-day coverage. Unsubmitted dates do not change this report. The GDD window is independent of the main weather month." /></div>
   </section>;
 }
 
@@ -381,6 +386,7 @@ export default function HeatAndRain({ manifest }) {
   const [retry, setRetry] = useState(0);
   const requestId = useRef(0);
   const inspectorRef = useRef(null);
+  const eventHeadingRef = useRef(null), cornHeadingRef = useRef(null), studyEntryRef = useRef(null);
   const [eventsPage, setEventsPage] = useState({ key: "", page: 0 });
   const [recordsPage, setRecordsPage] = useState({ key: "", page: 0 });
   const [shareStatus, setShareStatus] = useState("");
@@ -419,6 +425,23 @@ export default function HeatAndRain({ manifest }) {
   const loading = !currentResult;
   const periodLabel = `${selection.month ? `${MONTHS[selection.month - 1]} ` : ""}${selection.year}`;
 
+  useEffect(() => {
+    const reset = () => { studyEntryRef.current = null; };
+    window.addEventListener("popstate", reset);
+    return () => window.removeEventListener("popstate", reset);
+  }, []);
+  useEffect(() => {
+    const study = selection.reportStudy;
+    if (!study) { studyEntryRef.current = null; return; }
+    if (studyEntryRef.current?.study !== study) studyEntryRef.current = { study, revealed: false };
+    if (!snapshot || studyEntryRef.current.revealed) return;
+    const heading = (study === "events" ? eventHeadingRef : cornHeadingRef).current;
+    if (!heading) return;
+    studyEntryRef.current.revealed = true;
+    heading.focus({ preventScroll: true });
+    heading.scrollIntoView({ block: "start", behavior: "instant" });
+  }, [selection.reportStudy, snapshot]);
+
   function updateSelection(patch) {
     const next = { ...selection, ...patch };
     const link = climateLink(window.location.href, next);
@@ -453,11 +476,12 @@ export default function HeatAndRain({ manifest }) {
   }
 
   function exportAnalysis(kind) {
-    if (!analysis || !snapshot || !days.length || (kind === "corn" && !cornHeat) || (kind.startsWith("events-") && !climateEvents)) return;
+    if (!analysis || !snapshot || !days.length || (kind.startsWith("corn") && !cornHeat) || (kind.startsWith("events-") && !climateEvents)) return;
     try {
       const filename = `kfm-${selection.station}-${selection.year}${selection.month ? `-${String(selection.month).padStart(2, "0")}` : ""}`;
       if (kind === "csv") downloadText(climateCsv(analysis, selection.units), "text/csv;charset=utf-8", `${filename}.csv`);
       else if (kind === "corn") downloadText(cornHeatCsv(cornHeat, descriptor), "text/csv;charset=utf-8", `kfm-${selection.station}-corn-gdd-${cornFrom}-to-${cornTo}.csv`);
+      else if (kind === "corn-json") downloadText(`${JSON.stringify(cornHeatReceipt(cornHeat, descriptor, selection.units), null, 2)}\n`, "application/json", `kfm-${selection.station}-corn-gdd-${cornFrom}-to-${cornTo}-receipt.json`);
       else if (kind === "events-csv") downloadText(climateEventCsv(climateEvents, descriptor), "text/csv;charset=utf-8", `${filename}-${eventKind}-${eventDays}day-events.csv`);
       else if (kind === "events-json") downloadText(`${JSON.stringify(climateEventReceipt(climateEvents, descriptor), null, 2)}\n`, "application/json", `${filename}-${eventKind}-${eventDays}day-events.json`);
       else downloadText(`${JSON.stringify(climateReceipt(analysis, descriptor, selection.units, { inspectedDate: selection.date, view, cornWindow: { from: cornFrom, to: cornTo } }), null, 2)}\n`, "application/json", `${filename}-receipt.json`);
@@ -501,8 +525,8 @@ export default function HeatAndRain({ manifest }) {
             <div ref={inspectorRef} className={styles.inspectorTarget}><ClimateDayInspector days={days} selectedIndex={selectedIndex} units={selection.units} onSelectDate={(date) => updateSelection({ date })} /></div>
           </>}
 
-          {climateEvents && <ClimateEventPanel analysis={climateEvents} units={selection.units} onApply={updateSelection} onInspect={inspectEvent} onDownload={exportAnalysis} downloadError={exportError?.kind.startsWith("events-") ? exportError.text : null} page={eventsPage.key === eventKey ? eventsPage.page : 0} onPage={(page) => setEventsPage({ key: eventKey, page })} />}
-          {cornHeat && <CornHeatPanel analysis={cornHeat} units={selection.units} onApply={updateSelection} onDownload={() => exportAnalysis("corn")} downloadError={exportError?.kind === "corn" ? exportError.text : null} />}
+          {climateEvents && <ClimateEventPanel analysis={climateEvents} units={selection.units} onApply={updateSelection} onInspect={inspectEvent} onDownload={exportAnalysis} downloadError={exportError?.kind.startsWith("events-") ? exportError.text : null} page={eventsPage.key === eventKey ? eventsPage.page : 0} onPage={(page) => setEventsPage({ key: eventKey, page })} headingRef={eventHeadingRef} captureReport={()=>climateEventGuideReport(climateEvents,descriptor,{...selection,event:eventKind,eventDays,reportStudy:"events"})} />}
+          {cornHeat && <CornHeatPanel analysis={cornHeat} units={selection.units} onApply={updateSelection} onDownload={() => exportAnalysis("corn")} onDownloadJson={() => exportAnalysis("corn-json")} downloadError={exportError?.kind.startsWith("corn") ? exportError.text : null} headingRef={cornHeadingRef} captureReport={()=>cornHeatGuideReport(cornHeat,descriptor,{...selection,cornFrom,cornTo,reportStudy:"corn"})} />}
           <section className={styles.monthly} aria-labelledby="climate-monthly-heading"><div className={styles.sectionHeader}><div><h3 id="climate-monthly-heading">The year, month by month.</h3><p>Select a month to focus the plot and headline readings.</p></div>{selection.month !== 0 && <button type="button" onClick={() => updateSelection({ month: 0 })}>Show full year</button>}</div>
             <div className={styles.tableScroll} role="region" aria-label="Monthly climate summary, horizontally scrollable" tabIndex={0}><table className={styles.monthTable}><caption>{descriptor.name} · {selection.year}. Support beneath each value is valid days / expected days for that measurement.</caption><thead><tr><th scope="col">Month</th><th scope="col">Hot days</th><th scope="col">Days at or below freezing</th><th scope="col">Wet days</th><th scope="col">Quantified precipitation ({rainUnit(selection.units)})</th></tr></thead><tbody>{analysis.monthly.map((month) => <tr key={month.month} data-selected={selection.month === month.month}><th scope="row"><button type="button" aria-pressed={selection.month === month.month} onClick={() => updateSelection({ month: month.month })}>{MONTHS[month.month - 1]}<span aria-hidden="true">↗</span></button></th><td>{month.valid.tmax ? number(month.hotDays) : "—"}<small>{month.valid.tmax}/{month.expected} valid</small></td><td>{month.valid.tmin ? number(month.frostDays) : "—"}<small>{month.valid.tmin}/{month.expected} valid</small></td><td>{month.valid.prcp ? number(month.wetDays) : "—"}<small>{month.valid.prcp}/{month.expected} quantified</small></td><td>{month.rainMm === null ? "—" : number(rain(month.rainMm, selection.units), selection.units === "imperial" ? 2 : 1)}<small>{month.valid.prcp}/{month.expected} quantified · {month.traceDays} trace</small></td></tr>)}</tbody></table></div>
           </section>
@@ -511,7 +535,7 @@ export default function HeatAndRain({ manifest }) {
         </>}
       </section>
 
-      <GuidedReportActions ready={Boolean(analysis&&days.length)} capture={()=>climateGuideReport(analysis,descriptor,selection)} description="Capture the applied year, month, station, weather view and thresholds. Event runs and corn degree-day studies retain their separate downloads."/>
+      <GuidedReportActions ready={Boolean(analysis&&days.length)} capture={()=>climateGuideReport(analysis,descriptor,selection)} label="Report the main weather view" description="Capture the applied station, year or month, observation chart and thresholds. Use the separate report actions beside Weather runs and Corn GDD for those calculations."/>
         <section className={styles.evidence} id="climate-evidence" aria-labelledby="climate-evidence-heading">
         <div className={styles.sectionHeader}><div><span className={styles.eyebrow}>03 / Take the evidence with you</span><h2 id="climate-evidence-heading">Useful science keeps its source.</h2></div><span className={styles.evidenceTag}>Provider context</span></div>
         <div className={styles.downloads}><button type="button" disabled={!analysis || !days.length} onClick={() => exportAnalysis("csv")}>Download daily CSV ↓</button><button type="button" disabled={!analysis || !days.length} onClick={() => exportAnalysis("receipt")}>Download analysis receipt ↓</button><a href={descriptor.source.url} target="_blank" rel="noreferrer">Original NOAA source ↗</a></div><p className={styles.downloadNote}>The provider’s source file may update. Your receipt identifies the version captured for this snapshot.</p>
