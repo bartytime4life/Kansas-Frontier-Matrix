@@ -277,3 +277,23 @@ Do not register November 26 or alter the public October pin until actual
 source-byte review, independent review and separate applicable authorization.
 Rollback: discard/revert this draft helper and tests; no production state
 or signed release control changes.
+
+## December 8, 2026 — cycle and compatibility review (HELD)
+
+FAA's [28-day subscription index](https://www.faa.gov/air_traffic/flight_info/aeronav/aero_data/NASR_Subscription/) lists November 26 as current and December 24 as its successor. The public snapshot remains October 29 (exclusive end November 26) at main@7faf0deb1be5cf60349e88b3a96d5a58fbaf4c16 and hosted@434d464a00e8dc2e29b80968cce118dcd2f0a8b4. This is repository readback, not delivered-build verification. The reviewed private descriptor in `connectors/faa/edition.py` still lists only October 1. The separate SQL feed selects dates dynamically; its installed cohort is UNKNOWN. Do not treat a calendar calculation, merged engineering PR, or synthetic result as source qualification.
+
+FAA's [NASR 26-03 notice](https://www.faa.gov/air_traffic/flight_info/aeronav/safety_alerts/media/NASR_26-03_DPN_CBP_Data_Removal.pdf) announces that from December 24 the `APT_BASE.csv` fields `CUST_FLAG`, `LNDG_RIGHTS_FLAG`, and `USER_FEE_FLAG` will lack values and corresponding reference remarks will be removed. Existing general airport remarks may remain. The three fields occur in the SQL header definitions, private header fixture and November inspector baseline, but not the private airport candidate's selected projection or the public display type. This is a confirmed change in meaning; exact December CSV encoding, headers and row changes remain unverified.
+
+- Preserve original source tokens in retained cuts. Missing values imply neither a positive nor negative assertion; do not coerce them to false, recover old values, or infer a current customs designation from history.
+- Synthetic tests exercise blank and literal NULL tokens, strict failure on a removed column, and a header-only remarks cut. These are examples of possible representations, not claims that FAA uses either token or that its remarks file will be empty. Retain exact headers unless reviewed source bytes establish a change.
+- Same-cycle SQL checks presently return `not_due` for a matching edition date. That does not prove the archive is unchanged. A correction-aware future review should distinguish date rollover, source reissue, schema drift and inability to verify; bind separately approved source receipts to exact content and preserve prior lineage. No new acquisition or polling path is introduced here.
+- November qualification remains blocked by the recorded failed DNS attempt unless independently verified subsequent evidence is supplied. December qualification likewise requires a separately approved inspection, then private review of actual schema and semantics. The November helper is deliberately fixed to that product; do not relabel its results as December evidence.
+- Before changing any display pin: require the existing source, reconciliation, rights, sensitivity, size, independent review and signed release requirements, plus exact hosted build identity and browser acceptance. Keep the historical warning until the existing gates authorize a successor. Never replace a committed pin with a future or unverified edition.
+
+Synthetic check (no provider request):
+
+```sh
+python3 -m pytest tests/local_data/test_sql_feed_structures.py -q -k december
+```
+
+No source bytes, native database, host, publication, or signed gate has changed. The watch remains read-only; a new notice is a review signal, not authorization.

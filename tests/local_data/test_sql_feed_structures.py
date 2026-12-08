@@ -212,6 +212,34 @@ class AirportTests(FeedCase):
         self.assertEqual(self.q("SELECT DISTINCT eff_date FROM kfm_nasr_airports"), [("2026/11/26",)])
         self.assertEqual(self.q("SELECT COUNT(*) FROM kfm_sql_sources WHERE state='complete'"), [(7,)])
 
+    def test_december_customs_missing_tokens_are_preserved_without_inference(self):
+        # Synthetic tokens only: the provider's actual December encoding is not yet verified.
+        stem = "APT_BASE"
+        columns = st.NASR_COLUMNS[stem]
+        flags = ("cust_flag", "lndg_rights_flag", "user_fee_flag")
+        rows = [
+            nasr_row(stem, eff_date="2026/12/24", cust_flag="", lndg_rights_flag="", user_fee_flag=""),
+            nasr_row(stem, eff_date="2026/12/24", cust_flag="NULL", lndg_rights_flag="NULL", user_fee_flag="NULL"),
+        ]
+        path = self.root / "synthetic-december.csv.gz"
+        path.write_bytes(gzip.compress(nasr_member(stem, rows)))
+        parsed = list(st._nasr_rows(path, stem))
+        self.assertEqual(len(parsed), 2)
+        for row, expected in zip(parsed, ("", "NULL")):
+            self.assertEqual(tuple(row[columns.index(flag)] for flag in flags), (expected,) * 3)
+            self.assertIsNone(row[-1], "a missing optional field is not a malformed row")
+        # A later removed column, unlike a missing value, must still fail closed.
+        header = [column.upper() for column in columns if column != "cust_flag"]
+        with self.assertRaisesRegex(core.FeedError, "NASR_COLUMNS_CHANGED"):
+            st.cut_lines(nasr_member(stem, [], header=header), [column.upper() for column in columns],
+                         state_at=3, code="NASR")
+
+    def test_december_header_only_remarks_cut_does_not_invent_records(self):
+        # Model a removed reference remark without asserting actual provider row counts.
+        path = self.root / "synthetic-remarks.csv.gz"
+        path.write_bytes(gzip.compress(nasr_member("APT_RMK", [])))
+        self.assertEqual(list(st._nasr_rows(path, "APT_RMK")), [])
+
     def test_apra_future_edition_is_refused(self):
         self.edition = "11/26/2026"
         with self.assertRaisesRegex(core.FeedError, "NASR_EDITION_NOT_CURRENT"):
