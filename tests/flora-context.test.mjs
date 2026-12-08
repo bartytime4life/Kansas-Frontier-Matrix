@@ -3,18 +3,19 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import ts from 'typescript';
 import {componentHarness, findNode} from './component-harness.mjs';
+import {loadRecordModule, addRecordViewport} from './gbif-record-test-loader.mjs';
 const load=async path=>{const exports={};new Function('exports',ts.transpileModule(await readFile(path,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(exports);return exports;};
-const f=await load('app/flora-context.ts'), maps=await load('app/category-maps.ts'), topics=await load('app/layer-workspaces.ts');
+const f=await loadRecordModule('app/flora-context.ts'), maps=await load('app/category-maps.ts'), topics=await load('app/layer-workspaces.ts');
 function fakeMap(){
  const layers=[{id:'background',type:'background'},{id:'labels',type:'symbol'}],sources={},events=new Map();
- return {layers,sources,events,getStyle:()=>({layers:[...layers],sources}),isStyleLoaded:()=>true,
+ return addRecordViewport({layers,sources,events,getStyle:()=>({layers:[...layers],sources}),isStyleLoaded:()=>true,
   getSource:id=>sources[id],addSource:(id,spec)=>{sources[id]=spec;},removeSource:id=>{assert.ok(!layers.some(l=>l.source===id));delete sources[id];},
   getLayer:id=>layers.find(l=>l.id===id),removeLayer:id=>{layers.splice(layers.findIndex(l=>l.id===id),1);},
   addLayer:(spec,before)=>{const i=layers.findIndex(l=>l.id===before);layers.splice(i<0?layers.length:i,0,spec);},
   moveLayer(id,before){const layer=this.getLayer(id);this.removeLayer(id);this.addLayer(layer,before);},
   setPaintProperty(id,k,v){this.getLayer(id).paint[k]=v;},setLayoutProperty(id,k,v){const l=this.getLayer(id);l.layout={...l.layout,[k]:v};},
   on(k,fn){if(!events.has(k))events.set(k,new Set());events.get(k).add(fn);},off(k,fn){events.get(k)?.delete(fn);},emit(k,event){for(const fn of [...events.get(k)??[]])fn(event);}
- };
+ });
 }
 test('Flora is a separate category with vegetation, records and crop tools; exact sites are withheld',()=>{
  assert.equal(topics.topicDefinition('flora').group,'Earth & environment');
@@ -40,14 +41,14 @@ test('tile failures hide records until retry; late events and unrelated failures
  const m=fakeMap(),states=[],id=f.floraSourceId(2021);
  let stop=f.watchFloraContext(m,2021,0,()=>0.75,s=>states.push(s));
  const lateLoaded=[...m.events.get('sourcedata')][0];
- m.emit('error',{sourceId:'basemap'});assert.deepEqual(states,['loading']);
- m.emit('sourcedata',{sourceId:id,isSourceLoaded:true});assert.equal(states.at(-1),'settled');
+ m.emit('error',{sourceId:'basemap'});assert.deepEqual(states,['waiting']);
+ m.success(id,m.request(id));assert.equal(states.at(-1),'settled');
  m.emit('error',{sourceId:id});assert.equal(states.at(-1),'failed');assert.equal(m.getLayer(id).layout.visibility,'none');
  m.emit('sourcedata',{sourceId:id,isSourceLoaded:true});assert.equal(states.at(-1),'failed');
  stop();stop=f.watchFloraContext(m,2021,1,()=>0.4,s=>states.push(s));
- assert.equal(m.getLayer(id),undefined);assert.equal(states.at(-1),'loading');
- lateLoaded({sourceId:id,isSourceLoaded:true});assert.equal(states.at(-1),'loading');
- m.emit('sourcedata',{sourceId:f.floraSourceId(2021,1),isSourceLoaded:true});assert.equal(states.at(-1),'settled');
+ assert.equal(m.getLayer(id),undefined);assert.equal(states.at(-1),'waiting');
+ lateLoaded({sourceId:id,isSourceLoaded:true});assert.equal(states.at(-1),'waiting');
+ m.success(f.floraSourceId(2021,1),m.request(f.floraSourceId(2021,1)));assert.equal(states.at(-1),'settled');
  stop();f.watchFloraContext(m,null,1,()=>0.4,()=>{});assert.deepEqual(Object.keys(m.sources),[]);
  for(const listeners of m.events.values())assert.equal(listeners.size,0);
 });
@@ -56,7 +57,7 @@ test('style replacement restores the selected year; later cover layers remain be
  m.addLayer({id:'tool-nlcd-land-cover-raster',type:'raster'});m.emit('styledata',{});
  assert.ok(m.layers.findIndex(l=>l.id===id)>m.layers.findIndex(l=>l.id==='tool-nlcd-land-cover-raster'));
  m.removeLayer(id);m.removeSource(id);m.emit('styledata',{});
- assert.ok(m.getSource(id));assert.equal(m.getLayer(id).paint['raster-opacity'],0.65);assert.equal(states.at(-1),'loading');stop();
+ assert.ok(m.getSource(id));assert.equal(m.getLayer(id).paint['raster-opacity'],0.65);assert.equal(states.at(-1),'waiting');stop();
 });
 test('native context loss permits disabled-layer cleanup and resumes only after a style returns',()=>{
  const m=fakeMap(),readStyle=m.getStyle;let available=false;
@@ -64,9 +65,9 @@ test('native context loss permits disabled-layer cleanup and resumes only after 
  assert.doesNotThrow(()=>f.watchFloraContext(m,null,0,()=>0.75,()=>{}),'React may disable a context layer after MapLibre discards its style');
  assert.deepEqual(Object.keys(m.sources),[],'no style means no source mutation');
  const states=[],id=f.floraSourceId(2021),stop=f.watchFloraContext(m,2021,0,()=>0.65,s=>states.push(s));
- m.emit('styledata',{});assert.deepEqual(Object.keys(m.sources),[]);assert.deepEqual(states,['loading']);
+ m.emit('styledata',{});assert.deepEqual(Object.keys(m.sources),[]);assert.deepEqual(states,['waiting']);
  available=true;m.emit('styledata',{});assert.ok(m.getLayer(id));assert.equal(m.getLayer(id).paint['raster-opacity'],0.65);
- m.emit('sourcedata',{sourceId:id,isSourceLoaded:true});assert.equal(states.at(-1),'settled');
+ m.success(id,m.request(id));assert.equal(states.at(-1),'settled');
  stop();available=false;assert.doesNotThrow(()=>f.watchFloraContext(m,null,0,()=>0.75,()=>{}));
  for(const listeners of m.events.values())assert.equal(listeners.size,0,'context recovery subscriptions are released');
 });
