@@ -325,10 +325,12 @@ The removed floating glimpse card remains absent.
 | Places | County and watershed reference boundaries |
 | Science | A current dated NOAA satellite frame, when available |
 | Sky | Current calculated daylight and twilight on the globe |
-| Flora / Fauna | NLCD 2021 classified landscape context at 30 m |
+| Flora | NLCD 2021 classified landscape context at 30 m |
+| Fauna | Annual GBIF Animalia records in coarse hexagons and KDWP provider management areas on the opened map; source periods remain separate |
 | Evidence / Public Safety | 2020 Census county source geography |
 
-Wildlife context does not imply animal observations or habitat suitability.
+Animal-record density reflects published records and collecting effort;
+management boundaries and vegetation do not establish animal presence or habitat suitability.
 Public-safety geography does not imply crime, court or live incident coverage.
 River Pulse remains an opened-map operation; hover does not start the managed
 gauge network. Dates, calculated solar time, loading, empty and unavailable
@@ -595,6 +597,10 @@ category's presence does not promise a connected feed. Details, classification,
 placement and rollback are recorded in [Category maps](category-maps.md#fauna-and-crime-justice--public-safety).
 These entries change navigation and presentation; governed Fauna evidence,
 source admission and publication require their existing separate checks.
+
+The later [Fauna data and metadata update](fauna-map.md) connects the opened
+map to existing GBIF Animalia aggregates and KDWP management polygons. The
+historical October29 description above does not describe those later defaults.
 
 ## Start-page rendering repair · 2026-10-28
 

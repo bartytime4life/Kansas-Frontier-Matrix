@@ -5,7 +5,7 @@ const selections = {
  geology: [null, 'No verified earthquake footage is available. The live preview visits individual KGS well, core and mine records. Open Underground for source records and available intervals; no continuous geology is claimed.'],
  terrain: ['science'], ecology: ['farming', 'Aerial land-cover context; no species inventory.'],
  flora: [null, 'The preview draws NLCD 2021 land-cover classes. Open the map for annual plant-record hexagons and crop layers; no verified Flora recording is connected.'],
- fauna: [null, 'No verified wildlife capture is connected. The preview maps coarse GBIF Animalia records for 2025; exact occurrence sites stay withheld.'],
+ fauna: [null, 'The preview maps coarse GBIF Animalia records for 2025. Open the map to change record year and compare KDWP management areas; exact occurrence sites stay withheld.'],
  'public-safety': [null, 'No crime, court or emergency-response capture is connected. The preview maps generalized community-reported ALPR areas, not incidents or a safety score.'],
  agriculture: ['farming'], history: ['history'], transport: ['transport'],
  engineering: ['transport', 'Bridge inventory and transport context; not engineering analysis.'],
@@ -29,7 +29,7 @@ export function capabilityNote(topic) { return selections[topic]?.[1] || ''; }
 // layer selection, source clocks and availability; these descriptions admit nothing.
 const glimpses = {
  flora: ['Read plants at two scales', 'NLCD 2021 land-cover classes at 30 m show forests, grassland, crops and wetlands across real Flint Hills aerial imagery and terrain.', 'Open the map, inspect a land-cover cell, then compare annual GBIF plant-record hexagons.', 'Cover classes do not identify species. Record density is not abundance or absence; exact plant sites are withheld.'],
- fauna: ['Map real animal records', 'GBIF Animalia occurrence records from 2025 appear as coarse density hexagons over a labelled Kansas map.', 'Read the geographic pattern, then use the Observatory to compare other annual aggregates.', 'Records include observations and specimens. Density is not abundance, absence, migration or habitat. Source zoom is capped at six; exact sites stay withheld.'],
+ fauna: ['Map real animal records', 'GBIF Animalia occurrence records from 2025 appear as coarse density hexagons over a labelled Kansas map.', 'Open the map, change record year and compare KDWP wildlife-management areas; add vegetation context if useful.', 'Collecting effort varies. Records include observations and specimens, not animal counts or population trends. KDWP areas are management boundaries, not habitat or access permission. Exact sites stay withheld.'],
  'public-safety': ['Locate reported ALPR areas', 'Generalized DeFlock / OpenStreetMap report cells appear over Wichita, with mapped report counts.', 'Compare the cells with roads and towns; exact locations remain withheld.', 'Cells are 0.05° areas, not camera coverage. Reports do not verify devices or current operation. No crime, court or emergency feed; blank areas do not establish safety.'],
  engineering: ['Crossings in the landscape', 'Bridge inventory points sit against real river valleys and terrain.', 'Look for crossings near the Big Blue and Kansas rivers.', 'Open the map to inspect a bridge record or draw a terrain profile.'],
  transport: ['Follow roads and rail', 'KDOT highway and active-rail layers meet around Wichita.', 'Compare the road and railway lines as the map settles.', 'Reference networks do not show live vehicles, closures or access.'],

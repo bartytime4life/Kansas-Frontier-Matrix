@@ -1438,6 +1438,13 @@ for (const [width, height] of [[1440, 960], [390, 844]]) {
         assert.match(await p.evaluate(`document.querySelector('.domain-stage-data').textContent`), /Calculated daylight.*calculated for/);
         assert.equal(await p.evaluate(`window.__welcomeScientificMap.getLayer('kfm-daylight-context-fill').type`), 'custom', 'the existing solar shader draws on the globe');
       }
+      if(topic==='fauna'){
+        await p.wait(`(()=>{const m=window.__welcomeScientificMap,layer=m.getLayer('external-kdwp-wildlife-areas-fill'),data=m.getSource('external-kdwp-wildlife-areas')?.serialize().data;return layer?.type==='fill'&&m.getLayoutProperty(layer.id,'visibility')!=='none'&&data?.features?.length===1&&data.features[0].properties?.featureId==='offline-kdwp-display-fixture';})()`,'Fauna draws the one labeled offline KDWP polygon alongside animal-record pixels');
+        const properties=await p.evaluate(`window.__welcomeScientificMap.getSource('external-kdwp-wildlife-areas').serialize().data.features[0].properties`);
+        assert.match(properties.name,/OFFLINE FIXTURE/);assert.equal(properties.evidenceRole,'EXTERNAL_CONTEXT_ONLY');assert.ok(Number.isFinite(Date.parse(properties.retrievedAt)));
+        assert.equal(await p.evaluate(`!!window.__welcomeScientificMap.getSource('tool-nlcd-land-cover')`),false,'Fauna leaves vegetation optional');
+        assert.ok(fixtures.hits.kdwp>0&&fixtures.hits.animals>0,'both registered Fauna carriers were supplied by isolated offline fixtures');
+      }
       if (topic !== 'agriculture') assert.equal(await p.evaluate(`!!window.__welcomeScientificMap.getSource('tool-usda-cdl')`), false, 'crop classes leave with their category');
     }
     assert.ok(fixtures.hits.land > 0 && fixtures.hits.crops > 0, 'both registered classification carriers were requested');
@@ -1446,6 +1453,12 @@ for (const [width, height] of [[1440, 960], [390, 844]]) {
     // A provider failure must be labeled rather than left looking like a successful classification.
     fixtures.failLand(); await select('flora');
     await p.wait(`document.querySelector('.domain-stage-data')?.textContent.includes('NLCD 2021') && document.querySelector('.domain-stage-data').textContent.includes('unavailable')`, 'classification outage is disclosed');
+    // A fresh document clears the welcome's deliberate five-minute payload
+    // cache; changing a fixture cannot turn an already loaded response into an outage.
+    const kdwpHits=fixtures.hits.kdwp;fixtures.failKdwp();await p.open('/?motion=off');await readyWelcome(p);await select('fauna');
+    await p.wait(`(()=>{const text=document.querySelector('.domain-stage-data')?.textContent,m=window.__welcomeScientificMap,id='welcome-gbif-animal-records-2025';return text?.includes('Wildlife areas · KDWP · unavailable')&&text.includes('GBIF Animalia · 2025 · coarse occurrence records')&&!text.includes('GBIF Animalia · 2025 · coarse occurrence records · unavailable')&&m.getLayer(id)?.type==='raster'&&m.isSourceLoaded(id)&&m.getLayoutProperty(id,'visibility')!=='none';})()`,'KDWP outage is disclosed while loaded GBIF records remain visible');
+    assert.ok(fixtures.hits.kdwp>kdwpHits,'the outage check makes a fresh isolated KDWP request');
+    assert.equal(await p.evaluate(`window.__welcomeScientificMap.getSource('external-kdwp-wildlife-areas').serialize().data.features.length`),0,'a failed KDWP response supplies no area geometry');
     if (process.env.KFM_WORKSPACE_SCREENSHOTS) {
       await mkdir(process.env.KFM_WORKSPACE_SCREENSHOTS, { recursive: true });
       const shot = await p.call('Page.captureScreenshot', { format: 'png' });
@@ -4417,7 +4430,7 @@ for (const [width,height] of [[1280,800],[390,844]]) {
     await p.open('/?motion=off');await readyWelcome(p);
     await p.evaluate(`document.querySelector('.topic-government').focus()`);await p.key('Enter','Enter',13);
     await p.wait(`!document.querySelector('.living-welcome') && document.activeElement?.matches('.map-topic-edit, .map-topics-button')`,'category map and committed focus handoff ready');
-    const layersTrigger=width<600?'.map-mobile-actions > button:first-child':'.map-topic-bar>button:last-child';
+    const layersTrigger=width<600?'.map-mobile-actions > button:first-child':'.map-topic-actions > button:nth-of-type(2)';
     // The welcome has closed. Its reveal helper intentionally requires a
     // welcome viewport, so check this Explorer control against the viewport.
     await p.wait(`(()=>{const node=document.querySelector(${JSON.stringify(layersTrigger)}),r=node?.getBoundingClientRect();return r && r.width>=44 && r.height>=${width<600?44:36} && r.left>=0 && r.right<=innerWidth && r.top>=0 && r.bottom<=innerHeight && !node.closest('[inert], [aria-hidden="true"]') && node.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));})()`,'visible Explorer Layers control is reachable');

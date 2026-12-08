@@ -1,0 +1,45 @@
+{
+  "profile": "kfm.fauna-display-source-check/v1",
+  "checkedAt": "2026-12-08T01:35:07.942Z",
+  "scope": "Read-only source/metadata probes through the local production adapter. Not a source admission, frozen dataset, deployment or scientific validation.",
+  "sources": [
+    {
+      "id": "gbif-animalia-annual",
+      "adapterPath": "/api/event-atlas/tile?kind=fauna&date=2025-01-01&z=6&x=14&y=24",
+      "upstream": "https://api.gbif.org/v2/map/occurrence/density/6/14/24@1x.png?taxonKey=1&country=US&year=2025,2025&bin=hex&hexPerTile=20&style=purpleYellow.poly",
+      "status": 200,
+      "contentType": "image/png",
+      "pngSignatureVerified": true,
+      "bytes": 83328,
+      "sha256": "e23cc8a80d1b4d4c3920d470644264f4be3cebe96b8fb605d2e1f6ad6e8090c6",
+      "temporalSupportHeader": "2025",
+      "aggregateStateHeader": "source-image",
+      "sourceMaxZoom": 6,
+      "interpretation": "Annual indexed Animalia record density; not abundance, absence, movement or an effort-adjusted trend.",
+      "adapterFile": "app/api/event-atlas/tile/route.ts",
+      "adapterFileSha256": "5dad3c7b3849e5a2214538c4f917922d7a8416db63c079963d8d2526e7a55224"
+    },
+    {
+      "id": "kdwp-wildlife-areas",
+      "adapterPath": "/api/live-context?feed=kdwp-wildlife-areas",
+      "service": "https://services1.arcgis.com/q2CglofYX6ACNEeu/arcgis/rest/services/KDWPT_Wildlife_Areas_view/FeatureServer/0",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 352341,
+      "sha256": "049ffa5ddc453473126cf001d790a05f3ef60de2c04ebbc271fd739deb76b03f",
+      "state": "partial",
+      "featureCount": 273,
+      "truncated": false,
+      "retrievedAt": "2026-12-08T01:35:05.627Z",
+      "upstreamUpdatedAt": null,
+      "limitation": "273 KDWP-managed public wildlife area polygons; 1 withheld for invalid geometry, identifier or Kansas scope. Simplified display geometry; current regulations and access require KDWP records.",
+      "metadataStatus": 200,
+      "metadataName": "KDWP_Wildlife_Areas_export",
+      "geometryType": "esriGeometryPolygon",
+      "metadataCopyrightText": "",
+      "rightsInterpretation": "No license inferred from an empty copyright field; retain the existing external-context attribution and downstream rights boundaries.",
+      "adapterFile": "app/api/live-context/route.ts",
+      "adapterFileSha256": "7e013c1539929fa2796a9fd4e9ec67c39f5efa2734fba38e539ccf11af6137d4"
+    }
+  ]
+}

@@ -26,8 +26,10 @@ contract expiries are eligible; targeted personal-data safeguards remain. Only
 (often several soil components), not site-specific soil tests or engineering,
 septic or building suitability.
 
-**Not done.** Animal-occurrence layers remain off for the Fauna map, as its own
-description states. Tribal context remains with its jurisdiction and
-sensitivity review lane.
+**Later Fauna update.** The [Fauna map](fauna-map.md) now starts coarse annual
+animal-record density and KDWP wildlife areas, with independent source clocks
+and partial-coverage metadata. WIHA remains optional. This changes the map's
+display defaults, not occurrence admission. Tribal context remains with its
+jurisdiction and sensitivity review lane.
 
 **Rollback.** Revert the commit; no data, settings or provider change.

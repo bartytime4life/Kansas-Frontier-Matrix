@@ -54,12 +54,15 @@ Earth & environment; **Crime & justice** belongs to People &
 place. The welcome, Layers topic selector, Topics index and restored `topic`
 URLs use the same `fauna` and `public-safety` identifiers.
 
-Fauna opens **Wildlife landscape**, a statewide 2D prairie basemap with no
-provider starters. No reviewed animal-occurrence layer or governed Fauna
-EvidenceBundle is connected to this map. Links lead to the existing Observatory
-and its source catalogue, whose occurrence context has its own scope and
-limitations. Landscape appearance does not establish species presence,
-abundance or absence. The category does not expose sensitive wildlife sites.
+Fauna opens **Wildlife records & areas**, with dated coarse GBIF Animalia
+record-density hexagons and KDWP public wildlife-management polygons on a
+labelled map. Its animal-year, opacity, source/retry and management-area
+controls are distinct from Flora. NLCD2021 vegetation context is optional and
+off by default for Fauna alone; Flora retains its land-cover default. Animal
+records reflect observations/specimens and collecting effort, not abundance,
+absence, migration or habitat suitability. Management boundaries do not
+establish animal presence or legal access. No exact wildlife sites or governed
+Fauna EvidenceBundle is introduced. See [Fauna data and metadata](fauna-map.md).
 
 Crime & justice opens **Public-safety context**, a statewide
 2D civic basemap, also with no provider starters. The existing DeFlock reported
