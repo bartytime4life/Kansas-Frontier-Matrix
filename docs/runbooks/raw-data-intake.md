@@ -331,3 +331,20 @@ HTTP, automatic discovery, scheduler or Dev migration is introduced here.
 The subsequent bounded processor must revalidate receipt identity and current
 binding completeness, hash selected bytes, and acknowledge only with its index
 commit. The full inventory remains the sole absence-reconciliation authority.
+
+### Bounded QUARANTINE processor (draft; unexposed)
+
+The internal `intake_incremental.process_batch` is deliberately positive-only.
+It rechecks native receipt identity, walks only the selected source's version
+bindings under strict entry and metadata limits, and holds ambiguous bindings.
+It rehashes the selected payload, invokes the existing item analysis, and
+commits queue acknowledgement with its index effect. No absent-file update or
+quarantine binding-version advancement occurs in a partial run. Defaults are
+five entries, at most ten, 16 MiB per selected object, 64 MiB charged payload
+hash budget per batch, and 30-second cooperative admission deadline. The byte
+budget is not measured total profiler I/O and a blocked kernel read may exceed
+the deadline. No automatic retries, service/timer, HTTP or CLI wiring.
+Native store and intake writer exclusions are retained; caller must own the
+established pipeline exclusion and audit all competing writers before adoption.
+Only native local-upload receipts are supported; RAW inventory bootstrap and
+other receipt types remain separate. Held entries require operator review.
