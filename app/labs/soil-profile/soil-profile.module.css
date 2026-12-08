@@ -152,6 +152,12 @@
 .records summary span { margin-left: .8rem; color: var(--muted); font-size: .73rem; font-weight: 400; }
 .recordsBody, .methodsBody { padding-bottom: 1.2rem; }
 .stationPairs { padding: 0 .15rem 1.35rem; }
+.pairedComparison { scroll-margin-top: 24px; min-width: 0; }
+.pairedComparison > p { max-width: 58rem; margin-block: .6rem; }
+.pairedReport { margin-top: 1rem; min-width: 0; }
+.pairedJump { display: inline-flex; align-items: center; min-height: 44px; font-size: .85rem; color: var(--gold); margin-bottom: .4rem; }
+.page .replayNotice { padding: .8rem 1rem; margin-block: .8rem; border-left: 3px solid var(--gold); background: #28322e; color: #e9dfb8; font-size: .86rem; line-height: 1.6; overflow-wrap: anywhere; }
+.replayNotice button { max-width: 100%; white-space: normal; margin-top: .5rem; }
 .stationPairs > p { max-width: 58rem; margin-block: .6rem; }
 .pairMetrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .6rem; margin-block: .75rem; }
 .pairMetrics > div { min-width: 0; padding: .65rem .8rem; border: 1px solid var(--line); background: #0c2730; }

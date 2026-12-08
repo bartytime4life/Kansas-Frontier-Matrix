@@ -13,7 +13,7 @@ import {PERIODS as QUAKE_PERIODS,compareCatalog,catalogWindow,catalogSettings} f
 import {climateReceipt,cornHeatReceipt} from './heat-and-rain/climate-model.mjs';
 import {climateEventReceipt} from './heat-and-rain/climate-events.mjs';
 import {droughtReceipt} from './county-drought/drought-model.mjs';
-import {soilReceipt} from './soil-profile/soil-model.mjs';
+import {soilReceipt,soilPairReceipt} from './soil-profile/soil-model.mjs';
 import {airReceipt} from './daily-air-quality/air-model.mjs';
 import {sunlightReceipt} from './sunlight-and-sky/sunlight-model.mjs';
 import {officesInView} from './ghost-towns/post-office-model.mjs';
@@ -144,6 +144,18 @@ export function soilGuideReport(analysis,descriptor,citation,selection){
   chart:chart(`Median daily ${s.variable} by measured depth`,unit,analysis.depths.map(d=>point(d.depthCm+' cm',d.median)),r.method),
   table:table(['Depth (cm)','Reported','Missing','Minimum ('+unit+')','Median ('+unit+')','Maximum ('+unit+')'],analysis.depths.map(d=>[d.depthCm,d.valid,d.missing,d.min,d.median,d.max])),
   note:'Independent depth series at one point; no interpolation, filled readings, field-scale inference or depth average. The optional second-station comparison and raw daily observations remain in the guide.'});
+}
+
+export function soilPairGuideReport(primarySnapshot,descriptor,otherSnapshot,otherDescriptor,citation,selection){
+ const r=soilPairReceipt(primarySnapshot,descriptor,otherSnapshot,otherDescriptor,selection,citation),s=r.settings,direction=r.primary.name+' minus '+r.other.name;
+ const settings={station:r.primary.id,...s,date:r.inspectedDate,compare:true,reportStudy:'pairs',primarySnapshot:r.primary.snapshot.sha256,otherSnapshot:r.other.snapshot.sha256,pairedDays:r.pairedDays,expectedDays:r.expectedDays,primaryMedian:r.primaryMedian,otherMedian:r.otherMedian,medianDailyDifference:r.medianDifference};
+ const bindings=[displayBinding(r.primary.snapshot,'Primary soil display snapshot'),rawBinding(r.primary.original,'Primary NOAA station file · '+s.year),displayBinding(r.other.snapshot,'Comparison soil display snapshot'),rawBinding(r.other.original,'Comparison NOAA station file · '+s.year)];
+ return finalize('soil-profile',{title:'Soil Profile · paired stations',settings,sourceBindings:bindings,coverage:periodText(r.period.from,r.period.to),
+  scope:`${direction} · ${periodText(r.period.from,r.period.to)} · ${s.variable} at ${s.depth} cm · local-standard day UTC−6. ${r.pairedDays}/${r.expectedDays} dates paired; ${r.expectedDays-r.pairedDays} without a pair. Medians on paired dates: primary ${r.primaryMedian??'unavailable'}, comparison ${r.otherMedian??'unavailable'} ${r.unit}; median daily difference ${r.medianDifference??'unavailable'} ${r.unit}.`,
+  chart:chart((s.month?'Daily difference · ':'Median daily difference by month · ')+direction,r.unit,s.month?r.days.map(d=>point(d.date,d.difference)):r.months.map(m=>point(s.year+'-'+monthName(m.month),m.medianDifference)),r.method,s.month?'line':'bars'),
+  table:table(['Month','Expected dates','Paired dates','Without a pair','Median daily difference ('+r.unit+')'],r.months.map(m=>[s.year+'-'+monthName(m.month),m.expectedDays,m.pairedDays,m.expectedDays-m.pairedDays,m.medianDifference])),
+  note:r.method+' '+r.limitations+' Review and source admission PENDING; release UNRELEASED. Full daily paired and unpaired readings remain in the separate JSON download.',
+  description:'Both verified station sources and the exact selected window, depth, variable and inspected date are retained. The link reopens this paired study and checks both display fingerprints before a new report capture.'});
 }
 
 export function airGuideReport(analysis,descriptor,inspectedDate){

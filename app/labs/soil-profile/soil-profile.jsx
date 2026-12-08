@@ -1,13 +1,13 @@
 "use client";
 
 import GuidedReportActions from '../guided-report-actions.jsx';
-import { soilGuideReport } from '../guided-report-model.mjs';
+import { soilGuideReport, soilPairGuideReport } from '../guided-report-model.mjs';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import ScienceNav from "../../science/science-nav";
 import NativeScienceNotebook from "../NativeScienceNotebook.jsx";
 import { loadSoilSnapshot } from "./snapshot-loader.mjs";
-import { analyseSoil, compareSoilStations, soilCsv, soilReceipt, soilReadingLabel } from "./soil-model.mjs";
+import { analyseSoil, compareSoilStations, soilCsv, soilReceipt, soilPairReceipt, soilReadingLabel } from "./soil-model.mjs";
 import styles from "./soil-profile.module.css";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -21,6 +21,7 @@ const number = (value, digits = 0) => Number.isFinite(value) ? value.toLocaleStr
 const unit = (variable) => variable === "temperature" ? "°C" : "m³/m³";
 const variableLabel = (variable) => variable === "temperature" ? "Soil temperature" : "Volumetric water content";
 const digits = (variable) => variable === "temperature" ? 1 : 3;
+const fingerprint = value => typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
 
 function integer(raw, minimum, maximum, fallback) {
   return raw !== null && /^\d+$/.test(raw) && Number(raw) >= minimum && Number(raw) <= maximum ? Number(raw) : fallback;
@@ -40,6 +41,7 @@ export function soilSelection(manifest, search = "") {
   const requestedDate = query.get("date") ?? "";
   const date = calendarDate(requestedDate) && requestedDate.startsWith(String(year)) && (!month || Number(requestedDate.slice(5, 7)) === month)
     ? requestedDate : `${year}-${String(month || 7).padStart(2, "0")}-15`;
+  const reportStudy = query.getAll("reportStudy"), primarySnapshot = query.getAll("primarySnapshot"), otherSnapshot = query.getAll("otherSnapshot");
   return {
     station: manifest.stations.some((station) => station.id === query.get("station")) ? query.get("station") : preferred.id,
     year,
@@ -48,6 +50,9 @@ export function soilSelection(manifest, search = "") {
     variable: query.get("variable") === "temperature" ? "temperature" : "moisture",
     date,
     compare: manifest.stations.length > 1 && query.get("compare") === "1",
+    ...(reportStudy.length === 1 && reportStudy[0] === "pairs" ? { reportStudy: "pairs" } : {}),
+    ...(primarySnapshot.length === 1 && fingerprint(primarySnapshot[0]) ? { primarySnapshot: primarySnapshot[0] } : {}),
+    ...(otherSnapshot.length === 1 && fingerprint(otherSnapshot[0]) ? { otherSnapshot: otherSnapshot[0] } : {}),
   };
 }
 
@@ -57,7 +62,20 @@ export function soilLink(href, selection) {
   url.hash = "";
   for (const key of ["station", "year", "month", "depth", "variable", "date"]) url.searchParams.set(key, String(selection[key]));
   if (selection.compare) url.searchParams.set("compare", "1");
+  if (selection.reportStudy === "pairs") url.searchParams.set("reportStudy", "pairs");
+  for (const key of ["primarySnapshot", "otherSnapshot"]) if (fingerprint(selection[key])) url.searchParams.set(key, selection[key]);
   return url.toString();
+}
+
+export function soilReplayNotice(search, descriptor, other) {
+  const query = new URLSearchParams(search);
+  for (const [key, current] of [["primarySnapshot", descriptor], ["otherSnapshot", other]]) {
+    const supplied = query.getAll(key);
+    if (!supplied.length) continue;
+    if (supplied.length !== 1 || !fingerprint(supplied[0])) return "The requested source fingerprints are malformed or repeated. This view cannot confirm the captured comparison.";
+    if (supplied[0] !== current?.sha256) return "The requested source fingerprints differ from the current station snapshots. This view cannot replay the captured comparison exactly.";
+  }
+  return "";
 }
 
 function subscribeLocation(callback) {
@@ -218,20 +236,22 @@ export function SoilPairMonths({ months, year, signed }) {
   </section>;
 }
 
-function SoilStationPairs({ analysis, descriptor, other, date, citation }) {
+export function SoilStationPairs({ analysis, primarySnapshot, descriptor, other, selection, citation, replayNotice = "", onUseCurrent, onReady, reportRef }) {
   const [result, setResult] = useState(null);
   const [retry, setRetry] = useState(0);
   const [exportError, setExportError] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
     loadSoilSnapshot(other, { signal: controller.signal }).then((snapshot) => {
-      if (!controller.signal.aborted) setResult({ snapshot });
+      if (!controller.signal.aborted) setResult({ stationId: other.id, sourceSha256: other.sha256, snapshot });
     }).catch(() => {
-      if (!controller.signal.aborted) setResult({ error: true });
+      if (!controller.signal.aborted) setResult({ stationId: other.id, sourceSha256: other.sha256, error: true });
     });
     return () => controller.abort();
   }, [other, retry]);
-  const comparison = useMemo(() => result?.snapshot ? compareSoilStations(analysis, result.snapshot) : null, [analysis, result]);
+  const current = result?.stationId === other.id && result.sourceSha256 === other.sha256 ? result : null;
+  const comparison = useMemo(() => current?.snapshot ? compareSoilStations(analysis, current.snapshot) : null, [analysis, current]);
+  useEffect(() => { if (comparison) onReady?.(); }, [comparison, onReady]);
   const { depth, variable, year, month } = analysis.settings;
   const format = (value) => {
     return Number.isFinite(value)
@@ -240,34 +260,18 @@ function SoilStationPairs({ analysis, descriptor, other, date, citation }) {
   };
   const signed = (value) => (value > 0 ? "+" : "") + format(value);
 
-  if (!result) return <p role="status">Verifying {other.name} observations…</p>;
-  if (result.error) return <><p role="alert">The {other.name} snapshot could not be loaded.</p><button type="button" onClick={() => {
+  if (!current) return <p role="status">Verifying {other.name} observations…</p>;
+  if (current.error) return <><p role="alert">The {other.name} snapshot could not be loaded.</p><button type="button" onClick={() => {
     setResult(null);
     setRetry(value => value + 1);
   }}>Retry comparison snapshot</button></>;
 
-  const day = comparison.days.find((entry) => entry.date === date);
+  const day = comparison.days.find((entry) => entry.date === selection.date);
   const direction = descriptor.name + " minus " + other.name;
+  const currentSelection = { ...selection, station: descriptor.id, compare: true, reportStudy: "pairs", primarySnapshot: descriptor.sha256, otherSnapshot: other.sha256 };
   function download() {
     try {
-      const source = (station) => ({
-        id: station.id, name: station.name, utcOffsetHours: station.utcOffsetHours,
-        snapshot: { url: station.url, sha256: station.sha256, bytes: station.bytes },
-        original: station.sources.find(item => item.year === year),
-      });
-      const receipt = {
-        schema: "kfm.soil-station-pairs/v1",
-        scope: "provider-context",
-        primary: source(descriptor),
-        other: source(other),
-        period: analysis.period,
-        settings: analysis.settings,
-        inspectedDate: date,
-        unit: unit(variable),
-        method: "Match local-standard calendar dates at the selected depth. Daily difference is primary minus other. Compute medians using only dates with both readings. Unpaired dates retain their reading states.",
-        citation,
-        ...comparison,
-      };
+      const receipt = soilPairReceipt(primarySnapshot, descriptor, current.snapshot, other, currentSelection, citation);
       downloadText(JSON.stringify(receipt, null, 2) + "\n", "application/json",
         ["kfm-soil-pairs", descriptor.id, other.id, year, month || "all", variable, depth + "cm"].join("-") + ".json");
       setExportError(false);
@@ -275,14 +279,17 @@ function SoilStationPairs({ analysis, descriptor, other, date, citation }) {
       setExportError(true);
     }
   }
-  return <>
+  return <section id="soil-paired-report" className={styles.pairedComparison} tabIndex={-1} ref={reportRef} aria-label="Paired soil station observations">
+    <h3>Same dates. Same measured depth.</h3>
+    {replayNotice&&<div className={styles.replayNotice} role="status"><p>{replayNotice} Current data is shown with its current identity. The paired report is held until you choose the current comparison.</p><button type="button" onClick={onUseCurrent}>Use current verified comparison</button></div>}
     <p>{variableLabel(variable)} at {depth} cm. Both stations reported on <strong>{comparison.pairedDays} of {comparison.expectedDays} dates</strong>.</p>
     <dl className={styles.pairMetrics}>
       <div><dt>{descriptor.name} median</dt><dd>{format(comparison.primaryMedian)}</dd></div>
       <div><dt>{other.name} median</dt><dd>{format(comparison.otherMedian)}</dd></div>
       <div><dt>Median daily difference</dt><dd>{signed(comparison.medianDifference)}</dd></div>
     </dl>
-    <p>All three medians use the same dates. Daily difference is {direction}.</p>
+    <p>All three medians use the same dates. Daily difference is <strong>{direction}</strong>. The median daily difference is not the difference between the station medians.</p>
+    <a className={styles.pairedJump} href="#soil-paired-report-actions">Report this comparison ↓</a>
     {!month && <SoilPairMonths months={comparison.months} year={year} signed={signed} />}
     {day && <div className={styles.pairDate}>
       <h3>{dateLabel(day.date)}</h3>
@@ -293,8 +300,12 @@ function SoilStationPairs({ analysis, descriptor, other, date, citation }) {
       </dl>
     </div>}
     <button type="button" onClick={download}>Download paired observations JSON</button>
+    <p className={styles.coverageNote}>JSON captures the current verified station files and applied settings, including when a requested older replay does not match.</p>
     {exportError && <p role="alert" className={styles.errorText}>The comparison download could not be created.</p>}
-  </>;
+    <div className={styles.pairedReport} role="group" aria-label="Paired station report actions">
+      <GuidedReportActions id="soil-paired-report-actions" ready={!replayNotice} capture={()=>soilPairGuideReport(primarySnapshot,descriptor,current.snapshot,other,citation,currentSelection)} label="Report the paired stations" description={`Capture ${direction}, the applied period, measurement and depth, paired-day coverage and both source receipts. Monthly summaries and daily gaps stay distinct; this report does not combine station measurements into an area average.`}/>
+    </div>
+  </section>;
 }
 
 export default function SoilProfile({ manifest }) {
@@ -309,6 +320,8 @@ export default function SoilProfile({ manifest }) {
   const [shareFallback, setShareFallback] = useState("");
   const [exportError, setExportError] = useState("");
   const shareId = useRef(0);
+  const [replayHold, setReplayHold] = useState("");
+  const pairedReportRef = useRef(null), pairedEntryRef = useRef(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -333,8 +346,25 @@ export default function SoilProfile({ manifest }) {
   const loading = !currentResult;
   const periodLabel = `${selection.month ? `${MONTHS[selection.month - 1]} ` : ""}${selection.year}`;
   const otherStation = manifest.stations.find((station) => station.id !== descriptor.id);
+  const routeNotice = soilReplayNotice(search, descriptor, otherStation);
+  const replayNotice = routeNotice || replayHold;
+  useEffect(() => {
+    const reset = () => { pairedEntryRef.current = false; setReplayHold(""); };
+    window.addEventListener("popstate", reset);
+    return () => window.removeEventListener("popstate", reset);
+  }, []);
+  useEffect(() => { if (selection.reportStudy !== "pairs") pairedEntryRef.current = false; }, [selection.reportStudy]);
 
-  function updateSelection(patch) {
+  function revealPairedReport() {
+    if (selection.reportStudy !== "pairs" || !selection.compare || pairedEntryRef.current || !pairedReportRef.current) return;
+    pairedEntryRef.current = true;
+    pairedReportRef.current.focus({ preventScroll: true });
+    pairedReportRef.current.scrollIntoView({ block: "start", behavior: "instant" });
+  }
+
+  function updateSelection(patch, acceptCurrent = false) {
+    if (acceptCurrent) setReplayHold("");
+    else if (routeNotice) setReplayHold(routeNotice);
     const next = soilSelection(manifest, new URL(soilLink(window.location.href, { ...selection, ...patch })).search);
     if (next.station !== selection.station) setResult(null);
     shareId.current += 1;
@@ -394,6 +424,7 @@ export default function SoilProfile({ manifest }) {
       </>}
     </section>
 
+    {replayNotice&&(!analysis||!selection.compare)&&<p className={styles.replayNotice} role="status">{replayNotice} Open the comparison after verification to choose the current source files.</p>}
     {otherStation && <details className={styles.records} open={selection.compare} onToggle={event => {
       const open = event.currentTarget.open;
       if (open !== selection.compare) updateSelection({ compare: open });
@@ -402,12 +433,12 @@ export default function SoilProfile({ manifest }) {
       <div className={styles.stationPairs}>
         <p>Readings use the same local standard day (UTC−6). Soil and site conditions can differ between stations.</p>
         {selection.compare && (analysis
-          ? <SoilStationPairs key={otherStation.id} analysis={analysis} descriptor={descriptor} other={otherStation} date={selection.date} citation={manifest.citation} />
+          ? <SoilStationPairs key={otherStation.id} analysis={analysis} primarySnapshot={snapshot} descriptor={descriptor} other={otherStation} selection={selection} citation={manifest.citation} replayNotice={replayNotice} reportRef={pairedReportRef} onReady={revealPairedReport} onUseCurrent={()=>updateSelection({compare:true,reportStudy:"pairs",primarySnapshot:descriptor.sha256,otherSnapshot:otherStation.sha256},true)} />
           : <p role="status">{loading ? "Verifying the selected station snapshot…" : "Load the selected station to compare readings."}</p>)}
       </div>
     </details>}
 
-    <GuidedReportActions ready={Boolean(analysis&&days.length)} capture={()=>soilGuideReport(analysis,descriptor,manifest.citation,selection)} description="Capture the primary station, period and depth-specific statistics. The paired-station comparison keeps its own export."/>
+    <GuidedReportActions ready={Boolean(analysis&&days.length)} capture={()=>soilGuideReport(analysis,descriptor,manifest.citation,selection)} label="Report the primary station" description="Capture only the primary station, period and depth-specific statistics. Use the separate paired report beside the two-station comparison to capture matched observations."/>
         <section className={styles.evidence} id="soil-evidence" aria-labelledby="soil-evidence-heading"><div className={styles.sectionHeader}><div><span className={styles.eyebrow}>03 / Keep the evidence</span><h2 id="soil-evidence-heading">Every reading has roots.</h2></div><span className={styles.evidenceTag}>Provider context · review pending</span></div><div className={styles.downloads}><button type="button" disabled={!analysis || !days.length} onClick={() => exportAnalysis("csv")}>Download daily CSV ↓</button><button type="button" disabled={!analysis || !days.length} onClick={() => exportAnalysis("receipt")}>Download analysis receipt ↓</button><a href={manifest.documentation} target="_blank" rel="noreferrer">NOAA documentation ↗</a></div><p className={styles.downloadNote}>The CSV contains both measurements, raw tokens and states for all five depths. The JSON records coverage, summaries, settings and the inspected date. Both include NOAA citations and source capture details.</p>{exportError && <p role="alert" className={styles.errorText}>{exportError}</p>}
       <div className={styles.evidenceGrid}><div><h3>A station point, in its place.</h3><dl className={styles.sourceFacts}><div><dt>Station</dt><dd>{descriptor.name} · WBAN {descriptor.id}</dd></div><div><dt>Coordinates</dt><dd>{number(descriptor.latitude, 2)}°, {number(descriptor.longitude, 2)}°</dd></div><div><dt>Provider</dt><dd>{manifest.provider}</dd></div><div><dt>Snapshot period</dt><dd>{manifest.period.from} through {manifest.period.to}</dd></div><div><dt>Observation day</dt><dd>Local standard time · UTC−6 all year</dd></div><div><dt>Measurement depths</dt><dd>5, 10, 20, 50 and 100 cm</dd></div></dl></div><div className={styles.limitations}><h3>Understand the soil, and the limits.</h3><p>Daily averages come from hourly sensors at five separate depths. These are station observations, not a county average, a satellite pixel or a continuous 0–100 cm water profile.</p><p>NOAA may suppress moisture observations near freezing. Missing data alone does not identify the cause. A daily mean at or below 0 °C does not count every brief freeze.</p><p>Differences between depths or stations can reflect soil and site conditions. Curves alone do not establish infiltration or rainfall effects. Six years do not establish a climate normal.</p></div></div>
       <details className={styles.methods}><summary>Measurement rules, original files & integrity</summary><div className={styles.methodsBody}><p>Moisture is volumetric water content, measured in m³/m³. Temperature is in °C. Missing tokens remain missing; values outside 0–1 m³/m³ or −50–60 °C are withheld from analysis and retain their raw tokens. No values are interpolated between dates or depths, and no root-zone average is inferred.</p><p>The mean ≤ 0 °C count uses valid daily mean temperature at the chosen depth, with a separate denominator from moisture. It is not a duration of frozen soil. NOAA local standard dates remain UTC−6 throughout the year, without daylight saving adjustment.</p><p>Datalogger version is retained for each day. Version and processing changes can affect comparability; consult NOAA’s documentation before treating changes as environmental signals.</p><p>{manifest.citation}</p><div className={styles.documentationLinks}><a href="https://doi.org/10.1175/JHM-D-12-0146.1" target="_blank" rel="noreferrer">Soil moisture & temperature measurement paper ↗</a><a href="https://doi.org/10.1175/BAMS-D-12-00170.1" target="_blank" rel="noreferrer">USCRN network reference ↗</a><a href={manifest.documentation} target="_blank" rel="noreferrer">Daily observations format & measurement definitions ↗</a>{manifest.headerSource?.url && <a href={manifest.headerSource.url} target="_blank" rel="noreferrer">NOAA field headers ↗</a>}</div><dl className={styles.hashes}><div><dt>Selected station display snapshot · SHA-256</dt><dd><a href={descriptor.url}>Open verified display file ↗</a><code>{descriptor.sha256}</code></dd></div></dl><div className={styles.tableScroll} role="region" aria-label="Captured annual NOAA sources, horizontally scrollable" tabIndex={0}><table className={styles.sourceTable}><caption>Captured originals for {descriptor.name}. Provider URLs may now serve revised bytes.</caption><thead><tr><th scope="col">Year / source</th><th scope="col">Captured</th><th scope="col">Bytes / SHA-256</th></tr></thead><tbody>{descriptor.sources.map((source) => <tr key={source.year}><th scope="row"><a href={source.url} target="_blank" rel="noreferrer">{source.year} NOAA daily file ↗</a></th><td><time dateTime={source.capturedAt}>{captureLabel(source.capturedAt)}</time>{source.lastModified && <small>Last-Modified: {source.lastModified}</small>}</td><td>{number(source.bytes)} bytes<code>{source.sha256}</code></td></tr>)}</tbody></table></div><p className={styles.integrityNote}>KFM calculated these file hashes; they are not provider-issued signatures. Snapshot bytes and structure are checked before display. This display is provider context with review pending; it does not promote the observations into a governed KFM release.</p></div></details>

@@ -8,7 +8,7 @@ const QUERY=Object.freeze({
  'earthquake-catalog':same('first second mag layer'),
  'heat-and-rain':same('station year month units heat wet date view cornFrom cornTo event eventDays'),
  'county-drought':{countyId:'county',compareId:'compare',fromYear:'from',toYear:'to',...same('level threshold date wheatA wheatB')},
- 'soil-profile':same('station year month depth variable date compare'),
+ 'soil-profile':same('station year month depth variable date compare reportStudy primarySnapshot otherSnapshot'),
  'daily-air-quality':same('county year month threshold date'),
  'sunlight-and-sky':same('primary comparison year month date'),
  'boom-and-ghost-towns':same('year view'),
