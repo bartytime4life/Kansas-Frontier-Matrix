@@ -71,3 +71,9 @@
 .intake-handoff-list button { display:block; width:100%; text-align:left; margin:6px 0; white-space:normal; overflow-wrap:anywhere; }
 .intake-handoff-list button[aria-pressed="true"] { background:#edf1e8; border-color:#46745c; }
 @media(max-width:900px) { .intake-handoff-grid { grid-template-columns:minmax(0,1fr); grid-template-areas:"selected" "history"; } }
+
+/* Integrity preflight is a metadata preview, not an executable control. */
+.integrity-preview { border:1px solid #d6dbcf; border-radius:8px; padding:12px; margin:14px 0; min-width:0; overflow-wrap:anywhere; }
+.integrity-preview label { display:block; margin:8px 0 4px; }
+.integrity-preview select { width:100%; max-width:100%; }
+.integrity-preview button { max-width:100%; white-space:normal; margin:6px 0; }
