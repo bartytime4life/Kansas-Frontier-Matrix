@@ -8,6 +8,7 @@ import { mkdtemp, readFile, readdir, rm, mkdir, writeFile, appendFile } from 'no
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterceptionErrorTracker } from './browser-interception.mjs';
+import { waitForTopDocument } from './browser-top-document.mjs';
 import { isolateBrowserNetwork } from './browser-network.mjs';
 import { welcomeNetworkAccounting } from './welcome-network-accounting.mjs';
 import { terrainBrowserFixtures } from './terrain-detail-browser-fixtures.mjs';
@@ -480,7 +481,8 @@ async function pageSession(b, width, height, networkOptions = {}) {
     holdScene = false;
     for (const requestId of heldSceneRequests.splice(0)) await call('Fetch.continueRequest', { requestId });
   };
-  return { call, evaluate, wait, key, open, unobstructed, holdSceneModule, waitForSceneModule, releaseSceneModule };
+  const documentAfter = (href, action) => waitForTopDocument({ listeners: b.listeners, sessionId, call, href, action, timeoutMs: networkOptions.waitTimeoutMs ?? 20000 });
+  return { call, evaluate, wait, key, open, unobstructed, holdSceneModule, waitForSceneModule, releaseSceneModule, documentAfter };
 }
 
 // Read the actual outer content scroller. This never changes document styles,
@@ -570,13 +572,13 @@ for (const [width, height] of [[1440, 900], [390, 844], [568, 320]]) {
   test(`labs scroll: River Flow responds to wheel, PageDown and End at ${width}x${height}`, { timeout: 90000 }, async t => {
     const b = await browser(t, 'default'), p = await pageSession(b, width, height), states = [];
     try {
-      await p.call('Page.navigate', { url: new URL('/labs', origin).href });
+      const catalogURL = new URL('/labs', origin).href;
+      await p.documentAfter(catalogURL, () => p.call('Page.navigate', { url: catalogURL }));
       const card = '.kfm-record-card a[href="/labs/river-flow"]';
-      await p.wait(`!!document.querySelector(${JSON.stringify(card)})`, 'the registry-backed River Flow card exists');
-      await p.evaluate(`document.querySelector(${JSON.stringify(card)}).scrollIntoView({block:'center',behavior:'instant'})`);
-      const point = await p.evaluate(`(()=>{const e=document.querySelector(${JSON.stringify(card)}),r=e.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2,hit:e.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))};})()`);
-      assert.equal(point.hit, true, 'the real lab card is unobscured');
-      for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await p.call('Input.dispatchMouseEvent', { type, x: point.x, y: point.y, ...(type === 'mouseMoved' ? {} : { button: 'left', clickCount: 1 }) });
+      await p.wait(`Object.keys(document.querySelector(${JSON.stringify(card)})||{}).some(k=>k.startsWith('__reactProps$'))`, 'the registry-backed River Flow card is hydrated');
+      // Guide lenses use native links. Wait for the exact replacement document
+      // before calling Runtime.evaluate in its new renderer context.
+      await p.documentAfter(new URL('/labs/river-flow', origin).href, () => labsCardClick(p, `document.querySelector(${JSON.stringify(card)})`));
       await p.wait(`location.pathname==='/labs/river-flow'&&document.querySelector('main h1')?.textContent==='River Flow Lab'&&[...document.querySelectorAll('main button')].some(e=>e.textContent==='Download daily CSV'&&!e.disabled)`, 'the actual River Flow source comparison is ready');
       const state = labsScrollState();
       const initial = await p.evaluate(state); states.push({ phase: 'initial', ...initial });
