@@ -61,8 +61,8 @@ def parse_json(content: bytes) -> object:
     return json.loads(content, object_pairs_hook=unique_object, parse_constant=reject_number, parse_float=reject_number)
 
 
-def load_json(path: Path, limit: int = MAX_MANIFEST_BYTES) -> object:
-    return parse_json(read_regular(path, limit))
+def load_json(path: Path, limit: int = MAX_MANIFEST_BYTES, *, reader=None) -> object:
+    return parse_json((reader or read_regular)(path, limit))
 
 
 def safe_text(value: object, limit: int) -> bool:
@@ -191,13 +191,6 @@ def exists(path: Path) -> bool:
         return True
     except FileNotFoundError:
         return False
-
-
-def initialized(root: Path, *, read_file=read_regular) -> bool:
-    marker = root / ".kfm-local-store.json"
-    if not exists(marker):
-        return False
-    if parse_json(read_file(marker, 1024)) != MARKER:
         raise ValueError("STORE_MARKER_INVALID")
     for lane in LANES:
         check_directory(root / "data" / lane)
@@ -259,10 +252,6 @@ def receipt_digests(items: list[dict]) -> dict[str, str]:
 
 def receipt_bytes(items: list[dict]) -> int:
     return sum({item["sha256"]: item["size_bytes"] for item in items}.values())
-
-
-def check_receipt(path: Path, source: str, run: str, items: list[dict], *, read_file=read_regular) -> None:
-    receipt = parse_json(read_file(path, MAX_MANIFEST_BYTES))
     fields = {"id", "source_id", "run_id", "started_at", "finished_at", "outcome", "bytes_in", "digests"}
     if not isinstance(receipt, dict) or set(receipt) != fields:
         raise ValueError("RECEIPT_INVALID")
@@ -270,15 +259,11 @@ def check_receipt(path: Path, source: str, run: str, items: list[dict], *, read_
         raise ValueError("RECEIPT_INVALID")
     if timestamp(receipt["started_at"]) > timestamp(receipt["finished_at"]):
         raise ValueError("RECEIPT_TIME_INVALID")
-
-
-def check_snapshots(root: Path, manifest: dict, *, required: bool = False, read_file=read_regular) -> list[str]:
     missing = []
     run = run_id(manifest)
     complete = full_manifest_path(root, run)
     inspect_chain(complete.parent)
     if exists(complete):
-        if read_file(complete, MAX_MANIFEST_BYTES) != canonical(manifest):
             raise ValueError("MANIFEST_SNAPSHOT_CORRUPT")
     else:
         missing.append(str(complete.relative_to(root)))
@@ -286,7 +271,6 @@ def check_snapshots(root: Path, manifest: dict, *, required: bool = False, read_
         binding = version_path(root, item)
         inspect_chain(binding.parent)
         if exists(binding):
-            if read_file(binding, MAX_MANIFEST_BYTES) != canonical(item):
                 raise ValueError("CAPTURE_VERSION_CONFLICT_USE_NEW_VERSION")
         else:
             missing.append(str(binding.relative_to(root)))
@@ -294,14 +278,12 @@ def check_snapshots(root: Path, manifest: dict, *, required: bool = False, read_
         snapshot = manifest_path(root, source, run)
         inspect_chain(snapshot.parent)
         if exists(snapshot):
-            if read_file(snapshot, MAX_MANIFEST_BYTES) != canonical({"schema_version": "1", "items": items}):
                 raise ValueError("MANIFEST_SNAPSHOT_CORRUPT")
         else:
             missing.append(str(snapshot.relative_to(root)))
         receipt = receipt_path(root, source, run)
         inspect_chain(receipt.parent)
         if exists(receipt):
-            check_receipt(receipt, source, run, items, read_file=read_file)
         else:
             missing.append(str(receipt.relative_to(root)))
     if required and missing:
@@ -318,10 +300,6 @@ def downloads_root(raw: str, root: Path) -> Path:
     if value == root or root in value.parents:
         raise ValueError("DOWNLOADS_MUST_BE_OUTSIDE_STORE")
     return value
-
-
-def inspect_objects(root: Path, manifest: dict, downloads: Path | None, args: argparse.Namespace,
-                    *, hash_file=hash_regular) -> list[dict]:
     result = []
     checked: dict[tuple[str, str], bool] = {}
     checked_inputs: set[str] = set()
@@ -586,22 +564,6 @@ def main(argv: list[str] | None = None) -> int:
     result["authority"] = AUTHORITY
     print(json.dumps(result, sort_keys=True))
     return 0
-
-
-def verify_capture(root: Path, manifest: dict, args: argparse.Namespace, *,
-                   read_file=read_regular, hash_file=hash_regular) -> dict:
-    """Native verification for an already validated root and manifest.
-
-    This synchronous CLI primitive does not provide a worker deadline or
-    concurrent-writer containment. Do not expose it directly over HTTP.
-    """
-    if not initialized(root, read_file=read_file):
-        raise ValueError("STORE_NOT_INITIALIZED_RUN_INIT")
-    objects = inspect_objects(root, manifest, None, args, hash_file=hash_file)
-    check_snapshots(root, manifest, required=True, read_file=read_file)
-    return {"outcome": "VERIFIED", "run_id": run_id(manifest), "items": len(objects),
-            "lifecycle": "QUARANTINE"}
-
 
 def run_store_command(args: argparse.Namespace) -> dict:
     root = external_root(args.root)
