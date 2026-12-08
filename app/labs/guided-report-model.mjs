@@ -10,7 +10,8 @@ import {createFlowReport} from './river-flow/flow-report.mjs';
 import {createSeasonReceipt} from './tornado-season/season-receipt.mjs';
 import {PERIODS as SEASON_PERIODS,summarizeSeason} from './tornado-season/season-model.mjs';
 import {PERIODS as QUAKE_PERIODS,compareCatalog,catalogWindow,catalogSettings} from './earthquakes/catalog-model.mjs';
-import {climateReceipt} from './heat-and-rain/climate-model.mjs';
+import {climateReceipt,cornHeatReceipt} from './heat-and-rain/climate-model.mjs';
+import {climateEventReceipt} from './heat-and-rain/climate-events.mjs';
 import {droughtReceipt} from './county-drought/drought-model.mjs';
 import {soilReceipt} from './soil-profile/soil-model.mjs';
 import {airReceipt} from './daily-air-quality/air-model.mjs';
@@ -90,6 +91,41 @@ export function climateGuideReport(analysis,descriptor,selection){
  return finalize('heat-and-rain',{settings,sourceBindings:[displayBinding(r.snapshot),rawBinding(r.source,'Captured NOAA station file')],coverage:periodText(days[0].date,days.at(-1).date),
   scope:`${analysis.station.name} · ${month?year+'-'+monthName(month):year} · ${mode} view. ${analysis.valid[key]} qualified ${key.toUpperCase()} readings of ${analysis.expected} daily positions. Thresholds and display units are retained; event-run and corn-GDD substudies are separate.`,
   chart:figure,table:table(['Month','Calendar days','Qualified days','Excluded days',metricLabel],monthly.map(m=>[year+'-'+monthName(m.month),m.expected,m.valid[key],m.excluded[key],thresholdCount(m)])),note:r.limitations.join(' ')+' The figure reports the main applied weather view; separate event-run or corn-degree-day downloads are not substituted.'});
+}
+
+export const WEATHER_REPORT_RUN_LIMIT=20;
+const weatherUnits=units=>{if(!['metric','imperial'].includes(units))throw Error('Choose metric or imperial report units.');return units==='imperial';};
+const runBoundary=value=>value==='selection-edge'?'Selection edge; continuation unknown':value==='unavailable-day'?'Unavailable day; continuation unknown':'Qualified nonmatching day';
+export function climateEventReportFigure(analysis,units='metric'){
+ weatherUnits(units);
+ const known=analysis.support.validDays>0,rows=analysis.events.slice(0,WEATHER_REPORT_RUN_LIMIT);
+ const method='Confirmed consecutive observation days, longest first; equal lengths start earliest. At most 20 longest runs across the applied selection, independent of the six-row on-screen table page. Missing readings stop confirmation; no gaps filled. Selection edges and unavailable neighbors leave continuation unknown.';
+ return rows.length?chart('Longest confirmed '+analysis.selection.kind+' runs','confirmed days',rows.map(r=>point(r.from+' – '+r.to,r.days)),method):chart('Runs meeting the selected minimum duration','runs',[point('Qualifying runs',known?0:null)],method+' Zero means eligible readings but no qualifying run; no eligible readings means unavailable.');
+}
+export function climateEventGuideReport(analysis,descriptor,selection){
+ const r=climateEventReceipt(analysis,descriptor),s=r.selection,imperial=weatherUnits(selection.units);
+ if(selection.station!==r.station.id||selection.year!==s.year||selection.month!==s.month||selection.heat!==s.heatC||selection.wet!==s.wetMm||(selection.event??'heat')!==s.kind||(selection.eventDays??2)!==s.minimumDays)throw Error('Apply the current weather-run selection before capturing it.');
+ const rows=r.events.slice(0,WEATHER_REPORT_RUN_LIMIT),known=r.support.validDays>0,wet=s.kind==='wet',unit=wet?imperial?'in':'mm':imperial?'°F':'°C';
+ const convert=v=>v===null?null:Number((wet?imperial?v/25.4:v:imperial?v*9/5+32:v).toFixed(8));
+ const rule=s.kind==='heat'?`daily maximum ≥ ${s.heatC} °C`:s.kind==='frost'?'daily minimum ≤ 0 °C':`quantified daily precipitation ≥ ${s.wetMm} mm`;
+ const settings={...byKeys(selection,['station','year','month','units','heat','wet','date','view']),event:s.kind,eventDays:s.minimumDays,reportStudy:'events',method:r.method.id,runCount:known?r.events.length:null,includedRuns:rows.length,expectedDays:r.support.expectedDays,validDays:r.support.validDays,unavailableDays:r.support.unavailableDays,matchingDays:r.support.matchingDays};
+ return finalize('heat-and-rain',{title:'Weather runs · '+r.station.name,settings,provider:'NOAA NCEI GHCN-Daily',sourceUrl:r.source.url,sourceBindings:[displayBinding(r.snapshot),rawBinding(r.source,'Captured NOAA station file')],coverage:periodText(r.period.from,r.period.to),
+  scope:`${r.station.name} · ${rule}, minimum ${s.minimumDays} confirmed days. ${r.support.validDays}/${r.support.expectedDays} eligible observation days; ${r.support.unavailableDays} unavailable; ${r.support.matchingDays} threshold matches before applying minimum duration. ${known?`${r.events.length} qualifying runs; report includes the ${rows.length} longest (limit ${WEATHER_REPORT_RUN_LIMIT}).`:'No eligible readings: qualifying-run count unavailable, not an observed zero.'} The report selects across all runs, not the current table page. Display units ${selection.units}; boundary reasons remain separate from durations.`,
+  chart:climateEventReportFigure(analysis,selection.units),table:table(['Rank','From','Through','Confirmed days',wet?'Quantified precipitation ('+unit+')':(s.kind==='frost'?'Coldest minimum':'Hottest maximum')+' ('+unit+')','Before run','After run'],rows.map((e,i)=>[i+1,e.from,e.to,e.days,convert(wet?e.totalMm:e.peakC),runBoundary(e.startBoundary),runBoundary(e.endBoundary)])),
+  note:r.limitations.join(' ')+' Full run list, raw daily readings and source flags remain in the lab downloads.'});
+}
+export function cornHeatReportFigure(analysis,units='metric'){
+ const imperial=weatherUnits(units),convert=v=>v===null?null:Math.round(v*(imperial?180:100))/100;
+ return chart('Monthly corn growing degree days',imperial?'°F·days':'°C·days',analysis.monthly.map(m=>point(m.month,convert(m.degreeDaysC))),'Clamp both qualified daily temperatures to 10–30 °C, average and subtract the 10 °C base. A day needs both temperatures; no missing day is estimated. Monthly values with incomplete paired coverage are observed subtotals. Fahrenheit degree days = Celsius degree days × 9/5, without a 32-degree offset.');
+}
+export function cornHeatGuideReport(analysis,descriptor,selection){
+ const r=cornHeatReceipt(analysis,descriptor,selection.units),s=r.selection,imperial=weatherUnits(selection.units),unit=imperial?'°F·days':'°C·days';
+ const from=selection.cornFrom??`${selection.year}-04-01`,to=selection.cornTo??`${selection.year}-10-31`;
+ if(selection.station!==r.station.id||selection.year!==s.year||from!==s.from||to!==s.to)throw Error('Apply the current corn heat window before capturing it.');
+ const settings={station:selection.station,year:s.year,units:selection.units,cornFrom:s.from,cornTo:s.to,reportStudy:'corn',method:r.method.id,expectedDays:r.support.expectedDays,pairedDays:r.support.pairedDays,excludedDays:r.support.excludedDays,degreeDays:imperial?r.metrics.degreeDaysF:r.metrics.degreeDaysC,totalStatus:r.metrics.status};
+ return finalize('heat-and-rain',{title:'Corn GDD · '+r.station.name,settings,provider:'NOAA NCEI GHCN-Daily',sourceUrl:r.source.url,sourceBindings:[displayBinding(r.snapshot),rawBinding(r.source,'Captured NOAA station file')],coverage:periodText(s.from,s.to),
+  scope:`${r.station.name} · applied corn heat window ${s.from} through ${s.to}, independent of the main weather month. ${r.support.pairedDays}/${r.support.expectedDays} days have both qualified temperatures; ${r.support.excludedDays} missing or withheld. ${r.metrics.status==='unavailable'?'Growing degree days unavailable':`${imperial?r.metrics.degreeDaysF:r.metrics.degreeDaysC} ${unit} · ${r.metrics.status==='window-total'?'complete window total':'observed subtotal; not an estimated complete total'}`}. Both temperatures are limited to 50–86 °F (10–30 °C); base 50 °F (10 °C).`,
+  chart:cornHeatReportFigure(analysis,selection.units),table:table(['Month','GDD ('+unit+')','Paired days','Expected days','Excluded days','Coverage'],r.monthly.map(m=>[m.month,imperial?m.degreeDaysF:m.degreeDaysC,m.paired,m.expected,m.expected-m.paired,m.paired===0?'Unavailable':m.paired===m.expected?'Complete':'Observed subtotal'])),note:r.limitations.join(' ')+' Method: '+r.method.documentation+' '+r.method.conversion+' Full daily temperatures and qualification flags remain in the unchanged corn CSV.'});
 }
 
 export function countyDroughtGuideReport(analysis,descriptor,selection){

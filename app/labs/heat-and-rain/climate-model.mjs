@@ -169,6 +169,29 @@ export function climateCsv(analysis, units = 'metric') {
   return [names, ...rows].map(row => row.map(csvCell).join(',')).join('\r\n') + '\r\n';
 }
 
+export function cornHeatReceipt(analysis, descriptor, units = 'metric') {
+  if (!analysis || !descriptor || !['metric', 'imperial'].includes(units) || descriptor.id !== analysis.station?.id || !same(descriptor.source, analysis.source) ||
+      !/^[a-f0-9]{64}$/.test(descriptor.sha256) || !Number.isSafeInteger(descriptor.bytes) || descriptor.bytes < 1 ||
+      descriptor.url !== `/science-data/daily-climate/${descriptor.id.toLowerCase()}-${descriptor.sha256.slice(0,16)}.json` ||
+      analysis.source.url !== `https://www.ncei.noaa.gov/pub/data/ghcn/daily/all/${descriptor.id}.dly` ||
+      !/^[a-f0-9]{64}$/.test(analysis.source.sha256) || !Number.isFinite(Date.parse(analysis.source.capturedAt)) ||
+      !validCornWindow(analysis.year, analysis.from, analysis.to)) throw new Error('Corn heat evidence must match the applied station snapshot and window.');
+  const {year,from,to,expected,paired,degreeDaysC,days,monthly}=analysis;
+  const count=(Date.parse(to)-Date.parse(from))/DAY+1;
+  if (!Array.isArray(days) || days.length!==count || expected!==count || days.some((d,i)=>d.date!==new Date(Date.parse(from)+i*DAY).toISOString().slice(0,10) || !(d.degreeDaysC===null || finite(d.degreeDaysC)&&d.degreeDaysC>=0&&d.degreeDaysC<=20)) ||
+      paired!==days.filter(d=>d.degreeDaysC!==null).length || degreeDaysC!==(paired?days.reduce((n,d)=>n+Math.round((d.degreeDaysC??0)*20),0)/20:null) || !Array.isArray(monthly)) throw new Error('Corn heat coverage does not reconcile.');
+  const expectedMonths=[...new Set(days.map(d=>d.date.slice(0,7)))];
+  if (monthly.length!==expectedMonths.length || monthly.some((m,i)=>{const selected=days.filter(d=>d.date.startsWith(expectedMonths[i])),known=selected.filter(d=>d.degreeDaysC!==null);return m.month!==expectedMonths[i]||m.expected!==selected.length||m.paired!==known.length||m.degreeDaysC!==(known.length?known.reduce((n,d)=>n+Math.round(d.degreeDaysC*20),0)/20:null);})) throw new Error('Corn heat monthly values do not reconcile.');
+  const fahrenheit=v=>v===null?null:Math.round(v*180)/100;
+  return {schema:'kfm.corn-growing-degree-days-receipt/v1',scope:'provider-context',station:analysis.station,
+    selection:{year,from,to,displayUnits:units},support:{expectedDays:expected,pairedDays:paired,excludedDays:expected-paired},
+    metrics:{degreeDaysC,degreeDaysF:fahrenheit(degreeDaysC),status:paired===0?'unavailable':paired===expected?'window-total':'observed-subtotal'},
+    monthly:monthly.map(m=>({...m,degreeDaysF:fahrenheit(m.degreeDaysC)})),source:analysis.source,
+    snapshot:{url:descriptor.url,sha256:descriptor.sha256,bytes:descriptor.bytes},
+    method:{...CORN_HEAT_METHOD,rule:'Clamp each qualified daily minimum and maximum to 10–30 C, average, subtract 10 C. A day requires both temperatures. Missing/withheld days remain unestimated.',conversion:'Fahrenheit degree days = Celsius degree days × 9/5; no 32-degree offset.'},
+    limitations:['Station observation days, not canopy, field or county conditions.','An incomplete window is an observed subtotal, not an estimated complete total.','Planting date, hybrid and field conditions affect crop stages; this is not a crop-stage, yield, damage or forecast claim.','Captured hashes identify local bytes, not provider-issued checksums or KFM source admission.']};
+}
+
 export function cornHeatCsv(analysis, descriptor) {
   if (descriptor.id !== analysis.station.id || !same(descriptor.source, analysis.source)) throw new Error('The export must match the current station.');
   const { id, baseC, capC, documentation } = CORN_HEAT_METHOD;
