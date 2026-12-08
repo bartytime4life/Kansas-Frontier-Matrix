@@ -111,6 +111,42 @@ export function compareSoilStations(analysis, otherSnapshot) {
   };
 }
 
+// One canonical comparison receipt for the existing download and report. Both
+// inputs must come from the byte/hash-verified loader; schema validation here
+// also prevents a stale selection or mismatched descriptor being captured.
+export function soilPairReceipt(primarySnapshot, descriptor, otherSnapshot, otherDescriptor, selection, citation) {
+  const fail = () => { throw new Error('Open the current verified pair of soil stations before capturing it.'); };
+  for (const [snapshot, station] of [[primarySnapshot, descriptor], [otherSnapshot, otherDescriptor]]) {
+    if (!station || !/^[a-f0-9]{64}$/.test(station.sha256) ||
+        station.url !== `/science-data/soil-profile/${station.id}-${station.sha256.slice(0, 16)}.json` ||
+        !Number.isInteger(station.bytes) || station.bytes <= 0 || station.bytes > 1024 * 1024) fail();
+    validateSoilSnapshot(snapshot, station);
+  }
+  if (selection?.station !== descriptor.id || selection.compare !== true || descriptor.id === otherDescriptor.id ||
+      [ ['primarySnapshot', descriptor], ['otherSnapshot', otherDescriptor] ].some(([key, station]) =>
+        selection[key] !== undefined && selection[key] !== station.sha256)) fail();
+  const analysis = analyseSoil(primarySnapshot, selection);
+  if (Object.entries(analysis.settings).some(([key, value]) => selection[key] !== value)) fail();
+  if (!analysis.days.some(day => day.date === selection.date) || typeof citation !== 'string' || !citation.trim()) fail();
+  const comparison = compareSoilStations(analysis, otherSnapshot);
+  const year = analysis.settings.year;
+  const source = station => ({
+    id: station.id, name: station.name, utcOffsetHours: station.utcOffsetHours,
+    snapshot: { url: station.url, sha256: station.sha256, bytes: station.bytes },
+    original: station.sources.find(item => item.year === year),
+  });
+  return {
+    schema: 'kfm.soil-station-pairs/v1', scope: 'provider-context',
+    primary: source(descriptor), other: source(otherDescriptor),
+    period: analysis.period, settings: analysis.settings, inspectedDate: selection.date,
+    unit: selection.variable === 'moisture' ? 'm³/m³' : '°C',
+    method: 'Match local-standard calendar dates (UTC−6) at the selected depth and variable. Daily difference is primary minus other, computed at source-token precision. Compute all three medians using only dates with both reported, in-range readings. The median daily difference is not the difference between station medians. Unpaired dates retain their reading states; no interpolation, gap filling or cross-depth average.',
+    limitations: 'Two station points, not field or county coverage. Moisture is volumetric water content, not plant-available water or percent saturation. No causal weather, drought, crop or regional trend inference. Missing or withheld readings never mean zero.',
+    citation, ...comparison,
+    reviewState: 'PENDING', sourceAdmission: 'PENDING', releaseState: 'UNRELEASED',
+  };
+}
+
 export function soilCsv(analysis, citation) {
   const s = analysis.settings;
   const rows = [['station_wban', 'station_name', 'latitude', 'longitude', 'local_standard_date', 'utc_offset_hours', 'depth_cm', 'moisture_source_token',

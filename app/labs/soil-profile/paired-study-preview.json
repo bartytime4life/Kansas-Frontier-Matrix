@@ -1,0 +1,73 @@
+[
+  {
+    "id": "soil-station-pairs",
+    "label": "How do two soil stations differ?",
+    "detail": "Manhattan minus Oakley · 20 cm moisture · 2025 · 329/365 paired dates · retained 2026-11-26",
+    "search": "soil moisture temperature Manhattan Oakley NOAA USCRN paired depth comparison",
+    "href": "/labs/soil-profile?station=53974&year=2025&month=0&depth=20&variable=moisture&date=2025-07-15&compare=1&reportStudy=pairs&primarySnapshot=d7476f6fba73aa93c6bd02f8368671e21f36aef19451b5868c2f6d7a61905c40&otherSnapshot=38078772371cbf348f20af72c2c75c9faa0d1f31873e90a4516455930a83f54c",
+    "preview": {
+      "kind": "bars",
+      "label": "Median daily difference by month · Manhattan 6 SSW minus Oakley 19 SSW",
+      "unit": "m³/m³",
+      "method": "Match local-standard calendar dates (UTC−6) at the selected depth and variable. Daily difference is primary minus other, computed at source-token precision. Compute all three medians using only dates with both reported, in-range readings. The median daily difference is not the difference between station medians. Unpaired dates retain their reading states; no interpolation, gap filling or cross-depth average.",
+      "values": [
+        {
+          "label": "2025-01",
+          "value": 0.293
+        },
+        {
+          "label": "2025-02",
+          "value": 0.332
+        },
+        {
+          "label": "2025-03",
+          "value": 0.3
+        },
+        {
+          "label": "2025-04",
+          "value": 0.306
+        },
+        {
+          "label": "2025-05",
+          "value": 0.163
+        },
+        {
+          "label": "2025-06",
+          "value": 0.1605
+        },
+        {
+          "label": "2025-07",
+          "value": 0.3805
+        },
+        {
+          "label": "2025-08",
+          "value": 0.14
+        },
+        {
+          "label": "2025-09",
+          "value": 0.1715
+        },
+        {
+          "label": "2025-10",
+          "value": -0.044
+        },
+        {
+          "label": "2025-11",
+          "value": 0.093
+        },
+        {
+          "label": "2025-12",
+          "value": 0.202
+        }
+      ]
+    },
+    "scope": "Manhattan 6 SSW minus Oakley 19 SSW · 2025-01-01 – 2025-12-31 · moisture at 20 cm · local-standard day UTC−6. 329/365 dates paired; 36 without a pair. Medians on paired dates: primary 0.462, comparison 0.236 m³/m³; median daily difference 0.213 m³/m³.",
+    "retainedAt": "2026-11-26T22:36:01Z",
+    "sourceHashes": [
+      "d7476f6fba73aa93c6bd02f8368671e21f36aef19451b5868c2f6d7a61905c40",
+      "55a21643b1960942c277b563a64217e314c78a714c3ccba813bcf104462ebd04",
+      "38078772371cbf348f20af72c2c75c9faa0d1f31873e90a4516455930a83f54c",
+      "e9711a1fd27d69a69108055fe769746db6825cf380303e086a9156479b17b2d5"
+    ]
+  }
+]
