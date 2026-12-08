@@ -4,6 +4,8 @@ import { resolve } from 'node:path';
 import { PUBLIC_LAB_SNAPSHOTS } from '../app/labs/public-snapshots.mjs';
 import { loadPublicLabSnapshot } from '../app/labs/snapshot-loader.mjs';
 import { validateRetainedLiterature } from '../app/labs/literature-context.mjs';
+import pollenCore from '../app/labs/pollen-core/pollen-core.json' with {type:'json'};
+import { validatePollenCore } from '../app/labs/pollen-core/pollen-model.mjs';
 
 const expected = new Set();
 const directories = ['labs-data', 'labs-data-extension', 'labs-data-bridges', 'labs-data-observatory'];
@@ -24,3 +26,5 @@ for (const directory of directories) for (const entry of await readdir(new URL(`
 }
 console.log(`Validated ${expected.size} public Labs snapshots: hashes, sizes, contracts and shipping file list.`);
 console.log(`Validated ${await validateRetainedLiterature()} retained bibliography receipts: fixed source, capture time, row projection and fingerprint.`);
+const pollen=await validatePollenCore(pollenCore);
+console.log(`Validated ${pollen.samples.length} retained pollen levels and ${pollen.controls.length} dating controls: safe grouped counts, chronology, extraction receipts and projection fingerprint.`);

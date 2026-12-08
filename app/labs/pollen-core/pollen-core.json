@@ -1,0 +1,1189 @@
+{
+  "format": "kfm-pollen-core-context-v1",
+  "capturedAt": "2026-12-08T16:11:13Z",
+  "source": {
+    "provider": "NOAA NCEI · North American Pollen Database",
+    "site": "Cheyenne Bottoms, central Kansas",
+    "rawUrl": "https://ncei.noaa.gov/pub/data/paleo/pollen/asciifiles/fossil/ascfiles/gpd/cheyenne.txt",
+    "harmonizedUrl": "https://ncei.noaa.gov/pub/data/paleo/pollen/asciifiles/fossil/f70files/gpd/cheyenne_f70.txt",
+    "citation": "Fredlund, G. G. (1995). Late Quaternary Pollen Record from Cheyenne Bottoms, Kansas. Quaternary Research 43, 67–79.",
+    "doi": "https://doi.org/10.1006/qres.1995.1007",
+    "archiveDate": "2000-03-23",
+    "chronology": "NAPD 1",
+    "topCm": 218,
+    "breakCm": 588
+  },
+  "extracts": [
+    {
+      "id": "raw",
+      "url": "https://ncei.noaa.gov/pub/data/paleo/pollen/asciifiles/fossil/ascfiles/gpd/cheyenne.txt",
+      "bytes": 79976,
+      "sha256": "1e20ac594a3de42305f58af864b6f6837182be2d767d6bddee407fd585adb92d"
+    },
+    {
+      "id": "fossil70",
+      "url": "https://ncei.noaa.gov/pub/data/paleo/pollen/asciifiles/fossil/f70files/gpd/cheyenne_f70.txt",
+      "bytes": 63942,
+      "sha256": "33857d1fc6f78e9dfa4fd7ba1d35b5a96799a787f37971c7dde3f3489cd68283"
+    }
+  ],
+  "samples": [
+    {
+      "depthCm": 218,
+      "modelAgeBp": 0,
+      "counts": {
+        "trees": 14,
+        "grass": 18,
+        "artemisia": 4,
+        "otherHerbs": 330
+      },
+      "denominator": 366
+    },
+    {
+      "depthCm": 238,
+      "modelAgeBp": 806,
+      "counts": {
+        "trees": 12,
+        "grass": 9,
+        "artemisia": 7,
+        "otherHerbs": 341
+      },
+      "denominator": 369
+    },
+    {
+      "depthCm": 258,
+      "modelAgeBp": 1612,
+      "counts": {
+        "trees": 9,
+        "grass": 16,
+        "artemisia": 6,
+        "otherHerbs": 345
+      },
+      "denominator": 376
+    },
+    {
+      "depthCm": 276,
+      "modelAgeBp": 2337,
+      "counts": {
+        "trees": 9,
+        "grass": 21,
+        "artemisia": 5,
+        "otherHerbs": 332
+      },
+      "denominator": 367
+    },
+    {
+      "depthCm": 296,
+      "modelAgeBp": 3143,
+      "counts": {
+        "trees": 6,
+        "grass": 28,
+        "artemisia": 7,
+        "otherHerbs": 321
+      },
+      "denominator": 362
+    },
+    {
+      "depthCm": 316,
+      "modelAgeBp": 3949,
+      "counts": {
+        "trees": 12,
+        "grass": 37,
+        "artemisia": 9,
+        "otherHerbs": 290
+      },
+      "denominator": 348
+    },
+    {
+      "depthCm": 336,
+      "modelAgeBp": 4755,
+      "counts": {
+        "trees": 18,
+        "grass": 35,
+        "artemisia": 13,
+        "otherHerbs": 303
+      },
+      "denominator": 369
+    },
+    {
+      "depthCm": 356,
+      "modelAgeBp": 5527,
+      "counts": {
+        "trees": 15,
+        "grass": 29,
+        "artemisia": 11,
+        "otherHerbs": 328
+      },
+      "denominator": 383
+    },
+    {
+      "depthCm": 376,
+      "modelAgeBp": 5995,
+      "counts": {
+        "trees": 17,
+        "grass": 28,
+        "artemisia": 14,
+        "otherHerbs": 320
+      },
+      "denominator": 379
+    },
+    {
+      "depthCm": 396,
+      "modelAgeBp": 6462,
+      "counts": {
+        "trees": 17,
+        "grass": 32,
+        "artemisia": 8,
+        "otherHerbs": 297
+      },
+      "denominator": 354
+    },
+    {
+      "depthCm": 416,
+      "modelAgeBp": 6930,
+      "counts": {
+        "trees": 13,
+        "grass": 32,
+        "artemisia": 12,
+        "otherHerbs": 320
+      },
+      "denominator": 377
+    },
+    {
+      "depthCm": 436,
+      "modelAgeBp": 7398,
+      "counts": {
+        "trees": 15,
+        "grass": 27,
+        "artemisia": 20,
+        "otherHerbs": 314
+      },
+      "denominator": 376
+    },
+    {
+      "depthCm": 456,
+      "modelAgeBp": 7866,
+      "counts": {
+        "trees": 19,
+        "grass": 36,
+        "artemisia": 13,
+        "otherHerbs": 352
+      },
+      "denominator": 420
+    },
+    {
+      "depthCm": 476,
+      "modelAgeBp": 8333,
+      "counts": {
+        "trees": 13,
+        "grass": 37,
+        "artemisia": 14,
+        "otherHerbs": 325
+      },
+      "denominator": 389
+    },
+    {
+      "depthCm": 496,
+      "modelAgeBp": 8801,
+      "counts": {
+        "trees": 5,
+        "grass": 17,
+        "artemisia": 20,
+        "otherHerbs": 335
+      },
+      "denominator": 377
+    },
+    {
+      "depthCm": 518,
+      "modelAgeBp": 9316,
+      "counts": {
+        "trees": 7,
+        "grass": 33,
+        "artemisia": 12,
+        "otherHerbs": 268
+      },
+      "denominator": 320
+    },
+    {
+      "depthCm": 534,
+      "modelAgeBp": 9690,
+      "counts": {
+        "trees": 7,
+        "grass": 28,
+        "artemisia": 15,
+        "otherHerbs": 288
+      },
+      "denominator": 338
+    },
+    {
+      "depthCm": 550,
+      "modelAgeBp": 10064,
+      "counts": {
+        "trees": 15,
+        "grass": 30,
+        "artemisia": 13,
+        "otherHerbs": 334
+      },
+      "denominator": 392
+    },
+    {
+      "depthCm": 558,
+      "modelAgeBp": 10251,
+      "counts": {
+        "trees": 15,
+        "grass": 31,
+        "artemisia": 27,
+        "otherHerbs": 108
+      },
+      "denominator": 181
+    },
+    {
+      "depthCm": 578,
+      "modelAgeBp": 10719,
+      "counts": {
+        "trees": 59,
+        "grass": 48,
+        "artemisia": 57,
+        "otherHerbs": 173
+      },
+      "denominator": 337
+    },
+    {
+      "depthCm": 602,
+      "modelAgeBp": 23862,
+      "counts": {
+        "trees": 80,
+        "grass": 29,
+        "artemisia": 59,
+        "otherHerbs": 57
+      },
+      "denominator": 225
+    },
+    {
+      "depthCm": 607,
+      "modelAgeBp": 23885,
+      "counts": {
+        "trees": 132,
+        "grass": 65,
+        "artemisia": 99,
+        "otherHerbs": 74
+      },
+      "denominator": 370
+    },
+    {
+      "depthCm": 632,
+      "modelAgeBp": 23996,
+      "counts": {
+        "trees": 87,
+        "grass": 44,
+        "artemisia": 67,
+        "otherHerbs": 77
+      },
+      "denominator": 275
+    },
+    {
+      "depthCm": 642,
+      "modelAgeBp": 24041,
+      "counts": {
+        "trees": 49,
+        "grass": 27,
+        "artemisia": 48,
+        "otherHerbs": 67
+      },
+      "denominator": 191
+    },
+    {
+      "depthCm": 655,
+      "modelAgeBp": 24099,
+      "counts": {
+        "trees": 86,
+        "grass": 58,
+        "artemisia": 68,
+        "otherHerbs": 73
+      },
+      "denominator": 285
+    },
+    {
+      "depthCm": 662,
+      "modelAgeBp": 24130,
+      "counts": {
+        "trees": 97,
+        "grass": 89,
+        "artemisia": 64,
+        "otherHerbs": 116
+      },
+      "denominator": 366
+    },
+    {
+      "depthCm": 679,
+      "modelAgeBp": 24206,
+      "counts": {
+        "trees": 99,
+        "grass": 49,
+        "artemisia": 100,
+        "otherHerbs": 151
+      },
+      "denominator": 399
+    },
+    {
+      "depthCm": 687,
+      "modelAgeBp": 24242,
+      "counts": {
+        "trees": 117,
+        "grass": 63,
+        "artemisia": 77,
+        "otherHerbs": 112
+      },
+      "denominator": 369
+    },
+    {
+      "depthCm": 702,
+      "modelAgeBp": 24308,
+      "counts": {
+        "trees": 31,
+        "grass": 61,
+        "artemisia": 78,
+        "otherHerbs": 168
+      },
+      "denominator": 338
+    },
+    {
+      "depthCm": 726,
+      "modelAgeBp": 24416,
+      "counts": {
+        "trees": 17,
+        "grass": 25,
+        "artemisia": 70,
+        "otherHerbs": 108
+      },
+      "denominator": 220
+    },
+    {
+      "depthCm": 741,
+      "modelAgeBp": 24482,
+      "counts": {
+        "trees": 34,
+        "grass": 42,
+        "artemisia": 79,
+        "otherHerbs": 175
+      },
+      "denominator": 330
+    },
+    {
+      "depthCm": 746,
+      "modelAgeBp": 24505,
+      "counts": {
+        "trees": 39,
+        "grass": 41,
+        "artemisia": 89,
+        "otherHerbs": 189
+      },
+      "denominator": 358
+    },
+    {
+      "depthCm": 761,
+      "modelAgeBp": 24572,
+      "counts": {
+        "trees": 65,
+        "grass": 44,
+        "artemisia": 79,
+        "otherHerbs": 180
+      },
+      "denominator": 368
+    },
+    {
+      "depthCm": 773,
+      "modelAgeBp": 24625,
+      "counts": {
+        "trees": 71,
+        "grass": 49,
+        "artemisia": 98,
+        "otherHerbs": 180
+      },
+      "denominator": 398
+    },
+    {
+      "depthCm": 803,
+      "modelAgeBp": 24759,
+      "counts": {
+        "trees": 40,
+        "grass": 45,
+        "artemisia": 105,
+        "otherHerbs": 157
+      },
+      "denominator": 347
+    },
+    {
+      "depthCm": 823,
+      "modelAgeBp": 24848,
+      "counts": {
+        "trees": 45,
+        "grass": 54,
+        "artemisia": 99,
+        "otherHerbs": 189
+      },
+      "denominator": 387
+    },
+    {
+      "depthCm": 852,
+      "modelAgeBp": 24978,
+      "counts": {
+        "trees": 48,
+        "grass": 48,
+        "artemisia": 87,
+        "otherHerbs": 165
+      },
+      "denominator": 348
+    },
+    {
+      "depthCm": 875,
+      "modelAgeBp": 25080,
+      "counts": {
+        "trees": 33,
+        "grass": 36,
+        "artemisia": 125,
+        "otherHerbs": 174
+      },
+      "denominator": 368
+    },
+    {
+      "depthCm": 897,
+      "modelAgeBp": 25178,
+      "counts": {
+        "trees": 80,
+        "grass": 54,
+        "artemisia": 77,
+        "otherHerbs": 166
+      },
+      "denominator": 377
+    },
+    {
+      "depthCm": 919,
+      "modelAgeBp": 25276,
+      "counts": {
+        "trees": 74,
+        "grass": 65,
+        "artemisia": 87,
+        "otherHerbs": 198
+      },
+      "denominator": 424
+    },
+    {
+      "depthCm": 939,
+      "modelAgeBp": 25366,
+      "counts": {
+        "trees": 55,
+        "grass": 50,
+        "artemisia": 86,
+        "otherHerbs": 215
+      },
+      "denominator": 406
+    },
+    {
+      "depthCm": 962,
+      "modelAgeBp": 25468,
+      "counts": {
+        "trees": 62,
+        "grass": 81,
+        "artemisia": 123,
+        "otherHerbs": 195
+      },
+      "denominator": 461
+    },
+    {
+      "depthCm": 982,
+      "modelAgeBp": 25557,
+      "counts": {
+        "trees": 65,
+        "grass": 91,
+        "artemisia": 97,
+        "otherHerbs": 202
+      },
+      "denominator": 455
+    },
+    {
+      "depthCm": 1002,
+      "modelAgeBp": 25647,
+      "counts": {
+        "trees": 47,
+        "grass": 55,
+        "artemisia": 123,
+        "otherHerbs": 177
+      },
+      "denominator": 402
+    },
+    {
+      "depthCm": 1017,
+      "modelAgeBp": 25714,
+      "counts": {
+        "trees": 71,
+        "grass": 93,
+        "artemisia": 102,
+        "otherHerbs": 147
+      },
+      "denominator": 413
+    },
+    {
+      "depthCm": 1032,
+      "modelAgeBp": 25780,
+      "counts": {
+        "trees": 72,
+        "grass": 54,
+        "artemisia": 88,
+        "otherHerbs": 105
+      },
+      "denominator": 319
+    },
+    {
+      "depthCm": 1041,
+      "modelAgeBp": 25820,
+      "counts": {
+        "trees": 79,
+        "grass": 62,
+        "artemisia": 79,
+        "otherHerbs": 138
+      },
+      "denominator": 358
+    },
+    {
+      "depthCm": 1056,
+      "modelAgeBp": 25887,
+      "counts": {
+        "trees": 63,
+        "grass": 68,
+        "artemisia": 108,
+        "otherHerbs": 112
+      },
+      "denominator": 351
+    },
+    {
+      "depthCm": 1071,
+      "modelAgeBp": 25954,
+      "counts": {
+        "trees": 59,
+        "grass": 67,
+        "artemisia": 131,
+        "otherHerbs": 109
+      },
+      "denominator": 366
+    },
+    {
+      "depthCm": 1086,
+      "modelAgeBp": 26021,
+      "counts": {
+        "trees": 72,
+        "grass": 69,
+        "artemisia": 129,
+        "otherHerbs": 130
+      },
+      "denominator": 400
+    },
+    {
+      "depthCm": 1101,
+      "modelAgeBp": 26088,
+      "counts": {
+        "trees": 91,
+        "grass": 110,
+        "artemisia": 142,
+        "otherHerbs": 136
+      },
+      "denominator": 479
+    },
+    {
+      "depthCm": 1132,
+      "modelAgeBp": 26226,
+      "counts": {
+        "trees": 85,
+        "grass": 64,
+        "artemisia": 77,
+        "otherHerbs": 112
+      },
+      "denominator": 338
+    },
+    {
+      "depthCm": 1154,
+      "modelAgeBp": 26324,
+      "counts": {
+        "trees": 108,
+        "grass": 85,
+        "artemisia": 138,
+        "otherHerbs": 115
+      },
+      "denominator": 446
+    },
+    {
+      "depthCm": 1174,
+      "modelAgeBp": 26414,
+      "counts": {
+        "trees": 94,
+        "grass": 81,
+        "artemisia": 98,
+        "otherHerbs": 116
+      },
+      "denominator": 389
+    },
+    {
+      "depthCm": 1194,
+      "modelAgeBp": 26503,
+      "counts": {
+        "trees": 80,
+        "grass": 82,
+        "artemisia": 86,
+        "otherHerbs": 119
+      },
+      "denominator": 367
+    },
+    {
+      "depthCm": 1204,
+      "modelAgeBp": 26548,
+      "counts": {
+        "trees": 72,
+        "grass": 67,
+        "artemisia": 102,
+        "otherHerbs": 115
+      },
+      "denominator": 356
+    },
+    {
+      "depthCm": 1216,
+      "modelAgeBp": 26601,
+      "counts": {
+        "trees": 87,
+        "grass": 54,
+        "artemisia": 68,
+        "otherHerbs": 123
+      },
+      "denominator": 332
+    },
+    {
+      "depthCm": 1225,
+      "modelAgeBp": 26641,
+      "counts": {
+        "trees": 56,
+        "grass": 65,
+        "artemisia": 119,
+        "otherHerbs": 154
+      },
+      "denominator": 394
+    },
+    {
+      "depthCm": 1245,
+      "modelAgeBp": 26730,
+      "counts": {
+        "trees": 108,
+        "grass": 59,
+        "artemisia": 57,
+        "otherHerbs": 122
+      },
+      "denominator": 346
+    },
+    {
+      "depthCm": 1264,
+      "modelAgeBp": 26815,
+      "counts": {
+        "trees": 73,
+        "grass": 55,
+        "artemisia": 93,
+        "otherHerbs": 126
+      },
+      "denominator": 347
+    },
+    {
+      "depthCm": 1284,
+      "modelAgeBp": 26904,
+      "counts": {
+        "trees": 81,
+        "grass": 40,
+        "artemisia": 84,
+        "otherHerbs": 143
+      },
+      "denominator": 348
+    },
+    {
+      "depthCm": 1294,
+      "modelAgeBp": 26949,
+      "counts": {
+        "trees": 99,
+        "grass": 46,
+        "artemisia": 76,
+        "otherHerbs": 148
+      },
+      "denominator": 369
+    },
+    {
+      "depthCm": 1304,
+      "modelAgeBp": 26994,
+      "counts": {
+        "trees": 109,
+        "grass": 50,
+        "artemisia": 101,
+        "otherHerbs": 115
+      },
+      "denominator": 375
+    },
+    {
+      "depthCm": 1324,
+      "modelAgeBp": 27083,
+      "counts": {
+        "trees": 86,
+        "grass": 65,
+        "artemisia": 94,
+        "otherHerbs": 123
+      },
+      "denominator": 368
+    },
+    {
+      "depthCm": 1344,
+      "modelAgeBp": 27172,
+      "counts": {
+        "trees": 82,
+        "grass": 29,
+        "artemisia": 47,
+        "otherHerbs": 96
+      },
+      "denominator": 254
+    },
+    {
+      "depthCm": 1354,
+      "modelAgeBp": 27217,
+      "counts": {
+        "trees": 117,
+        "grass": 57,
+        "artemisia": 53,
+        "otherHerbs": 116
+      },
+      "denominator": 343
+    },
+    {
+      "depthCm": 1364,
+      "modelAgeBp": 27261,
+      "counts": {
+        "trees": 149,
+        "grass": 55,
+        "artemisia": 91,
+        "otherHerbs": 135
+      },
+      "denominator": 430
+    },
+    {
+      "depthCm": 1376,
+      "modelAgeBp": 27315,
+      "counts": {
+        "trees": 131,
+        "grass": 59,
+        "artemisia": 59,
+        "otherHerbs": 78
+      },
+      "denominator": 327
+    },
+    {
+      "depthCm": 1384,
+      "modelAgeBp": 27350,
+      "counts": {
+        "trees": 124,
+        "grass": 35,
+        "artemisia": 98,
+        "otherHerbs": 124
+      },
+      "denominator": 381
+    },
+    {
+      "depthCm": 1404,
+      "modelAgeBp": 27440,
+      "counts": {
+        "trees": 57,
+        "grass": 31,
+        "artemisia": 103,
+        "otherHerbs": 110
+      },
+      "denominator": 301
+    },
+    {
+      "depthCm": 1420,
+      "modelAgeBp": 27511,
+      "counts": {
+        "trees": 66,
+        "grass": 30,
+        "artemisia": 137,
+        "otherHerbs": 130
+      },
+      "denominator": 363
+    },
+    {
+      "depthCm": 1440,
+      "modelAgeBp": 27600,
+      "counts": {
+        "trees": 95,
+        "grass": 42,
+        "artemisia": 114,
+        "otherHerbs": 137
+      },
+      "denominator": 388
+    },
+    {
+      "depthCm": 1460,
+      "modelAgeBp": 27689,
+      "counts": {
+        "trees": 74,
+        "grass": 46,
+        "artemisia": 123,
+        "otherHerbs": 114
+      },
+      "denominator": 357
+    },
+    {
+      "depthCm": 1480,
+      "modelAgeBp": 27778,
+      "counts": {
+        "trees": 89,
+        "grass": 50,
+        "artemisia": 118,
+        "otherHerbs": 138
+      },
+      "denominator": 395
+    },
+    {
+      "depthCm": 1495,
+      "modelAgeBp": 27845,
+      "counts": {
+        "trees": 93,
+        "grass": 69,
+        "artemisia": 100,
+        "otherHerbs": 109
+      },
+      "denominator": 371
+    },
+    {
+      "depthCm": 1500,
+      "modelAgeBp": 27868,
+      "counts": {
+        "trees": 75,
+        "grass": 74,
+        "artemisia": 107,
+        "otherHerbs": 113
+      },
+      "denominator": 369
+    },
+    {
+      "depthCm": 1520,
+      "modelAgeBp": 27957,
+      "counts": {
+        "trees": 71,
+        "grass": 72,
+        "artemisia": 85,
+        "otherHerbs": 100
+      },
+      "denominator": 328
+    },
+    {
+      "depthCm": 1540,
+      "modelAgeBp": 28046,
+      "counts": {
+        "trees": 85,
+        "grass": 125,
+        "artemisia": 128,
+        "otherHerbs": 162
+      },
+      "denominator": 500
+    },
+    {
+      "depthCm": 1560,
+      "modelAgeBp": 28135,
+      "counts": {
+        "trees": 51,
+        "grass": 73,
+        "artemisia": 103,
+        "otherHerbs": 104
+      },
+      "denominator": 331
+    },
+    {
+      "depthCm": 1580,
+      "modelAgeBp": 28224,
+      "counts": {
+        "trees": 87,
+        "grass": 92,
+        "artemisia": 113,
+        "otherHerbs": 94
+      },
+      "denominator": 386
+    },
+    {
+      "depthCm": 1600,
+      "modelAgeBp": 28314,
+      "counts": {
+        "trees": 90,
+        "grass": 109,
+        "artemisia": 114,
+        "otherHerbs": 136
+      },
+      "denominator": 449
+    },
+    {
+      "depthCm": 1618,
+      "modelAgeBp": 28394,
+      "counts": {
+        "trees": 116,
+        "grass": 71,
+        "artemisia": 112,
+        "otherHerbs": 99
+      },
+      "denominator": 398
+    },
+    {
+      "depthCm": 1620,
+      "modelAgeBp": 28403,
+      "counts": {
+        "trees": 83,
+        "grass": 73,
+        "artemisia": 142,
+        "otherHerbs": 100
+      },
+      "denominator": 398
+    },
+    {
+      "depthCm": 1640,
+      "modelAgeBp": 28492,
+      "counts": {
+        "trees": 115,
+        "grass": 80,
+        "artemisia": 176,
+        "otherHerbs": 98
+      },
+      "denominator": 469
+    },
+    {
+      "depthCm": 1661,
+      "modelAgeBp": 28586,
+      "counts": {
+        "trees": 72,
+        "grass": 44,
+        "artemisia": 112,
+        "otherHerbs": 100
+      },
+      "denominator": 328
+    },
+    {
+      "depthCm": 1681,
+      "modelAgeBp": 28675,
+      "counts": {
+        "trees": 106,
+        "grass": 61,
+        "artemisia": 104,
+        "otherHerbs": 119
+      },
+      "denominator": 390
+    },
+    {
+      "depthCm": 1701,
+      "modelAgeBp": 28764,
+      "counts": {
+        "trees": 81,
+        "grass": 49,
+        "artemisia": 80,
+        "otherHerbs": 113
+      },
+      "denominator": 323
+    },
+    {
+      "depthCm": 1721,
+      "modelAgeBp": 28853,
+      "counts": {
+        "trees": 129,
+        "grass": 49,
+        "artemisia": 79,
+        "otherHerbs": 137
+      },
+      "denominator": 394
+    },
+    {
+      "depthCm": 1741,
+      "modelAgeBp": 28943,
+      "counts": {
+        "trees": 124,
+        "grass": 58,
+        "artemisia": 110,
+        "otherHerbs": 111
+      },
+      "denominator": 403
+    },
+    {
+      "depthCm": 1761,
+      "modelAgeBp": 29032,
+      "counts": {
+        "trees": 67,
+        "grass": 26,
+        "artemisia": 101,
+        "otherHerbs": 127
+      },
+      "denominator": 321
+    },
+    {
+      "depthCm": 1779,
+      "modelAgeBp": 29112,
+      "counts": {
+        "trees": 64,
+        "grass": 70,
+        "artemisia": 140,
+        "otherHerbs": 103
+      },
+      "denominator": 377
+    },
+    {
+      "depthCm": 1797,
+      "modelAgeBp": 29192,
+      "counts": {
+        "trees": 80,
+        "grass": 39,
+        "artemisia": 119,
+        "otherHerbs": 96
+      },
+      "denominator": 334
+    },
+    {
+      "depthCm": 1817,
+      "modelAgeBp": 29282,
+      "counts": {
+        "trees": 54,
+        "grass": 38,
+        "artemisia": 153,
+        "otherHerbs": 86
+      },
+      "denominator": 331
+    },
+    {
+      "depthCm": 1836,
+      "modelAgeBp": 29366,
+      "counts": {
+        "trees": 51,
+        "grass": 47,
+        "artemisia": 203,
+        "otherHerbs": 151
+      },
+      "denominator": 452
+    },
+    {
+      "depthCm": 1856,
+      "modelAgeBp": 29456,
+      "counts": {
+        "trees": 55,
+        "grass": 26,
+        "artemisia": 159,
+        "otherHerbs": 120
+      },
+      "denominator": 360
+    },
+    {
+      "depthCm": 1876,
+      "modelAgeBp": 29545,
+      "counts": {
+        "trees": 87,
+        "grass": 37,
+        "artemisia": 115,
+        "otherHerbs": 131
+      },
+      "denominator": 370
+    },
+    {
+      "depthCm": 1886,
+      "modelAgeBp": 29589,
+      "counts": {
+        "trees": 25,
+        "grass": 35,
+        "artemisia": 50,
+        "otherHerbs": 31
+      },
+      "denominator": 141
+    },
+    {
+      "depthCm": 1892,
+      "modelAgeBp": 29616,
+      "counts": {
+        "trees": 50,
+        "grass": 35,
+        "artemisia": 47,
+        "otherHerbs": 31
+      },
+      "denominator": 163
+    },
+    {
+      "depthCm": 1907,
+      "modelAgeBp": 29683,
+      "counts": {
+        "trees": 24,
+        "grass": 14,
+        "artemisia": 41,
+        "otherHerbs": 20
+      },
+      "denominator": 99
+    },
+    {
+      "depthCm": 1919,
+      "modelAgeBp": 29736,
+      "counts": {
+        "trees": 9,
+        "grass": 4,
+        "artemisia": 8,
+        "otherHerbs": 5
+      },
+      "denominator": 26
+    }
+  ],
+  "controls": [
+    {
+      "depthCm": 354,
+      "thicknessCm": 68,
+      "ageBp": 5480,
+      "sdOlder": 130,
+      "sdYounger": 130,
+      "usedInModel": true
+    },
+    {
+      "depthCm": 534,
+      "thicknessCm": 40,
+      "ageBp": 9690,
+      "sdOlder": 210,
+      "sdYounger": 200,
+      "usedInModel": true
+    },
+    {
+      "depthCm": 651,
+      "thicknessCm": 20,
+      "ageBp": 24470,
+      "sdOlder": 2030,
+      "sdYounger": 2030,
+      "usedInModel": true
+    },
+    {
+      "depthCm": 1194,
+      "thicknessCm": 12,
+      "ageBp": 25730,
+      "sdOlder": 2160,
+      "sdYounger": 2160,
+      "usedInModel": true
+    },
+    {
+      "depthCm": 1256,
+      "thicknessCm": 64,
+      "ageBp": 30220,
+      "sdOlder": 810,
+      "sdYounger": 740,
+      "usedInModel": false
+    },
+    {
+      "depthCm": 1744,
+      "thicknessCm": 66,
+      "ageBp": 29340,
+      "sdOlder": 1340,
+      "sdYounger": 1340,
+      "usedInModel": true
+    }
+  ],
+  "crossCheck": {
+    "levels": 100,
+    "denominators": 100,
+    "groupVectors": 100,
+    "datingControls": 6
+  },
+  "projectionSha256": "bd6b43bdf4560525be8c73e117d4224285103432c1ab7ee5e29f3e0ad01a5e27"
+}
