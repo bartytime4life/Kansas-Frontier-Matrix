@@ -49,8 +49,15 @@ export function visibleResearchRead(current,reads,key,retained=null){
  return {reply:null,context:null};
 }
 export function filterResearchRows(rows,query){const terms=query.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);return rows.filter(row=>terms.every(term=>Object.values(row).filter(v=>v!==null).map(String).join(' ').toLocaleLowerCase().includes(term)));}
-export function researchRowsCsv(reply,rows,spec,context='current'){
+// Report the denominators separately. A supplied field can be a native
+// disclosure code; field coverage is not measurement or collection coverage.
+export function sourceViewSummary(reply,rows,spec,{page=null,filter='',chart=null}={}){
+ const archivePage=spec.collection&&Number.isSafeInteger(page)&&page>=1?page:null;
+ return {archivePage,returnedPositions:reply.loaded,qualifiedRows:reply.rows.length,displayedRows:rows.length,filter:String(filter).slice(0,120),figure:chart?.label??null,fieldCoverage:spec.columns.map(c=>{const supplied=rows.filter(row=>row[c.key]!==null&&row[c.key]!==undefined&&row[c.key]!=='').length;return {field:c.key,label:c.label,supplied,notSupplied:rows.length-supplied};})};
+}
+export function researchRowsCsv(reply,rows,spec,context='current',summary=null){
  const cell=v=>{if(v==null)return '';let s=String(v);if(typeof v==='string'&&/^\s*[=+\-@\t\r\n]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"';};
- const heading=[...spec.columns.map(c=>c.label),'Source','Retrieved at','Scope','Read projection SHA-256','Display context'];
- return [heading,...rows.map(row=>[...spec.columns.map(c=>row[c.key]),reply.provider,reply.retrievedAt,reply.scope,reply.projectionSha256,RESEARCH_DISPLAY_CONTEXT[context]??RESEARCH_DISPLAY_CONTEXT.current])].map(row=>row.map(cell).join(',')).join('\r\n');
+ const heading=[...spec.columns.map(c=>c.label),'Source','Retrieved at','Scope','Read projection SHA-256','Display context',...(summary?['Archive page','Returned positions','Qualified rows before filter','Rows in view','Within-page filter','Selected figure']:[])];
+ const selection=summary?[summary.archivePage,summary.returnedPositions,summary.qualifiedRows,summary.displayedRows,summary.filter,summary.figure]:[];
+ return [heading,...rows.map(row=>[...spec.columns.map(c=>row[c.key]),reply.provider,reply.retrievedAt,reply.scope,reply.projectionSha256,RESEARCH_DISPLAY_CONTEXT[context]??RESEARCH_DISPLAY_CONTEXT.current,...selection])].map(row=>row.map(cell).join(',')).join('\r\n');
 }

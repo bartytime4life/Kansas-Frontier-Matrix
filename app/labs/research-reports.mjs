@@ -7,8 +7,8 @@ import {recordMode,recordRoute} from './record-catalog.mjs';
 import {encodeLabView} from './view-state.mjs';
 import {guidedReportRoute} from './guided-report-route.mjs';
 import {archiveStudy,sourceStudyHref,studySelections,LITERATURE_INDEXES} from './source-studies.mjs';
-import {RESEARCH_DISPLAY_CONTEXT} from './source-records/read-model.mjs';
-import {buildStudyFigures} from './source-analysis.mjs';
+import {RESEARCH_DISPLAY_CONTEXT,sourceViewSummary} from './source-records/read-model.mjs';
+import {buildSourceViewFigures} from './source-analysis.mjs';
 import {getStudyOverview,overviewChart} from './source-overviews.mjs';
 import {escapeReportHTML as escape,reportRowsTable as rowsTable,renderReportChart as chartHTML} from './research-report-visuals.mjs';
 import previews from './record-previews.json' with {type:'json'};
@@ -91,12 +91,14 @@ export function groupedRecordCounts(rows,key){
  const items=[...counts].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
  const head=items.slice(0,10).map(([label,value])=>({label,value}));if(items.length>10)head.push({label:'Other groups',value:items.slice(10).reduce((n,[,v])=>n+v,0)});return head;
 }
-export function captureRecordAttachment(studyId,reply,visibleRows,filter='',chartId=null,context='current'){
+export function captureRecordAttachment(studyId,reply,visibleRows,filter='',chartId=null,context='current',archivePage=null){
  const spec=archiveStudy(studyId),story=storyById(studyId);
  if(!spec||!Object.hasOwn(RESEARCH_DISPLAY_CONTEXT,context)||reply?.study!==studyId||reply.state!=='ready'||context==='retained-bibliography'&&(studyId!=='research-literature'||reply.index!=='crossref')||!Array.isArray(visibleRows)||visibleRows.length>20||visibleRows.some(row=>!reply.rows.includes(row)))throw new Error('Open a verified source page before creating a report.');
- const charts=buildStudyFigures(studyId,visibleRows,reply.selection),figure=charts.find(c=>c.id===chartId)||charts[0]||null;
- const title=studyId==='research-literature'?`Research literature · ${studySelections(studyId)?.[reply.selection]?.label||'Selected topic'} · ${reply.provider}`:story?.title||spec.title||'Research source';
- return validateAttachment({id:id(),story:studyId,title,mode:'source-read',provider:reply.provider,sourceUrl:reply.sourceUrl,coverage:reply.scope,retrievedAt:reply.retrievedAt,sourceHashes:reply.sourceHashes||[],projectionSha256:reply.projectionSha256,scope:`${reply.scope} ${visibleRows.length} displayed rows of ${reply.loaded} returned positions${filter?`; within-page filter: ${text(filter,120)}`:''}. Receipt cache: ${reply.cache}. Display context: ${RESEARCH_DISPLAY_CONTEXT[context]}.`,note:reply.note||spec.note,labUrl:sourceStudyHref(studyId,reply.selection,reply.index),chart:figure,table:{columns:spec.columns.map(c=>c.label),rows:visibleRows.map(row=>spec.columns.map(c=>row[c.key]??null))}});
+ const charts=buildSourceViewFigures(studyId,visibleRows,reply.selection),figure=charts.find(c=>c.id===chartId)||charts[0]||null,summary=sourceViewSummary(reply,visibleRows,spec,{page:archivePage,filter,chart:figure});
+ const choice=studySelections(studyId)?.[reply.selection]?.label,baseTitle=story?.title||spec.title||'Research source';
+ const title=studyId==='research-literature'?`Research literature · ${choice||'Selected topic'} · ${reply.provider}`:`${baseTitle}${choice?' · '+choice:''}${summary.archivePage?' · Page '+summary.archivePage:''}`;
+ const settings={archivePage:summary.archivePage,returnedPositions:summary.returnedPositions,qualifiedRows:summary.qualifiedRows,displayedRows:summary.displayedRows,filter:summary.filter,figure:summary.figure,selection:choice??null,index:reply.index??null};
+ return validateAttachment({id:id(),story:studyId,title,mode:'source-read',provider:reply.provider,sourceUrl:reply.sourceUrl,coverage:reply.scope,retrievedAt:reply.retrievedAt,sourceHashes:reply.sourceHashes||[],projectionSha256:reply.projectionSha256,scope:`${reply.scope} ${summary.archivePage?`Loaded archive page ${summary.archivePage}. `:''}${visibleRows.length} displayed rows of ${reply.rows.length} qualified rows and ${reply.loaded} returned positions${filter?`; within-page filter: ${text(filter,120)}`:''}. Receipt cache: ${reply.cache}. Display context: ${RESEARCH_DISPLAY_CONTEXT[context]}.`,note:reply.note||spec.note,labUrl:sourceStudyHref(studyId,reply.selection,reply.index),chart:figure,table:{columns:spec.columns.map(c=>c.label),rows:visibleRows.map(row=>spec.columns.map(c=>row[c.key]??null))},view:{time:null,settings,description:'Captured settings and rows describe this source receipt, not a reproducible live observation. The study link opens its initial page for a new read; no archive cursor or private filter is placed in the URL.'}});
 }
 export function sourceOverviewAttachment(studyId,selection,chartId){
  const o=getStudyOverview(studyId,selection),chart=overviewChart(o,chartId);
@@ -197,7 +199,7 @@ const reportDate=v=>new Date(v).toISOString().slice(0,10);
 const importedNote=r=>r.importReceipt?`Imported local draft · file receipts retained, not independently reverified. Original file draft created ${r.importReceipt.originalCreatedAt}, updated ${r.importReceipt.originalUpdatedAt}; imported ${r.importReceipt.importedAt}.`:null;
 function htmlSourceSection(a,index){
  const ordinal=String(index+1).padStart(2,'0');
- const labLabel=a.mode==='source-read'?'Open current source lab':'Open research lab';
+ const labLabel=a.mode==='source-read'?'Open study for a new read':'Open research lab';
  return `<section id="source-${index+1}" class="source-section"><div class="section-kicker">SOURCE ${ordinal} · ${escape(a.mode.replaceAll('-',' '))}</div><h2>${escape(a.title)}</h2><p class="provider"><a href="${escape(a.sourceUrl)}">${escape(a.provider)}</a> · ${escape(a.coverage)}</p><p class="receipt-time">Retrieved: ${escape(a.retrievedAt||'Not supplied')} · <a href="https://kansasfrontiermatrix.com${escape(a.labUrl)}">${labLabel}</a></p>${paragraphs(a.scope)}${a.view?`<p>${escape(a.view.description)}</p>${rowsTable(['Setting','Value'],[['Time',a.view.time],...Object.entries(a.view.settings)],'Captured view settings')}`:''}${chartHTML(a.chart)}${a.receipts?.length?'<h3>Retained query receipts</h3>'+a.receipts.map(r=>`<p><a href="${escape(r.url)}">Recorded query</a> · ${escape(r.capturedAt)} · ${escape(r.cacheState)} · ${r.selected} of ${r.sourceRowCount} positions · safe projection <code>${r.safeProjectionSha256}</code></p>`).join(''):''}${a.table?rowsTable(a.table.columns,a.table.rows,'Retained source rows'):''}${a.sourceBindings?.length?'<h3>Applied source bindings</h3>'+a.sourceBindings.map(b=>`<p><a href="${escape(b.url)}">${escape(b.label)}</a> · retrieved ${escape(b.retrievedAt||'Not supplied')} · SHA-256 <code>${b.sha256}</code></p>`).join(''):''}<p class="note">${escape(a.note)}</p><p>Source fingerprints: ${a.sourceHashes.length?a.sourceHashes.map(v=>`<code>${v}</code>`).join('<br>'):'Not supplied'}</p>${a.projectionSha256?`<p>${a.mode==='overview'?'Retained figure fingerprint':'Projected read fingerprint'}: <code>${a.projectionSha256}</code></p>`:''}</section>`;
 }
 export function researchReportHTML(input){

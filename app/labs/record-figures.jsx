@@ -3,7 +3,7 @@ import previews from './record-previews.json' with {type:'json'};
 export const getRecordPreview=id=>Object.hasOwn(previews,id)?previews[id]:null;
 const integerFormatter=new Intl.NumberFormat('en-US');
 export const formatRecordValue=v=>v===null||v===undefined||v===''?'—':typeof v==='number'&&Number.isInteger(v)?integerFormatter.format(v):String(v);
-const tickValue=v=>formatRecordValue(Number(v.toPrecision(5)));
+const tickValue=v=>Math.abs(v)>=1e12||v!==0&&Math.abs(v)<1e-4?v.toExponential(3):formatRecordValue(Number(v.toPrecision(5)));
 const numeric=v=>typeof v==='number'&&Number.isFinite(v);
 const accent='var(--record-accent,#79d3c4)';
 const geologicColor={Carboniferous:'#91bca5',Permian:'#e6b477',Cretaceous:'#80ced5',Quaternary:'#c3a9df'};
@@ -15,23 +15,29 @@ function RangeMarks({chart,compact,wide}){
  const series=chart.values.filter(p=>numeric(p.value)&&numeric(p.high)&&p.high>=p.value);
  if(!series.length)return <div className="kfm-figure-empty">No comparable reported bounds</div>;
  const w=compact?(wide?360:152):680,step=compact?(wide?Math.min(21,83/series.length):66/series.length):27,top=compact?5:30,bottom=compact?(wide?20:5):42,h=top+step*series.length+bottom;
- const left=compact?(wide?111:8):196,right=compact?(wide?24:8):44,innerW=w-left-right,lo=Math.min(...series.map(p=>p.value)),hi=Math.max(...series.map(p=>p.high)),span=hi-lo||1;
+ const left=compact?(wide?111:8):196,right=compact?(wide?24:8):44,innerW=w-left-right,lo=Math.min(...series.map(p=>p.value)),hi=Math.max(...series.map(p=>p.high)),scale=Math.max(1,Math.abs(lo),Math.abs(hi)),upper=hi/scale,span=upper-lo/scale||1;
  // Older ages at left, younger at right. An equal-bound source value is a dot,
  // not an arbitrarily widened age range. Never imply observations in gaps.
- const x=v=>left+(hi-v)/span*innerW,ticks=hi===lo?[hi]:Array.from({length:5},(_,i)=>hi-span*i/4),label=chart.label+'. '+series.length+' reported lower/upper bounds. Older ages at left, younger ages at right.';
- return <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label} className="kfm-figure-marks kfm-range-marks" focusable="false"><title>{label}</title>
+ const position=v=>hi===lo ? .5 : (upper-v/scale)/span,x=v=>left+position(v)*innerW,ticks=hi===lo?[hi]:Array.from({length:5},(_,i)=>hi*(1-i/4)+lo*(i/4)),label=chart.label+'. '+series.length+' reported lower/upper bounds. Older ages at left, younger ages at right.';
+ const marks=<svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label} className="kfm-figure-marks kfm-range-marks" focusable="false"><title>{label}</title>
  {ticks.map((v,i)=><g key={i}><line x1={x(v)} x2={x(v)} y1={top} y2={h-bottom} stroke="currentColor" strokeOpacity=".14"/>{(!compact||wide&&(i===0||i===ticks.length-1))&&<text x={x(v)} y={h-bottom+(compact?13:18)} textAnchor="middle" fontSize={compact?10:11} fill="currentColor">{tickValue(v)}</text>}</g>)}
  {!compact&&<><text x={left} y="16" fontSize="11" fill="currentColor">OLDER</text><text x={w-right} y="16" textAnchor="end" fontSize="11" fill="currentColor">YOUNGER</text></>}
  {series.map((p,i)=>{const y=top+step*(i+.5),r=compact?Math.min(2.3,step*.27):3;const color=Object.hasOwn(geologicColor,p.label)?geologicColor[p.label]:accent;return <g key={i}><title>{pointTitle(p,chart)}</title>{(!compact||wide)&&<text x={left-8} y={y+3} textAnchor="end" fontSize={compact?9.5:12} fill="currentColor">{compact?axisLabel(p.label).slice(0,21):axisLabel(p.label)}</text>}<line x1={x(p.high)} x2={x(p.value)} y1={y} y2={y} stroke={color} strokeOpacity=".92" strokeWidth={compact?Math.max(1.4,Math.min(wide?6:4,step*.48)):6} strokeLinecap="round"/><circle cx={x(p.high)} cy={y} r={r} fill="#ead49c"/><circle cx={x(p.value)} cy={y} r={r} fill={color}/></g>;})}
  {!compact&&<text x={left+innerW/2} y={h-5} textAnchor="middle" fontSize="11" fill="currentColor">{chart.unit}</text>}
  </svg>;
+ if(compact)return marks;
+ return <div className="kfm-horizontal-chart">{marks}<div className="kfm-mobile-bars kfm-mobile-ranges" aria-label={label}><div className="kfm-mobile-bar-scale" aria-hidden="true"><span>Older · {tickValue(hi)}</span><span>Younger · {tickValue(lo)}</span></div><ul>{series.map((p,i)=>{const from=position(p.high),to=position(p.value),color=Object.hasOwn(geologicColor,p.label)?geologicColor[p.label]:accent;return <li key={i}><div className="kfm-mobile-bar-label"><span>{p.label}</span><strong>{formatRecordValue(p.high)} – {formatRecordValue(p.value)}</strong></div><div className="kfm-mobile-bar-track" aria-hidden="true"><i style={{left:`${from*100}%`,width:`${(to-from)*100}%`,background:color}}/><i className="kfm-mobile-bar-zero" style={{left:`${from*100}%`,background:'#ead49c'}}/><i className="kfm-mobile-bar-zero" style={{left:`${to*100}%`,background:color}}/></div></li>;})}</ul></div></div>;
 }
 function HorizontalBars({chart}){
- const series=chart.values,w=680,left=208,right=66,top=12,step=27,h=top+series.length*step+32,valid=series.filter(p=>numeric(p.value)),lo=Math.min(0,...valid.map(p=>p.value)),hi=Math.max(0,...valid.map(p=>p.value)),span=hi-lo||1,inner=w-left-right,x=v=>left+(v-lo)/span*inner,base=x(0);
- return <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label={`${chart.label}. ${valid.length} reported values; exact data table follows.`} className="kfm-figure-marks" focusable="false"><title>{chart.label}</title>
- {(lo===hi?[lo]:[lo,lo+(hi-lo)/2,hi]).map((v,i)=><g key={i}><line x1={x(v)} x2={x(v)} y1={top} y2={h-30} stroke="currentColor" strokeOpacity=".14"/><text x={x(v)} y={h-12} fontSize="11" textAnchor="middle" fill="currentColor">{tickValue(v)}</text></g>)}
- {series.map((p,i)=>{const y=top+step*(i+.5);return <g key={i}><title>{pointTitle(p,chart)}</title><text x={left-10} y={y+4} textAnchor="end" fontSize="12" fill="currentColor">{axisLabel(p.label)}</text>{numeric(p.value)?<><rect x={Math.min(x(p.value),base)} y={y-6} width={Math.abs(x(p.value)-base)} height="12" rx="2" fill={accent}/>{p.value===0&&<circle cx={base} cy={y} r="2" fill={accent}/>}<text x={p.value>=0?x(p.value)+6:x(p.value)-6} y={y+4} textAnchor={p.value>=0?'start':'end'} fontSize="11" fill="currentColor">{tickValue(p.value)}</text></>:<text x={base+5} y={y+4} fill="currentColor" fontSize="11">Missing</text>}</g>;})}
- </svg>;
+ const series=chart.values,w=680,left=208,right=66,top=12,step=27,h=top+series.length*step+32,valid=series.filter(p=>numeric(p.value)),lo=Math.min(0,...valid.map(p=>p.value)),hi=Math.max(0,...valid.map(p=>p.value)),scale=Math.max(1,Math.abs(lo),Math.abs(hi)),low=lo/scale,span=hi/scale-low||1,inner=w-left-right,position=v=>(v/scale-low)/span,x=v=>left+position(v)*inner,base=x(0),zero=position(0);
+ const ticks=lo===hi?[lo]:[lo,lo/2+hi/2,hi],label=`${chart.label}. ${valid.length} reported values; exact data table follows.`;
+ return <div className="kfm-horizontal-chart"><svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label} className="kfm-figure-marks" focusable="false"><title>{chart.label}</title>
+ {ticks.map((v,i)=><g key={i}><line x1={x(v)} x2={x(v)} y1={top} y2={h-30} stroke="currentColor" strokeOpacity=".14"/><text x={x(v)} y={h-12} fontSize="11" textAnchor="middle" fill="currentColor">{tickValue(v)}</text></g>)}
+ {series.map((p,i)=>{const y=top+step*(i+.5);return <g key={i}><title>{pointTitle(p,chart)}</title><text x={left-10} y={y+4} textAnchor="end" fontSize="12" fill="currentColor">{axisLabel(p.label)}</text>{numeric(p.value)?<><rect x={Math.min(x(p.value),base)} y={y-6} width={Math.abs(x(p.value)-base)} height="12" rx="2" fill={accent}/>{p.value===0&&<circle cx={base} cy={y} r="2" fill={accent}/>}<text x={p.value>=0?x(p.value)+6:x(p.value)-6} y={y+4} textAnchor={p.value>=0?'start':'end'} fontSize="11" fill="currentColor">{tickValue(p.value)}</text></>:<text x={base+5} y={y+4} fill="currentColor" fontSize="11">Not quantified</text>}</g>;})}
+ </svg><div className="kfm-mobile-bars" aria-label={label}><div className="kfm-mobile-bar-scale" aria-hidden="true"><span>{tickValue(lo)}</span><span>{chart.unit}</span><span>{tickValue(hi)}</span></div><ul>{series.map((p,i)=>{
+  const quantified=numeric(p.value),end=quantified?position(p.value):zero;
+  return <li key={i}><div className="kfm-mobile-bar-label"><span>{p.label}</span><strong>{quantified?formatRecordValue(p.value):'Not quantified'}</strong></div><div className="kfm-mobile-bar-track" aria-hidden="true"><b style={{left:`${zero*100}%`}}/>{quantified&&(p.value===0?<i className="kfm-mobile-bar-zero" style={{left:`${zero*100}%`}}/>:<i style={{left:`${Math.min(end,zero)*100}%`,width:`${Math.abs(end-zero)*100}%`}}/>)}</div></li>;
+ })}</ul></div></div>;
 }
 export function FigureMarks({chart,compact=false,wide=false}){
  const series=chart.values||[],valid=series.filter(p=>numeric(p.value));

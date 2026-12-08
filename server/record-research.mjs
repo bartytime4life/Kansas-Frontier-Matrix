@@ -110,6 +110,10 @@ export function literatureQuery(topic){
 export const crossrefQuery=topic=>literatureIndexUrl(topic,'crossref');
 const doi=v=>typeof v==='string'&&/^10\.\d{4,9}\/[^\s<>]{1,220}$/.test(v)?v:null;
 const pmid=v=>/^\d{1,12}$/.test(String(v))?String(v):null;
+function crossrefScope(topic,index,loaded,displayed){
+  const fallback=index==='auto'?'Europe PMC was unavailable within the automatic lookup window; the two indexes have not been combined. ':'';
+  return `${topic.label} · ${fallback}${displayed} DOI-bearing titles naming ${topic.titleRegion} from ${loaded} ranked journal metadata positions. Crossref's broad index estimate is not a count of relevant publications.`;
+}
 export function projectLiterature(reply,query,retrievedAt){
   const result=reply?.resultList?.result,topic=LITERATURE_TOPICS[query.topic],requestedIndex=query.index??'auto';
   if(!Object.hasOwn(LITERATURE_TOPICS,query.topic)||!['auto','europe-pmc'].includes(requestedIndex)||!object(reply)||!count(reply.hitCount)||!Array.isArray(result)||result.length>LITERATURE_PAGE_LIMIT||result.length>reply.hitCount||result.some(v=>!object(v))||reply.hitCount>0&&result.length===0)throw new Error('Invalid publication-index response.');
@@ -131,8 +135,7 @@ export function projectCrossrefLiterature(reply,query,retrievedAt){
     seen.add(identifier.toLowerCase());
     rows.push({title,year:Number.isInteger(year)&&year>=1000&&year<=9999?year:null,journal:Array.isArray(item['container-title'])&&typeof item['container-title'][0]==='string'?scalar(item['container-title'][0]):null,doi:identifier,pmid:null});
   }
-  const fallback=requestedIndex==='auto'?'Europe PMC was unavailable for this lookup; the two indexes have not been combined. ':'';
-  return finish({format,study:'research-literature',state:'ready',kind:'provider',selection:query.topic,index:'crossref',requestedIndex,provider:'Crossref',sourceUrl:crossrefQuery(query.topic),retrievedAt,cache:'live',sourceHashes:[],loaded:items.length,rows,total,hasMore:false,nextCursor:null,scope:`${topic.label} · ${fallback}${rows.length} DOI-bearing titles naming ${topic.titleRegion} from ${items.length} ranked journal metadata positions. Crossref's broad index estimate is not a count of relevant publications.`,note:`Ranked bibliographic terms, not an equivalent title/abstract search. The bounded geographic title screen and duplicate DOI removal exclude unqualified rows; a retained title is still only a lead to inspect. ${archiveStudy('research-literature').note}`});
+  return finish({format,study:'research-literature',state:'ready',kind:'provider',selection:query.topic,index:'crossref',requestedIndex,provider:'Crossref',sourceUrl:crossrefQuery(query.topic),retrievedAt,cache:'live',sourceHashes:[],loaded:items.length,rows,total,hasMore:false,nextCursor:null,scope:crossrefScope(topic,requestedIndex,items.length,rows.length),note:`Ranked bibliographic terms, not an equivalent title/abstract search. The bounded geographic title screen and duplicate DOI removal exclude unqualified rows; a retained title is still only a lead to inspect. ${archiveStudy('research-literature').note}`});
 }
 
 // Only generated fixed HTTPS requests are allowed. No user URL, API key, header,
@@ -146,33 +149,70 @@ async function publicProviderJSON(url,fetcher,timeoutMs=12_000){
   return JSON.parse(await boundedStoryText(response,256_000,{signal}));
 }
 
+// Rebind the request label, not the source rows, provider query or capture time.
+function rebindReceipt(receipt,changes){const base={...receipt};delete base.projectionSha256;return finish({...base,...changes});}
+function literatureView(receipt,index){
+  if(receipt.requestedIndex===index)return receipt;
+  return rebindReceipt(receipt,{requestedIndex:index,scope:receipt.index==='crossref'?crossrefScope(LITERATURE_TOPICS[receipt.selection],index,receipt.loaded,receipt.rows.length):receipt.scope});
+}
+// An automatic reader joining an explicit 12s request must still have time
+// for its alternate. A waiter timing out does not cancel the shared read.
+function withinProviderBudget(promise,ms){
+  if(ms===undefined)return promise;
+  let timer;const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Provider wait deadline.')),ms);});
+  return Promise.race([promise,deadline]).finally(()=>clearTimeout(timer));
+}
+
 /** @param {{archiveRead:(request: Request)=>Promise<Response>, fetcher?:typeof fetch, clock?:()=>Date}} options */
 export function createResearchRecordsReader({archiveRead,fetcher=fetch,clock=()=>new Date()}){
-  // The keyspace is fixed, including the separate selected literature indexes.
-  // Coalesce refreshes and cache the projected receipt, never raw provider rows.
-  const cache=new Map(),pending=new Map();
+  // Cache only the validated projection of each actual fixed provider query.
+  // Auto/explicit literature choices share that index's capture, not a mixed
+  // index result; Inland Sea and the Cretaceous period lens share one PBDB read.
+  const cache=new Map(),pending=new Map(),primaryUnavailable=new Map();
+  const freshMs=15*60_000,retainedMs=24*60*60_000;
+  function cached(key,maxAge){const hit=cache.get(key),elapsed=hit?clock().getTime()-hit.at:null;return hit&&elapsed>=0&&elapsed<maxAge?hit:null;}
+  const fresh=key=>{const hit=cached(key,freshMs);return hit?rebindReceipt(hit.value,{cache:'fresh'}):null;};
+  function readCurrent(key,read,budget){
+    const hit=fresh(key);if(hit)return Promise.resolve(hit);
+    if(!pending.has(key)){
+      const trip=(async()=>{const value=await read();cache.set(key,{value,at:clock().getTime()});return value;})().finally(()=>pending.delete(key));
+      pending.set(key,trip);
+    }
+    return withinProviderBudget(pending.get(key),budget);
+  }
+  async function readWithRetention(key,read){
+    try{return await readCurrent(key,read);}catch(error){const hit=cached(key,retainedMs);if(hit)return rebindReceipt(hit.value,{cache:'stale'});throw error;}
+  }
   async function literature(query){
-    const primary=async timeout=>projectLiterature(await publicProviderJSON(literatureQuery(query.topic),fetcher,timeout),query,clock().toISOString());
-    const alternate=async timeout=>projectCrossrefLiterature(await publicProviderJSON(crossrefQuery(query.topic),fetcher,timeout),query,clock().toISOString());
-    if(query.index==='europe-pmc')return primary(12_000);
-    if(query.index==='crossref')return alternate(12_000);
-    // One automatic lookup fits inside the browser's existing 15s deadline.
-    // A genuine zero-result primary response is successful, not a failover.
-    try{return await primary(5_500);}catch{return alternate(6_500);}
+    const {topic,index}=query,primary='europe-pmc',alternate='crossref',key=actual=>`literature:${topic}:${actual}`;
+    const read=actual=>async()=>{
+      const data=await publicProviderJSON(literatureIndexUrl(topic,actual),fetcher),capturedAt=clock().toISOString(),selection={...query,index:actual};
+      const receipt=actual===primary?projectLiterature(data,selection,capturedAt):projectCrossrefLiterature(data,selection,capturedAt);
+      if(actual===primary)primaryUnavailable.delete(topic);
+      return receipt;
+    };
+    if(index!=='auto')return readWithRetention(key(index),read(index));
+    // A new successful primary, even a genuine zero, takes precedence over
+    // an alternate. Avoid rechecking a recently unavailable primary while a
+    // usable alternate is fresh; an explicit primary request can still read it.
+    const currentPrimary=fresh(key(primary));if(currentPrimary)return literatureView(currentPrimary,index);
+    const failedAt=primaryUnavailable.get(topic),elapsed=clock().getTime()-failedAt;
+    if(elapsed>=0&&elapsed<freshMs){const currentAlternate=fresh(key(alternate));if(currentAlternate)return literatureView(currentAlternate,index);}
+    try{return literatureView(await readCurrent(key(primary),read(primary),5_500),index);}catch{primaryUnavailable.set(topic,clock().getTime());}
+    try{return literatureView(await readCurrent(key(alternate),read(alternate),6_500),index);}catch(error){
+      // Neither index supplied a current receipt. Keep the newest still-valid
+      // individual capture, without refreshing its original time or pooling.
+      const hit=[cached(key(primary),retainedMs),cached(key(alternate),retainedMs)].filter(Boolean).sort((a,b)=>b.at-a.at)[0];
+      if(hit)return literatureView(rebindReceipt(hit.value,{cache:'stale'}),index);
+      throw error;
+    }
   }
   async function provider(query){
-    const key=query.study+':'+(query.kingdom??query.topic??query.period)+':'+(query.index??''),now=clock().getTime(),hit=cache.get(key);
-    if(hit&&now-hit.at<15*60_000)return finish({...hit.value,cache:'fresh',projectionSha256:undefined});
-    if(pending.has(key))return pending.get(key);
-    const trip=(async()=>{
-      try{
-        let value;
-        if(query.study==='research-literature')value=await literature(query);
-        else{const data=await publicProviderJSON(query.study==='species'?gbifQuery(query.kingdom):query.study==='inland-sea'?pbdbCretaceousQuery():pbdbPeriodQuery(query.period),fetcher),retrievedAt=clock().toISOString();value=query.study==='species'?projectSpecies(data,query,retrievedAt):projectFossilPeriod(data,query,retrievedAt);}
-        cache.set(key,{value,at:clock().getTime()});return value;
-      }catch(error){if(hit&&now-hit.at<24*60*60_000)return finish({...hit.value,cache:'stale',projectionSha256:undefined});throw error;}
-    })().finally(()=>pending.delete(key));
-    pending.set(key,trip);return trip;
+    if(query.study==='research-literature')return literature(query);
+    if(query.study==='species')return readWithRetention('gbif:'+query.kingdom,async()=>projectSpecies(await publicProviderJSON(gbifQuery(query.kingdom),fetcher),query,clock().toISOString()));
+    const period=query.study==='inland-sea'?'cretaceous':query.period;
+    const receipt=await readWithRetention('pbdb:'+period,async()=>projectFossilPeriod(await publicProviderJSON(pbdbPeriodQuery(period),fetcher),{study:'fossil-period',period},clock().toISOString()));
+    return query.study==='inland-sea'?rebindReceipt(receipt,{study:'inland-sea',selection:null,note:archiveStudy('inland-sea').note}):receipt;
   }
   return async request=>{
     const query=parseRecordResearchQuery(new URL(request.url).search);
