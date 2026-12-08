@@ -32,10 +32,26 @@ times are excluded; offered dates do not extend past the provider default.
 Malformed ranges are excluded with an explicit partial-catalog note; a
 catalog with no valid times fails.
 
+`Refresh dates` requests `&refresh=1`. Concurrent manual checks share the
+same catalog request; a successful snapshot can be renewed once it is at
+least one minute old. Manual renewal attempts are limited to one per minute
+per server process while a valid cached catalog exists, including after a
+failed renewal. This does not impose a shared limit across hosting workers.
+Manual responses use `no-store`. The displayed catalog-check timestamp is
+the real successful fetch time, not the user's click time or an image's
+acquisition time. A throttled check retains that timestamp.
+
 A daily frame is a data day, not a single scan. Composite and monthly/annual
 dates label periods. The initial daily selection prefers a completed UTC
 data day; this does not establish complete Kansas coverage. Acquisition-based
 HLS and OPERA layers may contain only a narrow swath on a selected day.
+
+Layer changes retain a selected time only when the destination advertises
+that exact time. If the product uses a different period kind, an explicit
+note explains the new period interpretation; matching UTC tokens do not
+establish matching observation windows. Refresh also preserves a still-
+advertised selection. Unavailable times use the product's normal default
+and explain the change.
 
 `GET /api/satellite-library/tile?layer=…&time=…&z=…&x=…&y=…` requires an exact
 time in that checked list, validates coordinates against the product's tile
@@ -48,6 +64,12 @@ verified image responses carry their actual time and processing identity.
 
 The browser clears the prior raster while changing products and ignores
 stale requests. Failed or transparent tiles mean incomplete/unknown coverage.
+Each raster attempt has distinct map source and layer IDs. Obsolete errors
+cannot change the new selection's status. Map startup is bounded to twenty
+seconds; a raster with no loaded tile is bounded to thirty seconds. Restart
+map and Retry imagery preserve the selected layer, date and opacity, without
+claiming that missing coverage has been repaired. Request, map and raster
+owners remove their timers/listeners when replaced or disposed.
 Neither catalog availability nor an image loading establishes valid pixels
 across the view, absence of a phenomenon, scientific accuracy or KFM evidence
 admission. Rendered imagery is for visual context; quantitative analysis
@@ -78,7 +100,9 @@ See [the dated research](satellite-feed-research.md) and
 The reduced capabilities fixture exercises all 33 layer definitions. Tests
 cover daily gaps, leap days, composite/subdaily phase, calendar periods,
 historical dates, malformed metadata, request allowlists, exact provider
-identity/time, streamed bounds, cache recovery and API failure responses.
+identity/time, streamed bounds, cache recovery, bounded manual refresh and
+API failure responses. Component-hook tests exercise selection, obsolete
+requests and map recovery; they do not substitute for browser/WebGL review.
 
 These records concern source discovery and local behavior. PR creation,
 CI results, merge and hosted deployment remain separate states.

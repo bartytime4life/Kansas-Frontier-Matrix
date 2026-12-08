@@ -58,9 +58,9 @@ function terrainFixture({ loading = true, automatic = true, byHand = false, atta
   let scheduled, delay, fallbacks = 0, clock = 0, timerId=0;
   const detail = { current: { auto: automatic, failed: false, byHand } };
   const scene = { current: 'elevation-3d' }, provider = { current: 'usgs-3dep' };
-  const dem = { source: {}, loaded: false, decoded: false }, listeners=new Map();
+  const dem = { source: {}, loaded: false, decoded: false, attached: true }, listeners=new Map();
   const map={
-    getSource:()=>dem.source, getTerrain:()=>({source:'kfm-terrain-dem'}), isSourceLoaded:()=>dem.loaded,
+    getSource:()=>dem.source, getTerrain:()=>dem.attached?{source:'kfm-terrain-dem'}:null, isSourceLoaded:()=>dem.loaded,
     style:{tileManagers:{'kfm-terrain-dem':{_inViewTiles:{getAllTiles:()=>dem.decoded?[{state:'loaded',actor:{},dem:{}}]:[]}}}},
     on:(name,fn)=>listeners.set(name,fn),off:(name,fn)=>{if(listeners.get(name)===fn)listeners.delete(name);},
   };
@@ -84,7 +84,8 @@ function terrainFixture({ loading = true, automatic = true, byHand = false, atta
   return { cleanup, get delay(){return delay;}, detail, dem, scene, provider, count: () => fallbacks,
     advance(now){clock=now;if(scheduled&&scheduled.at<=clock){const {callback}=scheduled;scheduled=null;callback();}},
     expire(){if(scheduled)this.advance(scheduled.at);},
-    observe(){listeners.get('sourcedata')?.({sourceId:'kfm-terrain-dem'});},
+    observe(sourceId='kfm-terrain-dem'){listeners.get('sourcedata')?.({sourceId});},
+    idle(){listeners.get('idle')?.();},
     listeners };
 }
 
@@ -107,6 +108,7 @@ test('a settled source, explicit provider or retired map selection keeps its own
   for (const transition of [
     attempt => { attempt.dem.loaded = true; },
     attempt => { attempt.dem.source = {}; },
+    attempt => { attempt.dem.attached = false; },
     attempt => { attempt.detail.current.byHand = true; },
     attempt => { attempt.provider.current = 'mapzen'; },
     attempt => { attempt.scene.current = 'overview-2d'; },
@@ -121,5 +123,12 @@ test('a settled source, explicit provider or retired map selection keeps its own
 });
 
 test('the page delegates decoded progress and cleanup to the current absolute deadline watcher',()=>{
- const a=terrainFixture();a.advance(7350);a.dem.decoded=true;a.observe();a.advance(10400);assert.equal(a.count(),0);a.advance(16860);a.dem.loaded=true;a.observe();a.advance(30000);assert.equal(a.count(),0);a.cleanup();assert.equal(a.listeners.size,0);
+ const a=terrainFixture();
+ a.advance(7350); a.dem.decoded=true;
+ a.observe('unrelated'); assert.equal(a.delay,USGS_DEM_STARTUP_WAIT_MS);
+ a.observe(); assert.equal(a.delay,USGS_DEM_STARTUP_HARD_DEADLINE_MS-7350);
+ a.advance(10400); assert.equal(a.count(),0);
+ a.advance(16860); a.dem.loaded=true; a.idle();
+ a.advance(30000); assert.equal(a.count(),0);
+ a.cleanup(); assert.equal(a.listeners.size,0);
 });
