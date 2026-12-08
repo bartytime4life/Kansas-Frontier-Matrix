@@ -24,6 +24,14 @@ to merging the remaining conflicting soil and harvest PRs independently.
 Their histories and existing PRs are retained; no closure or deployment is
 part of this work.
 
+Both open PR branches subsequently integrated the hosted weather merge:
+soil at `63339d520269a86437648c8aeced22ba1791ff22`, harvest at
+`ca7e9a15e00b779814be7eb7ff9a8da437688d41`. Those heads are also ancestors
+of this candidate. The reconciled application files are byte-for-byte
+identical to the already-tested integration tree at `a6ef008465f3d6c0dbc1fb6514b4595c42a81adb`;
+the only additional test change preserves the latest soil branch's stronger
+family / tool / route checks in the standalone catalogue browser test.
+
 ## One catalogue and one report workflow
 
 - **21 collections, 34 original perspectives** remain addressable in the
@@ -94,6 +102,17 @@ commit. The integrated test is included in the normal `labs scroll` browser
 matrix. Exact clean-build identity, complete ordinary suite, lint, type
 check, standalone record route regression and native lab results belong to
 the final integration PR's verification record, not an inferred publication.
+
+The integrated application digest
+`sha256:9eb4cd1cc5b3b7731d65c0115365eca159f0ccb7f7e206943251997959213e6e`
+covers 1,554 inputs. At the clean tested tree above, the ordinary suite had
+4,633 passes, 27 existing skips, and zero failures. All 18 native Labs
+browser cases passed, including all 34 canonical perspectives and six
+workspaces at 1440 × 900, 390 × 844, and 568 × 320. Both dedicated combined
+report tests passed after the visual refinements. Lint completed with zero
+errors and nine existing warnings; TypeScript completed without errors.
+The later ancestry-only reconciliation retains that application digest;
+rebuild and compare the exact current commit's identity before delivery.
 
 The most recent public `/api/build` inspection during this task still
 reported `eb64b1b257b5a1350c00056f560fd129195db345` (1,535 inputs). A GitHub
