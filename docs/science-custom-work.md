@@ -1,5 +1,15 @@
 # Connected science and custom-work inquiries
 
+## Pick a question and a source
+
+| Research question | Start here | Check before interpreting |
+| --- | --- | --- |
+| Which months or station runs meet my thresholds? | [Heat & Rain study reports](weather-study-reports-20261208.md) | Check qualified station-days, missing neighbors and the report cap. Corn heat accumulates over the applied date pair. |
+| How does the pollen assemblage change with depth? | [Cheyenne Bottoms pollen core](kansas-pollen-core-20261208.md) | Compare group shares using the sample denominator. Inspect upper and lower sections separately across the sediment break. |
+| How do indexed records vary by group or year? | [Biodiversity group figures](biodiversity-record-figures.md) | Birds, mammals and insects fall within Animalia. Summing a class with its parent counts some records twice. |
+| What did a provider return for this selection? | [Kansas Record source desk](kansas-source-desk-continuity-20261208.md) | Retain the displayed page and filters. Read the unit for each row before comparing values. |
+| How do I take the result with me? | [Scientific reports](scientific-reports.md) | Capture the applied investigation and export a copy with its references and limitations. |
+
 The science hub at `/science` opens five source-backed labs and the existing
 three-area year comparison report. Its question and year controls open each tool's
 native window. Locations, units, observation clocks and coverage remain

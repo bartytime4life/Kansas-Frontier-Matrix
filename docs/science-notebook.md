@@ -1,5 +1,7 @@
 # One notebook across the native science tools
 
+Use the notebook when you want to reopen a question with its settings. Use the [investigation report](scientific-reports.md#keep-an-editable-research-report) when you want the selected measurements and source limitations to travel together. For example, a saved weather question can be rerun after a source update. A report section preserves the applied values captured for that draft.
+
 The existing browser-local notebook now supports Heat & Rain, County Drought,
 Soil Profile, Daily Air Quality, Sunlight & Sky and year comparison, alongside
 County Observatory and Signal Studio. The shared science navigation links to

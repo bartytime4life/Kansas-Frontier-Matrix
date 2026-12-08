@@ -1,3 +1,21 @@
+# Kansas Frontier Matrix Explorer
+
+This is the standalone GoDaddy Node application. Start from the Science directory to choose a question, or open a map category to inspect a place. The [private Dev Studio](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/d0192637d2afa0c0d572ac6ebc982c2d943c26dc/tools/local_data/intake_studio/README.md) lives on the monorepo branch and has its own accounts and stores.
+
+## Explore, investigate and export
+
+| Task | Where to begin | What to keep with the result |
+| --- | --- | --- |
+| Choose a question or inspect source rows | [Science directory](docs/science-custom-work.md) · [source desk](docs/kansas-source-desk-continuity-20261208.md) | Place, period, filters, units, page and source edition. A new source read may return different rows. |
+| Compare weather, pollen or biodiversity | [Weather runs and corn heat](docs/weather-study-reports-20261208.md) · [pollen core](docs/kansas-pollen-core-20261208.md) · [GBIF groups](docs/biodiversity-record-figures.md) | Observe the unit of analysis: a station-day, a sediment sample or an indexed record. Each has different coverage limits. |
+| Save or share an investigation | [Report guide](docs/scientific-reports.md) · [backup and recovery](docs/kansas-research-report-portability-20261207.md) | A local draft can carry the applied values, source references and limits. Use a JSON backup for later editing or HTML for a readable copy. |
+| Choose a dated map layer | [Satellite library](docs/satellite-library.md) · [Fauna map](docs/fauna-map.md) · [terrain diagnostics](docs/terrain-readiness-diagnostics.md) | Preserve provider, acquisition or event date, map extent and availability. A transparent tile can contain no usable observation. |
+| Identify the application that actually shipped | [Build readback](docs/build-identity-checkout-counts-20261121.md) · [asset forecast](docs/godaddy-node-preview.md#assess-candidate-and-retained-assets) | Match the served application inputs and exercise the affected view on desktop and phone. |
+
+The guides above describe hosted source inspected at `eb0878c3ba4c9c5a17d2f158e349f51a095f6943`. For operational setup use the [GoDaddy runbook](docs/godaddy-node-preview.md). Dated source and Site records below preserve the circumstances and checks of earlier revisions.
+
+## Earlier implementation and preservation records
+
 > **Control lifecycle candidate — 2026-12-01:** Failed geology queries preserve the selected layer boundary, retired workers cannot stop current reads, and aviation context changes retire the old availability state. The hosted CI now checks application and test lint. [Behavior, regression evidence and compatibility](docs/hosted-control-lifecycle-20261201.md). Independent review and deployment remain separate.
 
 > **Konza source review — 2026-11-30:** The held microbiome candidate now carries its dataset, paper and acknowledgement correction together. [Reference chain, study limits and remaining checks](docs/konza-source-review.md). This source change does not admit the dataset or establish a deployment.
@@ -37,8 +55,6 @@
 > activation even when the application is deployed. Dated sections below retain
 > their original scope and are not current runtime or dependency-audit results.
 
-# Kansas Frontier Matrix Explorer
-
 **Next.js runtime reconciliation — November 18, 2026.** This source candidate
 pins the runtime package to 16.4.6; the separate ESLint configuration stays at
 16.4.2. It addresses the package ranges in
@@ -63,14 +79,13 @@ The [2026-10-06 reliability review](docs/explorer-reliability-review-2026-10-06.
 
 See [the local PC reconciliation record](docs/local-pc-consolidation.md) for current local source, storage, validation, and recovery instructions and earlier dated checkpoints.
 
-A map-first Kansas explorer with real provider baselines, dated archive replay,
-source downloads, and private data contribution and steward review workflows.
+The preserved Site supported private contribution and steward review. The anonymous hosted application uses the access model in the [GoDaddy runbook](docs/godaddy-node-preview.md).
 
 The reviewed Crop-CASMA 1 km raster is shown only in 2D Mercator. Globe view holds
 it because its regional Web Mercator tiles cannot provide trustworthy globe
 placement. In 2D it uses the shared map layer order and raster opacity budget.
 
-The current reconciliation and rollback baseline is Site version 160. The older
+The October 6 reconciliation used Site version 160 as its rollback baseline. The older
 version-68 preservation record remains historical evidence in
 [preservation and recovery](docs/SITE_PRESERVATION.md); read it with root
 `AGENTS.md` before importing, replacing, synchronizing, or publishing another

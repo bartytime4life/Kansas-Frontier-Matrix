@@ -2,7 +2,7 @@
 
 > Longer-answer candidate: the sample expanded timeout is for the outbound poll
 > transport. For HTTPS, retain at most 90 seconds until the actual path is
-> qualified. See [coordinated rollout](#longer-answer-candidate--2026-10-21).
+> qualified. See [coordinated rollout](#earlier-longer-answer-preparation--2026-10-21).
 
 These files go on the owner's **second Linux PC**, the one meant to supply chat
 compute for kansasfrontiermatrix.com. They put one small signed gateway in front
