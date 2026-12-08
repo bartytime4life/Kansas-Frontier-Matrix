@@ -752,7 +752,7 @@ export const QWEN_KNOWLEDGE_PACK = deepFreeze({
       "domain": "Land cover & ecology",
       "kind": "OPERATIONAL_GEOJSON",
       "cadence": "KDWP updates its public hunting atlas layers as areas and rules change",
-      "freshness": "Current KDWP public layer at retrieval time",
+      "freshness": "KDWP public layer as retrieved; boundary update time is not supplied by this adapter",
       "boundary": "KDWP's public wildlife-area polygons, simplified for display. Refuges, closures, seasons, permits and special rules change during the year and are not complete here. This is not a legal boundary, a regulation, hunting permission or KFM evidence; check KDWP before entering or hunting.",
       "fallback": "A failed KDWP request leaves the layer empty and labeled; missing areas never imply no public land.",
       "attribution": "Kansas Department of Wildlife and Parks",

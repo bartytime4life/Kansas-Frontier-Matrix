@@ -594,14 +594,17 @@ test('paused flight framing refreshes owned padding when status or dock layout c
 
 
 test('Kansas Sky topic launch explicitly enables aviation and opens the existing filtered inspector',async()=>{
- const page=await readFile('app/page.tsx','utf8'),ast=ts.createSourceFile('page.tsx',page,ts.ScriptTarget.ES2022,true,ts.ScriptKind.TSX);let launch;
- function visit(node){if(ts.isVariableDeclaration(node)&&node.name.getText(ast)==='openKansasSky')launch=node.initializer.arguments[0].getText(ast);ts.forEachChild(node,visit);}visit(ast);
+ const page=await readFile('app/page.tsx','utf8'),ast=ts.createSourceFile('page.tsx',page,ts.ScriptTarget.ES2022,true,ts.ScriptKind.TSX);let launch,topicLaunch;
+ function visit(node){if(ts.isVariableDeclaration(node)&&node.name.getText(ast)==='openKansasSky')launch=node.initializer.arguments[0].getText(ast);if(ts.isJsxElement(node)&&node.openingElement.tagName.getText(ast)==='button'&&node.openingElement.attributes.properties.some(attribute=>attribute.name?.getText(ast)==='className'&&attribute.initializer?.text==='sky-topic-launch'))topicLaunch=node;ts.forEachChild(node,visit);}visit(ast);
  assert.ok(launch,'the Aviation topic exposes a direct Kansas Sky entry');
  let request=7,aircraftRequest=3;const events=[],scope={setAircraftShowRequest:fn=>{aircraftRequest=fn(aircraftRequest);},setOfficialWorkspace:v=>events.push(['workspace',v]),setOfficialSourceQuery:v=>events.push(['query',v]),setOfficialCatalogFilter:v=>events.push(['filter',v]),setSourceStatusOpen:v=>events.push(['status',v]),setStarterPanelOpen:v=>events.push(['starter',v]),setLayerCatalogView:v=>events.push(['view',v]),setAviationShowRequest:fn=>{request=fn(request);},openAtlasPanel:(...args)=>events.push(['panel',...args]),announce:v=>events.push(['announce',v])};
  const click=executeCamera(launch,scope);assert.equal(request,7,'rendering or preparing a callback does not activate the feed');click();
  assert.equal(request,8,'one deliberate launch requests the existing aviation layer');assert.equal(aircraftRequest,4,'the same explicit action reveals the aircraft controls');assert.ok(events.some(([kind,value])=>kind==='view'&&value==='selected'));
  assert.deepEqual(events.find(([kind])=>kind==='panel'),['panel','layers',null,'[aria-label="Kansas Sky aircraft"]']);
- assert.match(page,/welcomeTopics\.includes\("aviation"\)&&<button[^>]+className="sky-topic-launch"[^>]+onClick={openKansasSky}/,'entry is scoped to the selected Aviation topic');
+ assert.ok(topicLaunch,'the topic action remains a button inside the current header');
+ const handler=topicLaunch.openingElement.attributes.properties.find(attribute=>attribute.name?.getText(ast)==='onClick');assert.equal(handler.initializer.expression.getText(ast),'openKansasSky');
+ assert.ok(ts.isBinaryExpression(topicLaunch.parent)&&topicLaunch.parent.operatorToken.kind===ts.SyntaxKind.AmpersandAmpersandToken);
+ assert.equal(topicLaunch.parent.left.getText(ast),'welcomeTopics.includes("aviation")','entry is scoped to the selected Aviation topic regardless of header grouping or whitespace');
 });
 
 
