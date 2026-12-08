@@ -48,6 +48,13 @@
 .timeline .field{flex:1}
 .dateButtons{display:flex;gap:6px;flex-shrink:0}
 .dateButtons button{font-size:12px;padding:8px 10px}
+.playback{border-top:1px solid #3c565c;padding-top:15px;margin-top:18px}
+.playbackControls{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 13px}
+.playbackControls>button{min-width:106px;font-size:12px}
+.playbackControls>button[aria-pressed=true]{color:#102b2b;background:var(--sat-gold);border-color:var(--sat-gold)}
+.playbackControls>label{display:grid;gap:5px;min-width:110px;font-size:10px;color:#b9cccc}
+.playbackControls>span{flex:1;min-width:150px;font-size:11px;color:#d1e4da;line-height:1.6;padding-bottom:3px;font-variant-numeric:tabular-nums}
+.playback>p{font-size:10px;color:#a7c1c1;line-height:1.7;margin:10px 0 0}
 .dateNote,.inlineNote{font-size:11px;color:#abc3c3;line-height:1.65;margin:12px 0 0}
 .catalogCheck{display:flex;gap:13px;align-items:center;margin-top:16px}
 .catalogCheck button{flex-shrink:0;font-size:11px;min-height:36px}
@@ -109,3 +116,4 @@
 @media(max-width:400px){.brand>span{max-width:210px}.heading h1{font-size:38px}.mapFrame{height:365px}.mapHeading h2{font-size:14px}.controls>.facts{grid-template-columns:1fr}.facts>div:last-child{grid-column:auto}}
 @media(prefers-reduced-motion:reduce){.library button{transition:none}}
 @media(max-width:760px){.catalogCheck{order:6;align-items:flex-start;margin:15px 0 7px}.catalogCheck button{padding:7px 9px;font-size:10px}.catalogCheck p{font-size:9px}.shareView{order:6;margin:8px 0 12px}.shareView button{min-height:42px}.shareView>span{font-size:10px}.library .mapStatus button{font-size:10px;padding:3px 7px;min-height:32px}}
+@media(max-width:760px){.playback{order:6;margin-top:17px}.playbackControls{gap:10px 12px}.playbackControls>span{flex-basis:100%;font-size:10px}.playbackControls>button{min-width:112px}.playback>p{font-size:9px}}
