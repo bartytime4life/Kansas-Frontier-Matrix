@@ -25,5 +25,6 @@ export function guidedReportRoute(storyId,settings={}){
   if(key==='compare'&&storyId==='soil-profile'){if(value===true)p.set(param,'1');continue;}
   if(typeof value==='number'&&Number.isFinite(value)||typeof value==='string'&&/^[a-zA-Z0-9_.-]{1,80}$/.test(value))p.set(param,String(value));
  }
+ if(storyId==='heat-and-rain'&&['events','corn'].includes(settings.reportStudy))p.set('reportStudy',settings.reportStudy);
  return story.href+(p.size?'?'+p:'');
 }

@@ -189,6 +189,9 @@
 .cornBar { display: block; height: .25rem; margin-top: .16rem; background: #23444a; border-radius: .15rem; }
 .cornBar i { display: block; height: 100%; background: var(--heat); border-radius: inherit; }
 .cornHeat > a { display: inline-flex; align-items: center; min-height: 2.75rem; font-size: .84rem; }
+.studyDownloads { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; justify-content: end; max-width: 100%; }
+.studyDownloads button { font-size: .8rem; white-space: normal; }
+.events h3[tabindex], .cornHeat h3[tabindex] { scroll-margin-top: 24px; }
 .monthly { margin-top: 2.4rem; }
 .monthly .sectionHeader { margin-bottom: 1rem; }
 .monthly .sectionHeader button { font-size: .8rem; }
@@ -316,4 +319,6 @@
   .eventSupport > div:nth-child(3) { padding-left: 0; border-left: 0; }
   .eventDownloads { align-items: stretch; }
   .eventDownloads button { width: 100%; text-align: left; }
+  .studyDownloads { width: 100%; justify-content: start; }
+  .studyDownloads button { width: 100%; text-align: left; }
 }
