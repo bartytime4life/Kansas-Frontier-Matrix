@@ -3,14 +3,19 @@ KFM_WIKI_SOURCE
 page_id: Home
 title: Kansas Frontier Matrix — place, time, evidence
 status: source-grounded documentation candidate; independent review pending
-updated: 2026-11-23
+updated: 2026-12-08
 authority: orientation-only; repository evidence and adopted authority outrank this page
 source_path: docs/wiki/Home.md
-evidence_checkpoint: main@d4d84171653a2f2582b48ece511dc010857fde15; historical-hosted@bbcec824fe57e6be0409ba1e35d737fa99581560
+previous_evidence_checkpoint: main@d4d84171653a2f2582b48ece511dc010857fde15; historical-hosted@bbcec824fe57e6be0409ba1e35d737fa99581560
+reviewed_sources: main@d0192637d2afa0c0d572ac6ebc982c2d943c26dc; hosted@eb0878c3ba4c9c5a17d2f158e349f51a095f6943
 publication_effect: none until reviewed source is separately synchronized
 -->
 
 # Kansas Frontier Matrix
+
+## Find the December workflows
+
+Use the [private Studio guide](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/d0192637d2afa0c0d572ac6ebc982c2d943c26dc/docs/runbooks/local-intake-studio.md) for local originals, Working Data, research and acceptance evidence. For the public-facing application source, start with [the satellite library](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/eb0878c3ba4c9c5a17d2f158e349f51a095f6943/docs/satellite-library.md) or [the applied investigation report guide](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/eb0878c3ba4c9c5a17d2f158e349f51a095f6943/docs/kansas-record-applied-reports-20261207.md). See [Project Status](Project-Status.md) for the source revisions and open verification.
 
 ## New on the public site — November 23, 2026
 

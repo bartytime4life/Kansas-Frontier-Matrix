@@ -6,7 +6,7 @@ version: v0.4
 status: repository-integrated; private offline quarantine only
 owners: ["@bartytime4life"]
 created: 2026-09-17
-updated: 2026-11-22
+updated: 2026-12-08
 policy_label: public-documentation
 owning_root: docs/
 responsibility: Guide private local setup, offline quarantine capture, verification, backup, and update without granting downstream authority.
@@ -22,7 +22,9 @@ notes: ["Directory Rules ADR-0029 and the bounded owner decision in issue #4613 
 
 # Prepare a local PC and maintain its data store
 
-## Active dev workstation, October 23, 2026
+**Checkout check for local capture.** At `d0192637`, Python stops at line 287 of `tools/local_data/manage.py` with an indentation error before it can dispatch a command. Check the selected revision before using the capture examples below. The [repair PR](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6447) and its test results belong to their own revision. Keep an existing working installation in place while qualifying its replacement.
+
+## Recorded Dev workstation, October 23, 2026
 
 The owner's active PC has imported the verified `KFM-data/data` collection from
 the test PC. The preserved archive stays on the large HDD; a derived searchable

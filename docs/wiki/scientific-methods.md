@@ -6,7 +6,7 @@ version: v0.2.0
 status: proposed; orientation only; review required
 owners: ["@bartytime4life"]
 created: 2026-10-29
-updated: 2026-11-26
+updated: 2026-12-08
 policy_label: public
 owning_root: docs/
 responsibility: Provide a reader-oriented projection of the scientific-analysis explanation and proposed Kansas studies.
@@ -26,7 +26,8 @@ status: proposed scientific program; orientation only; independent review pendin
 updated: 2026-11-26
 authority: explanatory orientation; no scientific qualification, policy, or release authority
 source_path: docs/wiki/scientific-methods.md
-evidence_checkpoint: main@01bf54386be6d4c727373726587e32a24a73e6af; analysis-guide@c1e0de90604c0634b30846cad4a222d2c7023f24; teaching-run: 2026-11-26 CPython 3.12.14
+previous_evidence_checkpoint: main@01bf54386be6d4c727373726587e32a24a73e6af; analysis-guide@c1e0de90604c0634b30846cad4a222d2c7023f24; teaching-run: 2026-11-26 CPython 3.12.14
+reviewed_sources: main@d0192637d2afa0c0d572ac6ebc982c2d943c26dc; hosted@eb0878c3ba4c9c5a17d2f158e349f51a095f6943
 publication_effect: public documentation only; no analytical engine, source admission, deployment, or data release
 -->
 
@@ -34,6 +35,10 @@ publication_effect: public documentation only; no analytical engine, source admi
 <a id="top"></a>
 
 # Scientific Methods
+
+## Work through a measured example
+
+In the [Cheyenne Bottoms pollen study](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/eb0878c3ba4c9c5a17d2f158e349f51a095f6943/docs/kansas-pollen-core-20261208.md), choose a depth interval, inspect the counted pollen groups and denominator, then compare the dated controls with the modeled ages. Keep the break in the sediment record visible. In the [weather study](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/eb0878c3ba4c9c5a17d2f158e349f51a095f6943/docs/weather-study-reports-20261208.md), keep the station and period with the result and distinguish zero qualifying runs from unavailable observations. The [local Studio Research guide](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/d0192637d2afa0c0d572ac6ebc982c2d943c26dc/tools/local_data/intake_studio/README.md#research) explains which questions a private archive can support.
 
 **Turn an interesting map pattern into a question that can be tested.**
 

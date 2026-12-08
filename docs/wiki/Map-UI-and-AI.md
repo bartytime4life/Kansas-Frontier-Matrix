@@ -3,16 +3,21 @@ KFM_WIKI_SOURCE
 page_id: Map-UI-and-AI
 title: Map, UI, and AI
 status: source-grounded orientation; independent review pending
-updated: 2026-11-11
+updated: 2026-12-08
 authority: orientation-only; repository evidence and adopted authority outrank this page
 source_path: docs/wiki/Map-UI-and-AI.md
-evidence_checkpoint: main@d4d84171653a2f2582b48ece511dc010857fde15; historical-hosted@bbcec824fe57e6be0409ba1e35d737fa99581560
+previous_evidence_checkpoint: main@d4d84171653a2f2582b48ece511dc010857fde15; historical-hosted@bbcec824fe57e6be0409ba1e35d737fa99581560
+reviewed_sources: main@d0192637d2afa0c0d572ac6ebc982c2d943c26dc; hosted@eb0878c3ba4c9c5a17d2f158e349f51a095f6943
 publication_effect: native wiki documentation only; no application deployment or data release
 -->
 
 <a id="top"></a>
 
 # Map, UI, and AI
+
+## December map and research controls
+
+The hosted branch supports [dated satellite selections](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/eb0878c3ba4c9c5a17d2f158e349f51a095f6943/docs/satellite-library.md), [Fauna record density and managed areas](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/eb0878c3ba4c9c5a17d2f158e349f51a095f6943/docs/fauna-map.md) and [terrain recovery diagnostics](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/eb0878c3ba4c9c5a17d2f158e349f51a095f6943/docs/terrain-readiness-diagnostics.md). Record the layer, place, source date and attribution before interpreting an image. Local Studio Qwen receipts apply to their private review context. The signed release decision and any public answer have separate evidence requirements.
 
 ## Repository update — November 11, 2026
 
@@ -28,7 +33,7 @@ establish a new deployed version.
 
 ## Current public application · October 27, 2026
 
-Use [the public Node composition](https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/bbcec824fe57e6be0409ba1e35d737fa99581560) for today's Explorer,
+Use [the public Node composition](https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/bbcec824fe57e6be0409ba1e35d737fa99581560) for the October 27 Explorer,
 map controls and server-mediated AI. The [moving tour](visual-tour.md) shows dated
 renderer output; [Project Status](Project-Status.md) gives the actual build/test scope.
 The [public AI guide](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/bbcec824fe57e6be0409ba1e35d737fa99581560/docs/public-hosted-ai.md) describes anonymous discussion,

@@ -6,7 +6,7 @@ version: v1.1.1
 status: repository-grounded; local-development-only
 owners: ["@bartytime4life"]
 created: 2026-09-27
-updated: 2026-11-20
+updated: 2026-12-08
 policy_label: public-documentation
 current_path: docs/installation.md
 owning_root: docs/
@@ -51,6 +51,19 @@ This guide covers the current repository checkout. Choose the component you need
 
 <sub>Illustration, not a data product — this page's text is authoritative. See <a href="brand/readme/README.md">README artwork</a>.</sub>
 <!-- kfm-showcase:end -->
+
+## Start the private Studio on Linux
+
+Use a qualified checkout and an existing owner-local configuration. Inspect the revision and compile the capture module before starting a replacement:
+
+```bash
+git rev-parse HEAD
+python3 -m py_compile tools/local_data/manage.py
+```
+
+**Checkout check for local capture.** At `d0192637`, Python stops at line 287 of `tools/local_data/manage.py` with an indentation error before it can dispatch a command. Check the selected revision before using the capture examples below. The [repair PR](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6447) and its test results belong to their own revision. Keep an existing working installation in place while qualifying its replacement.
+
+From a qualified checkout, `./tools/local_data/intake_studio/start-local.sh` opens the signed-in Studio at `http://127.0.0.1:8776/studio`. On first use the interactive launcher supplies the setup code. Reuse requires a matching source fingerprint. An administrator can inspect the workspace settings with `./tools/local_data/intake_studio/studio-admin.sh workspace show`. Connect only the intended private roots. A clean checkout alone contains neither the owner's archive nor its observations. [Studio workflow](runbooks/local-intake-studio.md) · [First-owner setup and recovery](runbooks/private-studio-accounts-recovery.md)
 
 ## Evaluate one component before installing everything
 

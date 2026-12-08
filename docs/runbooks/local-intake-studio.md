@@ -1,19 +1,19 @@
 <!-- [KFM_META_BLOCK_V2]
 doc_id: kfm://doc/docs-runbooks-local-intake-studio
-title: Local photo and PDF intake review
+title: Private KFM Studio and local intake review
 type: runbook
 version: v1.5
 status: implementation-candidate
 owners: ["@bartytime4life"]
 created: 2026-11-06
-updated: 2026-11-20
+updated: 2026-12-08
 policy_label: public
 owning_root: docs/
 responsibility: Explain private preparation and governed capture handoff.
 truth_posture: CONFIRMED targeted local regressions, synthetic Chromium review flow and native extraction in CI (intake-studio-native); NEEDS VERIFICATION camera and owner-PC acceptance; no admission or publication.
 [/KFM_META_BLOCK_V2] -->
 
-# Review photos and PDFs on your development PC
+# Use the private KFM Studio on the development PC
 
 **Status:** repository implementation candidate, locally tested on Linux. This
 studio prepares private placement proposals. It does not embed content in the
@@ -25,6 +25,21 @@ read-only **Data Library** interfaces in its sidebar, under one address.
 Working Data can use [local Qwen smart acceptance](local-qwen-acceptance.md)
 for admin-requested descriptions and attributed private-use batch reviews.
 
+The [operator reference](../../tools/local_data/intake_studio/README.md) describes module ownership and the Research calculations.
+
+## Choose a workspace
+
+| Workspace | First action | How to interpret the result |
+| --- | --- | --- |
+| Overview and Research | Open an answerable question, choose a place and period, then inspect coverage and source receipts. | A ready provider/table combination can still have missing values for the chosen county or year. Check chart units and CSV gaps. |
+| Source directory | Search across domains and inspect the selected source's capture and database evidence. | A registered reader identifies a supported source. Installed tables and completed captures give separate evidence of availability. |
+| Intake and Working Data | Save the review, then use **Send to KFM** when configured. Follow the captured item back to its saved review. | The transfer creates a private capture. Later edits to the Intake record have their own revision. |
+| Data Library | Browse the imported catalog and inspect its recorded edition. | This surface is read-only. New captures belong in Working Data. |
+| Acceptance & evidence | Open an exact dataset edition or historical handoff. Check unresolved fields and the applicable Qwen receipt. | A matched backlink establishes a metadata relationship. See [what each check establishes](local-acceptance-evidence.md). |
+| Backup & recovery | Inspect recorded identities and recovery evidence. | Verify storage and restoration separately before relying on a backup. [Account and recovery guide](private-studio-accounts-recovery.md) |
+
+**Checkout check for local capture.** At `d0192637`, Python stops at line 287 of `tools/local_data/manage.py` with an indentation error before it can dispatch a command. Check the selected revision before using the capture examples below. The [repair PR](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6447) and its test results belong to their own revision. Keep an existing working installation in place while qualifying its replacement.
+
 ## Start here
 
 From the KFM checkout, run:
@@ -33,14 +48,14 @@ From the KFM checkout, run:
 ./tools/local_data/intake_studio/start-local.sh
 ```
 
-Open <http://127.0.0.1:8776/>. The launcher opens the browser and starts an
+Open <http://127.0.0.1:8776/studio>. On first use, follow the [local owner setup](private-studio-accounts-recovery.md#first-owner-setup--only-on-the-actual-local-machine). The launcher opens the browser and starts an
 on-demand process; it does not install a login service. `--no-open` starts without
 opening a browser. The launcher reuses an existing studio only when its code
 fingerprint matches this copy. An older copy, a missing fingerprint or a mismatch
 stops startup with an explanation; it preserves the existing process, PID record
 and inbox. Close the inspected older instance before replacing it, or use the
 separate-port trial below. The desktop sidebar shows a short local version;
-`/api/session` reports the full `sourceFingerprint`. This identifies bundled
+the launcher checks the protected Studio identity using `/auth/health` and the full `sourceFingerprint`. This identifies bundled
 server, worker, launcher and client bytes, not OCR dependencies, approval or
 public readiness. A running server retains its startup fingerprint.
 
@@ -238,9 +253,7 @@ The extraction sandbox mounts its original input read-only.
   repaired. Reuploading currently reuses stored analysis, including failures.
 - Fetch lightweight, paged inbox summaries. The current list sends every record,
   including text and history; large libraries need bounded loading.
-- Prepare a reviewed capture manifest from a selected proposal, using the
-  existing local-data tools and explicit owner action. Domain/surface choices
-  still describe proposals; map attachment and public embedding are not wired.
+The private capture handoff is implemented under **Send to KFM** above. Proposed map destinations still require a separate governed transition.
 
 ## Placement and migration note
 

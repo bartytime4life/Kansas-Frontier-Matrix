@@ -9,7 +9,7 @@ owners:
   - "@bartytime4life"
 created: 2026-08-08
 created_note: "2026-08-08 identifies the same-path root-README modernization revision recorded under Evidence review and triggers below, not the file's original repository-backed creation provenance, which predates this modernization and is outside this shallow-clone repository's available Git history."
-updated: 2026-11-23
+updated: 2026-12-08
 policy_label: repository-facing
 owning_root: docs/
 responsibility: "Define the docs/ responsibility boundary, navigation contract, exposure posture, validation expectations, and relationships to KFM authority roots."
@@ -27,6 +27,16 @@ related:
 
 # `docs/` — Human-Readable Governance and Explanation Root
 
+## Choose a guide for the current checkout
+
+| Question | Owning guide |
+| --- | --- |
+| How do I start the local Studio and see which questions my archive can answer? | [Installation](installation.md) and [Studio workflow](runbooks/local-intake-studio.md) |
+| How do I follow a historical review or interpret a checksum? | [Acceptance desk](runbooks/local-acceptance-evidence.md) and [local capture operations](runbooks/local-pc-data-store.md) |
+| Did a SQL feed finish, record a hold or miss its expected cadence? | [Feed recovery](runbooks/sql-feeds.md#failure-and-recovery) |
+| Which maps, science tools and report exports belong to the hosted branch? | [December review](reports/documentation-review-20261208.md) with revision-pinned guides |
+| How should I update these pages? | [Documentation maintenance](runbooks/documentation-maintenance.md) |
+
 ## New on the public site — November 23, 2026
 
 | Want to | Go to |
@@ -37,7 +47,7 @@ related:
 | Know what is still broken or undecided | [Project status](wiki/Project-Status.md#public-site--november-23-2026) |
 | Find how the screenshots were made | [README visuals: live site screenshots](brand/readme/README.md#live-site-screenshots--november-23-2026) |
 
-## Current reading routes — November 11, 2026
+## Reading routes recorded November 11, 2026
 
 | Need | Start here |
 |---|---|
