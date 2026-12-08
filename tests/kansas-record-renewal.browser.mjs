@@ -6,6 +6,7 @@ import {mkdir,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {STORIES} from '../app/living-welcome/stories/registry.mjs';
 import {RECORD_SUPPORTING_TOOLS,recordRoute} from '../app/labs/record-catalog.mjs';
+import {BIODIVERSITY_LENSES,sourceStudyHref} from '../app/labs/source-studies.mjs';
 import {projectArchivePage} from '../server/record-research.mjs';
 const origin=process.env.KFM_RECORD_ORIGIN||'http://127.0.0.1:5187',cdp=process.env.KFM_CDP_ORIGIN||'http://127.0.0.1:9223',shots=process.env.KFM_WORKSPACE_SCREENSHOTS;
 const tabs=await(await fetch(cdp+'/json/list')).json(),tab=tabs.find(t=>t.type==='page'&&t.url.startsWith(origin))||tabs.find(t=>t.type==='page');assert.ok(tab,'open a dedicated headless Chromium tab');
@@ -31,7 +32,7 @@ try{
  const expectedSupportingLinks=Object.entries(RECORD_SUPPORTING_TOOLS).flatMap(([family,tools])=>tools.map(tool=>[family,tool.id,tool.href].join(' ')));
  assert.deepEqual(supportingLinks.sort(),expectedSupportingLinks.sort());
  const biodiversityLinks=await evaluate(`[...document.querySelectorAll('.kfm-record-card a[data-biodiversity-lens]')].map(a=>a.getAttribute('href'))`);
- assert.deepEqual(biodiversityLinks.sort(),['birds','insects','mammals'].map(kingdom=>'/labs/source-records?study=species&kingdom='+kingdom));
+ assert.deepEqual(biodiversityLinks.sort(),BIODIVERSITY_LENSES.map(kingdom=>sourceStudyHref('species',kingdom)).sort());
  await noOverflow();await shot('atlas-desktop');
  await textField('.kfm-research-controls input[type=search]','Inland Sea');await wait(`document.querySelectorAll('.kfm-record-card').length===1 && document.querySelector('[data-story-lens="inland-sea"]')`,'search indexes secondary perspectives');await button('Reset filters');await wait(`document.querySelectorAll('.kfm-record-card').length===21`,'reset filters');
  await click('.kfm-record-card[data-story="climate-stripes"] .kfm-record-open');await wait(`document.querySelector('.story-lab[data-story="climate-stripes"]') && location.search.includes('story=climate-stripes')`,'snapshot modal from canonical link');await wait(`Array.from(document.querySelectorAll('.story-lab button')).some(b=>b.textContent.trim()==='Create report')`,'actual verified snapshot and report action');

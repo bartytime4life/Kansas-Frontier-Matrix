@@ -1,0 +1,917 @@
+{
+  "format": "kfm-harvest-history-context-v1",
+  "capturedAt": "2026-12-08T17:42:09Z",
+  "source": {
+    "provider": "USDA NASS · State Agriculture Overview",
+    "state": "Kansas",
+    "from": 2000,
+    "to": 2025,
+    "geography": "Statewide annual estimates"
+  },
+  "records": [
+    {
+      "year": 2000,
+      "crops": {
+        "wheat": {
+          "plantedAcres": 9800000,
+          "harvestedAcres": 9400000,
+          "yieldBuPerAcre": 37,
+          "productionBu": 347800000
+        },
+        "corn": {
+          "plantedAcres": 3450000,
+          "harvestedAcres": 3170000,
+          "yieldBuPerAcre": 130,
+          "productionBu": 412100000
+        },
+        "sorghum": {
+          "plantedAcres": 3500000,
+          "harvestedAcres": 3200000,
+          "yieldBuPerAcre": 59,
+          "productionBu": 188800000
+        },
+        "soybeans": {
+          "plantedAcres": 2950000,
+          "harvestedAcres": 2500000,
+          "yieldBuPerAcre": 20,
+          "productionBu": 50000000
+        }
+      },
+      "receipt": {
+        "url": "https://nass.usda.gov/Quick_Stats/Ag_Overview/stateOverview.php?state=Kansas&year=2000",
+        "finalUrl": "https://sb.nass.usda.gov/Quick_Stats/Ag_Overview/stateOverview.php?state=Kansas&year=2000",
+        "title": "USDA/NASS 2000 State Agriculture Overview for Kansas",
+        "inspectedHtmlBytes": 8565,
+        "inspectedHtmlSha256": "3284ce15ff92e5157adb9f43b320fd70e7aa2be64b57971a5f972a9a7d317d11"
+      }
+    },
+    {
+      "year": 2001,
+      "crops": {
+        "wheat": {
+          "plantedAcres": 9800000,
+          "harvestedAcres": 8200000,
+          "yieldBuPerAcre": 40,
+          "productionBu": 328000000
+        },
+        "corn": {
+          "plantedAcres": 3450000,
+          "harvestedAcres": 3050000,
+          "yieldBuPerAcre": 127,
+          "productionBu": 387350000
+        },
+        "sorghum": {
+          "plantedAcres": 4000000,
+          "harvestedAcres": 3750000,
+          "yieldBuPerAcre": 62,
+          "productionBu": 232500000
+        },
+        "soybeans": {
+          "plantedAcres": 2850000,
+          "harvestedAcres": 2730000,
+          "yieldBuPerAcre": 32,
+          "productionBu": 87360000
+        }
+      },
+      "receipt": {
+        "url": "https://nass.usda.gov/Quick_Stats/Ag_Overview/stateOverview.php?state=Kansas&year=2001",
+        "finalUrl": "https://sb.nass.usda.gov/Quick_Stats/Ag_Overview/stateOverview.php?state=Kansas&year=2001",
+        "title": "USDA/NASS 2001 State Agriculture Overview for Kansas",
+        "inspectedHtmlBytes": 8552,
+        "inspectedHtmlSha256": "56921d0f342dc975fc1b770d7cd51799f7e0452ae8808fa30aa39000c220d3a7"
+      }
+    },
+    {
+      "year": 2002,
+      "crops": {
+        "wheat": {
+          "plantedAcres": 9700000,
+          "harvestedAcres": 8200000,
+          "yieldBuPerAcre": 33,
+          "productionBu": 270600000
+        },
+        "corn": {
+          "plantedAcres": 3250000,
+          "harvestedAcres": 2600000,
+          "yieldBuPerAcre": 116,
+          "productionBu": 301600000
+        },
+        "sorghum": {
+          "plantedAcres": 3800000,
+          "harvestedAcres": 3000000,
+          "yieldBuPerAcre": 45,
+          "productionBu": 135000000
+        },
+        "soybeans": {
+          "plantedAcres": 2750000,
+          "harvestedAcres": 2540000,
+          "yieldBuPerAcre": 23,
+          "productionBu": 58420000
+        }
+      },
+      "receipt": {
+        "url": "https://nass.usda.gov/Quick_Stats/Ag_Overview/stateOverview.php?state=Kansas&year=2002",
+        "finalUrl": "https://sb.nass.usda.gov/Quick_Stats/Ag_Overview/stateOverview.php?state=Kansas&year=2002",
+        "title": "USDA/NASS 2002 State Agriculture Overview for Kansas",
+        "inspectedHtmlBytes": 8739,
+        "inspectedHtmlSha256": "85ff2408b4cc819deedc207351568c9917227392a8cc5ee6ecbdf0bf06783765"
+      }
+    },
+    {
+      "year": 2003,
+      "crops": {
+        "wheat": {
+          "plantedAcres": 10500000,
+          "harvestedAcres": 10000000,
+          "yieldBuPerAcre": 48,
+          "productionBu": 480000000
+        },
+        "corn": {
+          "plantedAcres": 2900000,
+          "harvestedAcres": 2500000,
+          "yieldBuPerAcre": 120,
+          "productionBu": 300000000
+        },
+        "sorghum": {
+          "plantedAcres": 3550000,
+          "harvestedAcres": 2900000,
+          "yieldBuPerAcre": 45,
+          "productionBu": 130500000
+        },
+        "soybeans": {
+          "plantedAcres": 2600000,
+          "harvestedAcres": 2480000,
+          "yieldBuPerAcre": 23,
+          "productionBu": 57040000
+        }
+      },
+      "receipt": {
+        "url": "https://nass.usda.gov/Quick_Stats/Ag_Overview/stateOverview.php?state=Kansas&year=2003",
+        "finalUrl": "https://sb.nass.usda.gov/Quick_Stats/Ag_Overview/stateOverview.php?state=Kansas&year=2003",
+        "title": "USDA/NASS 2003 State Agriculture Overview for Kansas",
+        "inspectedHtmlBytes": 8739,
+        "inspectedHtmlSha256": "2edeb1d6f4b4e545d24fc87e4cc8a44c11afd211f2c6d8d4b09a857d535257d0"
+      }
+    },
+    {
+      "year": 2004,
+      "crops": {
+        "wheat": {
+          "plantedAcres": 10000000,
+          "harvestedAcres": 8500000,
+          "yieldBuPerAcre": 37,
+          "productionBu": 314500000
+        },
+        "corn": {
+          "plantedAcres": 3100000,
+          "harvestedAcres": 2880000,
+          "yieldBuPerAcre": 150,
+          "productionBu": 432000000
+        },
+        "sorghum": {
+          "plantedAcres": 3200000,
+          "harvestedAcres": 2900000,
+          "yieldBuPerAcre": 76,
+          "productionBu": 220400000
+        },
+        "soybeans": {
+          "plantedAcres": 2800000,
+          "harvestedAcres": 2710000,
+          "yieldBuPerAcre": 41,
+          "productionBu": 111110000
+        }
+      },
+      "receipt": {
+        "url": "https://nass.usda.gov/Quick_Stats/Ag_Overview/stateOverview.php?state=Kansas&year=2004",
+        "finalUrl": "https://sb.nass.usda.gov/Quick_Stats/Ag_Overview/stateOverview.php?state=Kansas&year=2004",
+        "title": "USDA/NASS 2004 State Agriculture Overview for Kansas",
+        "inspectedHtmlBytes": 8734,
+        "inspectedHtmlSha256": "8ddc095113d13848945f49de2b805eb196a8e69c46592219c420ee82a871bc43"
+      }
+    },
+    {
+      "year": 2005,
+      "crops": {
+        "wheat": {
+          "plantedAcres": 10000000,
+          "harvestedAcres": 9500000,
+          "yieldBuPerAcre": 40,
+          "productionBu": 380000000
+        },
+        "corn": {
+          "plantedAcres": 3650000,
+          "harvestedAcres": 3450000,
+          "yieldBuPerAcre": 135,
+          "productionBu": 465750000
+        },
+        "sorghum": {
+          "plantedAcres": 2750000,
+          "harvestedAcres": 2600000,
+          "yieldBuPerAcre": 75,
+          "productionBu": 195000000
+        },
+        "soybeans": {
+          "plantedAcres": 2900000,
+          "harvestedAcres": 2850000,
+          "yieldBuPerAcre": 37,
+          "productionBu": 105450000
+        }
+      },
+      "receipt": {
+        "url": "https://nass.usda.gov/Quick_Stats/Ag_Overview/stateOverview.php?state=Kansas&year=2005",
+        "finalUrl": "https://sb.nass.usda.gov/Quick_Stats/Ag_Overview/stateOverview.php?state=Kansas&year=2005",
+        "title": "USDA/NASS 2005 State Agriculture Overview for Kansas",
+        "inspectedHtmlBytes": 9231,
+        "inspectedHtmlSha256": "47e96ae08e7b66d1b4f220ab7038959208f33d4988b0bf32535c624c31a4bb42"
+      }
+    },
+    {
+      "year": 2006,
+      "crops": {
+        "wheat": {
+          "plantedAcres": 9800000,
+          "harvestedAcres": 9100000,
+          "yieldBuPerAcre": 32,
+          "productionBu": 291200000
+        },
+        "corn": {
+          "plantedAcres": 3350000,
+          "harvestedAcres": 3000000,
+          "yieldBuPerAcre": 115,
+          "productionBu": 345000000
+        },
+        "sorghum": {
+          "plantedAcres": 2750000,
+          "harvestedAcres": 2500000,
+          "yieldBuPerAcre": 58,
+          "productionBu": 145000000
+        },
+        "soybeans": {
+          "plantedAcres": 3150000,
+          "harvestedAcres": 3080000,
+          "yieldBuPerAcre": 32,
+          "productionBu": 98560000
+        }
+      },
+      "receipt": {
+        "url": "https://nass.usda.gov/Quick_Stats/Ag_Overview/stateOverview.php?state=Kansas&year=2006",
+        "finalUrl": "https://sb.nass.usda.gov/Quick_Stats/Ag_Overview/stateOverview.php?state=Kansas&year=2006",
+        "title": "USDA/NASS 2006 State Agriculture Overview for Kansas",
+        "inspectedHtmlBytes": 9244,
+        "inspectedHtmlSha256": "645009889d6656db85c678a5651ce141bda920296e4d824b1e9063ca8f2c467b"
+      }
+    },
+    {
+      "year": 2007,
+      "crops": {
+        "wheat": {
+          "plantedAcres": 10400000,
+          "harvestedAcres": 8600000,
+          "yieldBuPerAcre": 33,
+          "productionBu": 283800000
+        },
+        "corn": {
+          "plantedAcres": 3900000,
+          "harvestedAcres": 3680000,
+          "yieldBuPerAcre": 138,
+          "productionBu": 507840000
+        },
+        "sorghum": {
+          "plantedAcres": 2800000,
+          "harvestedAcres": 2650000,
+          "yieldBuPerAcre": 79,
+          "productionBu": 209350000
+        },
+        "soybeans": {
+          "plantedAcres": 2650000,
+          "harvestedAcres": 2610000,
+          "yieldBuPerAcre": 33,
+          "productionBu": 86130000
+        }
+      },
+      "receipt": {
+        "url": "https://nass.usda.gov/Quick_Stats/Ag_Overview/stateOverview.php?state=Kansas&year=2007",
+        "finalUrl": "https://sb.nass.usda.gov/Quick_Stats/Ag_Overview/stateOverview.php?state=Kansas&year=2007",
+        "title": "USDA/NASS 2007 State Agriculture Overview for Kansas",
+        "inspectedHtmlBytes": 9414,
+        "inspectedHtmlSha256": "aa6dea8a85248df5fdd665abe7ba6fd6abd6d16b06cc384724cd2d0d92dfdc55"
+      }
+    },
+    {
+      "year": 2008,
+      "crops": {
+        "wheat": {
+          "plantedAcres": 9700000,
+          "harvestedAcres": 9000000,
+          "yieldBuPerAcre": 40,
+          "productionBu": 360000000
+        },
+        "corn": {
+          "plantedAcres": 3850000,
+          "harvestedAcres": 3630000,
+          "yieldBuPerAcre": 133,
+          "productionBu": 482790000
+        },
+        "sorghum": {
+          "plantedAcres": 3000000,
+          "harvestedAcres": 2800000,
+          "yieldBuPerAcre": 78,
+          "productionBu": 218400000
+        },
+        "soybeans": {
+          "plantedAcres": 3300000,
+          "harvestedAcres": 3250000,
+          "yieldBuPerAcre": 37,
+          "productionBu": 120250000
+        }
+      },
+      "receipt": {
+        "url": "https://nass.usda.gov/Quick_Stats/Ag_Overview/stateOverview.php?state=Kansas&year=2008",
+        "finalUrl": "https://sb.nass.usda.gov/Quick_Stats/Ag_Overview/stateOverview.php?state=Kansas&year=2008",
+        "title": "USDA/NASS 2008 State Agriculture Overview for Kansas",
+        "inspectedHtmlBytes": 9844,
+        "inspectedHtmlSha256": "d93c1849dc46cfed99f3f6692082adfcaa4ed01ab33b76598426dd34bd76ddb1"
+      }
+    },
+    {
+      "year": 2009,
+      "crops": {
+        "wheat": {
+          "plantedAcres": 9300000,
+          "harvestedAcres": 8950000,
+          "yieldBuPerAcre": 42,
+          "productionBu": 375900000
+        },
+        "corn": {
+          "plantedAcres": 4100000,
+          "harvestedAcres": 3860000,
+          "yieldBuPerAcre": 155,
+          "productionBu": 598300000
+        },
+        "sorghum": {
+          "plantedAcres": 2700000,
+          "harvestedAcres": 2550000,
+          "yieldBuPerAcre": 88,
+          "productionBu": 224400000
+        },
+        "soybeans": {
+          "plantedAcres": 3700000,
+          "harvestedAcres": 3650000,
+          "yieldBuPerAcre": 44.5,
+          "productionBu": 162425000
+        }
+      },
+      "receipt": {
+        "url": "https://nass.usda.gov/Quick_Stats/Ag_Overview/stateOverview.php?state=Kansas&year=2009",
+        "finalUrl": "https://sb.nass.usda.gov/Quick_Stats/Ag_Overview/stateOverview.php?state=Kansas&year=2009",
+        "title": "USDA/NASS 2009 State Agriculture Overview for Kansas",
+        "inspectedHtmlBytes": 8534,
+        "inspectedHtmlSha256": "596454dce92aac42450877a0bba0c7539e34aa79995fe5226a4aa7d584465d92"
+      }
+    },
+    {
+      "year": 2010,
+      "crops": {
+        "wheat": {
+          "plantedAcres": 8300000,
+          "harvestedAcres": 8000000,
+          "yieldBuPerAcre": 45,
+          "productionBu": 360000000
+        },
+        "corn": {
+          "plantedAcres": 4850000,
+          "harvestedAcres": 4650000,
+          "yieldBuPerAcre": 124,
+          "productionBu": 576600000
+        },
+        "sorghum": {
+          "plantedAcres": 2350000,
+          "harvestedAcres": 2250000,
+          "yieldBuPerAcre": 76,
+          "productionBu": 171000000
+        },
+        "soybeans": {
+          "plantedAcres": 4300000,
+          "harvestedAcres": 4250000,
+          "yieldBuPerAcre": 33,
+          "productionBu": 140250000
+        }
+      },
+      "receipt": {
+        "url": "https://nass.usda.gov/Quick_Stats/Ag_Overview/stateOverview.php?state=Kansas&year=2010",
+        "finalUrl": "https://sb.nass.usda.gov/Quick_Stats/Ag_Overview/stateOverview.php?state=Kansas&year=2010",
+        "title": "USDA/NASS 2010 State Agriculture Overview for Kansas",
+        "inspectedHtmlBytes": 7446,
+        "inspectedHtmlSha256": "72915fb9e4db9a81b0436278493d5d835f3de9f7b4f700c9a3f316144315e262"
+      }
+    },
+    {
+      "year": 2011,
+      "crops": {
+        "wheat": {
+          "plantedAcres": 8800000,
+          "harvestedAcres": 7950000,
+          "yieldBuPerAcre": 35,
+          "productionBu": 278250000
+        },
+        "corn": {
+          "plantedAcres": 4900000,
+          "harvestedAcres": 4200000,
+          "yieldBuPerAcre": 107,
+          "productionBu": 449400000
+        },
+        "sorghum": {
+          "plantedAcres": 2600000,
+          "harvestedAcres": 2000000,
+          "yieldBuPerAcre": 54,
+          "productionBu": 108000000
+        },
+        "soybeans": {
+          "plantedAcres": 4000000,
+          "harvestedAcres": 3760000,
+          "yieldBuPerAcre": 27.5,
+          "productionBu": 103400000
+        }
+      },
+      "receipt": {
+        "url": "https://nass.usda.gov/Quick_Stats/Ag_Overview/stateOverview.php?state=Kansas&year=2011",
+        "finalUrl": "https://sb.nass.usda.gov/Quick_Stats/Ag_Overview/stateOverview.php?state=Kansas&year=2011",
+        "title": "USDA/NASS 2011 State Agriculture Overview for Kansas",
+        "inspectedHtmlBytes": 7444,
+        "inspectedHtmlSha256": "5e40e5d5020b6fa502e84a31d1da5c3cf71029f3874d1e1fc92253eb4831982d"
+      }
+    },
+    {
+      "year": 2012,
+      "crops": {
+        "wheat": {
+          "plantedAcres": 9400000,
+          "harvestedAcres": 9100000,
+          "yieldBuPerAcre": 42,
+          "productionBu": 382200000
+        },
+        "corn": {
+          "plantedAcres": 4700000,
+          "harvestedAcres": 3950000,
+          "yieldBuPerAcre": 95,
+          "productionBu": 375250000
+        },
+        "sorghum": {
+          "plantedAcres": 2500000,
+          "harvestedAcres": 2100000,
+          "yieldBuPerAcre": 39,
+          "productionBu": 81900000
+        },
+        "soybeans": {
+          "plantedAcres": 4000000,
+          "harvestedAcres": 3820000,
+          "yieldBuPerAcre": 23,
+          "productionBu": 87860000
+        }
+      },
+      "receipt": {
+        "url": "https://nass.usda.gov/Quick_Stats/Ag_Overview/stateOverview.php?state=Kansas&year=2012",
+        "finalUrl": "https://sb.nass.usda.gov/Quick_Stats/Ag_Overview/stateOverview.php?state=Kansas&year=2012",
+        "title": "USDA/NASS 2012 State Agriculture Overview for Kansas",
+        "inspectedHtmlBytes": 7432,
+        "inspectedHtmlSha256": "f99430c23347b409f3e5e08182099b30cf33b15d19d6e43e533b38d098606508"
+      }
+    },
+    {
+      "year": 2014,
+      "crops": {
+        "wheat": {
+          "plantedAcres": 9600000,
+          "harvestedAcres": 8800000,
+          "yieldBuPerAcre": 28,
+          "productionBu": 246400000
+        },
+        "corn": {
+          "plantedAcres": 4050000,
+          "harvestedAcres": 3800000,
+          "yieldBuPerAcre": 149,
+          "productionBu": 566200000
+        },
+        "sorghum": {
+          "plantedAcres": 2850000,
+          "harvestedAcres": 2700000,
+          "yieldBuPerAcre": 74,
+          "productionBu": 199800000
+        },
+        "soybeans": {
+          "plantedAcres": 4000000,
+          "harvestedAcres": 3960000,
+          "yieldBuPerAcre": 35.5,
+          "productionBu": 140580000
+        }
+      },
+      "receipt": {
+        "url": "https://nass.usda.gov/Quick_Stats/Ag_Overview/stateOverview.php?state=Kansas&year=2014",
+        "finalUrl": "https://sb.nass.usda.gov/Quick_Stats/Ag_Overview/stateOverview.php?state=Kansas&year=2014",
+        "title": "USDA/NASS 2014 State Agriculture Overview for Kansas",
+        "inspectedHtmlBytes": 8039,
+        "inspectedHtmlSha256": "7c96bbdf3bb5f1e3090ee9339d9d5e714ca3880644a9936ab0b2c4850b31b2ee"
+      }
+    },
+    {
+      "year": 2015,
+      "crops": {
+        "wheat": {
+          "plantedAcres": 9200000,
+          "harvestedAcres": 8700000,
+          "yieldBuPerAcre": 37,
+          "productionBu": 321900000
+        },
+        "corn": {
+          "plantedAcres": 4150000,
+          "harvestedAcres": 3920000,
+          "yieldBuPerAcre": 148,
+          "productionBu": 580160000
+        },
+        "sorghum": {
+          "plantedAcres": 3400000,
+          "harvestedAcres": 3200000,
+          "yieldBuPerAcre": 88,
+          "productionBu": 281600000
+        },
+        "soybeans": {
+          "plantedAcres": 3900000,
+          "harvestedAcres": 3860000,
+          "yieldBuPerAcre": 38.5,
+          "productionBu": 148610000
+        }
+      },
+      "receipt": {
+        "url": "https://nass.usda.gov/Quick_Stats/Ag_Overview/stateOverview.php?state=Kansas&year=2015",
+        "finalUrl": "https://sb.nass.usda.gov/Quick_Stats/Ag_Overview/stateOverview.php?state=Kansas&year=2015",
+        "title": "USDA/NASS 2015 State Agriculture Overview for Kansas",
+        "inspectedHtmlBytes": 7268,
+        "inspectedHtmlSha256": "3a7e94c247134e736177ecee3e86cac4ba1c01dcfdb4684a37559d06c23b217e"
+      }
+    },
+    {
+      "year": 2016,
+      "crops": {
+        "wheat": {
+          "plantedAcres": 8500000,
+          "harvestedAcres": 8200000,
+          "yieldBuPerAcre": 57,
+          "productionBu": 467400000
+        },
+        "corn": {
+          "plantedAcres": 5100000,
+          "harvestedAcres": 4920000,
+          "yieldBuPerAcre": 142,
+          "productionBu": 698640000
+        },
+        "sorghum": {
+          "plantedAcres": 3100000,
+          "harvestedAcres": 2950000,
+          "yieldBuPerAcre": 91,
+          "productionBu": 268450000
+        },
+        "soybeans": {
+          "plantedAcres": 4050000,
+          "harvestedAcres": 4010000,
+          "yieldBuPerAcre": 48,
+          "productionBu": 192480000
+        }
+      },
+      "receipt": {
+        "url": "https://nass.usda.gov/Quick_Stats/Ag_Overview/stateOverview.php?state=Kansas&year=2016",
+        "finalUrl": "https://sb.nass.usda.gov/Quick_Stats/Ag_Overview/stateOverview.php?state=Kansas&year=2016",
+        "title": "USDA/NASS 2016 State Agriculture Overview for Kansas",
+        "inspectedHtmlBytes": 7649,
+        "inspectedHtmlSha256": "d1b5867e85efbb6ee01bf66f7ce1797aa6c4a3a71f90d8da7ea7594e4a1412dc"
+      }
+    },
+    {
+      "year": 2017,
+      "crops": {
+        "wheat": {
+          "plantedAcres": 7600000,
+          "harvestedAcres": 6950000,
+          "yieldBuPerAcre": 48,
+          "productionBu": 333600000
+        },
+        "corn": {
+          "plantedAcres": 5500000,
+          "harvestedAcres": 5200000,
+          "yieldBuPerAcre": 132,
+          "productionBu": 686400000
+        },
+        "sorghum": {
+          "plantedAcres": 2600000,
+          "harvestedAcres": 2450000,
+          "yieldBuPerAcre": 82,
+          "productionBu": 200900000
+        },
+        "soybeans": {
+          "plantedAcres": 5150000,
+          "harvestedAcres": 5110000,
+          "yieldBuPerAcre": 37.5,
+          "productionBu": 191625000
+        }
+      },
+      "receipt": {
+        "url": "https://nass.usda.gov/Quick_Stats/Ag_Overview/stateOverview.php?state=Kansas&year=2017",
+        "finalUrl": "https://sb.nass.usda.gov/Quick_Stats/Ag_Overview/stateOverview.php?state=Kansas&year=2017",
+        "title": "USDA/NASS 2017 State Agriculture Overview for Kansas",
+        "inspectedHtmlBytes": 7279,
+        "inspectedHtmlSha256": "4ada71ec5bb513c783c1a69f683ae66f86fb8b947b147d2924b6e41dbf6fd6f9"
+      }
+    },
+    {
+      "year": 2018,
+      "crops": {
+        "wheat": {
+          "plantedAcres": 7700000,
+          "harvestedAcres": 7300000,
+          "yieldBuPerAcre": 38,
+          "productionBu": 277400000
+        },
+        "corn": {
+          "plantedAcres": 5450000,
+          "harvestedAcres": 4980000,
+          "yieldBuPerAcre": 129,
+          "productionBu": 642420000
+        },
+        "sorghum": {
+          "plantedAcres": 2800000,
+          "harvestedAcres": 2650000,
+          "yieldBuPerAcre": 88,
+          "productionBu": 233200000
+        },
+        "soybeans": {
+          "plantedAcres": 4750000,
+          "harvestedAcres": 4690000,
+          "yieldBuPerAcre": 43,
+          "productionBu": 201670000
+        }
+      },
+      "receipt": {
+        "url": "https://nass.usda.gov/Quick_Stats/Ag_Overview/stateOverview.php?state=Kansas&year=2018",
+        "finalUrl": "https://sb.nass.usda.gov/Quick_Stats/Ag_Overview/stateOverview.php?state=Kansas&year=2018",
+        "title": "USDA/NASS 2018 State Agriculture Overview for Kansas",
+        "inspectedHtmlBytes": 7537,
+        "inspectedHtmlSha256": "c6087db22b7e5590884fe7fdd31c556e434050270837c32dd75b9ca9c769a422"
+      }
+    },
+    {
+      "year": 2019,
+      "crops": {
+        "wheat": {
+          "plantedAcres": 7100000,
+          "harvestedAcres": 6700000,
+          "yieldBuPerAcre": 52,
+          "productionBu": 348400000
+        },
+        "corn": {
+          "plantedAcres": 6400000,
+          "harvestedAcres": 6020000,
+          "yieldBuPerAcre": 133,
+          "productionBu": 800660000
+        },
+        "sorghum": {
+          "plantedAcres": 2600000,
+          "harvestedAcres": 2400000,
+          "yieldBuPerAcre": 85,
+          "productionBu": 204000000
+        },
+        "soybeans": {
+          "plantedAcres": 4550000,
+          "harvestedAcres": 4490000,
+          "yieldBuPerAcre": 41.5,
+          "productionBu": 186335000
+        }
+      },
+      "receipt": {
+        "url": "https://nass.usda.gov/Quick_Stats/Ag_Overview/stateOverview.php?state=Kansas&year=2019",
+        "finalUrl": "https://sb.nass.usda.gov/Quick_Stats/Ag_Overview/stateOverview.php?state=Kansas&year=2019",
+        "title": "USDA/NASS 2019 State Agriculture Overview for Kansas",
+        "inspectedHtmlBytes": 6582,
+        "inspectedHtmlSha256": "ff14e909591942655f91d767c28541d6ca7c7d5fa1bdc0756c866b0a9a7936d8"
+      }
+    },
+    {
+      "year": 2020,
+      "crops": {
+        "wheat": {
+          "plantedAcres": 6600000,
+          "harvestedAcres": 6250000,
+          "yieldBuPerAcre": 45,
+          "productionBu": 281250000
+        },
+        "corn": {
+          "plantedAcres": 6100000,
+          "harvestedAcres": 5720000,
+          "yieldBuPerAcre": 134,
+          "productionBu": 766480000
+        },
+        "sorghum": {
+          "plantedAcres": 3000000,
+          "harvestedAcres": 2800000,
+          "yieldBuPerAcre": 85,
+          "productionBu": 238000000
+        },
+        "soybeans": {
+          "plantedAcres": 4800000,
+          "harvestedAcres": 4750000,
+          "yieldBuPerAcre": 41,
+          "productionBu": 194750000
+        }
+      },
+      "receipt": {
+        "url": "https://nass.usda.gov/Quick_Stats/Ag_Overview/stateOverview.php?state=Kansas&year=2020",
+        "finalUrl": "https://sb.nass.usda.gov/Quick_Stats/Ag_Overview/stateOverview.php?state=Kansas&year=2020",
+        "title": "USDA/NASS 2020 State Agriculture Overview for Kansas",
+        "inspectedHtmlBytes": 7219,
+        "inspectedHtmlSha256": "f3daa209feb3c29f7a11494427e02d99c45b42a75567cef8163047d6241b8478"
+      }
+    },
+    {
+      "year": 2021,
+      "crops": {
+        "wheat": {
+          "plantedAcres": 7300000,
+          "harvestedAcres": 7000000,
+          "yieldBuPerAcre": 52,
+          "productionBu": 364000000
+        },
+        "corn": {
+          "plantedAcres": 5700000,
+          "harvestedAcres": 5400000,
+          "yieldBuPerAcre": 139,
+          "productionBu": 750600000
+        },
+        "sorghum": {
+          "plantedAcres": 3600000,
+          "harvestedAcres": 3400000,
+          "yieldBuPerAcre": 78,
+          "productionBu": 265200000
+        },
+        "soybeans": {
+          "plantedAcres": 4850000,
+          "harvestedAcres": 4800000,
+          "yieldBuPerAcre": 40,
+          "productionBu": 192000000
+        }
+      },
+      "receipt": {
+        "url": "https://nass.usda.gov/Quick_Stats/Ag_Overview/stateOverview.php?state=Kansas&year=2021",
+        "finalUrl": "https://sb.nass.usda.gov/Quick_Stats/Ag_Overview/stateOverview.php?state=Kansas&year=2021",
+        "title": "USDA/NASS 2021 State Agriculture Overview for Kansas",
+        "inspectedHtmlBytes": 7142,
+        "inspectedHtmlSha256": "034ef98dd9d37c0d47efa35c5ea48f18862f60aaf437048982866be329b696db"
+      }
+    },
+    {
+      "year": 2022,
+      "crops": {
+        "wheat": {
+          "plantedAcres": 7300000,
+          "harvestedAcres": 6600000,
+          "yieldBuPerAcre": 37,
+          "productionBu": 244200000
+        },
+        "corn": {
+          "plantedAcres": 5500000,
+          "harvestedAcres": 4440000,
+          "yieldBuPerAcre": 115,
+          "productionBu": 510600000
+        },
+        "sorghum": {
+          "plantedAcres": 3300000,
+          "harvestedAcres": 2700000,
+          "yieldBuPerAcre": 39,
+          "productionBu": 105300000
+        },
+        "soybeans": {
+          "plantedAcres": 5050000,
+          "harvestedAcres": 4720000,
+          "yieldBuPerAcre": 27.5,
+          "productionBu": 129800000
+        }
+      },
+      "receipt": {
+        "url": "https://nass.usda.gov/Quick_Stats/Ag_Overview/stateOverview.php?state=Kansas&year=2022",
+        "finalUrl": "https://sb.nass.usda.gov/Quick_Stats/Ag_Overview/stateOverview.php?state=Kansas&year=2022",
+        "title": "USDA/NASS 2022 State Agriculture Overview for Kansas",
+        "inspectedHtmlBytes": 7136,
+        "inspectedHtmlSha256": "6636130132afaa72ac077ef0570d07856500f51031ee2ea7cc1beaae9b1242b0"
+      }
+    },
+    {
+      "year": 2023,
+      "crops": {
+        "wheat": {
+          "plantedAcres": 8100000,
+          "harvestedAcres": 5750000,
+          "yieldBuPerAcre": 35,
+          "productionBu": 201250000
+        },
+        "corn": {
+          "plantedAcres": 5750000,
+          "harvestedAcres": 5150000,
+          "yieldBuPerAcre": 119,
+          "productionBu": 612850000
+        },
+        "sorghum": {
+          "plantedAcres": 3600000,
+          "harvestedAcres": 3250000,
+          "yieldBuPerAcre": 52,
+          "productionBu": 169000000
+        },
+        "soybeans": {
+          "plantedAcres": 4430000,
+          "harvestedAcres": 3980000,
+          "yieldBuPerAcre": 26,
+          "productionBu": 103480000
+        }
+      },
+      "receipt": {
+        "url": "https://nass.usda.gov/Quick_Stats/Ag_Overview/stateOverview.php?state=Kansas&year=2023",
+        "finalUrl": "https://sb.nass.usda.gov/Quick_Stats/Ag_Overview/stateOverview.php?state=Kansas&year=2023",
+        "title": "USDA/NASS 2023 State Agriculture Overview for Kansas",
+        "inspectedHtmlBytes": 7122,
+        "inspectedHtmlSha256": "b94f4c28da2f4d3264b142239f240da22b04072ac1fe12c915b6172244a04a07"
+      }
+    },
+    {
+      "year": 2024,
+      "crops": {
+        "wheat": {
+          "plantedAcres": 7600000,
+          "harvestedAcres": 7150000,
+          "yieldBuPerAcre": 43,
+          "productionBu": 307450000
+        },
+        "corn": {
+          "plantedAcres": 6300000,
+          "harvestedAcres": 5800000,
+          "yieldBuPerAcre": 129,
+          "productionBu": 748200000
+        },
+        "sorghum": {
+          "plantedAcres": 3000000,
+          "harvestedAcres": 2800000,
+          "yieldBuPerAcre": 65,
+          "productionBu": 182000000
+        },
+        "soybeans": {
+          "plantedAcres": 4550000,
+          "harvestedAcres": 4430000,
+          "yieldBuPerAcre": 35,
+          "productionBu": 155050000
+        }
+      },
+      "receipt": {
+        "url": "https://nass.usda.gov/Quick_Stats/Ag_Overview/stateOverview.php?state=Kansas&year=2024",
+        "finalUrl": "https://sb.nass.usda.gov/Quick_Stats/Ag_Overview/stateOverview.php?state=Kansas&year=2024",
+        "title": "USDA/NASS 2024 State Agriculture Overview for Kansas",
+        "inspectedHtmlBytes": 7131,
+        "inspectedHtmlSha256": "e335c25b3ce147e4023065b66a8728232669b0ee6a60c31ed973d5f43c5fcd27"
+      }
+    },
+    {
+      "year": 2025,
+      "crops": {
+        "wheat": {
+          "plantedAcres": 7300000,
+          "harvestedAcres": 6800000,
+          "yieldBuPerAcre": 51,
+          "productionBu": 346800000
+        },
+        "corn": {
+          "plantedAcres": 6800000,
+          "harvestedAcres": 6450000,
+          "yieldBuPerAcre": 145,
+          "productionBu": 935250000
+        },
+        "sorghum": {
+          "plantedAcres": 3000000,
+          "harvestedAcres": 2800000,
+          "yieldBuPerAcre": 90,
+          "productionBu": 252000000
+        },
+        "soybeans": {
+          "plantedAcres": 4100000,
+          "harvestedAcres": 4050000,
+          "yieldBuPerAcre": 48.5,
+          "productionBu": 196425000
+        }
+      },
+      "receipt": {
+        "url": "https://nass.usda.gov/Quick_Stats/Ag_Overview/stateOverview.php?state=Kansas&year=2025",
+        "finalUrl": "https://sb.nass.usda.gov/Quick_Stats/Ag_Overview/stateOverview.php?state=Kansas&year=2025",
+        "title": "USDA/NASS 2025 State Agriculture Overview for Kansas",
+        "inspectedHtmlBytes": 7134,
+        "inspectedHtmlSha256": "07d9b231fa8740b909b611dbd96ea0c959f8d8630cadda8ed69657e4f156dc07"
+      }
+    }
+  ],
+  "unreadYears": [
+    2013
+  ],
+  "projectionSha256": "3d3408e6f0d4acfba569fa02deb945211aa928272ddf8cc901bda8662bb37678"
+}

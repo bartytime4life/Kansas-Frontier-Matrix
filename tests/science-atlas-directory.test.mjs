@@ -4,6 +4,7 @@ import test from 'node:test';
 import { PUBLIC_LAB_SNAPSHOTS } from '../app/labs/public-snapshots.mjs';
 import { TOPIC_COMPARISONS } from '../app/labs/newspaper-pulse/cohort.mjs';
 import { STORIES } from '../app/living-welcome/stories/registry.mjs';
+import { RECORD_SUPPORTING_TOOLS } from '../app/labs/record-catalog.mjs';
 import { atlasScienceDirectory } from '../app/science/atlas-directory.mjs';
 import { directoryEntryPath, filterScienceDirectory, nativeScienceDirectory } from '../app/science/science-directory.mjs';
 
@@ -22,15 +23,23 @@ const native = nativeScienceDirectory(Object.fromEntries(await Promise.all(
 )));
 const entries = atlasScienceDirectory(native);
 const origin = 'https://kansasfrontiermatrix.com';
+const tools=Object.values(RECORD_SUPPORTING_TOOLS).flat();
 
 test('hosted science directory opens real lab pages, tools and bundled Atlas stories', async () => {
-  for (const { href } of entries) {
+  for (const entry of entries) {
+    const { href }=entry;
     const url = new URL(href, origin);
     assert.equal(url.origin, origin);
     const files = await readdir(new URL(`../app${url.pathname}/`, import.meta.url));
     assert.ok(files.some(file => /^page\.[jt]sx?$/.test(file)), `${href} has an application route`);
 
-    if (url.pathname==='/labs/source-records') {
+    const tool=tools.find(t=>t.href===href);
+    if(tool){
+      assert.equal(entry.id,'atlas-'+tool.id);assert.equal(entry.kind,'Lab');
+      assert.equal(directoryEntryPath(entry,2024),tool.href,'fixed supporting view is not overwritten by a generic year');
+      const expected={'weather-runs':['/labs/heat-and-rain','events'],'corn-gdd':['/labs/heat-and-rain','corn'],'soil-station-pairs':['/labs/soil-profile','pairs'],'harvest-history':['/labs/harvest-history',null],'pollen-core':['/labs/pollen-core',null]}[tool.id];
+      assert.ok(expected,tool.id);assert.equal(url.pathname,expected[0]);assert.equal(url.searchParams.get('reportStudy'),expected[1]);
+    } else if (url.pathname==='/labs/source-records') {
       assert.deepEqual([...url.searchParams.keys()], ['study']);
       assert.ok((await import('../app/labs/source-studies.mjs')).archiveStudy(url.searchParams.get('study')));
     } else if (url.search) {
@@ -43,6 +52,11 @@ test('hosted science directory opens real lab pages, tools and bundled Atlas sto
       await readFile(new URL(`../public${snapshot.path}`, import.meta.url));
     }
   }
+});
+
+test('every named supporting investigation has a unique discoverable Science entry with the exact applied-view address',()=>{
+  assert.deepEqual(tools.map(t=>t.id).sort(),['corn-gdd','harvest-history','pollen-core','soil-station-pairs','weather-runs']);
+  for(const tool of tools){const matches=entries.filter(e=>e.id==='atlas-'+tool.id);assert.equal(matches.length,1);assert.equal(matches[0].href,tool.href);assert.ok(filterScienceDirectory(entries,tool.label,'').includes(matches[0]),tool.label);}
 });
 
 test('the directory preserves unique native entries and connects formerly planned stories to published records or provider lookups', () => {

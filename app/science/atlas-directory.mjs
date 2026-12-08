@@ -4,6 +4,21 @@ import { familyForStory,recordMode,recordRoute,RECORD_SUPPORTING_TOOLS } from '.
 import { archiveStudy } from '../labs/source-studies.mjs';
 import { atlasCoverage } from '../labs/atlas-model.mjs';
 
+// The supporting investigations use their existing named card entries rather
+// than parallel positional definitions. Preserve the exact applied-view URL,
+// even when a visitor selects a different generic starting year in Science.
+const supportingMetadata = {
+  'pollen-core': {topic:'Deep time',question:'Inspect measured pollen composition against sediment depth and the archived dating controls, preserving the sediment break.',coverage:'100 Cheyenne Bottoms levels · six reported radiocarbon controls · retained historical archive',source:'NOAA NCEI · North American Pollen Database'},
+  'weather-runs': {topic:'Weather & climate',question:'Compare confirmed consecutive hot, freezing or wet observation days for a selected weather window.',source:'NOAA GHCN-Daily'},
+  'corn-gdd': {topic:'Weather & climate',question:'Inspect accumulated corn growing degree days and the paired-temperature coverage of an applied growing window.',source:'NOAA GHCN-Daily'},
+  'harvest-history': {topic:'Water & land',question:'How do reported harvested acres and yield account for a difference in grain production between two Kansas harvest years?',source:'USDA NASS · State Agriculture Overview'},
+  'soil-station-pairs': {topic:'Water & land',question:'Compare paired daily soil moisture or temperature at the same measured depth and preserve the matched-date support.',source:'NOAA USCRN'},
+};
+const supportingEntries = Object.values(RECORD_SUPPORTING_TOOLS).flat().flatMap(tool=>{
+  const meta=supportingMetadata[tool.id];
+  return meta?[{id:'atlas-'+tool.id,label:tool.label,href:tool.href,kind:'Lab',coverage:tool.detail+(tool.id==='harvest-history'?' · four crops':''),keywords:tool.keywords,...meta}]:[];
+});
+
 const workspaces = [
   { id: 'atlas-county-coverage', label: 'County data coverage', href: '/labs/county-coverage', topic: 'Reports & workspaces',
     question: 'Which records are available for a county, and what dates do they cover?', coverage: '105 counties · selected captured public sources',
@@ -26,8 +41,7 @@ const workspaces = [
   { id:'atlas-radiocarbon',label:'Radiocarbon metadata',href:'/labs/source-records?study=ice-age-radiocarbon',topic:'Deep time',
     question:'Read dated material classes and reported ages with their stated uncertainties.',coverage:'Retained public archive selection · read more on open',source:'p3k14c',
     keywords:'paleoecology prairie radiocarbon chronology dating uncertainty' },
-  { id:'atlas-pollen-core',label:RECORD_SUPPORTING_TOOLS['ice-age-prairie'][0].label,href:RECORD_SUPPORTING_TOOLS['ice-age-prairie'][0].href,topic:'Deep time',kind:'Lab',
-    question:'Inspect measured pollen composition against sediment depth and the archived dating controls, preserving the sediment break.',coverage:'100 Cheyenne Bottoms levels · six reported radiocarbon controls · retained historical archive',source:'NOAA NCEI · North American Pollen Database',keywords:RECORD_SUPPORTING_TOOLS['ice-age-prairie'][0].keywords },
+  ...supportingEntries,
   { id:'atlas-congress-terms',label:'Congressional terms',href:'/labs/source-records?study=congress-terms',topic:'People',
     question:'Inspect recorded Kansas public-service terms by chamber and decade.',coverage:'Retained archive selection · paged source reads',source:'unitedstates Congress legislators',
     keywords:'public office legislature congress senate house terms' },

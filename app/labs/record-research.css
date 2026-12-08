@@ -11,7 +11,7 @@
 @media(max-width:580px){.kfm-report-grid{grid-template-columns:1fr}.kfm-report-evidence{grid-column:auto}.kfm-research-hero{padding:26px 0 10px}.kfm-record-open{grid-template-columns:minmax(0,95px) minmax(0,1fr)}.kfm-record-copy{padding:10px}.kfm-record-meta{font-size:11px}.kfm-record-card p{font-size:13px}.kfm-research-table table{font-size:13px}.kfm-full-figure{padding:10px}.kfm-research-nav nav{gap:4px 12px}}
 @media(prefers-reduced-motion:reduce){.kfm-record-card{transition:none}}
 
-.kfm-record-card h4{font-size:17px}.kfm-record-meta,.kfm-record-status,.kfm-record-bottom small{font-size:12px}.kfm-record-plate figcaption{font-size:11px}.kfm-record-visit{white-space:normal;line-height:1.3}.kfm-record-lenses a>span{color:#e3eeeb}.kfm-record-lenses a small{font-size:10px;color:#add0d1;text-align:right;flex:none;max-width:40%}.kfm-featured-plate{display:grid;gap:6px}.kfm-featured-figure{display:grid;gap:5px;text-decoration:none;min-height:44px;margin:0 0 9px;padding:4px 8px 8px;border:1px solid #42616e;border-radius:7px;background:#081c28}.kfm-featured-figure .kfm-figure-marks{max-height:84px}.kfm-featured-figure:hover{border-color:#ebce8c}.kfm-featured-figure small{text-align:center;color:#b9d1d3;font-size:12px}.kfm-atlas-record .kfm-record-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,315px),1fr))}
+.kfm-record-card h4{font-size:17px}.kfm-record-meta,.kfm-record-status,.kfm-record-bottom small{font-size:12px}.kfm-record-plate figcaption{font-size:11px}.kfm-record-visit{white-space:normal;line-height:1.3}.kfm-record-lenses a>span{color:#e3eeeb}.kfm-record-lenses a small{font-size:10px;color:#add0d1;text-align:right;flex:none;max-width:40%}.kfm-featured-plate{display:grid;gap:6px}.kfm-featured-figure{display:grid;gap:5px;text-decoration:none;min-height:44px;margin:0 0 9px;padding:4px 8px 8px;border:1px solid #42616e;border-radius:7px;background:#081c28}.kfm-featured-figure .kfm-figure-marks{max-height:84px}.kfm-featured-figure:hover{border-color:#ebce8c}.kfm-featured-figure small{text-align:center;color:#b9d1d3;font-size:12px}.kfm-atlas-record .kfm-record-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,315px),1fr));align-items:start}
 /* Keep the figure, source, date and question legible even for a secondary lens. */
 .kfm-record-card .kfm-record-thumb{background:linear-gradient(155deg,#0a2632,#071b26);border-color:#345463}
 .kfm-atlas-record .kfm-record-open{grid-template-columns:minmax(0,1fr);min-height:0;height:auto}
@@ -26,7 +26,7 @@
 .kfm-record-lenses .kfm-lens-mark .kfm-figure-marks{height:29px}
 .kfm-record-lenses .kfm-lens-copy{display:flex;flex:1;flex-direction:column;gap:2px;min-width:0}
 .kfm-record-lenses .kfm-lens-copy small{max-width:100%;text-align:left;line-height:1.3}
-.kfm-record-lenses .kfm-lens-arrow{color:#e6c98e;font-size:16px;flex:0 0 auto}
+.kfm-record-lenses .kfm-lens-arrow{display:block;width:12px;max-width:100%;height:auto;color:#e6c98e;flex:0 0 auto;justify-self:center}
 .kfm-record-lenses a.kfm-tool-with-preview{display:grid;grid-template-columns:minmax(0,1fr) 88px 12px;gap:9px;padding:10px 0;min-width:0}
 .kfm-tool-with-preview .kfm-lens-copy{font-size:13px;line-height:1.45;overflow-wrap:anywhere}
 .kfm-tool-with-preview .kfm-lens-copy small{font-size:11px;line-height:1.5}
