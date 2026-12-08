@@ -90,6 +90,60 @@ month. The year median uses all paired daily differences in the selected
 year. Months with zero paired readings have no median. The JSON includes the
 same monthly results for the exported window.
 
+## Paired soil reports and card lens
+
+The Agriculture & soils collection includes one additional supporting lens,
+**How do two soil stations differ?** It preserves the existing Soil Profile
+and Harvest routes and the 34-perspective / 21-collection catalog. Its twelve
+monthly marks are derived from the retained Manhattan-minus-Oakley moisture
+comparison at 20 cm in 2025. The card states its observation year, depth,
+native unit, paired denominator and November 26, 2026 source-capture date.
+It is a retained historical comparison, not a live feed or an estimate for a
+county, field or root zone.
+
+`scripts/build-soil-pair-preview.mjs` checks both display byte lengths and
+SHA-256 fingerprints, validates both complete snapshot schemas and computes
+the same report adapter used by the interactive comparison. The build
+regenerates the small preview; `--check` verifies it without writing. No new
+data is fetched or admitted by this step.
+
+After both selected station files verify, **Report the paired stations**
+creates or queues a section in the existing free browser-local report studio.
+The primary-only report remains available separately. A paired section keeps
+the selected station order, year/month, depth, variable and inspection date,
+both display fingerprints and both selected-year NOAA originals with their
+individual capture clocks. Observation coverage is separate from retrieval.
+The link reopens the comparison and checks the two display fingerprints;
+changed or malformed fingerprint guards hold new paired report capture until
+the user explicitly selects the current verified comparison. This does not
+claim that the current file reproduces an older capture.
+
+Full-year report figures show each month's median daily difference and a
+complete twelve-row support table. A selected month shows its daily
+differences, including gaps, and a one-row monthly support summary. The
+whole-window paired medians and pair count stay in the scope. Monthly
+medians use different date sets and are not averaged to obtain the annual
+median. The report omits raw daily tokens and station coordinates; the
+existing JSON download retains paired and unpaired daily readings. The JSON
+and report now share `soilPairReceipt`, including review/source admission
+PENDING and release UNRELEASED status.
+
+For the retained default, independently recomputed using decimal source
+tokens: 329 of 365 dates pair; Manhattan's paired median is 0.462 m³/m³,
+Oakley's is 0.236 m³/m³, and the median **daily** difference is +0.213 m³/m³.
+Subtracting the two medians gives a different statistic. At 50 cm in the
+same year, only eight dates pair, all in December; the other eleven monthly
+differences are unquantified. Missing does not become zero. A February 2024
+50 cm temperature comparison has 19 paired dates out of 29 and a median
+daily difference of +1.3°C in the Manhattan-minus-Oakley direction.
+
+Focused verification covers source length/hash identity, independent
+integer-token recomputation, station reversal, sparse/deep support, leap
+months, reported zero versus missing, stale/malformed replay guards,
+bounded report export/import and actual component handlers. Native browser
+download dialogs are separate from model and handler checks. Local tests and
+responsive preview evidence do not establish hosted deployment or admission.
+
 ## Reproduce the display
 
 The preparation script uses only the Python standard library. Its fixed plan

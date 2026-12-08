@@ -2,6 +2,7 @@ import { STORIES, STORY_GROUPS, storyById } from '../living-welcome/stories/regi
 import { PUBLIC_LAB_SNAPSHOTS } from './public-snapshots.mjs';
 import { SOURCE_STUDIES, sourceStudyHref } from './source-studies.mjs';
 import { POLLEN_CORE_ROUTE } from './pollen-core/pollen-model.mjs';
+import soilPairPreviews from './soil-profile/paired-study-preview.json' with {type:'json'};
 
 // Source identity and analytical lens are separate. Each family gets one card;
 // the original IDs, dedicated labs and shared-view links all remain addressable.
@@ -22,7 +23,10 @@ const companions = Object.freeze({
 const childIds = new Set(Object.values(companions).flat());
 // Additional investigations belong to an existing collection, not a new
 // registry card. Preserve the original source-desk addresses and counts.
-export const RECORD_SUPPORTING_TOOLS=Object.freeze({'ice-age-prairie':Object.freeze([{id:'pollen-core',href:POLLEN_CORE_ROUTE,label:'Cheyenne Bottoms pollen core',detail:'100 measured levels · retained NOAA/NAPD counts',keywords:'pollen composition sediment depth chronology radiocarbon grass trees shrubs artemisia'}])});
+export const RECORD_SUPPORTING_TOOLS=Object.freeze({
+ 'ice-age-prairie':Object.freeze([{id:'pollen-core',href:POLLEN_CORE_ROUTE,label:'Cheyenne Bottoms pollen core',detail:'100 measured levels · retained NOAA/NAPD counts',keywords:'pollen composition sediment depth chronology radiocarbon grass trees shrubs artemisia'}]),
+ 'harvest':Object.freeze(soilPairPreviews.map(tool=>Object.freeze({...tool,keywords:tool.search}))),
+});
 const names = Object.freeze({
   'deep-time-column': 'Deep Time & Fossils', 'river-memory': 'Rivers, flow & chemistry',
   'tornado-tracks': 'Tornado record', 'shaking-ground': 'Earthquake record',
