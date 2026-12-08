@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {createResearchRecordsReader,parseRecordResearchQuery,projectArchivePage,projectRailPage,projectFossilPeriod,pbdbPeriodQuery,projectCretaceous,pbdbCretaceousQuery,projectSpecies,projectLiterature,gbifQuery,literatureQuery} from '../server/record-research.mjs';
 import {SOURCE_STUDIES,RECORD_PAGE_LIMIT} from '../app/labs/source-studies.mjs';
-import {validateResearchRead,filterResearchRows,researchRowsCsv} from '../app/labs/source-records/read-model.mjs';
+import {validateResearchRead,verifyResearchProjection,filterResearchRows,researchRowsCsv} from '../app/labs/source-records/read-model.mjs';
 const stamp='2026-12-06T22:00:00Z',hash='a'.repeat(64);
 function page(study,values,{after=null,more=false,cache='fresh'}={}){const collection=SOURCE_STUDIES[study].collection;return {dataset:'recovered-observations',query:{collection,after,limit:RECORD_PAGE_LIMIT},collection,rows:values.map(v=>({values:v,provenance:{sha256:hash,source_url:'https://example.invalid/private-detail'}})),count:values.length,total:null,hasMore:more,nextCursor:more?'["file",2]':null,generatedAt:stamp,cache};}
 const request=path=>new Request('https://kansasfrontiermatrix.com/api/research-records'+path);
@@ -40,6 +40,11 @@ test('fossil period explorer only allows fixed Kansas period queries with matchi
  assert.equal(validateResearchRead(p,'fossil-period','permian'),p);assert.equal(p.rows[0].max_ma,298.9);assert.throws(()=>projectFossilPeriod({records:[{...record,min_ma:100,max_ma:110}]},selection,stamp));
  assert.throws(()=>pbdbPeriodQuery('__proto__'));const reader=createResearchRecordsReader({archiveRead:async()=>{throw Error('Unexpected archive')},fetcher:async url=>{assert.equal(url.searchParams.get('state'),'Kansas');assert.equal(url.searchParams.get('interval'),'Permian');return Response.json({records:[record]});},clock:()=>new Date(stamp)});
  assert.equal((await reader(request('?study=fossil-period&period=permian'))).status,200);
+});
+test('Inland Sea and the Cretaceous period share one exact provider projection with separate lens identities and limits',async()=>{
+ let n=0,release;const hold=new Promise(resolve=>{release=resolve;});const reader=createResearchRecordsReader({archiveRead:async()=>{throw Error()},clock:()=>new Date(stamp),fetcher:async url=>{n++;assert.equal(String(url),pbdbCretaceousQuery());await hold;return Response.json({records:[{cc:'US',state:'Kansas',max_ma:100,min_ma:95,formation:'Example formation',n_occs:0}]});}});
+ const inland=reader(request('?study=inland-sea')),period=reader(request('?study=fossil-period&period=cretaceous'));release();const responses=await Promise.all([inland,period]);assert.ok(responses.every(r=>r.ok));const [a,b]=await Promise.all(responses.map(r=>r.json()));assert.equal(n,1);assert.equal(a.study,'inland-sea');assert.equal(a.selection,null);assert.equal(b.study,'fossil-period');assert.equal(b.selection,'cretaceous');assert.deepEqual(a.rows,b.rows);assert.equal(a.retrievedAt,b.retrievedAt);assert.notEqual(a.projectionSha256,b.projectionSha256);assert.match(a.note,/does not prove a marine environment/);assert.match(b.note,/not a census/);await verifyResearchProjection(validateResearchRead(a,'inland-sea'));await verifyResearchProjection(validateResearchRead(b,'fossil-period','cretaceous'));
+ const reread=await(await reader(request('?study=inland-sea'))).json();assert.equal(reread.cache,'fresh');assert.equal(n,1);await verifyResearchProjection(reread);
 });
 test('GBIF queries are aggregate-only, with broad fixed kingdoms and honest zero versus missing facets',()=>{
  for(const k of ['plants','animals']){const u=new URL(gbifQuery(k));assert.equal(u.origin,'https://api.gbif.org');assert.equal(u.searchParams.get('limit'),'0');assert.equal(u.searchParams.get('stateProvince'),'Kansas');assert.ok(['1','6'].includes(u.searchParams.get('taxonKey')));}
