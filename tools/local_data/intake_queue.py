@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import re
 import sqlite3
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from types import SimpleNamespace
@@ -44,29 +45,34 @@ class Entry:
 
 class MetadataReader:
     """Count actual bytes and reject inconsistent rereads; no payload reads."""
-    def __init__(self, limit: int = MAX_METADATA_BYTES):
+    def __init__(self, limit: int = MAX_METADATA_BYTES, deadline: float | None = None):
         if type(limit) is not int or not 1 <= limit <= MAX_METADATA_BYTES:
             raise ValueError("QUEUE_METADATA_LIMIT")
         self.remaining = limit
+        self.deadline = deadline
         self.digests: dict[Path, str] = {}
 
     def __call__(self, path: Path, limit: int) -> bytes:
+        if self.deadline is not None and time.monotonic() >= self.deadline:
+            raise ValueError("QUEUE_DEADLINE")
         if self.remaining <= 0:
             raise ValueError("QUEUE_METADATA_LIMIT")
         data = read_regular(path, min(limit, self.remaining))
         self.remaining -= len(data)
+        if self.deadline is not None and time.monotonic() >= self.deadline:
+            raise ValueError("QUEUE_DEADLINE")
         digest = hashlib.sha256(data).hexdigest()
         if self.digests.setdefault(path, digest) != digest:
             raise ValueError("QUEUE_METADATA_CHANGED")
         return data
 
 
-def validate_run(root: Path, run: str, *, metadata_limit: int = MAX_METADATA_BYTES) -> tuple[dict, list[Entry]]:
+def validate_run(root: Path, run: str, *, metadata_limit: int = MAX_METADATA_BYTES, deadline: float | None = None) -> tuple[dict, list[Entry]]:
     """Recheck exact native local-upload manifest/receipts/bindings, not RAW bytes."""
     if not isinstance(run, str) or not _RUN.fullmatch(run):
         raise ValueError("QUEUE_RUN_INVALID")
     validate_root(root)
-    read = MetadataReader(metadata_limit)
+    read = MetadataReader(metadata_limit, deadline)
     path = manage.full_manifest_path(root, run)
     limits = SimpleNamespace(max_items=manage.MAX_ITEMS, max_file_bytes=manage.MAX_FILE_BYTES,
                              max_total_bytes=manage.MAX_TOTAL_BYTES)
