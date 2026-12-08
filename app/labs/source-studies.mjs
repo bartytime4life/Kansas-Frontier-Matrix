@@ -17,7 +17,7 @@ export const SOURCE_STUDIES = Object.freeze({
   'black-gold': { collection: 'observations-kgs-lease-production', provider: 'Kansas Geological Survey · lease production archive', sourceUrl: 'https://www.kgs.ku.edu/PRS/', columns: [column('county','County in record'),column('year','Year'),column('month','Month'),column('product','Product'),column('production','Reported amount'),column('wells','Reported well count')], group: 'product', question: 'What products and reporting periods appear in the loaded production records?', note: 'Separate product and reporting units; this page does not calculate statewide totals, individual well locations or current operating status. Lease identifiers, operators and coordinates are omitted.' },
   'harvest': { collection: 'observations-nass-quickstats', provider: 'USDA NASS · Quick Stats archive', sourceUrl: 'https://quickstats.nass.usda.gov/', columns: [column('commodity_desc','Commodity'),column('year','Reference year'),column('county_name','County (if supplied)'),column('agg_level_desc','Geographic level'),column('statisticcat_desc','Statistic'),column('unit_desc','Source unit'),column('value','Reported value')], group: 'commodity_desc', question: 'Which crops, years, statistics and reporting units are present in the loaded records?', note: 'Keeps original statistical units and suppression codes. County and statewide estimates, surveys and censuses must not be summed. This is an archive page, not the entire series since 1866.' },
   'species': { provider: 'GBIF · occurrence search API', sourceUrl: 'https://www.gbif.org/occurrence/search', columns: [column('year','Record year'),column('count','Reported occurrence records')], group: null, question: 'How many broad plant or animal occurrence records are indexed by year?', note: 'Counts use country US and the provider’s literal Kansas stateProvince filter for one broad kingdom, 2020–2025. They are not counts of organisms, abundance, absence, or a population trend. No exact occurrence coordinates, taxon drill-downs or sensitive localities are retrieved.' },
-  'research-literature': { provider: 'Europe PMC · publication index', sourceUrl: 'https://europepmc.org/', columns: [column('title','Publication title'),column('year','Publication year'),column('journal','Journal / publication'),column('doi','DOI'),column('pmid','PubMed identifier')], group: 'year', question: 'Which indexed environmental science publications may help frame the next question?', note: 'Bibliographic leads for fixed Kansas environmental research topics. A title or indexed match is not a finding, full-text review or proof that a paper supports a local claim. Results are a bounded first page, not a systematic review.' },
+  'research-literature': { provider: 'Europe PMC · Crossref', sourceUrl: 'https://europepmc.org/', columns: [column('title','Publication title'),column('year','Publication year'),column('journal','Journal / publication'),column('doi','DOI'),column('pmid','PubMed identifier')], group: 'year', question: 'Which indexed environmental science publications may help frame the next question?', note: 'Bibliographic leads for fixed Kansas environmental research topics. Europe PMC and Crossref search different indexes; their counts are not combined or compared as research coverage. A title or indexed match is not a finding, full-text review or proof that a paper supports a local claim. Results are bounded first pages, not a systematic review.' },
 });
 export const archiveStudy = id => typeof id === 'string' && Object.hasOwn(SOURCE_STUDIES,id) ? SOURCE_STUDIES[id] : null;
 export const RECORD_PAGE_LIMIT = 20;
@@ -31,13 +31,26 @@ export const FOSSIL_PERIODS=Object.freeze({
 });
 export const SPECIES_KINGDOMS = Object.freeze({ plants: { key: 6, label: 'Plants (Plantae)' }, animals: { key: 1, label: 'Animals (Animalia)' } });
 export const LITERATURE_TOPICS = Object.freeze({
-  prairie: { label: 'Konza Prairie & grassland ecology', query: 'TITLE_ABS:"Konza Prairie" AND (TITLE_ABS:grassland OR TITLE_ABS:vegetation)' },
-  water: { label: 'Kansas rivers & nitrate', query: 'TITLE_ABS:Kansas AND TITLE_ABS:nitrate AND (TITLE_ABS:river OR TITLE_ABS:water)' },
-  soils: { label: 'Great Plains soil moisture', query: 'TITLE_ABS:"Great Plains" AND TITLE_ABS:"soil moisture"' },
-  climate: { label: 'Great Plains drought & climate', query: 'TITLE_ABS:"Great Plains" AND TITLE_ABS:drought AND TITLE_ABS:climate' },
-  fossils: { label: 'Kansas fossil environments', query: 'TITLE_ABS:Kansas AND (TITLE_ABS:fossil OR TITLE_ABS:paleontology)' },
+  prairie: { label: 'Konza Prairie & grassland ecology', query: 'TITLE_ABS:"Konza Prairie" AND (TITLE_ABS:grassland OR TITLE_ABS:vegetation)', crossref: 'Konza Prairie grassland vegetation', titleRegion: 'Konza' },
+  water: { label: 'Kansas rivers & nitrate', query: 'TITLE_ABS:Kansas AND TITLE_ABS:nitrate AND (TITLE_ABS:river OR TITLE_ABS:water)', crossref: 'Kansas river water nitrate', titleRegion: 'Kansas' },
+  soils: { label: 'Great Plains soil moisture', query: 'TITLE_ABS:"Great Plains" AND TITLE_ABS:"soil moisture"', crossref: 'Great Plains soil moisture', titleRegion: 'Great Plains' },
+  climate: { label: 'Great Plains drought & climate', query: 'TITLE_ABS:"Great Plains" AND TITLE_ABS:drought AND TITLE_ABS:climate', crossref: 'Great Plains drought climate', titleRegion: 'Great Plains' },
+  fossils: { label: 'Kansas fossil environments', query: 'TITLE_ABS:Kansas AND (TITLE_ABS:fossil OR TITLE_ABS:paleontology)', crossref: 'Kansas fossil paleontology', titleRegion: 'Kansas' },
 });
+export const LITERATURE_INDEXES = Object.freeze({
+  auto: { label: 'Automatic · Europe PMC, then Crossref' },
+  'europe-pmc': { label: 'Europe PMC · title / abstract search', documentation: 'https://europepmc.org/' },
+  crossref: { label: 'Crossref · ranked DOI metadata', documentation: 'https://search.crossref.org/' },
+});
+export const LITERATURE_PAGE_LIMIT = 12;
+export function literatureIndexUrl(topic, index) {
+  if (!Object.hasOwn(LITERATURE_TOPICS, topic)) throw new Error('Unknown literature topic.');
+  const spec = LITERATURE_TOPICS[topic];
+  if (index === 'europe-pmc') return 'https://www.ebi.ac.uk/europepmc/webservices/rest/search?' + new URLSearchParams({ query: spec.query, format: 'json', resultType: 'lite', pageSize: String(LITERATURE_PAGE_LIMIT) });
+  if (index === 'crossref') return 'https://api.crossref.org/works?' + new URLSearchParams({ 'query.bibliographic': spec.crossref, filter: 'type:journal-article', rows: String(LITERATURE_PAGE_LIMIT), select: 'DOI,title,container-title,published,type' });
+  throw new Error('Unknown publication index.');
+}
 export const studySelections=id=>id==='species'?SPECIES_KINGDOMS:id==='fossil-period'?FOSSIL_PERIODS:id==='research-literature'?LITERATURE_TOPICS:null;
 export const studySelectionKey=id=>id==='species'?'kingdom':id==='fossil-period'?'period':id==='research-literature'?'topic':null;
 export const defaultStudySelection=id=>Object.keys(studySelections(id)||{})[0]||null;
-export const sourceStudyHref=(id,selection=null)=>{const p=new URLSearchParams({study:id}),choices=studySelections(id);if(choices&&Object.hasOwn(choices,selection))p.set(studySelectionKey(id),selection);return `/labs/source-records?${p}`;};
+export const sourceStudyHref=(id,selection=null,index=null)=>{const p=new URLSearchParams({study:id}),choices=studySelections(id);if(choices&&Object.hasOwn(choices,selection))p.set(studySelectionKey(id),selection);if(id==='research-literature'&&index!=='auto'&&Object.hasOwn(LITERATURE_INDEXES,index))p.set('index',index);return `/labs/source-records?${p}`;};

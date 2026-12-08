@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import { PUBLIC_LAB_SNAPSHOTS } from '../app/labs/public-snapshots.mjs';
 import { loadPublicLabSnapshot } from '../app/labs/snapshot-loader.mjs';
+import { validateRetainedLiterature } from '../app/labs/literature-context.mjs';
 
 const expected = new Set();
 const directories = ['labs-data', 'labs-data-extension', 'labs-data-bridges', 'labs-data-observatory'];
@@ -22,3 +23,4 @@ for (const directory of directories) for (const entry of await readdir(new URL(`
   if (!expected.has(resolve(path))) throw new Error(`Unlisted public Labs file: ${entry}`);
 }
 console.log(`Validated ${expected.size} public Labs snapshots: hashes, sizes, contracts and shipping file list.`);
+console.log(`Validated ${await validateRetainedLiterature()} retained bibliography receipts: fixed source, capture time, row projection and fingerprint.`);

@@ -1,5 +1,5 @@
 import {createHash} from 'node:crypto';
-import {archiveStudy, RECORD_PAGE_LIMIT, SPECIES_KINGDOMS, LITERATURE_TOPICS, FOSSIL_PERIODS, RAIL_STUDY_BBOX, RAIL_STUDY_MAX_OFFSET} from '../app/labs/source-studies.mjs';
+import {archiveStudy, RECORD_PAGE_LIMIT, SPECIES_KINGDOMS, LITERATURE_TOPICS, LITERATURE_INDEXES, LITERATURE_PAGE_LIMIT, literatureIndexUrl, FOSSIL_PERIODS, RAIL_STUDY_BBOX, RAIL_STUDY_MAX_OFFSET} from '../app/labs/source-studies.mjs';
 import {boundedStoryText} from '../app/living-welcome/stories/story-bundle.mjs';
 
 const object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
@@ -26,7 +26,7 @@ export function parseRecordResearchQuery(search){
   if(study==='inland-sea')return [...p.keys()].every(k=>k==='study')?{study}:null;
   if(study==='fossil-period'){const period=p.get('period')??'carboniferous';if([...p.keys()].some(k=>!['study','period'].includes(k))||!Object.hasOwn(FOSSIL_PERIODS,period))return null;return {study,period};}
   if(study==='species'){const kingdom=p.get('kingdom')??'plants';if([...p.keys()].some(k=>!['study','kingdom'].includes(k))||!Object.hasOwn(SPECIES_KINGDOMS,kingdom))return null;return {study,kingdom};}
-  if(study==='research-literature'){const topic=p.get('topic')??'prairie';if([...p.keys()].some(k=>!['study','topic'].includes(k))||!Object.hasOwn(LITERATURE_TOPICS,topic))return null;return {study,topic};}
+  if(study==='research-literature'){const topic=p.get('topic')??'prairie',index=p.get('index')??'auto';if([...p.keys()].some(k=>!['study','topic','index'].includes(k))||!Object.hasOwn(LITERATURE_TOPICS,topic)||!Object.hasOwn(LITERATURE_INDEXES,index))return null;return {study,topic,index};}
   return null;
 }
 
@@ -105,22 +105,42 @@ export function projectSpecies(reply,query,retrievedAt){
     scope:`${SPECIES_KINGDOMS[query.kingdom].label} · indexed occurrence records, stateProvince=Kansas · 2020–2025. ${complete?'Returned year facets reconcile to the provider total.':'Unreturned year facets remain missing.'}`,note:archiveStudy('species').note});
 }
 export function literatureQuery(topic){
-  if(!Object.hasOwn(LITERATURE_TOPICS,topic))throw new Error('Unknown literature topic.');
-  return 'https://www.ebi.ac.uk/europepmc/webservices/rest/search?'+new URLSearchParams({query:LITERATURE_TOPICS[topic].query,format:'json',resultType:'lite',pageSize:'12'});
+  return literatureIndexUrl(topic,'europe-pmc');
 }
+export const crossrefQuery=topic=>literatureIndexUrl(topic,'crossref');
+const doi=v=>typeof v==='string'&&/^10\.\d{4,9}\/[^\s<>]{1,220}$/.test(v)?v:null;
+const pmid=v=>/^\d{1,12}$/.test(String(v))?String(v):null;
 export function projectLiterature(reply,query,retrievedAt){
-  const result=reply?.resultList?.result;
-  if(!object(reply)||!count(reply.hitCount)||!Array.isArray(result)||result.length>12||result.length>reply.hitCount||result.some(v=>!object(v)||typeof v.title!=='string'))throw new Error('Invalid publication-index response.');
-  const rows=result.map(v=>({title:scalar(v.title),year:/^\d{4}$/.test(String(v.pubYear))?Number(v.pubYear):null,journal:scalar(v.journalTitle),doi:typeof v.doi==='string'&&/^10\.\d{4,9}\/[^\s<>]{1,220}$/.test(v.doi)?v.doi:null,pmid:/^\d{1,12}$/.test(String(v.pmid))?String(v.pmid):null}));
-  return finish({format,study:'research-literature',state:'ready',kind:'provider',selection:query.topic,provider:'Europe PMC',sourceUrl:literatureQuery(query.topic),retrievedAt,cache:'live',sourceHashes:[],loaded:rows.length,rows,total:reply.hitCount,hasMore:false,nextCursor:null,scope:`${LITERATURE_TOPICS[query.topic].label} · ${rows.length} displayed bibliography matches of ${reply.hitCount} indexed results.`,note:archiveStudy('research-literature').note});
+  const result=reply?.resultList?.result,topic=LITERATURE_TOPICS[query.topic],requestedIndex=query.index??'auto';
+  if(!Object.hasOwn(LITERATURE_TOPICS,query.topic)||!['auto','europe-pmc'].includes(requestedIndex)||!object(reply)||!count(reply.hitCount)||!Array.isArray(result)||result.length>LITERATURE_PAGE_LIMIT||result.length>reply.hitCount||result.some(v=>!object(v))||reply.hitCount>0&&result.length===0)throw new Error('Invalid publication-index response.');
+  const rows=result.filter(v=>typeof v.title==='string'&&v.title.trim()).map(v=>({title:scalar(v.title),year:/^\d{4}$/.test(String(v.pubYear))?Number(v.pubYear):null,journal:scalar(v.journalTitle),doi:doi(v.doi),pmid:pmid(v.pmid)}));
+  if(result.length&&!rows.length)throw new Error('Publication index returned no usable titles.');
+  return finish({format,study:'research-literature',state:'ready',kind:'provider',selection:query.topic,index:'europe-pmc',requestedIndex,provider:'Europe PMC',sourceUrl:literatureQuery(query.topic),retrievedAt,cache:'live',sourceHashes:[],loaded:result.length,rows,total:reply.hitCount,hasMore:false,nextCursor:null,scope:`${topic.label} · ${rows.length} displayed bibliography leads from ${result.length} returned positions of ${reply.hitCount} indexed results.${rows.length<result.length?' Positions without a usable title were omitted.':''}`,note:archiveStudy('research-literature').note});
+}
+
+// Crossref is a separately labelled ranked bibliographic search, not an
+// equivalent replacement for Europe PMC's title/abstract Boolean query.
+// Retain only DOI-bearing journal metadata whose title names the fixed region.
+export function projectCrossrefLiterature(reply,query,retrievedAt){
+  const topic=LITERATURE_TOPICS[query.topic],requestedIndex=query.index??'crossref',message=reply?.message,items=message?.items,total=message?.['total-results'];
+  if(!Object.hasOwn(LITERATURE_TOPICS,query.topic)||!['auto','crossref'].includes(requestedIndex)||!object(reply)||reply.status!=='ok'||reply['message-type']!=='work-list'||!object(message)||!count(total)||!Array.isArray(items)||items.length>LITERATURE_PAGE_LIMIT||items.length>total||items.some(v=>!object(v)||v.type!=='journal-article'))throw new Error('Invalid Crossref bibliography response.');
+  const region=new RegExp('\\b'+topic.titleRegion.replace(/\s+/g,'\\s+')+'\\b','i'),seen=new Set(),rows=[];
+  for(const item of items){
+    const title=Array.isArray(item.title)&&typeof item.title[0]==='string'?scalar(item.title[0]):null,identifier=doi(item.DOI),year=item.published?.['date-parts']?.[0]?.[0];
+    if(!title||!region.test(title)||!identifier||seen.has(identifier.toLowerCase()))continue;
+    seen.add(identifier.toLowerCase());
+    rows.push({title,year:Number.isInteger(year)&&year>=1000&&year<=9999?year:null,journal:Array.isArray(item['container-title'])&&typeof item['container-title'][0]==='string'?scalar(item['container-title'][0]):null,doi:identifier,pmid:null});
+  }
+  const fallback=requestedIndex==='auto'?'Europe PMC was unavailable for this lookup; the two indexes have not been combined. ':'';
+  return finish({format,study:'research-literature',state:'ready',kind:'provider',selection:query.topic,index:'crossref',requestedIndex,provider:'Crossref',sourceUrl:crossrefQuery(query.topic),retrievedAt,cache:'live',sourceHashes:[],loaded:items.length,rows,total,hasMore:false,nextCursor:null,scope:`${topic.label} · ${fallback}${rows.length} DOI-bearing titles naming ${topic.titleRegion} from ${items.length} ranked journal metadata positions. Crossref's broad index estimate is not a count of relevant publications.`,note:`Ranked bibliographic terms, not an equivalent title/abstract search. The bounded geographic title screen and duplicate DOI removal exclude unqualified rows; a retained title is still only a lead to inspect. ${archiveStudy('research-literature').note}`});
 }
 
 // Only generated fixed HTTPS requests are allowed. No user URL, API key, header,
 // redirect, arbitrary taxonomy, or arbitrary search query enters this reader.
-async function publicProviderJSON(url,fetcher){
+async function publicProviderJSON(url,fetcher,timeoutMs=12_000){
   const parsed=new URL(url);
-  if(!['https://api.gbif.org/v1/occurrence/search','https://www.ebi.ac.uk/europepmc/webservices/rest/search','https://paleobiodb.org/data1.2/colls/list.json'].includes(parsed.origin+parsed.pathname)||parsed.username||parsed.password||parsed.hash)throw new Error('Invalid source endpoint.');
-  const signal=AbortSignal.timeout(12_000);
+  if(!['https://api.gbif.org/v1/occurrence/search','https://www.ebi.ac.uk/europepmc/webservices/rest/search','https://api.crossref.org/works','https://paleobiodb.org/data1.2/colls/list.json'].includes(parsed.origin+parsed.pathname)||parsed.username||parsed.password||parsed.hash)throw new Error('Invalid source endpoint.');
+  const signal=AbortSignal.timeout(timeoutMs);
   const response=await fetcher(parsed,{signal,redirect:'manual',headers:{Accept:'application/json','User-Agent':'KansasFrontierMatrix/1.0 (public research context)'}});
   if(!response.ok){void response.body?.cancel().catch(()=>{});throw new Error('Provider unavailable.');}
   return JSON.parse(await boundedStoryText(response,256_000,{signal}));
@@ -128,17 +148,27 @@ async function publicProviderJSON(url,fetcher){
 
 /** @param {{archiveRead:(request: Request)=>Promise<Response>, fetcher?:typeof fetch, clock?:()=>Date}} options */
 export function createResearchRecordsReader({archiveRead,fetcher=fetch,clock=()=>new Date()}){
-  // This keyspace is fixed (two kingdoms, five bibliography presets and four fossil periods).
+  // The keyspace is fixed, including the separate selected literature indexes.
   // Coalesce refreshes and cache the projected receipt, never raw provider rows.
   const cache=new Map(),pending=new Map();
+  async function literature(query){
+    const primary=async timeout=>projectLiterature(await publicProviderJSON(literatureQuery(query.topic),fetcher,timeout),query,clock().toISOString());
+    const alternate=async timeout=>projectCrossrefLiterature(await publicProviderJSON(crossrefQuery(query.topic),fetcher,timeout),query,clock().toISOString());
+    if(query.index==='europe-pmc')return primary(12_000);
+    if(query.index==='crossref')return alternate(12_000);
+    // One automatic lookup fits inside the browser's existing 15s deadline.
+    // A genuine zero-result primary response is successful, not a failover.
+    try{return await primary(5_500);}catch{return alternate(6_500);}
+  }
   async function provider(query){
-    const key=query.study+':'+(query.kingdom??query.topic??query.period),now=clock().getTime(),hit=cache.get(key);
+    const key=query.study+':'+(query.kingdom??query.topic??query.period)+':'+(query.index??''),now=clock().getTime(),hit=cache.get(key);
     if(hit&&now-hit.at<15*60_000)return finish({...hit.value,cache:'fresh',projectionSha256:undefined});
     if(pending.has(key))return pending.get(key);
     const trip=(async()=>{
       try{
-        const data=await publicProviderJSON(query.study==='species'?gbifQuery(query.kingdom):query.study==='inland-sea'?pbdbCretaceousQuery():query.study==='fossil-period'?pbdbPeriodQuery(query.period):literatureQuery(query.topic),fetcher),retrievedAt=clock().toISOString();
-        const value=query.study==='species'?projectSpecies(data,query,retrievedAt):['inland-sea','fossil-period'].includes(query.study)?projectFossilPeriod(data,query,retrievedAt):projectLiterature(data,query,retrievedAt);
+        let value;
+        if(query.study==='research-literature')value=await literature(query);
+        else{const data=await publicProviderJSON(query.study==='species'?gbifQuery(query.kingdom):query.study==='inland-sea'?pbdbCretaceousQuery():pbdbPeriodQuery(query.period),fetcher),retrievedAt=clock().toISOString();value=query.study==='species'?projectSpecies(data,query,retrievedAt):projectFossilPeriod(data,query,retrievedAt);}
         cache.set(key,{value,at:clock().getTime()});return value;
       }catch(error){if(hit&&now-hit.at<24*60*60_000)return finish({...hit.value,cache:'stale',projectionSha256:undefined});throw error;}
     })().finally(()=>pending.delete(key));
@@ -158,6 +188,6 @@ export function createResearchRecordsReader({archiveRead,fetcher=fetch,clock=()=
       if(!response.ok){void response.body?.cancel().catch(()=>{});return failure(query.study,response.status===404?'ARCHIVE_NOT_CONFIGURED':'ARCHIVE_UNAVAILABLE');}
       const reply=JSON.parse(await boundedStoryText(response,3_000_000,{signal:request.signal}));
       return json(rail?projectRailPage(reply,query):projectArchivePage(reply,query));
-    }catch{return failure(query.study,'SOURCE_READ_UNAVAILABLE');}
+    }catch{return failure(query.study,query.study==='research-literature'?'PUBLICATION_INDEX_UNAVAILABLE':'SOURCE_READ_UNAVAILABLE');}
   };
 }
