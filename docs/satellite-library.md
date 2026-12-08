@@ -107,6 +107,26 @@ Links recheck the current provider catalog and do not freeze an image's
 processing version or establish an immutable archive. A date that is no
 longer advertised follows the existing explicit default-period explanation.
 
+## Playing recent history
+
+`Play history` forms a finite snapshot of up to 6, 12 or 24 advertised
+periods, ending at the selected date. It starts at the earliest period in
+that snapshot and advances only after a genuine image tile succeeds, the
+current source finishes loading its visible tiles, and a two-second hold
+elapses. Metadata-only completion cannot advance a frame. The final period stays selected.
+There is no autoplay, loop, interpolation or preloading of future frames.
+
+The actual provider periods remain visible. Unequal gaps stay unequal;
+the two-second hold controls playback, not observation cadence. A loaded
+image still does not prove complete coverage or scientific validity.
+
+Layer/date changes, refresh, sharing, map recovery, browser history and a
+hidden tab pause playback. Imagery failure also pauses it with a recovery
+message. Returning to the tab or retrying coverage does not resume it;
+the user starts a new run explicitly. Generation guards discard timers
+from an older run or disposed map. Camera and opacity remain unchanged,
+and advancing a frame does not reread the provider date catalog.
+
 ## Additional source discovery
 
 Eight expandable source entries cover NOAA cloud microphysics, GOES GLM,
