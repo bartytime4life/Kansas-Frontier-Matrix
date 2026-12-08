@@ -1454,7 +1454,7 @@ for (const [width, height] of [[1440, 960], [390, 844]]) {
     // A fresh document clears the welcome's deliberate five-minute payload
     // cache; changing a fixture cannot turn an already loaded response into an outage.
     const kdwpHits=fixtures.hits.kdwp;fixtures.failKdwp();await p.open('/?motion=off');await readyWelcome(p);await select('fauna');
-    await p.wait(`(()=>{const text=document.querySelector('.domain-stage-data')?.textContent,m=window.__welcomeScientificMap,id='welcome-gbif-animal-records-2025';return text?.includes('Wildlife areas · KDWP · unavailable')&&text.includes('GBIF Animalia · 2025 · coarse occurrence records')&&!text.includes('GBIF Animalia · 2025 · coarse occurrence records · unavailable')&&m.isSourceLoaded(id)&&m.getLayoutProperty(id,'visibility')!=='none';})()`,'KDWP outage is disclosed while loaded GBIF records remain visible');
+    await p.wait(`(()=>{const text=document.querySelector('.domain-stage-data')?.textContent,m=window.__welcomeScientificMap,id='welcome-gbif-animal-records-2025';return text?.includes('Wildlife areas · KDWP · unavailable')&&text.includes('GBIF Animalia · 2025 · coarse occurrence records')&&!text.includes('GBIF Animalia · 2025 · coarse occurrence records · unavailable')&&m.getLayer(id)?.type==='raster'&&m.isSourceLoaded(id)&&m.getLayoutProperty(id,'visibility')!=='none';})()`,'KDWP outage is disclosed while loaded GBIF records remain visible');
     assert.ok(fixtures.hits.kdwp>kdwpHits,'the outage check makes a fresh isolated KDWP request');
     assert.equal(await p.evaluate(`window.__welcomeScientificMap.getSource('external-kdwp-wildlife-areas').serialize().data.features.length`),0,'a failed KDWP response supplies no area geometry');
     if (process.env.KFM_WORKSPACE_SCREENSHOTS) {
