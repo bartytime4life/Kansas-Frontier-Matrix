@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterceptionErrorTracker } from './browser-interception.mjs';
 import { waitForTopDocument } from './browser-top-document.mjs';
+import { createCompletedDownloadReader } from './browser-download.mjs';
 import { isolateBrowserNetwork } from './browser-network.mjs';
 import { welcomeNetworkAccounting } from './welcome-network-accounting.mjs';
 import { terrainBrowserFixtures } from './terrain-detail-browser-fixtures.mjs';
@@ -4839,14 +4840,10 @@ for (const [width, height] of [[320,568],[390,844],[568,320],[1280,800]]) {
       assert.ok(tileYears.has('2023'),'switching the comparison uses the corresponding crop raster year');
       const downloads=await mkdtemp(join(tmpdir(),'kfm-field-history-'));
       t.after(()=>rm(downloads,{recursive:true,force:true}));
-      await b.call('Browser.setDownloadBehavior',{behavior:'allow',downloadPath:downloads});
+      const nativeDownloads=await createCompletedDownloadReader(b,downloads);t.after(()=>nativeDownloads.dispose());
       await p.evaluate(`Array.from(document.querySelectorAll('${comparePanel} button')).find(button=>button.textContent==='Download crop history CSV').focus()`);
       await p.key('Enter','Enter',13);
-      let csv;
-      for(let attempt=0;attempt<100&&!csv;attempt++){
-        try{csv=await readFile(join(downloads,'kfm-crop-history-2023-2024.csv'),'utf8');}
-        catch(error){if(error.code!=='ENOENT')throw error;await pause(50);}
-      }
+      const csv=await nativeDownloads.read('kfm-crop-history-2023-2024.csv');
       assert.ok(csv,'native CSV download completed');
       assert.match(csv,/2023,"A","classified",24,"Winter Wheat \(24\)"/);
       assert.match(csv,/2024,"B","classified",1,"Corn \(1\)"/);
@@ -5483,14 +5480,9 @@ for (const [width, height] of [[1440, 900], [393, 852]]) {
 
     const downloads = await mkdtemp(join(tmpdir(), 'kfm-comparison-download-'));
     t.after(() => rm(downloads, { recursive: true, force: true }));
-    await b.call('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads });
+    const nativeDownloads=await createCompletedDownloadReader(b,downloads);t.after(()=>nativeDownloads.dispose());
     await p.evaluate(`[...document.querySelectorAll('main button')].find(button=>button.textContent==='Download JSON').click()`);
-    const deadline = Date.now() + 10000;
-    let report = null;
-    while (Date.now() < deadline && report === null) {
-      try { report = JSON.parse(await readFile(join(downloads, 'kfm-science-comparison-2025-vs-2022.json'), 'utf8')); }
-      catch { await pause(50); }
-    }
+    const report=JSON.parse(await nativeDownloads.read('kfm-science-comparison-2025-vs-2022.json'));
     assert.deepEqual(report?.selection, { year: 2025, compareYear: 2022 });
     assert.equal(report.series.length, 4);
     assert.ok(report.series.every(metric => /^[a-f0-9]{64}$/.test(metric.display.sha256)));
@@ -5537,14 +5529,8 @@ async function scienceFollowup(t, width, height, networkOptions) {
   };
   const downloads = await mkdtemp(join(tmpdir(), 'kfm-science-followup-'));
   t.after(() => rm(downloads, { recursive: true, force: true }));
-  await b.call('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads });
-  const downloaded = async filename => {
-    const deadline = Date.now() + 10000;
-    while (Date.now() < deadline) {
-      try { return await readFile(join(downloads, filename), 'utf8'); } catch { await pause(50); }
-    }
-    assert.fail(`The native download did not finish: ${filename}`);
-  };
+  const nativeDownloads=await createCompletedDownloadReader(b,downloads);t.after(()=>nativeDownloads.dispose());
+  const downloaded=filename=>nativeDownloads.read(filename);
   return { p, focus, enter, fill, select, capture, downloaded, downloadPath: downloads };
 }
 
@@ -5870,14 +5856,8 @@ for (const [width, height] of [[1440, 900], [390, 844], [568, 320]]) {
     };
     const downloads = await mkdtemp(join(tmpdir(), 'kfm-population-download-'));
     t.after(() => rm(downloads, { recursive: true, force: true }));
-    await b.call('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads });
-    const downloaded = async filename => {
-      const deadline = Date.now() + 10000;
-      while (Date.now() < deadline) {
-        try { return await readFile(join(downloads, filename), 'utf8'); } catch { await pause(50); }
-      }
-      throw new Error('Expected native download did not complete: ' + filename);
-    };
+    const nativeDownloads=await createCompletedDownloadReader(b,downloads);t.after(()=>nativeDownloads.dispose());
+    const downloaded=filename=>nativeDownloads.read(filename);
     const parseCsv = text => {
       const rows = [], row = []; let value = '', quoted = false;
       for (let index = 0; index < text.length; index++) {
