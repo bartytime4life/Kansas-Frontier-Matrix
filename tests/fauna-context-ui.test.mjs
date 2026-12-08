@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import ts from "typescript";
 import { componentHarness, findNode } from "./component-harness.mjs";
+import {loadRecordModule, addRecordViewport} from "./gbif-record-test-loader.mjs";
 
 const timers = new Map(); let timerId = 0;
 async function load(file) {
@@ -11,7 +12,7 @@ async function load(file) {
   new Function("exports", "setTimeout", "clearTimeout", source)(exports, fn => { timers.set(++timerId, fn); return timerId; }, id => timers.delete(id));
   return exports;
 }
-const fauna = await load("app/fauna-context.ts"), maps = await load("app/category-maps.ts"), topics = await load("app/layer-workspaces.ts");
+const fauna = await loadRecordModule("app/fauna-context.ts", { setTimeout: fn => { timers.set(++timerId, fn); return timerId; }, clearTimeout: id => timers.delete(id) }), maps = await load("app/category-maps.ts"), topics = await load("app/layer-workspaces.ts");
 const page = await readFile("app/page.tsx", "utf8");
 const ast = ts.createSourceFile("page.tsx", page, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 function findAst(predicate) { let result; function walk(node) { if (predicate(node)) result = node; ts.forEachChild(node, walk); } walk(ast); assert.ok(result); return result; }
@@ -27,14 +28,14 @@ const text = node => typeof node === "string" || typeof node === "number" ? Stri
 
 function recordingMap() {
   const layers = [{ id: "background", type: "background" }, { id: "external-kdwp-wildlife-areas-line", type: "line" }, { id: "labels", type: "symbol" }], sources = {}, events = new Map();
-  return { layers, sources, events, getStyle: () => ({ layers: [...layers], sources }), isStyleLoaded: () => true,
+  return addRecordViewport({ layers, sources, events, getStyle: () => ({ layers: [...layers], sources }), isStyleLoaded: () => true,
     getSource: id => sources[id], addSource(id, value) { sources[id] = value; }, removeSource(id) { delete sources[id]; },
     getLayer: id => layers.find(layer => layer.id === id), removeLayer(id) { const index = layers.findIndex(layer => layer.id === id); if (index >= 0) layers.splice(index, 1); },
     addLayer(layer, before) { const index = layers.findIndex(item => item.id === before); layers.splice(index < 0 ? layers.length : index, 0, layer); },
     moveLayer(id, before) { const layer = this.getLayer(id); this.removeLayer(id); this.addLayer(layer, before); },
     setPaintProperty(id, name, value) { this.getLayer(id).paint[name] = value; }, setLayoutProperty(id, name, value) { this.getLayer(id).layout = { ...this.getLayer(id).layout, [name]: value }; },
     on(name, fn) { if (!events.has(name)) events.set(name, new Set()); events.get(name).add(fn); }, off(name, fn) { events.get(name)?.delete(fn); }, emit(name, event) { for (const fn of [...events.get(name) ?? []]) fn(event); },
-  };
+  });
 }
 
 test("actual category open defaults distinguish animal records, Flora cover and explicit combined topics", () => {
@@ -71,11 +72,13 @@ test("actual animal effect/handlers clear old imagery immediately, preserve opac
   let stop = start(), id = fauna.faunaSourceId(2025); const stale = [...map.events.get("sourcedata")][0];
   assert.ok(map.getSource(id));
   evaluate(callback("changeFaunaOpacity"), scope)(0.4); evaluate(effect("id = faunaSourceId"), scope)(); assert.equal(map.getLayer(id).paint["raster-opacity"], 0.4);
+  map.viewport([-125, 44, -120, 49], "resize"); assert.equal(states.at(-1), "outside");
   evaluate(callback("changeFaunaYear"), scope)(2024); assert.equal(map.getSource(id), undefined, "old image is removed before the new year renders"); stop(); stop = start(); id = fauna.faunaSourceId(2024);
-  stale({ sourceId: fauna.faunaSourceId(2025), tile: { state: "loaded" }, isSourceLoaded: true }); assert.equal(states.at(-1), "loading");
+  stale({ sourceId: fauna.faunaSourceId(2025), tile: { state: "loaded" }, isSourceLoaded: true }); assert.equal(states.at(-1), "outside");
+  assert.equal(timers.size, 0); map.viewport([-100, 37, -96, 39], "resize"); assert.equal(states.at(-1), "waiting");
   map.emit("error", { sourceId: id }); assert.equal(states.at(-1), "failed"); assert.equal(map.getLayer(id).layout.visibility, "none");
   evaluate(callback("retryFauna"), scope)(); assert.equal(map.getSource(id), undefined); stop(); stop = start(); id = fauna.faunaSourceId(2024, 1);
-  assert.equal(map.getLayer(id).paint["raster-opacity"], 0.4); map.emit("sourcedata", { sourceId: id, tile: { state: "loaded" }, isSourceLoaded: true }); assert.equal(states.at(-1), "settled");
+  assert.equal(map.getLayer(id).paint["raster-opacity"], 0.4); map.success(id, map.request(id)); assert.equal(states.at(-1), "settled");
   evaluate(callback("showFauna"), scope)(false); assert.equal(map.getSource(id), undefined); stop(); stop = start(); stop();
   assert.equal(Object.keys(map.sources).length, 0); for (const handlers of map.events.values()) assert.equal(handlers.size, 0); assert.equal(timers.size, 0);
 });
@@ -154,6 +157,8 @@ test("actual Fauna topic bar exposes animal tools and the independent source yea
   const reading = result => findNode(result, node => node.props?.className === "map-topic-fauna-reading");
   assert.equal(reading(tree).props.role, "status"); assert.match(text(reading(tree)), /GBIF record year 2025 · tiles settled/);
   scope.faunaYear = 2018; scope.faunaState = "loading"; tree = evaluateJsx(source, scope); assert.match(text(reading(tree)), /GBIF record year 2018 · loading tiles/); assert.equal(reading(tree).props["data-state"], "loading");
+  scope.faunaState = "outside"; tree = evaluateJsx(source, scope); assert.match(text(reading(tree)), /outside Kansas coverage/);
+  scope.faunaState = "waiting"; tree = evaluateJsx(source, scope); assert.match(text(reading(tree)), /awaiting tiles/);
   scope.faunaState = "failed"; tree = evaluateJsx(source, scope); assert.match(text(reading(tree)), /2018 · unavailable · hidden/); assert.equal(reading(tree).props["data-state"], "failed");
   scope.faunaOn = false; tree = evaluateJsx(source, scope); assert.match(text(reading(tree)), /2018 · layer off/); assert.equal(reading(tree).props["data-state"], "off");
   scope.welcomeTopics = ["flora"]; tree = evaluateJsx(source, scope); assert.equal(reading(tree), undefined); assert.equal(findNode(tree, node => node.props?.className === "map-topic-fauna-tools"), undefined);

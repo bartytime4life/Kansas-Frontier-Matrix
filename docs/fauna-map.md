@@ -32,7 +32,14 @@ The selected record year is independent of the Explorer calendar. An event
 year does not freeze the provider's index: later mobilization and corrections
 can change its records. A blank source-confirmed image and a failed request
 have different states; neither establishes animal absence. A genuine loaded
-tile plus source completion settles the display. A stalled or failed generation
+tile intersecting the view plus source completion settles the display; this does
+not certify that every visible pixel was rendered. Outside the Kansas source
+envelope, the selected year remains enabled and no failure deadline runs. When
+a tile has not started, the status is waiting, not failed or settled. The
+20-second deadline starts only on an outstanding renderer tile request in an
+applicable view and is canceled when the view leaves coverage, the request
+settles/aborts or the source is replaced. Returning to coverage resumes actual
+tile observation without manual retry. A genuine stalled or failed generation
 is hidden until explicit retry. Changing years or leaving its owner removes
 the dated source, listeners and deadline; obsolete callbacks cannot settle a
 replacement year. Vegetation stays below animal records, with labels and KDWP
@@ -60,7 +67,7 @@ a retrieval snapshot, not a fixed inventory or current deployment claim.
 
 Model and UI tests cover defaults, supported years, source identity/coarse
 limits, ordering, visibility, failures, deadlines, style replacement, cleanup
-and stale callbacks. Production-browser and exact-head build/regression
+and stale callbacks, including off-coverage years and mobile viewport resize. Production-browser and exact-head build/regression
 results are recorded separately in the PR. Reverting the source change is
 the rollback; there are no persistent data or hosting writes.
 
