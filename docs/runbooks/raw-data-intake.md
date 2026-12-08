@@ -372,3 +372,25 @@ reconciliation completeness separately; do not derive freshness from systemd
 success. Validate exact-head synthetic concurrency, crash/rollback, metadata
 and payload limits, real read-only Dev readiness and changed-component restore
 before authorizing any service switch. No runtime activation by this draft.
+
+### Scheduling observation candidate (draft; local qualification required)
+
+The internal `intake_observer.observe` reads configured user-systemd service
+states and the source timer's realtime D-Bus due timestamp; no start/stop/reload
+or timer update. It samples the store device's exact major/minor entry from
+Linux diskstats over one second, rejecting missing, reset or ambiguous counters.
+Proposed initial guards: 60 seconds before source due, 80% disk busy threshold,
+six-second cooperative observation window, at most eight named backup units.
+Thresholds are not claimed tuned; a clock step, unavailable bus/service/device,
+unsupported monotonic-only timer or unknown observation must defer. The observer
+is not the authority for real writer exclusivity and never verifies drive health.
+It remains unexposed; no actual local observer call was made on Dev.
+
+Reference: systemd D-Bus Timer interface (NextElapseUSecRealtime),
+https://www.freedesktop.org/software/systemd/man/org.freedesktop.systemd1.html ;
+Linux diskstats I/O field definitions,
+https://kernel.org/doc/html/v6.14/admin-guide/iostats.html .
+Calibrate actual thresholds and trusted unit/device binding under a separate
+read-only Dev qualification. Add receipt-discovery/producer integration and a
+reviewed versioned operator runner only after all writer owners and recovery
+are reconciled; do not activate timers or remove periodic reconciliation.
