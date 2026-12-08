@@ -1,5 +1,7 @@
 'use client';
 
+import GuidedReportActions from '../guided-report-actions.jsx';
+import { replayGuideReport } from '../guided-report-model.mjs';
 import Link from 'next/link';
 import { useState } from 'react';
 import styles from './drought-replay.module.css';
@@ -101,7 +103,8 @@ export default function DroughtReplay({ snapshot, initialWeek }) {
         <p className={styles.clockNote}>The county assessment uses Tuesday as its valid date and is released Thursday. The table shows approved daily means for the seven calendar dates in that assessment’s validity interval. Some readings are dated after the assessment.</p>
       </section>
 
-      <section className={styles.sources} aria-labelledby="replay-sources-title">
+      <GuidedReportActions ready={true} capture={()=>replayGuideReport(snapshot,week.validFrom)}/>
+        <section className={styles.sources} aria-labelledby="replay-sources-title">
         <h2 id="replay-sources-title">Sources and limits</h2>
         <p>The county shares apply to land area. Streamflow describes one monitoring station. Read the records together as historical context and use basin records to investigate what influenced the river.</p>
         <ul>

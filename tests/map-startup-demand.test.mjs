@@ -4,7 +4,9 @@ import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { modelUrl } from '../scripts/lib/typescript-model.mjs';
 
-const { USGS_DEM_STARTUP_WAIT_MS, USGS_DEM_TILE_TIMEOUT_MS } = await import(await modelUrl('app/terrain-sources.ts'));
+const { USGS_DEM_STARTUP_WAIT_MS, USGS_DEM_STARTUP_HARD_DEADLINE_MS, USGS_DEM_TILE_TIMEOUT_MS } = await import(await modelUrl('app/terrain-sources.ts'));
+
+const {watchTerrainStartup,inspectTerrainStartup}=await import(await modelUrl('app/terrain-startup.ts'));
 
 const source = ts.createSourceFile('page.tsx', readFileSync(process.env.KFM_STARTUP_PAGE ?? 'app/page.tsx', 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 let startup, latch, dependencies, terrainDeadline;
@@ -53,25 +55,37 @@ test('initial restore and guide reopening retain a one-way startup request', () 
 });
 
 function terrainFixture({ loading = true, automatic = true, byHand = false, attached = true } = {}) {
-  let scheduled, delay, fallbacks = 0;
+  let scheduled, delay, fallbacks = 0, clock = 0, timerId=0;
   const detail = { current: { auto: automatic, failed: false, byHand } };
   const scene = { current: 'elevation-3d' }, provider = { current: 'usgs-3dep' };
-  const dem = { source: {}, loaded: false };
+  const dem = { source: {}, loaded: false, decoded: false }, listeners=new Map();
+  const map={
+    getSource:()=>dem.source, getTerrain:()=>({source:'kfm-terrain-dem'}), isSourceLoaded:()=>dem.loaded,
+    style:{tileManagers:{'kfm-terrain-dem':{_inViewTiles:{getAllTiles:()=>dem.decoded?[{state:'loaded',actor:{},dem:{}}]:[]}}}},
+    on:(name,fn)=>listeners.set(name,fn),off:(name,fn)=>{if(listeners.get(name)===fn)listeners.delete(name);},
+  };
+  // Execute the current real page effect and the current real startup model.
+  // The fake clock only supplies deterministic native timer delivery.
   const cleanup = run(terrainDeadline, {
     terrainStartupLoading: loading,
     terrainStartupSource: attached ? dem.source : undefined,
     terrainDetailRef: detail, scenePresetRef: scene, terrainProviderRef: provider,
-    attachedTerrainProviderRef: { current: 'usgs-3dep' },
-    mapRef: { current: { getSource: () => dem.source, isSourceLoaded: () => dem.loaded } },
+    attachedTerrainProviderRef: { current: 'usgs-3dep' }, failedTerrainSourceRef:{current:null},
+    mapRef:{current:map}, watchTerrainStartup, inspectTerrainStartup,
     TERRAIN_SOURCE_ID: 'kfm-terrain-dem',
-    USGS_DEM_STARTUP_WAIT_MS,
+    USGS_DEM_STARTUP_WAIT_MS, USGS_DEM_STARTUP_HARD_DEADLINE_MS,
     terrainDetailFallbackRef: { current: () => { fallbacks++; } },
+    performance:{now:()=>clock},
     window: {
-      setTimeout(callback, ms) { scheduled = callback; delay = ms; return 1; },
-      clearTimeout(id) { assert.equal(id, 1); scheduled = null; },
+      setTimeout(callback, ms) { scheduled = {callback,at:clock+ms,id:++timerId}; delay = ms; return timerId; },
+      clearTimeout(id) { if(scheduled?.id===id)scheduled=null; },
     },
   })();
-  return { cleanup, delay, detail, dem, scene, provider, count: () => fallbacks, expire: () => scheduled?.() };
+  return { cleanup, get delay(){return delay;}, detail, dem, scene, provider, count: () => fallbacks,
+    advance(now){clock=now;if(scheduled&&scheduled.at<=clock){const {callback}=scheduled;scheduled=null;callback();}},
+    expire(){if(scheduled)this.advance(scheduled.at);},
+    observe(){listeners.get('sourcedata')?.({sourceId:'kfm-terrain-dem'});},
+    listeners };
 }
 
 test('a stalled automatic 3DEP startup falls back once before its tile service deadline', () => {
@@ -104,4 +118,8 @@ test('a settled source, explicit provider or retired map selection keeps its own
     assert.equal(attempt.count(), 0);
     assert.equal(attempt.detail.current.failed, false);
   }
+});
+
+test('the page delegates decoded progress and cleanup to the current absolute deadline watcher',()=>{
+ const a=terrainFixture();a.advance(7350);a.dem.decoded=true;a.observe();a.advance(10400);assert.equal(a.count(),0);a.advance(16860);a.dem.loaded=true;a.observe();a.advance(30000);assert.equal(a.count(),0);a.cleanup();assert.equal(a.listeners.size,0);
 });

@@ -1,5 +1,7 @@
 'use client';
 
+import GuidedReportActions from '../guided-report-actions.jsx';
+import { imageryGuideReport } from '../guided-report-model.mjs';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import styles from './then-now.module.css';
@@ -86,7 +88,8 @@ export default function ThenNow({ pair, crossing, marker, inventoryHref }) {
         </aside>
       </div>
 
-      <section className={styles.sources} aria-labelledby="source-title">
+      <GuidedReportActions ready={!unavailable} capture={()=>imageryGuideReport(pair,mode,split,showMarker)} label="Capture this imagery comparison" description="Record the two source editions and your comparison presentation without claiming a measurement of change."/>
+        <section className={styles.sources} aria-labelledby="source-title">
         <h2 id="source-title">Imagery sources and dates</h2>
         <p>The date labels identify statewide editions. Exact flight dates at the crossing remain unconfirmed. Image color and shadows can vary with acquisition and processing.</p>
         <div className={styles.sourceList}>{pair.editions.map(edition => <article key={edition.year}>

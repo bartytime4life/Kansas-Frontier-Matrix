@@ -1,5 +1,7 @@
 'use client';
 
+import GuidedReportActions from '../guided-report-actions.jsx';
+import { riverGuideReport } from '../guided-report-model.mjs';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { downloadCSV } from '../../living-welcome/stories/story-kit.mjs';
@@ -62,7 +64,7 @@ export default function RiverFlow({ initial }) {
   const [settings, setSettings] = useState(initial);
   const [threshold, setThreshold] = useState(String(initial.threshold));
   const [exportError, setExportError] = useState('');
-  const { state, bundle, retry } = useStoryBundle('river-memory');
+  const { state, bundle, retry, snapshotSha256 } = useStoryBundle('river-memory');
   const records = bundle?.data.records ?? EMPTY;
   const periods = useMemo(() => flowPeriods(records), [records]);
   const period = periods.find(option => option.id === settings.period) ?? periods[0];
@@ -201,6 +203,7 @@ export default function RiverFlow({ initial }) {
             <button type="button" disabled={!canExport} onClick={() => exportAnalysis('receipt')}>Download analysis receipt</button>
           </div>
         </div>
+        <GuidedReportActions ready={canExport&&Boolean(snapshotSha256)} capture={()=>riverGuideReport(bundle,{...settings,period:period.id},snapshotSha256)}/>
         <p className={styles.exportNote}>The CSV keeps every calendar date, original qualifiers and the applied settings. The receipt records the results, matched-day denominator, method and source file identities. The threshold is the last value applied with Count days.</p>
         {exportError && <p role="alert">{exportError}</p>}
         <ul className={styles.siteLinks}>{sites.map(site => <li key={site.id}>

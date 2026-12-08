@@ -1,0 +1,30 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
+import {previewAttachment,sourceOverviewAttachment,snapshotViewAttachment,captureRecordAttachment,newResearchReport,saveResearchReport,addReportAttachment,listResearchReports,removeResearchReport,researchReportHTML,researchReportJSON,queueReportAttachment,readQueuedReportAttachment,clearQueuedReportAttachment} from '../app/labs/research-reports.mjs';
+import {decodeLabView} from '../app/labs/view-state.mjs';
+import {PUBLIC_LAB_SNAPSHOTS} from '../app/labs/public-snapshots.mjs';
+import {projectSpecies} from '../server/record-research.mjs';
+const store=()=>{const map=new Map();return{getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)}};
+test('multiple reports save independently, compose real source overviews, and prevent silent duplicate sections',()=>{
+ const storage=store(),a=previewAttachment('river-memory'),b=previewAttachment('county-drought');let first=saveResearchReport(newResearchReport(a),storage);const other=saveResearchReport(newResearchReport(b),storage);first=saveResearchReport(addReportAttachment(first,b),storage,first.updatedAt);assert.equal(listResearchReports(storage).length,2);assert.equal(listResearchReports(storage).find(r=>r.id===first.id).attachments.length,2);assert.throws(()=>addReportAttachment(first,previewAttachment('river-memory')),/already attached/);removeResearchReport(other,storage);assert.equal(listResearchReports(storage).length,1);
+});
+test('snapshot report uses selected record counts and keeps its exact snapshot binding and view settings',()=>{
+ const manifest=PUBLIC_LAB_SNAPSHOTS['river-memory'],bundle=JSON.parse(readFileSync('public'+manifest.path));const view={controls:{category:'BIG BLUE R NR MANHATTAN, KS',from:2024,to:2024,showFit:false},time:2024};const attachment=snapshotViewAttachment('river-memory',bundle,view,manifest.sha256);assert.equal(attachment.sourceHashes[0],manifest.sha256);assert.equal(attachment.view.settings.showFit,false);assert.match(attachment.scope,/366 of/);assert.equal(attachment.chart.values.reduce((s,p)=>s+p.value,0),366);assert.throws(()=>snapshotViewAttachment('river-memory',bundle,view,'0'.repeat(64)),/not bound/);assert.doesNotMatch(JSON.stringify(attachment),/longitude|latitude|geometry_geojson/);
+});
+test('captured source rows, missing and zero values and provenance travel with a self-contained escaped draft',()=>{
+ const reply=projectSpecies({limit:0,results:[],count:13,facets:[{field:'YEAR',counts:[{name:'2022',count:10}]}]},{kingdom:'plants'},'2026-12-06T22:00:00Z');const attachment=captureRecordAttachment('species',reply,reply.rows,'');const draft={...newResearchReport(attachment),title:'<script>not markup</script>',question:'<img src=x onerror=alert(1)>',observations:'A personal observation'};const html=researchReportHTML(draft),json=JSON.parse(researchReportJSON(draft));assert.match(html,/Content-Security-Policy/);assert.match(html,/&lt;script&gt;/);assert.doesNotMatch(html,/<script>|<img src=x/);assert.ok(html.includes(reply.projectionSha256));assert.match(html,/Not supplied/);assert.equal(json.report.attachments[0].table.rows[0][1],null);assert.equal(json.report.attachments[0].table.rows.find(r=>r[0]===2022)[1],10);assert.throws(()=>captureRecordAttachment('species',reply,[{year:2026,count:99}]),/verified source page/);
+});
+test('pending attachments and report notes remain local, and conflicts refuse to overwrite a saved copy',()=>{
+ const storage=store(),session=store(),a=previewAttachment('county-conditions');assert.equal(queueReportAttachment(a,session),'/labs/reports?attach=1');assert.deepEqual(readQueuedReportAttachment(session),a);clearQueuedReportAttachment(session);assert.equal(readQueuedReportAttachment(session),null);const r=saveResearchReport(newResearchReport(a),storage);assert.throws(()=>saveResearchReport({...r,title:'other tab'},storage,'2000-01-01T00:00:00Z'),/changed in another tab/);assert.equal(listResearchReports(storage)[0].title,r.title);
+});
+
+test('retained age figures preserve the exact bounds, period choice, receipts, and chart method through all exports',()=>{
+ const a=sourceOverviewAttachment('fossil-period','permian','age'),r=newResearchReport(a),html=researchReportHTML(r),data=JSON.parse(researchReportJSON(r)).report.attachments[0];
+ assert.equal(a.labUrl,'/labs/source-records?study=fossil-period&period=permian');assert.equal(data.chart.kind,'range');assert.equal(data.receipts.length,1);assert.ok(data.chart.values.every(v=>v.high>=v.value));assert.equal(data.chart.values[0].high,a.chart.values[0].high);assert.ok(html.includes('Older / upper'));assert.ok(html.includes(a.receipts[0].safeProjectionSha256));assert.ok(html.includes('Retained query receipts'));assert.match(a.chart.method,/no age midpoint/);
+ const alternate=sourceOverviewAttachment('fossil-period','permian','occurrences');assert.equal(addReportAttachment(r,alternate).attachments.length,2);assert.throws(()=>addReportAttachment(r,sourceOverviewAttachment('fossil-period','permian','age')),/already attached/);
+});
+
+test('snapshot reports capture the actual selected measurement and link the same verified public view without record identifiers',()=>{
+ const m=PUBLIC_LAB_SNAPSHOTS['river-memory'],b=JSON.parse(readFileSync('public'+m.path)),controls={category:'BIG BLUE R NR MANHATTAN, KS',from:2024,to:2024,metric:'discharge',view:'chart',selectedId:'not-exported-id'};
+ const a=snapshotViewAttachment('river-memory',b,{controls,time:2024},m.sha256);
+ assert.match(a.chart.label,/selected distribution/);assert.equal(a.chart.values.reduce((n,v)=>n+v.value,0),a.table.rows[0][3]);assert.equal(a.table.rows[0][2],366);assert.doesNotMatch(JSON.stringify(a),/not-exported-id/);const token=new URL(a.labUrl,'https://kansasfrontiermatrix.com').searchParams.get('view'),v=decodeLabView(token,{story:'river-memory',snapshotSha256:m.sha256});assert.equal(v.controls.metric,'discharge');assert.equal(v.controls.from,2024);assert.equal(v.controls.selectedId,undefined);
+});

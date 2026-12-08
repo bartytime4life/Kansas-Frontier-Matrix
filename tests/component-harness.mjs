@@ -39,7 +39,15 @@ export async function componentHarness(file, imports, globals = {}, extra = "") 
   };
   const jsx = (type, props) => ({ type, props });
   const exports = {};
-  const code = ts.transpileModule(await readFile(file, "utf8") + extra, { compilerOptions: {
+  const source = await readFile(file, "utf8");
+  // This shared client handoff is rendered as an inert child in existing
+  // component tests. Use the real pure projection builders when its capture
+  // callback is exercised; never generate fixture report data here.
+  if (source.includes("'../guided-report-actions.jsx'") && !Object.hasOwn(imports,'../guided-report-actions.jsx'))
+    imports={...imports,'../guided-report-actions.jsx':{default:'guided-report-actions',HistoricPhotoReportActions:'historic-photo-report-actions'}};
+  if (source.includes("'../guided-report-model.mjs'") && !Object.hasOwn(imports,'../guided-report-model.mjs'))
+    imports={...imports,'../guided-report-model.mjs':await import('../app/labs/guided-report-model.mjs')};
+  const code = ts.transpileModule(source + extra, { compilerOptions: {
     module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX,
   } }).outputText;
   vm.runInNewContext(code, {

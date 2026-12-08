@@ -15,6 +15,8 @@ const snapshots = new Map(await Promise.all(manifest.points.map(async (descripto
   return [descriptor.id, model.validateSunlightSnapshot(snapshot, descriptor)];
 })));
 const source = (await readFile(new URL("sunlight-and-sky.jsx", route), "utf8"))
+  .replace("import GuidedReportActions from '../guided-report-actions.jsx';", 'const GuidedReportActions = () => null;')
+  .replace("from '../guided-report-model.mjs';", `from ${JSON.stringify(new URL("../guided-report-model.mjs", route).href)};`)
   .replace('import styles from "./sunlight-and-sky.module.css";', 'const styles = new Proxy({}, { get: (_target, name) => String(name) });')
   .replace('import Link from "next/link";', 'const Link = "a";')
   .replace('import ScienceNav from "../../science/science-nav";', 'const ScienceNav = () => null;')

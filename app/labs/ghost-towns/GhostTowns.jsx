@@ -1,5 +1,7 @@
 'use client';
 
+import GuidedReportActions from '../guided-report-actions.jsx';
+import { postalGuideReport } from '../guided-report-model.mjs';
 import { useState } from 'react';
 import Link from 'next/link';
 import { safeCell } from '../../living-welcome/stories/record-model.mjs';
@@ -149,7 +151,8 @@ export default function GhostTowns({ initial }) {
           <button type="button" disabled={!visibleRecords.length} onClick={exportView}>Download records CSV</button>
         </div>
       </div>
-      {share && <div className={styles.share}>
+      <GuidedReportActions ready={true} capture={()=>postalGuideReport(snapshot,year,view)}/>
+        {share && <div className={styles.share}>
         <p role="status">{share.message}</p>
         {share.url && <input type="url" aria-label="Postal history view link" value={share.url} readOnly onFocus={event => event.target.select()}/>}
       </div>}

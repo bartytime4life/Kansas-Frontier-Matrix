@@ -15,15 +15,14 @@ test('production atlas serves its assets and retains the story publication bound
   const response = await fetch(origin + '/labs?story=climate-stripes');
   assert.equal(response.status, 200);
   const html = await response.text();
-  for (const text of ['Research atlas', 'County Observatory', 'Signal Studio', 'Climate Stripes', 'Research instruments', 'Source observatory', 'Return to the Kansas map']) assert.ok(html.includes(text), text);
-  assert.ok(html.includes('Open labs with data ('));
-  assert.match(html, /id="research-labs"/);
-  assert.match(html, /value="bundled">Bundled snapshots/);
-  assert.match(html, /href="\/science"[^>]*>← Science &amp; Labs/);
-  assert.ok(html.indexOf('Search research labs') < html.indexOf('Preview County Observatory and Signal Studio'));
-  assert.doesNotMatch(html, /Kansas county population preview|KANSAS \/ NOAA COMPLETE-YEAR RECORD|source-data preview/);
-  for (const href of ['/science', '/labs/county-coverage', '/labs/heat-and-rain', '/labs/county-drought', '/labs/soil-profile', '/labs/daily-air-quality', '/labs/sunlight-and-sky']) assert.ok(html.includes(`href="${href}"`), href);
-  assert.ok(html.includes('These open labs include public records from NOAA'));
+  for (const text of ['THE RESEARCH ATLAS','County Observatory','Signal Studio','Climate Stripes','Research collections','Source observatory','Your research reports','Return to the map']) assert.ok(html.includes(text), text);
+  assert.match(html,/id="research-labs"/);
+  assert.match(html,/value="snapshot">Bundled snapshots/);
+  assert.match(html,/href="\/science"[^>]*>Science &amp; Labs/);
+  assert.ok(html.indexOf('Search by topic or source')<html.indexOf('Preview County Observatory and Signal Studio'));
+  assert.doesNotMatch(html,/Kansas county population preview|KANSAS \/ NOAA COMPLETE-YEAR RECORD|Data arriving|In the works/);
+  for (const href of ['/science','/labs/county-coverage','/labs/heat-and-rain','/labs/county-drought','/labs/soil-profile','/labs/daily-air-quality','/labs/sunlight-and-sky','/labs/source-records?study=deep-time-column','/labs/source-records?study=inland-sea','/labs/source-records?study=species','/labs/reports']) assert.ok(html.includes(`href="${href}"`),href);
+  assert.ok(html.includes('retained source data'));
   assert.ok(!html.includes('kfm-story-bundle-v1'), 'no private snapshot is embedded in the HTML');
   assert.ok(!html.includes('127.0.0.1:4360'), 'no owner-PC address is a public dependency');
   const assets = [...new Set([...html.matchAll(/(?:src|href)="(\/assets\/[^"?]+\.(?:js|css))"/g)].map(match => match[1]))];
@@ -50,6 +49,8 @@ test('production atlas serves its assets and retains the story publication bound
   assert.equal(data.status, 404, 'production must not serve private preview bundles');
   const body = await data.text();
   assert.ok(!body.includes('kfm-story-bundle-v1'));
+  for(const route of ['/labs/reports','/labs/source-records?study=species'])assert.equal((await fetch(origin+route)).status,200,route);
+  assert.equal((await fetch(origin+'/api/research-records?study=invalid')).status,400);
   const home = await (await fetch(origin)).text();
   assert.ok(home.includes('href="/labs"'), 'the map navigation links to the atlas');
 

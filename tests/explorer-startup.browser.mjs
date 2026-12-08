@@ -26,6 +26,7 @@ import { droughtBrowserFixtures } from './drought-browser-fixtures.mjs';
 import ts from 'typescript';
 import { capabilityPreviews, capabilityNote, categoryGlimpse } from '../app/living-welcome/capability-catalog.mjs';
 import { PUBLIC_LAB_SNAPSHOTS } from '../app/labs/public-snapshots.mjs';
+import { RECORD_COUNTS,recordMode,recordRoute } from '../app/labs/record-catalog.mjs';
 import { STORIES } from '../app/living-welcome/stories/registry.mjs';
 
 // Bind acceptance to the existing navigation contract, not a second tile list.
@@ -570,7 +571,7 @@ for (const [width, height] of [[1440, 900], [390, 844], [568, 320]]) {
     const b = await browser(t, 'default'), p = await pageSession(b, width, height), states = [];
     try {
       await p.call('Page.navigate', { url: new URL('/labs', origin).href });
-      const card = '[aria-labelledby="guided-labs-title"] a[href="/labs/river-flow"]';
+      const card = '.kfm-record-card a[href="/labs/river-flow"]';
       await p.wait(`!!document.querySelector(${JSON.stringify(card)})`, 'the registry-backed River Flow card exists');
       await p.evaluate(`document.querySelector(${JSON.stringify(card)}).scrollIntoView({block:'center',behavior:'instant'})`);
       const point = await p.evaluate(`(()=>{const e=document.querySelector(${JSON.stringify(card)}),r=e.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2,hit:e.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))};})()`);
@@ -705,65 +706,56 @@ for (const [width, height] of [[1440, 900], [390, 844], [568, 320]]) {
     let active = 'catalog';
     const catalog = async () => {
       await p.call('Page.navigate', { url: new URL('/labs', origin).href });
-      await p.wait(`document.querySelector('#atlas-title')&&document.querySelector('[aria-label="Data availability"]')`, 'the real catalog is mounted');
-      // SSR contains the controls before their handlers are attached. Establish
-      // readiness through a real filter response, retrying only the idempotent
-      // pointer choice while hydration is still pending.
-      const field = title => `[...document.querySelectorAll('[aria-label="Filter research by field"] button')].find(e=>e.textContent===${JSON.stringify(title)})`;
-      const deadline = Date.now() + 20000;
-      do { await labsCardClick(p, field('People')); } while (!await p.evaluate(`(${field('People')}).getAttribute('aria-pressed')==='true'`) && Date.now() < deadline);
-      assert.equal(await p.evaluate(`(${field('People')}).getAttribute('aria-pressed')`), 'true', 'the real field filter responds after catalog hydration');
-      await labsCardClick(p, field('All fields'));
-      await p.wait(`(${field('All fields')}).getAttribute('aria-pressed')==='true'`, 'the hydrated catalog restores all fields');
+      await p.wait(`document.querySelector('#research-labs')&&document.querySelectorAll('.kfm-record-card').length===${RECORD_COUNTS.families}&&Object.keys(document.querySelector('.kfm-research-controls input[type="search"]')||{}).some(k=>k.startsWith('__reactProps$'))`, 'the consolidated catalog is mounted and hydrated');
+      // Search a secondary lens and verify that one family, not one duplicate
+      // card, remains. Then use the native availability selector.
+      await labsCardClick(p,"document.querySelector('.kfm-research-controls input[type=search]')");
+      await p.call('Input.insertText',{text:'Inland Sea'});
+      await p.wait(`document.querySelectorAll('.kfm-record-card').length===1&&document.querySelector('[data-story-lens="inland-sea"]')`,'secondary lens search narrows the real catalogue');
+      await labsCardClick(p,`[...document.querySelectorAll('button')].find(e=>e.textContent.trim()==='Reset filters')`);
+      await p.wait(`document.querySelectorAll('.kfm-record-card').length===${RECORD_COUNTS.families}`,'reset restores every collection');
       await p.evaluate(`document.querySelector('[aria-label="Data availability"]').focus({preventScroll:true})`);
       await p.key('Home', 'Home', 36);
       await p.key('ArrowDown', 'ArrowDown', 40);
-      await p.wait(`document.querySelector('[aria-label="Data availability"]').value==='bundled'&&!document.querySelector('[aria-labelledby="guided-labs-title"]')`, 'the native availability change is consumed by the real catalog');
-      await p.key('ArrowDown', 'ArrowDown', 40);
-      await p.wait(`document.querySelector('[aria-label="Data availability"]').value==='all'&&document.querySelector('[aria-labelledby="planned-title"]')`, 'native availability control exposes all research cards');
+      await p.wait(`document.querySelector('[aria-label="Data availability"]').value==='snapshot'&&document.querySelectorAll('.kfm-record-card').length<${RECORD_COUNTS.families}`, 'native filter exposes collections with bundled snapshots');
+      await p.key('Home', 'Home', 36);
+      await p.wait(`document.querySelector('[aria-label="Data availability"]').value==='all'&&document.querySelectorAll('.kfm-record-card').length===${RECORD_COUNTS.families}`, 'native filter restores all collections');
     };
     try {
       assert.equal(STORIES.length, 34, 'every current registry card is included in this journey');
       for (const story of STORIES) {
         active = story.id;
         await catalog();
-        const button = story.status === 'guided'
-          ? `document.querySelector('[aria-labelledby="guided-labs-title"] a[href=${JSON.stringify(story.href)}]')`
-          : story.status === 'planned'
-            ? `[...document.querySelectorAll('[aria-labelledby="planned-title"] button')].find(e=>e.querySelector('strong')?.textContent===${JSON.stringify(story.title)})`
-            : `document.querySelector('article[data-story=${JSON.stringify(story.id)}] > button')`;
-        await labsCardClick(p, button);
-        if (story.status === 'guided') {
-          await p.wait(`location.pathname===${JSON.stringify(story.href)}&&!document.querySelector('#atlas-title')&&document.querySelector('main h1')`, story.title + ': its actual standalone route is mounted');
-          // Let local source consumers settle without fabricating provider data.
-          await p.wait(`!document.querySelector('main [aria-busy="true"]')&&![...document.querySelectorAll('main [role="status"]')].some(e=>e.checkVisibility()&&/Loading|Reading .*observations|Building your county workspace|Looking for the record|Waiting for the verified county snapshot/.test(e.textContent.trim()))`, story.title + ': source loading has settled');
-          results.push({ id: story.id, kind: 'guided', phases: await labsReadingInput(p, 'main', story.title) });
-        } else {
-          await p.wait(`document.querySelector('.story-lab[data-story=${JSON.stringify(story.id)}] .story-lab-body')&&document.querySelector('#story-lab-title')?.textContent===${JSON.stringify(story.title)}`, story.title + ': its real modal is mounted');
-          if (Object.hasOwn(PUBLIC_LAB_SNAPSHOTS, story.id)) {
-            await p.wait(`document.querySelector('.story-lab .story-provenance')&&!document.querySelector('.story-lab .story-waiting')`, story.title + ': the bundled source instrument is rendered');
-          } else {
-            const expected = story.status === 'planned' ? 'This story is in the works.' : 'The record cannot be reached right now.';
-            await p.wait(`document.querySelector('.story-lab .story-waiting [role="status"]')?.textContent===${JSON.stringify(expected)}||document.querySelector('.story-lab .story-waiting [role="status"]')?.textContent==='No released source snapshot is available here.'`, story.title + ': planned or unavailable data stays explicit');
-            assert.equal(await p.evaluate(`!!document.querySelector('.story-lab .story-provenance')`), false, 'unreleased cards never acquire fabricated snapshot provenance');
+        const mode=recordMode(story),href=recordRoute(story),destination=new URL(href,origin);
+        await labsCardClick(p,`document.querySelector(${JSON.stringify('.kfm-record-card a[href="'+href+'"]')})`);
+        if (mode==='guided'||mode==='archive'||mode==='provider') {
+          await p.wait(`location.pathname===${JSON.stringify(destination.pathname)}&&location.search===${JSON.stringify(destination.search)}&&!document.querySelector('#research-labs')&&document.querySelector('main h1')`,story.title+': canonical study is mounted');
+          if(mode!=='guided'){
+            await p.wait(`document.querySelector('.kfm-source-context .kfm-figure-marks')&&!document.querySelector('.kfm-source-context .kfm-figure-empty')`,story.title+': actual retained source figure, even if current read is unavailable');
           }
+          await p.wait(`!document.querySelector('main [aria-busy="true"]')&&![...document.querySelectorAll('main [role="status"]')].some(e=>e.checkVisibility()&&/Loading|Reading .*observations|Building your county workspace|Looking for the record|Waiting for the verified county snapshot/.test(e.textContent.trim()))`, story.title + ': source loading has settled');
+          results.push({ id: story.id, kind:mode, phases: await labsReadingInput(p, 'main', story.title) });
+        } else {
+          assert.equal(mode,'snapshot');
+          await p.wait(`document.querySelector('.story-lab[data-story=${JSON.stringify(story.id)}] .story-lab-body')&&document.querySelector('#story-lab-title')?.textContent===${JSON.stringify(story.title)}`, story.title + ': its real modal is mounted');
+          await p.wait(`document.querySelector('.story-lab .story-provenance')&&!document.querySelector('.story-lab .story-waiting')`,story.title+': verified snapshot is rendered');
           assert.ok(await p.evaluate(`document.querySelector('.story-lab [aria-label="Sources and limits"]')?.textContent.includes('Limits')`), 'source limitations remain in the actual scroll body');
-          const background = await p.evaluate('({document:document.scrollingElement.scrollTop,atlas:document.querySelector("#atlas-title").closest("div").scrollTop})');
+          const background = await p.evaluate('({document:document.scrollingElement.scrollTop,atlas:document.querySelector("#research-labs").closest(".kfm-research-page").scrollTop})');
           const phases = await labsReadingInput(p, '.story-lab-body', story.title);
-          assert.deepEqual(await p.evaluate('({document:document.scrollingElement.scrollTop,atlas:document.querySelector("#atlas-title").closest("div").scrollTop})'), background, 'modal reading never scrolls its isolated background');
-          assert.ok(await p.evaluate(`!!document.querySelector('#atlas-title').closest('[inert]')`), 'the catalog remains inert while reading the modal');
+          assert.deepEqual(await p.evaluate('({document:document.scrollingElement.scrollTop,atlas:document.querySelector("#research-labs").closest(".kfm-research-page").scrollTop})'), background, 'modal reading never scrolls its isolated background');
+          assert.ok(await p.evaluate(`!!document.querySelector('#research-labs').closest('[inert]')`), 'the catalog remains inert while reading the modal');
           results.push({ id: story.id, kind: story.status, bundled: Object.hasOwn(PUBLIC_LAB_SNAPSHOTS, story.id), phases });
           if (story.id === 'census-mosaic' || story.id === 'species') await labsScrollEvidence(p, `labs-scroll-${story.id}-${width}x${height}`, phases);
           await p.key('Escape', 'Escape', 27);
-          await p.wait(`!document.querySelector('.story-lab')&&!document.querySelector('#atlas-title').closest('[inert]')`, 'Escape restores the real catalog');
+          await p.wait(`!document.querySelector('.story-lab')&&!document.querySelector('#research-labs').closest('[inert]')`, 'Escape restores the real catalog');
         }
       }
-      const workspaces = ['/labs/observatory', '/labs/signals', '/labs/notebook', '/research', '/observatory/sources'];
+      const workspaces = ['/labs/observatory', '/labs/signals', '/labs/notebook', '/research', '/observatory/sources','/labs/reports'];
       for (const href of workspaces) {
         active = href;
         await catalog();
-        await labsCardClick(p, `document.querySelector('nav[aria-label="Research workspaces"] a[href=${JSON.stringify(href)}]')`);
-        await p.wait(`location.pathname===${JSON.stringify(href)}&&!document.querySelector('#atlas-title')&&document.querySelector('main h1')`, href + ': the linked workspace is mounted');
+        await labsCardClick(p, `document.querySelector('a[href=${JSON.stringify(href)}]')`);
+        await p.wait(`location.pathname===${JSON.stringify(href)}&&!document.querySelector('#research-labs')&&document.querySelector('main h1')`, href + ': the linked workspace is mounted');
         await p.wait(`!document.querySelector('main [aria-busy="true"]')&&![...document.querySelectorAll('main [role="status"]')].some(e=>e.checkVisibility()&&/Loading|Reading .*public source snapshots|Reading this browser|Building your county workspace/.test(e.textContent.trim()))`, href + ': its source or empty notebook state settles');
         results.push({ href, kind: 'workspace', phases: await labsReadingInput(p, 'main', href) });
       }
@@ -786,7 +778,7 @@ for (const [width, height] of [[1440, 900], [390, 844], [568, 320]]) {
       assert.deepEqual(mapAfter.map, mapBefore.map, 'wheel and End preserve the map stage dimensions after returning from Labs');
       results.push({ id: active, before: mapBefore, after: mapAfter });
       await labsScrollEvidence(p, `labs-scroll-explorer-return-${width}x${height}`, results);
-      assert.equal(results.length, STORIES.length + workspaces.length + 1, 'all card destinations, five workspaces and the map return were exercised');
+      assert.equal(results.length, STORIES.length + workspaces.length + 1, 'all card destinations, workspace links and the map return were exercised');
       t.diagnostic(JSON.stringify({ viewport: [width, height], registryCards: STORIES.length, workspaces: workspaces.length, completed: results.map(({ id, href, kind }) => ({ id: id || href, kind })) }));
     } catch (error) {
       const failure = { active, state: await p.evaluate(labsScrollState()).catch(() => null), modal: await p.evaluate(labsScrollState('.story-lab-body')).catch(() => null), consumerErrors, error: error.message };
