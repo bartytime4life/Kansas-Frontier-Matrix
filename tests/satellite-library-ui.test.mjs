@@ -14,6 +14,7 @@ const catalog = JSON.parse(await readFile(new URL("../app/satellite-library-cata
 const model = await compile("../app/satellite-library.ts", { "./satellite-library-catalog.json": { default: catalog } });
 const selection = await compile("../app/satellites/satellite-selection.ts", { "../satellite-library": model });
 const image = await compile("../app/satellites/satellite-image-state.ts");
+const view = await compile("../app/satellites/satellite-view.ts", { "../satellite-library": model });
 const bounded = await compile("../app/bounded-json.ts");
 const TRUE = "VIIRS_NOAA20_CorrectedReflectance_TrueColor", OTHER = "VIIRS_NOAA21_CorrectedReflectance_TrueColor";
 const DATES = ["2024-03-01T00:00:00.000Z", "2024-03-02T00:00:00.000Z", "2024-03-03T00:00:00.000Z"];
@@ -42,7 +43,7 @@ function fakeClock() {
   };
 }
 
-async function setup(t, { url = "https://kfm.test/satellites", delayedRuntime = false } = {}) {
+async function setup(t, { url = "https://kfm.test/satellites", delayedRuntime = false, clipboard } = {}) {
   const clock = fakeClock(), maps = [], requests = [], runtimes = [], listeners = new Map(), observers = [];
   const location = new URL(url);
   const window = { location, setTimeout: clock.setTimeout, clearTimeout: clock.clearTimeout,
@@ -51,7 +52,8 @@ async function setup(t, { url = "https://kfm.test/satellites", delayedRuntime = 
   };
   class StubMap {
     constructor(options) {
-      this.options = options; this.events = new Map(); this.sources = new Map(Object.entries(options.style.sources)); this.layers = new Map(options.style.layers.map(layer => [layer.id, layer])); this.removed = false; this.removedSources = []; maps.push(this);
+      this.options = options; this.events = new Map(); this.sources = new Map(Object.entries(options.style.sources)); this.layers = new Map(options.style.layers.map(layer => [layer.id, layer])); this.removed = false; this.removedSources = [];
+      this.camera = { lng: options.center[0], lat: options.center[1], zoom: options.zoom, bearing: options.bearing ?? 0, pitch: options.pitch ?? 0 }; maps.push(this);
     }
     check() { assert.equal(this.removed, false, "no MapLibre mutation after removal"); }
     on(name, fn) { this.check(); const handlers = this.events.get(name) ?? new Set(); handlers.add(fn); this.events.set(name, handlers); }
@@ -65,7 +67,12 @@ async function setup(t, { url = "https://kfm.test/satellites", delayedRuntime = 
     getLayer(id) { this.check(); return this.layers.get(id); }
     removeLayer(id) { this.check(); this.layers.delete(id); }
     setPaintProperty(id, name, value) { this.check(); this.layers.get(id).paint[name] = value; }
-    fitBounds() { this.check(); }
+    getCenter() { this.check(); return { lng: this.camera.lng, lat: this.camera.lat }; }
+    getZoom() { this.check(); return this.camera.zoom; }
+    getBearing() { this.check(); return this.camera.bearing; }
+    getPitch() { this.check(); return this.camera.pitch; }
+    jumpTo(options) { this.check(); if (options.center) { this.camera.lng = options.center[0]; this.camera.lat = options.center[1]; } for (const key of ["zoom", "bearing", "pitch"]) if (options[key] !== undefined) this.camera[key] = options[key]; this.emit("moveend"); }
+    fitBounds() { this.check(); this.jumpTo({ center: [-98.3, 38.5], zoom: 5.6, bearing: 0, pitch: 0 }); }
     resize() { this.check(); }
     remove() { this.check(); this.removed = true; this.events.clear(); }
     raster() { return [...this.sources.keys()].find(id => id.startsWith("satellite-library-image-")); }
@@ -74,9 +81,9 @@ async function setup(t, { url = "https://kfm.test/satellites", delayedRuntime = 
   const h = await componentHarness("app/satellites/satellite-library.tsx", {
     "next/link": { default: "a" }, "../maplibre-seam": { loadMapLibre: () => { const pending = deferred(); runtimes.push(pending); if (!delayedRuntime) pending.resolve(runtime); return pending.promise; } },
     "../kansas-orientation": { ORIENTATION_SOURCE_ID: "orientation-kansas", orientationSource: () => ({ type: "geojson", data: { type: "FeatureCollection", features: [] } }) },
-    "../bounded-json": bounded, "../satellite-library": model, "./satellite-selection": selection, "./satellite-image-state": image,
+    "../bounded-json": bounded, "../satellite-library": model, "./satellite-selection": selection, "./satellite-image-state": image, "./satellite-view": view,
     "./satellite-library.module.css": { default: new Proxy({}, { get: (_, key) => String(key) }) },
-  }, { window, URLSearchParams, queueMicrotask,
+  }, { window, URLSearchParams, queueMicrotask, navigator: { clipboard },
     fetch(url, options) { const pending = deferred(); requests.push({ ...pending, url, signal: options.signal }); return pending.promise; },
     ResizeObserver: class { constructor(fn) { this.callback = fn; this.disconnected = false; observers.push(this); } observe() {} disconnect() { this.disconnected = true; } },
   });
@@ -93,6 +100,7 @@ async function setup(t, { url = "https://kfm.test/satellites", delayedRuntime = 
   async function respond(index, body) { requests[index].resolve(new Response(JSON.stringify(body), { headers: { "content-type": "application/json" } })); return flush(); }
   await flush();
   return { h, maps, requests, runtimes, runtime, clock, observers, window, draw, flush, respond, dispose,
+    async popstate(url) { window.location = new URL(url, window.location); listeners.get("popstate")(); return flush(); },
     async ready(body = available(TRUE)) { maps[0].emit("load"); await flush(); return respond(0, body); },
   };
 }
@@ -224,4 +232,111 @@ test("catalog deadline rejects a late response and offers explicit retry", async
   button(tree, "Check dates again").props.onClick(); tree = await ui.flush();
   assert.equal(ui.requests.length, 2); tree = await ui.respond(1, available(TRUE));
   assert.equal(selectNode(tree, "satellite-date").props.value, DATES[2]);
+});
+
+test("initial and popstate view restore camera and opacity without re-reading the same verified selection", async t => {
+  const params = new URLSearchParams({ layer: TRUE, time: DATES[0], view: "-99.123456,38.25,7.5,20,30", opacity: "55" });
+  const ui = await setup(t, { url: `https://kfm.test/satellites?${params}` }); let tree = await ui.ready(); const map = ui.maps[0];
+  assert.equal(map.options.bounds, undefined, "a supplied camera overrides the initial Kansas-fit bounds");
+  assert.deepEqual(Array.from(map.options.center), [-99.123456, 38.25]); assert.equal(map.options.zoom, 7.5); assert.equal(map.options.bearing, 20); assert.equal(map.options.pitch, 30);
+  assert.equal(selectNode(tree, "satellite-date").props.value, DATES[0]);
+  assert.equal(findNode(tree, node => node.props?.id === "satellite-opacity").props.value, 55);
+  const sourceId = map.raster();
+  params.set("view", "-96.75,39.1,8.25,-15,40"); params.set("opacity", "70");
+  tree = await ui.popstate(`/satellites?${params}`);
+  assert.deepEqual(map.camera, { lng: -96.75, lat: 39.1, zoom: 8.25, bearing: -15, pitch: 40 });
+  assert.equal(ui.requests.length, 1); assert.equal(map.raster(), sourceId);
+  assert.equal(findNode(tree, node => node.props?.id === "satellite-opacity").props.value, 70);
+  assert.equal(map.layers.get(`${sourceId}-raster`).paint["raster-opacity"], 0.7);
+  params.set("time", DATES[1]); tree = await ui.popstate(`/satellites?${params}`);
+  assert.equal(selectNode(tree, "satellite-date").props.value, DATES[1]); assert.equal(ui.requests.length, 1, "an already advertised date needs no duplicate catalog read");
+});
+
+test("view-only history while availability is pending preserves the single provider request and newer camera", async t => {
+  const params = new URLSearchParams({ layer: TRUE, time: DATES[0], view: "-99,38,7,0,0", opacity: "50" });
+  const ui = await setup(t, { url: `https://kfm.test/satellites?${params}` });
+  params.set("view", "-96,39,9,10,20"); params.set("opacity", "65"); await ui.popstate(`/satellites?${params}`);
+  assert.equal(ui.requests.length, 1); assert.equal(ui.requests[0].signal.aborted, false);
+  const tree = await ui.ready();
+  assert.equal(ui.window.location.searchParams.get("view"), "-96,39,9,10,20"); assert.equal(ui.window.location.searchParams.get("opacity"), "65");
+  assert.equal(selectNode(tree, "satellite-date").props.value, DATES[0]);
+});
+
+test("moveend during a destination date check persists the current selection and cannot be overwritten by its response", async t => {
+  const ui = await setup(t); let tree = await ui.ready(); const map = ui.maps[0];
+  selectNode(tree, "satellite-layer").props.onChange({ target: { value: OTHER } }); tree = await ui.flush();
+  map.jumpTo({ center: [-97.45, 38.9], zoom: 8.5, bearing: 12, pitch: 25 });
+  findNode(tree, node => node.props?.id === "satellite-opacity").props.onChange({ target: { value: "65" } }); await ui.flush();
+  assert.equal(ui.window.location.searchParams.get("layer"), OTHER); assert.equal(ui.window.location.searchParams.has("time"), false);
+  await ui.respond(1, available(OTHER));
+  assert.equal(ui.window.location.searchParams.get("layer"), OTHER); assert.equal(ui.window.location.searchParams.get("time"), DATES[2]);
+  assert.equal(ui.window.location.searchParams.get("view"), "-97.45,38.9,8.5,12,25"); assert.equal(ui.window.location.searchParams.get("opacity"), "65");
+  assert.equal(ui.requests.length, 2);
+});
+
+test("camera, opacity and user-click copying share only the verified view without provider or raster reloads", async t => {
+  const copied = [];
+  const ui = await setup(t, { url: "https://kfm.test/satellites?unrelated=private#fragment", clipboard: { writeText: async value => { copied.push(value); } } });
+  let tree = await ui.ready(); const map = ui.maps[0], sourceId = map.raster(); assert.equal(copied.length, 0);
+  map.jumpTo({ center: [-99.1234567, 38.7654321], zoom: 7.123456, bearing: 22.123, pitch: 33.456 }); tree = await ui.flush();
+  findNode(tree, node => node.props?.id === "satellite-opacity").props.onChange({ target: { value: "60" } }); tree = await ui.flush();
+  await button(tree, "Copy view link").props.onClick(); tree = await ui.flush();
+  assert.match(text(tree), /View link copied/); assert.equal(copied.length, 1);
+  const url = new URL(copied[0]);
+  assert.deepEqual([...url.searchParams.keys()].sort(), ["layer", "opacity", "time", "view"]);
+  assert.equal(url.hash, ""); assert.equal(url.username, ""); assert.equal(url.password, "");
+  assert.equal(url.searchParams.get("layer"), TRUE); assert.equal(url.searchParams.get("time"), DATES[2]);
+  assert.equal(url.searchParams.get("view"), "-99.123457,38.765432,7.1235,22.12,33.46"); assert.equal(url.searchParams.get("opacity"), "60");
+  assert.equal(ui.requests.length, 1); assert.equal(map.raster(), sourceId);
+  map.jumpTo({ center: [-98, 38] }); tree = await ui.flush(); assert.doesNotMatch(text(tree), /View link copied/);
+});
+
+test("clipboard rejection and unavailable API expose a selectable canonical fallback only after a click", async t => {
+  for (const clipboard of [undefined, { writeText: async () => { throw new Error("Clipboard denied"); } }]) {
+    const ui = await setup(t, { clipboard }); let tree = await ui.ready();
+    assert.equal(findNode(tree, node => node.type === "input" && node.props.type === "url"), undefined);
+    await button(tree, "Copy view link").props.onClick(); tree = await ui.flush();
+    const field = findNode(tree, node => node.type === "input" && node.props.type === "url");
+    assert.equal(field.props.readOnly, true); assert.equal(new URL(field.props.value).searchParams.get("time"), DATES[2]);
+    let selections = 0; field.props.onFocus({ currentTarget: { select() { selections++; } } }); assert.equal(selections, 1);
+    assert.match(text(tree), /Select and copy the link below/);
+    findNode(tree, node => node.props?.id === "satellite-opacity").props.onChange({ target: { value: "50" } }); tree = await ui.flush();
+    assert.equal(findNode(tree, node => node.type === "input" && node.props.type === "url"), undefined);
+  }
+});
+
+test("stale clipboard promises cannot publish success or fallback after camera/selection change or disposal", async t => {
+  const writes = [];
+  const ui = await setup(t, { clipboard: { writeText() { const pending = deferred(); writes.push(pending); return pending.promise; } } }); let tree = await ui.ready();
+  const first = button(tree, "Copy view link").props.onClick(); tree = await ui.flush(); assert.equal(button(tree, "Copy view link").props.disabled, true);
+  ui.maps[0].jumpTo({ center: [-96, 39] }); writes[0].resolve(); await first; tree = await ui.flush();
+  assert.doesNotMatch(text(tree), /View link copied|Select and copy the link below/);
+  const second = button(tree, "Copy view link").props.onClick();
+  selectNode(tree, "satellite-date").props.onChange({ target: { value: DATES[0] } }); writes[1].reject(new Error("Late clipboard denial")); await second; tree = await ui.flush();
+  assert.doesNotMatch(text(tree), /View link copied|Select and copy the link below/);
+  const third = button(tree, "Copy view link").props.onClick(); ui.dispose(); writes[2].resolve(); await third;
+  assert.equal(ui.clock.timers.size, 0);
+});
+
+test("copy stays disabled during provider checks and stale rendered handlers cannot write a pending selection", async t => {
+  let writes = 0;
+  const ui = await setup(t, { clipboard: { writeText: async () => { writes++; } } });
+  let tree = ui.draw(); assert.equal(button(tree, "Copy view link").props.disabled, true);
+  tree = await ui.ready(); const staleCopy = button(tree, "Copy view link").props.onClick;
+  button(tree, "Refresh dates").props.onClick(); await staleCopy(); tree = await ui.flush();
+  assert.equal(writes, 0); assert.equal(button(tree, "Copy view link").props.disabled, true);
+});
+
+test("map restart retains captured view and rejects old moveend handlers without duplicate provider reads", async t => {
+  const ui = await setup(t); let tree = await ui.ready(); const oldMap = ui.maps[0];
+  oldMap.jumpTo({ center: [-96.7, 38.8], zoom: 8.2, bearing: 15, pitch: 35 });
+  findNode(tree, node => node.props?.id === "satellite-opacity").props.onChange({ target: { value: "55" } }); tree = await ui.flush();
+  const oldMove = [...oldMap.events.get("moveend")];
+  oldMap.emit("webglcontextlost"); tree = await ui.flush(); button(tree, "Restart map").props.onClick(); await ui.flush();
+  const map = ui.maps[1]; assert.deepEqual(Array.from(map.options.center), [-96.7, 38.8]); assert.equal(map.options.zoom, 8.2); assert.equal(map.options.pitch, 35);
+  const before = ui.window.location.href;
+  for (const fn of oldMove) fn(); assert.equal(ui.window.location.href, before);
+  map.emit("load"); tree = await ui.flush();
+  assert.equal(findNode(tree, node => node.props?.id === "satellite-opacity").props.value, 55);
+  assert.equal(ui.window.location.searchParams.get("view"), "-96.7,38.8,8.2,15,35"); assert.equal(ui.requests.length, 1);
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { loadMapLibre, type Map as MapLibreMap, type MapSourceDataEvent } from "../maplibre-seam";
 import { ORIENTATION_SOURCE_ID, orientationSource } from "../kansas-orientation";
@@ -14,6 +14,7 @@ import {
 import styles from "./satellite-library.module.css";
 import { satelliteImageStateAfterData, type SatelliteImageState } from "./satellite-image-state";
 import { selectSatellitePeriod, type SatelliteTimeRequest } from "./satellite-selection";
+import { readSatelliteView, serializeSatelliteCamera, setSatelliteViewParams, satelliteShareUrl, type SatelliteCamera, type SatelliteViewState } from "./satellite-view";
 
 const INITIAL_LAYER = "VIIRS_NOAA20_CorrectedReflectance_TrueColor";
 const BOUNDARY_LAYER = "satellite-library-kansas";
@@ -23,11 +24,18 @@ const KANSAS_BOUNDS: [[number, number], [number, number]] = [[-102.1, 36.9], [-9
 const GROUPS = [...new Set(SATELLITE_LIBRARY_LAYERS.map(layer => layer.group))];
 type RasterOwner = { map: MapLibreMap; sourceId: string; layerId: string; dispose: () => void };
 
-function replaceSelectionUrl(layer: string, time?: string) {
+function replaceSelectionUrl(layer: string, time: string | undefined, view: SatelliteViewState) {
   const url = new URL(window.location.href);
   url.searchParams.set("layer", layer);
   if (time) url.searchParams.set("time", time); else url.searchParams.delete("time");
+  url.search = setSatelliteViewParams(url.searchParams, view).toString();
   window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+}
+
+function mapCamera(instance: MapLibreMap): SatelliteCamera | null {
+  const center = instance.getCenter();
+  const serialized = serializeSatelliteCamera({ longitude: center.lng, latitude: center.lat, zoom: instance.getZoom(), bearing: instance.getBearing(), pitch: instance.getPitch() });
+  return serialized ? readSatelliteView(new URLSearchParams({ view: serialized })).camera : null;
 }
 
 export default function SatelliteLibrary() {
@@ -47,6 +55,8 @@ export default function SatelliteLibrary() {
   const [basemapError, setBasemapError] = useState(false);
   const [imageState, setImageState] = useState<SatelliteImageState>("idle");
   const [legendError, setLegendError] = useState(false);
+  const [copyStatus, setCopyStatus] = useState<"" | "copying" | "copied" | "manual" | "unavailable">("");
+  const [copyFallback, setCopyFallback] = useState("");
   const mapContainer = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const rasterRef = useRef<RasterOwner | null>(null);
@@ -56,31 +66,74 @@ export default function SatelliteLibrary() {
   const mapGeneration = useRef(0);
   const rasterGeneration = useRef(0);
   const opacityRef = useRef(90);
+  const viewRef = useRef<SatelliteViewState>({ camera: null, opacity: 90 });
+  const selectionRef = useRef({ layerId: INITIAL_LAYER, time: "", verified: false, checking: true });
+  const availabilityRef = useRef<SatelliteAvailability | null>(null);
+  const applyingView = useRef(false);
+  const copyGeneration = useRef(0);
+  const mounted = useRef(true);
+  const restoredOnce = useRef(false);
   const layer = satelliteLibraryLayer(layerId)!;
   const validAvailability = availability?.layerId === layerId ? availability : null;
   const selectedTime = validAvailability?.times.includes(time) ? time : "";
   const timeIndex = validAvailability?.times.indexOf(selectedTime) ?? -1;
   const worldviewUrl = `https://worldview.earthdata.nasa.gov/?l=${encodeURIComponent(layerId)}${selectedTime ? `&t=${encodeURIComponent(selectedTime)}` : ""}&v=-104,35,-92,42`;
+  const clearCopy = useCallback(() => { copyGeneration.current += 1; setCopyStatus(""); setCopyFallback(""); }, []);
+  const persistUrl = useCallback(() => {
+    const current = selectionRef.current;
+    replaceSelectionUrl(current.layerId, current.verified ? current.time : undefined, viewRef.current);
+  }, []);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; copyGeneration.current += 1; };
+  }, []);
 
   useEffect(() => {
     const restore = () => {
+      const wasRestored = restoredOnce.current;
+      restoredOnce.current = true;
       const query = new URLSearchParams(window.location.search);
       const restored = satelliteLibraryLayer(query.get("layer"));
+      const restoredView = readSatelliteView(query);
+      clearCopy(); viewRef.current = restoredView; opacityRef.current = restoredView.opacity; setOpacity(restoredView.opacity);
+      const instance = mapRef.current;
+      if (instance) {
+        applyingView.current = true;
+        try {
+          const camera = restoredView.camera;
+          if (camera) instance.jumpTo({ center: [camera.longitude, camera.latitude], zoom: camera.zoom, bearing: camera.bearing, pitch: camera.pitch });
+          else instance.fitBounds(KANSAS_BOUNDS, { padding: 35, duration: 0 });
+        } finally { applyingView.current = false; }
+      }
+      const nextLayer = restored?.id ?? INITIAL_LAYER;
+      const nextTime = restored ? query.get("time") : null;
+      const pendingTime = requestedTime.current?.time ?? (selectionRef.current.verified ? selectionRef.current.time : null);
+      if (wasRestored && selectionRef.current.checking && selectionRef.current.layerId === nextLayer && pendingTime === nextTime) return;
+      const cached = availabilityRef.current;
+      if (!selectionRef.current.checking && cached?.layerId === nextLayer && nextTime && cached.times.includes(nextTime)) {
+        if (selectionRef.current.time !== nextTime) { rasterGeneration.current += 1; rasterRef.current?.dispose(); setImageState("idle"); }
+        selectionRef.current = { layerId: nextLayer, time: nextTime, verified: true, checking: false };
+        setTime(nextTime); setDateNote("");
+        return;
+      }
       availabilityGeneration.current += 1;
       rasterGeneration.current += 1;
       rasterRef.current?.dispose();
       // A time from an unknown layer cannot authorize a default product's date.
       requestedTime.current = restored && query.get("time") ? { time: query.get("time")!, origin: "shared" } : null;
       manualRefresh.current = false;
+      availabilityRef.current = null;
+      selectionRef.current = { layerId: nextLayer, time: "", verified: false, checking: true };
       setAvailability(null); setTime(""); setImageState("idle"); setLoading(true);
       setAvailabilityError(""); setDateNote(""); setLegendError(false);
-      setLayerId(restored?.id ?? INITIAL_LAYER);
+      setLayerId(nextLayer);
       setAttempt(value => value + 1); setHydrated(true);
     };
     restore();
     window.addEventListener("popstate", restore);
     return () => window.removeEventListener("popstate", restore);
-  }, []);
+  }, [clearCopy]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -93,6 +146,7 @@ export default function SatelliteLibrary() {
     const timeout = window.setTimeout(() => {
       if (!isCurrent()) return;
       active = false; controller.abort();
+      availabilityRef.current = null; selectionRef.current = { layerId, time: "", verified: false, checking: false };
       setAvailability(null); setAvailabilityError("The provider date check timed out. Try again shortly."); setLoading(false);
     }, 20000);
     rasterGeneration.current += 1; rasterRef.current?.dispose();
@@ -107,17 +161,21 @@ export default function SatelliteLibrary() {
         if (!isCurrent()) return;
         const selected = selectSatellitePeriod(layer, value.times, request);
         requestedTime.current = null; manualRefresh.current = false;
+        availabilityRef.current = value;
+        selectionRef.current = { layerId, time: selected.time ?? "", verified: Boolean(selected.time), checking: false };
+        clearCopy();
         setAvailability(value); setTime(selected.time ?? ""); setDateNote(selected.note);
-        if (selected.time) replaceSelectionUrl(layerId, selected.time);
+        if (selected.time) persistUrl();
       })
       .catch((error: unknown) => {
         if (!isCurrent()) return;
+        availabilityRef.current = null; selectionRef.current = { layerId, time: "", verified: false, checking: false };
         setAvailability(null);
         setAvailabilityError(error instanceof Error ? error.message : "Provider dates are unavailable. Try again shortly.");
       })
       .finally(() => { window.clearTimeout(timeout); if (isCurrent()) setLoading(false); });
     return () => { active = false; window.clearTimeout(timeout); controller.abort(); };
-  }, [hydrated, layerId, attempt, layer]);
+  }, [hydrated, layerId, attempt, layer, clearCopy, persistUrl]);
 
   useEffect(() => {
     const generation = ++mapGeneration.current;
@@ -130,7 +188,7 @@ export default function SatelliteLibrary() {
       active = false; window.clearTimeout(timeout); resize?.disconnect();
       if (instance) {
         if (rasterRef.current?.map === instance) { rasterGeneration.current += 1; rasterRef.current.dispose(); }
-        instance.off("load", onLoad); instance.off("error", onError); instance.off("webglcontextlost", onContextLost);
+        instance.off("load", onLoad); instance.off("moveend", onMoveEnd); instance.off("error", onError); instance.off("webglcontextlost", onContextLost);
         if (mapRef.current === instance) mapRef.current = null;
         instance.remove();
       }
@@ -139,17 +197,25 @@ export default function SatelliteLibrary() {
       if (!isCurrent()) return;
       stop(); setMapReady(false); setMapError(message);
     };
-    const onLoad = () => { if (isCurrent()) { window.clearTimeout(timeout); setMapReady(true); } };
+    const onMoveEnd = () => {
+      if (!isCurrent() || !instance || mapRef.current !== instance || applyingView.current) return;
+      const camera = mapCamera(instance);
+      if (!camera) return;
+      if (serializeSatelliteCamera(camera) !== serializeSatelliteCamera(viewRef.current.camera)) clearCopy();
+      viewRef.current = { camera, opacity: opacityRef.current }; persistUrl();
+    };
+    const onLoad = () => { if (isCurrent()) { window.clearTimeout(timeout); setMapReady(true); onMoveEnd(); } };
     const onError = (event: { error: { message: string }; sourceId?: string }) => { if (isCurrent() && event.sourceId === "streets") setBasemapError(true); };
     const onContextLost = () => fail("The map lost its graphics connection. Restart the map or open this layer in NASA Worldview.");
     const timeout = window.setTimeout(() => fail("The map took too long to start. Restart the map or open this layer in NASA Worldview."), MAP_START_TIMEOUT_MS);
     void loadMapLibre().then(runtime => {
       if (!isCurrent() || !mapContainer.current) return;
       runtime.setWorkerUrl("/maplibre/maplibre-gl-worker.mjs"); runtime.setWorkerCount(1);
+      const camera = viewRef.current.camera;
       instance = new runtime.Map({
         container: mapContainer.current,
-        center: [-98.3, 38.5], zoom: 5.6, minZoom: 2, maxZoom: 17,
-        bounds: KANSAS_BOUNDS, fitBoundsOptions: { padding: 35 },
+        minZoom: 2, maxZoom: 17,
+        ...(camera ? { center: [camera.longitude, camera.latitude] as [number, number], zoom: camera.zoom, bearing: camera.bearing, pitch: camera.pitch } : { center: [-98.3, 38.5] as [number, number], zoom: 5.6, bounds: KANSAS_BOUNDS, fitBoundsOptions: { padding: 35 } }),
         attributionControl: { compact: true },
         style: { version: 8, sources: {
           streets: { type: "raster", tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"], tileSize: 256, maxzoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>' },
@@ -163,12 +229,12 @@ export default function SatelliteLibrary() {
       mapRef.current = instance;
       instance.addControl(new runtime.NavigationControl({ showCompass: false }), "top-right");
       instance.addControl(new runtime.ScaleControl({ unit: "metric" }), "bottom-left");
-      instance.on("load", onLoad); instance.on("error", onError); instance.on("webglcontextlost", onContextLost);
+      instance.on("load", onLoad); instance.on("moveend", onMoveEnd); instance.on("error", onError); instance.on("webglcontextlost", onContextLost);
       resize = new ResizeObserver(() => { if (isCurrent()) instance?.resize(); });
       resize.observe(mapContainer.current);
     }).catch(() => fail("This browser could not start the satellite map. Restart it or continue with the provider links below."));
     return stop;
-  }, [mapAttempt]);
+  }, [mapAttempt, clearCopy, persistUrl]);
 
   useEffect(() => {
     const instance = mapRef.current;
@@ -230,23 +296,54 @@ export default function SatelliteLibrary() {
     availabilityGeneration.current += 1; rasterGeneration.current += 1; rasterRef.current?.dispose();
     requestedTime.current = selectedTime ? { time: selectedTime, origin: "layer", previousPeriod: layer.period } : null;
     manualRefresh.current = false;
+    clearCopy(); availabilityRef.current = null; selectionRef.current = { layerId: id, time: "", verified: false, checking: true };
     setAvailability(null); setTime(""); setLoading(true); setAvailabilityError(""); setImageState("idle"); setDateNote(""); setLegendError(false);
-    setLayerId(id); replaceSelectionUrl(id);
+    setLayerId(id); persistUrl();
   };
   const chooseTime = (next: string) => {
     if (loading || !validAvailability?.times.includes(next) || next === time) return;
-    rasterGeneration.current += 1; rasterRef.current?.dispose(); setImageState("loading"); setTime(next); setDateNote(""); replaceSelectionUrl(layerId, next);
+    clearCopy(); selectionRef.current = { layerId, time: next, verified: true, checking: false };
+    rasterGeneration.current += 1; rasterRef.current?.dispose(); setImageState("loading"); setTime(next); setDateNote(""); persistUrl();
   };
   const checkDates = (refresh: boolean) => {
     if (loading) return;
     availabilityGeneration.current += 1; rasterGeneration.current += 1; rasterRef.current?.dispose();
     requestedTime.current = selectedTime ? { time: selectedTime, origin: "refresh" } : requestedTime.current;
     manualRefresh.current = refresh;
+    clearCopy(); selectionRef.current = { ...selectionRef.current, checking: true };
     setLoading(true); setAvailabilityError(""); setDateNote(""); setImageState("idle"); setLegendError(false); setAttempt(value => value + 1);
   };
   const retryImage = () => { rasterGeneration.current += 1; rasterRef.current?.dispose(); setImageState("idle"); setRasterAttempt(value => value + 1); };
   const restartMap = () => {
+    clearCopy();
     rasterGeneration.current += 1; rasterRef.current?.dispose(); setMapReady(false); setMapError(""); setBasemapError(false); setImageState("idle"); setMapAttempt(value => value + 1);
+  };
+  const changeOpacity = (value: string) => {
+    const next = readSatelliteView(new URLSearchParams({ opacity: value })).opacity;
+    if (next === opacityRef.current) return;
+    clearCopy(); opacityRef.current = next; viewRef.current = { ...viewRef.current, opacity: next }; setOpacity(next); persistUrl();
+  };
+  const copyView = async () => {
+    const current = selectionRef.current;
+    if (!current.verified || current.checking || !current.time) return;
+    const instance = mapRef.current;
+    if (instance) {
+      const camera = mapCamera(instance);
+      if (camera) { viewRef.current = { camera, opacity: opacityRef.current }; persistUrl(); }
+    }
+    const generation = ++copyGeneration.current;
+    const isCurrent = () => mounted.current && copyGeneration.current === generation;
+    setCopyStatus("copying"); setCopyFallback("");
+    let url: string;
+    try { url = satelliteShareUrl(window.location.href, current.layerId, current.time, viewRef.current); }
+    catch { if (isCurrent()) setCopyStatus("unavailable"); return; }
+    try {
+      if (typeof navigator === "undefined" || typeof navigator.clipboard?.writeText !== "function") throw new Error("Clipboard unavailable");
+      await navigator.clipboard.writeText(url);
+      if (isCurrent()) setCopyStatus("copied");
+    } catch {
+      if (isCurrent()) { setCopyFallback(url); setCopyStatus("manual"); }
+    }
   };
   const imageStatus = loading ? "Checking provider dates…" : availabilityError ? "Satellite imagery unavailable" : mapError ? "Map unavailable in this browser" : !mapReady ? "Preparing the map…" : imageState === "partial" ? "Coverage incomplete or unavailable" : imageState === "loaded" ? "Source image loaded · coverage may contain gaps" : selectedTime ? "Loading the selected period…" : "Choose an available period";
 
@@ -272,6 +369,7 @@ export default function SatelliteLibrary() {
           <div className={styles.dateButtons}><button type="button" disabled={!validAvailability || timeIndex <= 0 || loading} onClick={() => validAvailability && chooseTime(validAvailability.times[timeIndex - 1])} aria-label="Previous available satellite period">← Previous</button><button type="button" disabled={!validAvailability || timeIndex < 0 || timeIndex >= validAvailability.times.length - 1 || loading} onClick={() => validAvailability && chooseTime(validAvailability.times[timeIndex + 1])} aria-label="Next available satellite period">Next →</button></div>
         </div>
         <div className={styles.catalogCheck}><button type="button" onClick={() => checkDates(true)} disabled={loading} aria-busy={loading}>{loading ? "Checking dates…" : "Refresh dates"}</button><p>{validAvailability ? <>Provider catalog checked <time dateTime={validAvailability.checkedAt}>{validAvailability.checkedAt.slice(0, 19).replace("T", " ")} UTC</time></> : "Provider catalog has not been verified."}<span>This checks available dates, not image acquisition time.</span></p></div>
+        <div className={styles.shareView}><button type="button" onClick={copyView} disabled={loading || !selectedTime || copyStatus === "copying"} aria-busy={copyStatus === "copying"}>Copy view link</button><span role="status" aria-live="polite">{copyStatus === "copying" ? "Copying view link…" : copyStatus === "copied" ? "View link copied." : copyStatus === "manual" ? "Select and copy the link below." : copyStatus === "unavailable" ? "The view link could not be prepared. Check the layer and date." : ""}</span>{copyFallback && <label>Satellite view link<input type="url" readOnly value={copyFallback} onFocus={event => event.currentTarget.select()} onClick={event => event.currentTarget.select()} /></label>}</div>
         {dateNote && <p className={styles.inlineNote} role="status">{dateNote}</p>}
         {availabilityError && <div className={styles.availabilityError} role="alert"><p>{availabilityError}</p><button type="button" onClick={() => checkDates(true)}>Check dates again</button><a href={worldviewUrl} target="_blank" rel="noreferrer">Open provider viewer ↗</a></div>}
         {validAvailability && <p className={styles.dateNote}>{validAvailability.note} {validAvailability.times.length} recent advertised {validAvailability.times.length === 1 ? "period" : "periods"} available.</p>}
@@ -280,7 +378,7 @@ export default function SatelliteLibrary() {
       <aside className={styles.controls} aria-label="Layer choices and source information">
         <label className={styles.field} htmlFor="satellite-layer"><span>01 / Choose a satellite layer</span><select id="satellite-layer" value={layerId} onChange={event => chooseLayer(event.target.value)}>{GROUPS.map(group => <optgroup key={group} label={group}>{SATELLITE_LIBRARY_LAYERS.filter(item => item.group === group).map(item => <option key={item.id} value={item.id}>{item.title}{item.archive ? " · archive" : ""}</option>)}</optgroup>)}</select></label>
         <p className={styles.description}>{layer.description}</p>
-        <label className={styles.opacity} htmlFor="satellite-opacity"><span>Satellite opacity <output htmlFor="satellite-opacity">{opacity}%</output></span><input id="satellite-opacity" type="range" min="0" max="100" step="5" value={opacity} onChange={event => { opacityRef.current = Number(event.target.value); setOpacity(opacityRef.current); }} /></label>
+        <label className={styles.opacity} htmlFor="satellite-opacity"><span>Satellite opacity <output htmlFor="satellite-opacity">{opacity}%</output></span><input id="satellite-opacity" type="range" min="0" max="100" step="5" value={opacity} onChange={event => changeOpacity(event.target.value)} /></label>
         <dl className={styles.facts}><div><dt>Detail / sampling</dt><dd>{layer.sampling}</dd></div><div><dt>Observation rhythm</dt><dd>{layer.cadence}</dd></div><div><dt>Provider</dt><dd>{layer.attribution}</dd></div></dl>
         {/* Native provider color scales retain their original pixels and do not need an image optimization service. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
