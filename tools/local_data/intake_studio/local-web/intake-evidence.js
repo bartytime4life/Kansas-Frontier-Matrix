@@ -55,6 +55,73 @@
     history.replaceState(history.state, "", url);
   }
 
+  function integrityPreview(value) {
+    // Design-only panel. No worker, receipt write or network request is wired.
+    const section = node("section");
+    section.className = "integrity-preview";
+    section.setAttribute("aria-labelledby", "integrity-preview-heading");
+    const heading = node("h4", "Evidence integrity — preview");
+    heading.id = "integrity-preview-heading";
+    section.append(heading, node("p", "Verification is disabled pending independent qualification. Public release remains HOLD."));
+    const exact = value.state === "exact-record";
+    const handoff = value.selectedHandoff;
+    const capture = exact && handoff?.state === "matched" && hashOK(handoff.reviewSha256)
+      && value.requestedReviewSha256 === handoff.reviewSha256;
+    if (!exact) {
+      section.append(node("p", "Bind the exact saved revision before preparing a verification scope."));
+      if (idOK(value.id) && hashOK(value.originalSha256) && versionOK(value.currentRevision)) {
+        const bind = node("button", "Bind exact saved revision");
+        bind.type = "button"; bind.className = "dataset-secondary";
+        bind.addEventListener("click", () => void openRecord({file:value.id, sha:value.originalSha256,
+          revision:value.currentRevision, review:value.requestedReviewSha256}, true));
+        section.append(bind);
+      }
+      return section;
+    }
+    const size = value.record.bytes;
+    if (!Number.isSafeInteger(size) || size < 1 || size > 2 ** 31) {
+      section.append(node("p", "Recorded payload size is outside the proposed verification limit."));
+      return section;
+    }
+    const scopeLabel = node("label", "Proposed verification scope");
+    const select = node("select");
+    select.id = "integrity-preview-scope";
+    scopeLabel.htmlFor = select.id;
+    for (const [id, text] of [["original", "Original Intake payload"],
+      ["capture", "Selected Working Data capture"], ["complete-chain", "Complete original-to-capture chain"]]) {
+      const option = node("option", text);
+      option.value = id; option.disabled = id !== "original" && !capture;
+      select.append(option);
+    }
+    const result = node("p");
+    result.id = "integrity-preview-budget";
+    result.setAttribute("role", "status");
+    const checks = node("dl");
+    checks.className = "integrity-preview-checks";
+    const submit = node("button", "Verification not enabled");
+    submit.type = "button"; submit.disabled = true;
+    const update = () => {
+      const payload = size * (select.value === "complete-chain" ? 2 : 1);
+      const permitted = payload <= 512 * 2 ** 20;
+      result.textContent = "Recorded payload read estimate: " + payload.toLocaleString("en-US") +
+        " bytes. " + (permitted ? "Within proposed 512 MiB default." : "Exceeds proposed 512 MiB default.");
+      checks.replaceChildren();
+      const rows = [["Original Intake payload", select.value !== "capture"],
+        ["Historical capture manifest", select.value !== "original"],
+        ["Quarantine payload", select.value !== "original"],
+        ["Native snapshots, revision binding and receipt", select.value !== "original"]];
+      for (const [name, included] of rows)
+        checks.append(node("dt", name), node("dd", included ? "Not checked" : "Outside scope"));
+    };
+    select.addEventListener("change", update);
+    section.append(scopeLabel, select, result, checks);
+    if (!capture) section.append(node("p", "Choose an exact recorded handoff from history to preview capture scopes."));
+    section.append(node("p", "Metadata estimate only; no original or quarantine bytes read, no verification receipt written."),
+      submit);
+    update();
+    return section;
+  }
+
   function render(value) {
     const holder = $("intake-evidence-fields");
     holder.replaceChildren();
@@ -128,6 +195,7 @@
     const grid = node("div");
     grid.className = "intake-handoff-grid";
     grid.append(list, detail); holder.append(grid);
+    holder.append(integrityPreview(value));
     holder.append(node("p", "Private metadata checks only. Original payload and manifest were not reverified. No OCR text, source description or Qwen response is included; public release remains HOLD."));
   }
 
