@@ -53,6 +53,8 @@ test("daily availability preserves gaps, omits future dates and retains leap day
   assert.deepEqual(a.times, ["2024-02-28T00:00:00.000Z","2024-02-29T00:00:00.000Z","2024-03-01T00:00:00.000Z","2026-12-05T00:00:00.000Z","2026-12-07T00:00:00.000Z"]);
   assert.equal(model.satelliteDefaultTime(layer,a.times,Date.parse(NOW)), "2026-12-05T00:00:00.000Z");
   assert.equal(model.isSatelliteAvailability({...a,times:[...a.times].reverse()},layer.id),false);
+  assert.equal(model.isSatelliteAvailability({...a,checkedAt:"2026-12-07"},layer.id),false,"the catalog check is an exact instant, not a data day");
+  assert.equal(model.isSatelliteAvailability({...a,checkedAt:"2026-12-06T00:00:00.000Z"},layer.id),false,"catalog observations cannot postdate their verification time");
 });
 
 test("subdaily scans and composite intervals are not expanded into invented daily observations", () => {
@@ -137,6 +139,71 @@ test("shared capabilities request is cached and bounded failures can be retried"
     assert.ok(a.times.length&&b.times.length);assert.equal(calls,2);
     await instance.satelliteAvailability(layer);assert.equal(calls,2);
   } finally {globalThis.fetch=original;}
+});
+
+test("manual checks share one renewal, retain real check times and respect the one-minute interval", async t => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse(NOW) });
+  const instance = await newServer(), original = globalThis.fetch;
+  let calls = 0, release;
+  globalThis.fetch = async () => {
+    calls++;
+    if (calls === 2) await new Promise(resolve => { release = resolve; });
+    return new Response(xmlFor(layer, [calls === 1 ? "2026-12-05" : "2026-12-06"]), { headers: { "Content-Type": "application/xml" } });
+  };
+  try {
+    const first = await instance.satelliteAvailability(layer);
+    t.mock.timers.tick(59_999);
+    const recent = await instance.satelliteAvailability(layer, true);
+    assert.equal(calls, 1); assert.equal(recent.checkedAt, first.checkedAt);
+    t.mock.timers.tick(1);
+    const a = instance.satelliteAvailability(layer, true), b = instance.satelliteAvailability(layer, true);
+    assert.equal(calls, 2);
+    release();
+    const [renewed, shared] = await Promise.all([a, b]);
+    assert.equal(renewed.checkedAt, new Date().toISOString());
+    assert.equal(shared.checkedAt, renewed.checkedAt);
+    assert.equal(renewed.latestTime, "2026-12-06T00:00:00.000Z");
+    t.mock.timers.tick(1);
+    await instance.satelliteAvailability(layer, true); assert.equal(calls, 2);
+    t.mock.timers.tick(599_999);
+    await instance.satelliteAvailability(layer); assert.equal(calls, 3, "ordinary reads renew after ten minutes");
+  } finally { globalThis.fetch = original; t.mock.timers.reset(); }
+});
+
+test("a failed manual renewal cannot advance the check time or trigger repeated immediate renewals", async t => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse(NOW) });
+  const instance = await newServer(), original = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => ++calls === 2 ? new Response("unavailable", { status: 503 })
+    : new Response(xmlFor(layer, ["2026-12-06"]), { headers: { "Content-Type": "application/xml" } });
+  try {
+    const first = await instance.satelliteAvailability(layer);
+    t.mock.timers.tick(60_000);
+    await assert.rejects(instance.satelliteAvailability(layer, true), /unavailable/);
+    const retained = await instance.satelliteAvailability(layer, true);
+    assert.equal(retained.checkedAt, first.checkedAt); assert.equal(calls, 2);
+    t.mock.timers.tick(60_000);
+    const recovered = await instance.satelliteAvailability(layer, true);
+    assert.equal(calls, 3); assert.equal(recovered.checkedAt, new Date().toISOString());
+  } finally { globalThis.fetch = original; t.mock.timers.reset(); }
+});
+
+test("availability refresh accepts only its fixed flag and prevents intermediary caching of manual checks", async () => {
+  const instance = await newServer(); let calls = 0, requestedRefresh;
+  const route = await compile("api/satellite-library/availability/route", { "next/server": { NextResponse: { json: (v, o) => Response.json(v, o) } },
+    "../../../satellite-library-server": { ...instance, satelliteAvailability: async (_layer, refresh) => {
+      calls++; requestedRefresh = refresh; return instance.parseSatelliteAvailability(fixture, layer, NOW);
+    } } });
+  const url = "https://kfm.test" + model.satelliteAvailabilityPath(layer.id, true);
+  assert.match(url, /&refresh=1$/);
+  for (const invalid of [url.replace("refresh=1", "refresh=0"), url.replace("refresh=1", "refresh=true"), url + "&refresh=1", url + "&url=https://example.test"]) {
+    assert.equal((await route.GET(new Request(invalid))).status, 400);
+  }
+  assert.equal(calls, 0);
+  const checked = await route.GET(new Request(url));
+  assert.equal(checked.status, 200); assert.equal(requestedRefresh, true);
+  assert.equal(checked.headers.get("cache-control"), "no-store");
+  assert.equal((await checked.json()).checkedAt, NOW);
 });
 
 test("oversized upstream catalog and non-image bytes never reach a map response", async () => {

@@ -5,6 +5,7 @@ export const SATELLITE_CAPABILITIES_URL = "https://gibs.earthdata.nasa.gov/wmts/
 const MAX_XML_BYTES = 8 * 1024 * 1024;
 const MAX_TILE_BYTES = 2 * 1024 * 1024;
 const CACHE_MS = 10 * 60_000;
+const REFRESH_INTERVAL_MS = 60_000;
 export class SatelliteLibraryError extends Error {
   constructor(message: string, readonly status = 502) { super(message); }
 }
@@ -76,6 +77,7 @@ export function parseSatelliteAvailability(xml: string, layer: SatelliteLibraryL
 type CapabilitiesSnapshot = { xml: string; checkedAt: string; expires: number };
 let capabilities: CapabilitiesSnapshot | null = null;
 let pending: Promise<CapabilitiesSnapshot> | null = null;
+let lastRefreshAttempt = -Infinity;
 const parsed = new Map<string, SatelliteAvailability>();
 
 async function nasaFetch(url: string, accept: string): Promise<{ response: Response; signal: AbortSignal }> {
@@ -88,9 +90,16 @@ async function nasaFetch(url: string, accept: string): Promise<{ response: Respo
   return { response, signal };
 }
 
-export async function satelliteAvailability(layer: SatelliteLibraryLayer): Promise<SatelliteAvailability> {
-  if (!capabilities || capabilities.expires <= Date.now()) {
+export async function satelliteAvailability(layer: SatelliteLibraryLayer, refresh = false): Promise<SatelliteAvailability> {
+  const now = Date.now();
+  // A manual check can renew the shared catalog without creating one NASA
+  // request per layer, tab or click. The returned checkedAt always belongs to
+  // the actual catalog fetch, including when a recent snapshot is reused.
+  const renew = refresh && capabilities && now - Date.parse(capabilities.checkedAt) >= REFRESH_INTERVAL_MS
+    && now - lastRefreshAttempt >= REFRESH_INTERVAL_MS;
+  if (!capabilities || capabilities.expires <= now || renew || refresh && pending) {
     if (!pending) pending = (async () => {
+      if (refresh) lastRefreshAttempt = now;
       const { response, signal } = await nasaFetch(SATELLITE_CAPABILITIES_URL, "application/xml,text/xml;q=0.9");
       if (!/xml/i.test(response.headers.get("content-type") ?? "")) { void response.body?.cancel().catch(() => undefined); throw new SatelliteLibraryError("NASA did not return a satellite catalog."); }
       const xml = await readBoundedText(response, MAX_XML_BYTES, signal);
@@ -106,6 +115,13 @@ export async function satelliteAvailability(layer: SatelliteLibraryLayer): Promi
   const result = parseSatelliteAvailability(snapshot.xml, layer, snapshot.checkedAt);
   parsed.set(layer.id, result);
   return result;
+}
+
+export function satelliteAvailabilityRequest(url: string) {
+  const layer = satelliteLayerRequest(url, ["layer", "refresh"]);
+  const refresh = new URL(url).searchParams.get("refresh");
+  if (refresh !== null && refresh !== "1") throw new SatelliteLibraryError("Invalid satellite refresh request.", 400);
+  return { layer, refresh: refresh === "1" };
 }
 
 export function satelliteLayerRequest(url: string, allowed: readonly string[]): SatelliteLibraryLayer {

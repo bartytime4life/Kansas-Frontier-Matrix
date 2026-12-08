@@ -32,12 +32,13 @@ export const canonicalSatelliteTime = (value: unknown): string | null => {
 export const isSatelliteAvailability = (value: unknown, layerId: string): value is SatelliteAvailability => {
   if (!value || typeof value !== "object") return false;
   const v = value as Partial<SatelliteAvailability>;
-  return v.layerId === layerId && Boolean(satelliteLibraryLayer(layerId)) && Boolean(canonicalSatelliteTime(v.checkedAt))
+  const checked = canonicalSatelliteTime(v.checkedAt);
+  return v.layerId === layerId && Boolean(satelliteLibraryLayer(layerId)) && checked !== null && v.checkedAt === checked
     && Array.isArray(v.times) && v.times.length > 0 && v.times.length <= SATELLITE_LIBRARY_MAX_TIMES
-    && v.times.every((time, index) => canonicalSatelliteTime(time) === time && (!index || time > v.times![index - 1]))
+    && v.times.every((time, index) => canonicalSatelliteTime(time) === time && time <= checked && (!index || time > v.times![index - 1]))
     && v.latestTime === v.times.at(-1) && typeof v.note === "string" && v.evidenceRole === "EXTERNAL_CONTEXT_ONLY";
 };
-export const satelliteAvailabilityPath = (layerId: string) => `/api/satellite-library/availability?layer=${encodeURIComponent(layerId)}`;
+export const satelliteAvailabilityPath = (layerId: string, refresh = false) => `/api/satellite-library/availability?layer=${encodeURIComponent(layerId)}${refresh ? "&refresh=1" : ""}`;
 export const satelliteTilePath = (layerId: string, time: string): string => {
   if (!satelliteLibraryLayer(layerId) || canonicalSatelliteTime(time) !== time) throw new Error("Choose a catalog layer and its advertised UTC time.");
   return `/api/satellite-library/tile?layer=${encodeURIComponent(layerId)}&time=${encodeURIComponent(time)}&z={z}&x={x}&y={y}`;
