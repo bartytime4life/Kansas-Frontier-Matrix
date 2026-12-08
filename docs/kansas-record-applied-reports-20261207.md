@@ -69,7 +69,9 @@ recorded fingerprints. Reports retain native units, zero, missingness,
 method and limited support. They do not carry raw map geometry, exact
 sample coordinates, event IDs or private records.
 
-Event-run, corn-degree-day, optional winter-wheat and secondary soil
+Weather event-run and corn-degree-day captures were subsequently added as
+separate, explicitly scoped actions; see [weather study reports](weather-study-reports-20261208.md).
+Optional winter-wheat and secondary soil
 studies have their own existing model/export boundaries; the main-guide
 attachments do not claim to include those separate analyses. NEON remains
 held until its real validated provider receipt arrives, with independent
