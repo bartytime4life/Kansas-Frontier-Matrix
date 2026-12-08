@@ -198,6 +198,7 @@ test("map initialization deadline allows restart without losing layer, selected 
   findNode(tree, node => node.type === "input" && node.props.id === "satellite-opacity").props.onChange({ target: { value: "55" } });
   tree = await ui.flush(); ui.clock.advance(20000); tree = await ui.flush();
   assert.match(text(tree), /map took too long to start/); assert.equal(ui.maps[0].removed, true);
+  assert.equal(findNode(tree, node => node.props?.role === "status" && node.props?.className === "mapStatus").props["data-state"], "warning");
   button(tree, "Restart map").props.onClick(); await ui.flush();
   assert.equal(ui.maps.length, 2); ui.maps[1].emit("load"); tree = await ui.flush();
   assert.equal(selectNode(tree, "satellite-date").props.value, DATES[0]); assert.equal(selectNode(tree, "satellite-layer").props.value, TRUE);
