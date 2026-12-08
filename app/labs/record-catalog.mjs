@@ -66,7 +66,7 @@ const summaries = Object.freeze({
   'harvest':'Read source crop statistics and compare measured soil conditions by station and depth, with original units and gaps preserved.',
   'census-mosaic':'Read county population estimates and separate ACS income, poverty, education and housing periods with their uncertainty.',
   'climate-stripes':'Explore annual statewide and climate-division observations, then inspect daily temperature, frost and rainfall at three stations.',
-  'species':'Compare indexed plant and animal occurrence-record counts by year, without precise locations.',
+  'species':'Explore annual GBIF plant, animal, bird, mammal and insect occurrence-record counts, with separate source receipts and no precise locations.',
 });
 export const RECORD_GROUPS = Object.freeze(STORY_GROUPS.filter(group=>group!=='Data to come'));
 export const storySnapshot = id => Object.hasOwn(PUBLIC_LAB_SNAPSHOTS,id) ? PUBLIC_LAB_SNAPSHOTS[id] : null;

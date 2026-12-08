@@ -7,6 +7,8 @@ import * as model from '../app/labs/soil-profile/soil-model.mjs';
 import * as guides from '../app/labs/guided-report-model.mjs';
 import * as reports from '../app/labs/research-reports.mjs';
 import * as catalog from '../app/labs/record-catalog.mjs';
+import * as studies from '../app/labs/source-studies.mjs';
+import * as overviews from '../app/labs/source-overviews.mjs';
 import manifest from '../app/labs/soil-profile/snapshot-manifest.json' with {type:'json'};
 
 const snapshots=new Map();for(const descriptor of manifest.stations){const bytes=await readFile('public'+descriptor.url);assert.equal(createHash('sha256').update(bytes).digest('hex'),descriptor.sha256);snapshots.set(descriptor.id,model.validateSoilSnapshot(JSON.parse(bytes),descriptor));}
@@ -90,5 +92,5 @@ test('late and failed secondary reads, closure and station reversal never enable
 });
 
 test('the Agriculture collection binds the real paired-soil marks while preserving the plain pollen tool',async t=>{
- const h=await componentHarness('app/labs/record-cards.jsx',{'./record-catalog.mjs':catalog,'./record-figures.jsx':{getRecordPreview:()=>null,RecordThumbnail:'figure',FigureMarks:'svg'},'./record-research.css':{}});t.after(()=>h.dispose());const family=catalog.familyForStory('harvest'),tree=h.render(h.exports.RecordCard,{family});assert.equal(catalog.RECORD_COUNTS.families,21);assert.equal(catalog.RECORD_COUNTS.instruments,34);assert.equal(family.tools.length,1);const tool=family.tools[0],link=findNode(tree,n=>n.props?.['data-research-tool']==='soil-station-pairs');assert.equal(link.props.href,tool.href);assert.equal(findNode(link,n=>n.type==='svg').props.chart,tool.preview);assert.ok(tool.detail.includes(tool.retainedAt.slice(0,10)));assert.match(text(link),/329\/365 paired dates/);assert.equal(catalog.familyForStory('ice-age-prairie').tools[0].href,'/labs/pollen-core');
+ const h=await componentHarness('app/labs/record-cards.jsx',{'./record-catalog.mjs':catalog,'./record-figures.jsx':{getRecordPreview:()=>null,RecordThumbnail:'figure',FigureMarks:'svg'},'./source-studies.mjs':studies,'./source-overviews.mjs':overviews,'./research-reports.mjs':{startBiodiversityReport:reports.startBiodiversityReport},'./record-research.css':{}});t.after(()=>h.dispose());const family=catalog.familyForStory('harvest'),tree=h.render(h.exports.RecordCard,{family});assert.equal(catalog.RECORD_COUNTS.families,21);assert.equal(catalog.RECORD_COUNTS.instruments,34);assert.equal(family.tools.length,1);const tool=family.tools[0],link=findNode(tree,n=>n.props?.['data-research-tool']==='soil-station-pairs');assert.equal(link.props.href,tool.href);assert.equal(findNode(link,n=>n.type==='svg').props.chart,tool.preview);assert.ok(tool.detail.includes(tool.retainedAt.slice(0,10)));assert.match(text(link),/329\/365 paired dates/);assert.equal(catalog.familyForStory('ice-age-prairie').tools[0].href,'/labs/pollen-core');
 });
