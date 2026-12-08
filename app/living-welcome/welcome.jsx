@@ -207,9 +207,15 @@ export default function LivingWelcome({onClose,onAction,onMore,onSearch,onTopic,
     if(!fullscreen)return;
     const node=rail.current?.closest?.('.welcome-category-rail'),host=root.current;
     if(!node||!host)return;
+    let size;
     const measure=()=>{
-      host.style.setProperty('--welcome-rail-height',`${node.getBoundingClientRect().height}px`);
-      rail.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView?.({block:'nearest',inline:'nearest',behavior:'instant'});
+      const {width,height}=node.getBoundingClientRect();
+      const resized=size&&(size.width!==width||size.height!==height);
+      size={width,height};
+      host.style.setProperty('--welcome-rail-height',`${height}px`);
+      // Initial selection has its own effect. Unchanged observer deliveries
+      // must not undo a visitor's horizontal browsing of other categories.
+      if(resized)rail.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView?.({block:'nearest',inline:'nearest',behavior:'instant'});
     };
     measure();
     if(typeof ResizeObserver==='undefined')return;
