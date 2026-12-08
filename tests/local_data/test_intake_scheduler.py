@@ -1,5 +1,8 @@
 """Synthetic scheduling contract without installed services or real data."""
 import fcntl
+import select
+import subprocess
+import sys
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -31,6 +34,25 @@ class SchedulerTests(unittest.TestCase):
             self.assertFalse(result["collection_completed"])
             worker.assert_not_called()
         self.assertTrue(lock.is_file())
+
+    def test_separate_process_contention_then_release(self):
+        lock = self.lock()
+        child = subprocess.Popen(
+            [sys.executable,"-c",
+             "import fcntl,sys; f=open(sys.argv[1],'r+b'); fcntl.flock(f,fcntl.LOCK_EX); print('ready',flush=True); sys.stdin.readline()",
+             str(lock)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+        try:
+            readable,_,_ = select.select([child.stdout],[],[],5)
+            self.assertTrue(readable)
+            self.assertEqual(child.stdout.readline().strip(),"ready")
+            result = s.enqueue_selected(self.root,lock,self.run,observe=self.eligible)
+            self.assertEqual(result["reason"],"DEFERRED_LOCK_BUSY")
+            child.communicate("\n",timeout=5)
+            self.assertEqual(s.enqueue_selected(self.root,lock,self.run,observe=self.eligible)["inserted"],1)
+        finally:
+            if child.poll() is None:
+                child.kill()
+                child.communicate(timeout=5)
 
     def test_observation_priority_and_unknown(self):
         for state,reason in (
