@@ -1,6 +1,8 @@
 # Research atlas integration candidate
 
-Status: **implemented candidate; not merged, deployed, or a data release**.
+For the December hosted source, start at the [science directory](science-custom-work.md), follow a [source-desk reading](kansas-source-desk-continuity-20261208.md), then [capture the applied results](scientific-reports.md). The candidate status and counts below describe the original atlas integration.
+
+Status at the original review: **implementation candidate awaiting merge and deployment**.
 
 ## Scope and identities
 

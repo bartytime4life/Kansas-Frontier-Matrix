@@ -1,8 +1,12 @@
 # Second-PC acquisition, curation and GoDaddy publication
 
-Runbook for the KFM source pipeline on the `dev` PC. Read **Current state**
-first. The later sections describe the gated path to a system install and
-publication; none of those gates has been passed yet.
+Use this guide for the standalone Node acquisition kit. For the Python SQL feeds and private Studio on the Dev PC, use the [monorepo feed runbook](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/d0192637d2afa0c0d572ac6ebc982c2d943c26dc/docs/runbooks/sql-feeds.md). Check the installed unit, command, configuration and storage root before applying either procedure.
+
+For USDA Kansas grain bids, `grain-intake-check` takes a config, model name and exact digest. It checks storage, reads the current report, parses coverage and verifies the configured model pin. Its `preflight-ready` result still records inference as unverified and release state as unreleased. `grain-intake` is a separate operation that retains a private capture and review receipt. [CLI](../scripts/pc-pipeline/cli.mjs) · [grain intake checks and writes](../scripts/pc-pipeline/grain-intake.mjs)
+
+In the supplied system unit, lock contention returns exit 75 and systemd treats it as successful deferral. That invocation did not acquire the lock. Look for the subsequent completed job and matching receipt before counting it as fresh data. Other installed units may use different names or policies. [Acquisition unit](../scripts/pc-pipeline/systemd/kfm-pipeline.service)
+
+The **Current state** section records the dated host inspection. Later installation and publication procedures retain their own prerequisites.
 
 Implementation candidate, 2026-10-22. The public application remains app
 `urdng3v1vk`. This kit does not change the preserved Sites application, its

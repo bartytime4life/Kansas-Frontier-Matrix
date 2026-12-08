@@ -1,5 +1,7 @@
 # Fauna: animal records and managed wildlife areas
 
+For a visual overview, use the layers below. For annual counts, open the [Species research collection](biodiversity-record-figures.md). The map bins and the research query have different geographic filters. The map can include border cells, while the research endpoint selects the provider's Kansas state field. Keep those scopes in the caption when using either in a report.
+
 The Fauna map answers two different questions: where animal occurrence records
 have been published, and where KDWP maps public wildlife-management areas.
 These layers support choosing areas for further investigation and checking

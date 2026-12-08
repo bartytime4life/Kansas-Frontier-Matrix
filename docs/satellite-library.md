@@ -1,5 +1,11 @@
 # Satellite library
 
+## Inspect a dated view
+
+Choose a product, check its advertised UTC dates and select one before interpreting the map. To compare periods, retain the product and extent and record each date. During playback a missing period is a gap in the available sequence. Refresh the date list if the provider has changed it. A saved selection can reopen the view, but the returned tile content and coverage still depend on the provider.
+
+The [catalog](../app/satellite-library-catalog.json) gives the fixed layer identifiers and units or display meaning. The [source probes](satellite-source-verification.json) record dated observations. For instance, a decodable tile with no visible snow pixels cannot establish statewide snow absence.
+
 The `/satellites` page extends the existing four NOAA satellite products with
 33 curated NASA GIBS map layers. The shared satellite selector links to the
 library from desktop, fullscreen and phone welcome views and the Explorer.

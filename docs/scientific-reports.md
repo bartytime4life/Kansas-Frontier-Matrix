@@ -1,5 +1,23 @@
 # Scientific reports
 
+## Choose what you want to preserve
+
+| Starting point | What the draft captures | How to revisit it |
+| --- | --- | --- |
+| Explorer map → Reports | Map context and eligible evidence at capture time | Open the saved map report and use its layout/editor controls below. |
+| An applied Kansas Record investigation | Applied selection, supported measurements or table, units, references and limits supplied by that guide | Use its report action to create a draft or attach the section to the current research draft. |
+| An open source-desk page | The displayed rows and supported figure for that page, with its filter, period and source reference | Keep the exported draft for that observation. Following the study link requests a new reading. |
+| A Science notebook entry | The research question, notes, controls and source fingerprints | Reopen the tool to recompute the view. Check any changed fingerprint before choosing to use current sources. |
+
+### Keep an editable research report
+
+1. Apply the station, period, threshold or other study controls. Inspect the table and its missing values before capturing the section. The weather runs and corn-heat views have their own report actions.
+2. Create a draft or attach the section to one already in progress. In the report editor, check the question, source order, units, scope and limitations. A source section can be reordered without editing the underlying measurements.
+3. Download HTML for a self-contained readable report or JSON for a portable editing backup. To resume on another browser, inspect the JSON backup locally and open it as a new unsaved draft. Save it explicitly. Closing a tab can lose the unsaved working copy.
+4. For a reproducibility check, compare the export's exact values, source reference and applied settings with the source table. A zero with eligible observations and a gap with insufficient evidence must remain distinguishable in both the figure and the table.
+
+[Applied investigation adapters](kansas-record-applied-reports-20261207.md) · [Portable drafts, import bounds and recovery](kansas-research-report-portability-20261207.md) · [Source desk navigation and refresh](kansas-source-desk-continuity-20261208.md)
+
 Reports are free device-local drafts with a visual preview and self-contained
 HTML download. The same rendered content drives the map report preview,
 standalone download, and map-report print view. Markdown and JSON exports remain

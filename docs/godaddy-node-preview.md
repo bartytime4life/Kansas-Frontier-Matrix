@@ -12,6 +12,16 @@ compare the public application inputs with a clean checkout of the tested hosted
 then complete the separate live and recovery checks. The guide includes a decision diagram
 and explains the public checkout-change counters.
 
+## Assess candidate and retained assets
+
+With staging and builds idle, from the hosted checkout containing the candidate build and the retained assets you intend to evaluate, run the read-only forecast:
+
+```sh
+node scripts/stage-public-client-assets.mjs --forecast
+```
+
+Inspect the counts, byte headroom, immutable conflicts and HOLD reasons in the JSON. A HOLD produces a nonzero exit. A fresh checkout can omit the assets an existing host retains. Record which inventory the forecast observed before drawing conclusions. Compare the [served build identity](build-identity-checkout-counts-20261121.md) separately, then test the affected map or report on the delivered build. [Forecast implementation](../scripts/stage-public-client-assets.mjs) · [capacity tests](../tests/public-client-assets.test.mjs)
+
 ## Browser asset capacity recovery — 2026-12-01
 
 The owner reported a GoDaddy build stopping with `CLIENT_ASSET_COUNT_LIMIT`
