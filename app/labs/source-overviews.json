@@ -2517,6 +2517,276 @@
       "primaryChartId": "years",
       "sourceHashes": [],
       "overviewSha256": "841fcb5e0a5129f5c19ad774c00c745517d0b46100241d9a7365b5aaf8737be6"
+    },
+    "species:birds": {
+      "study": "species",
+      "selection": "birds",
+      "provider": "GBIF · occurrence search API",
+      "sourceUrl": "https://api.gbif.org/v1/occurrence/search?country=US&stateProvince=Kansas&taxonKey=212&limit=0&facet=year&facetLimit=6&year=2020%2C2025",
+      "retrievedAt": "2026-12-08T16:29:45.237Z",
+      "capturedAt": "2026-12-08T16:29:45.918Z",
+      "scope": "Birds (Aves) · class, GBIF Backbone taxon 212 · indexed occurrence records, country=US, stateProvince=Kansas · 2020–2025. Returned year facets reconcile to the provider total. Six annual counts reconcile to 4,715,043 indexed occurrence records. This is a literal provider state label, not a coordinate-clipped Kansas inventory.",
+      "note": "Counts use country US and the provider’s literal Kansas stateProvince filter for one fixed kingdom or class, 2020–2025. They are not counts of organisms, abundance, absence, or a population trend. Recording effort, reporting and index changes affect counts. Classes are subsets of Animals; do not add them to that parent. No occurrence rows, species-level details, coordinates or sensitive localities are retrieved.",
+      "readings": [
+        {
+          "url": "https://api.gbif.org/v1/occurrence/search?country=US&stateProvince=Kansas&taxonKey=212&limit=0&facet=year&facetLimit=6&year=2020%2C2025",
+          "capturedAt": "2026-12-08T16:29:45.918Z",
+          "retrievedAt": "2026-12-08T16:29:45.237Z",
+          "cacheState": "provider-read",
+          "sourceRowCount": 6,
+          "selected": 6,
+          "sourceHashes": [
+            "ab2bf97ebc41e9fc936cfe531ee6011dfe464105cfb7d2c832e5d584dd1dcfed"
+          ],
+          "safeProjectionSha256": "dcfa8f90e835219577c675abae1e09d3227f364320e1a2cb19b5f0f01f28c66f"
+        }
+      ],
+      "charts": [
+        {
+          "id": "years",
+          "label": "Aves · indexed occurrence records by year",
+          "unit": "occurrence records",
+          "values": [
+            {
+              "label": "2020",
+              "value": 726665
+            },
+            {
+              "label": "2021",
+              "value": 761797
+            },
+            {
+              "label": "2022",
+              "value": 753103
+            },
+            {
+              "label": "2023",
+              "value": 783172
+            },
+            {
+              "label": "2024",
+              "value": 817389
+            },
+            {
+              "label": "2025",
+              "value": 872917
+            }
+          ],
+          "method": "Provider year facets for one fixed kingdom or class and the literal Kansas state label, US, 2020–2025. Recording effort and index changes are not population or abundance trends. Classes are subsets of Animals; these totals must not be added to that parent.",
+          "kind": "bars"
+        }
+      ],
+      "primaryChartId": "years",
+      "sourceHashes": [
+        "ab2bf97ebc41e9fc936cfe531ee6011dfe464105cfb7d2c832e5d584dd1dcfed",
+        "ebcec6fe39591ce95164e7a458cc87633277befcb8e6a72da75e69a34fb866d9"
+      ],
+      "sourceBindings": [
+        {
+          "label": "GBIF annual aggregate response",
+          "url": "https://api.gbif.org/v1/occurrence/search?country=US&stateProvince=Kansas&taxonKey=212&limit=0&facet=year&facetLimit=6&year=2020%2C2025",
+          "sha256": "ab2bf97ebc41e9fc936cfe531ee6011dfe464105cfb7d2c832e5d584dd1dcfed",
+          "retrievedAt": "2026-12-08T16:29:45.237Z"
+        },
+        {
+          "label": "GBIF Backbone class identity · Aves",
+          "url": "https://api.gbif.org/v1/species/212",
+          "sha256": "ebcec6fe39591ce95164e7a458cc87633277befcb8e6a72da75e69a34fb866d9",
+          "retrievedAt": "2026-12-08T16:29:44.950Z"
+        }
+      ],
+      "taxonomy": {
+        "key": 212,
+        "scientificName": "Aves",
+        "rank": "CLASS",
+        "kingdom": "Animalia",
+        "datasetKey": "d7dddbf4-2cf0-4f39-9b2a-bb099caae36c",
+        "lastInterpreted": "2023-08-22T22:19:08.856+00:00",
+        "sourceUrl": "https://api.gbif.org/v1/species/212",
+        "retrievedAt": "2026-12-08T16:29:44.950Z",
+        "sourceSha256": "ebcec6fe39591ce95164e7a458cc87633277befcb8e6a72da75e69a34fb866d9"
+      },
+      "overviewSha256": "dd1d4b06706ebc806c55f06b9e7ac845c55338c090db5f1c207bcd3c063f7fa5"
+    },
+    "species:mammals": {
+      "study": "species",
+      "selection": "mammals",
+      "provider": "GBIF · occurrence search API",
+      "sourceUrl": "https://api.gbif.org/v1/occurrence/search?country=US&stateProvince=Kansas&taxonKey=359&limit=0&facet=year&facetLimit=6&year=2020%2C2025",
+      "retrievedAt": "2026-12-08T16:29:45.573Z",
+      "capturedAt": "2026-12-08T16:29:45.918Z",
+      "scope": "Mammals (Mammalia) · class, GBIF Backbone taxon 359 · indexed occurrence records, country=US, stateProvince=Kansas · 2020–2025. Returned year facets reconcile to the provider total. Six annual counts reconcile to 18,213 indexed occurrence records. This is a literal provider state label, not a coordinate-clipped Kansas inventory.",
+      "note": "Counts use country US and the provider’s literal Kansas stateProvince filter for one fixed kingdom or class, 2020–2025. They are not counts of organisms, abundance, absence, or a population trend. Recording effort, reporting and index changes affect counts. Classes are subsets of Animals; do not add them to that parent. No occurrence rows, species-level details, coordinates or sensitive localities are retrieved.",
+      "readings": [
+        {
+          "url": "https://api.gbif.org/v1/occurrence/search?country=US&stateProvince=Kansas&taxonKey=359&limit=0&facet=year&facetLimit=6&year=2020%2C2025",
+          "capturedAt": "2026-12-08T16:29:45.918Z",
+          "retrievedAt": "2026-12-08T16:29:45.573Z",
+          "cacheState": "provider-read",
+          "sourceRowCount": 6,
+          "selected": 6,
+          "sourceHashes": [
+            "377ac7d059db57b5095f713dcd265c5b47a342604fc8dac06ff328dc79af85b0"
+          ],
+          "safeProjectionSha256": "63bd497070db215f84ea7b1564214a6fe48f9ec5cd2f18a5110c69a8cc8a0998"
+        }
+      ],
+      "charts": [
+        {
+          "id": "years",
+          "label": "Mammalia · indexed occurrence records by year",
+          "unit": "occurrence records",
+          "values": [
+            {
+              "label": "2020",
+              "value": 3884
+            },
+            {
+              "label": "2021",
+              "value": 2879
+            },
+            {
+              "label": "2022",
+              "value": 2888
+            },
+            {
+              "label": "2023",
+              "value": 2675
+            },
+            {
+              "label": "2024",
+              "value": 2648
+            },
+            {
+              "label": "2025",
+              "value": 3239
+            }
+          ],
+          "method": "Provider year facets for one fixed kingdom or class and the literal Kansas state label, US, 2020–2025. Recording effort and index changes are not population or abundance trends. Classes are subsets of Animals; these totals must not be added to that parent.",
+          "kind": "bars"
+        }
+      ],
+      "primaryChartId": "years",
+      "sourceHashes": [
+        "377ac7d059db57b5095f713dcd265c5b47a342604fc8dac06ff328dc79af85b0",
+        "2981e0057df8f25d9d65444e77501e6dea6256d7485ea5ff1ecc162d6839411e"
+      ],
+      "sourceBindings": [
+        {
+          "label": "GBIF annual aggregate response",
+          "url": "https://api.gbif.org/v1/occurrence/search?country=US&stateProvince=Kansas&taxonKey=359&limit=0&facet=year&facetLimit=6&year=2020%2C2025",
+          "sha256": "377ac7d059db57b5095f713dcd265c5b47a342604fc8dac06ff328dc79af85b0",
+          "retrievedAt": "2026-12-08T16:29:45.573Z"
+        },
+        {
+          "label": "GBIF Backbone class identity · Mammalia",
+          "url": "https://api.gbif.org/v1/species/359",
+          "sha256": "2981e0057df8f25d9d65444e77501e6dea6256d7485ea5ff1ecc162d6839411e",
+          "retrievedAt": "2026-12-08T16:29:45.385Z"
+        }
+      ],
+      "taxonomy": {
+        "key": 359,
+        "scientificName": "Mammalia",
+        "rank": "CLASS",
+        "kingdom": "Animalia",
+        "datasetKey": "d7dddbf4-2cf0-4f39-9b2a-bb099caae36c",
+        "lastInterpreted": "2023-08-22T22:18:32.395+00:00",
+        "sourceUrl": "https://api.gbif.org/v1/species/359",
+        "retrievedAt": "2026-12-08T16:29:45.385Z",
+        "sourceSha256": "2981e0057df8f25d9d65444e77501e6dea6256d7485ea5ff1ecc162d6839411e"
+      },
+      "overviewSha256": "0f8a275bb74fd8fca6bcb4c8143d6f20491d911b07cb2496e49f403b820e28d3"
+    },
+    "species:insects": {
+      "study": "species",
+      "selection": "insects",
+      "provider": "GBIF · occurrence search API",
+      "sourceUrl": "https://api.gbif.org/v1/occurrence/search?country=US&stateProvince=Kansas&taxonKey=216&limit=0&facet=year&facetLimit=6&year=2020%2C2025",
+      "retrievedAt": "2026-12-08T16:29:45.918Z",
+      "capturedAt": "2026-12-08T16:29:45.918Z",
+      "scope": "Insects (Insecta) · class, GBIF Backbone taxon 216 · indexed occurrence records, country=US, stateProvince=Kansas · 2020–2025. Returned year facets reconcile to the provider total. Six annual counts reconcile to 97,002 indexed occurrence records. This is a literal provider state label, not a coordinate-clipped Kansas inventory.",
+      "note": "Counts use country US and the provider’s literal Kansas stateProvince filter for one fixed kingdom or class, 2020–2025. They are not counts of organisms, abundance, absence, or a population trend. Recording effort, reporting and index changes affect counts. Classes are subsets of Animals; do not add them to that parent. No occurrence rows, species-level details, coordinates or sensitive localities are retrieved.",
+      "readings": [
+        {
+          "url": "https://api.gbif.org/v1/occurrence/search?country=US&stateProvince=Kansas&taxonKey=216&limit=0&facet=year&facetLimit=6&year=2020%2C2025",
+          "capturedAt": "2026-12-08T16:29:45.918Z",
+          "retrievedAt": "2026-12-08T16:29:45.918Z",
+          "cacheState": "provider-read",
+          "sourceRowCount": 6,
+          "selected": 6,
+          "sourceHashes": [
+            "9fe48b63db32118d616151aecfc41a0447887b0671ee8446d970f08a956a78a3"
+          ],
+          "safeProjectionSha256": "971f13229d5b4702fb06350f0cea88ddffb8d8f395344d2cdd0bb28c6d9a5a4e"
+        }
+      ],
+      "charts": [
+        {
+          "id": "years",
+          "label": "Insecta · indexed occurrence records by year",
+          "unit": "occurrence records",
+          "values": [
+            {
+              "label": "2020",
+              "value": 11904
+            },
+            {
+              "label": "2021",
+              "value": 15608
+            },
+            {
+              "label": "2022",
+              "value": 14126
+            },
+            {
+              "label": "2023",
+              "value": 12559
+            },
+            {
+              "label": "2024",
+              "value": 15110
+            },
+            {
+              "label": "2025",
+              "value": 27695
+            }
+          ],
+          "method": "Provider year facets for one fixed kingdom or class and the literal Kansas state label, US, 2020–2025. Recording effort and index changes are not population or abundance trends. Classes are subsets of Animals; these totals must not be added to that parent.",
+          "kind": "bars"
+        }
+      ],
+      "primaryChartId": "years",
+      "sourceHashes": [
+        "9fe48b63db32118d616151aecfc41a0447887b0671ee8446d970f08a956a78a3",
+        "0dfa9f594e195f29ca5af93eb2eab7e8029d97897e12d4534cf0eab4a95836c8"
+      ],
+      "sourceBindings": [
+        {
+          "label": "GBIF annual aggregate response",
+          "url": "https://api.gbif.org/v1/occurrence/search?country=US&stateProvince=Kansas&taxonKey=216&limit=0&facet=year&facetLimit=6&year=2020%2C2025",
+          "sha256": "9fe48b63db32118d616151aecfc41a0447887b0671ee8446d970f08a956a78a3",
+          "retrievedAt": "2026-12-08T16:29:45.918Z"
+        },
+        {
+          "label": "GBIF Backbone class identity · Insecta",
+          "url": "https://api.gbif.org/v1/species/216",
+          "sha256": "0dfa9f594e195f29ca5af93eb2eab7e8029d97897e12d4534cf0eab4a95836c8",
+          "retrievedAt": "2026-12-08T16:29:45.722Z"
+        }
+      ],
+      "taxonomy": {
+        "key": 216,
+        "scientificName": "Insecta",
+        "rank": "CLASS",
+        "kingdom": "Animalia",
+        "datasetKey": "d7dddbf4-2cf0-4f39-9b2a-bb099caae36c",
+        "lastInterpreted": "2023-08-22T22:21:47.881+00:00",
+        "sourceUrl": "https://api.gbif.org/v1/species/216",
+        "retrievedAt": "2026-12-08T16:29:45.722Z",
+        "sourceSha256": "0dfa9f594e195f29ca5af93eb2eab7e8029d97897e12d4534cf0eab4a95836c8"
+      },
+      "overviewSha256": "a8d4ecd1ffdbe8b3a946e0144e9eb8ccc6618b450f8ca66c24245c11bfd0fb5c"
     }
   }
 }

@@ -6,7 +6,7 @@ import {storySnapshot} from './record-catalog.mjs';
 import {recordMode,recordRoute} from './record-catalog.mjs';
 import {encodeLabView} from './view-state.mjs';
 import {guidedReportRoute} from './guided-report-route.mjs';
-import {archiveStudy,sourceStudyHref,studySelections,LITERATURE_INDEXES} from './source-studies.mjs';
+import {archiveStudy,sourceStudyHref,studySelections,LITERATURE_INDEXES,BIODIVERSITY_LENSES} from './source-studies.mjs';
 import {RESEARCH_DISPLAY_CONTEXT,sourceViewSummary} from './source-records/read-model.mjs';
 import {buildSourceViewFigures} from './source-analysis.mjs';
 import {getStudyOverview,overviewChart} from './source-overviews.mjs';
@@ -106,7 +106,7 @@ export function sourceOverviewAttachment(studyId,selection,chartId){
  const o=getStudyOverview(studyId,selection),chart=overviewChart(o,chartId);
  if(!o||!chart)throw new Error('This retained chart is not available.');
  const spec=archiveStudy(studyId),studyTitle=storyById(studyId)?.title||spec.title||'Source record',choice=studySelections(studyId)?.[o.selection]?.label;
- return validateAttachment({id:id(),story:studyId,title:choice?studyTitle+' · '+choice:studyTitle,mode:'overview',provider:o.provider,sourceUrl:o.sourceUrl,coverage:'Retained source context · '+o.capturedAt,scope:o.scope,retrievedAt:o.retrievedAt,sourceHashes:o.sourceHashes,projectionSha256:o.overviewSha256,note:o.note,labUrl:sourceStudyHref(studyId,o.selection),chart,table:null,receipts:o.readings.map(r=>({url:r.url,capturedAt:r.capturedAt,retrievedAt:r.retrievedAt,sourceRowCount:r.sourceRowCount,selected:r.selected,cacheState:r.cacheState,safeProjectionSha256:r.safeProjectionSha256}))});
+ return validateAttachment({id:id(),story:studyId,title:choice?studyTitle+' · '+choice:studyTitle,mode:'overview',provider:o.provider,sourceUrl:o.sourceUrl,coverage:'Retained source context · '+o.capturedAt,scope:o.scope,retrievedAt:o.retrievedAt,sourceHashes:o.sourceHashes,...(o.sourceBindings?{sourceBindings:o.sourceBindings}:{}),projectionSha256:o.overviewSha256,note:o.note,labUrl:sourceStudyHref(studyId,o.selection),chart,table:null,receipts:o.readings.map(r=>({url:r.url,capturedAt:r.capturedAt,retrievedAt:r.retrievedAt,sourceRowCount:r.sourceRowCount,selected:r.selected,cacheState:r.cacheState,safeProjectionSha256:r.safeProjectionSha256}))});
 }
 
 /** The supplementary pollen investigation stays in the existing Ice Age
@@ -163,6 +163,10 @@ function write(reports,storage){const raw=JSON.stringify({format:REPORT_KEY,repo
 export function newResearchReport(attachment=null,title='New Kansas research report'){
  return validateReport({id:id(),createdAt:now(),updatedAt:now(),title:attachment?text(`${attachment.title} · research draft`,140):title,question:'',observations:'',interpretation:'',limitations:'',attachments:attachment?[attachment]:[]});
 }
+export function newBiodiversityReport(){
+ return validateReport({...newResearchReport(null,'Birds, mammals & insects · Kansas indexed records'),question:'How do the annual indexed occurrence-record counts differ among birds, mammals and insects under the same Kansas state-label filter, 2020–2025?',limitations:archiveStudy('species').note+' These are three independent retained reads, each with its own retrieval time and source fingerprints. Different recording effort and reporting practices prevent a comparison of organism abundance or completeness.',attachments:BIODIVERSITY_LENSES.map(selection=>sourceOverviewAttachment('species',selection))});
+}
+export function startBiodiversityReport(storage){const draft=saveResearchReport(newBiodiversityReport(),storage,null);return `/labs/reports?id=${encodeURIComponent(draft.id)}`;}
 /** Restore only the application's exported personal-draft format, locally.
  * A valid schema does not independently verify imported scientific claims. */
 export function readResearchReportBackup(content){
