@@ -28,7 +28,7 @@ class IntegrityContractTests(unittest.TestCase):
         record["transfer"] = transfer
         item = {"id": identity, "present": True, "lane": "quarantine", "sha256": record["sha256"],
                 "size_bytes": record["size"], "relative_path": relative,
-                "store_path": "data/quarantine/" + relative, "declared": declaration}
+                "store_path": "data/quarantine/" + relative, "declared": {**declaration, "binding_count": 1}}
         return record, transfer, item, review, manage.canonical(manifest), manage.canonical(transfer)
 
     def test_exact_historical_binding(self):

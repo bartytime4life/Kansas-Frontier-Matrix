@@ -1,5 +1,6 @@
 """Exact historical integrity binding. No file I/O or authority grants."""
 import hashlib
+import json
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -32,10 +33,13 @@ def bind_capture(record, transfer, item, review_raw, manifest_raw, receipt_raw):
         raise ValueError("REVIEW_LIMIT")
     if hashlib.sha256(review_raw).hexdigest() != key:
         raise ValueError("CAPTURE_REVIEW_MISMATCH")
-    review = manage.parse_json(review_raw)
+    review = json.loads(review_raw, object_pairs_hook=manage.unique_object,
+                        parse_constant=manage.reject_number)
     if (not isinstance(review, dict) or review.get("kind") != "KFM_STUDIO_CAPTURE_REVIEW"
             or type(review.get("schemaVersion")) is not int or review["schemaVersion"] != 1
-            or review.get("id") != record["id"] or review.get("version") != transfer["reviewVersion"]
+            or review.get("id") != record["id"] or type(review.get("version")) is not int
+            or review.get("version") != transfer["reviewVersion"]
+            or type(review.get("size")) is not int or manage.canonical(review) != review_raw
             or review.get("sha256") != record["sha256"] or review.get("size") != record["size"]):
         raise ValueError("CAPTURE_REVIEW_IDENTITY_MISMATCH")
     if not 0 < len(manifest_raw) <= manage.MAX_MANIFEST_BYTES:
@@ -51,6 +55,6 @@ def bind_capture(record, transfer, item, review_raw, manifest_raw, receipt_raw):
     if (item.get("id") != intake.item_id("quarantine", relative)
             or item.get("relative_path") != relative
             or item.get("store_path") != "data/quarantine/" + relative
-            or item.get("declared") != expected):
+            or item.get("declared") != {**expected, "binding_count": 1}):
         raise ValueError("CAPTURE_INDEX_DECLARATION_MISMATCH")
     return manifest
