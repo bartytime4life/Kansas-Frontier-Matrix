@@ -4,6 +4,8 @@ import { SOURCE_STUDIES, sourceStudyHref } from './source-studies.mjs';
 import { POLLEN_CORE_ROUTE } from './pollen-core/pollen-model.mjs';
 import weatherStudyPreviews from './weather-study-previews.json' with {type:'json'};
 import soilPairPreviews from './soil-profile/paired-study-preview.json' with {type:'json'};
+import harvestHistory from './harvest-history/harvest-history.json' with {type:'json'};
+import { HARVEST_ROUTE, harvestSeries, harvestCoverage } from './harvest-history/harvest-model.mjs';
 
 // Source identity and analytical lens are separate. Each family gets one card;
 // the original IDs, dedicated labs and shared-view links all remain addressable.
@@ -27,7 +29,10 @@ const childIds = new Set(Object.values(companions).flat());
 export const RECORD_SUPPORTING_TOOLS=Object.freeze({
  'ice-age-prairie':Object.freeze([{id:'pollen-core',href:POLLEN_CORE_ROUTE,label:'Cheyenne Bottoms pollen core',detail:'100 measured levels · retained NOAA/NAPD counts',keywords:'pollen composition sediment depth chronology radiocarbon grass trees shrubs artemisia'}]),
  'climate-stripes':Object.freeze(weatherStudyPreviews.map(tool=>Object.freeze({...tool,keywords:tool.search}))),
- 'harvest':Object.freeze(soilPairPreviews.map(tool=>Object.freeze({...tool,keywords:tool.search}))),
+ 'harvest':Object.freeze([
+  Object.freeze({id:'harvest-history',href:HARVEST_ROUTE,label:'Kansas harvest ledger',detail:harvestCoverage(harvestHistory),keywords:'wheat corn sorghum soybeans harvest acreage production yield agriculture crops',scope:'Retained statewide annual crop estimates; the plate shows reported winter wheat production only.',preview:Object.freeze({kind:'bars',label:'Winter wheat production',unit:'bushels',values:harvestSeries(harvestHistory,'wheat','production').map(r=>({label:String(r.year),value:r.value}))})}),
+  ...soilPairPreviews.map(tool=>Object.freeze({...tool,keywords:tool.search})),
+ ]),
 });
 const names = Object.freeze({
   'deep-time-column': 'Deep Time & Fossils', 'river-memory': 'Rivers, flow & chemistry',
@@ -65,7 +70,7 @@ const summaries = Object.freeze({
   'county-drought':'Compare weekly county-area drought assessments or revisit the 2012 Finney County case study.',
   'air-and-health':'Compare annual county monitoring coverage and inspect daily reported AQI in a related lab.',
   'black-gold':'Explore archived product and reporting records alongside independently dated EIA annual energy series; do not sum the accounting views.',
-  'harvest':'Read source crop statistics and compare measured soil conditions by station and depth, with original units and gaps preserved.',
+  'harvest':`Compare statewide wheat, corn, sorghum and soybean harvests across ${harvestHistory.records.length} retained annual USDA tables, explore the crop archive, and inspect measured soil profiles.`,
   'census-mosaic':'Read county population estimates and separate ACS income, poverty, education and housing periods with their uncertainty.',
   'climate-stripes':'Explore annual statewide and climate-division observations, then inspect daily temperature, frost and rainfall at three stations.',
   'species':'Explore annual GBIF plant, animal, bird, mammal and insect occurrence-record counts, with separate source receipts and no precise locations.',

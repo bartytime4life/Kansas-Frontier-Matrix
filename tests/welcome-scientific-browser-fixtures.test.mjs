@@ -27,9 +27,12 @@ test('offline KDWP transport keeps adapter metadata and one clearly synthetic sa
 });
 
 test('offline KDWP outage is isolated from GBIF and unrelated feeds remain unhandled',async()=>{
-  const fixtures=await welcomeScientificBrowserFixtures(origin);fixtures.failKdwp();
+  const successful=await welcomeScientificBrowserFixtures(origin),fixtures=await welcomeScientificBrowserFixtures(origin);fixtures.failKdwp();
+  assert.equal((await request(successful,'/api/live-context?feed=kdwp-wildlife-areas')).response.responseCode,200,'cold failure fixture leaves the independent successful fixture intact');
+  assert.equal(fixtures.hits.kdwp,0,'fresh fixture counts do not include the successful case');
   const outage=await request(fixtures,'/api/live-context?feed=kdwp-wildlife-areas');assert.equal(outage.response.responseCode,503);assert.match(JSON.parse(outage.body).error,/OFFLINE SYNTHETIC KDWP outage/);assert.equal(JSON.parse(outage.body).data,undefined);
   const animals=await request(fixtures,'/api/event-atlas/tile?kind=fauna&date=2025-01-01&z=4&x=3&y=6');assert.equal(animals.response.responseCode,200);assert.ok(animals.response.responseHeaders.some(header=>header.name==='Content-Type'&&header.value==='image/png'));assert.equal(fixtures.hits.animals,1);
+  assert.equal(successful.hits.kdwp,1);assert.equal(successful.hits.animals,0,'the cold failure and animal reads do not mutate the successful fixture');
   assert.equal((await request(fixtures,'/api/live-context?feed=kdwp-wiha-access')).handled,false,'no blanket success response for other providers');
 });
 
