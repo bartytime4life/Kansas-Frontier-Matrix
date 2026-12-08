@@ -6,6 +6,8 @@ import { loadPublicLabSnapshot } from '../app/labs/snapshot-loader.mjs';
 import { validateRetainedLiterature } from '../app/labs/literature-context.mjs';
 import pollenCore from '../app/labs/pollen-core/pollen-core.json' with {type:'json'};
 import { validatePollenCore } from '../app/labs/pollen-core/pollen-model.mjs';
+import harvestHistory from '../app/labs/harvest-history/harvest-history.json' with {type:'json'};
+import { HARVEST_CROPS, validateHarvest } from '../app/labs/harvest-history/harvest-model.mjs';
 
 const expected = new Set();
 const directories = ['labs-data', 'labs-data-extension', 'labs-data-bridges', 'labs-data-observatory'];
@@ -28,3 +30,5 @@ console.log(`Validated ${expected.size} public Labs snapshots: hashes, sizes, co
 console.log(`Validated ${await validateRetainedLiterature()} retained bibliography receipts: fixed source, capture time, row projection and fingerprint.`);
 const pollen=await validatePollenCore(pollenCore);
 console.log(`Validated ${pollen.samples.length} retained pollen levels and ${pollen.controls.length} dating controls: safe grouped counts, chronology, extraction receipts and projection fingerprint.`);
+const harvest=await validateHarvest(harvestHistory);
+console.log(`Validated ${harvest.records.length} retained USDA annual tables and ${harvest.records.length*HARVEST_CROPS.length} crop-years: source-year receipts, native units, production reconciliation and explicit capture gaps.`);

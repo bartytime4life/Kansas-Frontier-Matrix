@@ -28,6 +28,8 @@ const workspaces = [
     keywords:'paleoecology prairie radiocarbon chronology dating uncertainty' },
   { id:'atlas-pollen-core',label:RECORD_SUPPORTING_TOOLS['ice-age-prairie'][0].label,href:RECORD_SUPPORTING_TOOLS['ice-age-prairie'][0].href,topic:'Deep time',kind:'Lab',
     question:'Inspect measured pollen composition against sediment depth and the archived dating controls, preserving the sediment break.',coverage:'100 Cheyenne Bottoms levels · six reported radiocarbon controls · retained historical archive',source:'NOAA NCEI · North American Pollen Database',keywords:RECORD_SUPPORTING_TOOLS['ice-age-prairie'][0].keywords },
+  { id:'atlas-harvest-history',label:RECORD_SUPPORTING_TOOLS.harvest[0].label,href:RECORD_SUPPORTING_TOOLS.harvest[0].href,topic:'Water & land',kind:'Lab',
+    question:'How do reported harvested acres and yield account for a difference in grain production between two Kansas harvest years?',coverage:RECORD_SUPPORTING_TOOLS.harvest[0].detail+' · four crops',source:'USDA NASS · State Agriculture Overview',keywords:RECORD_SUPPORTING_TOOLS.harvest[0].keywords },
   { id:'atlas-congress-terms',label:'Congressional terms',href:'/labs/source-records?study=congress-terms',topic:'People',
     question:'Inspect recorded Kansas public-service terms by chamber and decade.',coverage:'Retained archive selection · paged source reads',source:'unitedstates Congress legislators',
     keywords:'public office legislature congress senate house terms' },

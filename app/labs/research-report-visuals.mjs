@@ -12,7 +12,9 @@ const clamp=v=>Math.max(0,Math.min(1,v));
 function fraction(v,lo,hi){if(lo===hi)return .5;const scale=Math.max(Math.abs(lo),Math.abs(hi));const f=(v/scale-lo/scale)/(hi/scale-lo/scale);return Number.isFinite(f)?clamp(f):.5;}
 const ticks=(lo,hi)=>lo===hi?[lo]:[0,.25,.5,.75,1].map(t=>lo*(1-t)+hi*t).filter(finite);
 const barTicks=(lo,hi)=>lo<0&&hi>0?[lo,0,hi]:ticks(lo,hi);
-function tickLabel(v){if(v===0)return '0';const a=Math.abs(v);return a>=1e7||a<.001?v.toExponential(2):new Intl.NumberFormat('en-US',{maximumSignificantDigits:5}).format(v);}
+const axisNumber=new Intl.NumberFormat('en-US',{maximumSignificantDigits:5});
+const compactMagnitude=v=>Math.abs(v)>=1e6&&Math.abs(v)<1e12;
+function tickLabel(v){if(v===0)return '0';const a=Math.abs(v);if(compactMagnitude(v)){const unit=a>=1e9?1e9:1e6;return axisNumber.format(v/unit)+(unit===1e9?'B':'M');}return a>=1e12||a<.001?v.toExponential(2):axisNumber.format(v);}
 const svgText=(x,y,label,anchor='start',size=11)=>`<text x="${coord(x)}" y="${coord(y)}" text-anchor="${anchor}" font-size="${size}" fill="#46616f">${esc(label)}</text>`;
 const line=(x1,x2,y1,y2,stroke='#d0e0e3')=>`<line x1="${coord(x1)}" x2="${coord(x2)}" y1="${coord(y1)}" y2="${coord(y2)}" stroke="${stroke}"/>`;
 const markTitle=(p,chart)=>`<title>${esc(`${p.label}: ${p.value===null?'Not supplied':p.value}${chart.kind==='range'?' – '+p.high:''} ${chart.unit||''}`)}</title>`;
@@ -67,5 +69,6 @@ export function renderReportChart(chart){
  else if(valid.length){const categorical=chart.kind==='bars'&&chart.values.length<=24&&chart.values.some(p=>!/^\d{4}(?:$|-|s)/.test(p.label));graphic=categorical?horizontalBars(chart,valid):orderedFigure(chart,valid);description=chart.kind==='line'?'Points follow the supplied order. Missing positions break the line; they are not interpolated.':chart.kind==='stripes'?'Color encodes the reported value within this selected range. Constant values are neutral; blank positions are missing.':'Bars extend from zero; dots on the baseline are reported zeroes. Missing positions are not bars. Labels follow the supplied categories, not an inferred interval scale.';}
  const labels=chart.kind==='range'?['Source label','Younger / lower ('+chart.unit+')','Older / upper ('+chart.unit+')']:['Source label',chart.unit||'Value'];
  const rows=chart.values.map(p=>chart.kind==='range'?[p.label,p.value,p.high]:[p.label,p.value]);
- return `<figure><h3>${esc(chart.label)} <small>${esc(chart.unit)}</small></h3>${graphic||'<p class="note">No quantified values in the selected view.</p>'}${graphic?`<p class="figure-note">${valid.length} reported · ${missing} missing. ${esc(description)}</p>`:''}${chart.method?`<p class="figure-note">${esc(chart.method)}</p>`:''}${reportRowsTable(labels,rows,'Exact plotted values')}</figure>`;
+ const compactUnits=chart.values.some(p=>finite(p.value)&&compactMagnitude(p.value)||chart.kind==='range'&&finite(p.high)&&compactMagnitude(p.high));
+ return `<figure><h3>${esc(chart.label)} <small>${esc(chart.unit)}</small></h3>${graphic||'<p class="note">No quantified values in the selected view.</p>'}${graphic?`<p class="figure-note">${valid.length} reported · ${missing} missing. ${esc(description)}${compactUnits?' M = million; B = billion in axis labels. Exact native values follow.':''}</p>`:''}${chart.method?`<p class="figure-note">${esc(chart.method)}</p>`:''}${reportRowsTable(labels,rows,'Exact plotted values')}</figure>`;
 }
