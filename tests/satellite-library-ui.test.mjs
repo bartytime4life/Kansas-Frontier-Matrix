@@ -15,6 +15,7 @@ const model = await compile("../app/satellite-library.ts", { "./satellite-librar
 const selection = await compile("../app/satellites/satellite-selection.ts", { "../satellite-library": model });
 const image = await compile("../app/satellites/satellite-image-state.ts");
 const view = await compile("../app/satellites/satellite-view.ts", { "../satellite-library": model });
+const playback = await compile("../app/satellites/satellite-playback.ts", { "../satellite-library": model });
 const bounded = await compile("../app/bounded-json.ts");
 const TRUE = "VIIRS_NOAA20_CorrectedReflectance_TrueColor", OTHER = "VIIRS_NOAA21_CorrectedReflectance_TrueColor";
 const DATES = ["2024-03-01T00:00:00.000Z", "2024-03-02T00:00:00.000Z", "2024-03-03T00:00:00.000Z"];
@@ -46,13 +47,15 @@ function fakeClock() {
 async function setup(t, { url = "https://kfm.test/satellites", delayedRuntime = false, clipboard } = {}) {
   const clock = fakeClock(), maps = [], requests = [], runtimes = [], listeners = new Map(), observers = [];
   const location = new URL(url);
+  const documentEvents = new Map();
+  const document = { visibilityState: "visible", addEventListener(name, fn) { documentEvents.set(name, fn); }, removeEventListener(name) { documentEvents.delete(name); } };
   const window = { location, setTimeout: clock.setTimeout, clearTimeout: clock.clearTimeout,
     history: { state: null, replaceState(_state, _unused, value) { window.location = new URL(value, window.location); } },
     addEventListener(name, fn) { listeners.set(name, fn); }, removeEventListener(name) { listeners.delete(name); }, matchMedia() { return { matches: true }; },
   };
   class StubMap {
     constructor(options) {
-      this.options = options; this.events = new Map(); this.sources = new Map(Object.entries(options.style.sources)); this.layers = new Map(options.style.layers.map(layer => [layer.id, layer])); this.removed = false; this.removedSources = [];
+      this.options = options; this.events = new Map(); this.sources = new Map(Object.entries(options.style.sources)); this.layers = new Map(options.style.layers.map(layer => [layer.id, layer])); this.removed = false; this.removedSources = []; this.addedSources = [];
       this.camera = { lng: options.center[0], lat: options.center[1], zoom: options.zoom, bearing: options.bearing ?? 0, pitch: options.pitch ?? 0 }; maps.push(this);
     }
     check() { assert.equal(this.removed, false, "no MapLibre mutation after removal"); }
@@ -60,7 +63,7 @@ async function setup(t, { url = "https://kfm.test/satellites", delayedRuntime = 
     off(name, fn) { this.check(); this.events.get(name)?.delete(fn); }
     emit(name, value = {}) { for (const fn of [...this.events.get(name) ?? []]) fn(value); }
     addControl() { this.check(); }
-    addSource(id, value) { this.check(); if (this.throwOnAddSource) throw new Error("Source could not be added"); this.sources.set(id, value); }
+    addSource(id, value) { this.check(); if (this.throwOnAddSource) throw new Error("Source could not be added"); this.sources.set(id, value); this.addedSources.push(id); }
     getSource(id) { this.check(); return this.sources.get(id); }
     removeSource(id) { this.check(); this.sources.delete(id); this.removedSources.push(id); }
     addLayer(value) { this.check(); this.layers.set(value.id, value); }
@@ -81,9 +84,9 @@ async function setup(t, { url = "https://kfm.test/satellites", delayedRuntime = 
   const h = await componentHarness("app/satellites/satellite-library.tsx", {
     "next/link": { default: "a" }, "../maplibre-seam": { loadMapLibre: () => { const pending = deferred(); runtimes.push(pending); if (!delayedRuntime) pending.resolve(runtime); return pending.promise; } },
     "../kansas-orientation": { ORIENTATION_SOURCE_ID: "orientation-kansas", orientationSource: () => ({ type: "geojson", data: { type: "FeatureCollection", features: [] } }) },
-    "../bounded-json": bounded, "../satellite-library": model, "./satellite-selection": selection, "./satellite-image-state": image, "./satellite-view": view,
+    "../bounded-json": bounded, "../satellite-library": model, "./satellite-selection": selection, "./satellite-image-state": image, "./satellite-view": view, "./satellite-playback": playback,
     "./satellite-library.module.css": { default: new Proxy({}, { get: (_, key) => String(key) }) },
-  }, { window, URLSearchParams, queueMicrotask, navigator: { clipboard },
+  }, { window, document, URLSearchParams, queueMicrotask, navigator: { clipboard },
     fetch(url, options) { const pending = deferred(); requests.push({ ...pending, url, signal: options.signal }); return pending.promise; },
     ResizeObserver: class { constructor(fn) { this.callback = fn; this.disconnected = false; observers.push(this); } observe() {} disconnect() { this.disconnected = true; } },
   });
@@ -99,7 +102,8 @@ async function setup(t, { url = "https://kfm.test/satellites", delayedRuntime = 
   async function flush() { let tree; for (let i = 0; i < 4; i++) { tree = draw(); await settle(); } return tree; }
   async function respond(index, body) { requests[index].resolve(new Response(JSON.stringify(body), { headers: { "content-type": "application/json" } })); return flush(); }
   await flush();
-  return { h, maps, requests, runtimes, runtime, clock, observers, window, draw, flush, respond, dispose,
+  return { h, maps, requests, runtimes, runtime, clock, observers, window, documentEvents, draw, flush, respond, dispose,
+    async visibility(state) { document.visibilityState = state; documentEvents.get("visibilitychange")?.(); return flush(); },
     async popstate(url) { window.location = new URL(url, window.location); listeners.get("popstate")(); return flush(); },
     async ready(body = available(TRUE)) { maps[0].emit("load"); await flush(); return respond(0, body); },
   };
@@ -339,4 +343,167 @@ test("map restart retains captured view and rejects old moveend handlers without
   map.emit("load"); tree = await ui.flush();
   assert.equal(findNode(tree, node => node.props?.id === "satellite-opacity").props.value, 55);
   assert.equal(ui.window.location.searchParams.get("view"), "-96.7,38.8,8.2,15,35"); assert.equal(ui.requests.length, 1);
+});
+
+test("finite playback waits for real tile loading, preserves unequal advertised gaps and stops at its selected end", async t => {
+  const gaps = ["2024-03-01T00:00:00.000Z", "2024-03-04T00:00:00.000Z", "2024-03-19T00:00:00.000Z", "2024-04-07T00:00:00.000Z"];
+  const ui = await setup(t); let tree = await ui.ready(available(TRUE, gaps)); const map = ui.maps[0];
+  assert.equal(selectNode(tree, "satellite-playback-count").props.value, 12);
+  assert.equal(selectNode(tree, "satellite-date").props.value, gaps.at(-1), "nothing autoplays on catalog/map load");
+  button(tree, "Play history").props.onClick(); tree = await ui.flush();
+  assert.equal(selectNode(tree, "satellite-date").props.value, gaps[0]); assert.match(text(tree), /Frame 1 of 4/);
+  const firstSource = map.raster(), firstAdds = map.addedSources.length;
+  ui.clock.advance(5000); tree = await ui.flush();
+  assert.equal(selectNode(tree, "satellite-date").props.value, gaps[0]); assert.equal(map.addedSources.length, firstAdds, "waiting never preloads the next frame");
+  for (let index = 0; index < gaps.length; index++) {
+    const source = map.raster();
+    map.emit("sourcedata", { sourceId: source, sourceDataType: "metadata", isSourceLoaded: true });
+    ui.clock.advance(2500); tree = await ui.flush();
+    assert.equal(selectNode(tree, "satellite-date").props.value, gaps[index], "metadata completion cannot establish imagery");
+    map.emit("sourcedata", { sourceId: source, tile: { state: "loaded" }, isSourceLoaded: false });
+    ui.clock.advance(2500); tree = await ui.flush();
+    assert.equal(selectNode(tree, "satellite-date").props.value, gaps[index], "a successful tile cannot advance while the source is still pending");
+    assert.equal(ui.clock.timers.size, 1, "the source deadline remains active while visible tiles are pending");
+    map.emit("sourcedata", { sourceId: source, sourceDataType: "idle", isSourceLoaded: true });
+    const timerIds = [...ui.clock.timers.keys()];
+    map.emit("sourcedata", { sourceId: source, tile: { state: "loaded" }, isSourceLoaded: true });
+    assert.deepEqual([...ui.clock.timers.keys()], timerIds, "later tiles do not restart or duplicate the hold");
+    ui.clock.advance(1999); tree = await ui.flush();
+    assert.equal(selectNode(tree, "satellite-date").props.value, gaps[index]);
+    ui.clock.advance(1); tree = await ui.flush();
+    assert.equal(selectNode(tree, "satellite-date").props.value, gaps[Math.min(index + 1, gaps.length - 1)]);
+    assert.equal([...map.sources.keys()].filter(id => id.startsWith("satellite-library-image-")).length, 1);
+  }
+  assert.match(text(tree), /History finished at the selected end period/); assert.ok(button(tree, "Play history"));
+  assert.equal(ui.clock.timers.size, 0); const finishedAdds = map.addedSources.length;
+  ui.clock.advance(60000); tree = await ui.flush();
+  assert.equal(selectNode(tree, "satellite-date").props.value, gaps.at(-1)); assert.equal(map.addedSources.length, finishedAdds); assert.notEqual(map.raster(), firstSource);
+  assert.equal(ui.requests.length, 1, "frames reuse the verified provider catalog"); assert.equal(ui.maps.length, 1);
+  assert.match(text(tree), /Dates can have unequal gaps; playback timing is not observation cadence/);
+});
+
+test("recent-period count makes a bounded plan and unavailable map/date states keep Play disabled", async t => {
+  const ui = await setup(t); let tree = ui.draw(); assert.equal(button(tree, "Play history").props.disabled, true);
+  const times = Array.from({ length: 15 }, (_, index) => new Date(Date.UTC(2024, 0, index + 1)).toISOString());
+  tree = await ui.ready(available(TRUE, times));
+  selectNode(tree, "satellite-playback-count").props.onChange({ target: { value: "6" } }); tree = await ui.flush();
+  button(tree, "Play history").props.onClick(); tree = await ui.flush();
+  assert.equal(selectNode(tree, "satellite-date").props.value, times[9]); assert.match(text(tree), /Frame 1 of 6/);
+  button(tree, "Pause").props.onClick(); tree = await ui.flush();
+  selectNode(tree, "satellite-date").props.onChange({ target: { value: times[0] } }); tree = await ui.flush();
+  assert.equal(button(tree, "Play history").props.disabled, true, "one earlier period cannot form playback");
+  ui.maps[0].emit("webglcontextlost"); tree = await ui.flush(); assert.equal(button(tree, "Play history").props.disabled, true);
+});
+
+test("pause cancels the hold immediately and stale session timers or tile callbacks cannot advance a new session", async t => {
+  const ui = await setup(t); let tree = await ui.ready(); const map = ui.maps[0];
+  button(tree, "Play history").props.onClick(); tree = await ui.flush(); const oldSource = map.raster();
+  const oldData = [...map.events.get("sourcedata")];
+  map.emit("sourcedata", { sourceId: oldSource, tile: { state: "loaded" }, isSourceLoaded: true });
+  const staleTimer = [...ui.clock.timers.values()][0].fn;
+  tree = await ui.flush(); button(tree, "Pause").props.onClick(); tree = await ui.flush(); assert.equal(ui.clock.timers.size, 0);
+  selectNode(tree, "satellite-date").props.onChange({ target: { value: DATES[2] } }); tree = await ui.flush();
+  button(tree, "Play history").props.onClick(); tree = await ui.flush(); const currentSource = map.raster();
+  assert.notEqual(currentSource, oldSource);
+  staleTimer(); for (const fn of oldData) fn({ sourceId: oldSource, tile: { state: "loaded" }, isSourceLoaded: true }); tree = await ui.flush();
+  assert.equal(selectNode(tree, "satellite-date").props.value, DATES[0]); assert.ok(button(tree, "Pause"));
+  assert.equal(ui.clock.timers.size, 1, "only the current image deadline remains until its own tile loads");
+  ui.clock.advance(2500); tree = await ui.flush(); assert.equal(selectNode(tree, "satellite-date").props.value, DATES[0]);
+});
+
+test("current-source failure and stalled coverage pause playback, retain Retry and never advance from late success", async t => {
+  for (const failure of ["error", "deadline", "pending"]) {
+    const ui = await setup(t); let tree = await ui.ready(); const map = ui.maps[0];
+    button(tree, "Play history").props.onClick(); tree = await ui.flush(); const source = map.raster();
+    const lateData = [...map.events.get("sourcedata")];
+    if (failure === "error") {
+      map.emit("sourcedata", { sourceId: source, tile: { state: "loaded" }, isSourceLoaded: true });
+      map.emit("error", { sourceId: source, error: { message: "Missing coverage" } });
+    } else {
+      if (failure === "pending") map.emit("sourcedata", { sourceId: source, tile: { state: "loaded" }, isSourceLoaded: false });
+      ui.clock.advance(30000);
+    }
+    tree = await ui.flush(); assert.match(text(tree), /Playback paused:/); assert.ok(button(tree, "Retry imagery"));
+    assert.equal(button(tree, "Play history").props.disabled, true);
+    for (const fn of lateData) fn({ sourceId: source, tile: { state: "loaded" }, isSourceLoaded: true }); ui.clock.advance(5000); tree = await ui.flush();
+    assert.equal(selectNode(tree, "satellite-date").props.value, DATES[0]); assert.match(text(tree), /Coverage incomplete or unavailable/);
+    button(tree, "Retry imagery").props.onClick(); tree = await ui.flush(); assert.equal(selectNode(tree, "satellite-date").props.value, DATES[0]);
+    assert.equal(ui.requests.length, 1);
+  }
+});
+
+test("imagery construction failure pauses an active plan and retains the selected frame for explicit retry", async t => {
+  const ui = await setup(t); let tree = await ui.ready(); const map = ui.maps[0];
+  map.throwOnAddSource = true;
+  button(tree, "Play history").props.onClick(); tree = await ui.flush();
+  assert.match(text(tree), /Playback paused because imagery is unavailable/); assert.ok(button(tree, "Retry imagery"));
+  assert.equal(button(tree, "Pause"), undefined); assert.equal(selectNode(tree, "satellite-date").props.value, DATES[0]);
+  ui.clock.advance(5000); tree = await ui.flush(); assert.equal(selectNode(tree, "satellite-date").props.value, DATES[0]);
+  assert.equal(ui.clock.timers.size, 0); assert.equal(ui.requests.length, 1);
+});
+
+test("hidden documents pause immediately and becoming visible does not resume playback", async t => {
+  const ui = await setup(t); let tree = await ui.ready(); const map = ui.maps[0];
+  button(tree, "Play history").props.onClick(); await ui.flush();
+  map.emit("sourcedata", { sourceId: map.raster(), tile: { state: "loaded" }, isSourceLoaded: true });
+  tree = await ui.visibility("hidden"); assert.match(text(tree), /Playback paused while this tab is hidden/); assert.equal(ui.clock.timers.size, 0);
+  ui.clock.advance(10000); tree = await ui.visibility("visible");
+  assert.equal(selectNode(tree, "satellite-date").props.value, DATES[0]); assert.equal(button(tree, "Pause"), undefined);
+  map.emit("sourcedata", { sourceId: map.raster(), tile: { state: "loaded" }, isSourceLoaded: true }); ui.clock.advance(3000); tree = await ui.flush();
+  assert.equal(selectNode(tree, "satellite-date").props.value, DATES[0]);
+  ui.dispose(); assert.equal(ui.documentEvents.size, 0);
+});
+
+test("manual date/layer/refresh/history/count actions pause a finite session and reject its scheduled advance", async t => {
+  for (const action of ["date", "layer", "refresh", "history", "count"]) {
+    const ui = await setup(t); let tree = await ui.ready(); const map = ui.maps[0];
+    button(tree, "Play history").props.onClick(); tree = await ui.flush();
+    map.emit("sourcedata", { sourceId: map.raster(), tile: { state: "loaded" }, isSourceLoaded: true }); tree = await ui.flush();
+    const staleTimer = [...ui.clock.timers.values()][0].fn;
+    if (action === "date") selectNode(tree, "satellite-date").props.onChange({ target: { value: DATES[2] } });
+    if (action === "layer") selectNode(tree, "satellite-layer").props.onChange({ target: { value: OTHER } });
+    if (action === "refresh") button(tree, "Refresh dates").props.onClick();
+    if (action === "history") { const url = new URL(ui.window.location); url.searchParams.set("time", DATES[2]); await ui.popstate(url.href); }
+    if (action === "count") selectNode(tree, "satellite-playback-count").props.onChange({ target: { value: "24" } });
+    tree = await ui.flush(); staleTimer(); ui.clock.advance(5000); tree = await ui.flush();
+    assert.equal(button(tree, "Pause"), undefined, action);
+    if (action === "layer" || action === "refresh") {
+      tree = await ui.respond(1, available(action === "layer" ? OTHER : TRUE));
+      assert.equal(button(tree, "Pause"), undefined, "completed provider checks never resume history");
+    }
+    assert.equal(selectNode(tree, "satellite-date").props.value, action === "date" || action === "history" ? DATES[2] : DATES[0]);
+  }
+});
+
+test("copy pauses playback and shares only one verified period without autoplay or extra provider reads", async t => {
+  const copied = [], ui = await setup(t, { clipboard: { writeText: async value => { copied.push(value); } } }); let tree = await ui.ready(); const map = ui.maps[0];
+  button(tree, "Play history").props.onClick(); tree = await ui.flush();
+  map.emit("sourcedata", { sourceId: map.raster(), tile: { state: "loaded" }, isSourceLoaded: true }); tree = await ui.flush();
+  await button(tree, "Copy view link").props.onClick(); tree = await ui.flush(); assert.equal(button(tree, "Pause"), undefined);
+  const url = new URL(copied[0]); assert.equal(url.searchParams.get("time"), DATES[0]);
+  assert.deepEqual([...url.searchParams.keys()].sort(), ["layer", "time", "view"]);
+  ui.clock.advance(5000); tree = await ui.flush(); assert.equal(selectNode(tree, "satellite-date").props.value, DATES[0]); assert.equal(ui.requests.length, 1);
+});
+
+test("playback preserves camera and opacity, pauses for map errors/restart and clears its timer on disposal", async t => {
+  const ui = await setup(t); let tree = await ui.ready(); const map = ui.maps[0];
+  map.jumpTo({ center: [-96.8, 39.2], zoom: 8.1, bearing: 12, pitch: 35 });
+  findNode(tree, node => node.props?.id === "satellite-opacity").props.onChange({ target: { value: "55" } }); tree = await ui.flush();
+  const camera = { ...map.camera };
+  button(tree, "Play history").props.onClick(); await ui.flush();
+  map.emit("sourcedata", { sourceId: map.raster(), tile: { state: "loaded" }, isSourceLoaded: true }); ui.clock.advance(2000); tree = await ui.flush();
+  assert.equal(selectNode(tree, "satellite-date").props.value, DATES[1]); assert.deepEqual(map.camera, camera);
+  assert.equal(map.layers.get(`${map.raster()}-raster`).paint["raster-opacity"], 0.55);
+  assert.equal(ui.window.location.searchParams.get("view"), "-96.8,39.2,8.1,12,35"); assert.equal(ui.window.location.searchParams.get("opacity"), "55");
+  map.emit("sourcedata", { sourceId: map.raster(), tile: { state: "loaded" }, isSourceLoaded: true });
+  const staleTimer = [...ui.clock.timers.values()][0].fn;
+  map.emit("webglcontextlost"); tree = await ui.flush(); assert.match(text(tree), /Playback paused because the map is unavailable/);
+  button(tree, "Restart map").props.onClick(); await ui.flush(); staleTimer();
+  ui.maps[1].emit("load"); tree = await ui.flush(); assert.equal(selectNode(tree, "satellite-date").props.value, DATES[1]); assert.equal(button(tree, "Pause"), undefined);
+  assert.deepEqual(ui.maps[1].camera, camera); assert.equal(ui.requests.length, 1);
+  button(tree, "Play history").props.onClick(); await ui.flush();
+  ui.maps[1].emit("sourcedata", { sourceId: ui.maps[1].raster(), tile: { state: "loaded" }, isSourceLoaded: true });
+  const disposedTimer = [...ui.clock.timers.values()][0].fn;
+  ui.dispose(); assert.equal(ui.clock.timers.size, 0); assert.equal(ui.documentEvents.size, 0);
+  disposedTimer(); assert.equal(ui.requests.length, 1);
 });

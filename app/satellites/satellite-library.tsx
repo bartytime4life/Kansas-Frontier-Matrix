@@ -15,6 +15,7 @@ import styles from "./satellite-library.module.css";
 import { satelliteImageStateAfterData, type SatelliteImageState } from "./satellite-image-state";
 import { selectSatellitePeriod, type SatelliteTimeRequest } from "./satellite-selection";
 import { readSatelliteView, serializeSatelliteCamera, setSatelliteViewParams, satelliteShareUrl, type SatelliteCamera, type SatelliteViewState } from "./satellite-view";
+import { satellitePlaybackPeriods, SATELLITE_PLAYBACK_COUNTS, SATELLITE_PLAYBACK_HOLD_MS } from "./satellite-playback";
 
 const INITIAL_LAYER = "VIIRS_NOAA20_CorrectedReflectance_TrueColor";
 const BOUNDARY_LAYER = "satellite-library-kansas";
@@ -23,6 +24,8 @@ const RASTER_TIMEOUT_MS = 30000;
 const KANSAS_BOUNDS: [[number, number], [number, number]] = [[-102.1, 36.9], [-94.5, 40.1]];
 const GROUPS = [...new Set(SATELLITE_LIBRARY_LAYERS.map(layer => layer.group))];
 type RasterOwner = { map: MapLibreMap; sourceId: string; layerId: string; dispose: () => void };
+type PlaybackSession = { generation: number; layerId: string; periods: readonly string[]; index: number; loadedTime: string | null; timer: number | undefined };
+type PlaybackProgress = { running: boolean; index: number; total: number; message: string };
 
 function replaceSelectionUrl(layer: string, time: string | undefined, view: SatelliteViewState) {
   const url = new URL(window.location.href);
@@ -57,6 +60,8 @@ export default function SatelliteLibrary() {
   const [legendError, setLegendError] = useState(false);
   const [copyStatus, setCopyStatus] = useState<"" | "copying" | "copied" | "manual" | "unavailable">("");
   const [copyFallback, setCopyFallback] = useState("");
+  const [playbackCount, setPlaybackCount] = useState(12);
+  const [playbackProgress, setPlaybackProgress] = useState<PlaybackProgress | null>(null);
   const mapContainer = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const rasterRef = useRef<RasterOwner | null>(null);
@@ -73,24 +78,73 @@ export default function SatelliteLibrary() {
   const copyGeneration = useRef(0);
   const mounted = useRef(true);
   const restoredOnce = useRef(false);
+  const playbackRef = useRef<PlaybackSession | null>(null);
+  const playbackGeneration = useRef(0);
   const layer = satelliteLibraryLayer(layerId)!;
   const validAvailability = availability?.layerId === layerId ? availability : null;
   const selectedTime = validAvailability?.times.includes(time) ? time : "";
   const timeIndex = validAvailability?.times.indexOf(selectedTime) ?? -1;
+  const playbackPlan = satellitePlaybackPeriods(validAvailability?.times ?? [], selectedTime, playbackCount);
   const worldviewUrl = `https://worldview.earthdata.nasa.gov/?l=${encodeURIComponent(layerId)}${selectedTime ? `&t=${encodeURIComponent(selectedTime)}` : ""}&v=-104,35,-92,42`;
   const clearCopy = useCallback(() => { copyGeneration.current += 1; setCopyStatus(""); setCopyFallback(""); }, []);
   const persistUrl = useCallback(() => {
     const current = selectionRef.current;
     replaceSelectionUrl(current.layerId, current.verified ? current.time : undefined, viewRef.current);
   }, []);
+  const pausePlayback = useCallback((message = "") => {
+    const session = playbackRef.current;
+    playbackGeneration.current += 1;
+    if (session) {
+      window.clearTimeout(session.timer); playbackRef.current = null;
+      setPlaybackProgress({ running: false, index: session.index, total: session.periods.length, message: message || "Playback paused." });
+    } else if (!message) setPlaybackProgress(null);
+  }, []);
+  const showPlaybackFrame = useCallback((session: PlaybackSession, index: number) => {
+    const current = selectionRef.current;
+    if (!mounted.current || playbackRef.current !== session || playbackGeneration.current !== session.generation) return;
+    const next = session.periods[index];
+    if (!next || current.checking || current.layerId !== session.layerId || !availabilityRef.current?.times.includes(next)) {
+      pausePlayback("Playback paused because the selected source changed."); return;
+    }
+    session.index = index; session.loadedTime = null; window.clearTimeout(session.timer); session.timer = undefined;
+    clearCopy(); selectionRef.current = { layerId: session.layerId, time: next, verified: true, checking: false };
+    rasterGeneration.current += 1; rasterRef.current?.dispose();
+    setImageState("loading"); setTime(next); setDateNote(""); persistUrl();
+    setPlaybackProgress({ running: true, index, total: session.periods.length, message: "" });
+  }, [clearCopy, pausePlayback, persistUrl]);
+  const playbackImageLoaded = useCallback((frameTime: string) => {
+    const session = playbackRef.current;
+    if (!session || session.generation !== playbackGeneration.current || session.loadedTime === frameTime
+      || session.periods[session.index] !== frameTime || selectionRef.current.time !== frameTime || selectionRef.current.layerId !== session.layerId) return;
+    session.loadedTime = frameTime;
+    session.timer = window.setTimeout(() => {
+      session.timer = undefined;
+      if (!mounted.current || playbackRef.current !== session || playbackGeneration.current !== session.generation) return;
+      if (document.visibilityState === "hidden") { pausePlayback("Playback paused while this tab is hidden."); return; }
+      if (session.index + 1 === session.periods.length) {
+        playbackRef.current = null; playbackGeneration.current += 1;
+        setPlaybackProgress({ running: false, index: session.index, total: session.periods.length, message: "History finished at the selected end period." });
+      } else showPlaybackFrame(session, session.index + 1);
+    }, SATELLITE_PLAYBACK_HOLD_MS);
+  }, [pausePlayback, showPlaybackFrame]);
 
   useEffect(() => {
     mounted.current = true;
-    return () => { mounted.current = false; copyGeneration.current += 1; };
+    return () => {
+      mounted.current = false; copyGeneration.current += 1; playbackGeneration.current += 1;
+      window.clearTimeout(playbackRef.current?.timer); playbackRef.current = null;
+    };
   }, []);
 
   useEffect(() => {
+    const visibility = () => { if (document.visibilityState === "hidden") pausePlayback("Playback paused while this tab is hidden."); };
+    document.addEventListener("visibilitychange", visibility);
+    return () => document.removeEventListener("visibilitychange", visibility);
+  }, [pausePlayback]);
+
+  useEffect(() => {
     const restore = () => {
+      pausePlayback();
       const wasRestored = restoredOnce.current;
       restoredOnce.current = true;
       const query = new URLSearchParams(window.location.search);
@@ -133,7 +187,7 @@ export default function SatelliteLibrary() {
     restore();
     window.addEventListener("popstate", restore);
     return () => window.removeEventListener("popstate", restore);
-  }, [clearCopy]);
+  }, [clearCopy, pausePlayback]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -146,6 +200,7 @@ export default function SatelliteLibrary() {
     const timeout = window.setTimeout(() => {
       if (!isCurrent()) return;
       active = false; controller.abort();
+      pausePlayback("Playback paused because provider dates are unavailable.");
       availabilityRef.current = null; selectionRef.current = { layerId, time: "", verified: false, checking: false };
       setAvailability(null); setAvailabilityError("The provider date check timed out. Try again shortly."); setLoading(false);
     }, 20000);
@@ -169,13 +224,14 @@ export default function SatelliteLibrary() {
       })
       .catch((error: unknown) => {
         if (!isCurrent()) return;
+        pausePlayback("Playback paused because provider dates are unavailable.");
         availabilityRef.current = null; selectionRef.current = { layerId, time: "", verified: false, checking: false };
         setAvailability(null);
         setAvailabilityError(error instanceof Error ? error.message : "Provider dates are unavailable. Try again shortly.");
       })
       .finally(() => { window.clearTimeout(timeout); if (isCurrent()) setLoading(false); });
     return () => { active = false; window.clearTimeout(timeout); controller.abort(); };
-  }, [hydrated, layerId, attempt, layer, clearCopy, persistUrl]);
+  }, [hydrated, layerId, attempt, layer, clearCopy, persistUrl, pausePlayback]);
 
   useEffect(() => {
     const generation = ++mapGeneration.current;
@@ -195,6 +251,7 @@ export default function SatelliteLibrary() {
     };
     const fail = (message: string) => {
       if (!isCurrent()) return;
+      pausePlayback("Playback paused because the map is unavailable.");
       stop(); setMapReady(false); setMapError(message);
     };
     const onMoveEnd = () => {
@@ -234,7 +291,7 @@ export default function SatelliteLibrary() {
       resize.observe(mapContainer.current);
     }).catch(() => fail("This browser could not start the satellite map. Restart it or continue with the provider links below."));
     return stop;
-  }, [mapAttempt, clearCopy, persistUrl]);
+  }, [mapAttempt, clearCopy, persistUrl, pausePlayback]);
 
   useEffect(() => {
     const instance = mapRef.current;
@@ -245,6 +302,7 @@ export default function SatelliteLibrary() {
     const rasterId = `${sourceId}-raster`;
     let active = true;
     let failed = false;
+    let genuineTileLoaded = false;
     const sameSelection = () => mapRef.current === instance && rasterGeneration.current === generation;
     const isCurrent = () => active && sameSelection() && rasterRef.current?.sourceId === sourceId;
     const dispose = () => {
@@ -261,12 +319,20 @@ export default function SatelliteLibrary() {
       if (!isCurrent() || failed || event.sourceId !== sourceId) return;
       const next = satelliteImageStateAfterData("loading", sourceId, event);
       if (next === "loaded") {
-        window.clearTimeout(timeout);
+        genuineTileLoaded = true;
         setImageState(previous => isCurrent() && !failed ? satelliteImageStateAfterData(previous, sourceId, event) : previous);
+        // Static views may show their first genuine tile. Playback waits for
+        // the visible source to finish and keeps its deadline while waiting.
+        if (!playbackRef.current) window.clearTimeout(timeout);
+      }
+      if (genuineTileLoaded && event.isSourceLoaded === true) {
+        window.clearTimeout(timeout);
+        playbackImageLoaded(selectedTime);
       }
     };
     const onError = (event: { error: { message: string }; sourceId?: string }) => {
       if (!isCurrent() || event.sourceId !== sourceId) return;
+      pausePlayback("Playback paused: coverage is incomplete or unavailable. Retry imagery or open the provider viewer.");
       failed = true; window.clearTimeout(timeout); setImageState("partial");
     };
     rasterRef.current = { map: instance, sourceId, layerId: rasterId, dispose };
@@ -274,6 +340,7 @@ export default function SatelliteLibrary() {
     instance.on("sourcedata", onData); instance.on("error", onError);
     const timeout = window.setTimeout(() => {
       if (!isCurrent()) return;
+      pausePlayback("Playback paused: imagery took too long to load. Retry imagery or open the provider viewer.");
       failed = true; setImageState("partial"); dispose();
     }, RASTER_TIMEOUT_MS);
     try {
@@ -281,10 +348,10 @@ export default function SatelliteLibrary() {
       instance.addLayer({ id: rasterId, type: "raster", source: sourceId, paint: { "raster-opacity": opacityRef.current / 100, "raster-fade-duration": 0 } }, BOUNDARY_LAYER);
     } catch {
       failed = true; dispose();
-      queueMicrotask(() => { if (sameSelection()) setImageState("partial"); });
+      queueMicrotask(() => { if (sameSelection()) { pausePlayback("Playback paused because imagery is unavailable. Retry imagery or open the provider viewer."); setImageState("partial"); } });
     }
     return dispose;
-  }, [mapReady, mapAttempt, rasterAttempt, layer, selectedTime, loading, availabilityError]);
+  }, [mapReady, mapAttempt, rasterAttempt, layer, selectedTime, loading, availabilityError, pausePlayback, playbackImageLoaded]);
 
   useEffect(() => {
     const owner = rasterRef.current;
@@ -293,6 +360,7 @@ export default function SatelliteLibrary() {
 
   const chooseLayer = (id: string) => {
     if (!satelliteLibraryLayer(id) || id === layerId) return;
+    pausePlayback();
     availabilityGeneration.current += 1; rasterGeneration.current += 1; rasterRef.current?.dispose();
     requestedTime.current = selectedTime ? { time: selectedTime, origin: "layer", previousPeriod: layer.period } : null;
     manualRefresh.current = false;
@@ -302,19 +370,22 @@ export default function SatelliteLibrary() {
   };
   const chooseTime = (next: string) => {
     if (loading || !validAvailability?.times.includes(next) || next === time) return;
+    pausePlayback();
     clearCopy(); selectionRef.current = { layerId, time: next, verified: true, checking: false };
     rasterGeneration.current += 1; rasterRef.current?.dispose(); setImageState("loading"); setTime(next); setDateNote(""); persistUrl();
   };
   const checkDates = (refresh: boolean) => {
     if (loading) return;
+    pausePlayback();
     availabilityGeneration.current += 1; rasterGeneration.current += 1; rasterRef.current?.dispose();
     requestedTime.current = selectedTime ? { time: selectedTime, origin: "refresh" } : requestedTime.current;
     manualRefresh.current = refresh;
     clearCopy(); selectionRef.current = { ...selectionRef.current, checking: true };
     setLoading(true); setAvailabilityError(""); setDateNote(""); setImageState("idle"); setLegendError(false); setAttempt(value => value + 1);
   };
-  const retryImage = () => { rasterGeneration.current += 1; rasterRef.current?.dispose(); setImageState("idle"); setRasterAttempt(value => value + 1); };
+  const retryImage = () => { pausePlayback(); rasterGeneration.current += 1; rasterRef.current?.dispose(); setImageState("idle"); setRasterAttempt(value => value + 1); };
   const restartMap = () => {
+    pausePlayback();
     clearCopy();
     rasterGeneration.current += 1; rasterRef.current?.dispose(); setMapReady(false); setMapError(""); setBasemapError(false); setImageState("idle"); setMapAttempt(value => value + 1);
   };
@@ -324,6 +395,7 @@ export default function SatelliteLibrary() {
     clearCopy(); opacityRef.current = next; viewRef.current = { ...viewRef.current, opacity: next }; setOpacity(next); persistUrl();
   };
   const copyView = async () => {
+    pausePlayback();
     const current = selectionRef.current;
     if (!current.verified || current.checking || !current.time) return;
     const instance = mapRef.current;
@@ -344,6 +416,14 @@ export default function SatelliteLibrary() {
     } catch {
       if (isCurrent()) { setCopyFallback(url); setCopyStatus("manual"); }
     }
+  };
+  const playHistory = () => {
+    if (playbackRef.current) { pausePlayback("Playback paused."); return; }
+    if (loading || !mapReady || mapError || availabilityError || imageState === "partial" || document.visibilityState === "hidden" || playbackPlan.length < 2) return;
+    const current = selectionRef.current;
+    if (!current.verified || current.checking || current.layerId !== layerId || current.time !== selectedTime) return;
+    const session: PlaybackSession = { generation: ++playbackGeneration.current, layerId, periods: playbackPlan, index: 0, loadedTime: null, timer: undefined };
+    playbackRef.current = session; showPlaybackFrame(session, 0);
   };
   const imageStatus = loading ? "Checking provider dates…" : availabilityError ? "Satellite imagery unavailable" : mapError ? "Map unavailable in this browser" : !mapReady ? "Preparing the map…" : imageState === "partial" ? "Coverage incomplete or unavailable" : imageState === "loaded" ? "Source image loaded · coverage may contain gaps" : selectedTime ? "Loading the selected period…" : "Choose an available period";
 
@@ -368,6 +448,7 @@ export default function SatelliteLibrary() {
           <label className={styles.field} htmlFor="satellite-date"><span>Source date / period</span><select id="satellite-date" value={selectedTime} disabled={!validAvailability || loading} onChange={event => chooseTime(event.target.value)}>{!selectedTime && <option value="">{loading ? "Checking dates…" : "No verified date"}</option>}{validAvailability && [...validAvailability.times].reverse().map(date => <option key={date} value={date}>{satelliteTimeLabel(layer, date)}</option>)}</select></label>
           <div className={styles.dateButtons}><button type="button" disabled={!validAvailability || timeIndex <= 0 || loading} onClick={() => validAvailability && chooseTime(validAvailability.times[timeIndex - 1])} aria-label="Previous available satellite period">← Previous</button><button type="button" disabled={!validAvailability || timeIndex < 0 || timeIndex >= validAvailability.times.length - 1 || loading} onClick={() => validAvailability && chooseTime(validAvailability.times[timeIndex + 1])} aria-label="Next available satellite period">Next →</button></div>
         </div>
+        <div className={styles.playback}><div className={styles.playbackControls}><button type="button" onClick={playHistory} disabled={!playbackProgress?.running && (loading || !mapReady || Boolean(mapError) || Boolean(availabilityError) || imageState === "partial" || playbackPlan.length < 2)} aria-pressed={Boolean(playbackProgress?.running)}>{playbackProgress?.running ? "Pause" : "Play history"}</button><label htmlFor="satellite-playback-count">Recent periods<select id="satellite-playback-count" value={playbackCount} onChange={event => { const count = Number(event.target.value); if (SATELLITE_PLAYBACK_COUNTS.some(value => value === count)) { pausePlayback(); setPlaybackCount(count); } }}>{SATELLITE_PLAYBACK_COUNTS.map(count => <option key={count} value={count}>Up to {count}</option>)}</select></label><span role="status" aria-live="polite" aria-atomic="true">{playbackProgress?.running ? `Frame ${playbackProgress.index + 1} of ${playbackProgress.total} · ${satelliteTimeLabel(layer, selectedTime)}` : playbackProgress?.message}</span></div><p>Each loaded image holds for 2 seconds. Dates can have unequal gaps; playback timing is not observation cadence.</p></div>
         <div className={styles.catalogCheck}><button type="button" onClick={() => checkDates(true)} disabled={loading} aria-busy={loading}>{loading ? "Checking dates…" : "Refresh dates"}</button><p>{validAvailability ? <>Provider catalog checked <time dateTime={validAvailability.checkedAt}>{validAvailability.checkedAt.slice(0, 19).replace("T", " ")} UTC</time></> : "Provider catalog has not been verified."}<span>This checks available dates, not image acquisition time.</span></p></div>
         <div className={styles.shareView}><button type="button" onClick={copyView} disabled={loading || !selectedTime || copyStatus === "copying"} aria-busy={copyStatus === "copying"}>Copy view link</button><span role="status" aria-live="polite">{copyStatus === "copying" ? "Copying view link…" : copyStatus === "copied" ? "View link copied." : copyStatus === "manual" ? "Select and copy the link below." : copyStatus === "unavailable" ? "The view link could not be prepared. Check the layer and date." : ""}</span>{copyFallback && <label>Satellite view link<input type="url" readOnly value={copyFallback} onFocus={event => event.currentTarget.select()} onClick={event => event.currentTarget.select()} /></label>}</div>
         {dateNote && <p className={styles.inlineNote} role="status">{dateNote}</p>}
