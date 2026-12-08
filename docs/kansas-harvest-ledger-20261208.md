@@ -171,3 +171,33 @@ source-context estimates, not admitted KFM data or a live forecast.
   checked. All artifacts are local verification outputs, not publication.
 - A second public build readback still matched the older 1,535-input
   `eb64b1b2` source. This candidate has not been deployed.
+
+### Remote browser acceptance follow-up
+
+The initial [remote matrix](https://github.com/bartytime4life/Kansas-Frontier-Matrix/actions/runs/48126277350)
+on PR #6445 passed core delivery, Labs scrolling, the terrain jobs,
+navigation, Explorer, welcome performance and sky replay. One separate
+focused job failed in `welcome scientific layers fill preview gaps at
+390x844`. Chrome 158 reported ten exact `Invalid InterceptionId.` replies
+while that case navigated a second time, at its synthetic KDWP outage check.
+The old raster requests had no matching Network request identity or failure
+event; the strict interception tracker correctly kept these as unconfirmed
+errors. This describes a browser/test-lifecycle failure, not a demonstrated
+harvest regression or proven application reload defect. The unchanged
+scenario also passed locally at both widths on Chrome 151.
+
+The earlier successful KDWP fixture was already deliberately cached by the
+welcome renderer, so the intended outage scenario is a **cold** provider read.
+Split that scenario into a separate fresh browser/profile and fixture at each
+width. The category preview and failed NLCD checks still exercise their
+original renderer and assertions; the independent cold KDWP case requires a
+real new isolated KDWP request, a loaded GBIF animal raster and zero failed
+KDWP geometry. No interception exceptions, provider-isolation rules,
+production code, cache rules or application input bytes are changed.
+
+Local verification on the exact 1,550-input harvest build: all 12 focused
+interception/fixture unit tests and all four corrected native welcome
+scientific cases (desktop and portrait; classification and independent
+Fauna outage) passed with no failures. The original unconfirmed-error and
+cross-request-isolation tests remain in force. Remote acceptance is
+restarted upon the test-only branch update.

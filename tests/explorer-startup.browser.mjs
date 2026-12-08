@@ -1387,44 +1387,45 @@ for(const [width,height] of [[320,568],[390,690],[390,844],[640,360]]){
  });
 }
 
+async function selectWelcomeScientificPreview(p, width, topic) {
+  if (topic === 'evidence') await openCategoryPreview(p, topic);
+  else {
+    if (await p.evaluate(`document.querySelector('.living-welcome').dataset.fullscreen==='true'`)) await returnStage(p);
+    if (width > 600) {
+      // Returning from the full-screen rail can leave a card beneath a
+      // stationary pointer. Start outside the cards before revealing the
+      // next target so this case exercises a fresh native pointer entry.
+      const outside = await p.evaluate(`(()=>{
+        for(const [x,y] of [[innerWidth-4,4],[4,4],[innerWidth-4,innerHeight-4],[4,innerHeight-4]]){
+          const hit=document.elementFromPoint(x,y);
+          if(hit&&!hit.closest('.topic-choice,.welcome-focus'))return {x,y};
+        }
+        return null;
+      })()`);
+      assert.ok(outside, 'a visible point outside the category cards is available');
+      await p.call('Input.dispatchMouseEvent', { type: 'mouseMoved', ...outside, button: 'none', buttons: 0 });
+      await p.wait(`!document.querySelector('.topic-callout:hover')`, 'pointer leaves the category cards before the next preview');
+    }
+    const point = await revealControl(p, '.topic-' + topic);
+    if (width > 600) {
+      assert.equal(await p.evaluate(`!!document.querySelector('.topic-${topic}:hover')`), false, 'the next card is not already hovered before pointer entry');
+      await p.call('Input.dispatchMouseEvent', { type: 'mouseMoved', ...point, button: 'none', buttons: 0 });
+      await p.wait(`!!document.querySelector('.topic-${topic}:hover')`, 'native pointer entry reaches the requested card');
+    } else await p.evaluate(`document.querySelector('.topic-${topic}').focus()`);
+  }
+  await p.wait(`document.querySelector('.domain-stage').dataset.topic===${JSON.stringify(topic)} && document.querySelector('.domain-stage-data') && window.__welcomeScientificMap?.isStyleLoaded()`, topic + ' has a settled preview');
+  assert.equal(await p.evaluate(`document.querySelector('.living-welcome').dataset.fullscreen`), String(topic === 'evidence'), 'only the explicit source-inspection preview enters the full-screen rail');
+  assert.equal(await p.evaluate(`document.querySelectorAll('.domain-stage-map canvas').length`), 1, 'one existing renderer');
+  assert.equal(await p.evaluate(`!!document.querySelector('.welcome-preview-brief')`), false, 'the removed floating card stays absent');
+}
+
 for (const [width, height] of [[1440, 960], [390, 844]]) {
   test(`welcome scientific layers fill preview gaps at ${width}x${height}`, { timeout: 150000 }, async t => {
     const fixtures = await welcomeScientificBrowserFixtures(origin);
     const b = await browser(t), p = await pageSession(b, width, height, fixtures);
     await p.open('/?motion=off'); await readyWelcome(p);
     const before = await p.evaluate(`({url:location.search,topic:document.querySelector('[aria-label="Layer topic"]').value})`);
-    const select = async topic => {
-      if(topic==='evidence')await openCategoryPreview(p,topic);
-      else{
-        if(await p.evaluate(`document.querySelector('.living-welcome').dataset.fullscreen==='true'`))await returnStage(p);
-        if(width>600){
-          // Returning from the full-screen rail can leave a card beneath a
-          // stationary pointer. Start outside the cards before revealing the
-          // next target so this case exercises a fresh native pointer entry.
-          const outside=await p.evaluate(`(()=>{
-            for(const [x,y] of [[innerWidth-4,4],[4,4],[innerWidth-4,innerHeight-4],[4,innerHeight-4]]){
-              const hit=document.elementFromPoint(x,y);
-              if(hit&&!hit.closest('.topic-choice,.welcome-focus'))return {x,y};
-            }
-            return null;
-          })()`);
-          assert.ok(outside,'a visible point outside the category cards is available');
-          await p.call('Input.dispatchMouseEvent',{type:'mouseMoved',...outside,button:'none',buttons:0});
-          await p.wait(`!document.querySelector('.topic-callout:hover')`,'pointer leaves the category cards before the next preview');
-        }
-        const point = await revealControl(p, '.topic-' + topic);
-        if (width > 600) {
-          assert.equal(await p.evaluate(`!!document.querySelector('.topic-${topic}:hover')`),false,'the next card is not already hovered before pointer entry');
-          await p.call('Input.dispatchMouseEvent', { type: 'mouseMoved', ...point, button: 'none', buttons: 0 });
-          await p.wait(`!!document.querySelector('.topic-${topic}:hover')`,'native pointer entry reaches the requested card');
-        }
-        else await p.evaluate(`document.querySelector('.topic-${topic}').focus()`);
-      }
-      await p.wait(`document.querySelector('.domain-stage').dataset.topic===${JSON.stringify(topic)} && document.querySelector('.domain-stage-data') && window.__welcomeScientificMap?.isStyleLoaded()`, topic + ' has a settled preview');
-      assert.equal(await p.evaluate(`document.querySelector('.living-welcome').dataset.fullscreen`), String(topic==='evidence'), 'only the explicit source-inspection preview enters the full-screen rail');
-      assert.equal(await p.evaluate(`document.querySelectorAll('.domain-stage-map canvas').length`), 1, 'one existing renderer');
-      assert.equal(await p.evaluate(`!!document.querySelector('.welcome-preview-brief')`), false, 'the removed floating card stays absent');
-    };
+    const select = topic => selectWelcomeScientificPreview(p, width, topic);
     for (const [topic, layer, source] of [
       ['agriculture', 'tool-usda-cdl-raster', 'tool-usda-cdl'],
       ['flora', 'tool-nlcd-land-cover-raster', 'tool-nlcd-land-cover'],
@@ -1463,11 +1464,27 @@ for (const [width, height] of [[1440, 960], [390, 844]]) {
     // A provider failure must be labeled rather than left looking like a successful classification.
     fixtures.failLand(); await select('flora');
     await p.wait(`document.querySelector('.domain-stage-data')?.textContent.includes('NLCD 2021') && document.querySelector('.domain-stage-data').textContent.includes('unavailable')`, 'classification outage is disclosed');
-    // A fresh document clears the welcome's deliberate five-minute payload
-    // cache; changing a fixture cannot turn an already loaded response into an outage.
-    const kdwpHits=fixtures.hits.kdwp;fixtures.failKdwp();await p.open('/?motion=off');await readyWelcome(p);await select('fauna');
+    if (process.env.KFM_WORKSPACE_SCREENSHOTS) {
+      await mkdir(process.env.KFM_WORKSPACE_SCREENSHOTS, { recursive: true });
+      const shot = await p.call('Page.captureScreenshot', { format: 'png' });
+      await writeFile(join(process.env.KFM_WORKSPACE_SCREENSHOTS, `welcome-scientific-classification-outage-${width}x${height}.png`), Buffer.from(shot.data, 'base64'));
+    }
+  });
+
+  test(`welcome scientific layers retain loaded animal records during an isolated KDWP outage at ${width}x${height}`, { timeout: 90000 }, async t => {
+    // The successful KDWP read in the other case is deliberately cached for five minutes.
+    // Exercise a cold failure in its own browser/profile instead of reloading
+    // a renderer with outstanding intercepted raster requests. Chrome can
+    // discard those old pause IDs before any matching Network event arrives.
+    // The interception tracker and provider isolation remain strict.
+    const fixtures = await welcomeScientificBrowserFixtures(origin);
+    fixtures.failKdwp();
+    assert.equal(fixtures.hits.kdwp, 0, 'a new fixture has no prior successful read');
+    const b = await browser(t), p = await pageSession(b, width, height, fixtures);
+    await p.open('/?motion=off'); await readyWelcome(p);
+    await selectWelcomeScientificPreview(p, width, 'fauna');
     await p.wait(`(()=>{const text=document.querySelector('.domain-stage-data')?.textContent,m=window.__welcomeScientificMap,id='welcome-gbif-animal-records-2025';return text?.includes('Wildlife areas · KDWP · unavailable')&&text.includes('GBIF Animalia · 2025 · coarse occurrence records')&&!text.includes('GBIF Animalia · 2025 · coarse occurrence records · unavailable')&&m.getLayer(id)?.type==='raster'&&m.isSourceLoaded(id)&&m.getLayoutProperty(id,'visibility')!=='none';})()`,'KDWP outage is disclosed while loaded GBIF records remain visible');
-    assert.ok(fixtures.hits.kdwp>kdwpHits,'the outage check makes a fresh isolated KDWP request');
+    assert.ok(fixtures.hits.kdwp>0 && fixtures.hits.animals>0,'the cold outage check makes fresh isolated KDWP and GBIF requests');
     assert.equal(await p.evaluate(`window.__welcomeScientificMap.getSource('external-kdwp-wildlife-areas').serialize().data.features.length`),0,'a failed KDWP response supplies no area geometry');
     if (process.env.KFM_WORKSPACE_SCREENSHOTS) {
       await mkdir(process.env.KFM_WORKSPACE_SCREENSHOTS, { recursive: true });
