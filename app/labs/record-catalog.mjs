@@ -1,6 +1,7 @@
 import { STORIES, STORY_GROUPS, storyById } from '../living-welcome/stories/registry.mjs';
 import { PUBLIC_LAB_SNAPSHOTS } from './public-snapshots.mjs';
 import { SOURCE_STUDIES, sourceStudyHref } from './source-studies.mjs';
+import { POLLEN_CORE_ROUTE } from './pollen-core/pollen-model.mjs';
 
 // Source identity and analytical lens are separate. Each family gets one card;
 // the original IDs, dedicated labs and shared-view links all remain addressable.
@@ -19,6 +20,9 @@ const companions = Object.freeze({
   'harvest': ['soil-profile'],
 });
 const childIds = new Set(Object.values(companions).flat());
+// Additional investigations belong to an existing collection, not a new
+// registry card. Preserve the original source-desk addresses and counts.
+export const RECORD_SUPPORTING_TOOLS=Object.freeze({'ice-age-prairie':Object.freeze([{id:'pollen-core',href:POLLEN_CORE_ROUTE,label:'Cheyenne Bottoms pollen core',detail:'100 measured levels · retained NOAA/NAPD counts',keywords:'pollen composition sediment depth chronology radiocarbon grass trees shrubs artemisia'}])});
 const names = Object.freeze({
   'deep-time-column': 'Deep Time & Fossils', 'river-memory': 'Rivers, flow & chemistry',
   'tornado-tracks': 'Tornado record', 'shaking-ground': 'Earthquake record',
@@ -44,7 +48,7 @@ const labels = Object.freeze({
 });
 const summaries = Object.freeze({
   'deep-time-column':'Read actual Kansas fossil age intervals across selected geological periods, or explore the Cretaceous and the retained collection records.',
-  'ice-age-prairie':'Explore archived paleoecological dataset types and age metadata; read the source context.',
+  'ice-age-prairie':'Read archived paleoecological metadata and explore 100 measured Cheyenne Bottoms pollen levels with their reported dating controls.',
   'iron-horse':'Examine historical central-Kansas railroad segments and separately inspect the present bridge inventory.',
   'shifting-lines':'Read county administrative changes and the separately sourced historical treaty and cession statements; neither establishes title or sovereignty.',
   'treaty-lands':'Read historic cession dates, the nations named in the compilation and treaty references.',
@@ -88,12 +92,12 @@ export function recordStatus(story, preview) {
 }
 export const RECORD_FAMILIES = Object.freeze(STORIES.filter(story=>!childIds.has(story.id)).map(story=>Object.freeze({
   id:story.id, story, members:Object.freeze([story,...(companions[story.id]||[]).map(storyById)]), title:names[story.id]||story.title,
-  group:story.group==='Data to come'?'Living record':story.group, summary:summaries[story.id]||story.summary,
+  group:story.group==='Data to come'?'Living record':story.group, summary:summaries[story.id]||story.summary,tools:RECORD_SUPPORTING_TOOLS[story.id]||Object.freeze([]),
 })));
 export const familyForStory = id => RECORD_FAMILIES.find(family=>family.members.some(story=>story.id===id)) || null;
 export function matchesRecordFamily(family,{query='',group='All',availability='all'}={}) {
   const terms=query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
-  const haystack=[family.title,family.summary,family.group,...family.members.flatMap(s=>[s.id,s.title,s.kicker,s.summary,s.keywords,...s.sources])].filter(Boolean).join(' ').toLocaleLowerCase();
+  const haystack=[family.title,family.summary,family.group,...family.members.flatMap(s=>[s.id,s.title,s.kicker,s.summary,s.keywords,...s.sources]),...(family.tools||[]).flatMap(t=>[t.label,t.detail,t.keywords])].filter(Boolean).join(' ').toLocaleLowerCase();
   return (group==='All'||family.group===group)&&terms.every(term=>haystack.includes(term))&&(availability==='all'||family.members.some(s=>recordMode(s)===availability));
 }
 export const RECORD_COUNTS = Object.freeze({families:RECORD_FAMILIES.length,instruments:STORIES.length,snapshots:STORIES.filter(s=>recordMode(s)==='snapshot').length,archive:STORIES.filter(s=>recordMode(s)==='archive').length,provider:STORIES.filter(s=>recordMode(s)==='provider').length,guided:STORIES.filter(s=>recordMode(s)==='guided').length});

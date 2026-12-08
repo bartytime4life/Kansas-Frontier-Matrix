@@ -11,6 +11,8 @@ import {RESEARCH_DISPLAY_CONTEXT,sourceViewSummary} from './source-records/read-
 import {buildSourceViewFigures} from './source-analysis.mjs';
 import {getStudyOverview,overviewChart} from './source-overviews.mjs';
 import {escapeReportHTML as escape,reportRowsTable as rowsTable,renderReportChart as chartHTML} from './research-report-visuals.mjs';
+import pollenCore from './pollen-core/pollen-core.json' with {type:'json'};
+import {POLLEN_SOURCE,POLLEN_GROUPS,POLLEN_ZONES,POLLEN_COUNT_METHOD,POLLEN_AGE_LIMIT,validatePollenCoreShape,pollenSelection,pollenRows,pollenControls,pollenShare,pollenStats,pollenRound,pollenCoreHref} from './pollen-core/pollen-model.mjs';
 import previews from './record-previews.json' with {type:'json'};
 
 // Browser-local, user-authored drafts. These are not KFM evidence releases.
@@ -106,13 +108,38 @@ export function sourceOverviewAttachment(studyId,selection,chartId){
  const spec=archiveStudy(studyId),studyTitle=storyById(studyId)?.title||spec.title||'Source record',choice=studySelections(studyId)?.[o.selection]?.label;
  return validateAttachment({id:id(),story:studyId,title:choice?studyTitle+' · '+choice:studyTitle,mode:'overview',provider:o.provider,sourceUrl:o.sourceUrl,coverage:'Retained source context · '+o.capturedAt,scope:o.scope,retrievedAt:o.retrievedAt,sourceHashes:o.sourceHashes,projectionSha256:o.overviewSha256,note:o.note,labUrl:sourceStudyHref(studyId,o.selection),chart,table:null,receipts:o.readings.map(r=>({url:r.url,capturedAt:r.capturedAt,retrievedAt:r.retrievedAt,sourceRowCount:r.sourceRowCount,selected:r.selected,cacheState:r.cacheState,safeProjectionSha256:r.safeProjectionSha256}))});
 }
+
+/** The supplementary pollen investigation stays in the existing Ice Age
+ * collection. The report is bound to a checked, dated safe projection, not
+ * the unrelated Neotoma page or a new live/calibrated age estimate. */
+export function pollenCoreAttachment(selection){
+ const core=validatePollenCoreShape(pollenCore),chosen=pollenSelection(core,selection),rows=pollenRows(core,chosen.zone),level=rows.find(r=>r.depthCm===chosen.depthCm),controls=pollenControls(core,chosen.zone),stats=pollenStats(rows),zone=POLLEN_ZONES[chosen.zone].label;
+ const settings={kind:'pollen-core',...chosen,snapshotSha256:core.projectionSha256,levels:rows.length,modelAgeBp:level.modelAgeBp,denominator:level.denominator};
+ const countMethod=POLLEN_COUNT_METHOD,ageLimit=POLLEN_AGE_LIMIT;let title,scope,chart,table;
+ if(chosen.reportScope==='chronology'){
+  title='Cheyenne Bottoms · reported dating controls';scope=`${zone}. ${controls.length} reported radiocarbon controls, ${controls.filter(c=>c.usedInModel).length} used and ${controls.filter(c=>!c.usedInModel).length} rejected in the archived NAPD 1 model. These are source-reported measurements and SD bounds, not new calibrated ages.`;
+  chart={kind:'range',label:'Reported radiocarbon age ± source SD',unit:'source-reported years BP',values:controls.map(c=>({label:`${c.depthCm} cm · ${c.usedInModel?'used':'rejected'}`,value:c.ageBp-c.sdYounger,high:c.ageBp+c.sdOlder})),method:'Endpoints are reported age minus younger-side SD and plus older-side SD. Rejected controls remain shown and labelled. These are not calibrated-calendar confidence intervals.'};
+  table={columns:['Depth (cm)','Thickness (cm)','Reported age (yr BP)','Older-side SD','Younger-side SD','Model use'],rows:controls.map(c=>[c.depthCm,c.thicknessCm,c.ageBp,c.sdOlder,c.sdYounger,c.usedInModel?'Used':'Rejected'])};
+ }else if(chosen.reportScope==='section'){
+  title='Cheyenne Bottoms · sample-level composition';scope=`${zone}: ${rows.length} measured levels, ${rows[0].depthCm}–${rows.at(-1).depthCm} cm. Per-level A+B counts range ${stats.minimumCount}–${stats.maximumCount}. Each group's median is unweighted across levels; medians are independent and need not sum to 100%. No time-weighted average or pooled pollen estimate.`;
+  chart={kind:'bars',label:'Median measured-level pollen shares',unit:'% of A+B',values:stats.groups.map(g=>({label:g.label,value:pollenRound(g.median)})),method:'Independent medians of sample-level shares in the selected depth section. Each measured level contributes once, regardless of depth spacing or count. Rounded to 0.01 percentage points; not a time average or regional cover.'};
+  table={columns:['Pollen group','Measured levels','Minimum (%)','Median (%)','Maximum (%)'],rows:stats.groups.map(g=>[g.label,g.n,pollenRound(g.min),pollenRound(g.median),pollenRound(g.max)])};
+ }else{
+  title=`Cheyenne Bottoms · ${level.depthCm} cm pollen level`;scope=`${zone}. Selected measured level ${level.depthCm} cm; ${level.denominator} A+B pollen counts; archived modeled age ${level.modelAgeBp} yr BP. The direct pollen proportions describe this single level, not time or area coverage.`;
+  chart={kind:'bars',label:'Selected measured-level pollen composition',unit:'% of A+B',values:POLLEN_GROUPS.map(g=>({label:g.label,value:pollenRound(pollenShare(level,g.id))})),method:'Count divided by the explicitly defined A+B count denominator at the selected sample level. Display rounded to 0.01 percentage points; exact counts retained below.'};
+  table={columns:['Pollen group','Reported count','Percent of A+B'],rows:POLLEN_GROUPS.map(g=>[g.label,level.counts[g.id],pollenRound(pollenShare(level,g.id))])};
+ }
+ return validateAttachment({id:id(),story:'ice-age-prairie',title,mode:'view-receipt',provider:POLLEN_SOURCE.provider,sourceUrl:POLLEN_SOURCE.rawUrl,coverage:'Retained Cheyenne Bottoms archive · 100 measured levels, 218–1919 cm',retrievedAt:core.capturedAt,sourceHashes:core.extracts.map(e=>e.sha256),sourceBindings:core.extracts.map(e=>({label:`${e.id==='raw'?'Raw counts':'Fossil 70 harmonized counts'} · inspected text extraction SHA-256`,url:e.url,sha256:e.sha256,retrievedAt:core.capturedAt})),projectionSha256:core.projectionSha256,scope:scope+' The two archived formats reconcile the selected group vectors. The extraction hashes are not raw provider byte signatures.',note:`${countMethod} ${ageLimit} ${POLLEN_SOURCE.citation} ${POLLEN_SOURCE.doi}`,labUrl:pollenCoreHref(settings),chart,table,view:{time:null,settings,description:'The link reopens these named controls for the retained projection fingerprint. If the capture changes, the lab labels the new retained context separately. The full selected level series and source receipt remain available as free downloads.'}});
+}
 function validateAttachment(v){
  if(!object(v)||!safeId(v.id)||!bounded(v.story,80)||!bounded(v.title,150)||!['overview','view-receipt','source-read'].includes(v.mode)||!bounded(v.provider,240)||!https(v.sourceUrl)||!bounded(v.coverage,1200)||!(v.retrievedAt===null||date(v.retrievedAt))||!Array.isArray(v.sourceHashes)||v.sourceHashes.length>30||!v.sourceHashes.every(sha)||!(v.projectionSha256===null||sha(v.projectionSha256))||!bounded(v.scope,2000)||!bounded(v.note,2000))throw new Error('Invalid report source attachment.');
  const route=storyById(v.story)?recordRoute(v.story):archiveStudy(v.story)?sourceStudyHref(v.story):null;
  const choices=studySelections(v.story),alternate=choices?Object.keys(choices).some(selection=>v.labUrl===sourceStudyHref(v.story,selection)||v.story==='research-literature'&&Object.keys(LITERATURE_INDEXES).some(index=>v.labUrl===sourceStudyHref(v.story,selection,index))):false;
  const guideRoute=v.mode==='view-receipt'&&recordMode(storyById(v.story))==='guided'&&v.view?.settings?guidedReportRoute(v.story,v.view.settings):null;
  const snapshotRoute=v.mode==='view-receipt'&&storySnapshot(v.story)&&v.view? snapshotReportRoute(v.story,v.view):null;
- if(!route||v.labUrl!==route&&!alternate&&v.labUrl!==guideRoute&&v.labUrl!==snapshotRoute)throw new Error('Unknown report lab.');
+ const isPollen=v.view?.settings?.kind==='pollen-core',pollenRoute=v.story==='ice-age-prairie'&&v.mode==='view-receipt'&&isPollen&&v.sourceUrl===POLLEN_SOURCE.rawUrl&&v.projectionSha256===v.view.settings.snapshotSha256?pollenCoreHref(v.view.settings):null;
+ if(isPollen&&(!pollenRoute||v.labUrl!==pollenRoute))throw new Error('Unknown pollen report view.');
+ if(!route||typeof v.labUrl!=='string'||!alternate&&![route,guideRoute,snapshotRoute,pollenRoute].filter(Boolean).includes(v.labUrl))throw new Error('Unknown report lab.');
  if(v.chart!==null&&(!object(v.chart)||!['bars','line','stripes','range'].includes(v.chart.kind)||!bounded(v.chart.label,180)||!bounded(v.chart.unit,100)||(v.chart.method!==undefined&&!bounded(v.chart.method,1000))||!Array.isArray(v.chart.values)||v.chart.values.length>40||!v.chart.values.every(p=>object(p)&&bounded(p.label,120)&&(p.value===null||typeof p.value==='number'&&Number.isFinite(p.value))&&(v.chart.kind!=='range'||typeof p.value==='number'&&Number.isFinite(p.high)&&p.high>=p.value))))throw new Error('Invalid report figure.');
  if(v.receipts!==undefined&&(!Array.isArray(v.receipts)||v.receipts.length>8||!v.receipts.every(r=>object(r)&&https(r.url)&&date(r.capturedAt)&&date(r.retrievedAt)&&Number.isSafeInteger(r.sourceRowCount)&&r.sourceRowCount>=0&&r.sourceRowCount<=20&&Number.isSafeInteger(r.selected)&&r.selected>=0&&r.selected<=r.sourceRowCount&&bounded(r.cacheState,30)&&sha(r.safeProjectionSha256))))throw new Error('Invalid retained source receipt.');
  if(v.sourceBindings!==undefined&&(!Array.isArray(v.sourceBindings)||!v.sourceBindings.length||v.sourceBindings.length>16||!v.sourceBindings.every(b=>object(b)&&bounded(b.label,160)&&b.label.length>0&&https(b.url)&&sha(b.sha256)&&v.sourceHashes.includes(b.sha256)&&(b.retrievedAt===null||date(b.retrievedAt)))))throw new Error('Invalid guided source binding.');
