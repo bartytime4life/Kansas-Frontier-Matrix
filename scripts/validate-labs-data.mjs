@@ -31,4 +31,5 @@ console.log(`Validated ${await validateRetainedLiterature()} retained bibliograp
 const pollen=await validatePollenCore(pollenCore);
 console.log(`Validated ${pollen.samples.length} retained pollen levels and ${pollen.controls.length} dating controls: safe grouped counts, chronology, extraction receipts and projection fingerprint.`);
 const harvest=await validateHarvest(harvestHistory);
-console.log(`Validated ${harvest.records.length} retained USDA annual tables and ${harvest.records.length*HARVEST_CROPS.length} crop-years: source-year receipts, native units, production reconciliation and explicit capture gaps.`);
+console.log(`Validated ${harvest.records.length} retained USDA annual estimates and ${harvest.records.length*HARVEST_CROPS.length} crop-years: source-year receipts, native units, production reconciliation and explicit capture gaps.`);
+

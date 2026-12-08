@@ -28,7 +28,7 @@ export async function harvestHistoryBrowser(t, { browser, pageSession, origin, w
   await p.documentAfter(new URL('/labs/harvest-history', origin).href, () => activate(`document.querySelector(${JSON.stringify(tool)})`));
   await p.wait(`${ready}&&document.querySelectorAll('[data-harvest-chart]').length===4&&document.querySelector('[data-harvest-exact] tbody').rows.length===26`, 'verified full four-crop charts and exact calendar positions');
   const chartInfo = await evaluate(`[...document.querySelectorAll('[data-harvest-chart]')].map(svg=>({id:svg.dataset.harvestChart,marks:svg.querySelectorAll('[data-harvest-year]').length,gaps:[...svg.querySelectorAll('[data-harvest-gap]')].map(g=>g.dataset.harvestGap),scale:Number(svg.dataset.scaleMax)}))`);
-  assert.deepEqual(chartInfo.map(c => c.id), HARVEST_CROPS.map(c => c.id)); assert.ok(chartInfo.every(c => c.marks === 25 && c.gaps.join() === '2013' && c.scale === chartInfo[0].scale));
+  assert.deepEqual(chartInfo.map(c => c.id), HARVEST_CROPS.map(c => c.id)); assert.ok(chartInfo.every(c => c.marks === 26 && c.gaps.length === 0 && c.scale === chartInfo[0].scale));
   const plot = await evaluate(`(()=>{const svg=document.querySelector('[data-harvest-chart="corn"]'),bar=svg.querySelector('[data-harvest-year="2025"] rect');return Number(bar.getAttribute('height'))/Number(svg.dataset.plotHeight)*Number(svg.dataset.scaleMax);})()`);
   assert.ok(Math.abs(plot - snapshot.records.at(-1).crops.corn.productionBu) < 1e-5, 'actual SVG bar length faithfully encodes the reported production');
   assert.equal(await evaluate(`document.documentElement.scrollWidth<=innerWidth+1`), true);
@@ -41,11 +41,11 @@ export async function harvestHistoryBrowser(t, { browser, pageSession, origin, w
   assert.equal(await evaluate(`Number(document.querySelector('[data-accounting-term="area"]').dataset.value)`), comp.areaTerm);
   assert.equal(await evaluate(`Number(document.querySelector('[data-accounting-term="yield"]').dataset.value)`), comp.yieldTerm);
   assert.equal(await evaluate(`document.querySelector('[data-harvest-exact] tbody').rows.length`), 12);
-  assert.ok(await evaluate(`document.querySelector('[data-harvest-exact] tr[data-unread="true"]').textContent.includes('2013')&&document.querySelector('[data-harvest-exact] tr[data-unread="true"]').textContent.includes('Not retrieved')`));
+  assert.ok(await evaluate(`[...document.querySelectorAll('[data-harvest-exact] tbody tr')].some(r=>r.querySelector('th').textContent==='2013'&&r.textContent.includes('168,150,000')&&r.textContent.includes('USDA historical publication'))`));
   assert.equal(await evaluate(`document.documentElement.scrollWidth<=innerWidth+1`), true);
   await shot('selected', '#harvest-comparison'); await shot('accounting', '[aria-label="Production difference accounting"]');
   await activate(button('Download selected range CSV')); const csv = await native.read('kfm-kansas-harvest-sorghum-2012-2023.csv');
-  assert.equal(csv.split('\r\n').length, 13); assert.match(csv.split('\r\n')[2], /^"2013","Sorghum grain","","","","","year not retrieved"/); assert.ok(csv.includes(snapshot.projectionSha256));
+  assert.equal(csv.split('\r\n').length, 13); assert.match(csv.split('\r\n')[2], /^"2013","Sorghum grain","3150000","2850000","59","168150000","retained historical publication estimate"/); assert.ok(csv.includes(snapshot.projectionSha256));
   await activate(button('JSON + complete source receipt')); const json = JSON.parse(await native.read('kfm-kansas-harvest-sorghum-2012-2023.json'));
   assert.deepEqual(json.selection, selection); assert.deepEqual(json.snapshot, snapshot); await validateHarvest(json.snapshot); assert.equal(json.productionChange, comp.productionChange);
   const href = harvestHistoryHref({ ...selection, snapshotSha256: snapshot.projectionSha256 });
@@ -57,5 +57,13 @@ export async function harvestHistoryBrowser(t, { browser, pageSession, origin, w
   await activate(`document.querySelector('.kfm-report-attachment a[href^="/labs/harvest-history?"]')`); await p.wait(`location.pathname==='/labs/harvest-history'&&${readySelection(selection)}`, 'report reopens exact fingerprint-bound selection');
   await p.call('Page.navigate', { url: new URL(href.replace(snapshot.projectionSha256, 'a'.repeat(64)), origin).href });
   await p.wait(`${readySelection(selection)}&&document.body?.textContent.includes('linked capture differs')`, 'different capture is not silent exact replay');
-  t.diagnostic('Real USDA projection: 25 annual overviews, 100 crop-years, shared zero-based axes, explicit gap, exact native downloads, reconciled report and replay.');
+  await field('Harvest year A', 2013);
+  await p.wait(readySelection({...selection,yearA:2013}),'recovered year selectable');
+  await p.documentAfter(new URL('/labs/reports?attach=1', origin).href, () => activate(button('Add selection to report')));
+  await p.wait(`document.body?.textContent.includes('Source section ready to attach')`,'recovered report handoff');
+  const recoveredAttach = await evaluate(`JSON.parse(sessionStorage.getItem('kfm-research-report-attachment-v1'))`);
+  assert.equal(recoveredAttach.sourceBindings.length,3);
+  assert.deepEqual(recoveredAttach.chart.values,[{label:'2013',value:59},{label:'2023',value:52}]);
+  t.diagnostic('Real USDA projection: 26 annual estimates, 104 crop-years, historical publication receipt, shared zero-based axes, native downloads, reconciled report and replay.');
 }
+

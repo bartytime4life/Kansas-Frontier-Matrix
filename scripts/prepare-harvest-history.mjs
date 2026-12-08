@@ -5,7 +5,7 @@ import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
-import { HARVEST_FORMAT, HARVEST_SOURCE, HARVEST_CROPS, HARVEST_YEARS, harvestYearUrl, harvestFinalUrl, harvestTitle, validateHarvestShape } from '../app/labs/harvest-history/harvest-model.mjs';
+import { HARVEST_OVERVIEW_FORMAT, HARVEST_OVERVIEW_SOURCE, HARVEST_CROPS, HARVEST_YEARS, harvestYearUrl, harvestFinalUrl, harvestTitle, validateHarvestShape } from '../app/labs/harvest-history/harvest-model.mjs';
 
 const hash = text => createHash('sha256').update(text, 'utf8').digest('hex');
 const demand = (condition, message) => { if (!condition) throw Error(message); };
@@ -56,7 +56,7 @@ export function prepareHarvestHistory(extracts, capturedAt) {
   const records = extracts.map(parseHarvestExtract).sort((a, b) => a.year - b.year);
   demand(new Set(records.map(row => row.year)).size === records.length, 'Duplicate source year');
   const unreadYears = HARVEST_YEARS.filter(year => !records.some(row => row.year === year));
-  const payload = { format: HARVEST_FORMAT, capturedAt, source: HARVEST_SOURCE, records, unreadYears };
+  const payload = { format: HARVEST_OVERVIEW_FORMAT, capturedAt, source: HARVEST_OVERVIEW_SOURCE, records, unreadYears };
   return validateHarvestShape({ ...payload, projectionSha256: hash(JSON.stringify(payload)) });
 }
 
@@ -71,3 +71,4 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   writeFileSync(new URL('../app/labs/harvest-history/harvest-history.json', import.meta.url), JSON.stringify(snapshot, null, 2) + '\n');
   console.log(`Derived ${snapshot.records.length} checked annual tables, ${snapshot.records.length * HARVEST_CROPS.length} crop-years, unread years ${snapshot.unreadYears.join(', ')}; ${snapshot.projectionSha256}`);
 }
+

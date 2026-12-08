@@ -79,7 +79,7 @@ const summaries = Object.freeze({
   'county-drought':'Compare weekly county-area drought assessments or revisit the 2012 Finney County case study.',
   'air-and-health':'Compare annual county monitoring coverage and inspect daily reported AQI in a related lab.',
   'black-gold':'Explore archived product and reporting records alongside independently dated EIA annual energy series; do not sum the accounting views.',
-  'harvest':`Compare statewide wheat, corn, sorghum and soybean harvests across ${harvestHistory.records.length} retained annual USDA tables, explore the crop archive, and inspect measured soil profiles.`,
+  'harvest':`Compare statewide wheat, corn, sorghum and soybean harvests across ${harvestHistory.records.length} retained annual USDA estimates, explore the crop archive, and inspect measured soil profiles.`,
   'census-mosaic':'Read county population estimates and separate ACS income, poverty, education and housing periods with their uncertainty.',
   'climate-stripes':'Explore annual statewide and climate-division observations, then inspect daily temperature, frost and rainfall at three stations.',
   'species':'Explore annual GBIF plant, animal, bird, mammal and insect occurrence-record counts, with separate source receipts and no precise locations.',
@@ -121,3 +121,4 @@ export function matchesRecordFamily(family,{query='',group='All',availability='a
   return (group==='All'||family.group===group)&&terms.every(term=>haystack.includes(term))&&(availability==='all'||family.members.some(s=>recordMode(s)===availability));
 }
 export const RECORD_COUNTS = Object.freeze({families:RECORD_FAMILIES.length,instruments:STORIES.length,snapshots:STORIES.filter(s=>recordMode(s)==='snapshot').length,archive:STORIES.filter(s=>recordMode(s)==='archive').length,provider:STORIES.filter(s=>recordMode(s)==='provider').length,guided:STORIES.filter(s=>recordMode(s)==='guided').length});
+

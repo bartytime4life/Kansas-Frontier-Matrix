@@ -1,5 +1,7 @@
 # Kansas harvest ledger — state estimates, 2000–2025
 
+> Historical baseline: the original 25-overview candidate and test evidence below are preserved. See [2013 source reconciliation](kansas-harvest-2013-reconciliation.md) for the proposed alternate-publication recovery; no deployment or source admission is implied.
+
 **December 8, 2026 (Central time) · hosted-branch candidate**
 
 ## Delivery reconciliation
@@ -201,3 +203,4 @@ scientific cases (desktop and portrait; classification and independent
 Fauna outage) passed with no failures. The original unconfirmed-error and
 cross-request-isolation tests remain in force. Remote acceptance is
 restarted upon the test-only branch update.
+
