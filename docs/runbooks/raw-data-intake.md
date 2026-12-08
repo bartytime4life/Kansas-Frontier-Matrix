@@ -315,3 +315,19 @@ do not identify an OS user. Keep terminal output and connection links private.
 The capability does not isolate the service from code that can read the owner's
 terminal or browser state. Earth Engine OAuth callbacks continue to use their
 separate expiring, single-use state and PKCE checks.
+
+
+## Receipt-driven incremental candidate (draft; not activated)
+
+The optional internal `tools.local_data.intake_queue` contract admits work only
+from an explicitly selected native local-upload run. It validates the full
+manifest, source snapshots, version declarations and exact success receipts
+using the native metadata reader; metadata matching is not payload integrity.
+Queue identity binds run, source, object digest and exact native evidence bytes.
+It uses an additive table in the existing intake index, initialized explicitly;
+callers own the transaction, existing writer exclusion and commit. A queued
+entry is not source admission, scientific validation or publication. No CLI,
+HTTP, automatic discovery, scheduler or Dev migration is introduced here.
+The subsequent bounded processor must revalidate receipt identity and current
+binding completeness, hash selected bytes, and acknowledge only with its index
+commit. The full inventory remains the sole absence-reconciliation authority.
