@@ -193,11 +193,11 @@ def exists(path: Path) -> bool:
         return False
 
 
-def initialized(root: Path) -> bool:
+def initialized(root: Path, *, read_file=read_regular) -> bool:
     marker = root / ".kfm-local-store.json"
     if not exists(marker):
         return False
-    if load_json(marker, 1024) != MARKER:
+    if parse_json(read_file(marker, 1024)) != MARKER:
         raise ValueError("STORE_MARKER_INVALID")
     for lane in LANES:
         check_directory(root / "data" / lane)
@@ -261,8 +261,8 @@ def receipt_bytes(items: list[dict]) -> int:
     return sum({item["sha256"]: item["size_bytes"] for item in items}.values())
 
 
-def check_receipt(path: Path, source: str, run: str, items: list[dict]) -> None:
-    receipt = load_json(path)
+def check_receipt(path: Path, source: str, run: str, items: list[dict], *, read_file=read_regular) -> None:
+    receipt = parse_json(read_file(path, MAX_MANIFEST_BYTES))
     fields = {"id", "source_id", "run_id", "started_at", "finished_at", "outcome", "bytes_in", "digests"}
     if not isinstance(receipt, dict) or set(receipt) != fields:
         raise ValueError("RECEIPT_INVALID")
@@ -272,13 +272,13 @@ def check_receipt(path: Path, source: str, run: str, items: list[dict]) -> None:
         raise ValueError("RECEIPT_TIME_INVALID")
 
 
-def check_snapshots(root: Path, manifest: dict, *, required: bool = False) -> list[str]:
+def check_snapshots(root: Path, manifest: dict, *, required: bool = False, read_file=read_regular) -> list[str]:
     missing = []
     run = run_id(manifest)
     complete = full_manifest_path(root, run)
     inspect_chain(complete.parent)
     if exists(complete):
-        if read_regular(complete, MAX_MANIFEST_BYTES) != canonical(manifest):
+        if read_file(complete, MAX_MANIFEST_BYTES) != canonical(manifest):
             raise ValueError("MANIFEST_SNAPSHOT_CORRUPT")
     else:
         missing.append(str(complete.relative_to(root)))
@@ -286,7 +286,7 @@ def check_snapshots(root: Path, manifest: dict, *, required: bool = False) -> li
         binding = version_path(root, item)
         inspect_chain(binding.parent)
         if exists(binding):
-            if read_regular(binding, MAX_MANIFEST_BYTES) != canonical(item):
+            if read_file(binding, MAX_MANIFEST_BYTES) != canonical(item):
                 raise ValueError("CAPTURE_VERSION_CONFLICT_USE_NEW_VERSION")
         else:
             missing.append(str(binding.relative_to(root)))
@@ -294,14 +294,14 @@ def check_snapshots(root: Path, manifest: dict, *, required: bool = False) -> li
         snapshot = manifest_path(root, source, run)
         inspect_chain(snapshot.parent)
         if exists(snapshot):
-            if read_regular(snapshot, MAX_MANIFEST_BYTES) != canonical({"schema_version": "1", "items": items}):
+            if read_file(snapshot, MAX_MANIFEST_BYTES) != canonical({"schema_version": "1", "items": items}):
                 raise ValueError("MANIFEST_SNAPSHOT_CORRUPT")
         else:
             missing.append(str(snapshot.relative_to(root)))
         receipt = receipt_path(root, source, run)
         inspect_chain(receipt.parent)
         if exists(receipt):
-            check_receipt(receipt, source, run, items)
+            check_receipt(receipt, source, run, items, read_file=read_file)
         else:
             missing.append(str(receipt.relative_to(root)))
     if required and missing:
@@ -320,7 +320,8 @@ def downloads_root(raw: str, root: Path) -> Path:
     return value
 
 
-def inspect_objects(root: Path, manifest: dict, downloads: Path | None, args: argparse.Namespace) -> list[dict]:
+def inspect_objects(root: Path, manifest: dict, downloads: Path | None, args: argparse.Namespace,
+                    *, hash_file=hash_regular) -> list[dict]:
     result = []
     checked: dict[tuple[str, str], bool] = {}
     checked_inputs: set[str] = set()
@@ -332,7 +333,7 @@ def inspect_objects(root: Path, manifest: dict, downloads: Path | None, args: ar
             present = exists(target)
             if present:
                 try:
-                    digest, size = hash_regular(target, args.max_file_bytes, expected_size=item["size_bytes"])
+                    digest, size = hash_file(target, args.max_file_bytes, expected_size=item["size_bytes"])
                 except ValueError as error:
                     if str(error) in {"INPUT_SIZE_MISMATCH_OR_LIMIT", "INPUT_CHANGED", "INPUT_BYTE_LIMIT"}:
                         raise ValueError("STORED_PAYLOAD_CORRUPT") from None
@@ -345,7 +346,7 @@ def inspect_objects(root: Path, manifest: dict, downloads: Path | None, args: ar
         # folder is cleaned. Missing objects always require the declared input.
         if not present and downloads is not None and item["relative_path"] not in checked_inputs:
             source = downloads.joinpath(*item["relative_path"].split("/"))
-            digest, size = hash_regular(source, args.max_file_bytes, expected_size=item["size_bytes"])
+            digest, size = hash_file(source, args.max_file_bytes, expected_size=item["size_bytes"])
             if digest != item["sha256"]:
                 raise ValueError("INPUT_CHECKSUM_MISMATCH")
             checked_inputs.add(item["relative_path"])
@@ -587,16 +588,17 @@ def main(argv: list[str] | None = None) -> int:
     return 0
 
 
-def verify_capture(root: Path, manifest: dict, args: argparse.Namespace) -> dict:
+def verify_capture(root: Path, manifest: dict, args: argparse.Namespace, *,
+                   read_file=read_regular, hash_file=hash_regular) -> dict:
     """Native verification for an already validated root and manifest.
 
     This synchronous CLI primitive does not provide a worker deadline or
     concurrent-writer containment. Do not expose it directly over HTTP.
     """
-    if not initialized(root):
+    if not initialized(root, read_file=read_file):
         raise ValueError("STORE_NOT_INITIALIZED_RUN_INIT")
-    objects = inspect_objects(root, manifest, None, args)
-    check_snapshots(root, manifest, required=True)
+    objects = inspect_objects(root, manifest, None, args, hash_file=hash_file)
+    check_snapshots(root, manifest, required=True, read_file=read_file)
     return {"outcome": "VERIFIED", "run_id": run_id(manifest), "items": len(objects),
             "lifecycle": "QUARANTINE"}
 
