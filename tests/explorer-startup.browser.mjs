@@ -24,6 +24,7 @@ import { labsSnapshotRecovery } from './labs-load-recovery.browser.mjs';
 import { sourceDeskContinuity } from './source-desk-continuity.browser.mjs';
 import { pollenCoreBrowser } from './pollen-core.browser.mjs';
 import { harvestHistoryBrowser } from './harvest-history.browser.mjs';
+import { researchIntegrationBrowser } from './research-integration.browser.mjs';
 import { scienceContextHandoffBrowser } from './science-context-handoff.browser.mjs';
 import { nativeScienceNotebookBrowser } from './native-science-notebook.browser.mjs';
 import { welcomeAttributionBrowserFixtures } from './welcome-attribution-browser-fixtures.mjs';
@@ -555,6 +556,8 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
     pollenCoreBrowser(t, { browser, pageSession, origin, width, height }));
   test(`labs scroll: retained harvest ledger, native exports and report replay at ${width}px`, { timeout: 160000 }, t =>
     harvestHistoryBrowser(t, { browser, pageSession, origin, width, height }));
+  test(`labs scroll: integrated supporting investigations create one source-bound report at ${width}px`, { timeout: 160000 }, t =>
+    researchIntegrationBrowser(t, { browser, pageSession, origin, width, height }));
   test(`labs scroll: Newspaper Pulse restores its comparison after archive Back at ${width}px`, { timeout: 90000 }, async t => {
     const b = await browser(t, 'default'), p = await pageSession(b, width, height);
     await p.call('Page.navigate', { url: new URL('/labs/newspaper-pulse', origin).href });

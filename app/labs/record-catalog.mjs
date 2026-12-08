@@ -24,14 +24,23 @@ const companions = Object.freeze({
   'harvest': ['soil-profile'],
 });
 const childIds = new Set(Object.values(companions).flat());
+// Keep the chart's full identity in the report and lab. Card captions need
+// only the measured quantity and unit; station, window and capture are
+// already present in the adjacent source detail.
+const compactPreviewLabels=Object.freeze({
+ 'weather-runs':'Longest confirmed heat runs',
+ 'corn-gdd':'Monthly corn heat',
+ 'soil-station-pairs':'Monthly median difference',
+});
+const supportingPreview=tool=>Object.freeze({...tool,keywords:tool.search,previewLabel:compactPreviewLabels[tool.id]||tool.preview.label});
 // Additional investigations belong to an existing collection, not a new
 // registry card. Preserve the original source-desk addresses and counts.
 export const RECORD_SUPPORTING_TOOLS=Object.freeze({
  'ice-age-prairie':Object.freeze([{id:'pollen-core',href:POLLEN_CORE_ROUTE,label:'Cheyenne Bottoms pollen core',detail:'100 measured levels · retained NOAA/NAPD counts',keywords:'pollen composition sediment depth chronology radiocarbon grass trees shrubs artemisia'}]),
- 'climate-stripes':Object.freeze(weatherStudyPreviews.map(tool=>Object.freeze({...tool,keywords:tool.search}))),
+ 'climate-stripes':Object.freeze(weatherStudyPreviews.map(supportingPreview)),
  'harvest':Object.freeze([
   Object.freeze({id:'harvest-history',href:HARVEST_ROUTE,label:'Kansas harvest ledger',detail:harvestCoverage(harvestHistory),keywords:'wheat corn sorghum soybeans harvest acreage production yield agriculture crops',scope:'Retained statewide annual crop estimates; the plate shows reported winter wheat production only.',preview:Object.freeze({kind:'bars',label:'Winter wheat production',unit:'bushels',values:harvestSeries(harvestHistory,'wheat','production').map(r=>({label:String(r.year),value:r.value}))})}),
-  ...soilPairPreviews.map(tool=>Object.freeze({...tool,keywords:tool.search})),
+  ...soilPairPreviews.map(supportingPreview),
  ]),
 });
 const names = Object.freeze({
