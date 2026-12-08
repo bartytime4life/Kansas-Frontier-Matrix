@@ -105,6 +105,40 @@ class LocalDataTests(unittest.TestCase):
             self.assertEqual(list((self.root / "data" / lane).iterdir()), [])
         self.assertEqual(self.run_tool("verify")[1]["outcome"], "VERIFIED")
 
+    def test_native_verify_entrypoint_matches_cli_and_uses_bounded_adapters(self):
+        self.sync()
+        args = manage.parser().parse_args(["verify", "--root", str(self.root),
+                                            "--manifest", str(self.manifest_path)])
+        reads, hashes = [], []
+
+        def reader(path, limit):
+            reads.append(path)
+            return manage.read_regular(path, limit)
+
+        def hasher(path, limit, *, expected_size=None):
+            hashes.append(path)
+            return manage.hash_regular(path, limit, expected_size=expected_size)
+
+        expected = self.run_tool("verify")[1]
+        result = manage.verify_capture(self.root, self.manifest, args,
+                                       reader=reader, hasher=hasher)
+        self.assertEqual({**result, "authority": manage.AUTHORITY}, expected)
+        item = self.manifest["items"][0]
+        run = manage.run_id(self.manifest)
+        self.assertEqual(hashes, [manage.payload_path(self.root, item)])
+        self.assertEqual(set(reads), {
+            self.root / ".kfm-local-store.json",
+            manage.full_manifest_path(self.root, run),
+            manage.version_path(self.root, item),
+            manage.manifest_path(self.root, item["source_id"], run),
+            manage.receipt_path(self.root, item["source_id"], run),
+        })
+        with patch.object(manage, "sync_store", side_effect=AssertionError("no repair")):
+            manage.payload_path(self.root, item).write_bytes(b"X" * item["size_bytes"])
+            with self.assertRaisesRegex(ValueError, "STORED_PAYLOAD_CORRUPT"):
+                manage.verify_capture(self.root, self.manifest, args,
+                                      reader=reader, hasher=hasher)
+
     def test_repeated_sync_skips_verified_bytes_even_after_download_removed(self):
         self.sync()
         (self.downloads / "map.geojson").unlink()
