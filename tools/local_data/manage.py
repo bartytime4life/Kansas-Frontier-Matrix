@@ -587,6 +587,20 @@ def main(argv: list[str] | None = None) -> int:
     return 0
 
 
+def verify_capture(root: Path, manifest: dict, args: argparse.Namespace) -> dict:
+    """Native verification for an already validated root and manifest.
+
+    This synchronous CLI primitive does not provide a worker deadline or
+    concurrent-writer containment. Do not expose it directly over HTTP.
+    """
+    if not initialized(root):
+        raise ValueError("STORE_NOT_INITIALIZED_RUN_INIT")
+    objects = inspect_objects(root, manifest, None, args)
+    check_snapshots(root, manifest, required=True)
+    return {"outcome": "VERIFIED", "run_id": run_id(manifest), "items": len(objects),
+            "lifecycle": "QUARANTINE"}
+
+
 def run_store_command(args: argparse.Namespace) -> dict:
     root = external_root(args.root)
     if args.command == "init":
@@ -597,11 +611,7 @@ def run_store_command(args: argparse.Namespace) -> dict:
             raise ValueError("LIMIT_CONFIGURATION_INVALID")
         manifest = validate_manifest(load_json(args.manifest), args)
         if args.command == "verify":
-            if not initialized(root):
-                raise ValueError("STORE_NOT_INITIALIZED_RUN_INIT")
-            objects = inspect_objects(root, manifest, None, args)
-            check_snapshots(root, manifest, required=True)
-            result = {"outcome": "VERIFIED", "run_id": run_id(manifest), "items": len(objects), "lifecycle": "QUARANTINE"}
+            result = verify_capture(root, manifest, args)
         else:
             downloads = downloads_root(args.downloads, root)
             if args.command == "sync":
