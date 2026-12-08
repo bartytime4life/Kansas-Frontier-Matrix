@@ -36,7 +36,7 @@ const CARD_COPY={
   ecology:'Compare land cover, watersheds and protected landscapes.',
   agriculture:'Inspect crop classes, soils and dated farming context.',
   flora:'Compare vegetation cover and annual plant-record density.',
-  fauna:'Open landscape context; preview animal-record density separately.',
+  fauna:'Compare animal-record coverage with wildlife-management areas.',
   history:'Connect historic places, maps and archived accounts.',
   land:'Read survey references, land use and lease-case context.',
   people:'Compare area population and housing, with historical context.',

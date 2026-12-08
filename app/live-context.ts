@@ -150,7 +150,7 @@ export const OFFICIAL_CONTEXT_SOURCES: readonly OfficialContextSource[] = Object
     endpointLabel: "services1.arcgis.com · KDWPT_Wildlife_Areas_view (KDWP public hunting atlas)",
     sourceUrl: "https://ksoutdoors.gov/Hunting/Where-to-Hunt-in-Kansas", serviceUrl: "https://services1.arcgis.com/q2CglofYX6ACNEeu/arcgis/rest/services/KDWPT_Wildlife_Areas_view/FeatureServer/0",
     cadence: "KDWP updates its public hunting atlas layers as areas and rules change",
-    freshness: "Current KDWP public layer at retrieval time",
+    freshness: "KDWP public layer as retrieved; boundary update time is not supplied by this adapter",
     defaultVisibility: false, defaultOpacity: 0.55, color: "#7fbf6a",
     attribution: "Kansas Department of Wildlife and Parks",
     evidenceRole: "EXTERNAL_CONTEXT_ONLY",

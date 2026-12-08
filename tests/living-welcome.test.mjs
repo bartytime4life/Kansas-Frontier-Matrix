@@ -94,7 +94,7 @@ test('scientific-only previews can compare their overlays and still open the sam
   const h=await welcome();
   try{
    let tree=h.render();previewCard(tree,id).props.onClick();tree=h.render();
-   assert.equal(welcomeViewModule.welcomeView(id).starters.length,0);
+   assert.deepEqual([...welcomeViewModule.welcomeView(id).starters],id==='fauna'?['kdwp-wildlife-areas']:[],'Fauna retains its real animal preview and the KDWP management-area starter');
    const toggle=byText(tree,'Hide starter layers');assert.ok(toggle,`${id} exposes comparison`);
    toggle.props.onClick();tree=h.render();
    assert.equal(findNode(tree,n=>n.type==='domain-stage').props.layersVisible,false);

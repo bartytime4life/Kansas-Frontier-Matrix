@@ -57,6 +57,7 @@ import { CHAMBERS, LEGISLATURE_SOURCE_ID, legislatureApiPath, legislatureKey, le
 import { CDL_LATEST_YEAR, CDL_SOURCE_ID, CDL_YEARS, cdlKey, cdlPointApiPath, cdlReading, inCdlRegion, syncCropland, validCdlPointReply, type CdlPoint } from "./cropland";
 import { CropMapInspector } from "./crop-map-inspector";
 import { FLORA_DEFAULT_YEAR, FLORA_YEARS, floraKey, floraReading, floraSourceId, watchFloraContext, type FloraTileState } from "./flora-context";
+import { FAUNA_DEFAULT_YEAR, FAUNA_YEARS, faunaKey, faunaReading, faunaSourceId, watchFaunaContext, type FaunaTileState } from "./fauna-context";
 import { inLandCoverRegion, LAND_COVER_SOURCE_ID, landCoverKey, landCoverPointApiPath, landCoverReading, syncLandCover, type LandCoverPoint } from "./land-cover";
 import { isQpfHours, isRainfallHours, QPF_WINDOWS, qpfWindowButton, qpfWindowLabel, RAINFALL_REFRESH_MS, RAINFALL_SOURCE_ID, RAINFALL_WINDOWS, rainfallLegendApiPath, rainfallReading, rainfallStamp, rainfallWindowLabel, syncRainfall, validRainfallLegend, type QpfHours, type RainfallHours, type RainfallKind, type RainfallLegend, type RainfallView } from "./mrms-rainfall";
 import { FEMA_DEFAULT_FILTER, FEMA_RECORD_SOURCE_ID, HAZARD_FAMILIES, femaClasses, femaCountyCollection, femaCountyCounts, femaCountyDisasters, femaCountyList, femaCountyReading, femaKey, femaReading, femaSelect, femaYears, syncFemaRecord, validFemaRecord, type FemaFilter, type FemaRecord } from "./fema-record";
@@ -1800,6 +1801,13 @@ export default function Home() {
   const [floraState, setFloraState] = useState<FloraTileState>("loading");
   const floraOpacityRef = useRef(floraOpacity);
   floraOpacityRef.current = floraOpacity;
+  const [faunaOn, setFaunaOn] = useState(false);
+  const [faunaYear, setFaunaYear] = useState(FAUNA_DEFAULT_YEAR);
+  const [faunaOpacity, setFaunaOpacity] = useState(0.75);
+  const [faunaRevision, setFaunaRevision] = useState(0);
+  const [faunaState, setFaunaState] = useState<FaunaTileState>("loading");
+  const faunaOpacityRef = useRef(faunaOpacity);
+  const faunaContextCleanupRef = useRef<(() => void) | null>(null);
   const [landCoverOn, setLandCoverOn] = useState(false);
   const [landCoverPoint, setLandCoverPoint] = useState<LandCoverPoint | null>(null);
   const landCoverOnRef = useRef(false);
@@ -2258,6 +2266,7 @@ export default function Home() {
   const [terrainCellsEnabled, setTerrainCellsEnabled] = useState(false);
   const catalogEntries: LayerCatalogEntry[] = [
     { id: "terrain-cells", title: "3D terrain cells", keywords: "lidar ground surface canopy height elevation solid landscape", topics: ["terrain"], selected: terrainCellsEnabled },
+    { id: "fauna-records", title: "Animal records · GBIF", keywords: "Animalia annual occurrence record density collecting effort specimens observations coarse hexagons", topics: specialtyLayerTopics("fauna-records"), selected: faunaOn },
     ...ARCHIVE_LAYERS.map(layer => ({ id: layer.id, title: layer.title, keywords: `${layer.provider} ${layer.note} archive SQL`, topics: layer.topics, selected: archiveSelection.includes(layer.id) })),
     ...OFFICIAL_CONTEXT_SOURCES.map(source => ({ id: source.id, title: source.title, keywords: `${source.shortTitle} ${source.organization} ${source.domain}`, selected: officialVisibility[source.id], topics: officialSourceTopics(source.id) })),
     { id: "daylight", title: "Daylight & twilight", keywords: "sun solar geometry calculated light", topics: specialtyLayerTopics("daylight"), selected: daylightEnabled },
@@ -4998,6 +5007,37 @@ export default function Home() {
   }, [floraOpacity, floraYear, floraRevision]);
   const changeFloraYear = (year: number) => { if (FLORA_YEARS.includes(year)) { setFloraState("loading"); setFloraYear(year); } };
   const retryFlora = () => { setFloraState("loading"); setFloraRevision(value => value + 1); };
+
+  // Animal records own their annual source independently of vegetation and
+  // the main map calendar. Replacements remove old imagery before labels change.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !styleReady) return;
+    const cleanup = watchFaunaContext(map, faunaOn ? faunaYear : null, faunaRevision, () => faunaOpacityRef.current, setFaunaState);
+    faunaContextCleanupRef.current = cleanup;
+    return () => { cleanup(); if (faunaContextCleanupRef.current === cleanup) faunaContextCleanupRef.current = null; };
+  }, [faunaOn, faunaYear, faunaRevision, styleReady]);
+  useEffect(() => {
+    const map = mapRef.current, id = faunaSourceId(faunaYear, faunaRevision);
+    if (map?.getLayer(id)) map.setPaintProperty(id, "raster-opacity", faunaOpacity);
+  }, [faunaOpacity, faunaYear, faunaRevision]);
+  const showFauna = (on: boolean) => {
+    faunaContextCleanupRef.current?.(); faunaContextCleanupRef.current = null;
+    setFaunaOn(on); if (on) setFaunaRevision(value => value + 1); setFaunaState("loading");
+  };
+  const changeFaunaYear = (year: number) => {
+    if (!FAUNA_YEARS.includes(year) || year === faunaYear) return;
+    faunaContextCleanupRef.current?.(); faunaContextCleanupRef.current = null;
+    setFaunaState("loading"); setFaunaYear(year);
+  };
+  const changeFaunaOpacity = (opacity: number) => {
+    if (!Number.isFinite(opacity) || opacity < 0.1 || opacity > 1) return;
+    faunaOpacityRef.current = opacity; setFaunaOpacity(opacity);
+  };
+  const retryFauna = () => {
+    faunaContextCleanupRef.current?.(); faunaContextCleanupRef.current = null;
+    setFaunaState("loading"); setFaunaRevision(value => value + 1);
+  };
 
   // MRMS rainfall: the NWS radar estimate of the past 1–72 hours, drawn as the NWS renders it and asked for again every quarter
   // hour while shown. It is current only, so away from the present map time it is held.
@@ -11432,10 +11472,14 @@ export default function Home() {
     setFemaOn(false);
     setFemaCounty(null);
     setRainfallOn(false);
-    showLandCover(combined.topics.some(id => ["flora", "ecology", "fauna"].includes(id)));
+    showLandCover(combined.topics.some(id => ["flora", "ecology"].includes(id)));
     setFloraOn(false);
     setFloraYear(FLORA_DEFAULT_YEAR);
     setFloraOpacity(0.75);
+    faunaContextCleanupRef.current?.(); faunaContextCleanupRef.current = null;
+    setFaunaOn(combined.topics.includes("fauna"));
+    setFaunaYear(FAUNA_DEFAULT_YEAR); faunaOpacityRef.current = 0.75; setFaunaOpacity(0.75);
+    setFaunaState("loading"); setFaunaRevision(value => value + 1);
     showCrops(combined.topics.includes("agriculture"));
     legislatureHidCivicRef.current = false;
     setLegislatureChamber(null);
@@ -11606,6 +11650,10 @@ export default function Home() {
   };
   const resetCategoryView = () => {
     if (!activeCategoryMap) return;
+    if (activeCategoryMap.tools?.includes("animals")) {
+      openCategoryMap(activeCategoryMap.topic, officialWorkspace === "all" && welcomeTopics.length > 1 ? welcomeTopics : [activeCategoryMap.topic]);
+      return;
+    }
     const { center, zoom, bearing, pitch } = activeCategoryMap.camera;
     if (activeCategoryMap.light) applyCategoryLight(activeCategoryMap.light);
     mapRef.current?.flyTo({ center: [center[0], center[1]], zoom: categoryMode === "globe" ? Math.min(zoom, 3.2) : zoom, bearing: categoryMode === "2d" ? 0 : bearing, pitch: categoryMode === "terrain" ? Math.max(pitch, 45) : 0, duration: motionDuration(1200), essential: false });
@@ -11633,7 +11681,7 @@ export default function Home() {
   // A legend is available even when opening a map intentionally hides its instruments.
   const keyLook = activeCategoryMap ?? combineCategoryMaps(welcomeTopics)?.look;
   const mapKeySources = [...new Set([...(keyLook?.starters ?? []), ...OFFICIAL_CONTEXT_SOURCES.map(source => source.id)])];
-  const currentMapKeys = withElevationKey([...(quakeRecordOn && quakeRecord ? [earthquakeRecordKey(quakeRecord.endYear)] : []), ...(shownOutlook ? [spcOutlookKey(shownOutlook.day, shownOutlook.product)] : []), ...(shownReports ? [stormReportsKey(shownReports.day)] : []), ...(floodOn && officialVisibility["noaa-nwps-gauges"] ? [floodKey()] : []), ...(floraOn && floraState !== "failed" ? [floraKey(floraYear)] : []), ...(landCoverOn ? [landCoverKey()] : []), ...(cropsOn ? [cdlKey(cropsYear)] : []), ...(cropsOn && cropHistory?.data ? [cropHistoryKey()] : []), ...(shownLegislature ? [legislatureKey(shownLegislature.chamber)] : []), ...(tornadoOn && tornadoRecord ? [tornadoKey(tornadoRecord, tornadoFilter)] : []), ...(popChangeOn && popChangeCollection ? [populationChangeKey()] : []), ...(wellsOn ? [wellLevelsKey()] : []), ...(surfaceData ? [surfaceKey()] : []), ...(femaOn && femaRecord && femaCounts ? [femaKey(femaClassList, femaFilter, femaRecord.firstYear, femaRecord.lastYear)] : []), ...(shownDrought ? [shownDroughtChange ? droughtChangeKey(shownDroughtChange.weeks, shownDroughtChange.from, shownDroughtChange.to) : droughtKey(shownDrought.date)] : []), ...withReviewedKey(withCivicKey(mapKeysFor(mapKeySources, id => Boolean(effectiveOfficialVisibility[id as OfficialContextId])), effectiveOfficialVisibility[CIVIC_ID] && officialStates[CIVIC_ID] === "ready" ? (officialPayloads[CIVIC_ID]?.data.features ?? []).map(feature => Number(feature.properties?.district)) : [], civicFrameCongress), reviewedData ? reviewedSource : null)],
+  const currentMapKeys = withElevationKey([...(quakeRecordOn && quakeRecord ? [earthquakeRecordKey(quakeRecord.endYear)] : []), ...(shownOutlook ? [spcOutlookKey(shownOutlook.day, shownOutlook.product)] : []), ...(shownReports ? [stormReportsKey(shownReports.day)] : []), ...(floodOn && officialVisibility["noaa-nwps-gauges"] ? [floodKey()] : []), ...(floraOn && floraState !== "failed" ? [floraKey(floraYear)] : []), ...(faunaOn && faunaState !== "failed" ? [faunaKey(faunaYear)] : []), ...(landCoverOn ? [landCoverKey()] : []), ...(cropsOn ? [cdlKey(cropsYear)] : []), ...(cropsOn && cropHistory?.data ? [cropHistoryKey()] : []), ...(shownLegislature ? [legislatureKey(shownLegislature.chamber)] : []), ...(tornadoOn && tornadoRecord ? [tornadoKey(tornadoRecord, tornadoFilter)] : []), ...(popChangeOn && popChangeCollection ? [populationChangeKey()] : []), ...(wellsOn ? [wellLevelsKey()] : []), ...(surfaceData ? [surfaceKey()] : []), ...(femaOn && femaRecord && femaCounts ? [femaKey(femaClassList, femaFilter, femaRecord.firstYear, femaRecord.lastYear)] : []), ...(shownDrought ? [shownDroughtChange ? droughtChangeKey(shownDroughtChange.weeks, shownDroughtChange.from, shownDroughtChange.to) : droughtKey(shownDrought.date)] : []), ...withReviewedKey(withCivicKey(mapKeysFor(mapKeySources, id => Boolean(effectiveOfficialVisibility[id as OfficialContextId])), effectiveOfficialVisibility[CIVIC_ID] && officialStates[CIVIC_ID] === "ready" ? (officialPayloads[CIVIC_ID]?.data.features ?? []).map(feature => Number(feature.properties?.district)) : [], civicFrameCongress), reviewedData ? reviewedSource : null)],
               basemap === "relief" ? reliefElevationKey(RELIEF_RAMP) : basemap === "aviation-chart" ? chartElevationKey(AVIATION_TINT_BANDS) : null);
 
   const mapRepresentationControls = () => <>
@@ -11749,7 +11797,16 @@ export default function Home() {
           <p><strong>Shift + drag</strong> uses MapLibre box zoom. Map controls support coordinate navigation and camera orientation; Inspect has a keyboard-accessible feature list. Terrain uses an external display DEM when available. The comparison tool accepts browser-local road-year linework; display context is not an admitted KFM source.</p>
           <button className="map-guide-start" type="button" onClick={openMapGuideDiagnostics}>Map diagnostics</button>
         </aside>}
-        {!welcomeShowing && primaryWorkspace === "map" && welcomeTopics.length > 0 ? <div className="map-topic-bar"><button type="button" className="map-topic-edit" onClick={toggleExplorerGuide}><strong>{welcomeTopics.length === 1 ? topicDefinition(welcomeTopics[0])?.title : `${welcomeTopics.length} topics together`}</strong><span>Edit topics</span></button><button type="button" onClick={() => { setOfficialWorkspace("all"); setLayerCatalogView("selected"); setStarterPanelOpen(false); openAtlasPanel("layers"); }}>Layers · {selectedMapLayerCount}</button>{(welcomeTopics.includes("terrain")||terrainCellsEnabled)&&<><button type="button" aria-pressed={terrainCellsEnabled} onClick={()=>terrainCellsEnabled?kansasLidar.showBaseLandscape():kansasLidar.setCellsOn(true)}>3D terrain cells · {terrainCellsEnabled?"on":"off"}</button>{terrainCellsEnabled&&<button type="button" disabled={!kansasLidar.active} onClick={kansasLidar.inspectLandscape}>Tilt 3D</button>}<button type="button" onClick={()=>{setOfficialWorkspace("terrain");setCategoryDockTopic("terrain");setCategoryDockHidden(false);}}>Terrain tools</button></>}{welcomeTopics.includes("aviation")&&<button type="button" className="sky-topic-launch" onClick={openKansasSky}><span aria-hidden="true">✈</span>Explore Kansas Sky</button>}</div> : primaryWorkspace === "map" ? <WelcomeFeatureGuide onNavigate={runWelcomeFeature} paused={reducedMotion || !dynamicEffects} hint={categoryMapOnScreen && primaryWorkspace === "map" ? { title: categoryMapOnScreen.name, text: categoryMapOnScreen.tip } : null} /> : null}
+        {!welcomeShowing && primaryWorkspace === "map" && welcomeTopics.length > 0 ? <div className="map-topic-bar" data-fauna={welcomeTopics.includes("fauna")}>
+          <div className="map-topic-actions">
+            <button type="button" className="map-topic-edit" onClick={toggleExplorerGuide}><strong>{welcomeTopics.length === 1 ? topicDefinition(welcomeTopics[0])?.title : `${welcomeTopics.length} topics together`}</strong><span>Edit topics</span></button>
+            <button type="button" onClick={() => { setOfficialWorkspace("all"); setLayerCatalogView("selected"); setStarterPanelOpen(false); openAtlasPanel("layers"); }}>Layers · {selectedMapLayerCount}</button>
+            {welcomeTopics.includes("fauna") && <button type="button" className="map-topic-fauna-tools" onClick={() => revealCategoryTool("fauna", "animals")}>Wildlife tools</button>}
+            {(welcomeTopics.includes("terrain") || terrainCellsEnabled) && <><button type="button" aria-pressed={terrainCellsEnabled} onClick={() => terrainCellsEnabled ? kansasLidar.showBaseLandscape() : kansasLidar.setCellsOn(true)}>3D terrain cells · {terrainCellsEnabled ? "on" : "off"}</button>{terrainCellsEnabled && <button type="button" disabled={!kansasLidar.active} onClick={kansasLidar.inspectLandscape}>Tilt 3D</button>}<button type="button" onClick={() => { setOfficialWorkspace("terrain"); setCategoryDockTopic("terrain"); setCategoryDockHidden(false); }}>Terrain tools</button></>}
+            {welcomeTopics.includes("aviation") && <button type="button" className="sky-topic-launch" onClick={openKansasSky}><span aria-hidden="true">✈</span>Explore Kansas Sky</button>}
+          </div>
+          {welcomeTopics.includes("fauna") && <span className="map-topic-fauna-reading" role="status" data-state={!faunaOn ? "off" : faunaState}>GBIF record year {faunaYear} · {!faunaOn ? "layer off" : faunaState === "loading" ? "loading tiles" : faunaState === "failed" ? "unavailable · hidden" : "tiles settled"}</span>}
+        </div> : primaryWorkspace === "map" ? <WelcomeFeatureGuide onNavigate={runWelcomeFeature} paused={reducedMotion || !dynamicEffects} hint={categoryMapOnScreen && primaryWorkspace === "map" ? { title: categoryMapOnScreen.name, text: categoryMapOnScreen.tip } : null} /> : null}
       </header>
 
       {primaryWorkspace !== "map" && workspaceSnapshot && <ReportStoryWorkspaces
@@ -12207,6 +12264,11 @@ export default function Home() {
             earthquakeMode={quakeRecordOn ? "record" : officialVisibility["usgs-earthquakes"] ? "recent" : "off"}
             onEarthquakeMode={setGeologyEarthquakeMode} onUnderground={toggleUnderground} recentTime={officialArchiveDays["usgs-earthquakes"]} />}
           {shownCatalogIds.has("terrain-cells") && <TerrainCellsSwitch controller={kansasLidar} compact/>}
+          <article hidden={!shownCatalogIds.has("fauna-records")} className="official-context-row" data-visible={faunaOn} data-state={faunaState === "failed" ? "error" : faunaState === "settled" ? "ready" : "loading"}>
+            <div className="official-context-primary"><label className="visibility-switch"><input type="checkbox" checked={faunaOn} aria-label="Show GBIF animal records" onChange={event => showFauna(event.target.checked)} /><span aria-hidden="true" /></label><div><strong>Animal records · GBIF</strong><small>Animalia · event year {faunaYear} · coarse hexagons · external context</small></div></div>
+            <p className="category-map-dock-reading">{faunaOn ? faunaReading(faunaYear, faunaState) : "Animal-record layer off. Choose a record year independently of the map calendar."}</p>
+            <div className="official-context-actions"><button type="button" onClick={() => revealCategoryTool("fauna", "animals")}>Animal year, opacity &amp; sources</button>{faunaOn && faunaState === "failed" && <button type="button" onClick={retryFauna}>Retry animal records</button>}<a href="https://techdocs.gbif.org/en/openapi/v2/maps" target="_blank" rel="noreferrer">GBIF map method ↗</a></div>
+          </article>
           <section className="official-context-catalog" id="official-context-catalog" tabIndex={-1} hidden={layerCatalogView === "local"} aria-labelledby="official-context-title">
             <h2 id="official-context-title" className="sr-only">Map layers</h2>
             <p className="archive-map-notice"><Link href="/data-library">Browse all recovered public data →</Link></p>
@@ -12623,6 +12685,11 @@ export default function Home() {
             onCrops={showCrops} onCropsYear={chooseCropsYear}
             flora={activeCategoryMap.tools?.includes("plants") ? { on: floraOn, year: floraYear, years: FLORA_YEARS, opacity: floraOpacity, failed: floraState === "failed", reading: floraReading(floraYear, floraState) } : undefined}
             onFlora={on => { setFloraOn(on); if (on) setFloraRevision(value => value + 1); setFloraState("loading"); }} onFloraYear={changeFloraYear} onFloraOpacity={setFloraOpacity} onFloraRetry={retryFlora}
+            fauna={activeCategoryMap.tools?.includes("animals") ? { on: faunaOn, year: faunaYear, years: FAUNA_YEARS, opacity: faunaOpacity, failed: faunaState === "failed", reading: faunaReading(faunaYear, faunaState) } : undefined}
+            onFauna={showFauna} onFaunaYear={changeFaunaYear} onFaunaOpacity={changeFaunaOpacity} onFaunaRetry={retryFauna}
+            wildlifeAreas={activeCategoryMap.tools?.includes("animals") ? { source: OFFICIAL_CONTEXT_BY_ID["kdwp-wildlife-areas"], retrievedAt: officialPayloads["kdwp-wildlife-areas"]?.retrievedAt ?? null, upstreamUpdatedAt: officialPayloads["kdwp-wildlife-areas"]?.upstreamUpdatedAt ?? null, limitation: officialPayloads["kdwp-wildlife-areas"]?.limitation ?? null, on: officialVisibility["kdwp-wildlife-areas"], state: officialVisibility["kdwp-wildlife-areas"] && !effectiveOfficialVisibility["kdwp-wildlife-areas"] ? "held" : officialStates["kdwp-wildlife-areas"],
+              reading: !officialVisibility["kdwp-wildlife-areas"] ? "KDWP management areas hidden." : !effectiveOfficialVisibility["kdwp-wildlife-areas"] ? "KDWP management areas are available only at Present on the map calendar. Return to Present to show them." : officialStates["kdwp-wildlife-areas"] === "loading" ? "Checking KDWP management boundaries…" : officialStates["kdwp-wildlife-areas"] === "error" ? "KDWP management areas could not be loaded. Retry or check the provider records." : ["ready", "empty", "partial"].includes(officialStates["kdwp-wildlife-areas"]) && officialPayloads["kdwp-wildlife-areas"] ? `${officialPayloads["kdwp-wildlife-areas"]!.data.features.length} KDWP management-area features in the loaded response${officialStates["kdwp-wildlife-areas"] === "partial" ? " · partial coverage" : ""}${officialPayloads["kdwp-wildlife-areas"]!.truncated ? " · truncated response" : ""}${officialStates["kdwp-wildlife-areas"] === "partial" || officialPayloads["kdwp-wildlife-areas"]!.truncated ? "; missing areas cannot be ruled out" : ""}. KDWP boundary dates are separate from the animal-record year.` : "Waiting for KDWP management boundaries." } : undefined}
+            onWildlifeAreas={on => setOfficialContextVisible("kdwp-wildlife-areas", on)} onWildlifeAreasRetry={() => retryOfficialLayer("kdwp-wildlife-areas")}
             landCover={activeCategoryMap.tools?.includes("landcover") ? { on: landCoverOn, reading: landCoverReading(landCoverPoint) } : undefined} onLandCover={showLandCover}
             onRainfall={on => { setRainfallOn(on); setRainfallLegendFailed(null); setRainfallClock(Date.now()); }} onRainfallKind={setRainfallKind}
             onRainfallHours={hours => { if (rainfallKind === "forecast") { if (isQpfHours(hours)) setQpfHours(hours); } else if (isRainfallHours(hours)) setRainfallHours(hours); }}

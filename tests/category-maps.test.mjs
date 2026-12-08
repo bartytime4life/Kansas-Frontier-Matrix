@@ -89,14 +89,16 @@ test('aviation and government are categories with their own specialized basemaps
  assert.equal(topics.restoreTopic('aviation'),'aviation');assert.equal(topics.restoreTopic('government'),'government');
 });
 
-test('Fauna and public safety open reference looks without enabling unreleased or unrelated records',()=>{
+test('Fauna opens existing animal context and KDWP areas while public safety keeps unrelated records off',()=>{
  for(const id of ['fauna','public-safety']){
   assert.equal(topics.restoreTopic(id),id);
-  assert.deepEqual([...maps.CATEGORY_MAPS[id].starters],[],'neither category starts an observation or incident feed');
+  assert.deepEqual([...maps.CATEGORY_MAPS[id].starters],id==='fauna'?['kdwp-wildlife-areas']:[],'Fauna starts only the existing KDWP context; public safety starts no incident feed');
   assert.equal(maps.CATEGORY_MAPS[id].scene,'2d');
   assert.equal(maps.CATEGORY_MAPS[id].overlays,undefined,'population prisms and aviation are unrelated');
  }
  assert.equal(topics.topicDefinition('fauna').group,'Earth & environment');
+ assert.deepEqual([...maps.CATEGORY_MAPS.fauna.tools],['animals','landcover']);
+ assert.equal(maps.CATEGORY_MAPS.fauna.basemap,'standard','animal records use a labelled base distinct from Flora cover');
  assert.equal(topics.topicDefinition('public-safety').group,'People & place');
  assert.match(topics.topicDefinition('fauna').limitation,/sensitive sites stay withheld/);
  assert.match(topics.topicDefinition('public-safety').limitation,/Crime and justice feeds are not connected/);

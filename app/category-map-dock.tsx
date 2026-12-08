@@ -7,6 +7,7 @@ import type { SceneLight } from "./scene-effects";
 import type { KansasDensityGroup } from "./population-prisms";
 import type { PhotorealLandscape } from "./photoreal-landscapes";
 import type { MapKey } from "./map-keys";
+import type { OfficialContextSource } from "./live-context";
 import type { DepthSection, EarthquakeRecordEvent, MagnitudeFrequency, MonthCadence, YearCount } from "./earthquake-record";
 import type { FloodGauge, FloodHydrograph } from "./flood-forecast";
 import type { FemaYear, HAZARD_FAMILIES, HazardFamilyId } from "./fema-record";
@@ -104,7 +105,7 @@ export const renderMapKeys = (keys: readonly MapKey[]) => (
       </div>
 );
 
-export function CategoryMapDock({ onReviewedDate, fieldTools, civic, onCivicPick, onCivicCongress, onCivicPresent, onCivicRetry, look, currentMapOnly = false, mode, depth, azimuth, sun, sunAvailable = true, terrainAvailable, onMode, onDepth, onAzimuth, onRealSun, onSunTime, sunPlaying, motionAllowed, onSunPlay, terrainSource, onTerrainProvider, onTerrainPlace, onTerrainRetry, sourceCatalog, lidarLayers, onTransect, onUnderground, daylight, onDaylight, onDaylightPlay, sunYear, onSunYear, onSunYearCentre, onSunYearPlace, measuringArea, onMeasureArea, population, onPopulation, onPopulationChange, onPopulationChangePick, onPopulationChangeClear, populationChange, quakes, onQuakes, onQuakeYear, onQuakeMonth, onQuakeClear, onQuakePick, outlook, onOutlook, onOutlookProduct, reports, onReports, onReportPick, onReportClear, soil, onSoil, onSoilDepth, drought, onDrought, onDroughtWeek, onDroughtPlay, onDroughtChange, onDroughtCounty, onDroughtCountyClear, aquifer, onAquiferView, surface, onSurface, onSurfacePick, onSurfaceClear, history, surveySoil, degreeDays, frost, seasonRain, wells, onWells, onWellPick, onWellClear, reviewed, onReviewed, onReviewedClear, onReviewedPick, onReviewedIndex, onReviewedPlay, photoreal, onPhotoreal, radar, onRadar, flow, onFlow, flood, onFlood, onFloodPick, onFloodClear, fema, onFema, onFemaYear, onFemaFamily, onFemaEmergencies, onFemaCounty, onFemaCountyClear, rainfall, onRainfall, onRainfallKind, onRainfallHours, flora, onFlora, onFloraYear, onFloraOpacity, onFloraRetry, landCover, onLandCover, crops, onCrops, onCropsYear, onCropCentre, onCropHistory, cropConditions, legislature, onLegislature, onLegislaturePick, onLegislatureClear, tornadoes, onTornadoes, onTornadoYear, onTornadoRating, onTornadoPick, onTornadoClear, layerVisibility, onLayer, keys, onReset, onLayers, onClose }: Readonly<{
+export function CategoryMapDock({ onReviewedDate, fieldTools, civic, onCivicPick, onCivicCongress, onCivicPresent, onCivicRetry, look, currentMapOnly = false, mode, depth, azimuth, sun, sunAvailable = true, terrainAvailable, onMode, onDepth, onAzimuth, onRealSun, onSunTime, sunPlaying, motionAllowed, onSunPlay, terrainSource, onTerrainProvider, onTerrainPlace, onTerrainRetry, sourceCatalog, lidarLayers, onTransect, onUnderground, daylight, onDaylight, onDaylightPlay, sunYear, onSunYear, onSunYearCentre, onSunYearPlace, measuringArea, onMeasureArea, population, onPopulation, onPopulationChange, onPopulationChangePick, onPopulationChangeClear, populationChange, quakes, onQuakes, onQuakeYear, onQuakeMonth, onQuakeClear, onQuakePick, outlook, onOutlook, onOutlookProduct, reports, onReports, onReportPick, onReportClear, soil, onSoil, onSoilDepth, drought, onDrought, onDroughtWeek, onDroughtPlay, onDroughtChange, onDroughtCounty, onDroughtCountyClear, aquifer, onAquiferView, surface, onSurface, onSurfacePick, onSurfaceClear, history, surveySoil, degreeDays, frost, seasonRain, wells, onWells, onWellPick, onWellClear, reviewed, onReviewed, onReviewedClear, onReviewedPick, onReviewedIndex, onReviewedPlay, photoreal, onPhotoreal, radar, onRadar, flow, onFlow, flood, onFlood, onFloodPick, onFloodClear, fema, onFema, onFemaYear, onFemaFamily, onFemaEmergencies, onFemaCounty, onFemaCountyClear, rainfall, onRainfall, onRainfallKind, onRainfallHours, flora, onFlora, onFloraYear, onFloraOpacity, onFloraRetry, fauna, onFauna, onFaunaYear, onFaunaOpacity, onFaunaRetry, wildlifeAreas, onWildlifeAreas, onWildlifeAreasRetry, landCover, onLandCover, crops, onCrops, onCropsYear, onCropCentre, onCropHistory, cropConditions, legislature, onLegislature, onLegislaturePick, onLegislatureClear, tornadoes, onTornadoes, onTornadoYear, onTornadoRating, onTornadoPick, onTornadoClear, layerVisibility, onLayer, keys, onReset, onLayers, onClose }: Readonly<{
   civic?: Readonly<{ visible: boolean; state: string; day?: string | null; congress?: number | null; options?: readonly Readonly<{ value: number; label: string }>[]; items: readonly Readonly<{ id: string; label: string }>[] }>;
   onCivicCongress?: (congress: number) => void;
   onCivicPresent?: () => void;
@@ -280,6 +281,15 @@ export function CategoryMapDock({ onReviewedDate, fieldTools, civic, onCivicPick
   onFloraYear?: (year: number) => void;
   onFloraOpacity?: (opacity: number) => void;
   onFloraRetry?: () => void;
+  /** Coarse annual Animalia records, independent of the map calendar. */
+  fauna?: Readonly<{ on: boolean; year: number; years: readonly number[]; opacity: number; failed: boolean; reading: string }>;
+  onFauna?: (on: boolean) => void;
+  onFaunaYear?: (year: number) => void;
+  onFaunaOpacity?: (opacity: number) => void;
+  onFaunaRetry?: () => void;
+  wildlifeAreas?: Readonly<{ on: boolean; state: string; reading: string; source: Pick<OfficialContextSource, "title" | "sourceUrl" | "freshness" | "legend" | "boundary">; retrievedAt: string | null; upstreamUpdatedAt: string | null; limitation: string | null }>;
+  onWildlifeAreas?: (on: boolean) => void;
+  onWildlifeAreasRetry?: () => void;
   landCover?: Readonly<{ on: boolean; reading: string }>;
   onLandCover?: (on: boolean) => void;
   onRainfall?: (on: boolean) => void;
@@ -790,9 +800,36 @@ export function CategoryMapDock({ onReviewedDate, fieldTools, civic, onCivicPick
         <p><a href="https://www.usgs.gov/centers/eros/science/national-land-cover-database" target="_blank" rel="noreferrer">USGS land cover</a> · <a href="/observatory/sources#ecology">GBIF source notes</a> · <a href="https://www.gbif.org/terms/data-user" target="_blank" rel="noreferrer">GBIF data terms</a></p>
       </details>
     </>}
+    {look.tools?.includes("animals") && fauna && onFauna && <>
+      <button type="button" data-category-tool="animals" className="category-map-dock-tool" aria-pressed={fauna.on} onClick={() => onFauna(!fauna.on)}>{fauna.on ? "Hide animal records" : "Show animal records (GBIF)"}</button>
+      {fauna.on && <div className="category-map-dock-quakes">
+        <label className="category-map-dock-flora-control">Animal record year
+          <select value={fauna.year} onChange={event => onFaunaYear?.(Number(event.target.value))}>{fauna.years.map(year => <option key={year} value={year}>{year}</option>)}</select>
+        </label>
+        <label className="category-map-dock-flora-control">Animal layer opacity · {Math.round(fauna.opacity * 100)}%
+          <input type="range" min="0.1" max="1" step="0.05" value={fauna.opacity} onChange={event => onFaunaOpacity?.(Number(event.target.value))} />
+        </label>
+        <p className="category-map-dock-reading" aria-live="polite">{fauna.reading}</p>
+        {fauna.failed && <button type="button" className="category-map-dock-tool" onClick={onFaunaRetry}>Retry animal records</button>}
+        <p className="category-map-dock-reading">Compare documented record coverage with management areas to plan further investigation. The animal year is independent of the map calendar; it does not date the KDWP boundaries.</p>
+      </div>}
+      {wildlifeAreas && onWildlifeAreas && <div className="category-map-dock-quakes" data-state={wildlifeAreas.state}>
+        <strong>{wildlifeAreas.source.title}</strong>
+        <button type="button" className="category-map-dock-tool" aria-pressed={wildlifeAreas.on} onClick={() => onWildlifeAreas(!wildlifeAreas.on)}>{wildlifeAreas.on ? "Hide KDWP wildlife areas" : "Show KDWP wildlife areas"}</button>
+        <p className="category-map-dock-reading" aria-live="polite">{wildlifeAreas.reading}</p>
+        {wildlifeAreas.on && ["error", "partial"].includes(wildlifeAreas.state) && <button type="button" className="category-map-dock-tool" onClick={onWildlifeAreasRetry}>Retry KDWP areas</button>}
+      </div>}
+      <details className="category-map-dock-context"><summary>Wildlife sources &amp; limits</summary>
+        <p>GBIF Animalia records include specimens and observations in coarse hexagons, source zoom ≤6. Uneven collecting effort prevents abundance, population-trend or effort-adjusted inventory claims. Blank or unavailable tiles do not prove absence. Border cells can include records from neighboring US states.</p>
+        <p>KDWP polygons show management areas, not actual animal habitat or presence, exact legal boundaries or permission to enter. Check KDWP rules, closures and access records. Optional NLCD 2021 is vegetation context, not a habitat model.</p>
+        {wildlifeAreas && <><p>Source freshness note: {wildlifeAreas.source.freshness}</p><p>{wildlifeAreas.upstreamUpdatedAt ? <>Source update <time dateTime={wildlifeAreas.upstreamUpdatedAt}>{wildlifeAreas.upstreamUpdatedAt}</time>. A source update is not a boundary survey date.</> : "Boundary update time unknown."}</p><p>{wildlifeAreas.retrievedAt ? <>KDWP response retrieved <time dateTime={wildlifeAreas.retrievedAt}>{wildlifeAreas.retrievedAt}</time>. Retrieval is not a boundary observation date.</> : "Response retrieval time unavailable."}</p>{wildlifeAreas.source.legend && <p>{wildlifeAreas.source.legend}</p>}<p>{wildlifeAreas.source.boundary}</p>{wildlifeAreas.limitation && <p>{wildlifeAreas.limitation}</p>}</>}
+        <p>Exact occurrence sites are not requested. Reviewed Fauna evidence and species checklists are not connected.</p>
+        <p><a href={`https://www.gbif.org/occurrence/search?taxon_key=1&year=${fauna.year}&country=US`} target="_blank" rel="noreferrer">GBIF Animalia records · {fauna.year} · US</a> · <a href="https://techdocs.gbif.org/en/openapi/v2/maps" target="_blank" rel="noreferrer">GBIF map method</a> · {wildlifeAreas && <><a href={wildlifeAreas.source.sourceUrl} target="_blank" rel="noreferrer">KDWP area records &amp; access</a> · </>}<a href="/observatory/sources#ecology">Source notes</a></p>
+      </details>
+    </>}
     {look.tools?.includes("landcover") && landCover && onLandCover && <>
       <button type="button" data-category-tool="landcover" className="category-map-dock-tool" aria-pressed={landCover.on} onClick={() => onLandCover(!landCover.on)}
-        title="USGS National Land Cover Database 2021: land cover classified from Landsat at 30 m, in NLCD's own colours">{landCover.on ? "Hide land cover" : "Show land cover (NLCD 2021)"}</button>
+        title="USGS National Land Cover Database 2021: land cover classified from Landsat at 30 m, in NLCD's own colours">{look.tools?.includes("animals") ? landCover.on ? "Hide vegetation context" : "Add vegetation context (NLCD 2021)" : landCover.on ? "Hide land cover" : "Show land cover (NLCD 2021)"}</button>
       {landCover.on && <p className="category-map-dock-reading" aria-live="polite">{landCover.reading}</p>}
     </>}
     {look.tools?.includes("rainfall") && rainfall && onRainfall && <>
