@@ -377,12 +377,21 @@ before authorizing any service switch. No runtime activation by this draft.
 
 The internal `intake_observer.observe` reads configured user-systemd service
 states and the source timer's realtime D-Bus due timestamp; no start/stop/reload
-or timer update. It samples the store device's exact major/minor entry from
-Linux diskstats over one second, rejecting missing, reset or ambiguous counters.
+or timer update. An unset (`0` or systemd's `UINT64_MAX` infinity sentinel),
+out-of-range, expired or unreadable deadline is unknown, not a clear schedule.
+It samples the store device's exact major/minor entry from Linux diskstats with
+a one-second planned wait, rejecting missing, reset, malformed or duplicate
+matching counters. Monotonic timestamps bracket both counter reads. The shortest
+and longest possible snapshot intervals must both be within the supported
+0.5–3 second range and agree on the busy-threshold classification. Otherwise
+the storage observation is unknown, so a delayed read cannot authorize a batch
+by diluting the counter delta.
 Proposed initial guards: 60 seconds before source due, 80% disk busy threshold,
 six-second cooperative observation window, at most eight named backup units.
-Thresholds are not claimed tuned; a clock step, unavailable bus/service/device,
-unsupported monotonic-only timer or unknown observation must defer. The observer
+Thresholds are not claimed tuned; a backwards real-time reading, a real-time
+versus monotonic divergence over two seconds, non-ordered sample timing,
+unavailable bus/service/device, unsupported monotonic-only timer or unknown
+observation must defer. The observer
 is not the authority for real writer exclusivity and never verifies drive health.
 It remains unexposed; no actual local observer call was made on Dev.
 
