@@ -31,14 +31,17 @@ export function watchGbifRecordRaster(map: MapLibreMap, id: string, sync: () => 
   let disposed = false, failed = false, syncing = false;
   let source: ReturnType<MapLibreMap["getSource"]>;
   let state: GbifRecordTileState | undefined;
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadlines = new Map<Tile, ReturnType<typeof setTimeout>>();
   let owned = new WeakSet<Tile>();
   const pending = new Set<Tile>();
   const loaded = new Map<string, Bounds>();
   const emit = (next: GbifRecordTileState) => {
     if (next !== state) { state = next; onState(next); }
   };
-  const clear = () => { clearTimeout(timer); timer = undefined; };
+  const clearTile = (tile: Tile) => {
+    clearTimeout(deadlines.get(tile)); deadlines.delete(tile);
+  };
+  const clear = () => { for (const tile of deadlines.keys()) clearTile(tile); };
   const bind = () => {
     const current = map.getSource(id);
     if (source !== current) {
@@ -48,6 +51,17 @@ export function watchGbifRecordRaster(map: MapLibreMap, id: string, sync: () => 
   const view = (): Bounds => {
     const bounds = map.getBounds();
     return [bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()];
+  };
+  // Clip canonical tile coverage to the provider envelope before comparing
+  // against the view. Unknown coordinates cannot prove an applicable request.
+  const applicable = (tile: Tile, viewport: Bounds): boolean => {
+    const c = tile.tileID?.canonical;
+    if (!c || !Number.isInteger(c.z) || c.z < 0 || c.z > 6
+      || !Number.isInteger(c.x) || c.x < 0 || c.x >= 2 ** c.z
+      || !Number.isInteger(c.y) || c.y < 0 || c.y >= 2 ** c.z) return false;
+    const b = tileBounds(c), k = GBIF_RECORD_BOUNDS;
+    const clipped: Bounds = [Math.max(b[0], k[0]), Math.max(b[1], k[1]), Math.min(b[2], k[2]), Math.min(b[3], k[3])];
+    return clipped[0] < clipped[2] && clipped[1] < clipped[3] && intersects(viewport, clipped);
   };
   const hide = () => {
     if (map.getStyle() && map.getLayer(id)) map.setLayoutProperty(id, "visibility", "none");
@@ -64,15 +78,23 @@ export function watchGbifRecordRaster(map: MapLibreMap, id: string, sync: () => 
     if (settled) pending.clear();
     if (!inCoverage) { clear(); emit("outside"); return; }
     if (!source) { clear(); emit("waiting"); return; }
-    if (pending.size > 0) {
+    const relevant = new Set([...pending].filter(tile => applicable(tile, viewport)));
+    for (const tile of deadlines.keys()) if (!relevant.has(tile)) clearTile(tile);
+    if (relevant.size > 0) {
       emit("loading");
-      if (timer === undefined) timer = setTimeout(() => {
-        timer = undefined;
-        bind();
-        if (disposed || failed) return;
-        if (source && pending.size && intersects(view(), GBIF_RECORD_BOUNDS) && !map.isSourceLoaded(id)) fail();
-        else reconcile();
-      }, 20_000);
+      for (const tile of relevant) {
+        if (deadlines.has(tile)) continue;
+        const deadline = setTimeout(() => {
+          // A cancelled timer must never affect a replacement interval.
+          if (deadlines.get(tile) !== deadline) return;
+          deadlines.delete(tile);
+          bind();
+          if (disposed || failed) return;
+          if (source && pending.has(tile) && applicable(tile, view()) && !map.isSourceLoaded(id)) fail();
+          else reconcile();
+        }, 20_000);
+        deadlines.set(tile, deadline);
+      }
       return;
     }
     clear();
@@ -112,7 +134,16 @@ export function watchGbifRecordRaster(map: MapLibreMap, id: string, sync: () => 
     bind();
     // Ignore callbacks from an aborted or replaced tile. Source-level errors
     // remain failures when the owned source exists in its applicable view.
-    if (source && (e.tile ? owned.has(e.tile) : intersects(view(), GBIF_RECORD_BOUNDS))) fail();
+    if (!source) return;
+    if (!e.tile) {
+      if (intersects(view(), GBIF_RECORD_BOUNDS)) fail();
+      return;
+    }
+    if (!owned.has(e.tile)) return;
+    if (applicable(e.tile, view())) fail();
+    else {
+      pending.delete(e.tile); owned.delete(e.tile); clearTile(e.tile); reconcile();
+    }
   };
   const restore = () => {
     if (disposed || syncing) return;
