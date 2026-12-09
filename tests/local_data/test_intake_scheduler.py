@@ -8,6 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 from tools.local_data import intake_scheduler as s, intake_incremental, intake, manage
 from tests.local_data import test_intake_receipt_queue as receipt_fixture
+from tests.local_data.test_intake_observer import observe_synthetic
 
 class SchedulerTests(unittest.TestCase):
     setUp = receipt_fixture.ReceiptFixture.setUp
@@ -92,6 +93,38 @@ class SchedulerTests(unittest.TestCase):
             result = s.run_once(self.root,self.lock(),observe=unavailable)
         self.assertEqual(result["reason"],"DEFERRED_SCHEDULER_UNVERIFIED")
         worker.assert_not_called()
+
+    def test_uncertain_observations_do_not_enqueue_or_process(self):
+        lock = self.lock()
+        original = lock.stat()
+        cases = (
+            {"next_elapse": "t 18446744073709551615"},
+            {"next_elapse": None},
+            {"counters": (100, 1100), "read_delays": (1, 0)},
+            {"counters": (100, 1100), "read_delays": (0, 1)},
+            {"wall_step_us": -3_000_000},
+        )
+        for options in cases:
+            for action in ("enqueue", "batch"):
+                with self.subTest(options=options, action=action), \
+                        patch.object(s.intake_queue, "enqueue_run", return_value=1) as enqueue, \
+                        patch.object(intake_incremental, "process_batch", return_value={"done": 1}) as worker:
+                    def observed():
+                        return observe_synthetic(self.root, **options)
+                    if action == "enqueue":
+                        result = s.enqueue_selected(self.root, lock, self.run, observe=observed)
+                    else:
+                        result = s.run_once(self.root, lock, observe=observed)
+                    self.assertEqual(result, {"state": "deferred", "reason": "DEFERRED_SCHEDULER_UNVERIFIED",
+                                             "exit_code": 75, "collection_completed": False,
+                                             "source_admitted": False, "released": False, "published": False})
+                    enqueue.assert_not_called()
+                    worker.assert_not_called()
+                    self.assertEqual((lock.stat().st_dev, lock.stat().st_ino),
+                                     (original.st_dev, original.st_ino))
+                    with lock.open("r+b") as handle:
+                        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                        fcntl.flock(handle, fcntl.LOCK_UN)
 
     def test_zero_progress_deadline_is_deferral_not_collection(self):
         with patch.object(intake_incremental,"process_batch",return_value={"state":"partial","done":0,"held":0,"deferred":"QUEUE_DEADLINE"}):

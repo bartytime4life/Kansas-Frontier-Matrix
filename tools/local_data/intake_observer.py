@@ -1,6 +1,7 @@
 """Read-only local scheduling observer candidate; not installed or invoked by timers."""
 from __future__ import annotations
 
+import math
 import os
 import re
 import subprocess
@@ -13,6 +14,8 @@ from tools.local_data.intake_scheduler import SchedulingState
 MAX_OBSERVATION_SECONDS = 6.0
 SOURCE_GUARD_US = 60_000_000
 DISK_BUSY_FRACTION = 0.80
+# systemd's USEC_INFINITY is UINT64_MAX, not a scheduled deadline.
+_USEC_INFINITY = (1 << 64) - 1
 _ACTIVE = {"active","activating","deactivating","reloading","refreshing"}
 _UNIT = re.compile(r"[A-Za-z0-9_.@-]{1,128}")
 
@@ -48,18 +51,27 @@ def _diskstats() -> str:
 
 def io_ticks(data: str, device: tuple[int,int]) -> int | None:
     """Linux diskstats field 10 after device name: milliseconds doing I/O."""
-    matches = []
+    ticks = None
     for line in data.splitlines():
         parts = line.split()
-        try:
-            if len(parts) >= 14 and (int(parts[0]),int(parts[1])) == device:
-                ticks = int(parts[12])
-                if ticks < 0:
-                    return None
-                matches.append(ticks)
-        except (ValueError,IndexError):
+        if len(parts) < 2:
             continue
-    return matches[0] if len(matches) == 1 else None
+        try:
+            key = (int(parts[0]),int(parts[1]))
+        except ValueError:
+            continue
+        if key != device:
+            continue
+        # A short/malformed matching row is unknown, even alongside a valid row.
+        if ticks is not None or len(parts) < 14:
+            return None
+        try:
+            ticks = int(parts[12])
+        except ValueError:
+            return None
+        if ticks < 0:
+            return None
+    return ticks
 
 
 def disk_pressure(before: int | None, after: int | None, elapsed: float) -> bool | None:
@@ -91,10 +103,10 @@ def source_due(active: bool | None, next_elapse: str, now_us: int) -> bool | Non
     if active is not False:
         return None
     match = re.fullmatch(r"t ([0-9]{1,20})\s*",next_elapse)
-    if not match or type(now_us) is not int or now_us <= 0:
+    if not match or type(now_us) is not int or not 0 < now_us < _USEC_INFINITY:
         return None
     due = int(match.group(1))
-    if due == 0 or due < now_us:
+    if not 0 < due < _USEC_INFINITY or due < now_us:
         return None
     return due-now_us <= SOURCE_GUARD_US
 
@@ -115,6 +127,9 @@ def observe(root: Path, source_service: str, source_timer: str, backups: tuple[s
         raise ValueError("SCHEDULING_UNIT_OVERLAP")
     started = monotonic()
     initial_clock = realtime_us()
+    if (not math.isfinite(started) or type(initial_clock) is not int
+            or not 0 < initial_clock < _USEC_INFINITY):
+        return SchedulingState(None,None,None)
     deadline = started + MAX_OBSERVATION_SECONDS
     def bounded(args):
         remaining = deadline-monotonic()
@@ -137,24 +152,37 @@ def observe(root: Path, source_service: str, source_timer: str, backups: tuple[s
     backup_states = [service_state(name) for name in names]
     backup = True if True in backup_states else (False if all(v is False for v in backup_states) else None)
     pressure = None
+    last_sample_end = started
     try:
         info = root.stat()
         device = (os.major(info.st_dev),os.minor(info.st_dev))
         if deadline-monotonic() >= 1.0:
-            first = monotonic()
+            first_start = monotonic()
             a = io_ticks(diskstats(),device)
+            first_end = monotonic()
             sleep(1)
+            second_start = monotonic()
             b = io_ticks(diskstats(),device)
-            elapsed = monotonic()-first
+            second_end = monotonic()
+            last_sample_end = second_end
             after = root.stat()
-            if (info.st_dev,info.st_ino) == (after.st_dev,after.st_ino):
-                pressure = disk_pressure(a,b,elapsed)
+            if ((info.st_dev,info.st_ino) == (after.st_dev,after.st_ino)
+                    and started <= first_start <= first_end <= second_start <= second_end <= deadline):
+                # Each snapshot lies somewhere inside its read window. The true
+                # interval is between these two limits; a delayed first or second
+                # read must not make possibly busy storage appear clear.
+                longest = disk_pressure(a,b,second_end-first_start)
+                shortest = disk_pressure(a,b,second_start-first_end)
+                if longest is shortest:
+                    pressure = longest
     except (OSError,ValueError):
         pass
     finished = monotonic()
     final_clock = realtime_us()
     # A delayed sample or real-time clock step invalidates the whole observation.
-    if finished < started or finished > deadline or abs(
-            (final_clock-initial_clock)/1e6 - (finished-started)) > 2:
+    if (not started <= last_sample_end <= finished <= deadline
+            or not math.isfinite(finished) or type(final_clock) is not int
+            or not initial_clock <= final_clock < _USEC_INFINITY or abs(
+                (final_clock-initial_clock)/1e6 - (finished-started)) > 2):
         return SchedulingState(None,None,None)
     return SchedulingState(source_due(active,next_time,final_clock),backup,pressure)
