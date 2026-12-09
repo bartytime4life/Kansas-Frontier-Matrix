@@ -17,3 +17,14 @@ bounded typed failure receipts including persistence and safe retention. The
 receipt builder is a candidate only; no runtime wiring, automatic persistence
 or public/ledger export. Verify actual receipt schema and containment before
 activation. HOLD and signed gates remain unchanged.
+
+The receipt candidate now applies the same bounded canonical envelope checks at
+construction and before writing: exact envelope and payload fields, algorithm,
+digest, scope, outcome, build identity format, UTC ordering and integer resource
+counters. A BYTE_MATCHED result requires all scope-specific positive checks and
+nonzero payload consumption. A capture result also requires metadata consumption.
+These checks are structural consistency only, not proof that a verifier ran.
+Nested selection and failure-check schemas, trusted build binding, failure
+mapping, durable persistence qualification and retention remain HOLD blockers.
+Synthetic receipt tests cover refusal before writing and no-overwrite behavior;
+actual Dev receipt evidence is not implied.
