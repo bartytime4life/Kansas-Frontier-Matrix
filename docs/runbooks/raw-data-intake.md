@@ -315,3 +315,91 @@ do not identify an OS user. Keep terminal output and connection links private.
 The capability does not isolate the service from code that can read the owner's
 terminal or browser state. Earth Engine OAuth callbacks continue to use their
 separate expiring, single-use state and PKCE checks.
+
+
+## Receipt-driven incremental candidate (draft; not activated)
+
+The optional internal `tools.local_data.intake_queue` contract admits work only
+from an explicitly selected native local-upload run. It validates the full
+manifest, source snapshots, version declarations and exact success receipts
+using the native metadata reader; metadata matching is not payload integrity.
+Queue identity binds run, source, object digest and exact native evidence bytes.
+It uses an additive table in the existing intake index, initialized explicitly;
+callers own the transaction, existing writer exclusion and commit. A queued
+entry is not source admission, scientific validation or publication. No CLI,
+HTTP, automatic discovery, scheduler or Dev migration is introduced here.
+The subsequent bounded processor must revalidate receipt identity and current
+binding completeness, hash selected bytes, and acknowledge only with its index
+commit. The full inventory remains the sole absence-reconciliation authority.
+
+### Bounded QUARANTINE processor (draft; unexposed)
+
+The internal `intake_incremental.process_batch` is deliberately positive-only.
+It rechecks native receipt identity, walks only the selected source's version
+bindings under strict entry and metadata limits, and holds ambiguous bindings.
+It rehashes the selected payload, invokes the existing item analysis, and
+commits queue acknowledgement with its index effect. No absent-file update or
+quarantine binding-version advancement occurs in a partial run. Defaults are
+five entries, at most ten, 16 MiB per selected object, 64 MiB charged payload
+hash budget per batch, and 30-second cooperative admission deadline. The byte
+budget is not measured total profiler I/O and a blocked kernel read may exceed
+the deadline. No automatic retries, service/timer, HTTP or CLI wiring.
+Native store and intake writer exclusions are retained; caller must own the
+established pipeline exclusion and audit all competing writers before adoption.
+Only native local-upload receipts are supported; RAW inventory bootstrap and
+other receipt types remain separate. Held entries require operator review.
+
+### Coordinated one-shot scheduling (draft; not installed)
+
+The internal scheduler admits only one explicitly selected native receipt or one
+bounded batch, acquiring the existing private pipeline lock without waiting,
+then native store and intake writer exclusions. It does not create, truncate or
+remove the lock. Storage-pressure, backup-active and source-due observations
+must be fresh trusted local inputs; missing/unknown or failed observation defers.
+Exit 75 is a deferral, never completed capture. A partial batch with progress
+stays partial; a deadline with no work defers. No automatic retry, provider
+request, Qwen, service installation or timer changes are included.
+
+Before runtime wiring: reconcile all installed writers' lock ordering and
+ownership (including captures, backups, SQL and review); implement and qualify
+an actual bounded local observer, including monotonic freshness and unknown
+handling, source deadlines, storage pressure, and starvation alerts. Prefer
+existing source cadence and a short cooperative batch after eligible source
+work; preserve existing full reconciliation as separately governed maintenance.
+Select timer windows only from observed workload and backup schedules. Record
+pending age, explicit deferral reason, batch timing, last actual capture and
+reconciliation completeness separately; do not derive freshness from systemd
+success. Validate exact-head synthetic concurrency, crash/rollback, metadata
+and payload limits, real read-only Dev readiness and changed-component restore
+before authorizing any service switch. No runtime activation by this draft.
+
+### Scheduling observation candidate (draft; local qualification required)
+
+The internal `intake_observer.observe` reads configured user-systemd service
+states and the source timer's realtime D-Bus due timestamp; no start/stop/reload
+or timer update. An unset (`0` or systemd's `UINT64_MAX` infinity sentinel),
+out-of-range, expired or unreadable deadline is unknown, not a clear schedule.
+It samples the store device's exact major/minor entry from Linux diskstats with
+a one-second planned wait, rejecting missing, reset, malformed or duplicate
+matching counters. Monotonic timestamps bracket both counter reads. The shortest
+and longest possible snapshot intervals must both be within the supported
+0.5–3 second range and agree on the busy-threshold classification. Otherwise
+the storage observation is unknown, so a delayed read cannot authorize a batch
+by diluting the counter delta.
+Proposed initial guards: 60 seconds before source due, 80% disk busy threshold,
+six-second cooperative observation window, at most eight named backup units.
+Thresholds are not claimed tuned; a backwards real-time reading, a real-time
+versus monotonic divergence over two seconds, non-ordered sample timing,
+unavailable bus/service/device, unsupported monotonic-only timer or unknown
+observation must defer. The observer
+is not the authority for real writer exclusivity and never verifies drive health.
+It remains unexposed; no actual local observer call was made on Dev.
+
+Reference: systemd D-Bus Timer interface (NextElapseUSecRealtime),
+https://www.freedesktop.org/software/systemd/man/org.freedesktop.systemd1.html ;
+Linux diskstats I/O field definitions,
+https://kernel.org/doc/html/v6.14/admin-guide/iostats.html .
+Calibrate actual thresholds and trusted unit/device binding under a separate
+read-only Dev qualification. Add receipt-discovery/producer integration and a
+reviewed versioned operator runner only after all writer owners and recovery
+are reconciled; do not activate timers or remove periodic reconciliation.
