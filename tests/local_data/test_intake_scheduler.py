@@ -144,5 +144,39 @@ class SchedulerTests(unittest.TestCase):
             fcntl.flock(handle,fcntl.LOCK_UN)
         self.assertEqual(s.run_once(self.root,lock,observe=self.eligible)["done"],0)
 
+    def test_integrated_integrity_receipt_is_not_native_capture_authority(self):
+        from tools.local_data.intake_studio import integrity_receipts
+        raw = integrity_receipts.envelope(
+            "a" * 32, "original", {"synthetic": True}, "BYTE_MATCHED",
+            {"original": "BYTE_MATCHED"}, {"payload": 9, "metadata": 0},
+            "b" * 40, "2026-12-08T00:00:00Z", "2026-12-08T00:00:01Z")
+        payload = integrity_receipts.validate(raw)["payload"]
+        self.assertEqual(payload["release"], "HOLD")
+        self.assertFalse(any(payload["authority"].values()))
+        with self.assertRaisesRegex(ValueError, "QUEUE_RUN_INVALID"):
+            s.enqueue_selected(self.root, self.lock(), payload["id"], observe=self.eligible)
+        result = s.enqueue_selected(self.root, self.lock(), self.run, observe=self.eligible)
+        self.assertEqual(result["inserted"], 1)
+        self.assertFalse(result["source_admitted"])
+        self.assertFalse(result["released"])
+        self.assertFalse(result["published"])
+
+    def test_integrated_batch_retry_after_ack_failure(self):
+        lock = self.lock()
+        self.assertEqual(s.enqueue_selected(self.root, lock, self.run, observe=self.eligible)["inserted"], 1)
+        with patch.object(s.intake_queue, "finish", side_effect=RuntimeError("synthetic interruption")):
+            with self.assertRaises(RuntimeError):
+                s.run_once(self.root, lock, observe=self.eligible)
+        with intake.open_index(self.root, allow_stale_bindings=True) as conn:
+            self.assertEqual(len(s.intake_queue.pending(conn)), 1)
+            self.assertEqual(conn.execute("SELECT count(*) FROM items").fetchone()[0], 0)
+        result = s.run_once(self.root, lock, observe=self.eligible)
+        self.assertEqual(result["done"], 1)
+        self.assertFalse(result["collection_completed"])
+        self.assertFalse(result["source_admitted"])
+        self.assertFalse(result["released"])
+        self.assertFalse(result["published"])
+        self.assertEqual(s.run_once(self.root, lock, observe=self.eligible)["done"], 0)
+
 if __name__ == "__main__":
     unittest.main()
