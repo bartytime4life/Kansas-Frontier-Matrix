@@ -1,4 +1,5 @@
 import { stampClientAddress } from './client-address.mjs';
+import { withRequestBodyTransport } from './request-body-transport.mjs';
 // Browser policy for this separate GoDaddy Node composition. Resource origins
 // remain HTTPS-capable for attributed map providers; hydration/MapLibre require
 // inline script/style and WebAssembly. This is not a nonce-based script policy.
@@ -85,6 +86,8 @@ export function installPublicDelivery(server) {
     }
     welcomeVideoHeaders(request,response);
     keepUpstreamFailureBody(request,response);
-    for(const handler of handlers)handler.call(server,request,response);
+    withRequestBodyTransport(request,response,()=>{
+      for(const handler of handlers)handler.call(server,request,response);
+    });
   });
 }
