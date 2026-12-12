@@ -132,7 +132,14 @@ export async function unconfiguredWaterBrowser(t, { browser, pageSession, origin
       },
     });
     const native = async selector => {
-      await p.wait(`!!document.querySelector(${JSON.stringify(selector)})`, 'real control exists: ' + selector);
+      // Focusing a hidden or not-yet-hydrated control can leave focus on body
+      // even after the startup layout settles. Establish readiness first.
+      await p.wait(`(() => {
+        const e=document.querySelector(${JSON.stringify(selector)}); if(!e)return false;
+        const r=e.getBoundingClientRect();
+        const handler=e.tagName!=='BUTTON'||Object.keys(e).some(k=>k.startsWith('__reactProps$')&&typeof e[k]?.onClick==='function');
+        return handler&&!e.disabled&&!e.closest('[hidden],[inert],[aria-hidden="true"]')&&e.checkVisibility()&&r.width>0&&r.height>0;
+      })()`, 'real control is visible, enabled and hydrated: ' + selector);
       await p.evaluate(`(() => { const e=document.querySelector(${JSON.stringify(selector)}); e.scrollIntoView({block:'center',behavior:'instant'}); e.focus(); })()`);
       await p.wait(`(() => { const e=document.querySelector(${JSON.stringify(selector)}),r=e.getBoundingClientRect();return !e.disabled && document.activeElement===e && !e.closest('[hidden],[inert],[aria-hidden="true"]') && r.width>0 && r.height>0 && e.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)); })()`, 'native control is reachable: ' + selector);
       await p.key('Enter', 'Enter', 13);
