@@ -1,7 +1,9 @@
 // Reserve capacity before buffering an untrusted request, even when its signature
 // can only be checked after the body arrives. No waiting queue retains requests.
+import { discardRequestBody } from './request-body-transport.mjs';
+
 export const REQUEST_BODY_LIMITS = Object.freeze({ readers: 4, bytes: 4 * 1024 * 1024 });
-const cancel = request => { void request.body?.cancel().catch(() => {}); };
+const cancel = request => discardRequestBody(request.body);
 
 export function createRequestBodyBudget({ readers, bytes } = REQUEST_BODY_LIMITS) {
   if (!Number.isSafeInteger(readers) || readers < 1 || !Number.isSafeInteger(bytes) || bytes < 1) throw new RangeError('Invalid request body budget');
@@ -62,7 +64,7 @@ export function readRequestBody(request, { maximum, timeoutMs }) {
       clearTimeout(timer); request.signal.removeEventListener('abort', onAbort);
       // A canceled source may never settle its cancellation promise. Capacity
       // belongs to our stopped reader, not that source's cleanup promise.
-      void reader.cancel().catch(() => {}); reader.releaseLock();
+      reader.releaseLock(); cancel(request);
     }
   });
 }

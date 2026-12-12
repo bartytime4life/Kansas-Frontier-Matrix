@@ -41,6 +41,14 @@ temporary copies, framework buffers and socket buffers are additional allocation
 This protects application memory and provides backpressure, rather than promising
 uninterrupted worker availability under every traffic pattern.
 
+On the Node HTTP boundary, canceling an unfinished request stream destroys its
+socket. Rejected uploads stop reading immediately and send their error response
+with `Connection: close`; stream cancellation follows response completion or
+connection loss. A shared asynchronous request context connects the delivery
+layer and bundled routes without trusting client headers. A real loopback HTTP
+test uses the pinned framework's request/response adapters and keep-alive clients
+to verify busy, declared/actual oversize and timeout responses before closure.
+
 Signature verification, nonce replay checks, owner approval, release checks and
 disabled-runtime behavior retain their authority. Provider origin allowlists and
 manual redirect refusal remain enforced. The pipeline recipe digest is unchanged:
@@ -67,8 +75,8 @@ exploit attempt, credential validation, production write or deployment was made.
 | --- | --- |
 | Clean production `npm run build`, Node 22.13.1 | Passed, including public asset staging/compression |
 | `tsc --noEmit`, Node 22.13.1 | Passed |
-| ESLint on all changed code/test files | Passed |
-| Final full application suite, Node 24.11.1 | **4,665 passed; 27 skipped; 0 failed**, 4,692 tests total |
+| ESLint on all changed code/test files | Passed; full repository lint also passed its existing nine-warning allowance |
+| Final full application suite, Node 24.11.1 | **4,666 passed; 27 skipped; 0 failed**, 4,693 tests total |
 | Additional built GoDaddy/pipeline HTTP checks, Node 22.13.1 | **22 passed; 0 skipped; 0 failed**, ephemeral loopback listener, authority-bearing services disabled |
 | Full `npm audit`, December 12 | **0 known advisories** in the resolved dependency tree |
 | Pipeline recipe comparison against unchanged baseline | Identical |
@@ -88,7 +96,8 @@ Node 24.11.1 passes the RTree/FTS5 capability check. Its use is limited to test
 commands; the machine's default runtime was not changed.
 
 Checks exercise synthetic streams, temporary databases, signed local workers and
-loopback HTTP. They are local evidence, separate from GitHub CI and deployment.
+loopback HTTP, including unfinished uploads through the actual Node adapters.
+They are local evidence, separate from GitHub CI and deployment.
 
 ## Delivery and remaining work
 
