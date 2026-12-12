@@ -6,6 +6,7 @@
 // worker cannot create, alter or replay a request or a reply.
 import {randomBytes} from 'node:crypto';
 import {createNonceCache,decodeSecret,signRequest,verifyRequest,RESPONSE_SIGNATURE_HEADER} from '../scripts/home-inference/signature.mjs';
+import {readRequestBody} from './request-body-budget.mjs';
 
 import {INFERENCE_BUDGETS} from '../scripts/home-inference/budgets.mjs';
 
@@ -31,16 +32,6 @@ export function homeWorkerKey(env,gatewaySecret){
  const gateway=decodeSecret(gatewaySecret);
  if(gateway&&gateway.equals(secret))throw error('HOME_WORKER_KEY_REUSED');
  return Object.freeze({keyId,secret});
-}
-
-// A worker's /result carries the reply base64-encoded, so requestBytes must cover replyBytes*4/3.
-async function readBody(request,limits){
- const reader=request.body?.getReader();if(!reader)return '';
- const chunks=[];let bytes=0,timer;
- const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>reject(error('BODY_TIMEOUT')),limits.bodyMs);});
- try{while(true){const part=await Promise.race([reader.read(),timeout]);if(part.done)break;bytes+=part.value.length;if(bytes>limits.requestBytes)throw error('REQUEST_TOO_LARGE');chunks.push(Buffer.from(part.value));}}
- finally{clearTimeout(timer);await reader.cancel().catch(()=>{});}
- return Buffer.concat(chunks).toString('utf8');
 }
 
 // routes and workerPrefix default to the home-inference gateway; the local-data
@@ -117,7 +108,11 @@ export function createHomeRelay({keyId,secret,worker,clock=Date.now,limits=RELAY
   const url=new URL(request.url),path=url.pathname;
   if(request.method!=='POST')return json({reasonCode:'METHOD_DENIED'},405);
   if(url.search||!workerRoute.test(path))return json({reasonCode:'ROUTE_NOT_FOUND'},404);
-  let body;try{body=await readBody(request,limits);}catch(failure){return json({reasonCode:failure.code==='REQUEST_TOO_LARGE'?'REQUEST_TOO_LARGE':'INVALID_REQUEST'},failure.code==='REQUEST_TOO_LARGE'?413:400);}
+  // A /result includes base64 reply bytes; reserve its full configured budget.
+  let body;try{body=(await readRequestBody(request,{maximum:limits.requestBytes,timeoutMs:limits.bodyMs})).toString('utf8');}catch(failure){
+   if(failure.code==='REQUEST_BODY_BUSY'){const response=json({reasonCode:'REQUEST_BODY_BUSY'},503);response.headers.set('Retry-After','2');return response;}
+   return json({reasonCode:failure.code==='BYTE_LIMIT'?'REQUEST_TOO_LARGE':'INVALID_REQUEST'},failure.code==='BYTE_LIMIT'?413:400);
+  }
   const auth=verifyRequest({headers:request.headers,method:'POST',path,body,keys:workerKeys,nonces,now:clock()});
   if(!auth.ok){note('WORKER_UNAUTHORIZED:'+auth.reason);return json({reasonCode:'UNAUTHORIZED'},401);}
   if(clock()-lastSeen>60000)note('WORKER_CONNECTED');

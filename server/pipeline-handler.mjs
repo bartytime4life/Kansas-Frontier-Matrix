@@ -3,10 +3,12 @@ import { COUNTY_SOURCE_ID, validateCountyRelease } from './county-history-releas
 import { createPublicKey, verify } from 'node:crypto';
 import { ArtifactFiles } from './pipeline-files.mjs';
 import { authorize } from './pipeline-auth.mjs';
-import { MAX_PACKAGE, CHUNK_SIZE, ORIGIN, boundedBody, parse, canonical, sha, fail, source, digest, timestamp, verifyProfile, recipeDigest, PipelineError } from './pipeline-contract.mjs';
+import { readRequestBody } from './request-body-budget.mjs';
+import { MAX_PACKAGE, CHUNK_SIZE, ORIGIN, parse, canonical, sha, fail, source, digest, timestamp, verifyProfile, recipeDigest, PipelineError } from './pipeline-contract.mjs';
 import { validateContext } from './pipeline-normalize.mjs';
 
 const headers = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' };
+const bodyStatuses = Object.freeze({ BYTE_LIMIT: 413, BODY_INCOMPLETE: 400, BODY_TIMEOUT: 408, BODY_ABORTED: 400 });
 const reply = (value, status = 200) => Response.json(value, { status, headers });
 function approval(r, env, now) {
   if (!env.KFM_PIPELINE_APPROVER_PUBLIC_KEY) fail('APPROVAL_KEY_REQUIRED');
@@ -38,7 +40,8 @@ export async function handlePipeline(request, { store, environment = process.env
     if (url.origin !== ORIGIN || environment.KFM_PIPELINE_ENABLED !== 'true' || environment.KFM_RUNTIME_ROLE !== 'published') fail('PIPELINE_DISABLED', 404);
     const action = url.pathname.slice('/api/pipeline/v1/'.length);
     if (!['heartbeat','stage','chunk','release','commit','control'].includes(action) || request.method !== 'POST' || url.search) fail('ROUTE_NOT_FOUND', 404);
-    const bytes = await boundedBody(request, action === 'chunk' ? CHUNK_SIZE * 2 : 64 * 1024);
+    const bodyLimit = action === 'chunk' ? CHUNK_SIZE * 2 : 64 * 1024;
+    const bytes = await readRequestBody(request, { maximum: bodyLimit, timeoutMs: 15000 });
     const body = parse(bytes, CHUNK_SIZE * 2);
     if (action === 'control') {
       if (request.headers.has('origin') || request.headers.has('sec-fetch-site')) fail('OWNER_AUTH_REQUIRED', 401);
@@ -135,7 +138,15 @@ export async function handlePipeline(request, { store, environment = process.env
       return reply(await store.commit(id, r.manifest.expectedActive, product, committedAt));
     }
     fail('ROUTE_NOT_FOUND', 404);
-  } catch (e) { return reply({ error: e instanceof PipelineError ? e.message : 'PIPELINE_UNAVAILABLE' }, e instanceof PipelineError ? e.status : 503); }
+  } catch (e) {
+    if (e?.code === 'REQUEST_BODY_BUSY') {
+      const response = reply({ error: 'REQUEST_BODY_BUSY' }, 503);
+      response.headers.set('Retry-After', '2');
+      return response;
+    }
+    if (Object.hasOwn(bodyStatuses, e?.code)) return reply({ error: e.code }, bodyStatuses[e.code]);
+    return reply({ error: e instanceof PipelineError ? e.message : 'PIPELINE_UNAVAILABLE' }, e instanceof PipelineError ? e.status : 503);
+  }
 }
 /** @param {string} sourceId @param {{store: any, environment?: any, now?: number}} options @param {string|null} [releaseId] */
 export async function publicContext(sourceId, { store, environment = process.env, now = Date.now() }, releaseId = null) {
