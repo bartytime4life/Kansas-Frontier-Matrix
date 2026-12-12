@@ -75,6 +75,9 @@ export async function researchIntegrationBrowser(t,{browser,pageSession,origin,w
  assert.equal(await evaluate(`new URLSearchParams(location.search).get('otherSnapshot')`),paired.view.settings.otherSnapshot);
  await p.call('Page.navigate',{url:new URL('/science',origin).href});
  await p.wait(`document.readyState==='complete'&&${JSON.stringify(tools.map(t=>t.href))}.every(h=>[...document.querySelectorAll('#find-a-lab a')].some(a=>a.getAttribute('href')===h))`,'Science lists all exact supporting study links');
+ // Server-rendered links can finish loading before React attaches this control.
+ // Dispatch the change only when its handler exists, as for the report actions.
+ await p.wait(`(()=>{const e=document.querySelector('#find-a-lab select[aria-describedby="science-year-hint"]');return e&&Object.keys(e).some(k=>k.startsWith('__reactProps$')&&typeof e[k]?.onChange==='function');})()`,'Science year selector has its client handler');
  await evaluate(`(()=>{const e=document.querySelector('#find-a-lab select[aria-describedby="science-year-hint"]');Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(e,'2024');e.dispatchEvent(new Event('change',{bubbles:true}));})()`);
  await p.wait(`location.search.includes('year=2024')`,'generic Science year changed');
  assert.ok(await evaluate(`${JSON.stringify(tools.map(t=>t.href))}.every(h=>[...document.querySelectorAll('#find-a-lab a')].some(a=>a.getAttribute('href')===h))`),'pinned supporting views are not rewritten by the generic year selector');
