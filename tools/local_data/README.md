@@ -354,3 +354,13 @@ it does not establish a full independent backup of the preserved archive.
   <a href="../../docs/brand/readme/README.md">Artwork</a>
 </p>
 <!-- kfm-showcase:end -->
+
+### GNIS and PBDB header compatibility
+
+The GNIS AllNames reader accepts its original header or the same header with
+one trailing `citationsourceid`. PBDB taxa accepts the original field set or
+that set with both `kingdom` and `kingdom_no`. These fields stay in retained
+source rows. Existing SQL columns and public API contracts stay unchanged.
+Hold unexpected schemas and malformed rows for review. To roll back, restore
+the previous readers and pause replay of the new editions. Keep their receipts
+and retained bytes intact.

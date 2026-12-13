@@ -634,16 +634,26 @@ def _gnis_fields(record: bytes, quoted: bool) -> list:
     return text.split("|")
 
 
+def _gnis_width(record, header, quoted):
+    """Retain the whole provider row. Only the known trailing AllNames ID is outside SQL."""
+    actual = _gnis_fields(record, quoted)
+    if actual == header or (quoted and header == GNIS_ALL_NAMES_HEADER
+                            and actual == [*header, "citationsourceid"]):
+        return len(actual)
+    raise FeedError("GNIS_COLUMNS_CHANGED")
+
+
 def _gnis_cut(handle, header: list, quoted: bool, keep) -> tuple:
     """(kept bytes, rows) of a GNIS text stream: the header record and the records keep() accepts, byte for byte."""
     records = _gnis_records(handle, quoted)
     first = next(records, None)
-    if first is None or _gnis_fields(first, quoted) != header:
+    if first is None:
         raise FeedError("GNIS_COLUMNS_CHANGED")
+    width = _gnis_width(first, header, quoted)
     out, rows = [first], 0
     for record in records:
         fields = _gnis_fields(record, quoted)
-        if len(fields) != len(header):
+        if len(fields) != width:
             raise FeedError(f"GNIS_ROW_SHAPE {fields[0][:20]!r}")
         if keep(fields):
             out.append(record)
@@ -655,13 +665,12 @@ def _gnis_rows(path: Path, header: list, quoted: bool):
     columns = [column(h) for h in header]
     with gzip.open(path, "rb") as handle:
         records = _gnis_records(handle, quoted)
-        if _gnis_fields(next(records, b""), quoted) != header:
-            raise FeedError(f"GNIS_COLUMNS_CHANGED {path.name}")
+        width = _gnis_width(next(records, b""), header, quoted)
         for record in records:
             fields = _gnis_fields(record, quoted)
-            if len(fields) != len(header):
+            if len(fields) != width:
                 raise FeedError(f"GNIS_ROW_SHAPE {path.name}")
-            yield tuple(_gnis_value(c, v) for c, v in zip(columns, fields))
+            yield tuple(_gnis_value(c, v) for c, v in zip(columns, fields[:len(columns)]))
 
 
 def _gnis_value(name: str, value: str):

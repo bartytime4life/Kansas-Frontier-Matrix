@@ -1,4 +1,4 @@
-"""Regressions for the USGS historical map and PBDB provider CSV headers."""
+"""Regressions for the USGS historical map, GNIS and PBDB provider CSV headers."""
 import io
 import unittest
 import zipfile
@@ -50,3 +50,41 @@ class FossilHeaderTests(unittest.TestCase):
         for invalid in (header[:-1], [*header, "unknown_column"]):
             with self.subTest(invalid=invalid[-1]), self.assertRaisesRegex(FeedError, "PBDB_COLUMNS_CHANGED"):
                 pbdb.pbdb_positions(invalid, "occurrences")
+
+    def test_taxa_kingdom_pair_preserves_projection(self):
+        names = [name for name, _ in pbdb.PBDB_COLUMNS["taxa"]]
+        current = names[:2] + ["kingdom", "kingdom_no"] + names[2:]
+        for header in (names, current):
+            self.assertEqual([header[i] for i in pbdb.pbdb_positions(header, "taxa")], names)
+        for bad in (current[:-1], names + [names[0]], current + ["kingdom"], names + ["kingdom"], current + ["other"]):
+            with self.assertRaisesRegex(FeedError, "PBDB_COLUMNS_CHANGED"):
+                pbdb.pbdb_positions(bad, "taxa")
+
+
+class NamesHeaderTests(unittest.TestCase):
+    def test_both_all_names_editions_preserve_bytes_and_sql_width(self):
+        import gzip
+        import tempfile
+        from pathlib import Path
+        from tools.local_data import sql_feed_places as places
+
+        names = places.GNIS_ALL_NAMES_HEADER
+        for extra in ([], ["citationsourceid"]):
+            header = names + extra
+            row = ["123"] + ["name"] * (len(names) - 1) + extra
+            body = ("|".join(header) + "\r\n" + "|".join(row) + "\r\n").encode()
+            self.assertEqual(places._gnis_cut(io.BytesIO(body), names, True, lambda f: f[0] == "123"), (body, 1))
+            with tempfile.TemporaryDirectory() as folder:
+                path = Path(folder) / "names.gz"
+                path.write_bytes(gzip.compress(body))
+                self.assertEqual(list(places._gnis_rows(path, names, True)), [(123, *row[1:len(names)])])
+                path.write_bytes(gzip.compress(body + b"1|short\n"))
+                with self.assertRaisesRegex(FeedError, "GNIS_ROW_SHAPE"):
+                    list(places._gnis_rows(path, names, True))
+
+    def test_unknown_or_displaced_fields_are_held(self):
+        from tools.local_data import sql_feed_places as places
+        names = places.GNIS_ALL_NAMES_HEADER
+        for bad in (names[:-1], ["citationsourceid", *names], names + ["other"], names + ["citationsourceid"] * 2):
+            with self.assertRaisesRegex(FeedError, "GNIS_COLUMNS_CHANGED"):
+                places._gnis_cut(io.BytesIO("|".join(bad).encode()), names, True, bool)
