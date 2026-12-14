@@ -1,6 +1,6 @@
 # Build identity: verify the published inputs, then read the checkout counts
 
-Introduced 2026-11-21; guide and counter classification updated 2026-11-29.
+Introduced 2026-11-21. Counter classification updated 2026-11-29.
 
 Use the **application digest and file count** to compare the public Node application with a
 tested checkout. Use `worktreeChanges` to understand which kinds of checkout entries Git
@@ -135,6 +135,48 @@ matched a clean checkout. A rebuild over an existing build at `804132d1` remaine
 `CLEAN_CHECKOUT`. That historical test did not identify the host's changed entry and does not
 establish the identity of a later publication. Naming a host entry still needs access to
 `git status` on that host.
+
+<a id="december-14-readback"></a>
+
+## December 14 readback
+
+At approximately 13:06 UTC on 2026-12-14, [the public build record](https://kansasfrontiermatrix.com/api/build)
+for `urdng3v1vk` reported a null commit and `WORKTREE_MODIFIED`. Git reported
+one `untrackedOther` entry and zero in each other category. The table records
+that observation and clean comparisons. All rows had 1,559 application inputs.
+
+| Source | SHA-256 of application inputs |
+| --- | --- |
+| Public record and clean merges #6462, #6463, #6464 | `1fc453908d36733a07965d5be9fe768409dc6e49d16e7abf5f5158c913851cb2` |
+| [#6472 merge, 2d2de35f](https://github.com/bartytime4life/Kansas-Frontier-Matrix/actions/runs/49292412958/job/151662983389) | `7b6b929ee4c32e0d9b54ff75b3dbac530dc683ecf352d99b319e9edf3d81c970` |
+| [#6473 merge, b4b8b064](https://github.com/bartytime4life/Kansas-Frontier-Matrix/actions/runs/49292458637/job/151663142003) | `a7575d96dcdaf47d7f59f9160c2997b529631d42125a12a1e902da5092cca9a4` |
+
+**Why the digest differs.** Running `--print` at each of 11 consecutive
+first-parent merges from #6461 through #6473 found three matches.
+[Only tests changed](https://github.com/bartytime4life/Kansas-Frontier-Matrix/compare/90612d1798d0b4296ab9ced63db38db65c45a7ac...5f0b25bd1c73c8824b3ba8d9e58c0776c4b9cd5e)
+between the first and last match. The first later divergence was #6466,
+which changed `scripts/local-data/warm.mjs`. The [seven subsequent merges after #6464](https://github.com/bartytime4life/Kansas-Frontier-Matrix/compare/5f0b25bd1c73c8824b3ba8d9e58c0776c4b9cd5e...b4b8b064e715edc463e5bc841378466758e6e1a0)
+changed 10 files under `app/` and five under `scripts/`. Even the verifier
+itself counts. No unique published commit can be inferred from the match.
+
+**Why the commit is absent.** In a disposable checkout of `5f0b25bd` with
+Node 24.24.0, both a fresh build and a repeat build reported `CLEAN_CHECKOUT`.
+The repeat retained 573 assets totaling 13,851,110 bytes, the same totals
+as the public record. Adding one synthetic, untracked text file at the
+repository root and rerunning the identity writer reproduced every public
+field. Removing only that fixture restored the clean SHA with the same digest.
+This isolates the commit check. It cannot identify the host entry or prove
+which browser bytes were served.
+
+**Resolve the remaining uncertainty.** Record the provider's Published
+revision and build time separately from Preview and branch HEAD. If the
+original build checkout is available, inspect `git status --porcelain=v1 --untracked-files=normal`
+privately there at the identity step. Expand a collapsed directory with
+`--untracked-files=all` only in the private console. Keep names out of
+public logs. Compare a fresh isolated build of the recorded revision with
+the public declaration before changing anything. Never discard unknown
+files or relax the commit check. Keep release approval on HOLD until the
+candidate, delivery, recovery and required signed checks are verified.
 
 ## Tests
 
