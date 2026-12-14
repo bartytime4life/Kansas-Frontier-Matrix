@@ -119,7 +119,16 @@ form. Notes that travel with each dataset's `source`:
   either usable geometry or no usable geometry under the layer rules.
   Geometry eligibility does not establish that a feature is visible in
   the viewport. For PRISM, a county with geometry can still lack a numeric
-  value. A measured zero remains distinct from missing data.
+  value. A modeled zero remains distinct from missing data.
+- **PRISM county legend.** Only numeric means on loaded, eligible shapes
+  contribute to the scale. A single distinct mean uses one swatch in the
+  layer color, including zero. A range uses the same two endpoints as the
+  map. Labels retain extra digits when rounding would hide a difference
+  or turn a nonzero value into zero. If numeric rows lack a common nonblank
+  unit or do not match the loaded query month, Explorer keeps the records
+  available and suppresses the fill. Changing the month input alone does
+  not relabel a previous result. The client cannot independently validate
+  the upstream unit or model quality.
 - **Paging limits.** The layer stops at 1,000 rows. A notice appears when
   that limit is reached and the last page indicates additional matches.
   A larger capped source count such as 10,000+ is a lower bound. Neither
