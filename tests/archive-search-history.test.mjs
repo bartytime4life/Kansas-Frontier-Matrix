@@ -111,3 +111,29 @@ test('a held exact-phrase action cannot move focus or search after a different h
  f.back('?q=prairie');f.document.activeElement={otherReadingRegion:true};const before=[...f.focus],active=f.document.activeElement;held.props.onClick();
  assert.equal(f.calls.length,2);assert.equal(f.document.activeElement,active);assert.deepEqual(f.focus,before);assert.equal(field(f.render(),'Words or phrase').props.value,'prairie');
 });
+
+test('an unavailable linked search exposes its title and lets the reader clear filters without changing the retry or collection',async t=>{
+ const f=await fixture(t,{search:'?q=Barton%20County&source=texts&title=Prairie.1900&from=1890&to=1900&find=river&mapped=1'});
+ f.calls[0].reject(Error('Synthetic outage'));await settle();
+ const scope=findNode(f.render(),n=>n.props?.id==='archive-draft-filters');
+ assert.match(text(scope),/Prairie\.1900/);
+ f.edit('Words or phrase','Great Bend');
+ button(f.render(),'Clear filters').props.onClick();
+ assert.equal(f.document.activeElement,f.queryInput);
+ assert.equal(f.calls.length,1);assert.deepEqual(f.writes,[]);
+ assert.equal(field(f.render(),'From year').props.value,'');assert.equal(field(f.render(),'To year').props.value,'');
+ assert.match(text(findNode(f.render(),n=>n.props?.id==='archive-retry-summary')),/Prairie\.1900/);
+ f.submit();
+ assert.deepEqual({...f.calls[1].query},{source:'texts',q:'Great Bend',facets:'1',offset:'0',limit:'20'});
+ await f.answer(1,'Great Bend');
+ const params=new URLSearchParams(f.location.search);
+ assert.equal(params.get('find'),'river');assert.equal(params.get('mapped'),'1');
+ for(const key of ['title','from','to'])assert.equal(params.has(key),false);
+});
+
+test('a previous visit cannot clear the current filters or move focus',async t=>{
+ const f=await fixture(t,{search:'?q=ice&from=1890'});await f.answer(0,'ice');
+ const clear=button(f.render(),'Clear filters').props.onClick;
+ f.back('?q=rain&from=1930');const focus=[...f.focus];clear();
+ assert.deepEqual(f.focus,focus);assert.equal(field(f.render(),'From year').props.value,'1930');assert.equal(f.calls.length,2);
+});
