@@ -125,6 +125,19 @@ export default function DataLibrary(){
  const cancelPendingRead=useCallback(()=>{generation.current++;const controller=request.current;request.current=null;controller?.abort();},[]);
  const requestCursor=useRef('');
  const finder=useRef<HTMLInputElement>(null),collectionHeading=useRef<HTMLHeadingElement>(null);
+ const mapReview=useRef<HTMLDetailsElement>(null);
+ function reviewMap(){
+  const review=mapReview.current;if(!review)return;
+  review.open=true;review.querySelector('summary')?.focus({preventScroll:true});
+  (review.closest('aside')??review).scrollIntoView({block:'start'});
+ }
+ function removeMapChoice(key?:string){
+  if(!key||selected.length===1){setSelected([]);finder.current?.focus();return;}
+  const index=selected.indexOf(key);
+  const buttons=mapReview.current?.querySelectorAll('button');
+  (buttons?.[index+1]??buttons?.[index-1])?.focus();
+  setSelected(current=>current.filter(item=>item!==key));
+ }
  const libraryScroll=useRef<HTMLElement>(null),collectionScroll=useRef<HTMLDivElement>(null);
  useEffect(()=>{if(libraryScroll.current&&collectionScroll.current)return bindCollectionScrollBoundary(collectionScroll.current,libraryScroll.current);},[]);
  const collection=recoveredCollection(id);
@@ -224,7 +237,21 @@ export default function DataLibrary(){
    {fresh?.at&&<span>{fresh.state==='stale'||!fresh.online?'Last known load dates':'Load dates checked'} <time dateTime={fresh.at}>{fresh.at.slice(0,16).replace('T',' ')} UTC</time></span>}
    <a className={styles.searchJump} href="#archive-search-title">Search newspaper and archive text ↓</a>
   </div>
-  {selected.length>0&&<aside className={`${styles.tray} ${browserStyles.selectionTray}`} aria-label="Selected archive map collections"><div><strong>{selected.length} {selected.length===1?'collection':'collections'} selected</strong><small>Map their first record pages; load further pages in Layers.</small></div><Link href={recoveredMapUrl(selected)}>Open together on map →</Link><button type="button" onClick={()=>setSelected([])}>Clear</button></aside>}
+  {selected.length>0&&<aside className={`${styles.tray} ${browserStyles.selectionTray}`} aria-label="Selected archive map collections">
+   <div>
+    <strong role="status" aria-atomic="true">{selected.length} {selected.length===1?'collection':'collections'} selected for the map</strong>
+    <small>Explorer requests up to 50 records per layer in a 1° × 1° area around the map center. Coverage varies. Load more in Layers.</small>
+   </div>
+   <Link href={recoveredMapUrl(selected)}>Open together on map →</Link>
+   <button type="button" aria-label="Clear map selection" onClick={()=>removeMapChoice()}>Clear</button>
+   <details className={browserStyles.mapReview} ref={mapReview}>
+    <summary>Review selected layers</summary>
+    <ul>{selected.map(key=>{
+     const title=recoveredCollection(key)?.title??key;
+     return <li key={key}><span>{title}</span><button type="button" aria-label={`Remove ${title} from map selection`} onClick={()=>removeMapChoice(key)}>Remove</button></li>;
+    })}</ul>
+   </details>
+  </aside>}
   <div className={styles.layout}>
    <section className={styles.catalog} aria-label="Find a collection">
     <div className={browserStyles.filters}>
@@ -233,13 +260,13 @@ export default function DataLibrary(){
      <p className={browserStyles.hint}>Search names, topics, sources and field names. Record availability is checked when you read a collection.</p>
     </div>
     <p id="collection-results-summary" role="status" aria-live="polite" aria-atomic="true">{matching.length} of {RECOVERED_COLLECTIONS.length} collections</p>
-    <div ref={collectionScroll} className={styles.results}>{matching.map(c=>{const through=loadedThrough(collectionFreshness(c.id));return <button type="button" key={c.id} aria-pressed={c.id===id} onClick={()=>choose(c.id)}><strong>{c.title}</strong><small>{c.geometry?'Records + map geometry':'Records & reference tables'} · {c.database==='bulk'?'bulk archive':'observation archive'}{through?` · loaded ${through}`:''}</small></button>;})}</div>
+    <div ref={collectionScroll} className={styles.results}>{matching.map(c=>{const through=loadedThrough(collectionFreshness(c.id));return <button type="button" key={c.id} aria-pressed={c.id===id} onClick={()=>choose(c.id)}><strong>{c.title}</strong>{selected.includes(c.id)&&<span className={browserStyles.mapBadge}>Selected for map</span>}<small>{c.geometry?'Records + map geometry':'Records & reference tables'} · {c.database==='bulk'?'bulk archive':'observation archive'}{through?` · loaded ${through}`:''}</small></button>;})}</div>
     {!matching.length&&<div className={browserStyles.empty}><strong>No matching collections</strong><p>{mappedOnly?'Try fewer words or include collections without map geometry.':'Try fewer words, a source family or a field name.'}{collection?' Your collection choice and map selection are unchanged.':''}</p><button type="button" onClick={clearFilters}>Show all collections</button></div>}
    </section>
    <section className={styles.content} aria-label="Collection records">
     {collection?<><h2 ref={collectionHeading} className={browserStyles.heading} tabIndex={-1}>{collection.title}</h2><button type="button" className={browserStyles.back} onClick={()=>finder.current?.focus()}>Back to collection finder</button><p>Original codes, units, missing values and quality flags are preserved. Each record keeps its own date; editions can overlap. These pages are ordered by record identity, not map position.</p>
      {fresh?.at&&<p className={styles.note}>On the PC: {freshnessLine(collectionFreshness(id))} A record missing here may simply not be loaded yet.</p>}
-     <div className={styles.actions}><button type="button" disabled={busy} onClick={()=>void read()}>Read first page</button>{compared.length>0&&<a className={browserStyles.mapLink} href="#archive-comparison-heading">Compare pinned records ({compared.length}) ↓</a>}{selected.length>0&&<Link className={browserStyles.mapLink} href={recoveredMapUrl(selected)}>Open selected map ({selected.length}) →</Link>}{collection.geometry&&<button type="button" aria-pressed={selected.includes(id)} onClick={()=>setSelected(current=>current.includes(id)?current.filter(v=>v!==id):[...current,id])}>{selected.includes(id)?'Remove from map selection':'Add to map selection'}</button>}</div>
+     <div className={styles.actions}><button type="button" disabled={busy} onClick={()=>void read()}>Read first page</button>{compared.length>0&&<a className={browserStyles.mapLink} href="#archive-comparison-heading">Compare pinned records ({compared.length}) ↓</a>}{selected.length>0&&<button type="button" onClick={reviewMap}>Review selected layers ↑</button>}{selected.length>0&&<Link className={browserStyles.mapLink} href={recoveredMapUrl(selected)}>Open selected map ({selected.length}) →</Link>}{collection.geometry&&<button type="button" aria-pressed={selected.includes(id)} onClick={()=>setSelected(current=>current.includes(id)?current.filter(v=>v!==id):[...current,id])}>{selected.includes(id)?'Remove from map selection':'Add to map selection'}</button>}</div>
      <div className={styles.readFeedback}>
       <p role="status" aria-atomic="true">{status}</p>
       {retainedPage&&answer&&<p className={styles.note}>Page {page} below is the previous successful read. It stays available while you load or retry another page.</p>}
