@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import type { Map as MapLibreMap, MapLayerMouseEvent } from './maplibre-seam';
 import type { Geometry } from 'geojson';
 import { ARCHIVE_LAYERS, type ArchiveLayer } from './archive-layer-catalog';
@@ -10,6 +10,7 @@ import { defaultArchiveView, type ArchiveView, type ArchiveViews } from './archi
 type PageReceipt = Pick<ArchiveAnswer,'generatedAt'|'count'|'cache'|'total'|'totalCapped'|'hasMore'>;
 type Loaded = { rows: ArchiveAnswer['rows']; shapes: Map<string,Geometry>; scope: string; query: Record<string,string>; received: PageReceipt[] };
 type Props = { mapRef: RefObject<MapLibreMap | null>; styleReady: boolean; selected: readonly string[]; shown: ReadonlySet<string>; onChange: (ids: string[]) => void; onInspect: (id: string) => void; pickingEnabled: () => boolean; views: ArchiveViews; onView: (id: string, view: ArchiveView) => void };
+const DISPLAY_LIMIT=1000;
 const stamp = (value: unknown) => typeof value === 'string' && Number.isFinite(Date.parse(value)) ? new Date(value).toLocaleString() : 'not supplied';
 
 export function ArchiveLayerControl(props: Props) {
@@ -25,14 +26,14 @@ function ArchiveLayerRow({layer,mapRef,styleReady,selected,shown,onChange,onInsp
   const request=useRef<AbortController|null>(null),detailRequest=useRef<AbortController|null>(null);
   const sequence=useRef(0),enableRef=useRef(enabled),pickRef=useRef({onInspect,pickingEnabled});
   useLayoutEffect(()=>{enableRef.current=enabled;pickRef.current={onInspect,pickingEnabled};},[enabled,onInspect,pickingEnabled]);
-  const prepared=loaded?archiveFeatures(layer,loaded.rows,loaded.shapes):null;
+  const prepared=useMemo(()=>loaded?archiveFeatures(layer,loaded.rows,loaded.shapes):null,[layer,loaded]);
   // Rows append in delivery order. A reload clears the position. Option values
   // are local to this selector and never replace source or map identities.
   const keys=loaded?.rows.map(rowKey)??[];
   const positional=!!prepared?.duplicate||keys.includes('');
   const options=positional?keys.map((_,index)=>String(index+1)):keys;
   const pickedRow=picked===null?undefined:loaded?.rows[picked];
-  const repeated=picked!==null&&keys.indexOf(keys[picked])!==picked;
+  const pickedGeometry=picked===null?undefined:prepared?.eligibility[picked];
   const sourceId=`kfm-${layer.id}`,layerIds=[`${sourceId}-fill`,`${sourceId}-line`,`${sourceId}-point`];
 
   function clearDetail() {
@@ -56,13 +57,13 @@ function ArchiveLayerRow({layer,mapRef,styleReady,selected,shown,onChange,onInsp
       const area=local?(applied.area||archiveArea([center.lng,center.lat])):'';
       const query=previous?{...previous.query,offset:String(previous.rows.length)}:archiveQuery(layer,area,applied.month,applied.variable);
       if(layer.kind==='storms'&&!previous) {query.from=applied.from;query.to=applied.to;}
-      if(previous)query.limit=String(Math.min(Number(query.limit),1000-previous.rows.length));
+      if(previous)query.limit=String(Math.min(Number(query.limit),DISPLAY_LIMIT-previous.rows.length));
       const answer=await fetchArchive(layer.dataset,query,controller.signal);
       const shapes=previous?.shapes??(layer.kind==='prism'&&answer.count?await countyShapes(controller.signal):new Map<string,Geometry>());
       controller.signal.throwIfAborted();
       if(generation!==sequence.current||!enableRef.current)return;
       const rows=previous?[...previous.rows,...answer.rows]:answer.rows;
-      if(rows.length>1000)throw new Error('The display limit is 1,000 records. Narrow the area or date range.');
+      if(rows.length>DISPLAY_LIMIT)throw new Error('The display limit is 1,000 records. Narrow the area or date range.');
       if(!previous){setPicked(null);clearDetail();}
       setRendered(false);
       const {generatedAt,count,cache,total,totalCapped,hasMore}=answer;
@@ -155,7 +156,15 @@ function ArchiveLayerRow({layer,mapRef,styleReady,selected,shown,onChange,onInsp
   const lastPage=loaded?.received.at(-1);
   const stale=loaded?.received.some(answer=>answer.cache?.state==='stale');
   const totalChanged=lastPage&&loaded?.received.some(page=>page.total!==lastPage.total||page.totalCapped!==lastPage.totalCapped);
-  const hasMore=loaded&&lastPage?.count&&(lastPage.hasMore||lastPage.total!==null&&loaded.rows.length<lastPage.total)&&loaded.rows.length<1000&&layer.kind!=='prism';
+  const moreReported=loaded&&lastPage&&lastPage.count>0&&
+    (lastPage.hasMore||lastPage.total!==null&&loaded.rows.length<lastPage.total);
+  const hasMore=loaded&&moreReported&&loaded.rows.length<DISPLAY_LIMIT&&layer.kind!=='prism';
+  const limited=loaded&&moreReported&&loaded.rows.length===DISPLAY_LIMIT;
+  const breakdown=prepared&&loaded?.rows.length?[
+    {label:'Usable geometry',count:prepared.collection.features.length},
+    {label:'No usable geometry',count:prepared.unlocated},
+    {label:'Repeated ID',count:prepared.duplicate},
+  ]:null;
   const valueFeatures=prepared?.collection.features.filter(f=>f.properties.value!==null)??[];
   return <article className={`official-context-row ${styles.row}`} hidden={!shown.has(layer.id)} data-archive-layer={layer.id}>
     <div className="official-context-primary"><label className="visibility-switch"><input type="checkbox" aria-label={`${enabled?'Hide':'Show'} ${layer.title}`} checked={enabled} onChange={event=>onChange(event.target.checked?[...selected,layer.id]:selected.filter(id=>id!==layer.id))}/><span aria-hidden="true"/></label><i style={{'--swatch':layer.color} as React.CSSProperties}/><div><strong>{layer.title}</strong><small>{!enabled?'Not selected':loading?'Loading':loaded?`${!prepared?.collection.features.length?'No mappable features':rendered&&styleReady?'Displayed':'Preparing map'} · ${prepared?.collection.features.length??0} features${stale?' · cached, PC unavailable':''}`:status}</small></div></div>
@@ -166,7 +175,14 @@ function ArchiveLayerRow({layer,mapRef,styleReady,selected,shown,onChange,onInsp
       {enabled&&<button type="button" disabled={loading||!styleReady} onClick={()=>void load()}>{loading?'Loading…':['tiger','stations','reaches','recovered'].includes(layer.kind)?'Load around map centre':'Load selected data'}</button>}
       {enabled&&<p role="status">{status}</p>}
       {loaded&&lastPage&&<>
-        <p><strong>{loaded.scope}</strong></p><p>{loaded.rows.length}{totalChanged?' records loaded. Matching counts changed between pages':lastPage.total===null?' records loaded; this is a page of the archive':` of ${archiveTotal(lastPage)} matching records loaded`}. {prepared?.unlocated||0} lack usable geometry; {prepared?.duplicate||0} repeated identifiers omitted from the map. {layer.kind==='prism'&&`${prepared?.missingValues||0} counties have no valid numeric fill.`}</p>
+        <p><strong>{loaded.scope}</strong></p><p>{loaded.rows.length}{totalChanged?' records loaded. Matching counts changed between pages':lastPage.total===null?' records loaded; this is a page of the archive':` of ${archiveTotal(lastPage)} matching records loaded`}.</p>
+        {breakdown&&<div className={styles.breakdown} role="group" aria-label="Geometry of loaded records">
+          <strong>Geometry of loaded records</strong>
+          <div className={styles.bar} aria-hidden="true">{breakdown.map(item=><span key={item.label} style={{flexGrow:item.count}}/>)}</div>
+          <dl>{breakdown.map(item=><div key={item.label}><dt>{item.label}</dt><dd>{item.count.toLocaleString('en-US')}</dd></div>)}</dl>
+          {layer.kind==='prism'&&<p>{prepared?.missingValues??0} counties with geometry have no valid numeric fill.</p>}
+        </div>}
+        {limited&&<p className={styles.notice}>This layer reached its 1,000-record display limit. The source reports more matches. The breakdown covers only the loaded records.</p>}
         <small>Latest page delivered {stamp(lastPage.generatedAt)} · cache {lastPage.cache?.state??'not supplied'}. Source records keep their observation dates.</small>
         {loaded.received.length>1&&<details><summary>Archive page delivery details</summary><ul>{loaded.received.map((page,index)=><li key={index}>Page {index+1} · {page.count} records · {stamp(page.generatedAt)} · cache {page.cache?.state??'not supplied'}</li>)}</ul></details>}
         {stale&&<p className={styles.notice}>At least one page uses a retained cache response. Check the dates on each source record.</p>}
@@ -181,13 +197,15 @@ function ArchiveLayerRow({layer,mapRef,styleReady,selected,shown,onChange,onInsp
             <option value="">Choose a record…</option>
             {loaded.rows.map((row,index)=><option key={index} value={options[index]}>
               {positional?`Row ${index+1} · ${rowLabel(row,index)}`:rowLabel(row,index)}
+              {prepared?.eligibility[index]==='duplicate'?' · Repeated ID':prepared?.eligibility[index]==='unlocated'?' · No usable geometry':''}
             </option>)}
           </select>
         </label>
         {prepared?.unlocated? <details><summary>Records without map geometry</summary><p>These records remain available in the selector. No county centroid or inferred position is substituted.</p></details>:null}
       </>}
       {pickedRow&&<section className={styles.record}><h4>{rowLabel(pickedRow,picked??0)}</h4>
-        {repeated&&<p className={styles.notice}>This row repeats an earlier identifier. Its values are shown here. Only the first occurrence is eligible for the map.</p>}
+        {pickedGeometry==='unlocated'&&<p className={styles.notice}>This row has no usable geometry for this layer. Its source values remain available below.</p>}
+        {pickedGeometry==='duplicate'&&<p className={styles.notice}>This row repeats an earlier identifier. Its values are shown here. Only the first occurrence is eligible for the map.</p>}
         <dl>{Object.entries(layer.kind==='recovered'?{...(pickedRow.values as Record<string,unknown>),provenance:pickedRow.provenance}:pickedRow).filter(([key])=>!['geometry','geometry_geojson'].includes(key)).map(([key,value])=><div key={key}><dt>{key}</dt><dd>{textValue(value)}</dd></div>)}</dl>
         {archiveDetails(layer,pickedRow,from,to).map(item=><button type="button" key={item.dataset} onClick={()=>void inspect(item.title,item.dataset,item.query)}>{item.title}</button>)}
       </section>}
