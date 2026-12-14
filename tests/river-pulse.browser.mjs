@@ -77,7 +77,7 @@ async function browser(t, layout) {
 
 // Uses the actual production page/CSS with loopback-only synthetic observations.
 // External provider calls are blocked; these are interaction tests, not data acceptance.
-async function pageSession(b, { width, height, touch, motion }) {
+async function pageSession(b, { width, height, touch, motion }, observatory = false) {
   const riverFixture=fixture();
   let riverResponses=0;
   const { targetId } = await b.call('Target.createTarget', { url: 'about:blank' });
@@ -94,9 +94,14 @@ async function pageSession(b, { width, height, touch, motion }) {
     if (message.method === 'Page.frameNavigated') interceptions.frameNavigated(message.params);
     if (message.method !== 'Fetch.requestPaused') return;
     const { requestId, request, networkId } = message.params, url = new URL(request.url);
+    const manifest = observatory && url.pathname === '/api/event-atlas/manifest' ? {
+      format: 'kfm-event-atlas-v1', start: '2025-06-02T23:30:00.000Z', end: '2025-06-03T00:30:00.000Z',
+      retrievedAt: '2025-06-04T00:00:00.000Z', radar: { scans: [], gaps: [] },
+      smoke: { data: { type: 'FeatureCollection', features: [] }, gaps: [] }, imagery: { dates: [] },
+    } : null;
     const river = url.pathname === '/api/hydrology/streamflow';
     const operation = url.pathname.startsWith('/api/') && url.pathname !== '/api/build'
-      ? call('Fetch.fulfillRequest', { requestId, responseCode: river ? 200 : 503, responseHeaders: [{ name:'Content-Type',value:'application/json' }], body:Buffer.from(JSON.stringify(river ? riverFixture : {error:'Isolated dismissal test: unrelated provider unavailable'})).toString('base64') }).then(result=>{if(river) riverResponses++;return result;})
+      ? call('Fetch.fulfillRequest', { requestId, responseCode: river || manifest ? 200 : 503, responseHeaders: [{ name:'Content-Type',value:'application/json' }], body:Buffer.from(JSON.stringify(manifest ?? (river ? riverFixture : {error:'Isolated dismissal test: unrelated provider unavailable'}))).toString('base64') }).then(result=>{if(river) riverResponses++;return result;})
       : call('Fetch.continueRequest', {requestId});
     void operation
       .catch(error => interceptions.failed(error, { requestNavigation: 0, navigation: 0, networkId, url: request.url }));
@@ -150,6 +155,22 @@ async function pageSession(b, { width, height, touch, motion }) {
       await call('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 });
     }
   };
+  if (observatory) {
+    // Hold only display tiles. The network allowlist still blocks all real providers.
+    await call('Page.addScriptToEvaluateOnNewDocument', { source: `(() => {
+      const original = window.fetch;
+      window.heldTiles = 0;
+      window.fetch = function(input, init) {
+        if (new URL(input instanceof Request ? input.url : String(input), location.href).hostname === 'tile.openstreetmap.org') {
+          window.heldTiles++;
+          return new Promise(() => {});
+        }
+        return original.call(this, input, init);
+      };
+    })();` });
+    await call('Page.navigate', { url: new URL('/observatory?start=2025-06-02T23:30&hours=1&station=&layers=river&resolution=daily', origin).href });
+    return { evaluate, wait, activate, rect };
+  }
   await call('Page.navigate', { url: new URL('?l=&ctx=usgs-streamflow,nws-radar', origin).href });
   await wait(`history.state?.kfmExplorerView && document.querySelector('.map-chrome-dock')`, 'hydration');
   const waitForRiverResponseAfter=async count=>{
@@ -389,3 +410,29 @@ for (const layout of [
   }
 });
 
+
+test('Observatory commits without reference tiles and keeps Ask KFM clear of the mobile timeline', { timeout: 60000 }, async t => {
+  const layout = { width: 320, height: 568, touch: true, motion: 'reduce' };
+  const p = await pageSession(await browser(t, layout), layout, true);
+  await p.wait('window.heldTiles > 0', 'pending reference requests');
+  await p.wait("document.querySelector('.event-transport strong')?.textContent.includes('2025-06-02 · 23:30:00 UTC')", 'first committed frame with pending tiles');
+  const ask = '.event-map-toolbar button[aria-haspopup="dialog"]';
+  await p.wait("document.querySelector('.event-scrubber:enabled')", 'replay controls');
+  assert.equal(await p.evaluate("Array.from(document.querySelectorAll('button')).filter(e => e.textContent.startsWith('Ask KFM')).length"), 1);
+  await p.activate(ask);
+  await p.wait("document.querySelector('dialog[open][aria-label=\"KFM page assistant\"]')", 'assistant opened');
+  await p.activate('[aria-label="Close page assistant"]');
+  await p.wait("!document.querySelector('dialog[open]')", 'assistant closed');
+  await p.activate('#event-lanes-toggle');
+  await p.wait("document.querySelector('.event-support-tracks')", 'expanded lanes');
+  for (const fraction of [0, 0.5, 1]) {
+    const geometry = await p.evaluate(`(() => {
+      const panel = document.querySelector('.event-timeline');
+      panel.scrollTop = panel.scrollHeight * ${fraction};
+      const button = document.querySelector('${ask}').getBoundingClientRect();
+      return { clear: button.bottom <= panel.getBoundingClientRect().top, overflow: panel.scrollWidth - panel.clientWidth };
+    })()`);
+    assert.equal(geometry.clear, true);
+    assert.ok(geometry.overflow <= 1);
+  }
+});
