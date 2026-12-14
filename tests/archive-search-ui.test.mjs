@@ -362,3 +362,36 @@ test('phrase recovery skips operators, complex syntax, unknown totals and newer 
  assert.ok(button(f.tree,'Search words in any order'));
  f.change('From year','1901');assert.equal(button(f.tree,'Search words in any order'),undefined);
 });
+
+test('annual counts follow the accepted collection, separate undated parts and skip absent years',async t=>{
+ const f=await fixture('?q=river&source=texts');t.after(()=>f.h.dispose());
+ const result=response(1,10,'texts');
+ result.facets={years:[{year:null,hits:3},{year:1891,hits:2},{year:1899,hits:5}],titles:[]};
+ await f.answer(result);f.change('Collection','newspapers');
+ const table=findNode(f.tree,n=>n.type==='table');
+ assert.ok(table);
+ assert.equal(findNode(table,n=>n.type==='th'&&n.props.scope==='col'&&n.props.children==='Text parts').props.children,'Text parts');
+ assert.deepEqual(Array.from(findNode(table,n=>n.type==='tbody').props.children,row=>row.props.children.map(cell=>cell.props.children).join('=')),['1891=2','1899=5']);
+ assert.ok(findNode(f.tree,n=>n.props?.href==='#archive-year-counts'));
+ assert.ok(findNode(f.tree,n=>n.type==='p'&&n.props.children?.[0]==='3'&&n.props.children[1].includes('without a recorded year')));
+ assert.equal(f.calls.length,1);
+});
+
+test('undated-only results have no empty chart or year shortcut',async t=>{
+ const f=await fixture('?q=river&source=texts');t.after(()=>f.h.dispose());
+ const result=response(1,3,'texts');
+ result.facets={years:[{year:null,hits:3}],titles:[]};await f.answer(result);
+ assert.equal(findNode(f.tree,n=>n.type==='ol'),undefined);
+ assert.equal(findNode(f.tree,n=>n.props?.href==='#archive-year-counts'),undefined);
+ assert.ok(findNode(f.tree,n=>n.type==='p'&&n.props.children?.[0]==='3'));
+});
+
+test('the archive distinguishes a capped total from all matches counted by year',async t=>{
+ const {archiveSearch,TOTAL_CAP}=await import('../scripts/local-data/texts.mjs');
+ assert.match(archiveSearch.source.notes,/Year counts include all matching/);
+ const f=await fixture('?q=flood');t.after(()=>f.h.dispose());
+ const result=response(1,TOTAL_CAP);result.totalCapped=true;
+ result.facets={years:[{year:1920,hits:TOTAL_CAP+5}],titles:[]};await f.answer(result);
+ assert.ok(findNode(f.tree,n=>n.type==='p'&&String(n.props.children).includes('summary total is capped')));
+ assert.ok(findNode(f.tree,n=>n.type==='td'&&n.props.children===(TOTAL_CAP+5).toLocaleString()));
+});
