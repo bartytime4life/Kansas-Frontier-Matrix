@@ -32,6 +32,21 @@ empty out-of-range part and keeps any earlier successful part explicitly labelle
 Read the record page again to inspect its current fields. Source identity does
 not establish a frozen snapshot: text and its length can change between requests.
 
+When a valid **Next part**, **Previous part** or **Retry part** response
+reports a different total character count, the reader keeps the displayed
+text, its source context and the current scroll position. It shows both
+lengths and offers a retry at the same offset. **Open full field** explicitly
+starts again at character one and can accept a new length. Going back to
+the first part with Previous still checks the total. An accepted part starts
+at the top of the text scroller. The page itself does not need to reload.
+
+Equal lengths cannot detect a same-length edit or establish a common source
+edition. To check recovery, read two parts of a fictional 70,000-character
+field. Change the third response to a valid range within 80,000 characters.
+Confirm the second part stays visible with its original attribution and
+scroll position. Restart explicitly and verify the new first part and total.
+Repeat with a shorter field whose requested range still contains text.
+
 Each displayed part keeps its own provider, retrieval time and cache status.
 Retrieval is not observation time. Full text has a named keyboard-scrollable
 region; a paging action whose button disappears returns lost focus there, while

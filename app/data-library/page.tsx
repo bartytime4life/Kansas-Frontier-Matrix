@@ -27,6 +27,8 @@ function RecordField({value,id,database,record,field,revision}:{value:unknown;id
  useLayoutEffect(()=>{owner.current=scope;return()=>{if(owner.current===scope){owner.current=null;retire();}};},[scope,retire]);
  const view=state?.scope===scope?state:null,part=view?.part??null,busy=view?.busy??false,message=view?.message??'',retry=view?.retry??null;
  useLayoutEffect(()=>{
+  // React reuses the text scroller. Only a newly accepted part starts at the top.
+  if(part&&partText.current){partText.current.scrollTop=0;partText.current.scrollLeft=0;}
   const pending=focusAfter.current;if(!part||pending?.scope!==scope)return;
   focusAfter.current=null;
   // Only recover focus lost when the activated paging control disappeared.
@@ -34,7 +36,7 @@ function RecordField({value,id,database,record,field,revision}:{value:unknown;id
   if(typeof document!=='undefined'&&!pending.trigger.isConnected&&document.activeElement===document.body)partText.current?.focus({preventScroll:true});
  },[part,scope]);
  function update(patch:Partial<Omit<View,'scope'>>){setState(previous=>owner.current!==scope?previous:{...(previous?.scope===scope?previous:{scope,part:null,message:'',busy:false,retry:null}),...patch});}
- async function read(start=0){
+ async function read(start=0,restart=false){
   if(owner.current!==scope)return;
   retire();const controller=new AbortController(),flight:Flight={scope,controller,start,timer:null};request.current=flight;
   const active=typeof document==='undefined'?null:document.activeElement;
@@ -49,6 +51,13 @@ function RecordField({value,id,database,record,field,revision}:{value:unknown;id
    if(request.current!==flight||controller.signal.aborted||owner.current!==scope)return;
    const values=result.rows[0]?.values as Record<string,unknown>|undefined;
    if(!result.fieldChunk||result.rows.length!==1||typeof values?.[field]!=='string'||result.fieldChunk.start>=result.fieldChunk.characters)throw new Error('Field unavailable.');
+   // Previous and Retry can also request offset zero. Only an explicit restart
+   // may replace a known length. Equal lengths cannot establish equal content.
+   const previous=part?.fieldChunk;
+   if(!restart&&previous&&result.fieldChunk.characters!==previous.characters){
+    update({message:`Field length changed from ${previous.characters} to ${result.fieldChunk.characters} characters. The new part was not shown. Choose Open full field to start again.`,retry:start});
+    return;
+   }
    update({part:result,message:'',retry:null});
   }
   catch{if(request.current===flight&&owner.current===scope)update({message:'Field unavailable. Retry.',retry:start});}
@@ -61,7 +70,7 @@ function RecordField({value,id,database,record,field,revision}:{value:unknown;id
  return <div className={browserStyles.fieldReader} ref={reader} aria-label={`Long field ${field} for record ${record}`}>
   <p>{String(value.preview)}…</p>
   <p className={styles.meta}>Read one part at a time. The original field can change between reads; this is not an immutable snapshot. Page downloads and pinned comparisons keep the original preview, not this separately read text.</p>
-  <div className={browserStyles.fieldActions}><button type="button" disabled={busy} onClick={()=>void read()}>Open full field</button>{(busy||retry!==null)&&<button type="button" onClick={busy?cancel:()=>{if(retry!==null)void read(retry);}}>{busy?'Cancel field read':'Retry part'}</button>}</div>
+  <div className={browserStyles.fieldActions}><button type="button" disabled={busy} onClick={()=>void read(0,true)}>Open full field</button>{(busy||retry!==null)&&<button type="button" onClick={busy?cancel:()=>{if(retry!==null)void read(retry);}}>{busy?'Cancel field read':'Retry part'}</button>}</div>
   {message&&<p role="status" aria-live="polite" aria-atomic="true">{message}</p>}
   {part&&chunk&&<>
    {(busy||retry!==null)&&<p className={styles.note}>The previous successful part remains below. {retry!==null?`Retry reads the failed part beginning at character ${retry+1}. `:''}Open full field starts again at the first part. If the record changed or is unavailable, read the record page again.</p>}

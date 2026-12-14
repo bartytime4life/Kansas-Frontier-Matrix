@@ -64,3 +64,36 @@ test('field contracts accept equivalent tuple whitespace but refuse changed prim
   [b=>{b.rows[0].id='["1",2]';},{}],[b=>{b.fieldChunk.start=1;},{}],[b=>{b.fieldChunk.field='other';},{}],[b=>{b.hasMore=true;b.nextCursor='unexpected';},{}],[b=>{b.rows[0].id='{}';},{record:'{}'}],[b=>{b.fieldChunk.start=-1;},{start:'-1'}]
  ]){const b=body();change(b);await assert.rejects(get(b,query));}
 });
+
+test('a valid part with a changed length cannot silently replace the displayed text or its source',async t=>{
+ const f=await fixture(t);f.click('Open full field');await f.finish(0,body());
+ const checked=async(start,characters)=>{
+  const result=body(start,characters);result.source.provider='Changed response';
+  return archive.fetchArchive('recovered-bulk',{collection:result.collection,field:'text',record:'[1,2]',start:String(start)},new AbortController().signal,async()=>Response.json(result));
+ };
+ f.click('Next part');let tree=await f.finish(1,await checked(32768,80000));
+ assert.match(text(tree),/length changed/i);assert.match(text(tree),/Characters 1 – 32768 of 70000/);
+ assert.match(text(tree),/Synthetic archive/);assert.doesNotMatch(text(tree),/Changed response/);
+ f.click('Retry part');assert.equal(f.calls[2].query.start,'32768');
+ tree=await f.finish(2,await checked(32768,50000));
+ assert.match(text(tree),/length changed/i);assert.equal(f.calls.length,3);
+ f.click('Open full field');assert.equal(f.calls[3].query.start,'0');
+ tree=await f.finish(3,await checked(0,50000));
+ assert.match(text(tree),/Characters 1 – 32768 of 50000/);assert.match(text(tree),/Changed response/);
+ assert.equal(button(tree,'Retry part'),undefined);
+});
+
+test('Previous returning to offset zero still checks length and only accepted parts reset scrolling',async t=>{
+ const f=await fixture(t);f.click('Open full field');let tree=await f.finish(0,body());
+ const scroller={scrollTop:500,scrollLeft:9};
+ findNode(tree,n=>n.type==='pre').props.ref.current=scroller;
+ f.click('Next part');tree=await f.finish(1,body(32768));
+ assert.equal(scroller.scrollTop,0);assert.equal(scroller.scrollLeft,0);
+ scroller.scrollTop=350;
+ f.click('Previous part');tree=await f.finish(2,body(0,65000));
+ assert.match(text(tree),/length changed/i);assert.match(text(tree),/Characters 32769 – 65536 of 70000/);
+ assert.equal(scroller.scrollTop,350);
+ f.click('Retry part');assert.equal(f.calls[3].query.start,'0');
+ tree=await f.finish(3,body());assert.equal(scroller.scrollTop,0);
+ assert.match(text(tree),/Characters 1 – 32768 of 70000/);
+});
