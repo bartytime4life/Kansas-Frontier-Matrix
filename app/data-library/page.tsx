@@ -229,8 +229,18 @@ export default function DataLibrary(){
     <div className={browserStyles.comparisonScroll} role="region" aria-label="Record comparison; scroll horizontally for more records" tabIndex={0}>
      <table className={browserStyles.comparisonTable}>
       <caption>Original fields and separate source context</caption>
-      <thead><tr><th scope="col">Field</th>{compared.map(record=><th scope="col" key={record.key}><strong>{rowLabel(record.row,0)}</strong><small>{record.collection.title} · Record {String(record.row.id)}</small><button type="button" aria-label={`Remove ${record.collection.title} record ${String(record.row.id)} from comparison`} onClick={()=>removeCompared(record.key)}>Remove record</button></th>)}</tr></thead>
+      <thead><tr><th scope="col">Field</th>{compared.map((record,index)=><th scope="col" key={record.key}>
+       <strong>{`Pin ${index+1}`}</strong>
+       <small>{record.collection.title} · {String(record.row.id)}</small>
+       <button type="button" aria-label={`Remove ${record.collection.title} record ${String(record.row.id)} from comparison`} onClick={()=>removeCompared(record.key)}>Remove record</button></th>)}</tr></thead>
       <tbody>
+       <tr><th scope="row">Record identity</th>{compared.map((record,index)=>{
+        const label=rowLabel(record.row,index),recordId=String(record.row.id);
+        const identity=<><strong>{label}</strong><p>{record.collection.title}</p><div>Record ID <span>{recordId}</span></div></>;
+        return <td key={record.key}>{label.length+recordId.length>120
+         ?<details><summary>Full identity for pin {index+1}</summary>{identity}</details>
+         :identity}</td>;
+       })}</tr>
        <tr><th scope="row">Source &amp; retrieval</th>{compared.map(record=><td key={record.key}><p>{record.source.provider||'Provider not supplied'}</p><p>Retrieved {record.retrievedAt} · not observation time</p>{record.cache&&<p>Cache: {record.cache.state} · {record.cache.at}</p>}<details><summary>Source context</summary><p>{record.source.notes}</p><p>{record.source.coverage}</p><pre>{textValue(record.row.provenance)}</pre></details></td>)}</tr>
        {comparisonFields(compared).map(field=><tr key={field}><th scope="row">{field}</th>{compared.map(record=>{const {kind,value}=comparisonCell(record,field);return <td key={record.key} data-kind={kind}><small className={browserStyles.valueKind}>{kind}</small>{value.length>240?<details><summary>{value.slice(0,200)}…</summary><pre>{value}</pre></details>:value}</td>;})}</tr>)}
       </tbody>
