@@ -31,26 +31,43 @@ export function SciencePlaceChooser({ entry, matchedPlaces, query, topic = '', y
   </div>;
 }
 
+// The server renders empty controls. Only a non-default, supported choice
+// can be distinguished from an untouched field before handlers attach.
+function earlyFilters(query, topic, year, topics) {
+  const patch = {};
+  if (query) patch.query = query.slice(0, 120);
+  if (topics.includes(topic)) patch.topic = topic;
+  if (SCIENCE_YEARS.some(value => String(value) === year)) patch.year = year;
+  return patch;
+}
+
 export default function ScienceLauncher({ entries }) {
   const [selection, setSelection] = useState({ query: "", topic: "", year: "" });
   const [navigation, setNavigation] = useState(0);
   const { query, topic, year, context = "", place = "" } = selection;
   const finder = useRef(null);
-  const edited = useRef(false);
+  const topicInput = useRef(null);
+  const yearInput = useRef(null);
+  const initialized = useRef(false);
   const topics = useMemo(() => [...new Set(entries.map(entry => entry.topic))], [entries]);
   const results = useMemo(() => searchScienceDirectory(entries, query, topic), [entries, query, topic]);
-  const applyEarlyQuery = useEffectEvent(value => change({ query: value.slice(0, 120) }));
+  const restore = useEffectEvent(() => {
+    initialized.current = true;
+    setSelection(readDirectorySelection(window.location.search, topics));
+    setNavigation(value => value + 1);
+  });
+  const start = useEffectEvent(() => {
+    if (initialized.current) return;
+    const incoming = readDirectorySelection(window.location.search, topics);
+    const early = earlyFilters(finder.current?.value, topicInput.current?.value, yearInput.current?.value, topics);
+    if (Object.keys(early).some(key => early[key] !== incoming[key])) change(early);
+    else restore();
+  });
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const restore = () => { setSelection(readDirectorySelection(window.location.search, topics)); setNavigation(value => value + 1); };
-    // The browser can accept text before React attaches the input handler.
-    const earlyQuery = finder.current?.value;
-    let timer = setTimeout(() => {
-      if (edited.current) return;
-      const incoming = readDirectorySelection(window.location.search, topics);
-      if (earlyQuery && earlyQuery !== incoming.query) applyEarlyQuery(earlyQuery);
-      else restore();
-    }, 0);
+    // A route refresh can replace entries during Back. Keep the pending
+    // traversal alive and read the latest topics when its callback runs.
+    let timer = setTimeout(start, 0);
     // The browser restores form controls after popstate. Reapply the saved URL
     // once that traversal settles, including same-page section navigation.
     const restoreAfterTraversal = () => { clearTimeout(timer); timer = setTimeout(restore, 0); };
@@ -64,15 +81,20 @@ export default function ScienceLauncher({ entries }) {
       window.removeEventListener("hashchange", restoreAfterTraversal);
       window.removeEventListener("pageshow", restoreFromCache);
     };
-  }, [topics]);
+  }, []);
   function change(patch) {
-    // A visitor can type before URL restoration runs. Merge that first edit
-    // with the validated incoming context instead of silently clearing it.
-    const current = !edited.current && typeof window !== "undefined" ? readDirectorySelection(window.location.search, topics) : selection;
+    // A handler can fire before the startup timer. Keep other native edits
+    // but give this event precedence, including an explicit empty selection.
+    const starting = !initialized.current && typeof window !== "undefined";
+    const current = starting ? readDirectorySelection(window.location.search, topics) : selection;
+    if (starting) {
+      const early = earlyFilters(finder.current?.value, topicInput.current?.value, yearInput.current?.value, topics);
+      patch = { ...early, ...patch };
+    }
     const filtersChanged = (Object.hasOwn(patch, 'query') && patch.query !== current.query)
       || (Object.hasOwn(patch, 'topic') && patch.topic !== current.topic);
     const next = { ...current, ...patch, ...(filtersChanged ? { place: '' } : {}) };
-    edited.current = true;
+    initialized.current = true;
     setSelection(next);
     try { window.history.replaceState(window.history.state, "", directoryLocation(window.location.search, window.location.hash, next)); }
     catch { /* Filters still work when history is unavailable. */ }
@@ -87,8 +109,8 @@ export default function ScienceLauncher({ entries }) {
     <p className={styles.directoryIntro}>Search a tool, source or covered place, then check the coverage on each card. Looking for original records? <Link href="/data-library" prefetch={false}>Browse the archive →</Link></p>
     <div className={styles.filters}>
       <label>Search Science &amp; Labs<input ref={finder} type="search" value={query} maxLength={120} onChange={event => change({ query: event.target.value.slice(0, 120) })} placeholder="Try Wichita rain, Finney drought, or NASA" aria-describedby="science-results-summary" /></label>
-      <label>Topic<select value={topic} onChange={event => change({ topic: event.target.value })}><option value="">All topics</option>{topics.map(item => <option key={item}>{item}</option>)}</select></label>
-      <label>Starting year<select value={year} onChange={event => change({ year: event.target.value })} aria-describedby="science-year-hint"><option value="">{context ? 'From current investigation' : 'Default year'}</option>{SCIENCE_YEARS.map(option => <option key={option}>{option}</option>)}</select></label>
+      <label>Topic<select ref={topicInput} value={topic} onChange={event => change({ topic: event.target.value })}><option value="">All topics</option>{topics.map(item => <option key={item}>{item}</option>)}</select></label>
+      <label>Starting year<select ref={yearInput} value={year} onChange={event => change({ year: event.target.value })} aria-describedby="science-year-hint"><option value="">{context ? 'From current investigation' : 'Default year'}</option>{SCIENCE_YEARS.map(option => <option key={option}>{option}</option>)}</select></label>
     </div>
     <p id="science-year-hint" className={styles.filterHint}>The year opens dated labs and year comparison at that starting point. Other workspaces keep their own time controls.</p>
     <p className={styles.filterHint}>Cards can open named stations, counties or modeled points. Similar names do not make their coverage interchangeable. Choosing a place changes that tool’s location; supported year and date controls still apply.</p>

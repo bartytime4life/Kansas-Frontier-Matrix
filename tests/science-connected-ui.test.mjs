@@ -294,3 +294,86 @@ test("services discovery and free worked-example links are registered without da
   assert.match(page, /public tools stay free/);
   assert.doesNotMatch(page, /<form|checkout|payment setup/);
 });
+
+async function delayedDirectory(t, search, early) {
+  const directory = await import("../app/science/science-directory.mjs");
+  const entries = [{ id: "weather", label: "Heat & Rain", href: "/labs/heat-and-rain", topic: "Weather", question: "Rain", coverage: "3 stations", source: "NOAA", kind: "Lab", native: true }];
+  const window = new EventTarget(), writes = [], timers = new Set();
+  window.location = { search, hash: "#find-a-lab" };
+  window.history = { state: { retained: true }, replaceState(state, _, href) {
+    assert.equal(state, this.state);
+    const url = new URL(href, "https://example.test");
+    writes.push(url);
+    window.location.search = url.search;
+  } };
+  const h = await componentHarness("app/science/science-launcher.jsx", {
+    "next/link": { default: "a" }, "./science-handoff.mjs": handoff, "./science-directory.mjs": directory,
+    "./science.module.css": { default: styles },
+  }, { window, URLSearchParams, setTimeout(fn) { timers.add(fn); return fn; }, clearTimeout(fn) { timers.delete(fn); } });
+  t.after(() => h.dispose());
+  const render = () => h.render(h.exports.default, { entries });
+  const tree = render();
+  const input = findNode(tree, n => n.type === "input");
+  const topic = findNode(tree, n => n.type === "select" && !n.props["aria-describedby"]);
+  const year = findNode(tree, n => n.props?.["aria-describedby"] === "science-year-hint");
+  for (const [key, node] of Object.entries({query: input, topic, year})) {
+    if (node.props.ref) node.props.ref.current = { value: early[key] ?? "" };
+  }
+  h.commit();
+  return { window, writes, year, refreshEntries() {
+    h.render(h.exports.default, { entries: entries.slice() }); h.commit();
+  }, flush() {
+    for (const fn of timers) { timers.delete(fn); fn(); }
+    const next = render(); h.commit(); return next;
+  } };
+}
+
+test("an early year updates dated links while retaining the incoming topic, place, context and router state", async t => {
+  const context = "/labs/heat-and-rain?station=USW00013996&year=2022";
+  const f = await delayedDirectory(t, "?q=rain&topic=Weather&year=2022&place=weather%3AUSW00003928&retained=1&context="+encodeURIComponent(context), {year:"2024"});
+  const tree = f.flush();
+  assert.equal(f.writes.length, 1);
+  const [url] = f.writes;
+  assert.equal(url.hash, "#find-a-lab");
+  assert.deepEqual(Object.fromEntries(url.searchParams), { q:"rain", topic:"Weather", year:"2024", place:"weather:USW00003928", retained:"1", context });
+  assert.match(text(tree), /Starting year 2024/);
+  const link = findNode(tree, n => n.props?.href?.startsWith("/labs/heat-and-rain?"));
+  assert.equal(new URL(link.props.href, url).searchParams.get("year"), "2024");
+});
+
+test("early text, topic and year merge once and changing topic retires a remembered place", async t => {
+  const f = await delayedDirectory(t, "?year=2021&place=weather%3AUSW00003928", { query:"rain", topic:"Weather", year:"2024" });
+  f.flush();assert.equal(f.writes.length, 1);
+  assert.deepEqual(Object.fromEntries(f.writes[0].searchParams), { q:"rain", topic:"Weather", year:"2024" });
+});
+
+test("a newer change before startup settles wins without dropping other native selections", async t => {
+  const f = await delayedDirectory(t, "?year=2021", {query:"rain",topic:"Weather",year:"2024"});
+  f.year.props.onChange({target:{value:"2023"}});
+  f.flush();assert.equal(f.writes.length, 1);
+  assert.deepEqual(Object.fromEntries(f.writes[0].searchParams), { q:"rain", topic:"Weather", year:"2023" });
+});
+
+test("untouched, matching or unsupported early values cannot rewrite a deep link", async t => {
+  for (const values of [{}, {topic:"Weather",year:"2022"}, {topic:"unknown",year:"3000"}]) {
+    const f = await delayedDirectory(t, "?year=2022&topic=Weather", values);
+    assert.match(text(f.flush()), /Starting year 2022/);assert.equal(f.writes.length, 0);
+  }
+});
+
+test("Back during startup supersedes early choices and stale callbacks", async t => {
+  const f = await delayedDirectory(t, "?year=2022", {query:"rain",topic:"Weather",year:"2024"});
+  f.window.location.search="?year=2020";
+  f.window.dispatchEvent(new Event("popstate"));
+  assert.match(text(f.flush()), /Starting year 2020/);assert.equal(f.writes.length, 0);
+});
+
+test("a fresh list of directory entries during Back does not cancel the pending URL restoration", async t => {
+  const f = await delayedDirectory(t, "?year=2022", {});
+  assert.match(text(f.flush()), /Starting year 2022/);
+  f.window.location.search = "?year=2023&topic=Weather";
+  f.window.dispatchEvent(new Event("popstate"));
+  f.refreshEntries();
+  assert.match(text(f.flush()), /Weather · Starting year 2023/);
+  assert.equal(f.writes.length, 0);
+});
