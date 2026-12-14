@@ -20,7 +20,6 @@
 .searchHelp{color:#bfd0d0;font-size:13px}
 .searchHelp ul{margin:0 0 8px;padding-inline-start:22px}
 .searchHelp a{display:inline-flex;align-items:center;min-height:44px}
-.editSearch{justify-self:start;margin-bottom:8px}
 @media(max-width:700px){
  .searchForm .grow{flex-basis:100%}
  .searchForm .grow input{width:100%}
@@ -43,4 +42,33 @@
 .library .searchJump:hover { background: #215157; }
 @media (max-width: 700px) {
  .library .searchJump { margin-inline-start: 0; }
+}
+
+.filterBar,.resultActions,.paging:not([hidden]){
+ display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center
+}
+.filterBar{margin:0 0 12px;padding:8px 12px;background:#0b202a;border-radius:10px;color:#c3dfda;font-size:14px}
+.filterBar span{flex:1 1 180px;min-width:0}
+.searchActions button[type=submit]{background:#9dddc9;color:#0b202a;font-weight:700}
+.searchActions button[type=submit]:enabled:hover{background:#b8efde}
+.announceOnly{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.searchLayout[data-facets=false]{grid-template-columns:minmax(0,1fr)}
+.hits{align-content:start}
+.hits h3,.facets h3{scroll-margin-block-start:16px;font-weight:650}
+.hits h3{font-size:19px}
+.hits .actions{margin:6px 0}
+.hits>.meta{margin:4px 0}
+.resultCount,.resultScope{margin:0}
+.resultCount{font-weight:650;color:#a8e1d0;font-variant-numeric:tabular-nums}
+.resultScope{font-size:14px;color:#bfd0d0}
+.resultActions{margin:8px 0}
+.resultActions a,.hit a{align-items:center;min-height:44px}
+.hit a{display:inline-flex;font-size:14px;text-decoration:underline;text-underline-offset:3px}
+.resultActions a{display:none}
+@media(max-width:700px){
+ .resultActions a{display:inline-flex}
+ .searchForm input,.searchForm select{font-size:16px}
+ .searchForm label:has(select),.searchForm select{width:100%}
+ .searchForm label:has(input[inputmode=numeric]){flex:1}
+ .searchForm label:not(.grow) input{width:100%}
 }

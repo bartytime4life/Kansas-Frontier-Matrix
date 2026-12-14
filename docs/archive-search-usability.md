@@ -156,3 +156,48 @@ The library route owns its scrolling and search controls. The existing page
 assistant owns the optional question draft and keeps the archive search context
 at interface guidance. Revert the application change to restore the prior
 behavior. The existing provider and database rollout procedures still apply.
+
+## December 14, 2026 · Filter recovery on the hosted branch
+
+A shared title restriction previously had no form control until a read
+succeeded. Submitting the same collection could copy the title back from
+the old result page. On small screens, moving focus to the result heading
+could also leave the only no-match explanation above the visible area.
+
+**Clear filters** removes the draft years and title, keeps the words and
+collection, and focuses the words field. **Edit without filters** does the
+same from a dated miss when the form still matches that result. Neither
+starts a read. Submit to apply. **Show all titles** reruns the accepted
+search without its title and keeps its dates. Retry, pagination, the result
+link and displayed counts describe their original requests. A newer edit
+takes precedence over a late title response.
+
+### Reproduce without an archive connection
+
+Run the following after installing the locked dependencies.
+
+```sh
+node --test tests/archive-search-*.test.mjs tests/data-library-*.test.mjs tests/local-data-texts.test.mjs
+```
+
+The Barton County test in `tests/archive-search-ui.test.mjs` passes requests
+from the form through the existing reader against two fictional SQLite FTS5
+pages. With the 1900 lower bound and second title, both words occur apart on
+page 2. Matching the phrase returns no rows. Clearing both filters and
+submitting the unchanged phrase returns only page 1 and its fixture link.
+These identifiers and URLs are test values. They establish no historical
+fact or availability of a public record.
+
+With the built site at 127.0.0.1 port 5182 and a local Chrome executable,
+run the existing keyboard, history, scroll and early-input checks.
+
+```sh
+node --test --test-name-pattern='^archive search scrolls|^Data Library retains early' tests/explorer-startup.browser.mjs
+```
+
+For delivered-build review, record the build and archive edition, select a
+known source page and check its original scan before using it as a control.
+Repeat the filtered miss and recovery with that edition on phone and desktop.
+Check title navigation, focus visibility, announcement of counts and stale
+results, and source opening. An unavailable service is a separate outcome
+from a successful zero count. Retain the release HOLD and signed gates.

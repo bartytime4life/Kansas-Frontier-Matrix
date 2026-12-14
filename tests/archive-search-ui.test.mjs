@@ -256,3 +256,82 @@ test('a stale relay response stays visibly marked through a failed refresh',asyn
   assert.equal(cached(),undefined);
  }finally{f.h.dispose();}
 });
+
+test('a title chosen from the results can be cleared without resubmitting it from the previous page',async()=>{
+ const f=await fixture('?q=Barton%20County&from=1890');try{
+  await f.answer();findNode(f.tree,n=>n.type==='button'&&n.props['aria-pressed']===false).props.onClick();await f.answer();
+  assert.equal(f.calls[1].query.title,'sn12345678');
+  f.click('Clear filters');assert.equal(f.calls.length,2);
+  assert.match(findNode(f.tree,n=>n.props?.id==='archive-result-scope').props.children.join(''),/Synthetic Gazette/);
+  f.click('Match exact phrase');
+  assert.deepEqual({...f.calls[2].query},{q:'"Barton County"',source:'newspapers',offset:'0',limit:'20',facets:'1'});
+  await f.answer(response(1,1));assert.equal(button(f.tree,'Clear filters'),undefined);
+ }finally{f.h.dispose();}
+});
+
+test('focused results explain filtered misses, page gaps and capped counts even after an outage',async()=>{
+ const f=await fixture('?q=Barton%20County&title=sn12345678');try{
+  const count=()=>findNode(f.tree,n=>n.props?.id==='archive-result-count')?.props.children;
+  await f.answer(response(0,0));assert.match(count(),/No matches/);
+  assert.match(resultTitle(f.tree).props['aria-describedby'],/archive-result-count/);
+  assert.equal(findNode(f.tree,n=>n.type==='aside'),undefined);
+  f.submit();await f.answer(response(0,12));assert.match(count(),/No further matches/);
+  f.submit();await f.answer({...response(1,10000),totalCapped:true});assert.match(count(),/10,?000\+ pages/);
+  f.submit();await f.fail();assert.match(count(),/10,?000\+ pages/);assert.match(status(f.tree),/unavailable/);
+ }finally{f.h.dispose();}
+});
+
+test('Barton County recovers the pinned fictional page through the actual SQLite search reader',async t=>{
+ const {DatabaseSync}=await import('node:sqlite');
+ const {archiveSearch}=await import('../scripts/local-data/texts.mjs');
+ const db=new DatabaseSync(':memory:');t.after(()=>db.close());
+ db.exec(`
+  CREATE TABLE kfm_newspaper_titles(file_id,row_number,lccn,title,place,location_json);
+  CREATE TABLE kfm_newspaper_pages(page_rowid INTEGER PRIMARY KEY,lccn,issue_date,edition,sequence,page_url,ocr_text,char_count);
+  INSERT INTO kfm_newspaper_titles VALUES
+   (1,1,'sn00000001','Prairie Ledger · Fixture','Great Bend, Kansas',null),
+   (1,2,'sn00000002','Plains Journal · Fixture','Ellinwood, Kansas',null);
+  INSERT INTO kfm_newspaper_pages VALUES
+   (1,'sn00000001','1891-01-02',1,3,'https://www.loc.gov/fixture/1','The Barton County fair opens on Monday.',39),
+   (2,'sn00000002','1902-10-20',1,4,'https://www.loc.gov/fixture/2','The Barton family came to the county fair.',42);
+  CREATE VIRTUAL TABLE kfm_newspaper_pages_fts USING fts5(ocr_text,content='kfm_newspaper_pages',content_rowid='page_rowid');
+  INSERT INTO kfm_newspaper_pages_fts(rowid,ocr_text) SELECT page_rowid,ocr_text FROM kfm_newspaper_pages;
+ `);
+ const f=await fixture('?q=Barton%20County&source=newspapers&from=1900&title=sn00000002');t.after(()=>f.h.dispose());
+ const cache=new Map();
+ async function read(){
+  const result=archiveSearch.run(db,archiveSearch.parse(f.calls.at(-1).query),{cache});
+  await f.answer({...result,count:result.rows.length,generatedAt:'2026-12-14T12:00:00Z',source:{notes:'Synthetic in-memory records'}});
+  return result.rows.map(row=>row.id);
+ }
+ assert.deepEqual(await read(),['page:2']);
+ f.click('Match exact phrase');assert.deepEqual(await read(),[]);
+ assert.match(status(f.tree),/No matches/);
+ f.click('Clear filters');assert.equal(f.calls.length,2);
+ f.submit();assert.deepEqual(await read(),['page:1']);
+ assert.equal(findNode(f.tree,n=>n.type==='article').props.children[0].props.children,'Prairie Ledger · Fixture');
+ assert.equal(findNode(f.tree,n=>n.type==='a'&&n.props.target==='_blank').props.href,'https://www.loc.gov/fixture/1');
+});
+
+test('a facet response cannot put a title back into a newer draft',async()=>{
+ const f=await fixture('?q=Barton%20County');try{
+  await f.answer();
+  findNode(f.tree,n=>n.type==='button'&&n.props['aria-pressed']===false).props.onClick();
+  f.change('Words or phrase','Great Bend');await f.answer();
+  assert.equal(button(f.tree,'Clear filters'),undefined);
+  f.submit();assert.equal(f.calls.at(-1).query.title,undefined);
+  assert.equal(f.calls.at(-1).query.q,'Great Bend');
+ }finally{f.h.dispose();}
+});
+
+test('a filtered miss offers a broader draft while the accepted link still describes the miss',async()=>{
+ const f=await fixture('?q=Great%20Bend&from=1900&title=sn12345678');try{
+  await f.answer(response(0,0));f.click('Edit without filters');
+  assert.equal(f.calls.length,1);assert.equal(field(f.tree,'From year').props.value,'');
+  assert.equal(button(f.tree,'Edit without filters'),undefined);
+  const link=findNode(f.tree,n=>n.type==='a'&&n.props.children==='Link to this search');
+  assert.match(link.props.href,/title=sn12345678/);assert.match(link.props.href,/from=1900/);
+  f.submit();assert.equal(f.calls[1].query.q,'Great Bend');
+  assert.equal(f.calls[1].query.from,undefined);assert.equal(f.calls[1].query.title,undefined);
+ }finally{f.h.dispose();}
+});
