@@ -56,14 +56,21 @@ export function pinComparison(records:readonly ComparedRecord[],collection:Colle
  if(comparisonFields(next).length>COMPARISON_FIELD_LIMIT)throw new Error('These records exceed the 200-field comparison limit. Remove a record before adding this one.');
  return next;
 }
-export function comparisonValue(record:ComparedRecord,field:string):string{
+export function comparisonCell(record:ComparedRecord,field:string){
  const values=fields(record.row);
- if(!Object.hasOwn(values,field))return 'Field absent';
+ if(!Object.hasOwn(values,field))return {kind:'Absent',value:'Field absent'};
  const value=values[field];
- if(value===null)return 'Not supplied (null)';
- if(value==='')return 'Empty text';
- if(value&&typeof value==='object'&&'longField' in value&&'preview' in value)return `Preview only: ${String(value.preview)}`;
- return typeof value==='object'?JSON.stringify(value):String(value);
+ if(value===null)return {kind:'Null',value:'Not supplied (null)'};
+ if(value==='')return {kind:'Empty',value:'Empty text'};
+ if(typeof value==='object'){
+  if('longField' in value&&'preview' in value)return {kind:'Preview',value:`Preview only: ${String(value.preview)}`};
+  return {kind:Array.isArray(value)?'Array':'Object',value:JSON.stringify(value)};
+ }
+ const kind=typeof value==='number'?'Number':typeof value==='boolean'?'Boolean':'Text';
+ return {kind,value:String(value)};
+}
+export function comparisonValue(record:ComparedRecord,field:string):string{
+ return comparisonCell(record,field).value;
 }
 export function comparisonExport(records:readonly ComparedRecord[]){
  return {format:'kfm-archive-comparison-v1',status:'personal-comparison-not-a-release',

@@ -252,6 +252,20 @@ compute differences or establish a relationship between datasets. Null, absent,
 empty text and zero are distinct. Long-field markers remain explicitly labelled
 previews; pinning never fetches their full contents.
 
+Read the label above each value to check how it arrived in the response.
+For example, numeric zero carries **Number** and the code `"0"` carries
+**Text**. A literal string `"Field absent"` carries **Text**. Only a missing
+key carries **Absent**. These labels describe the response representation.
+They cannot establish units, physical meaning or whether a provider uses a
+sentinel code. Check the source context before comparing measurements.
+
+On narrow screens, scroll inside the table to see later records. For a
+regression check, pin two fictional rows at 320 and 390 CSS pixels. Check
+that the first record and its removal control fit beside the field column,
+then scroll to the last record and confirm its label remains readable.
+Download the comparison and check that numbers, strings, booleans, nulls
+and omitted keys retain their original representations without UI labels.
+
 Each pin is a detached copy bound to its collection, dataset and record identity,
 with the response's retrieval time, source context, cache status and original
 row provenance. Retrieval time is not observation time. Re-reading the same

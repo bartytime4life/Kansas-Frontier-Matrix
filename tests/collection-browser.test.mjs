@@ -319,3 +319,28 @@ test('unpinning and clearing affect only comparison memory, not the current resp
   assert.ok(button(f.tree,'Download this page · JSON'));assert.ok(button(f.tree,'Pin for comparison'));assert.deepEqual(a,before);
  }finally{f.h.dispose();}
 });
+
+test('comparison distinguishes literal labels, numbers and flags without rewriting the download',()=>{
+ const values={number:0,code:'0',flag:false,word:'false',literal:'Field absent',blank:'',emptyLabel:'Empty text',missing:null,nullLabel:'Not supplied (null)',long:{longField:true,preview:'only'},literalPreview:'Preview only: only',object:{value:0},items:[0]};
+ const a=comparisonAnswer({id:'kinds',values});
+ const [pin]=model.pinComparison([],comparisonCollection,a.rows[0],a);
+ for(const [field,kind] of Object.entries({number:'Number',code:'Text',flag:'Boolean',word:'Text',literal:'Text',absent:'Absent',blank:'Empty',emptyLabel:'Text',missing:'Null',nullLabel:'Text',long:'Preview',literalPreview:'Text',object:'Object',items:'Array'})){
+  assert.equal(model.comparisonCell(pin,field).kind,kind,field);
+  assert.equal(model.comparisonCell(pin,field).value,model.comparisonValue(pin,field));
+ }
+ assert.deepEqual(model.comparisonExport([pin]).records[0].row.values,values);
+});
+
+test('comparison labels the original types even for identical displayed digits',async()=>{
+ const f=await fixture();try{
+  f.choose(comparisonCollection.id);f.click('Read first page');
+  await f.answer(comparisonAnswer({id:'zero',values:{depth:0,code:'0'}}));
+  f.click('Pin for comparison');
+  for(const kind of ['Number','Text']){
+   const cell=findNode(f.tree,n=>n.type==='td'&&n.props['data-kind']===kind);
+   assert.ok(cell);assert.ok(findNode(cell,n=>n.type==='small'&&n.props.children===kind));
+   assert.equal(cell.props.children[1],'0');
+  }
+  assert.equal(f.calls.length,1);
+ }finally{f.h.dispose();}
+});
