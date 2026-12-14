@@ -209,6 +209,7 @@ export default function ArchiveSearch({loadedThrough}:{loadedThrough?:{newspaper
  const titleLabel=facets?.titles.find(item=>item.id===title)?.title||title;
  const resultCount=page?resultSummary(page):'';
  const hasFacets=!!answer?.total&&!!(facets?.years.length||facets?.titles.length);
+ const datedYears=facets?.years.filter(y=>y.year!==null&&Number.isFinite(y.year))??[];
  const exactPhrase=exactArchivePhrase(q);
  // Only reverse phrases that the plain-word shortcut can recreate.
  const accepted=page?.query.q??'';
@@ -268,6 +269,7 @@ export default function ArchiveSearch({loadedThrough}:{loadedThrough?:{newspaper
      {answer.total===0&&!draftChanged&&(from||to)
       ?<button type="button" disabled={busy} onClick={clearFilters}>Edit without filters</button>
       :title&&<button type="button" disabled={busy} onClick={()=>filterTitle('')}>Show all titles</button>}
+     {hasFacets&&datedYears.length>0&&<a href="#archive-year-counts">Browse years ↓</a>}
      {hasFacets&&!!facets?.titles.length&&<a href="#archive-title-filters">Browse titles ↓</a>}
     </div>
     {answer.rows.map(hit=><article className={styles.hit} key={hit.id}>
@@ -291,12 +293,21 @@ export default function ArchiveSearch({loadedThrough}:{loadedThrough?:{newspaper
     <p className={styles.meta}>Response generated {answer.generatedAt}. {answer.source.notes}</p>
    </div>
    {hasFacets&&facets&&decadeChart&&<aside className={styles.facets} aria-label="Hits by decade and title">
-    {facets.years.length>0&&<>
-    <h3>Hits by decade</h3>
+    {datedYears.length>0&&<>
+    <h3 id="archive-year-counts" tabIndex={-1}>Hits by decade</h3>
     <ol className={styles.decades}>{decadeChart.decades.map(d=><li key={d.decade}><span>{d.decade}s</span><i style={{width:`${Math.round(100*d.hits/decadeChart.max)}%`}} aria-hidden="true"/><b>{d.hits.toLocaleString()}</b></li>)}</ol>
-    {decadeChart.undated>0&&<p className={styles.meta}>{decadeChart.undated.toLocaleString()} without a recorded year.</p>}
+    <details className={styles.yearCounts} key={queryKey(page.query)}>
+     <summary>View counts by year</summary>
+     <table>
+      <caption>Years with matches for {page.query.q}</caption>
+      <thead><tr><th scope="col">Year</th><th scope="col">{page.query.source==='newspapers'?'Pages':'Text parts'}</th></tr></thead>
+      <tbody>{datedYears.map(y=><tr key={y.year}><th scope="row">{y.year}</th><td>{y.hits.toLocaleString()}</td></tr>)}</tbody>
+     </table>
+    </details>
+    {answer.totalCapped&&<p className={styles.meta}>The summary total is capped. Year counts include all matches with a recorded year.</p>}
     </>}
-    <p className={styles.meta}>Counts are matching {page.query.source==='newspapers'?'pages':'text parts'} among the loaded archive, not events; coverage differs by title and year.</p>
+    {decadeChart.undated>0&&<p className={styles.meta}>{decadeChart.undated.toLocaleString()} without a recorded year.</p>}
+    <p className={styles.meta}>Counts are matching {page.query.source==='newspapers'?'pages':'text parts'} in the loaded archive. Coverage and scanning quality vary. A missing year does not rule out an event.</p>
     {facets.titles.length>0&&<>
     <h3 id="archive-title-filters" tabIndex={-1}>{facets.titles.length>12?'Top 12 titles':'By title'}</h3>
     <ul className={styles.titles}>{facets.titles.slice(0,12).map(t=><li key={t.id}><button type="button" disabled={busy} aria-pressed={title===t.id} onClick={()=>filterTitle(title===t.id?'':t.id)}><span>{t.title??t.id}</span>{t.place&&<small>{t.place}</small>}<b>{t.hits.toLocaleString()}</b></button></li>)}</ul>
