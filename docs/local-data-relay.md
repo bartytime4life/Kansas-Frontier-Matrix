@@ -102,6 +102,22 @@ form. Notes that travel with each dataset's `source`:
   public source notes.
 - **Captures:** provider properties as captured in October 2026; not live feeds.
   USGS values are mostly provisional.
+- **Geometry of loaded records.** The layer panel counts only the rows
+  currently held by the browser. Its bar splits those rows into three
+  mutually exclusive groups. Later occurrences of an identifier count as
+  repeated even if their geometry is unusable. Each first occurrence has
+  either usable geometry or no usable geometry under the layer rules.
+  Geometry eligibility does not establish that a feature is visible in
+  the viewport. For PRISM, a county with geometry can still lack a numeric
+  value. A measured zero remains distinct from missing data.
+- **Paging limits.** The layer stops at 1,000 rows. A notice appears when
+  that limit is reached and the last page indicates additional matches.
+  A larger capped source count such as 10,000+ is a lower bound. Neither
+  count measures geographic coverage. For a control, load 20 fictional
+  pages of 50 rows each with 35 usable, 10 unlocated and 5 repeated per
+  page. Expect 700, 200 and 100. Inspect an unlocated row and a repeated
+  one. Confirm that the values remain available and no substitute point
+  is introduced.
 - **Explorer record inspection.** If a loaded identifier repeats or is
   blank, the selector numbers the rows in delivery order. These positions
   apply only to the loaded list. Selecting a later occurrence shows its
