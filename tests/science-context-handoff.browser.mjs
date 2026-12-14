@@ -2,9 +2,66 @@ import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
+// Use native edits on server HTML, then verify the same controls after startup.
+// The ordinary handoff journey below keeps its own network isolation and tab.
+async function earlyDirectoryFilters(b, pageSession, origin, width, height) {
+  const scripts = [];
+  let hold = true;
+  const p = await pageSession(b, width, height, {
+    setup: call => call('Fetch.enable', { patterns: [
+      { urlPattern: origin.origin + '/assets/*.js' }, { urlPattern: origin.origin + '/api/*' },
+    ] }),
+    intercept: async ({ requestId, request }) => {
+      if (!hold || !request.url.startsWith(origin.origin + '/assets/')) return false;
+      scripts.push(requestId);
+      return true;
+    },
+  });
+  const year = `document.querySelector('#find-a-lab select[aria-describedby="science-year-hint"]')`;
+  const topic = "document.querySelector('#find-a-lab select')";
+  const summary = "document.querySelector('#science-results-summary').textContent";
+  const route = `document.querySelector('#find-a-lab a[href^="/labs/heat-and-rain"]')?.getAttribute('href')`;
+  const choose = async (selector, value) => {
+    const index = await p.evaluate(`(() => {
+      const control=${selector};
+      control.scrollIntoView({block:'center',behavior:'instant'});
+      control.focus();
+      return [...control.options].findIndex(option=>option.value===${JSON.stringify(value)});
+    })()`);
+    assert.ok(index > 0);
+    for (let i = 0; i < index; i++) await p.key('ArrowDown', 'ArrowDown', 40);
+    assert.equal(await p.evaluate(`${selector}.value`), value);
+  };
+  try {
+    await p.call('Page.navigate', { url: new URL('/science?year=2022&retained=1#find-a-lab', origin).href });
+    await p.wait(`${year}?.querySelectorAll('option').length>2`, 'server year choices are visible');
+    if (width > 600) await choose(topic, 'Weather & climate');
+    await choose(year, '2024');
+    assert.ok(scripts.length > 0, 'the initial selection precedes the application scripts');
+    assert.equal(await p.evaluate('new URL(location.href).searchParams.get("year")'), '2022');
+  } finally {
+    hold = false;
+    await Promise.all(scripts.map(requestId => p.call('Fetch.continueRequest', { requestId })));
+  }
+  await p.wait(`${summary}.includes('Starting year')`, 'the directory applies its initial selection');
+  assert.equal(await p.evaluate(`${year}.value`), '2024');
+  assert.equal(await p.evaluate(`document.activeElement===${year}`), true);
+  assert.match(await p.evaluate(summary), /Starting year 2024/);
+  assert.equal(await p.evaluate(route), '/labs/heat-and-rain?year=2024');
+  const url = new URL(await p.evaluate('location.href'));
+  assert.equal(url.searchParams.get('year'), '2024');
+  assert.equal(url.searchParams.get('retained'), '1');
+  assert.equal(url.hash, '#find-a-lab');
+  if (width > 600) assert.equal(url.searchParams.get('topic'), 'Weather & climate');
+  await p.key('ArrowDown', 'ArrowDown', 40);
+  await p.wait(`${summary}.includes('Starting year 2023') && ${route}==='/labs/heat-and-rain?year=2023'`, 'a later key updates the same directory and link');
+}
+
 /** Existing built Labs and shipped snapshots; network isolation is owned by pageSession. */
 export async function scienceContextHandoffBrowser(t, { browser, pageSession, origin, width, height }) {
-  const b = await browser(t, 'default'), p = await pageSession(b, width, height);
+  const b = await browser(t, 'default');
+  await earlyDirectoryFilters(b, pageSession, origin, width, height);
+  const p = await pageSession(b, width, height);
   const states = [], nav = 'nav[aria-label="Science and Labs navigation"]';
   const setting = label => `[...document.querySelectorAll('label')].find(e=>e.firstChild?.textContent?.trim()===${JSON.stringify(label)})?.querySelector('select')`;
   const capture = async name => {
