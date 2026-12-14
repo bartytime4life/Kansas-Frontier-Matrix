@@ -14,17 +14,28 @@ import {bindCollectionScrollBoundary} from './scroll-boundary';
 
 function isLongField(value:unknown):value is {longField:unknown;preview:unknown}{return !!value&&typeof value==='object'&&'longField' in value&&'preview' in value;}
 
+// Local comparison of returned text only. JSON escaping keeps lone surrogates distinct.
+const REMEMBERED_PARTS=64;
+async function fieldFingerprint(text:string){
+ try{
+  const bytes=new TextEncoder().encode(JSON.stringify(text));
+  const hash=await globalThis.crypto.subtle.digest('SHA-256',bytes);
+  return Array.from(new Uint8Array(hash),byte=>byte.toString(16).padStart(2,'0')).join('');
+ }catch{return null;}
+}
+
 function RecordField({value,id,database,record,field,revision}:{value:unknown;id:string;database:string;record:string;field:string;revision?:ArchiveAnswer}){
  // A new record-page response starts a new visit even when its row ID and
  // preview are unchanged. The opaque visit also refuses held A → B → A actions.
  const scope=useMemo(()=>({id,database,record,field,value,revision}),[id,database,record,field,value,revision]);
- type View={scope:object;part:ArchiveAnswer|null;message:string;busy:boolean;retry:number|null};
+ const fingerprints=useRef<Map<number,string>|null>(null);
+ type View={scope:object;part:ArchiveAnswer|null;unchecked?:boolean;message:string;busy:boolean;retry:number|null};
  type Flight={scope:object;controller:AbortController;start:number;timer:ReturnType<typeof setTimeout>|null};
  const [state,setState]=useState<View|null>(null),owner=useRef<object|null>(scope),request=useRef<Flight|null>(null);
  const reader=useRef<HTMLDivElement>(null),partText=useRef<HTMLPreElement>(null);
  const focusAfter=useRef<{scope:object;trigger:Element}|null>(null);
  const retire=useCallback(()=>{const flight=request.current;request.current=null;if(flight){if(flight.timer!==null)clearTimeout(flight.timer);flight.controller.abort();}},[]);
- useLayoutEffect(()=>{owner.current=scope;return()=>{if(owner.current===scope){owner.current=null;retire();}};},[scope,retire]);
+ useLayoutEffect(()=>{owner.current=scope;return()=>{if(owner.current===scope){owner.current=null;fingerprints.current=null;retire();}};},[scope,retire]);
  const view=state?.scope===scope?state:null,part=view?.part??null,busy=view?.busy??false,message=view?.message??'',retry=view?.retry??null;
  useLayoutEffect(()=>{
   // React reuses the text scroller. Only a newly accepted part starts at the top.
@@ -58,7 +69,23 @@ function RecordField({value,id,database,record,field,revision}:{value:unknown;id
     update({message:`Field length changed from ${previous.characters} to ${result.fieldChunk.characters} characters. The new part was not shown. Choose Open full field to start again.`,retry:start});
     return;
    }
-   update({part:result,message:'',retry:null});
+   const digest=await fieldFingerprint(values[field] as string);
+   // Cancellation, timeout and visit changes also retire pending digest work.
+   if(request.current!==flight||controller.signal.aborted||owner.current!==scope)return;
+   const prior=restart?undefined:fingerprints.current?.get(start);
+   if(prior!==undefined&&prior!==digest){
+    const reason=digest===null?'Could not compare this part with the earlier read.':'The text changed since you last read this part.';
+    update({message:`${reason} The new part was not shown. Choose Open full field to start again.`,retry:start});
+    return;
+   }
+   if(restart)fingerprints.current=null;
+   if(digest!==null){
+    const seen=fingerprints.current??new Map<number,string>();
+    fingerprints.current=seen;
+    seen.delete(start);seen.set(start,digest);
+    if(seen.size>REMEMBERED_PARTS)seen.delete(seen.keys().next().value!);
+   }
+   update({part:result,unchecked:digest===null,message:'',retry:null});
   }
   catch{if(request.current===flight&&owner.current===scope)update({message:'Field unavailable. Retry.',retry:start});}
   finally{if(flight.timer!==null)clearTimeout(flight.timer);if(request.current===flight){request.current=null;update({busy:false});}}
@@ -69,11 +96,12 @@ function RecordField({value,id,database,record,field,revision}:{value:unknown;id
  const chunk=part?.fieldChunk,content=(part?.rows[0]?.values as Record<string,unknown>|undefined)?.[field];
  return <div className={browserStyles.fieldReader} ref={reader} aria-label={`Long field ${field} for record ${record}`}>
   <p>{String(value.preview)}…</p>
-  <p className={styles.meta}>Read one part at a time. The original field can change between reads; this is not an immutable snapshot. Page downloads and pinned comparisons keep the original preview, not this separately read text.</p>
+  <p className={styles.meta}>Read one part at a time. This is not an immutable snapshot. When available, this browser compares revisited text against the last {REMEMBERED_PARTS} distinct parts in this visit. Open full field starts a new comparison. Page downloads and pinned comparisons keep the original preview, not this separately read text.</p>
   <div className={browserStyles.fieldActions}><button type="button" disabled={busy} onClick={()=>void read(0,true)}>Open full field</button>{(busy||retry!==null)&&<button type="button" onClick={busy?cancel:()=>{if(retry!==null)void read(retry);}}>{busy?'Cancel field read':'Retry part'}</button>}</div>
   {message&&<p role="status" aria-live="polite" aria-atomic="true">{message}</p>}
   {part&&chunk&&<>
    {(busy||retry!==null)&&<p className={styles.note}>The previous successful part remains below. {retry!==null?`Retry reads the failed part beginning at character ${retry+1}. `:''}Open full field starts again at the first part. If the record changed or is unavailable, read the record page again.</p>}
+   {view?.unchecked&&<p className={styles.note}>Text comparison unavailable for this part. Its length alone cannot confirm unchanged text.</p>}
    <p>Characters {chunk.start+1}–{Math.min(chunk.characters,chunk.start+32768)} of {chunk.characters}</p>
    <pre className={browserStyles.fieldText} ref={partText} tabIndex={0} aria-label={`${field}: characters ${chunk.start+1} to ${Math.min(chunk.characters,chunk.start+32768)}`} aria-busy={busy}>{textValue(content)}</pre>
    <div className={browserStyles.fieldActions}>{chunk.start>0&&<button type="button" disabled={busy} onClick={()=>void read(Math.max(0,chunk.start-32768))}>Previous part</button>}{chunk.nextStart!==null&&<button type="button" disabled={busy} onClick={()=>void read(chunk.nextStart!)}>Next part</button>}</div>
