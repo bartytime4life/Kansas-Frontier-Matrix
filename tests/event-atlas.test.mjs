@@ -264,3 +264,29 @@ test("a replay starting off the hour can reach a daily date change without an in
   assert.deepEqual(atlas.eventFrames(crossing), [crossing.start, "2007-05-06T00:00:00.000Z"]);
   assert.deepEqual(atlas.eventFrames({ ...crossing, end: "2007-05-06T00:00:00.000Z" }), [crossing.start]);
 });
+
+test("an elapsed hour outside a clipped sweep stays unchecked and a partial hour cannot certify a gap", () => {
+  const day = "2025-06-07";
+  const ledger = { status: "available", supportedHours: [8], checkedUntil: Date.parse(day + "T10:15:00Z") };
+  const state = (hour, entry = ledger) => atlas.eventCalendarCell(day, hour, Date.parse(day + "T12:30:00Z"), entry);
+  assert.equal(state(8), "supported");
+  assert.equal(state(9), "gap");
+  assert.equal(state(10), "incomplete");
+  assert.equal(state(10, { ...ledger, supportedHours: [10] }), "supported");
+  assert.equal(state(11), "unqueried");
+  assert.equal(state(13), "future");
+  assert.equal(state(10, { ...ledger, checkedUntil: Date.parse(day + "T10:00:00Z") }), "unqueried");
+  assert.equal(state(9, { ...ledger, checkedUntil: Date.parse(day + "T10:00:00Z") }), "gap");
+});
+
+test("partial coverage preserves confirmed records without treating unavailable sources as checked gaps", () => {
+  const day = "2024-02-29";
+  const now = Date.parse("2024-03-01T01:00:00Z");
+  const partial = { status: "partial", supportedHours: [12], checkedUntil: Date.parse("2024-03-01T00:00:00Z") };
+  assert.equal(atlas.eventCalendarCell(day, 12, now, partial), "supported");
+  assert.equal(atlas.eventCalendarCell(day, 23, now, partial), "incomplete");
+  assert.equal(atlas.eventCalendarCell(day, 23, now, { ...partial, status: "empty", supportedHours: [] }), "gap");
+  assert.equal(atlas.eventCalendarCell(day, 23, now, { status: "failed" }), "failed");
+  assert.equal(atlas.eventCalendarCell(day, 23, now, { status: "checking" }), "checking");
+  assert.equal(atlas.eventCalendarCell(day, 23, now), "unqueried");
+});
