@@ -27,7 +27,7 @@
 .comparisonTable th,.comparisonTable td{vertical-align:top;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid #35515a;padding:12px;width:240px;max-width:240px}
 .comparisonTable th:first-child{width:140px;max-width:140px}
 .comparisonTable th{background:#17323d}
-.comparisonTable th small{display:block;margin:8px 0;color:#bfd0d0;font-weight:400}
+.comparisonTable th small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:4px 0;color:#bfd0d0;font-weight:400}
 .comparisonTable p{margin:0 0 8px}
 .comparisonTable pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:280px;overflow:auto;font:inherit}
 .comparisonTable summary{font-weight:400}
@@ -48,4 +48,9 @@
  .comparisonTable th,.comparisonTable td{padding:8px}
  .comparisonTable th button{padding-inline:6px}
  .comparisonTable caption{width:calc(100cqi - 2px);padding:8px}
+}
+
+/* A short viewport needs room for the data even at increased text sizes. */
+@media(max-height:420px){
+ .comparisonTable thead th{top:auto}
 }
