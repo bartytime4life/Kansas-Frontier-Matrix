@@ -106,18 +106,45 @@ export const USGS_CAPTURE_INDEX=Object.freeze({name:'kfm_environmental_usgs_site
  json_extract(feature_json,'$.geometry'),feature_json) WHERE source_id='usgs-streamflow'`});
 const USGS_CAPTURE=" FROM kfm_environmental_features INDEXED BY kfm_environmental_usgs_site_minute_cover WHERE source_id='usgs-streamflow'";
 
+const USGS_SITE="json_extract(feature_json,'$.properties.monitoring_location_id')";
+
+// Seek directly to the next distinct site in the existing source index. Measurements
+// for sites outside the requested page do not need date, parameter or geometry summaries.
+function capturedSiteIds(db){
+ const sql=`WITH RECURSIVE sites(site) AS (
+   SELECT MIN(${USGS_SITE})${USGS_CAPTURE}
+   UNION ALL
+   SELECT (SELECT ${USGS_SITE}${USGS_CAPTURE} AND ${USGS_SITE}>sites.site
+           ORDER BY ${USGS_SITE} LIMIT 1)
+   FROM sites WHERE site IS NOT NULL)
+   SELECT site FROM sites WHERE site IS NOT NULL ORDER BY site`;
+ return db.prepare(sql).all().map(row=>row.site).filter(site=>SITE.test(site));
+}
+
 export const usgsStreamflowSites={
  id:'usgs-streamflow-sites',db:'observations',freshness:{sources:['usgs-streamflow']},title:'Captured USGS streamflow sites',indexes:[USGS_CAPTURE_INDEX],source:USGS_SOURCE,
  params:{limit:'1-500 (500)',offset:'0-1000'},
  parse(input){only(input,['limit','offset']);return page(input,{max:500,fallback:500,maxOffset:1000});},
  run(db,q){
-  const sql="SELECT json_extract(feature_json,'$.properties.monitoring_location_id') AS site,COUNT(*) AS n,MIN(json_extract(feature_json,'$.properties.time')) AS first,MAX(json_extract(feature_json,'$.properties.time')) AS last,"
-   +"group_concat(DISTINCT json_extract(feature_json,'$.properties.parameter_code')) AS parameters,MAX(json_extract(feature_json,'$.geometry')) AS geometry"+USGS_CAPTURE+" GROUP BY site ORDER BY site";
-  const all=db.prepare(sql).all().filter(r=>SITE.test(r.site??'')).map(r=>{
-   let geometry=null;try{geometry=JSON.parse(r.geometry);}catch{}
-   return {site:r.site,readings:r.n,first:str(r.first),last:str(r.last),parameters:String(r.parameters??'').split(',').filter(Boolean).sort(),geometry};
-  });
-  return {total:all.length,rows:all.slice(q.offset,q.offset+q.limit)};
+  // Keep enumeration, total and page summaries on the same SQLite snapshot.
+  db.exec('SAVEPOINT kfm_streamflow_site_page');
+  try{
+   const ids=capturedSiteIds(db);
+   const pageIds=ids.slice(q.offset,q.offset+q.limit);
+   if(!pageIds.length)return {total:ids.length,rows:[]};
+   // A full result can stream the original covering index in one pass.
+   const subset=pageIds.length<ids.length;
+   const condition=subset?` AND ${USGS_SITE} IN (${pageIds.map(()=>'?').join(',')})`:'';
+   const sql=`SELECT ${USGS_SITE} AS site,COUNT(*) AS n,MIN(json_extract(feature_json,'$.properties.time')) AS first,MAX(json_extract(feature_json,'$.properties.time')) AS last,`
+    +"group_concat(DISTINCT json_extract(feature_json,'$.properties.parameter_code')) AS parameters,MAX(json_extract(feature_json,'$.geometry')) AS geometry"+USGS_CAPTURE+condition+" GROUP BY site ORDER BY site";
+   const rows=db.prepare(sql).all(...(subset?pageIds:[])).filter(r=>SITE.test(r.site??'')).map(r=>{
+    let geometry=null;try{geometry=JSON.parse(r.geometry);}catch{}
+    return {site:r.site,readings:r.n,first:str(r.first),last:str(r.last),parameters:String(r.parameters??'').split(',').filter(Boolean).sort(),geometry};
+   });
+   return {total:ids.length,rows};
+  }finally{
+   db.exec('RELEASE kfm_streamflow_site_page');
+  }
  },
 };
 

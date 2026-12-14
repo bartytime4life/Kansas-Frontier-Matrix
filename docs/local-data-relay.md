@@ -410,6 +410,16 @@ references; changed or unavailable evidence remains withheld. No credential,
 model, queue, time or resource allowance changes are required.
 
 
+### Paging captured streamflow stations
+
+Use the existing source and station index to enumerate distinct IDs. Filter
+invalid station IDs before computing the total and applying offsets. Summarize
+only the requested stations unless the page includes every station. Keep the
+two reads in one SQLite savepoint, including when a caller owns a transaction.
+This preserves provisional labels and the existing readings API. No new index,
+capture, or publication is required. To roll back, revert the reader change
+and its tests together. Check the installed reader separately from hosted Git.
+
 ## Nearby page payloads (2026-11-27)
 
 The initial nearby pagination change selects, sorts and paginates packed spatial record IDs
