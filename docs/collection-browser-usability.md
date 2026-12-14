@@ -154,11 +154,30 @@ This filters the existing catalog metadata and requires no additional read.
    collection without automatically reading its records. A browser that refuses
    history updates can still browse and read collections.
 5. **Keep records uncovered.** The selected-map summary sits in document flow
-   above the collection browser. Its existing explanation, map action and Clear
-   control remain. The chosen collection also offers Open selected map when a
+   above the collection browser. **Review selected layers** lists every chosen
+   collection in selection order, including ones hidden by filters. Remove
+   one entry to keep the others or use **Clear** to empty the map selection.
+   Neither action clears filters, downloads a record or removes comparison pins. The chosen collection also offers Open selected map when a
    selection exists. The earlier fixed summary could cover the reading controls
    on phones and short landscape screens. Map selection stays in this tab's
-   memory; its map link carries the chosen collection identities.
+   memory. Its map link carries the chosen collection identities.
+
+   The finder marks selected layers separately from the collection you are
+   currently reading. Use the review shortcut beside the record controls to
+   reach the selection. Removing an entry moves focus to the next removal
+   button or the preceding one at the end. Removing the last entry or clearing
+   the selection returns focus to the finder.
+
+   Explorer requests a 1° × 1° box around the map center with a limit of 50
+   records per recovered layer. The library pages by record identity. Its
+   first page and the mapped records can differ. A selected layer does not
+   guarantee coverage or a successful read.
+
+   To check the handoff, add three mapped collections, filter the finder to
+   zero matches and remove the middle entry. Both map links should carry
+   exactly the first and last archive layer IDs in that order. Verify the
+   current record, filter and pins are unchanged, then clear the selection
+   and check keyboard focus at phone and desktop widths.
 
 No catalog rows, stored data, provider configuration, access rules or release
 state change. Geometry is a metadata property; availability is checked on read.
