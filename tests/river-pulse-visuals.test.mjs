@@ -169,3 +169,37 @@ test('presentation controls announce their state and do not seek or select a sta
   const details = findNode(tree, node => node.type === 'details' && node.props.className === 'river-network-details');
   assert.ok(details); assert.ok(!details.props.open);
 });
+
+test('isolated readings stay visible, inspection retains source metadata and a trailing null stays missing', async t => {
+  const h = await harnessFor();
+  t.after(() => h.dispose());
+  const stationId = 'USGS-06864500';
+  const render = (values, daily = false) => {
+    const observations = values.map((value, i) => ({
+      stationId, value, observedAt: new Date(Date.UTC(2026, 8, 1, 0, i * (daily ? 2880 : 15))).toISOString(),
+      qualifiers: ['e'], lastModified: '2026-09-10T10:30:00Z', unit: 'ft^3/s', approvalStatus: 'Provisional',
+      statisticId: daily ? '00003' : null, parameterCode: '00060',
+    }));
+    const bundle = { query: { mode: 'historical-series' }, source: 'https://api.waterdata.usgs.gov/ogcapi/v1/collections/' + (daily ? 'daily' : 'continuous'),
+      stations: [{ stationId, name: 'Example gauge', drainageArea: 52, huc: '00123456' }], observations };
+    return h.render(h.exports.HydrologyObservatory, { ...emptyProps(() => {}), state: 'ready', selectedStationId: stationId, bundle });
+  };
+  const byClass = (tree, name) => findNode(tree, n => n.props?.className === name);
+  const tree = render([0, null, 1.23456, null]);
+  assert.ok(byClass(tree, 'river-isolated-sample'));
+  assert.ok(byClass(tree, 'river-chart-gap'));
+  assert.ok(!byClass(tree, 'hydrology-chart-latest'));
+  assert.match(findNode(tree, n => n.type === 'desc').props.children, /2 missing values.*latest not reported/);
+  assert.equal(findNode(tree, n => n.type === 'a').props.href, 'https://waterdata.usgs.gov/monitoring-location/' + stationId + '/');
+  const inspector = node => findNode(node, n => n.props?.['aria-label'] === 'Inspect exact station sample');
+  inspector(tree).props.onChange({ target: { value: '2' } });
+  const selected = render([0, null, 1.23456, null]);
+  assert.match(inspector(selected).props['aria-valuetext'], /1.23456 ft³\/s.*Provisional/);
+  assert.match(JSON.stringify(byClass(selected, 'river-sample-probe').props.children), /Qualifiers e.*USGS modified/);
+  const single = render([0]);
+  assert.equal(byClass(single, 'river-isolated-sample').props.cx, 320);
+  assert.equal(byClass(single, 'hydrology-chart-latest').props.cx, 320);
+  const daily = render([10, 20], true);
+  assert.ok(byClass(daily, 'river-chart-gap'));
+  assert.match(inspector(daily).props['aria-valuetext'], /2026-09-03/);
+});

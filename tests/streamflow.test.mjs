@@ -331,3 +331,39 @@ test('River Pulse archive day rejects future, impossible and pre-adapter dates w
   for (const day of ['2026-11-11', '2026-02-30', '2024-02-30', '1799-12-31', 'not a date']) assert.equal(streamflow.validStreamflowArchiveDay(day, '2026-10-11'), false);
   for (const day of ['1800-01-01', '2024-02-29', '2026-10-11']) assert.equal(streamflow.validStreamflowArchiveDay(day, '2026-10-11'), true);
 });
+
+test("basin metadata preserves leading zeros and separates unreported from zero", () => {
+  const metadata = { county: "Example", huc: "00123456", drainageArea: 52.17, contributingDrainageArea: 0 };
+  const parsed = streamflow.parseStreamflowBundle(payload({ stations: [station(undefined, metadata)] }));
+  assert.deepEqual(parsed.stations[0], station(undefined, metadata));
+  for (const patch of [{ county: [] }, { huc: 42 }, { drainageArea: -1 }, { contributingDrainageArea: Infinity }]) {
+    assert.throws(() => streamflow.parseStreamflowBundle(payload({ stations: [station(undefined, patch)] })), /invalid bundle/);
+  }
+});
+
+test("the station index follows parsed array identity and never caches mutable input", () => {
+  const a = streamflow.parseStreamflowBundle(payload());
+  const series = streamflow.stationObservations(a, "06864500");
+  assert.equal(series, streamflow.stationObservations(a, "USGS-06864500"));
+  assert.ok(Object.isFrozen(series));
+  const b = { ...a, observations: [...a.observations] };
+  const frame = () => streamflow.buildStreamflowFrame(b, a.query.end, 30).features[0].properties.value;
+  assert.equal(frame(), 120);
+  b.observations[0] = { ...series[0], value: 0 };
+  assert.equal(frame(), 0);
+  assert.equal(streamflow.stationObservations(a, "06864500")[0].value, 120);
+});
+
+test("refuse mixed units and disputed winning revisions independently of input order", () => {
+  const row = payload().observations[0];
+  const newer = { ...row, value: 0, lastModified: "2026-09-10T12:30:00Z" };
+  const parse = observations => streamflow.parseStreamflowBundle(payload({ observations }));
+  assert.throws(() => parse([row, { ...newer, unit: "m3/s" }]), /units/);
+  for (const patch of [{ value: null }, { approvalStatus: "Approved" }, { qualifiers: ["e"] }]) {
+    for (const rows of [[row, { ...row, ...patch }], [{ ...row, ...patch }, row]]) {
+      assert.throws(() => parse(rows), /Conflicting/);
+      assert.equal(parse([...rows, newer]).observations[0].value, 0);
+      assert.equal(parse([newer, ...rows]).observations[0].value, 0);
+    }
+  }
+});
