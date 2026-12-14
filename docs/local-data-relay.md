@@ -120,6 +120,15 @@ form. Notes that travel with each dataset's `source`:
   Geometry eligibility does not establish that a feature is visible in
   the viewport. For PRISM, a county with geometry can still lack a numeric
   value. A modeled zero remains distinct from missing data.
+- **Historical storm dates.** Explorer requires both endpoints for a new
+  storm search. Enter calendar dates from 1950-01-01 through 2100-12-31
+  in order. Selecting the same day twice searches one day. These are input
+  limits, not a guarantee of source coverage. The relay otherwise substitutes
+  those outer bounds for empty dates. The collapsed layer identifies the
+  loaded interval. While edits are pending, **Load next page** uses that
+  interval and **Restore loaded dates** resets both inputs without a request.
+  A successful new search updates the shared interval. Reported begin dates
+  keep the source's local time convention.
 - **PRISM controls.** The layer summary identifies the month and measure
   of the last successful query, even if that query returned no rows.
   Editing a control marks changes pending. **Restore loaded settings**
