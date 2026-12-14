@@ -4509,6 +4509,11 @@ body { font-size: 14px; }
 .river-sample-probe span { color: #94b9c8; font-size: 12px; letter-spacing: .07em; }
 .river-sample-probe strong { color: #baffef; font-size: 21px; font-variant-numeric: tabular-nums; }
 .river-sample-probe time, .river-sample-probe small { color: #bdcfd6; font-size: 12px; }
+.river-sample-probe button { margin-inline-start: auto; min-height: 44px; padding: 6px 12px; color: #baffef; font-size: 14px; border: 1px solid #52828a; border-radius: 8px; background: #092532; cursor: pointer; }
+.river-sample-probe button:hover { background: #174454; }
+.river-sample-probe :focus-visible { outline: 2px solid #90f8dc; outline-offset: 2px; }
+.river-sample-probe[data-pinned="true"] { border-color: #f7c483; }
+.river-sample-probe[data-pinned="true"] span { color: #ffda9b; }
 .river-sample-probe input { width: 100%; accent-color: #90f8dc; cursor: pointer; min-height: 44px; }
 .hydrology-chart-caption, .hydrology-chart-boundary, .hydrology-hydrograph-summary dt { font-size: 12px; }
 .hydrology-hydrograph-summary dd { font-size: 16px; color: #e1f5f4; }
