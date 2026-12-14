@@ -72,3 +72,11 @@
  .searchForm label:has(input[inputmode=numeric]){flex:1}
  .searchForm label:not(.grow) input{width:100%}
 }
+.yearCounts{margin-top:8px;border-block:1px solid #35515a;font-size:14px}
+.yearCounts summary{color:#addacb;font-weight:600}
+.yearCounts table{color:inherit;font:inherit;width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.yearCounts caption{text-align:left;color:#bfd0d0;font-size:13px;padding-bottom:8px}
+.yearCounts th,.yearCounts td{text-align:left;padding:5px 8px}
+.yearCounts tr>:last-child{text-align:right}
+.yearCounts tbody tr:nth-child(odd){background:#0b202a}
+.yearCounts tbody th{font-weight:400}
