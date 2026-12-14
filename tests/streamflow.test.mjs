@@ -367,3 +367,13 @@ test("refuse mixed units and disputed winning revisions independently of input o
     }
   }
 });
+
+test("gauge display preserves small nonzero discharge and distinguishes measured zero", () => {
+  const at = "2026-09-10T12:15:00Z";
+  for (const value of [0.0004, 0, 1.23456, 1234.5]) {
+    const bundle = streamflow.parseStreamflowBundle(payload({ observations: [observation(station().stationId, at, value)] }));
+    const { properties } = streamflow.buildStreamflowFrame(bundle, at, 30).features[0];
+    assert.equal(properties.displayValue, `${value.toLocaleString("en-US", { maximumSignificantDigits: 15 })} ft3/s`);
+    assert.equal(properties.readingState, value === 0 ? "zero" : "measured");
+  }
+});

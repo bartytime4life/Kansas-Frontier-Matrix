@@ -133,11 +133,11 @@
 .event-workspace .event-support-tracks button { position: absolute; top: 0; height: 5px; min-height: 0; padding: 0; border: 0; border-radius: 0; opacity: .8; }
 .event-support-tracks i { position: absolute; top: 0; height: 5px; width: 2px; background: #fff8ce; pointer-events: none; }
 .event-range-labels { display: flex; justify-content: space-between; gap: 15px; color: #9db6a8; font-size: 9px; font-variant-numeric: tabular-nums; }
-.event-hydrograph { display: flex; align-items: center; gap: 20px; border-top: 1px solid #c5e0c81c; margin-top: 9px; padding-top: 7px; height: 74px; }
-.event-hydrograph>div { width: 38%; min-width: 220px; display: flex; flex-direction: column; gap: 4px; }
+.event-hydrograph { display: flex; align-items: center; gap: 20px; border-top: 1px solid #c5e0c81c; margin-top: 9px; padding-top: 7px; min-height: 74px; }
+.event-hydrograph>div { width: 38%; min-width: min(300px, 100%); overflow-wrap: anywhere; display: flex; flex-direction: column; gap: 4px; }
 .event-hydrograph strong { font-size: 11px; }
 .event-hydrograph span { font-size: 11px; color: #8adee4; }
-.event-hydrograph small { font-size: 9px; color: #91b1a0; }
+.event-hydrograph small { font-size: 11px; color: #abc9bd; }
 .event-hydrograph svg { height: 64px; flex: 1; min-width: 0; overflow: hidden; }
 .event-research { height: 100dvh; overflow: auto; padding: 40px max(24px,calc((100vw - 1050px)/2)); background: #f5f5f2; color: #263431; line-height: 1.75; }
 .event-research h1 { font-size: 40px; line-height: 1.15; font-weight: 550; letter-spacing: -.045em; max-width: 800px; }
@@ -149,6 +149,10 @@
 .event-research th, .event-research td { text-align: left; border: 1px solid #ccd4d0; padding: 11px 13px; vertical-align: top; }
 .event-research th { background: #e3e7e3; }
 .event-research .research-table-wrap { overflow-x: auto; }
+@media (max-width: 360px) {
+  .event-workspace .event-play-buttons select { padding-inline: 4px; }
+  .event-play-buttons label { flex-direction: column; gap: 2px; }
+}
 @media (max-width: 1200px) {
   .event-body { grid-template-columns: 245px minmax(0,1fr); }
   .event-inspector { display: none; }
@@ -195,9 +199,11 @@
   .event-transport>div:first-child { width: 100%; justify-content: space-between; }
   .event-transport strong { font-size: 12px; }
   .event-kicker { font-size: 8px; }
-  .event-play-buttons { width: 100%; justify-content: space-between; gap: 6px; }
+  .event-play-buttons { width: 100%; flex-wrap: wrap; justify-content: space-between; gap: 6px; }
   .event-range-labels>span:nth-child(2) { display: none; }
-  .event-hydrograph { display: none; }
+  .event-hydrograph { flex-direction: column; align-items: stretch; gap: 6px; }
+  .event-hydrograph>div { width: 100%; }
+  .event-hydrograph svg { flex: none; width: 100%; }
   .event-map-caption>strong { font-size: 14px; }
   .event-intro { transform: translate(-50%,-35%); padding: 20px; }
 }

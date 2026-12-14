@@ -227,3 +227,40 @@ test("legacy HMS equal Start and End remains timestamp-only without inventing du
   assert.equal(atlas.smokeOverlaps(props, Date.parse("2005-08-05T00:00:00Z"), Date.parse("2005-08-06T00:00:00Z")), true);
   assert.equal(atlas.smokeOverlaps(props, Date.parse("2005-08-04T00:00:00Z"), Date.parse("2005-08-05T00:00:00Z")), false);
 });
+
+test("a null sample ends the prior hold before the next calendar hour", () => {
+  const window = { ...manifestFixture(), start: "2007-05-05T01:00:00.000Z", radar: { scans: [], gaps: [] } };
+  const rows = [{ observedAt: "2007-05-05T01:50:00.000Z", value: 0 }, { observedAt: "2007-05-05T02:00:00.000Z", value: null }];
+  const hours = atlas.eventHourAvailability(window, rows);
+  assert.equal(hours[1].river, true);
+  assert.equal(hours[2].supported, false);
+});
+
+test("continuous river support clips carry-in, nulls, expiry and the excluded end", () => {
+  const at = time => `2007-05-05T${time}:00.000Z`;
+  const rows = [["01:50", 8], ["02:05", null], ["02:10", 0], ["02:47", 7], ["03:00", 4]]
+    .map(([t, value]) => ({ observedAt: at(t), value }));
+  assert.deepEqual(atlas.eventRiverIntervals(manifestFixture(), rows, "continuous"), [
+    [at("02:00"), at("02:05")], [at("02:10"), at("02:40")], [at("02:47"), at("03:00")],
+  ]);
+});
+
+test("daily mean coverage is the overlap with each reported date, never the whole replay", () => {
+  const first = "2007-05-05T00:00:00.000Z", next = "2007-05-06T00:00:00.000Z";
+  const window = { start: "2007-05-05T23:00:00.000Z", end: "2007-05-06T05:00:00.000Z" };
+  const mean = (observedAt, value) => ({ observedAt, statisticId: "00003", value });
+  const coverage = rows => atlas.eventRiverIntervals(window, rows, "daily");
+  assert.deepEqual(coverage([mean(next, 0)]), [[next, window.end]]);
+  assert.deepEqual(coverage([mean(first, 8), mean(next, null)]), [[window.start, next]]);
+  assert.deepEqual(coverage([mean(first, 8), mean(next, 0)]), [[window.start, next], [next, window.end]]);
+  assert.deepEqual(coverage([{ ...mean(first, 2), statisticId: "00001" }, mean(next, NaN)]), []);
+  const hour = manifestFixture();
+  assert.deepEqual(atlas.eventRiverIntervals(hour, [mean(first, 1)], "daily"), [[hour.start, hour.end]]);
+  assert.deepEqual(atlas.eventRiverIntervals({start:first, end:next}, [mean(next, 1)], "daily"), []);
+});
+
+test("a replay starting off the hour can reach a daily date change without an invented observation", () => {
+  const crossing = { ...manifestFixture(), start: "2007-05-05T23:30:00.000Z", end: "2007-05-06T00:30:00.000Z" };
+  assert.deepEqual(atlas.eventFrames(crossing), [crossing.start, "2007-05-06T00:00:00.000Z"]);
+  assert.deepEqual(atlas.eventFrames({ ...crossing, end: "2007-05-06T00:00:00.000Z" }), [crossing.start]);
+});

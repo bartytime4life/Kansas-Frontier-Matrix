@@ -480,6 +480,10 @@ const rounded = (value: number, digits = 2) => {
   return Object.is(result, -0) ? 0 : result;
 };
 
+// Match the River Pulse inspector. Fixed decimal places can turn low flow into a displayed zero.
+const dischargeNumber = new Intl.NumberFormat("en-US", { maximumSignificantDigits: 15 });
+export const formatStreamflowNumber = (value: number) => dischargeNumber.format(value);
+
 const trendFor = (current: number, previous: number): Exclude<StreamflowTrend, "unknown" | "missing"> => (
   current > previous ? "rising" : current < previous ? "falling" : "steady"
 );
@@ -561,7 +565,7 @@ export const buildStreamflowFrame = (
         value,
         visualMagnitude: value === null ? 0 : rounded(Math.min(5, Math.log10(Math.max(0, value) + 1)), 3),
         displayValue: value !== null && unit
-          ? `${value.toLocaleString("en-US", { maximumFractionDigits: 3 })} ${unit}`
+          ? `${formatStreamflowNumber(value)} ${unit}`
           : withinTolerance && selected?.value === null
             ? "Value not reported"
             : selected ? "Reading too old for this frame" : "No measurement at this frame",

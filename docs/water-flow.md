@@ -379,3 +379,55 @@ null, advance playback, return to the map, then refresh with replacement
 rows. Repeat with keyboard and touch at narrow widths. Confirm that the
 sample slider never changes the frame and that incidental pointer motion
 does not pin a reading.
+
+## Event Observatory replay coverage
+
+In **Event Observatory → Timeline lanes**, the river lane shows support for
+the selected station within the loaded window. Dark spans mean no supported
+reading. The lane can start with a still-valid sample from before the window.
+A continuous hold ends at the next record (including a missing value) or
+after 30 minutes, whichever comes first. The calendar counts positive-duration
+overlap. A frame exactly 30 minutes after a sample can still display it under
+the existing inclusive tolerance. The chart plots only samples inside the
+window. Dots mark isolated values. The range excludes readings carried in
+from before the window. A measured zero remains a value.
+
+**Daily means** use statistic 00003. Hatching shows the part of each returned
+reporting date inside the replay. The UTC date boundary changes the displayed
+date even when the replay starts off the hour. A daily mean contributes no
+hourly observations, trend or continuous chart. Missing dates stay blank.
+Only the returned rows are available. The chart cannot fill a date omitted
+by the provider. Changing the form selection takes effect after loading.
+
+To check locally, build the hosted composition and run
+`node --test tests/event-atlas.test.mjs tests/streamflow.test.mjs tests/observatory-frame-data.test.mjs tests/river-pulse-visuals.test.mjs`.
+With synthetic data at desktop and phone widths, check a replay from 23:30
+to 00:30 UTC with a daily zero only on the second date. The lane should begin
+halfway through. Select it and verify the reporting date and zero. For a
+continuous series, follow a 0.0004 ft³/s reading with a null three minutes
+later. The first frame must retain its precision and the second must show a
+gap. Verify that Ask KFM stays above the readout and isolated dots.
+These checks provide no live USGS, deployment or release evidence.
+
+### Observatory startup and mobile controls
+
+Event Observatory installs its layers once MapLibre reports that the style
+is ready. The reference map can still be incomplete. Pending OpenStreetMap
+tiles no longer delay the archive request. The existing source checks,
+cancellation and frame commit still govern which time can be displayed.
+An unavailable radar image cannot be replaced with a previous observation.
+
+Open **Ask KFM** in the Observatory map toolbar. The button stays outside the
+scrolling timeline. Closing the dialog returns to the same replay without
+sending a question. The source catalogue retains its separate page help.
+
+With a production build running on an isolated loopback instance, exercise the
+same browser check as hosted CI using a local Chrome installation.
+
+```sh
+KFM_NODE_TEST_ORIGIN=http://127.0.0.1:5182 node --test --test-name-pattern=Observatory tests/river-pulse.browser.mjs
+```
+
+The 320 × 568 test holds reference tiles pending and serves a synthetic manifest.
+It checks the committed clock, opening and closing help, and timeline clearance.
+It does not establish provider availability or native device performance.
