@@ -349,3 +349,33 @@ For a built loopback candidate, run tests/river-pulse.browser.mjs with
 KFM_TEST_CHROME set to a Chromium executable. These use synthetic inputs.
 Actual provider coverage, deployed behavior and release approval require
 separate checks. No new source activation or private capture is involved.
+
+### Following the map and inspecting a separate sample
+
+The River Pulse inspector follows the selected gauge at the map clock.
+A gauge may start reporting later than its neighbors. Until its first
+sample, the inspector says **No sample at this frame**. After the frame
+tolerance expires, the previous timestamp is labeled **Last sample** and
+the inspector withholds the old value. **Latest in range** summarizes the
+loaded series independently of playback. The provisional count announced
+by the playback slider includes only reporting gauges, including measured
+zero. A returned null can still have a source date, qualifiers, approval
+status and revision time. Those details remain available even when every
+value is null.
+
+Select a point on the chart, move the sample slider or choose **Pin sample**
+to inspect a row while the map clock moves. **Browse samples** starts with
+the prior row when it has expired, or the first row if the gauge has yet
+to report. **Follow map** returns to the frame without seeking. Replacing
+the source rows clears a pin even when the observation time is unchanged.
+The map keeps its existing tolerance, with no change to the provider query,
+revision selection, gap rules or publication policy.
+
+To verify with synthetic observations, run
+`node --test tests/river-pulse-visuals.test.mjs tests/streamflow.test.mjs tests/streamflow-transport.test.mjs tests/water-flow-context.test.mjs`.
+For browser review, step a second gauge before and after the selected
+station's records. Check the empty and expired states, pin a zero or a
+null, advance playback, return to the map, then refresh with replacement
+rows. Repeat with keyboard and touch at narrow widths. Confirm that the
+sample slider never changes the frame and that incidental pointer motion
+does not pin a reading.
