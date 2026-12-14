@@ -7,10 +7,20 @@ and their navigation links are removed. `login-removal-20261019.md` supersedes t
 account/access descriptions below. No previous account or session cookie grants
 access. The original private Sites project is unchanged.
 
-For publication readback, follow the [build identity guide](build-identity-checkout-counts-20261121.md):
-compare the public application inputs with a clean checkout of the tested hosted commit,
-then complete the separate live and recovery checks. The guide includes a decision diagram
-and explains the public checkout-change counters.
+## Check the source before publication
+
+Open the [GoDaddy dashboard](https://host.godaddy.com/nodejs/projects/urdng3v1vk)
+for Kansas-Frontier-Matrix (`urdng3v1vk`). Record the connected branch, Preview
+revision and Published revision separately. The [operator runbook](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/1823efbb4d995dd97f02cd9dc5a9b56f830aa195/docs/runbooks/godaddy-node-hosting.md#provider-readback-2026-10-20)
+records a change to `a0-hosted-ai-web-20261017` after the October 19 snapshot
+below. Recheck the connection before acting. A GitHub merge alone cannot
+confirm what visitors receive.
+
+Follow the [build identity guide](build-identity-checkout-counts-20261121.md)
+to compare the public application inputs and declared commit with a clean
+checkout of the tested revision. If the digest differs or the commit is missing,
+see the [December 14 investigation](build-identity-checkout-counts-20261121.md#december-14-readback).
+Keep live browser, recovery and release checks separate.
 
 ## Assess candidate and retained assets
 
@@ -266,16 +276,13 @@ This is a separate runtime composition of Explorer v259, source
 `441c3e29581ffb0293d8e643e5c37eed50319032`. It does not alter the
 preserved Sites deployment, its audience, storage, or source-data values.
 
-Current destination (verified 2026-10-19): GoDaddy Node.js app `urdng3v1vk`,
-named Kansas-Frontier-Matrix, on the owner's Web Hosting Plus Launch plan
-([dashboard](https://host.godaddy.com/nodejs/projects/urdng3v1vk)). It deploys
-branch `a0-qwen-ui-readiness-20261019`, which was fast-forwarded to
-`a0-hosted-ai-web-20261017` at `70af1b5225` and Published that day; merging into
-`a0-hosted-ai-web-20261017` alone deploys nothing. Plus Launch kills the Qwen
-model during load, so `KFM_HOSTED_AI=0` is set on Publish and live chat reports
-`HOSTED_AI_NOT_CONFIGURED`; Preview keeps it on. The second app in the account,
-`github-import` (`4s11gvd19s`), is an unrelated site. The operator runbook is
-monorepo `docs/runbooks/godaddy-node-hosting.md`.
+Historical deployment on 2026-10-19. GoDaddy Node.js app `urdng3v1vk` on Web
+Hosting Plus Launch published `70af1b5225` through the temporary branch
+`a0-qwen-ui-readiness-20261019`. At that time Plus Launch stopped Qwen during
+load. Publish used `KFM_HOSTED_AI=0` and reported `HOSTED_AI_NOT_CONFIGURED`
+while Preview kept it enabled. The second app, `github-import` (`4s11gvd19s`),
+was unrelated. See [source checks](#check-the-source-before-publication) above
+before selecting a branch or interpreting runtime settings.
 
 Historical destination: GoDaddy Node.js app `q9r9beo47t`, which no longer exists
 (its preview host returns 404), connected to
