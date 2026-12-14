@@ -259,6 +259,19 @@ key carries **Absent**. These labels describe the response representation.
 They cannot establish units, physical meaning or whether a provider uses a
 sentinel code. Check the source context before comparing measurements.
 
+**Pin 1**, **Pin 2** and the remaining column numbers indicate current
+display order. They can change when a record is removed. Use the **Record
+identity** row for the complete label, collection and record ID. Expand
+**Full identity for pin** when the label and ID together exceed 120
+UTF-16 code units. The header uses a one-line hint. At viewport heights
+of 420 CSS pixels or less it scrolls away to leave space for values.
+
+For a long-record check, use two fictional names of 350 characters and IDs
+of 90 characters at 320 × 568 and 568 × 320. Open each identity by keyboard,
+check the full ID against the downloaded JSON and close it. Focus the
+comparison region and press End. Check that the final field and its value
+are visible together and the header does not cover the value.
+
 On narrow screens, scroll inside the table to see later records. For a
 regression check, pin two fictional rows at 320 and 390 CSS pixels. Check
 that the first record and its removal control fit beside the field column,

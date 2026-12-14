@@ -50,7 +50,7 @@ async function fixture({search='',hash='#collections',historyFails=false,scrollE
  const h=await componentHarness('app/data-library/page.tsx',{
   'next/link':{default:'a'},'../recovered-collections':{...library,recoveredTopics(id){topicReads++;return library.recoveredTopics(id);}},
   '../collection-metadata-panel':{default:'collection-metadata-panel'},'../collection-metadata':metadata,
-  '../archive-layer-data':{fetchArchive:(dataset,query,signal)=>{calls.push({dataset,query,signal});return new Promise((resolve,reject)=>{pending.push(resolve);failures.push(reject);});},rowLabel:row=>row.values.name,textValue:String},
+  '../archive-layer-data':{fetchArchive:(dataset,query,signal)=>{calls.push({dataset,query,signal});return new Promise((resolve,reject)=>{pending.push(resolve);failures.push(reject);});},rowLabel:row=>row.values.name??String(row.id),textValue:String},
   './search':{default:'archive-search'},'./freshness':{fetchCatalogFreshness:async()=>null,loadedThrough:()=>null,freshnessLine:()=>''},
   './collection-browser':model,'./scroll-boundary':{bindCollectionScrollBoundary:bindBoundary},'./library.module.css':css,'./collection-browser.module.css':css,
  },{window,URLSearchParams,location,history,setTimeout:(fn,ms)=>ms===0?(startup.push(fn),0):ms===25000?(recordTimers.push(fn),{recordTimer:true}):setTimeout(fn,ms),clearTimeout:token=>{if(!token?.recordTimer)clearTimeout(token);}});
@@ -341,6 +341,25 @@ test('comparison labels the original types even for identical displayed digits',
    assert.ok(cell);assert.ok(findNode(cell,n=>n.type==='small'&&n.props.children===kind));
    assert.equal(cell.props.children[1],'0');
   }
+  assert.equal(f.calls.length,1);
+ }finally{f.h.dispose();}
+});
+
+test('long comparison identities stay in scrollable rows and each column has a short position label',async()=>{
+ const f=await fixture();try{
+  const name='Fictional station '.repeat(40),id='A'.repeat(150);
+  const rows=[{id,values:{name}},{id:'second',values:{name}}];
+  f.choose(comparisonCollection.id);f.click('Read first page');
+  await f.answer({...comparisonAnswer(rows[0]),rows,count:2});
+  f.click('Pin for comparison');f.click('Pin for comparison');
+  const table=findNode(f.tree,n=>n.type==='table');
+  const head=findNode(table,n=>n.type==='thead');
+  const body=findNode(table,n=>n.type==='tbody');
+  assert.ok(findNode(body,n=>n.type==="summary"&&n.props.children[0]==="Full identity for pin "));
+  for(const label of ['Pin 1','Pin 2'])assert.ok(findNode(head,n=>n.type==='strong'&&n.props.children===label));
+  assert.ok(findNode(body,n=>n.type==='strong'&&n.props.children===name));
+  assert.ok(findNode(body,n=>n.type==='span'&&n.props.children===id));
+  assert.equal(findNode(head,n=>n.props?.children===name),undefined);
   assert.equal(f.calls.length,1);
  }finally{f.h.dispose();}
 });
