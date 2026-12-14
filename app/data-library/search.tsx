@@ -159,6 +159,10 @@ export default function ArchiveSearch({loadedThrough}:{loadedThrough?:{newspaper
   if(navigation!==visit.current)return;
   void run({query:{...incomingDraft(),q:words},offset:0,previous:[]},true,navigation);
  }
+ function refineWords(words:string){
+  if(navigation!==visit.current)return;
+  queryInput.current?.focus();editDraft({q:words});searchDraft(words);
+ }
  function clearFilters(){
   if(navigation!==visit.current)return;
   editDraft({from:'',to:'',title:''});
@@ -206,6 +210,11 @@ export default function ArchiveSearch({loadedThrough}:{loadedThrough?:{newspaper
  const resultCount=page?resultSummary(page):'';
  const hasFacets=!!answer?.total&&!!(facets?.years.length||facets?.titles.length);
  const exactPhrase=exactArchivePhrase(q);
+ // Only reverse phrases that the plain-word shortcut can recreate.
+ const accepted=page?.query.q??'';
+ const words=accepted.slice(1,-1);
+ const simplePhrase=accepted.startsWith('"')&&exactArchivePhrase(words)===accepted;
+ const matchMode=simplePhrase?'Exact phrase':exactArchivePhrase(accepted)?'All words in any order':null;
  const collectionName=source==='newspapers'?'Kansas newspapers':'public-domain Kansas texts';
  const assistantQuestion=q.trim()
   ?`Help me refine these archive search terms for ${collectionName}: ${JSON.stringify(q.trim())}. Suggest an exact phrase, alternate wording, and a way to narrow the results.`
@@ -225,7 +234,7 @@ export default function ArchiveSearch({loadedThrough}:{loadedThrough?:{newspaper
   </div>}
   <div className={styles.searchActions}>
    <button type="submit" form="archive-search-form" disabled={!searchReady||busy}>Search</button>
-   {exactPhrase&&<button type="button" disabled={busy} onClick={()=>{if(navigation!==visit.current)return;queryInput.current?.focus();editDraft({q:exactPhrase});searchDraft(exactPhrase);}}>Match exact phrase</button>}
+   {exactPhrase&&<button type="button" disabled={busy} onClick={()=>refineWords(exactPhrase)}>Match exact phrase</button>}
    {busy&&<button type="button" onClick={cancel}>Cancel search</button>}
    <Suspense fallback={null}><PageAssistant inlineQuestion={assistantQuestion}/></Suspense>
   </div>
@@ -251,9 +260,11 @@ export default function ArchiveSearch({loadedThrough}:{loadedThrough?:{newspaper
     <h3 ref={resultsHeading} tabIndex={-1} id="archive-results-title" aria-describedby="archive-result-count archive-result-scope">Results for {/^"[^"]+"$/.test(page.query.q)?page.query.q:`“${page.query.q}”`}</h3>
     {answer.cache?.state==='stale'&&<p id="archive-results-cached" className={styles.note}>Showing cached results. The archive could not refresh this page.</p>}
     <p id="archive-result-count" className={styles.resultCount}>{resultCount}</p>
-    <p id="archive-result-scope" className={styles.resultScope}>{page.query.source==='newspapers'?'Newspaper pages':'Archive texts'} · {period}{title?` · Title: ${titleLabel}`:''}</p>
+    <p id="archive-result-scope" className={styles.resultScope}>{page.query.source==='newspapers'?'Newspaper pages':'Archive texts'} · {period}{matchMode&&` · ${matchMode}`}{title?` · Title: ${titleLabel}`:''}</p>
     <div className={styles.resultActions}>
      <button type="button" onClick={editSearch}>Edit search</button>
+     {simplePhrase&&answer.total===0&&!answer.rows.length&&!draftChanged&&!busy&&!retry&&
+      <button type="button" onClick={()=>refineWords(words)}>Search words in any order</button>}
      {answer.total===0&&!draftChanged&&(from||to)
       ?<button type="button" disabled={busy} onClick={clearFilters}>Edit without filters</button>
       :title&&<button type="button" disabled={busy} onClick={()=>filterTitle('')}>Show all titles</button>}
