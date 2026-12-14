@@ -40,7 +40,7 @@ jobs:
           KFM_NODE_TEST_ORIGIN=http://127.0.0.1:5182 KFM_WELCOME_PERFORMANCE=1 KFM_WELCOME_PERFORMANCE_ARTIFACTS="$RUNNER_TEMP/welcome-performance" node --test --test-name-pattern='welcome performance' tests/explorer-startup.browser.mjs
       - name: Welcome measurements and screenshots
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: welcome-performance
           path: ${{ runner.temp }}/welcome-performance
@@ -82,7 +82,7 @@ jobs:
           KFM_NODE_TEST_ORIGIN=http://127.0.0.1:5182 KFM_RENDER_PERFORMANCE=1 KFM_RENDER_ARTIFACTS="$RUNNER_TEMP/render-performance" node --test --test-name-pattern='render transition diagnostics' tests/explorer-startup.browser.mjs
       - name: Focused workflow diagnostics
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: focused-workflow-acceptance
           path: |
@@ -123,7 +123,7 @@ jobs:
           KFM_NODE_TEST_ORIGIN=http://127.0.0.1:5182 KFM_SKY_SCREENSHOTS="$RUNNER_TEMP/kansas-sky-screenshots" node --test tests/kansas-sky.browser.mjs
       - name: Kansas Sky diagnostics
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: kansas-sky-acceptance
           path: |
@@ -193,7 +193,7 @@ jobs:
           KFM_NODE_TEST_ORIGIN=http://127.0.0.1:5182 KFM_FIRE_BASELINE_FILE="$RUNNER_TEMP/fire-before.ts" KFM_FIRE_SCREENSHOTS="$RUNNER_TEMP/fire-screenshots" node --test tests/fire-display.browser.mjs
       - name: Fire renderer visual comparison artifacts
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: fire-renderer-visual-comparison
           path: ${{ runner.temp }}/fire-screenshots
@@ -275,7 +275,7 @@ jobs:
           KFM_NODE_TEST_ORIGIN=http://127.0.0.1:5182 KFM_WORKSPACE_SCREENSHOTS="$RUNNER_TEMP/navigation-screenshots" node --test --test-name-pattern='map menu exposes crop key|isolated browser leaves canceled assets|startup category supports browser Back|remembered startup dismissal|source status releases the previous map entry|civic inspection survives browser|trail site markers open|^farm planning |^drought |^knowledge recovery ' tests/explorer-startup.browser.mjs
       - name: Navigation browser acceptance artifacts
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: navigation-browser-acceptance
           path: |
@@ -320,7 +320,7 @@ jobs:
           KFM_NODE_TEST_ORIGIN=http://127.0.0.1:5182 KFM_WORKSPACE_SCREENSHOTS="$RUNNER_TEMP/workspace-screenshots" node --test --test-skip-pattern='^(?:labs scroll|labs snapshot recovery|archive search scrolls|science comparison loads|science navigation is direct|research pathways|county investigation|native cloud GPU picking, display scale and cleanup|solid Ground Surface Canopy render and source readings)' tests/explorer-startup.browser.mjs
       - name: Workspace browser acceptance artifacts
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: workspace-browser-acceptance
           path: |
@@ -333,7 +333,7 @@ jobs:
       # exceed a client's download limit even when the readiness trace is small.
       - name: Terrain readiness diagnostics
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: terrain-readiness-diagnostics
           path: |
@@ -375,7 +375,7 @@ jobs:
           KFM_NODE_TEST_ORIGIN=http://127.0.0.1:5182 KFM_WORKSPACE_SCREENSHOTS="$RUNNER_TEMP/labs-scroll-screenshots" node --test --test-name-pattern='^labs (?:scroll|snapshot recovery)' tests/explorer-startup.browser.mjs
       - name: Labs scrolling and recovery evidence
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: labs-scroll-acceptance
           path: |
@@ -427,7 +427,7 @@ jobs:
           KFM_NODE_TEST_ORIGIN=http://127.0.0.1:5182 KFM_WORKSPACE_SCREENSHOTS="$RUNNER_TEMP/terrain-screenshots" node --test --test-name-pattern="$TERRAIN_TEST_PATTERN" tests/explorer-startup.browser.mjs
       - name: Terrain browser acceptance artifacts
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: terrain-browser-${{ matrix.family }}
           path: |
