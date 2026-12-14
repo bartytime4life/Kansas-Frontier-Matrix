@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject }
 import type { Map as MapLibreMap, MapLayerMouseEvent } from './maplibre-seam';
 import type { Geometry } from 'geojson';
 import { ARCHIVE_LAYERS, type ArchiveLayer } from './archive-layer-catalog';
-import { archiveArea, archiveDetails, archiveFeatures, archiveQuery, archiveTotal, countyShapes, fetchArchive, rowKey, rowLabel, textValue, type ArchiveAnswer } from './archive-layer-data';
+import { archiveArea, archiveDetails, archiveFeatures, archiveQuery, archiveTotal, countyShapes, fetchArchive, prismScale, rowKey, rowLabel, textValue, type ArchiveAnswer } from './archive-layer-data';
 import styles from './archive-layer-control.module.css';
 import { defaultArchiveView, type ArchiveView, type ArchiveViews } from './archive-layer-view';
 
@@ -27,6 +27,9 @@ function ArchiveLayerRow({layer,mapRef,styleReady,selected,shown,onChange,onInsp
   const sequence=useRef(0),enableRef=useRef(enabled),pickRef=useRef({onInspect,pickingEnabled});
   useLayoutEffect(()=>{enableRef.current=enabled;pickRef.current={onInspect,pickingEnabled};},[enabled,onInspect,pickingEnabled]);
   const prepared=useMemo(()=>loaded?archiveFeatures(layer,loaded.rows,loaded.shapes):null,[layer,loaded]);
+  const scale=useMemo(()=>layer.kind==='prism'&&prepared&&loaded
+    ?prismScale(prepared.collection.features.map(f=>f.properties),loaded.query.from,layer.color)
+    :null,[layer.kind,layer.color,prepared,loaded]);
   const [redraw,setRedraw]=useState(0);
   const [drawing,setDrawing]=useState<{token:symbol;state:'ready'|'slow'|'failed'}|null>(null);
   const attempt=useMemo(()=>({token:Symbol(),enabled,styleReady,prepared,redraw}),[enabled,styleReady,prepared,redraw]);
@@ -119,9 +122,7 @@ function ArchiveLayerRow({layer,mapRef,styleReady,selected,shown,onChange,onInsp
     }
     let disposed=false,confirmed=false;
     const data=attempt.prepared.collection;
-    const values=data.features.map(f=>f.properties.value).filter((v):v is number=>typeof v==='number');
-    const lo=values.length?Math.min(...values):0,hi=values.length?Math.max(...values):0;
-    const color=layer.kind==='prism'&&hi>lo?['interpolate',['linear'],['get','value'],lo,'#b9dfe7',hi,'#594d91']:layer.color;
+    const color=scale?.color??layer.color;
     const cleanup=()=>{for(const id of [...layerIds].reverse())if(map.getLayer(id))map.removeLayer(id);if(map.getSource(sourceId))map.removeSource(sourceId);};
     const pick=(event:MapLayerMouseEvent)=>{
       if(disposed||!pickRef.current.pickingEnabled())return;
@@ -150,7 +151,7 @@ function ArchiveLayerRow({layer,mapRef,styleReady,selected,shown,onChange,onInsp
       cleanup();
       const beforePoints=map.getStyle().layers.find(item=>item.id.startsWith('kfm-archive-')&&item.type==='circle')?.id;
       map.addSource(sourceId,{type:'geojson',data,attribution:`${layer.provider} · archive/reference · independent source dates`});
-      map.addLayer({id:layerIds[0],type:'fill',source:sourceId,filter:['==',['geometry-type'],'Polygon'],paint:{'fill-color':color as never,'fill-opacity':layer.kind==='prism'?['case',['==',['get','value'],null],0,.55]:.12}},beforePoints);
+      map.addLayer({id:layerIds[0],type:'fill',source:sourceId,filter:['==',['geometry-type'],'Polygon'],paint:{'fill-color':color as never,'fill-opacity':scale ? (scale.stops.length ? ['case',['==',['get','value'],null],0,.55] : 0) : .12}},beforePoints);
       map.addLayer({id:layerIds[1],type:'line',source:sourceId,filter:['!=',['geometry-type'],'Point'],paint:{'line-color':layer.color,'line-width':1.5,'line-opacity':.85}},beforePoints);
       map.addLayer({id:layerIds[2],type:'circle',source:sourceId,filter:['==',['geometry-type'],'Point'],paint:{'circle-color':layer.color,'circle-radius':5,'circle-stroke-color':'#102734','circle-stroke-width':1.5}});
       for(const id of layerIds)map.on('click',id,pick);
@@ -163,7 +164,7 @@ function ArchiveLayerRow({layer,mapRef,styleReady,selected,shown,onChange,onInsp
     }
     // Keys and style IDs belong to the immutable response and layer for this attempt.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  },[attempt,mapRef,layer.id]);
+  },[attempt,mapRef,layer.id,scale]);
   async function inspect(title:string,dataset:string,query:Record<string,string>){
     detailRequest.current?.abort();const controller=new AbortController();detailRequest.current=controller;setDetail(null);setDetailStatus('Loading records…');
     const timer=setTimeout(()=>controller.abort(),25000);
@@ -190,7 +191,6 @@ function ArchiveLayerRow({layer,mapRef,styleReady,selected,shown,onChange,onInsp
     {label:'No usable geometry',count:prepared.unlocated},
     {label:'Repeated ID',count:prepared.duplicate},
   ]:null;
-  const valueFeatures=prepared?.collection.features.filter(f=>f.properties.value!==null)??[];
   return <article className={`official-context-row ${styles.row}`} hidden={!shown.has(layer.id)} data-archive-layer={layer.id}>
     <div className="official-context-primary"><label className="visibility-switch"><input type="checkbox" aria-label={`${enabled?'Hide':'Show'} ${layer.title}`} checked={enabled} onChange={event=>onChange(event.target.checked?[...selected,layer.id]:selected.filter(id=>id!==layer.id))}/><span aria-hidden="true"/></label><i style={{'--swatch':layer.color} as React.CSSProperties}/><div><strong>{layer.title}</strong><small>{!enabled?'Not selected':loading?'Loading':loaded?`${drawLabel} · ${prepared?.collection.features.length??0} features${stale?' · cached, PC unavailable':''}`:status}</small></div></div>
     <details open={expanded} onToggle={event=>setExpanded(event.currentTarget.open)} className="specialty-layer-details"><summary>Archive data &amp; source details</summary><div className={`official-context-option-body ${styles.body}`}>
@@ -221,7 +221,14 @@ function ArchiveLayerRow({layer,mapRef,styleReady,selected,shown,onChange,onInsp
         <small>Latest page delivered {stamp(lastPage.generatedAt)} · cache {lastPage.cache?.state??'not supplied'}. Source records keep their observation dates.</small>
         {loaded.received.length>1&&<details><summary>Archive page delivery details</summary><ul>{loaded.received.map((page,index)=><li key={index}>Page {index+1} · {page.count} records · {stamp(page.generatedAt)} · cache {page.cache?.state??'not supplied'}</li>)}</ul></details>}
         {stale&&<p className={styles.notice}>At least one page uses a retained cache response. Check the dates on each source record.</p>}
-        {valueFeatures.length>0&&<p className={styles.legend}><span style={{background:'#b9dfe7'}}/>{Math.min(...valueFeatures.map(f=>f.properties.value!)).toFixed(2)} → <span style={{background:'#594d91'}}/>{Math.max(...valueFeatures.map(f=>f.properties.value!)).toFixed(2)} {valueFeatures[0].properties.unit} · county mean; unfilled means missing</p>}
+        {scale&&!!prepared?.collection.features.length&&(scale.notice
+          ?<p className={styles.notice} role="status">{scale.notice} You can still inspect the loaded records.</p>
+          :<p className={styles.legend}>
+            {scale.stops.map(stop=><strong key={stop.color} style={{display:'inline-flex',alignItems:'center',gap:5,overflowWrap:'anywhere'}}>
+              <span aria-hidden="true" style={{background:stop.color}}/>{stop.label} {scale.unit}
+            </strong>)}
+            {scale.stops.length===1?'Single county mean value':'County mean range (low to high)'} · loaded shapes only. Unfilled shapes lack a valid mean.
+          </p>)}
         {!!hasMore&&<button type="button" disabled={loading} onClick={()=>void load(true)}>Load next page</button>}
         {layer.kind==='recovered'&&<a href={`/data-library?collection=${layer.reference}`}>Browse every record page in this collection →</a>}
         <label>Inspect a loaded record
