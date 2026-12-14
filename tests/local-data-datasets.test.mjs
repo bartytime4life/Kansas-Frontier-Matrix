@@ -291,3 +291,43 @@ test('daily feeds show through: GHCN revisions overlay the archive, a revised PR
  assert.equal(fresh('nwm-streamflow',{feature:'744183'}).total,3);
  assert.throws(()=>DATASETS.get('nwm-streamflow').parse({feature:'1',limit:'1001'}),{code:'QUERY_INVALID'});
 });
+
+test('streamflow site paging preserves totals and summarizes only the requested IDs',async t=>{
+ const paths=await fixtures(t);addIndexes(paths);
+ const db=new DatabaseSync(paths.observations);
+ t.after(()=>db.close());
+ const add=db.prepare('INSERT INTO kfm_environmental_features VALUES(?,?,?,?)');
+ for(const site of [null,'BAD','USGS-06999999']){
+  add.run('usgs-streamflow','x'+site,'x'+site,JSON.stringify({properties:{monitoring_location_id:site,time:'2026-10-25',parameter_code:'00060'}}));
+ }
+ const d=DATASETS.get('usgs-streamflow-sites');
+ const full=d.run(db,d.parse({}));
+ assert.equal(full.total,3);
+ assert.deepEqual(full.rows.map(r=>r.site),['USGS-06856600','USGS-06999999','USGS-07144100']);
+ const queries=[];
+ const reader={exec:s=>db.exec(s),prepare:s=>{queries.push(s);return db.prepare(s);}};
+ db.exec('BEGIN');
+ for(const offset of [0,1,2,3,1000]){
+  const page=d.run(reader,d.parse({limit:1,offset}));
+  assert.deepEqual(page,{total:3,rows:full.rows.slice(offset,offset+1)});
+ }
+ assert.equal(queries.filter(s=>s.includes('GROUP BY site')).length,3);
+ assert.ok(queries.filter(s=>s.includes('GROUP BY site')).every(s=>s.includes(' IN (?)')));
+ db.exec('ROLLBACK');
+ db.exec("DELETE FROM kfm_environmental_features WHERE source_id='usgs-streamflow'");
+ assert.deepEqual(d.run(db,d.parse({})),{total:0,rows:[]});
+});
+
+test('streamflow site summary releases its read snapshot on errors',async t=>{
+ const paths=await fixtures(t);addIndexes(paths);
+ const db=new DatabaseSync(paths.observations,{readOnly:true});
+ t.after(()=>db.close());
+ const d=DATASETS.get('usgs-streamflow-sites');
+ const reader={exec:s=>db.exec(s),prepare:s=>{
+  if(s.includes('GROUP BY site'))throw new Error('fixture failure');
+  return db.prepare(s);
+ }};
+ assert.throws(()=>d.run(reader,d.parse({limit:1})),/fixture failure/);
+ db.exec('BEGIN');db.exec('ROLLBACK');
+ assert.equal(d.run(db,d.parse({limit:1})).total,2);
+});
