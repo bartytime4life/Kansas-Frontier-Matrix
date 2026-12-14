@@ -36,3 +36,16 @@
 .comparisonTable th:first-child{position:sticky;left:0;z-index:1;background:#17323d}
 .comparisonTable thead th{position:sticky;top:0;z-index:2;background:#17323d}
 .comparisonTable thead th:first-child{z-index:3}
+
+.comparisonScroll{container-type:inline-size}
+.comparisonTable{color:inherit;font-family:inherit}
+.comparisonTable .valueKind{display:block;color:#9dddc9;font-size:12px;font-weight:600;margin-bottom:2px}
+.comparisonTable td:is([data-kind=Absent],[data-kind=Null],[data-kind=Empty],[data-kind=Preview]) .valueKind{color:#eed39d}
+/* Fit the frozen field and one whole record inside the scroll region. */
+@container (max-width:330px){
+ .comparisonTable th:first-child{width:32cqi;max-width:32cqi}
+ .comparisonTable th:not(:first-child),.comparisonTable td{width:calc(68cqi - 2px);max-width:calc(68cqi - 2px)}
+ .comparisonTable th,.comparisonTable td{padding:8px}
+ .comparisonTable th button{padding-inline:6px}
+ .comparisonTable caption{width:calc(100cqi - 2px);padding:8px}
+}
