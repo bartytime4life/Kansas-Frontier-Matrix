@@ -272,3 +272,38 @@ test('picking a new map feature cancels readings tied to the previous feature',a
  assert.doesNotMatch(nodeText(tree),/Loading records|137/);
  h.harness.dispose();
 });
+
+test('a repeated ID on another page keeps its own value and provenance while the map keeps the first feature',async t=>{
+ const collection='observations-ahcb-county-versions',id='archive-records-'+collection;
+ const row=(depth,receipt)=>({id:'[1,2]',values:{name:'Synthetic county',depth,geometry_geojson:JSON.stringify({type:'Point',coordinates:[-98,38]})},provenance:{receipt}});
+ const rows=[row(10,'first-source'),row(34,'second-source'),{id:'row-1',values:{depth:50}}];
+ const h=await rowHarness(async(_,q)=>answer('near-observations',[rows[Number(q.offset??0)]],{total:3,collection}));
+ t.after(()=>h.harness.dispose());
+ Object.assign(h.props,{layer:catalog.archiveLayer(id),selected:[id],shown:new Set([id]),styleReady:true});
+ h.render();await pause();await settle();h.render();let tree=h.render();
+ const selector=()=>findNode(tree,n=>n.type==='select');
+ const choose=i=>{selector().props.onChange({target:{value:selector().props.children[1][i].props.value}});tree=h.render();};
+ const next=async()=>{findNode(tree,n=>n.type==='button'&&n.props.children==='Load next page').props.onClick();await settle();h.render();tree=h.render();};
+ choose(0);await next();assert.match(nodeText(tree),/first-source/);
+ choose(1);assert.match(nodeText(tree),/second-source/);assert.doesNotMatch(nodeText(tree),/first-source/);
+ assert.match(nodeText(tree),/depth34/);assert.match(nodeText(tree),/repeats an earlier identifier/);
+ const options=selector().props.children[1];
+ assert.notEqual(nodeText(options[0]),nodeText(options[1]));
+ await next();assert.match(nodeText(tree),/second-source/);
+ assert.equal(new Set(selector().props.children[1].map(o=>o.props.value)).size,3);
+ assert.equal(h.sources.get('kfm-'+id).data.features.length,1);
+ const point='kfm-'+id+'-point',feature={source:'kfm-'+id,layer:{id:point},properties:{key:'[1,2]'}};
+ h.map.queryRenderedFeatures=()=>[feature];h.events.get('click'+point)({point:{x:0,y:0},features:[feature]});
+ tree=h.render();assert.match(nodeText(tree),/first-source/);assert.doesNotMatch(nodeText(tree),/second-source/);
+ choose(2);assert.match(nodeText(findNode(tree,n=>n.type==='h4')),/Record 3/);
+});
+
+test('a blank source key cannot select the placeholder or hide a row',async t=>{
+ const h=await rowHarness(async()=>answer('ghcn-stations',[{id:'',name:'Synthetic blank',lat:38,lon:-98}]));
+ t.after(()=>h.harness.dispose());h.props.styleReady=true;h.render();await pause();await settle();h.render();
+ const select=findNode(h.render(),n=>n.type==='select');
+ const value=select.props.children[1][0].props.value;
+ assert.notEqual(value,'');select.props.onChange({target:{value}});
+ assert.equal(nodeText(findNode(h.render(),n=>n.type==='h4')),'Synthetic blank');
+ select.props.onChange({target:{value:''}});assert.equal(findNode(h.render(),n=>n.type==='h4'),undefined);
+});
