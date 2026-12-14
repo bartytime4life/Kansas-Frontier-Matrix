@@ -468,3 +468,21 @@ fully warm maximum-offset comparison took 58 ms with the previous reader and
 68 ms with this reader; a cold standalone prototype still took about 21 seconds.
 This bounds source lookup work, not cold storage latency. Existing query deadlines,
 request/page/count limits, freshness checks and read-only access remain intact.
+
+### Check the storm and bridge queries after intake
+
+The read-only warmer covers a county-only storm query in Riley County and a
+bounded NBI bridge window alongside the existing Sedgwick tornado and bulk
+collection questions. The storm row count comes from the internal reader before
+the gateway renames the array to `events`. The log carries counts and timings.
+
+Record the first public response and any retry separately. Check the cache
+state even on HTTP 200. A stale response or a failed local query remains a
+freshness incident. Warming cannot establish source currency or guarantee
+cache residency after a large scan. Keep the existing query deadlines.
+A hosted merge alone does not replace the workstation's pinned warmer.
+For rollback, restore the previous local warmer and its matching dependencies.
+
+ASOS and wind warm-ups use fixed historical windows because their counts
+cover the full requested date range even for small pages. These samples do
+not measure the latest observation. Keep the separate feed receipt checks.
