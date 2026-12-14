@@ -10,6 +10,35 @@ export type ArchiveAnswer = {
   generatedAt: string; cache?: { state: string; at: string }; unit?: string | null;
 };
 export type ArchiveProperties = { key: string; label: string; value: number | null; unit: string; period: string };
+
+/** One source for the monthly county fill and its visible legend. */
+export function prismScale(rows: Pick<ArchiveProperties,'value'|'unit'|'period'>[], month: string, base: string) {
+  const numeric = rows.filter(row => finite(row.value));
+  const stops: {color:string; label:string}[] = [];
+  const withheld = (notice:string) => ({color:base, stops, unit:'', notice});
+  if (!numeric.length) return withheld('No numeric county means are available for these shapes.');
+  const unit = numeric[0].unit.trim();
+  if (!unit || numeric.some(row => row.unit.trim() !== unit))
+    return withheld('Fill withheld because county units are missing or inconsistent.');
+  if (!month || numeric.some(row => row.period !== month))
+    return withheld('Fill withheld because a county period is missing or differs from the requested month.');
+
+  const values = numeric.map(row => row.value!);
+  const lo = Math.min(...values), hi = Math.max(...values);
+  const label = (v:number) => {
+    const rounded = v.toFixed(2);
+    return (v !== 0 && Number(rounded) === 0) || (lo !== hi && lo.toFixed(2) === hi.toFixed(2))
+      ? String(v) : rounded;
+  };
+  if (lo === hi) {
+    stops.push({color:base,label:label(lo)});
+    return {color:base, stops, unit, notice:''};
+  }
+  stops.push({color:'#b9dfe7',label:label(lo)}, {color:'#594d91',label:label(hi)});
+  const color = ['interpolate',['linear'],['get','value'],lo,stops[0].color,hi,stops[1].color];
+  return {color, stops, unit, notice:''};
+}
+
 const record = (v: unknown): v is ArchiveRow => !!v && typeof v === 'object' && !Array.isArray(v);
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 export const textValue = (v: unknown): string => v === null || v === undefined ? 'Not supplied' : typeof v === 'object' ? JSON.stringify(v) : String(v);

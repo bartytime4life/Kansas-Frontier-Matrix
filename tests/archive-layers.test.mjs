@@ -381,3 +381,32 @@ test('a slow map offers manual recovery without claiming failure or requesting a
  assert.equal(reads,1);frame();slow();assert.equal(redrawButton(h.render()),undefined);
  assert.match(layerLabel(h.render()),/Displayed/);
 });
+
+const monthlyScale=(values,units=[],periods=[])=>data.prismScale(values.map((value,i)=>({
+ value,unit:units[i]??'mm',period:periods[i]??'2026-09'
+})),'2026-09','#88b8ed');
+
+test('PRISM shows one matching swatch for equal values including zero and skips missing cells',()=>{
+ const scale=monthlyScale([0,null,0]);
+ assert.deepEqual(scale.stops,[{color:'#88b8ed',label:'0.00'}]);
+ assert.equal(scale.color,scale.stops[0].color);
+ assert.equal(scale.unit,'mm');
+ assert.equal(monthlyScale([null]).stops.length,0);
+ assert.equal(monthlyScale([3]).stops.length,1);
+});
+
+test('PRISM legend endpoints follow the actual paint stops even for tiny differences',()=>{
+ for(const pair of [[-2,4],[1.001,1.002],[0,0.00001],[-0.003,0.004]]){
+  const {color,stops}=monthlyScale([pair[1],null,pair[0]]);
+  assert.deepEqual(color.slice(-4),[pair[0],stops[0].color,pair[1],stops[1].color]);
+  assert.notEqual(stops[0].label,stops[1].label);
+  assert.deepEqual(stops.map(s=>Number(s.label)),pair);
+ }
+});
+
+test('PRISM withholds incomparable fills without guessing units or the requested month',()=>{
+ for(const scale of [monthlyScale([1,2],['mm','in']),monthlyScale([1],[' ']),monthlyScale([1],[],['2026-08']),monthlyScale([1],[],[''])]){
+  assert.equal(scale.stops.length,0);
+  assert.match(scale.notice,/Fill withheld/);
+ }
+});
