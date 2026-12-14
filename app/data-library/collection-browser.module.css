@@ -12,7 +12,7 @@
 .heading{scroll-margin-block:24px}
 
 /* Keep selected-map actions in the document, leaving record controls uncovered. */
-.selectionTray.selectionTray{position:static;margin:0 0 24px;box-shadow:none}
+.selectionTray.selectionTray{position:static;margin:0 0 24px;box-shadow:none;flex-wrap:wrap;gap:8px 16px}
 .mapLink{display:inline-flex;align-items:center;min-height:44px;padding:10px 0}
 .fieldReader{min-width:0;display:grid;gap:8px}
 .longFieldValue.longFieldValue{max-height:none;overflow:visible;white-space:normal}
@@ -54,3 +54,16 @@
 @media(max-height:420px){
  .comparisonTable thead th{top:auto}
 }
+
+.selectionTray>div{min-width:0;flex:1 1 340px}
+.selectionTray a{display:inline-flex;align-items:center;font-weight:650;flex:none;max-width:100%}
+@media(max-width:420px){.selectionTray.selectionTray{column-gap:8px}.selectionTray.selectionTray a{padding-inline:0;font-size:14px}.selectionTray.selectionTray>button{padding-inline:10px}}
+.selectionTray button{font-size:14px}
+.selectionTray :focus-visible{outline:3px solid #135c5b;outline-offset:2px}
+.mapReview{flex:1 0 100%;min-width:0;border-top:1px solid #a4c1bd;scroll-margin-top:12px}
+.mapReview summary{font-weight:650}
+.mapReview ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:8px;margin:0;padding:6px;list-style:none;max-height: min(42dvh,320px);overflow:auto}
+.mapReview li{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff9;border:1px solid #b5ceca;border-radius:10px;padding:6px 8px}
+.mapReview span{font-size:14px;font-weight:600;min-width:0}
+.mapReview li button{padding:6px 10px;flex:none}
+.mapBadge{justify-self:start;border-radius:4px;padding:2px 7px;background:#bde9dc;color:#123739;font-size:12px;font-weight:650}
