@@ -12,3 +12,6 @@
 .bar span:nth-child(2),.breakdown dl>div:nth-child(2){--row-color:#f0c377}
 .bar span:nth-child(3),.breakdown dl>div:nth-child(3){--row-color:#c5acef}
 .bar span{background:var(--row-color)}
+.drawFeedback{display:grid;gap:8px;min-width:0}
+.drawFeedback:has(button){border-left:3px solid #efce86;background:#efce8615;padding:10px}
+.drawFeedback button:enabled{background:#b7e9db;color:#102b3a;font-weight:650;text-align:center}

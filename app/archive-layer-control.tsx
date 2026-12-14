@@ -10,7 +10,7 @@ import { defaultArchiveView, type ArchiveView, type ArchiveViews } from './archi
 type PageReceipt = Pick<ArchiveAnswer,'generatedAt'|'count'|'cache'|'total'|'totalCapped'|'hasMore'>;
 type Loaded = { rows: ArchiveAnswer['rows']; shapes: Map<string,Geometry>; scope: string; query: Record<string,string>; received: PageReceipt[] };
 type Props = { mapRef: RefObject<MapLibreMap | null>; styleReady: boolean; selected: readonly string[]; shown: ReadonlySet<string>; onChange: (ids: string[]) => void; onInspect: (id: string) => void; pickingEnabled: () => boolean; views: ArchiveViews; onView: (id: string, view: ArchiveView) => void };
-const DISPLAY_LIMIT=1000;
+const DISPLAY_LIMIT=1000, DRAW_NOTICE_MS=10000;
 const stamp = (value: unknown) => typeof value === 'string' && Number.isFinite(Date.parse(value)) ? new Date(value).toLocaleString() : 'not supplied';
 
 export function ArchiveLayerControl(props: Props) {
@@ -19,7 +19,7 @@ export function ArchiveLayerControl(props: Props) {
 function ArchiveLayerRow({layer,mapRef,styleReady,selected,shown,onChange,onInspect,pickingEnabled,views,onView}: Props & {layer: ArchiveLayer}) {
   const enabled=selected.includes(layer.id);
   const [loaded,setLoaded]=useState<Loaded|null>(null),[status,setStatus]=useState('Not selected'),[loading,setLoading]=useState(false);
-  const [rendered,setRendered]=useState(false),[expanded,setExpanded]=useState(false),[picked,setPicked]=useState<number|null>(null);
+  const [expanded,setExpanded]=useState(false),[picked,setPicked]=useState<number|null>(null);
   const [month,setMonth]=useState(()=>defaultArchiveView().month),[variable,setVariable]=useState('ppt');
   const [from,setFrom]=useState(()=>`${new Date().getUTCFullYear()}-01-01`),[to,setTo]=useState(()=>new Date().toISOString().slice(0,10));
   const [detail,setDetail]=useState<{title:string; dataset:string; query:Record<string,string>; answer:ArchiveAnswer}|null>(null),[detailStatus,setDetailStatus]=useState('');
@@ -27,6 +27,11 @@ function ArchiveLayerRow({layer,mapRef,styleReady,selected,shown,onChange,onInsp
   const sequence=useRef(0),enableRef=useRef(enabled),pickRef=useRef({onInspect,pickingEnabled});
   useLayoutEffect(()=>{enableRef.current=enabled;pickRef.current={onInspect,pickingEnabled};},[enabled,onInspect,pickingEnabled]);
   const prepared=useMemo(()=>loaded?archiveFeatures(layer,loaded.rows,loaded.shapes):null,[layer,loaded]);
+  const [redraw,setRedraw]=useState(0);
+  const [drawing,setDrawing]=useState<{token:symbol;state:'ready'|'slow'|'failed'}|null>(null);
+  const attempt=useMemo(()=>({token:Symbol(),enabled,styleReady,prepared,redraw}),[enabled,styleReady,prepared,redraw]);
+  const drawState=drawing?.token===attempt.token?drawing.state:'pending';
+  const drawStatus=useRef<HTMLParagraphElement>(null);
   // Rows append in delivery order. A reload clears the position. Option values
   // are local to this selector and never replace source or map identities.
   const keys=loaded?.rows.map(rowKey)??[];
@@ -65,7 +70,6 @@ function ArchiveLayerRow({layer,mapRef,styleReady,selected,shown,onChange,onInsp
       const rows=previous?[...previous.rows,...answer.rows]:answer.rows;
       if(rows.length>DISPLAY_LIMIT)throw new Error('The display limit is 1,000 records. Narrow the area or date range.');
       if(!previous){setPicked(null);clearDetail();}
-      setRendered(false);
       const {generatedAt,count,cache,total,totalCapped,hasMore}=answer;
       setLoaded({rows,shapes,query:previous?.query??query,
         received:[...(previous?.received??[]),{generatedAt,count,cache,total,totalCapped,hasMore}],
@@ -85,7 +89,7 @@ function ArchiveLayerRow({layer,mapRef,styleReady,selected,shown,onChange,onInsp
     const epoch=sequence;
     const timer=setTimeout(()=>{
       if(enabled) setExpanded(true);
-      else {setLoaded(null);setPicked(null);clearDetail();setLoading(false);setRendered(false);setStatus('Not selected');}
+      else {setLoaded(null);setPicked(null);clearDetail();setLoading(false);setStatus('Not selected');}
     },0);
     return ()=>{
       clearTimeout(timer);++epoch.current;
@@ -107,21 +111,40 @@ function ArchiveLayerRow({layer,mapRef,styleReady,selected,shown,onChange,onInsp
   },[enabled,styleReady]);
   useEffect(()=>{
     const map=mapRef.current;
-    if(!enabled||!loaded||!prepared||!styleReady||!map)return;
-    let disposed=false;
-    const data=prepared.collection;
+    const {token}=attempt;
+    if(!attempt.enabled||!attempt.styleReady||!attempt.prepared?.collection.features.length)return;
+    if(!map){
+      const timer=setTimeout(()=>setDrawing({token,state:'failed'}),0);
+      return ()=>clearTimeout(timer);
+    }
+    let disposed=false,confirmed=false;
+    const data=attempt.prepared.collection;
     const values=data.features.map(f=>f.properties.value).filter((v):v is number=>typeof v==='number');
     const lo=values.length?Math.min(...values):0,hi=values.length?Math.max(...values):0;
     const color=layer.kind==='prism'&&hi>lo?['interpolate',['linear'],['get','value'],lo,'#b9dfe7',hi,'#594d91']:layer.color;
     const cleanup=()=>{for(const id of [...layerIds].reverse())if(map.getLayer(id))map.removeLayer(id);if(map.getSource(sourceId))map.removeSource(sourceId);};
     const pick=(event:MapLayerMouseEvent)=>{
-      if(!pickRef.current.pickingEnabled())return;
+      if(disposed||!pickRef.current.pickingEnabled())return;
       const top=map.queryRenderedFeatures(event.point)[0];
       if(top?.source!==sourceId||top.layer.id!==event.features?.[0]?.layer.id)return;
       const key=event.features?.[0]?.properties?.key;
       // archiveFeatures retains the first occurrence of each key.
       const index=typeof key==='string'?keys.indexOf(key):-1;
       if(index>=0){setPicked(index);setExpanded(true);clearDetail();pickRef.current.onInspect(layer.id);}
+    };
+    const slow=setTimeout(()=>{
+      if(!disposed&&!confirmed)setDrawing({token,state:'slow'});
+    },DRAW_NOTICE_MS);
+    const frame=()=>{
+      if(disposed||confirmed)return;
+      confirmed=true;clearTimeout(slow);setDrawing({token,state:'ready'});
+    };
+    const release=()=>{
+      disposed=true;clearTimeout(slow);
+      // A style change or failed setup may leave only some handlers installed.
+      try{map.off('idle',frame);}catch{}
+      for(const id of layerIds){try{map.off('click',id,pick);}catch{}}
+      try{cleanup();}catch{/* Style replacement may already have removed the source. */}
     };
     try {
       cleanup();
@@ -131,16 +154,16 @@ function ArchiveLayerRow({layer,mapRef,styleReady,selected,shown,onChange,onInsp
       map.addLayer({id:layerIds[1],type:'line',source:sourceId,filter:['!=',['geometry-type'],'Point'],paint:{'line-color':layer.color,'line-width':1.5,'line-opacity':.85}},beforePoints);
       map.addLayer({id:layerIds[2],type:'circle',source:sourceId,filter:['==',['geometry-type'],'Point'],paint:{'circle-color':layer.color,'circle-radius':5,'circle-stroke-color':'#102734','circle-stroke-width':1.5}});
       for(const id of layerIds)map.on('click',id,pick);
-      const frame=()=>{if(!disposed)setRendered(true);};map.once('idle',frame);map.triggerRepaint();
-      return ()=>{disposed=true;map.off('idle',frame);for(const id of layerIds)map.off('click',id,pick);try{cleanup();}catch{/* Style replacement may already have removed this source. */}};
+      map.once('idle',frame);map.triggerRepaint();
+      return release;
     } catch {
-      try{cleanup();}catch{}
-      const timer=setTimeout(()=>{setRendered(false);setStatus('The map could not draw these records. The record list remains available.');},0);
+      release();
+      const timer=setTimeout(()=>setDrawing({token,state:'failed'}),0);
       return ()=>clearTimeout(timer);
     }
-    // The answer is immutable until a request or selection changes.
+    // Keys and style IDs belong to the immutable response and layer for this attempt.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  },[enabled,loaded,styleReady,mapRef,layer.id]);
+  },[attempt,mapRef,layer.id]);
   async function inspect(title:string,dataset:string,query:Record<string,string>){
     detailRequest.current?.abort();const controller=new AbortController();detailRequest.current=controller;setDetail(null);setDetailStatus('Loading records…');
     const timer=setTimeout(()=>controller.abort(),25000);
@@ -153,6 +176,8 @@ function ArchiveLayerRow({layer,mapRef,styleReady,selected,shown,onChange,onInsp
     catch{if(current())setDetailStatus(controller.signal.aborted?'Readings timed out. Retry when the PC is available.':'Readings unavailable. Check the date range or retry.');}
     finally{clearTimeout(timer);if(detailRequest.current===controller)detailRequest.current=null;}
   }
+  const drawLabel=!prepared?.collection.features.length?'No mappable features':!styleReady?'Waiting for map style':
+    drawState==='failed'?'Map drawing failed':drawState==='slow'?'Still preparing map':drawState==='ready'?'Displayed':'Preparing map';
   const lastPage=loaded?.received.at(-1);
   const stale=loaded?.received.some(answer=>answer.cache?.state==='stale');
   const totalChanged=lastPage&&loaded?.received.some(page=>page.total!==lastPage.total||page.totalCapped!==lastPage.totalCapped);
@@ -167,13 +192,23 @@ function ArchiveLayerRow({layer,mapRef,styleReady,selected,shown,onChange,onInsp
   ]:null;
   const valueFeatures=prepared?.collection.features.filter(f=>f.properties.value!==null)??[];
   return <article className={`official-context-row ${styles.row}`} hidden={!shown.has(layer.id)} data-archive-layer={layer.id}>
-    <div className="official-context-primary"><label className="visibility-switch"><input type="checkbox" aria-label={`${enabled?'Hide':'Show'} ${layer.title}`} checked={enabled} onChange={event=>onChange(event.target.checked?[...selected,layer.id]:selected.filter(id=>id!==layer.id))}/><span aria-hidden="true"/></label><i style={{'--swatch':layer.color} as React.CSSProperties}/><div><strong>{layer.title}</strong><small>{!enabled?'Not selected':loading?'Loading':loaded?`${!prepared?.collection.features.length?'No mappable features':rendered&&styleReady?'Displayed':'Preparing map'} · ${prepared?.collection.features.length??0} features${stale?' · cached, PC unavailable':''}`:status}</small></div></div>
+    <div className="official-context-primary"><label className="visibility-switch"><input type="checkbox" aria-label={`${enabled?'Hide':'Show'} ${layer.title}`} checked={enabled} onChange={event=>onChange(event.target.checked?[...selected,layer.id]:selected.filter(id=>id!==layer.id))}/><span aria-hidden="true"/></label><i style={{'--swatch':layer.color} as React.CSSProperties}/><div><strong>{layer.title}</strong><small>{!enabled?'Not selected':loading?'Loading':loaded?`${drawLabel} · ${prepared?.collection.features.length??0} features${stale?' · cached, PC unavailable':''}`:status}</small></div></div>
     <details open={expanded} onToggle={event=>setExpanded(event.currentTarget.open)} className="specialty-layer-details"><summary>Archive data &amp; source details</summary><div className={`official-context-option-body ${styles.body}`}>
       <p>{layer.note}</p><small>Shared views restore the applied archive query and reload its first page. Source revisions may change the returned records.</small><a href={layer.sourceUrl} target="_blank" rel="noreferrer">{layer.provider} source documentation ↗</a>
       {layer.kind==='prism'&&<div className={styles.form}><label>Month<input type="month" value={month} onInput={event=>setMonth(event.currentTarget.value)}/></label><label>Climate measure<select value={variable} onChange={event=>setVariable(event.target.value)}>{[['ppt','Precipitation'],['tmax','Maximum temperature'],['tmin','Minimum temperature'],['tmean','Mean temperature'],['tdmean','Dew point'],['vpdmin','Minimum vapor-pressure deficit'],['vpdmax','Maximum vapor-pressure deficit'],['soltotal','Solar irradiance · horizontal'],['solslope','Solar irradiance · terrain slope']].map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label></div>}
       {['storms','stations','wind','water'].includes(layer.kind)&&<div className={styles.form}><label>From<input type="date" value={from} onInput={event=>{clearDetail();setFrom(event.currentTarget.value);}}/></label><label>Through<input type="date" value={to} onInput={event=>{clearDetail();setTo(event.currentTarget.value);}}/></label></div>}
       {enabled&&<button type="button" disabled={loading||!styleReady} onClick={()=>void load()}>{loading?'Loading…':['tiger','stations','reaches','recovered'].includes(layer.kind)?'Load around map centre':'Load selected data'}</button>}
       {enabled&&<p role="status">{status}</p>}
+      {enabled&&loaded&&!!prepared?.collection.features.length&&<div className={styles.drawFeedback}>
+        <p role="status" ref={drawStatus} tabIndex={-1}>
+          {drawState==='failed'?'The map could not draw this layer. The loaded records are still available.':
+           drawState==='slow'?'The map is still preparing this layer. You can wait or retry using the loaded records.':
+           drawState==='ready'?'Map layer ready.':styleReady?'Preparing map…':'Waiting for map style…'}
+        </p>
+        {(drawState==='failed'||drawState==='slow')&&<button type="button" disabled={loading||!styleReady} onClick={()=>{
+          drawStatus.current?.focus({preventScroll:true});setRedraw(n=>n+1);
+        }}>Retry map drawing</button>}
+      </div>}
       {loaded&&lastPage&&<>
         <p><strong>{loaded.scope}</strong></p><p>{loaded.rows.length}{totalChanged?' records loaded. Matching counts changed between pages':lastPage.total===null?' records loaded; this is a page of the archive':` of ${archiveTotal(lastPage)} matching records loaded`}.</p>
         {breakdown&&<div className={styles.breakdown} role="group" aria-label="Geometry of loaded records">

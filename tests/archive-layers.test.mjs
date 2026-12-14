@@ -127,10 +127,10 @@ test('shared archive queries preserve applied dates and redact a location-derive
 import {componentHarness,findNode,settle} from './component-harness.mjs';
 const pause=()=>new Promise(resolve=>setTimeout(resolve,5));
 const nodeText=node=>Array.isArray(node)?node.map(nodeText).join(''):node&&typeof node==='object'?nodeText(node.props?.children):String(node??'');
-async function rowHarness(fetchArchive){
+async function rowHarness(fetchArchive,globals={}){
  const sources=new Map(),layers=new Map(),events=new Map(),saves=[];
  const map={getStyle:()=>({layers:[...layers.values()]}),queryRenderedFeatures:()=>[],getCenter:()=>({lng:-98.5,lat:38.5}),getSource:id=>sources.get(id),getLayer:id=>layers.get(id),addSource:(id,v)=>sources.set(id,v),addLayer:v=>layers.set(v.id,v),removeLayer:id=>layers.delete(id),removeSource:id=>sources.delete(id),on:(e,id,fn)=>events.set(e+id,fn),off:(e,id)=>events.delete(e+id),once:(e,fn)=>fn(),triggerRepaint:()=>{}};
- const harness=await componentHarness('app/archive-layer-control.tsx',{'./archive-layer-catalog':catalog,'./archive-layer-data':{...data,fetchArchive},'./archive-layer-view':views,'./archive-layer-control.module.css':{default:{}}},{},'\nexports.TestRow=ArchiveLayerRow;');
+ const harness=await componentHarness('app/archive-layer-control.tsx',{'./archive-layer-catalog':catalog,'./archive-layer-data':{...data,fetchArchive},'./archive-layer-view':views,'./archive-layer-control.module.css':{default:{}}},globals,'\nexports.TestRow=ArchiveLayerRow;');
  const props={layer:get('ghcn'),mapRef:{current:map},styleReady:false,selected:['archive-ghcn'],shown:new Set(['archive-ghcn']),onChange:()=>{},onInspect:()=>{},pickingEnabled:()=>true,views:{},onView:(id,view)=>saves.push([id,view])};
  const render=()=>{const node=harness.render(harness.exports.TestRow,props);harness.commit();return node;};
  return {harness,props,render,sources,layers,events,saves,map};
@@ -340,4 +340,44 @@ test('empty archive pages never show a geometry split or a display limit warning
  t.after(()=>h.harness.dispose());h.props.styleReady=true;h.render();await pause();await settle();const tree=h.render();
  assert.equal(findNode(tree,n=>n.props?.['aria-label']==='Geometry of loaded records'),undefined);
  assert.doesNotMatch(nodeText(tree),/display limit/);
+});
+
+const redrawButton=tree=>findNode(tree,n=>n.type==='button'&&nodeText(n)==='Retry map drawing');
+const layerLabel=tree=>nodeText(findNode(tree,n=>n.type==='small'));
+test('failed repaint releases partial listeners and retries only the map with the selected record intact',async t=>{
+ let reads=0,oldFrame;
+ const h=await rowHarness(async()=>{reads++;return answer('ghcn-stations',[{id:'s',name:'Fixture',lat:38,lon:-98}],{cache:{state:'stale'}});});
+ t.after(()=>h.harness.dispose());h.props.styleReady=true;
+ h.map.once=(_,fn)=>{oldFrame=fn;};h.map.triggerRepaint=()=>{throw Error('Synthetic draw failure');};
+ h.render();await pause();h.render();await pause();let tree=h.render();
+ assert.match(layerLabel(tree),/Map drawing failed/);
+ assert.equal(h.events.size,0);assert.equal(h.layers.size,0);assert.equal(h.sources.size,0);
+ oldFrame();assert.match(layerLabel(h.render()),/Map drawing failed/);
+ findNode(tree,n=>n.type==='select').props.onChange({target:{value:'s'}});
+ h.map.once=(_,fn)=>fn();h.map.triggerRepaint=()=>{};
+ redrawButton(h.render()).props.onClick();h.render();tree=h.render();
+ assert.match(layerLabel(tree),/Displayed/);assert.equal(redrawButton(tree),undefined);
+ assert.equal(nodeText(findNode(tree,n=>n.type==='h4')),'Fixture');
+ assert.match(nodeText(tree),/retained cache/);assert.equal(reads,1);assert.equal(h.saves.length,1);
+ assert.equal(h.events.size,3);assert.equal(h.layers.size,3);
+});
+
+test('style replacement waits for its own idle and ignores a retired callback',async t=>{
+ const frames=[];const h=await rowHarness(async()=>answer('ghcn-stations',[{id:'s',lat:38,lon:-98}]));
+ t.after(()=>h.harness.dispose());h.props.styleReady=true;h.map.once=(_,fn)=>frames.push(fn);
+ h.render();await pause();h.render();frames[0]();assert.match(layerLabel(h.render()),/Displayed/);
+ h.props.styleReady=false;h.render();h.props.styleReady=true;h.render();
+ frames[0]();assert.match(layerLabel(h.render()),/Preparing map/);
+ frames[1]();assert.match(layerLabel(h.render()),/Displayed/);
+});
+
+test('a slow map offers manual recovery without claiming failure or requesting a second page',async t=>{
+ let slow,frame,reads=0;
+ const h=await rowHarness(async()=>{reads++;return answer('ghcn-stations',[{id:'s',lat:38,lon:-98}]);},
+  {setTimeout:(fn,ms)=>ms===10000?(slow=fn,0):setTimeout(fn,ms)});
+ t.after(()=>h.harness.dispose());h.props.styleReady=true;h.map.once=(_,fn)=>{frame=fn;};
+ h.render();await pause();h.render();assert.equal(typeof slow,'function');slow();
+ const tree=h.render();assert.ok(redrawButton(tree));assert.match(layerLabel(tree),/Still preparing/);
+ assert.equal(reads,1);frame();slow();assert.equal(redrawButton(h.render()),undefined);
+ assert.match(layerLabel(h.render()),/Displayed/);
 });

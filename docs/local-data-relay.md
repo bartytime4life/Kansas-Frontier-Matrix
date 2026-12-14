@@ -102,6 +102,16 @@ form. Notes that travel with each dataset's `source`:
   public source notes.
 - **Captures:** provider properties as captured in October 2026; not live feeds.
   USGS values are mostly provisional.
+- **Retry map drawing.** A drawing error leaves the loaded records, selected
+  row and source details available. Expand the layer and choose **Retry map
+  drawing** to reuse those records without repeating the archive query.
+  After 10 seconds without map idle, Explorer offers the same action while
+  allowing the original attempt to finish. This delay is a usability choice.
+  Map idle alone cannot prove individual features are visible in the viewport.
+  To check recovery in a test harness, throw once on repaint after loading
+  a page, then retry. Verify the selected row stays selected and the archive
+  request count stays at one. Separately delay idle beyond 10 seconds and
+  confirm that a later idle clears the notice without a retry.
 - **Geometry of loaded records.** The layer panel counts only the rows
   currently held by the browser. Its bar splits those rows into three
   mutually exclusive groups. Later occurrences of an identifier count as
