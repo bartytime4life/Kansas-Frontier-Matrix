@@ -102,6 +102,16 @@ form. Notes that travel with each dataset's `source`:
   public source notes.
 - **Captures:** provider properties as captured in October 2026; not live feeds.
   USGS values are mostly provisional.
+- **Explorer record inspection.** If a loaded identifier repeats or is
+  blank, the selector numbers the rows in delivery order. These positions
+  apply only to the loaded list. Selecting a later occurrence shows its
+  own fields and provenance. Only the first occurrence of a key is eligible
+  for map geometry. A later row cannot supply a substitute location.
+  Appending a page preserves the selected row. A successful reload clears
+  the selection. To verify, load two fictional pages with the same ID but
+  different values and source receipts. Select row two and check its receipt,
+  then pick the mapped feature and check the first receipt. Repeated IDs
+  alone cannot establish which edition is authoritative.
 - **Archive search:** `q` is words, `"quoted phrases"`, `word*` prefixes (three
   or more letters) and `AND`/`OR`/`NOT` between terms, at most 8 terms; the
   gateway builds the FTS5 expression itself, so column filters, `NEAR` and
