@@ -363,3 +363,40 @@ test('long comparison identities stay in scrollable rows and each column has a s
   assert.equal(f.calls.length,1);
  }finally{f.h.dispose();}
 });
+
+test('review keeps hidden map choices removable without changing collection, filters or pins',async()=>{
+ const f=await fixture();try{
+  const [one,two]=collections.filter(c=>c.geometry);
+  for(const c of [one,two]){f.choose(c.id);f.click('Add to map selection');}
+  assert.ok(findNode(card(f.tree,one.id),n=>n.type==='span'&&n.props.children==='Selected for map'));
+  f.choose(comparisonCollection.id);f.click('Read first page');await f.answer(comparisonAnswer());f.click('Pin for comparison');
+  f.change('no_such_layer_zzz');
+  const tray=()=>findNode(f.tree,n=>n.props?.['aria-label']==='Selected archive map collections');
+  const remove=c=>findNode(tray(),n=>n.props?.['aria-label']==='Remove '+c.title+' from map selection');
+  const link=()=>findNode(tray(),n=>n.type==='a').props.href;
+  assert.equal(link(),library.recoveredMapUrl([one.id,two.id]));
+  assert.ok(remove(one));assert.ok(remove(two));
+  remove(one).props.onClick();f.refresh();
+  assert.equal(link(),library.recoveredMapUrl([two.id]));assert.equal(remove(one),undefined);
+  const records=findNode(f.tree,n=>n.props?.['aria-label']==='Collection records');
+  assert.ok(findNode(records,n=>n.type==='a'&&n.props.href===link()));
+  assert.equal(heading(f.tree).props.children,comparisonCollection.title);
+  assert.equal(input(f.tree).props.value,'no_such_layer_zzz');
+  assert.ok(button(f.tree,'Unpin from comparison'));
+  remove(two).props.onClick();f.refresh();
+  assert.equal(tray(),undefined);assert.equal(f.focus.at(-1),'finder');
+  assert.ok(button(f.tree,'Download this page · JSON'));assert.equal(f.calls.length,1);
+ }finally{f.h.dispose();}
+});
+
+test('map guidance describes the Explorer window and clearing layers leaves the finder intact',async()=>{
+ const f=await fixture();try{
+  f.choose(firstMapped.id);f.click('Add to map selection');f.change('river');
+  const tray=findNode(f.tree,n=>n.props?.['aria-label']==='Selected archive map collections');
+  const note=findNode(tray,n=>n.type==='small').props.children;
+  assert.match(note,/1° × 1°/);assert.match(note,/50/);
+  button(tray,'Clear').props.onClick();f.refresh();
+  assert.equal(input(f.tree).props.value,'river');assert.equal(f.focus.at(-1),'finder');
+  assert.ok(button(f.tree,'Add to map selection'));assert.equal(f.calls.length,0);
+ }finally{f.h.dispose();}
+});
