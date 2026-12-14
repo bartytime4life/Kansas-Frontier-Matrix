@@ -119,6 +119,10 @@ test('explicit Clear can wait for an IndexedDB upgrade to finish', async t => {
 
 test('explicit Off waits for a competing write while routine reads fall back', async t => {
   const {p} = await harness(t);
+  // A cold upgrade can outlast an optional read and leave a no-op save.
+  // Finish setup with the explicit control before acquiring the cross-module lease.
+  await p.evaluate(holdTerrainStorage('open'));
+  await p.evaluate('kfm.cache.clearVisitorTerrainCache()');
   await p.evaluate(`(async () => {
     const key = 'ground:' + 'b'.repeat(64);
     const signal = new AbortController().signal;
