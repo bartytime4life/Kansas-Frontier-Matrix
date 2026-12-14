@@ -65,6 +65,7 @@ test('PRISM uses exact county identities and distinguishes zero, missing cells a
  const result=data.archiveFeatures(get('prism'),rows,new Map([['20001',polygon],['20003',polygon]]));
  assert.deepEqual(result.collection.features.map(f=>f.properties.value),[0,null]);assert.equal(result.missingValues,1);assert.equal(result.unlocated,1);
  assert.equal(result.collection.features[0].properties.period,'2026-09');
+ assert.deepEqual(result.eligibility,['usable','usable','unlocated']);
 });
 test('drilldowns use exact station identifiers and keep local-standard-time ASOS separate',()=>{
  for(const [layer,row] of [[get('ghcn'),{id:'USW00003928'}],[get('wind'),{id:'ICT'}],[get('water'),{site:'USGS-07144100'}]])
@@ -306,4 +307,37 @@ test('a blank source key cannot select the placeholder or hide a row',async t=>{
  assert.notEqual(value,'');select.props.onChange({target:{value}});
  assert.equal(nodeText(findNode(h.render(),n=>n.type==='h4')),'Synthetic blank');
  select.props.onChange({target:{value:''}});assert.equal(findNode(h.render(),n=>n.type==='h4'),undefined);
+});
+
+test('loaded geometry breakdown partitions rows once and identifies omitted records in the selector',async t=>{
+ const rows=[{id:'a',name:'Valid',lat:38,lon:-98},{id:'b',name:'Missing',lat:null,lon:null},{id:'b',name:'Repeated',lat:38,lon:-98},{id:'c',name:'Valid 2',lat:39,lon:-97}];
+ const h=await rowHarness(async()=>answer('ghcn-stations',rows,{total:10000,totalCapped:true}));
+ t.after(()=>h.harness.dispose());h.props.styleReady=true;h.render();await pause();await settle();h.render();
+ const tree=h.render(),group=findNode(tree,n=>n.props?.['aria-label']==='Geometry of loaded records');
+ assert.ok(group);assert.match(nodeText(tree),/4 of 10,000\+ matching records loaded/);
+ assert.match(nodeText(group),/Usable geometry2/);assert.match(nodeText(group),/No usable geometry1/);assert.match(nodeText(group),/Repeated ID1/);
+ const bar=findNode(group,n=>n.props?.['aria-hidden']==='true');
+ assert.deepEqual(Array.from(bar.props.children,n=>n.props.style.flexGrow),[2,1,1]);
+ const select=findNode(tree,n=>n.type==='select'),options=select.props.children[1];
+ assert.match(nodeText(options[1]),/No usable geometry/);assert.match(nodeText(options[2]),/Repeated ID/);
+ select.props.onChange({target:{value:options[1].props.value}});
+ assert.match(nodeText(h.render()),/This row has no usable geometry/);
+ assert.equal(h.sources.get('kfm-archive-ghcn').data.features.length,2);
+});
+
+test('the display limit is explained only when more records are indicated',async t=>{
+ for(const [total,hasMore,limited] of [[1000,false,false],[1001,false,true],[null,true,true]]){
+  const rows=Array.from({length:1000},(_,i)=>({id:String(i),lat:38,lon:-98}));
+  const h=await rowHarness(async()=>answer('ghcn-stations',rows,{total,hasMore}));
+  t.after(()=>h.harness.dispose());h.props.styleReady=true;h.render();await pause();await settle();const tree=h.render();
+  assert.equal(nodeText(tree).includes('1,000-record display limit'),limited);
+  assert.equal(findNode(tree,n=>n.type==='button'&&n.props.children==='Load next page'),undefined);
+ }
+});
+
+test('empty archive pages never show a geometry split or a display limit warning',async t=>{
+ const h=await rowHarness(async()=>answer('ghcn-stations',[]));
+ t.after(()=>h.harness.dispose());h.props.styleReady=true;h.render();await pause();await settle();const tree=h.render();
+ assert.equal(findNode(tree,n=>n.props?.['aria-label']==='Geometry of loaded records'),undefined);
+ assert.doesNotMatch(nodeText(tree),/display limit/);
 });
