@@ -431,3 +431,29 @@ KFM_NODE_TEST_ORIGIN=http://127.0.0.1:5182 node --test --test-name-pattern=Obser
 The 320 × 568 test holds reference tiles pending and serves a synthetic manifest.
 It checks the committed clock, opening and closing help, and timeline clearance.
 It does not establish provider availability or native device performance.
+
+### Reading the Observatory archive calendar
+
+Selecting an hour requests its UTC day. A replay can reuse a day only
+when it loaded that day from midnight with the same station and river
+resolution and the requested hour starts before the response ends.
+Editing the window menu alone leaves the loaded interval unchanged.
+Manual selection stops Follow today. Radar replay still steps through
+the available mosaic times.
+
+A dot means at least one radar, smoke or continuous gauge record overlaps
+the hour. It does not imply a full hour of measurements. Daily means
+supply date context only. A checked gap requires a complete check across
+the hour. A partial response or an unfinished hour without confirmed
+records is incomplete. Hours after the response cutoff stay unchecked
+when the clock advances. Failed requests and future hours have separate
+symbols. A gap cannot establish dry weather, clear air or zero discharge.
+
+The date row and UTC hour column stay visible while scrolling the grid.
+For a phone regression, load one hour starting at midnight. Change Window
+to 24 hours without submitting, then select noon. Verify a new 24-hour
+request and a noon clock. Select 13:00 and verify the same response is
+reused. A manifest for another date must leave the frame uncommitted.
+Run the Observatory browser command above and the event-atlas unit tests
+with synthetic coverage, including a response ending partway through an
+hour. Provider accuracy and delivered-site verification remain separate.

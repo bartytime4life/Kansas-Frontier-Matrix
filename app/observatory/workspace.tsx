@@ -18,8 +18,12 @@ import {
   EVENT_MAX_HOURS,
   advanceEventDay,
   eventDayHours,
+  exactUtc,
   eventFrames,
   eventHourAvailability,
+  eventCalendarCell,
+  type CalendarCellState,
+  type ArchiveDayLedger,
   eventRiverIntervals,
   RIVER_HOLD_MINUTES,
   eventWeekDays,
@@ -39,9 +43,8 @@ type ContextTrack = "counties" | "weather" | "earthquakes" | "shake";
 type ContextRecord = { data: GeoJSON.FeatureCollection; message: string; date: string; source: string };
 type RiverCoverage = { station: string; daily: { start: string; end: string } | null; continuous: { start: string; end: string } | null; partial: boolean; message: string };
 type Track = { id: TrackId; name: string; axis: string; detail: string; color: string; source: string };
-type ArchiveDayStatus = "checking" | "available" | "partial" | "empty" | "failed";
-type ArchiveDayLedger = Readonly<{ status: ArchiveDayStatus; supportedHours: readonly number[]; message?: string }>;
-type CalendarCellState = "supported" | "gap" | "checking" | "failed" | "unqueried" | "future";
+const calendarKey = (day: string, station: string, resolution: "continuous" | "daily") =>
+  JSON.stringify([day, station, resolution]);
 type TimelineLane = Readonly<{ name: string; color: string; kind: "interval" | "event" | "pinned"; detail: string; intervals: readonly (readonly [string, string])[] }>;
 const TRACKS: Track[] = [
   { id: "storms", name: "Storm cells & rotation", axis: "Radar volume scan · every 4–10 min", color: "#ff8a5c", source: NEXRAD_SOURCE_PAGE, detail: "Individual thunderstorms tracked by the four Kansas NEXRAD radars (Wichita, Dodge City, Goodland, Topeka). Each dot is one storm cell: its tail shows where it has been, the dashed line where the radar expects it to go over the next hour. Color shows the strongest rotation the radar found in that storm. These are NOAA Level III algorithm detections (storm tracking and mesocyclone products), available from 2020; they are not confirmed tornadoes, hail, damage, or warnings." },
@@ -133,7 +136,9 @@ export default function EventObservatory() {
   const [scienceQuery, setScienceQuery] = useState("");
   const [scienceProbeActive, setScienceProbeActive] = useState(false), [scienceProbePoints, setScienceProbePoints] = useState<readonly [number, number][]>([]);
   const [resourceEdition, setResourceEdition] = useState("1984"), [resourceData, setResourceData] = useState<GeoJSON.FeatureCollection | null>(null), [resourceMessage, setResourceMessage] = useState("Not loaded");
+  const calendarDateButton = useRef<HTMLButtonElement>(null);
   const [calendarAnchor, setCalendarAnchor] = useState(currentUtcDay);
+  const [loadedCalendarKey, setLoadedCalendarKey] = useState<string | null>(null);
   const [calendarLedger, setCalendarLedger] = useState<Record<string, ArchiveDayLedger>>({});
   const [calendarNow, setCalendarNow] = useState(() => Date.now());
   const stormCache = useRef(new Map<string, StormFrame>());
@@ -218,7 +223,10 @@ export default function EventObservatory() {
   const chosen = TRACKS.find((track) => track.id === selectedTrack)!;
   const selectedCalendarDay = start.slice(0, 10);
   const calendarDays = useMemo(() => eventWeekDays(calendarAnchor), [calendarAnchor]);
-  const calendarHours = useMemo(() => eventDayHours(selectedCalendarDay), [selectedCalendarDay]);
+  const calendarHours = useMemo(() => eventDayHours(calendarAnchor), [calendarAnchor]);
+  useEffect(() => {
+    if (calendarOpen) calendarDateButton.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [calendarOpen, calendarAnchor]);
   const calendarToday = useMemo(() => new Date(calendarNow).toISOString().slice(0, 10), [calendarNow]);
   const probeMeasurement = useMemo(() => scienceMeasurement(scienceProbePoints), [scienceProbePoints]);
   const visibleScienceEvents = useMemo(() => filterScienceEvents(SCIENCE_EVENTS, scienceFilter, scienceQuery), [scienceFilter, scienceQuery]);
@@ -410,13 +418,14 @@ export default function EventObservatory() {
     if (!automatic) { followTodayRef.current = false; setFollowToday(false); }
     const calendarDay = nextStart.slice(0, 10);
     const fullDaySweep = nextHours === EVENT_MAX_HOURS && nextStart === `${calendarDay}T00:00`;
+    const key = calendarKey(calendarDay, station, resolution);
     const token = ++generation.current; ++frameGeneration.current;
     radarDownloadRef.current?.abort();
     requestRef.current?.abort(); frameRequest.current?.abort();
     setCalendarLedger((current) => Object.fromEntries(Object.entries(current).filter(([,entry]) => entry.status !== "checking")));
     setInspectedFeature(null);
     const controller = new AbortController(); requestRef.current = controller;
-    if (fullDaySweep) setCalendarLedger((current) => ({ ...current, [calendarDay]: { status: "checking", supportedHours: [] } }));
+    if (fullDaySweep) setCalendarLedger((current) => ({ ...current, [key]: { status: "checking" } }));
     setStormFrame(null); setStormAvailability(null);
     setPlaying(false); setLoading(true); setError(""); setCommitted(null); setManifest(null); setRiver(null); setIndex(0); setCursor(null); setSourceErrors({}); hideEventLayers();
     sourceFailures.current.clear(); radarSourceTime.current = null;
@@ -441,6 +450,11 @@ export default function EventObservatory() {
         data = local;
         setRadarDownloadStatus("Provider listing unavailable; replaying exact frames saved in this browser's private map directory. Other sources were not checked.");
       }
+      if (exactUtc(data.start) !== new Date(requestedStart).toISOString() || !exactUtc(data.end)
+        || Date.parse(data.end) <= Date.parse(data.start) || Date.parse(data.end) > Date.parse(requestedEnd)
+        || (preferredCursor && !automatic && Date.parse(preferredCursor) >= Date.parse(data.end))) {
+        throw new Error("Archive coverage does not match the selected interval. Reload to check again.");
+      }
       let bundle: StreamflowBundle | null = null;
       let message = "No station selected";
       if (station) {
@@ -451,6 +465,7 @@ export default function EventObservatory() {
         } catch (failure) { message = failure instanceof Error ? failure.message : "River observations unavailable"; }
       }
       if (token !== generation.current || controller.signal.aborted) return;
+      setLoadedCalendarKey(fullDaySweep ? key : null);
       setRiver(bundle); setLoadedRiverResolution(resolution); setRiverMessage(message); setManifest(data);
       const sequence = radarReplayMode ? radarReplayFrames(data) : eventFrames(data, resolution === "daily" ? [] : bundle?.observations);
       const linked = preferredCursor ?? new URLSearchParams(window.location.search).get("cursor");
@@ -466,21 +481,20 @@ export default function EventObservatory() {
       if (fullDaySweep) {
         const availability = eventHourAvailability(data, resolution === "daily" ? [] : bundle?.observations, calendarDay);
         const supportedHours = availability.filter((hour) => hour.supported).map((hour) => hour.hour);
-        const sourceIncomplete = data.radar.gaps.length > 0 || data.smoke.gaps.length > 0 || Boolean(station && (!bundle || bundle.truncated));
-        const status: ArchiveDayStatus = supportedHours.length
-          ? sourceIncomplete ? "partial" : "available"
-          : sourceIncomplete ? "partial" : "empty";
-        setCalendarLedger((current) => ({ ...current, [calendarDay]: {
-          status,
+        const sourceIncomplete = data.radar.gaps.length > 0 || data.smoke.gaps.length > 0
+          || data.radar.state === "partial" || data.smoke.state === "partial"
+          || Boolean(station && (!bundle || bundle.truncated || bundle.state === "partial"));
+        setCalendarLedger((current) => ({ ...current, [key]: {
+          status: sourceIncomplete ? "partial" : supportedHours.length ? "available" : "empty",
           supportedHours,
-          message: sourceIncomplete ? "One or more source archives could not be checked." : undefined,
+          checkedUntil: Date.parse(data.end),
         } }));
       }
     } catch (failure) {
       if (token !== generation.current || controller.signal.aborted) return;
       const message = failure instanceof Error ? failure.message : "Archive unavailable";
       setError(message);
-      if (fullDaySweep) setCalendarLedger((current) => ({ ...current, [calendarDay]: { status: "failed", supportedHours: [], message } }));
+      if (fullDaySweep) setCalendarLedger((current) => ({ ...current, [key]: { status: "failed" } }));
     }
     finally { if (token === generation.current) setLoading(false); }
   }, [start, hours, station, riverResolution, radarReplayMode, hideEventLayers]);
@@ -781,37 +795,38 @@ export default function EventObservatory() {
     if (id === "resources") return resourceMessage;
     return `${committed?.slice(0,4) ?? manifest.start.slice(0,4)} records · coarse hexagons`;
   };
-  const calendarCellState = (day: string, hour: number): CalendarCellState => {
-    const slot = `${day}T${String(hour).padStart(2, "0")}:00:00.000Z`;
-    if (Date.parse(slot) >= calendarNow) return "future";
-    const ledger = calendarLedger[day];
-    if (!ledger) return "unqueried";
-    if (ledger.status === "checking") return "checking";
-    if (ledger.status === "failed") return "failed";
-    return ledger.supportedHours.includes(hour) ? "supported" : ledger.status === "partial" ? "failed" : "gap";
-  };
+  const dayLedger = (day: string) => calendarLedger[calendarKey(day, station, riverResolution)];
+  const weekLedgers = new Map(calendarDays.map(day => [day, dayLedger(day)] as const));
   const calendarStateLabel = (state: CalendarCellState) => ({
-    supported: "one or more observations within this hour; gaps may remain",
-    gap: "checked gap; no confirmed dynamic data",
+    supported: "one or more records overlap this hour; gaps may remain",
+    gap: "checked gap in the hourly sources",
     checking: "checking source coverage",
     failed: "source check failed",
+    incomplete: "partial time or source coverage; no confirmed record",
     unqueried: "not checked yet",
     future: "not yet elapsed",
   })[state];
   const calendarDayStatus = (day: string) => {
-    const ledger = calendarLedger[day];
+    const ledger = weekLedgers.get(day);
     if (!ledger) return day > calendarToday ? "Not yet" : "Not checked";
-    if (ledger.status === "checking") return "Checking…";
-    if (ledger.status === "failed") return "Check failed";
+    if (!("checkedUntil" in ledger)) return ledger.status === "checking" ? "Checking…" : "Check failed";
+    const clipped = ledger.checkedUntil < Date.parse(day + "T00:00:00Z") + 86_400_000;
+    const count = ledger.supportedHours.length;
+    if (clipped) return `${count} hrs · to ${new Date(ledger.checkedUntil).toISOString().slice(11,16)}${ledger.status === "partial" ? " · partial" : ""}`;
     if (ledger.status === "empty") return "Checked gap";
-    return `${ledger.supportedHours.length}/24 with records${ledger.status === "partial" ? " · partial" : ""}`;
+    return `${count}/24 hrs${ledger.status === "partial" ? " · partial" : ""}`;
   };
   const selectCalendarSlot = (day: string, hour = 0) => {
     const target = `${day}T${String(hour).padStart(2, "0")}:00:00.000Z`;
     if (Date.parse(target) >= calendarNow) return;
     const dayStart = `${day}T00:00`;
     setPlaying(false); updateStart(dayStart); setHours(EVENT_MAX_HOURS); setCalendarAnchor(day);
-    const isLoadedDay = manifest?.start === `${dayStart}:00.000Z` && hours === EVENT_MAX_HOURS && !loading && riverResolution === loadedRiverResolution && (!station || river?.stations[0]?.stationId === station);
+    followTodayRef.current = false; setFollowToday(false);
+    // Form edits do not extend the loaded interval or change its station.
+    const isLoadedDay = !loading && manifest?.start === `${dayStart}:00.000Z`
+      && loadedCalendarKey === calendarKey(day, station, riverResolution) && dayLedger(day) !== undefined
+      && Date.parse(target) < Date.parse(manifest.end)
+      && (!station || river?.stations[0]?.stationId === station);
     if (isLoadedDay) {
       const matchingFrame = frames.findIndex((time) => time >= target);
       const selectedIndex = matchingFrame >= 0 ? matchingFrame : Math.max(0, frames.length - 1);
@@ -846,23 +861,26 @@ export default function EventObservatory() {
   return <main className="event-workspace">
     <header className="event-header"><div><Link href="/">← Explorer</Link><span>KANSAS FRONTIER MATRIX</span><h1>Event Observatory</h1></div><nav className="event-source-actions"><Link href="/?layers=sources">Source status in Layers</Link><Link href="/observatory/sources" className="event-source-link">Sources & coverage ↗</Link></nav></header>
     <section className="event-calendar-sweep" id="archive-calendar" hidden={!calendarOpen} aria-labelledby="event-calendar-title">
-      <div className="event-panel-heading"><strong>Calendar · 24 hours per day</strong><button type="button" onClick={() => setCalendarOpen(false)} aria-label="Close calendar">×</button></div>
+      <div className="event-panel-heading"><strong id="event-calendar-title">Archive calendar · UTC</strong><button type="button" onClick={() => setCalendarOpen(false)} aria-label="Close calendar">×</button></div>
       <label className="event-calendar-date">Jump to a date<input type="date" min={EVENT_EARLIEST_DAY} max={calendarToday} value={calendarAnchor} onChange={(event) => { if (eventDayHours(event.target.value).length) setCalendarAnchor(event.target.value); }} /></label>
-      <header className="event-calendar-heading"><div><span className="event-kicker">24-HOUR ARCHIVE CALENDAR · UTC</span><h2 id="event-calendar-title">Every date stays selectable. Every hour stays visible.</h2><p>Select a day to load its complete 24-hour window. Checked gaps remain in place as gaps—never zeroes, substitutions, or removed time.</p></div><div className="event-calendar-navigation"><button type="button" onClick={() => shiftCalendarWeek(-1)} disabled={!canMoveToPreviousWeek} aria-label="Show previous calendar week">←</button><strong>{calendarDays.length ? `${calendarDayLabel(calendarDays[0])} – ${calendarDayLabel(calendarDays.at(-1)!)}` : calendarMonthLabel(calendarAnchor)}</strong><button type="button" onClick={() => shiftCalendarWeek(1)} disabled={!canMoveToNextWeek} aria-label="Show next calendar week">→</button></div></header>
-      <div className="event-calendar-legend"><span><i data-state="supported" />Confirmed dynamic support</span><span><i data-state="gap" />Checked gap</span><span><i data-state="unqueried" />Not checked</span><span><i data-state="future" />Not yet elapsed</span><small>Archive calendar starts {EVENT_EARLIEST_DAY}; source-specific availability is checked only when that day is loaded.</small></div>
+      <header className="event-calendar-heading"><div><span className="event-kicker">SELECT AN HOUR TO LOAD THE DAY</span><h2>Every date stays selectable. Every hour stays visible.</h2><p>Select a day to load its complete 24-hour window. Checked gaps remain in place as gaps—never zeroes, substitutions, or removed time.</p></div><div className="event-calendar-navigation"><button type="button" onClick={() => shiftCalendarWeek(-1)} disabled={!canMoveToPreviousWeek} aria-label="Show previous calendar week">←</button><strong>{calendarDays.length ? `${calendarDayLabel(calendarDays[0])} – ${calendarDayLabel(calendarDays.at(-1)!)}` : calendarMonthLabel(calendarAnchor)}</strong><button type="button" onClick={() => shiftCalendarWeek(1)} disabled={!canMoveToNextWeek} aria-label="Show next calendar week">→</button></div></header>
+      <div className="event-calendar-legend">
+        <span>● Records</span><span>— Checked gap</span><span>◐ Incomplete</span><span>! Failed</span><span>? Not checked</span><span>· Future</span>
+        <small>Hours with {station && riverResolution === "continuous" ? "radar, smoke or gauge records" : "radar or smoke records"}. {riverResolution === "daily" && "Daily means are date context only."}</small>
+      </div>
       <div className="event-calendar-scroll"><div className="event-calendar-grid" role="group" aria-label="Seven-day, 24-hour UTC archive calendar">
         <span className="event-calendar-corner" aria-hidden="true">UTC</span>
         {calendarDays.map((day) => {
           const outsideArchive = day < EVENT_EARLIEST_DAY || day > calendarToday;
-          return <button key={`day:${day}`} type="button" className="event-calendar-day" data-selected={day === selectedCalendarDay} disabled={outsideArchive} aria-pressed={day === selectedCalendarDay} onClick={() => selectCalendarSlot(day)}><strong>{calendarDayLabel(day)}</strong><small>{day < EVENT_EARLIEST_DAY ? "Before archive" : calendarDayStatus(day)}</small></button>;
+          return <button key={`day:${day}`} type="button" className="event-calendar-day" ref={day === calendarAnchor ? calendarDateButton : null} data-selected={day === selectedCalendarDay} disabled={outsideArchive} aria-pressed={day === selectedCalendarDay} onClick={() => selectCalendarSlot(day)}><strong>{calendarDayLabel(day)}</strong><small>{day < EVENT_EARLIEST_DAY ? "Before archive" : calendarDayStatus(day)}</small></button>;
         })}
         {calendarHours.map((slot) => <Fragment key={`hour:${slot.hour}`}>
           <span className="event-calendar-hour" aria-hidden="true">{hourLabel(slot.hour)}</span>
           {calendarDays.map((day) => {
-            const state = calendarCellState(day, slot.hour);
+            const state = eventCalendarCell(day, slot.hour, calendarNow, weekLedgers.get(day));
             const active = requested?.slice(0, 13) === `${day}T${String(slot.hour).padStart(2, "0")}`;
             const disabled = day < EVENT_EARLIEST_DAY || state === "future";
-            const glyph = state === "supported" ? "●" : state === "gap" ? "—" : state === "checking" ? "…" : state === "failed" ? "!" : state === "future" ? "·" : "?";
+            const glyph = state === "supported" ? "●" : state === "gap" ? "—" : state === "checking" ? "…" : state === "incomplete" ? "◐" : state === "failed" ? "!" : state === "future" ? "·" : "?";
             return <button key={`${day}:${slot.hour}`} type="button" className="event-calendar-cell" data-state={state} data-selected={active} disabled={disabled} aria-current={active ? "time" : undefined} aria-label={`${calendarDayLabel(day)} ${hourLabel(slot.hour)} UTC: ${calendarStateLabel(state)}. ${disabled ? "Unavailable" : "Select this hour and load the day."}`} title={`${calendarDayLabel(day)} ${hourLabel(slot.hour)} UTC · ${calendarStateLabel(state)}`} onClick={() => selectCalendarSlot(day, slot.hour)}><span aria-hidden="true">{glyph}</span></button>;
           })}
         </Fragment>)}

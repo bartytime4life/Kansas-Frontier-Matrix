@@ -227,6 +227,25 @@ export function eventRiverIntervals(
   return intervals;
 }
 
+export type ArchiveDayLedger =
+  | Readonly<{ status: "checking" | "failed" }>
+  | Readonly<{ status: "available" | "partial" | "empty"; checkedUntil: number; supportedHours: readonly number[] }>;
+
+export type CalendarCellState = "supported" | "gap" | "checking" | "failed" | "incomplete" | "unqueried" | "future";
+
+/** The clock can advance beyond a cached response. Only a complete
+ * source check spanning the entire UTC hour can establish a checked gap. */
+export function eventCalendarCell(day: string, hour: number, now: number, ledger?: ArchiveDayLedger): CalendarCellState {
+  const start = Date.parse(day + "T00:00:00Z") + hour * 3_600_000;
+  if (start >= now) return "future";
+  if (!ledger) return "unqueried";
+  if (!("checkedUntil" in ledger)) return ledger.status;
+  if (!(start < ledger.checkedUntil)) return "unqueried";
+  if (ledger.supportedHours.includes(hour)) return "supported";
+  if (ledger.status === "partial" || start + 3_600_000 > Math.min(ledger.checkedUntil, now)) return "incomplete";
+  return "gap";
+}
+
 /**
  * Resolves one full day's calendar ledger from the exact artifacts already
  * admitted into an EventManifest.  It is intentionally a coverage view, not
