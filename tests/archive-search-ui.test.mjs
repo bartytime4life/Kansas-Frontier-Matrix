@@ -307,7 +307,9 @@ test('Barton County recovers the pinned fictional page through the actual SQLite
  assert.deepEqual(await read(),['page:2']);
  f.click('Match exact phrase');assert.deepEqual(await read(),[]);
  assert.match(status(f.tree),/No matches/);
- f.click('Clear filters');assert.equal(f.calls.length,2);
+ f.click('Search words in any order');assert.deepEqual(await read(),['page:2']);
+ f.click('Match exact phrase');assert.deepEqual(await read(),[]);
+ f.click('Clear filters');assert.equal(f.calls.length,4);
  f.submit();assert.deepEqual(await read(),['page:1']);
  assert.equal(findNode(f.tree,n=>n.type==='article').props.children[0].props.children,'Prairie Ledger · Fixture');
  assert.equal(findNode(f.tree,n=>n.type==='a'&&n.props.target==='_blank').props.href,'https://www.loc.gov/fixture/1');
@@ -334,4 +336,29 @@ test('a filtered miss offers a broader draft while the accepted link still descr
   f.submit();assert.equal(f.calls[1].query.q,'Great Bend');
   assert.equal(f.calls[1].query.from,undefined);assert.equal(f.calls[1].query.title,undefined);
  }finally{f.h.dispose();}
+});
+
+test('an exact miss can search all words without losing the selected book or years',async t=>{
+ const f=await fixture('?q=%22Great+Bend%22&source=texts&title=Book.1&from=1900&to=1910');t.after(()=>f.h.dispose());
+ await f.answer(response(0,0,'texts'));
+ assert.equal(f.calls.length,1);
+ f.click('Search words in any order');
+ assert.deepEqual({...f.calls.at(-1).query},{q:'Great Bend',source:'texts',title:'Book.1',from:'1900',to:'1910',offset:'0',limit:'20',facets:'1'});
+ await f.fail();assert.equal(resultTitle(f.tree).props.children.join(''),'Results for "Great Bend"');
+ f.click('Retry last search');await f.answer(response(1,1,'texts'));
+ assert.match(findNode(f.tree,n=>n.props?.id==='archive-result-scope').props.children.join(''),/All words in any order/);
+ assert.equal(button(f.tree,'Search words in any order'),undefined);
+});
+
+test('phrase recovery skips operators, complex syntax, unknown totals and newer edits',async t=>{
+ const f=await fixture();t.after(()=>f.h.dispose());
+ for(const q of ['"land OR water"','"salt"','"great bend" AND river','"great bend*"','"a b c d e f g h i"','great bend']){
+  f.change('Words or phrase',q);f.submit();await f.answer(response(0,0));
+  assert.equal(button(f.tree,'Search words in any order'),undefined,q);
+ }
+ f.change('Words or phrase','"great bend"');f.submit();await f.answer(response(0,null));
+ assert.equal(button(f.tree,'Search words in any order'),undefined);
+ f.submit();await f.answer(response(0,0));
+ assert.ok(button(f.tree,'Search words in any order'));
+ f.change('From year','1901');assert.equal(button(f.tree,'Search words in any order'),undefined);
 });
