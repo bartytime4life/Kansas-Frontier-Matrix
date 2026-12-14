@@ -73,3 +73,32 @@ test('replacement capacity reads own their loading state and late failures canno
   await f.reply(3, capacity({ usedBytes: 8192 }));
   assert.equal(findNode(f.render(), n => n.props?.label === 'Estimated hosted table and index usage').props.used, 4096);
 });
+
+test('decision coverage is optional on legacy reports and cannot contradict file or reason totals', () => {
+  const report = local();
+  assert.equal(model.parseLocalReport(report).intake.coverage, undefined);
+  for (const coverage of [null, {}, { withHolds: 3, empty: 1, unreadable: 0 },
+    { withHolds: 1, empty: 1, unreadable: 1 }, { withHolds: 2, empty: 2, unreadable: -1 }]) {
+    report.intake.coverage = coverage;
+    assert.throws(() => model.parseLocalReport(report));
+  }
+  report.intake.coverage = { withHolds: 3, empty: 0, unreadable: 0 };
+  report.intake.holds = [];
+  assert.throws(() => model.parseLocalReport(report));
+  report.intake.state = ['measured'];
+  assert.throws(() => model.parseLocalReport(report));
+});
+
+test('dashboard separates unreadable decisions from empty lists and displays only aggregate fields', async t => {
+  const f = await fixture(t);
+  const report = local();
+  report.intake.coverage = { withHolds: 2, empty: 0, unreadable: 1, note: 'private record' };
+  const input = findNode(f.render(), n => n.type === 'input' && n.props.type === 'file');
+  input.props.onChange({ target: { files: [{ size: 600, text: async () => JSON.stringify(report) }] } });
+  await settle();
+  const output = text(f.render());
+  assert.match(output, /Files with incomplete hold information · 1/);
+  assert.match(output, /With holds 2 Empty hold list 0 Unreadable 1/);
+  assert.doesNotMatch(output, /private record/);
+  assert.equal(f.calls.length, 1);
+});

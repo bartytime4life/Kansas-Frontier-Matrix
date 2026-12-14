@@ -57,3 +57,24 @@ The [October 31 local library review](library-coverage-review-20261031.md)
 records the scope of completed checks, the TIGER bundle reconciliation, and
 remaining coverage gaps. Those local findings do not describe the hosted
 database's contents or establish a live connection between the two stores.
+
+## Decision coverage
+
+New local reports add an optional intake.coverage object. Each present file
+counts exactly once across withHolds, empty and unreadable. Duplicate or
+missing identities make intake counts unavailable. Malformed JSON, a missing
+or duplicate holds field, a non-array, or an array containing non-text or
+empty reasons counts as unreadable. Inspect those decisions locally before
+routing. The dashboard cannot infer their holds from the intake status.
+
+Only usable lists contribute to reason counts. A file counts once for each
+distinct reason, including the combined OTHER category. Counts can overlap.
+An empty list does not confer permission to share a file. Older reports
+still open with unknown decision coverage. The browser checks totals and
+retains only fixed aggregate fields. No report is uploaded.
+
+Run the SQLite preflight with the actual job executable. The intakeJson
+check exercises extraction, distinct counting and malformed JSON handling
+in memory. Spatial and full-text checks remain independent. A failed
+preflight still exits 1. No database migration is needed. Reverting the
+reporter and dashboard restores previous behavior without changing records.
