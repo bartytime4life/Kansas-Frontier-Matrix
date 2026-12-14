@@ -343,6 +343,13 @@ def pbdb_positions(header: list, key: str) -> list[int]:
         seen.setdefault(name, i)
     received = set(seen)
     required = set(wanted)
+    # Keep both kingdom fields in the retained CSV, without changing the SQL projection.
+    if key == "taxa" and len(header) != len(received):
+        raise FeedError(f"PBDB_COLUMNS_CHANGED {key}")
+    if key == "taxa" and received != required:
+        if received - required != {"kingdom", "kingdom_no"}:
+            raise FeedError(f"PBDB_COLUMNS_CHANGED {key}")
+        required = required | {"kingdom", "kingdom_no"}
     if not required <= received or received - required - PBDB_EXTRA_COLUMNS.get(key, set()):
         raise FeedError(f"PBDB_COLUMNS_CHANGED {key}")
     return [seen[name] for name in wanted]
