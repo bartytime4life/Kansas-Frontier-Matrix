@@ -106,7 +106,7 @@ node scripts/check-sqlite-runtime.mjs
 ```
 
 The JSON result records Node and SQLite versions, OS/architecture, and
-independent results for `node:sqlite`, an RTree spatial lookup and an
+independent results for `node:sqlite`, intake JSON handling, an RTree lookup and an
 external-content FTS5 phrase query. The probe uses a disposable in-memory
 database, needs no npm dependencies and exits 1 on failure. Retain the
 result and exit code with the service, environment, source SHA and timestamp.

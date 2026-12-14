@@ -5,7 +5,7 @@ const receipt = {
   sqlite: null,
   platform: process.platform,
   arch: process.arch,
-  checks: { nodeSqlite: "not-run", rtree: "not-run", fts5: "not-run" },
+  checks: { nodeSqlite: "not-run", intakeJson: "not-run", rtree: "not-run", fts5: "not-run" },
   errors: {},
 };
 
@@ -28,6 +28,18 @@ await check("nodeSqlite", async () => {
 });
 
 if (receipt.checks.nodeSqlite === "pass") {
+  await check("intakeJson", () => {
+    db.exec("PRAGMA trusted_schema=OFF");
+    const query = db.prepare(`
+      WITH decision(doc) AS (SELECT CASE WHEN json_valid(?) THEN ? ELSE '{}' END)
+      SELECT json_type(doc, '$.holds') AS kind, json_array_length(json_extract(doc, '$.holds')) AS items,
+        (SELECT count(DISTINCT value) FROM json_each(doc, '$.holds')) AS reasons FROM decision
+    `);
+    const data = JSON.stringify({ holds: ["review", "review", "rights"] });
+    assert.deepEqual({ ...query.get(data, data) }, { kind: "array", items: 3, reasons: 2 });
+    assert.deepEqual({ ...query.get("{", "{") }, { kind: null, items: null, reasons: 0 });
+  });
+
   await check("rtree", () => {
     db.exec(`
       CREATE VIRTUAL TABLE bounds USING rtree(id, min_lon, max_lon, min_lat, max_lat);

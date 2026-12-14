@@ -49,3 +49,45 @@ test('report generation is read-only and the CLI creates a private file without 
   await assert.rejects(run(process.execPath, ['scripts/pc-pipeline/data-status.mjs', '--catalog', intake, '--intake', intake, '--output', output]));
   assert.deepEqual(await readFile(output), first); assert.deepEqual(await readFile(intake), before);
 });
+
+test('hold coverage partitions present files, flags unreadable decisions and keeps unknown text private', async t => {
+  const { intake } = await fixture(t);
+  const db = new DatabaseSync(intake);
+  const add = db.prepare("INSERT INTO items VALUES (?,1,'review',?)");
+  const invalid = ['{', null, '{}', '[]', '{"holds":"RIGHTS_UNKNOWN"}', '{"holds":[null]}',
+    '{"holds":[" "]}', '{"holds":[],"holds":["private-reason"]}', '{"holds":[{}]}'];
+  invalid.forEach((value, index) => add.run('bad-' + index, value));
+  add.run('empty', '{"holds":[]}');
+  add.run('multi', '{"holds":["REVIEW_FLAGS","REVIEW_FLAGS","RIGHTS_UNKNOWN"]}');
+  db.close();
+  const before = await readFile(intake);
+  const report = await localDataStatus({ catalogs: [intake], intake });
+  assert.deepEqual(report.intake.coverage, { withHolds: 4, empty: 1, unreadable: invalid.length });
+  assert.deepEqual(report.intake.holds, [
+    { code: 'REVIEW_FLAGS', files: 2 }, { code: 'RIGHTS_UNKNOWN', files: 2 },
+    { code: 'OTHER', files: 1 }, { code: 'REVIEWED_LOCAL_ONLY', files: 1 },
+  ]);
+  assert.doesNotMatch(JSON.stringify(report), /private|bad-|multi/);
+  assert.deepEqual(await readFile(intake), before);
+});
+
+test('duplicate identities cannot produce plausible file-level totals', async t => {
+  const { intake } = await fixture(t);
+  const db = new DatabaseSync(intake);
+  db.exec(`INSERT INTO items VALUES ('private-file-one',1,'ready','{"holds":[]}')`);
+  db.close();
+  const report = await localDataStatus({ catalogs: [intake], intake });
+  assert.equal(report.intake.state, 'unavailable');
+  assert.equal(report.sql.state, 'measured');
+});
+
+test('runtime preflight reports intake JSON behavior separately from spatial and text extensions', async () => {
+  let result;
+  try { result = await run(process.execPath, ['scripts/check-sqlite-runtime.mjs']); }
+  catch (error) { assert.equal(error.code, 1); result = error; }
+  const receipt = JSON.parse(result.stdout);
+  assert.equal(receipt.node, process.versions.node);
+  assert.equal(receipt.checks.intakeJson, 'pass');
+  for (const feature of ['rtree', 'fts5']) assert.ok(['pass', 'fail'].includes(receipt.checks[feature]));
+  assert.equal(result.code === 1, Object.values(receipt.checks).includes('fail'));
+});
