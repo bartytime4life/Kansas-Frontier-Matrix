@@ -482,3 +482,7 @@ freshness incident. Warming cannot establish source currency or guarantee
 cache residency after a large scan. Keep the existing query deadlines.
 A hosted merge alone does not replace the workstation's pinned warmer.
 For rollback, restore the previous local warmer and its matching dependencies.
+
+ASOS and wind warm-ups use fixed historical windows because their counts
+cover the full requested date range even for small pages. These samples do
+not measure the latest observation. Keep the separate feed receipt checks.

@@ -99,3 +99,15 @@ test('count internal storm rows before public events mapping without logging con
  assert.equal(event.rows,1);
  assert.ok(!JSON.stringify(summarize(result,1)).includes('fixture-only'));
 });
+
+test('weather warm-ups bound the count query as well as the page size',()=>{
+ assert.deepEqual(questionsFor('asos-5min').map(q=>q.station),['KICT','KTOP']);
+ for(const id of ['asos-5min','wind-observations','wind-daily']){
+  for(const input of questionsFor(id)){
+   const q=DATASETS.get(id).parse(input);
+   const span=Date.parse(q.to)-Date.parse(q.from);
+   assert.ok(span>=0&&span<=(id==='wind-daily'?31:1)*86400000);
+   assert.ok(q.limit<=50);
+  }
+ }
+});
