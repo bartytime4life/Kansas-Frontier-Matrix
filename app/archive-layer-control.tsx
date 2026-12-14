@@ -1,11 +1,11 @@
 'use client';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useId, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import type { Map as MapLibreMap, MapLayerMouseEvent } from './maplibre-seam';
 import type { Geometry } from 'geojson';
 import { ARCHIVE_LAYERS, type ArchiveLayer } from './archive-layer-catalog';
 import { archiveArea, archiveDetails, archiveFeatures, archiveQuery, archiveTotal, countyShapes, fetchArchive, prismScale, rowKey, rowLabel, textValue, type ArchiveAnswer } from './archive-layer-data';
 import styles from './archive-layer-control.module.css';
-import { defaultArchiveView, type ArchiveView, type ArchiveViews } from './archive-layer-view';
+import { defaultArchiveView, stormBounds, stormDateError, type ArchiveView, type ArchiveViews } from './archive-layer-view';
 
 type PageReceipt = Pick<ArchiveAnswer,'generatedAt'|'count'|'cache'|'total'|'totalCapped'|'hasMore'>;
 type Loaded = { rows: ArchiveAnswer['rows']; shapes: Map<string,Geometry>; scope: string; query: Record<string,string>; received: PageReceipt[] };
@@ -24,6 +24,8 @@ function ArchiveLayerRow({layer,mapRef,styleReady,selected,shown,onChange,onInsp
   const [expanded,setExpanded]=useState(false),[picked,setPicked]=useState<number|null>(null);
   const monthInput=useRef<HTMLInputElement>(null);
   const [month,setMonth]=useState(()=>defaultArchiveView().month),[variable,setVariable]=useState('ppt');
+  const stormStart=useRef<HTMLInputElement>(null);
+  const errorId=useId();
   const [from,setFrom]=useState(()=>`${new Date().getUTCFullYear()}-01-01`),[to,setTo]=useState(()=>new Date().toISOString().slice(0,10));
   const [detail,setDetail]=useState<{title:string; dataset:string; query:Record<string,string>; answer:ArchiveAnswer}|null>(null),[detailStatus,setDetailStatus]=useState('');
   const request=useRef<AbortController|null>(null),detailRequest=useRef<AbortController|null>(null);
@@ -56,6 +58,7 @@ function ArchiveLayerRow({layer,mapRef,styleReady,selected,shown,onChange,onInsp
   }
 
   async function load(more=false, restored?: ArchiveView) {
+    if(layer.kind==='storms'&&!more&&stormDateError(restored?.from??from,restored?.to??to))return;
     request.current?.abort(); const controller=new AbortController();request.current=controller;
     const generation=++sequence.current;setLoading(true);setStatus('Loading archive…');
     const previous=more?loaded:null;
@@ -187,6 +190,12 @@ function ArchiveLayerRow({layer,mapRef,styleReady,selected,shown,onChange,onInsp
     ? `${appliedClimate.from} · ${climateMeasures.find(([id])=>id===appliedClimate.variable)?.[1]??appliedClimate.variable}`
     : '';
   const pendingClimate=appliedClimate&&(month!==appliedClimate.from||variable!==appliedClimate.variable);
+  const storms=layer.kind==='storms';
+  const stormError=storms?stormDateError(from,to):'';
+  const stormInputs=storms?{...stormBounds,required:true,'aria-invalid':!!stormError,'aria-describedby':stormError?errorId:undefined}:{};
+  const stormQuery=storms?loaded?.query:undefined;
+  const pendingStorm=stormQuery&&(stormQuery.from!==from||stormQuery.to!==to);
+  const stormLabel=stormQuery?`${stormQuery.from} through ${stormQuery.to}`:'';
   const lastPage=loaded?.received.at(-1);
   const stale=loaded?.received.some(answer=>answer.cache?.state==='stale');
   const totalChanged=lastPage&&loaded?.received.some(page=>page.total!==lastPage.total||page.totalCapped!==lastPage.totalCapped);
@@ -194,8 +203,9 @@ function ArchiveLayerRow({layer,mapRef,styleReady,selected,shown,onChange,onInsp
     (lastPage.hasMore||lastPage.total!==null&&loaded.rows.length<lastPage.total);
   const hasMore=loaded&&moreReported&&loaded.rows.length<DISPLAY_LIMIT&&layer.kind!=='prism';
   const limited=loaded&&moreReported&&loaded.rows.length===DISPLAY_LIMIT;
-  const baseSummary=!enabled?'Not selected':loading?'Loading':loaded?`${drawLabel} · ${prepared?.collection.features.length??0} features${stale?' · cached, PC unavailable':''}`:status;
-  const summary=enabled&&climateLabel?baseSummary+` · ${climateLabel}${pendingClimate&&!loading?' · Changes pending':''}`:baseSummary;
+  const baseSummary=!enabled?'Not selected':storms&&!loaded&&stormError?'Check storm dates':loading?'Loading':loaded?`${drawLabel} · ${prepared?.collection.features.length??0} features${stale?' · cached, PC unavailable':''}`:status;
+  const appliedLabel=climateLabel||stormLabel;
+  const summary=enabled&&appliedLabel?baseSummary+` · ${appliedLabel}${(pendingClimate||pendingStorm)&&!loading?' · Changes pending':''}`:baseSummary;
   const breakdown=prepared&&loaded?.rows.length?[
     {label:'Usable geometry',count:prepared.collection.features.length},
     {label:'No usable geometry',count:prepared.unlocated},
@@ -213,9 +223,16 @@ function ArchiveLayerRow({layer,mapRef,styleReady,selected,shown,onChange,onInsp
           monthInput.current?.focus();
         }}>Restore loaded settings</button>}
       </div>}
-      {['storms','stations','wind','water'].includes(layer.kind)&&<div className={styles.form}><label>From<input type="date" value={from} onInput={event=>{clearDetail();setFrom(event.currentTarget.value);}}/></label><label>Through<input type="date" value={to} onInput={event=>{clearDetail();setTo(event.currentTarget.value);}}/></label></div>}
-      {enabled&&<button type="button" disabled={loading||!styleReady} onClick={()=>void load()}>{loading?'Loading…':['tiger','stations','reaches','recovered'].includes(layer.kind)?'Load around map centre':'Load selected data'}</button>}
-      {enabled&&<p role="status">{status}</p>}
+      {['storms','stations','wind','water'].includes(layer.kind)&&<div className={styles.form}><label>From<input type="date" ref={stormStart} {...stormInputs} value={from} onInput={event=>{clearDetail();setFrom(event.currentTarget.value);}}/></label><label>Through<input type="date" {...stormInputs} value={to} onInput={event=>{clearDetail();setTo(event.currentTarget.value);}}/></label></div>}
+      {enabled&&stormError&&<p id={errorId} role="status" className={styles.notice}>{stormError}</p>}
+      {enabled&&stormQuery&&pendingStorm&&<div className={styles.drawFeedback}>
+        <p role="status">Loaded dates · {stormLabel}. {hasMore?'The next page uses these dates.':''}</p>
+        {!loading&&<button type="button" onClick={()=>{
+          setFrom(stormQuery.from);setTo(stormQuery.to);stormStart.current?.focus();
+        }}>Restore loaded dates</button>}
+      </div>}
+      {enabled&&<button type="button" disabled={loading||!styleReady||!!stormError} onClick={()=>void load()}>{loading?'Loading…':['tiger','stations','reaches','recovered'].includes(layer.kind)?'Load around map centre':'Load selected data'}</button>}
+      {enabled&&!(stormError&&!loaded&&status==='Not selected')&&<p role="status">{status}</p>}
       {enabled&&loaded&&!!prepared?.collection.features.length&&<div className={styles.drawFeedback}>
         <p role="status" ref={drawStatus} tabIndex={-1}>
           {drawState==='failed'?'The map could not draw this layer. The loaded records are still available.':

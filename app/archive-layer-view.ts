@@ -7,6 +7,17 @@ export function defaultArchiveView(now = new Date()): ArchiveView {
   return { month: previous.toISOString().slice(0,7), variable:'ppt', from:`${now.getUTCFullYear()}-01-01`, to:now.toISOString().slice(0,10), area:'' };
 }
 const day = (value: unknown): value is string => typeof value==='string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0,10)===value;
+// The relay interprets empty endpoints as broad defaults. Require an explicit
+// interval for Explorer storm searches while retaining inclusive single days.
+export const stormBounds={min:'1950-01-01',max:'2100-12-31'} as const;
+export function stormDateError(from:string,to:string):string {
+  if(!day(from)||!day(to))return 'Enter both storm dates using valid calendar days.';
+  if(from<stormBounds.min||to<stormBounds.min||from>stormBounds.max||to>stormBounds.max)
+    return 'Choose storm dates from 1950 through 2100.';
+  if(from>to)return 'The From date must be on or before the Through date.';
+  return '';
+}
+
 export function parseArchiveViews(raw: string | null): ArchiveViews {
   const views: ArchiveViews = {};
   if(!raw || raw.length>16000)return views;

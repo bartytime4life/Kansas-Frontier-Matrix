@@ -468,3 +468,41 @@ test('PRISM failed requests and edits during refresh cannot relabel the accepted
   assert.doesNotMatch(climateSummary(h.render()),/Changes pending/);
  }finally{h.harness.dispose();}
 });
+
+test('storm archive requires two ordered calendar days within relay bounds',()=>{
+ for(const [from,to] of [['','2025-01-01'],['2025-01-01',''],['2025-02-29','2025-03-01'],['2025-02-03','2025-02-02'],['1949-12-31','1950-01-01'],['2100-12-31','2101-01-01']]){
+  assert.ok(views.stormDateError(from,to));
+ }
+ assert.equal(views.stormDateError('1950-01-01','2100-12-31'),'');
+ assert.equal(views.stormDateError('2024-02-29','2024-02-29'),'');
+});
+
+test('storm edits cannot broaden requests, change loaded paging dates or replace the shared view',async()=>{
+ const calls=[],id='archive-storms';
+ const h=await rowHarness(async(_id,q)=>{
+  calls.push(q);
+  return answer('storm-events',[{eventId:calls.length,location:{begin:{lat:38,lon:-98}}}],{total:2});
+ });
+ try{
+  Object.assign(h.props,{layer:get('storms'),selected:[id],shown:new Set([id]),styleReady:true,
+   views:{[id]:{...views.defaultArchiveView(),from:'2024-02-29',to:'2024-03-01'}}});
+  h.render();await pause();await settle();let tree=h.render();
+  const first=t=>findNode(t,n=>n.props?.type==='date');
+  first(tree).props.onInput({currentTarget:{value:''}});
+  tree=h.render();
+  const load=findNode(tree,n=>n.props?.children==='Load selected data');
+  assert.equal(load.props.disabled,true);
+  load.props.onClick();await settle();
+  assert.equal(calls.length,1);
+  assert.match(nodeText(tree),/Enter both storm dates/);
+  assert.match(nodeText(findNode(tree,n=>n.type==='small')),/2024-02-29 through 2024-03-01.*Changes pending/);
+  findNode(tree,n=>n.props?.children==='Load next page').props.onClick();
+  await settle();tree=h.render();
+  assert.deepEqual([calls[1].from,calls[1].to,calls[1].offset],['2024-02-29','2024-03-01','1']);
+  findNode(tree,n=>n.props?.children==='Restore loaded dates').props.onClick();
+  tree=h.render();
+  assert.equal(first(tree).props.value,'2024-02-29');
+  assert.doesNotMatch(nodeText(tree),/Changes pending|Enter both storm dates/);
+  assert.equal(calls.length,2);assert.equal(h.saves.length,1);
+ }finally{h.harness.dispose();}
+});
