@@ -217,3 +217,22 @@ result with an unchanged draft and a phrase the existing shortcut can
 recreate. Operators inside quotes stay literal. In the fictional SQLite
 control, searching the words separately recovers page 2 before either
 filter is removed.
+
+## Inspect a decade
+
+Choose **Browse years** on a phone or go to **Hits by decade** beside the
+results on desktop. Expand **View counts by year** to check whether one year
+accounts for most of a bar. This uses the accepted response and makes no
+additional request. Years without returned matches are omitted. Undated
+matches remain separate and never contribute to a decade.
+
+Each count represents matching newspaper pages or text parts. Uneven
+coverage and OCR quality limit comparisons. An increase alone cannot show
+that an event became more frequent. Inspect the original sources.
+
+In the archive reader, the summary total stops at 10,000. When year counts
+are requested the reader continues through all filtered matches. For
+example, 5 fictional pages from 1919 and 10,000 from 1920 yield a 10,000+
+summary with 10,005 dated matches. Check that both years remain visible,
+that a draft collection change leaves the accepted units intact and that
+a response containing only undated matches has no empty chart.
