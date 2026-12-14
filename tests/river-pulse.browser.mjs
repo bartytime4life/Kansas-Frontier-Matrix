@@ -455,6 +455,10 @@ test('Observatory calendar requests the whole day before seeking outside a loade
   await p.activate('[aria-controls="archive-calendar"]');
   await p.wait("document.querySelectorAll('.event-calendar-cell').length === 168", 'all seven days');
   assert.equal(await p.evaluate("document.querySelector('.event-query select').value"), '24');
+  assert.equal(await p.evaluate(`Array.from(document.querySelectorAll('.event-calendar-cell')).every(button => {
+    const rect = button.getBoundingClientRect();
+    return rect.width >= 44 && rect.height >= 44;
+  })`), true, 'all 168 mobile hour targets are at least 44 CSS pixels on both axes');
   const noon = '.event-calendar-cell[aria-label*="Sat, Jun 7 12:00 UTC"]';
   await p.activate(noon);
   await p.wait("document.querySelector('.event-transport strong')?.textContent.includes('2025-06-07 · 12:00:00 UTC')", 'noon replay');

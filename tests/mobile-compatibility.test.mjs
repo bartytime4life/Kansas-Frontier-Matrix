@@ -42,7 +42,7 @@ test("mobile map keeps one header row with named menus and reachable map actions
   assert.match(css, /\.map-mobile-actions button, \.map-mobile-actions a \{ min-height: 48px;/);
   assert.match(css, /\.data-notices-trigger \{ min-width: 44px !important; width: 44px;/);
   assert.match(css, /\.map-source-status \{[\s\S]*border-radius: 20px 20px 0 0/);
-  assert.match(css, /\.event-workspace \.event-calendar-cell \{ min-height: 32px/);
+  assert.match(css, /\.event-workspace \.event-calendar-cell \{ min-height: 44px; touch-action: manipulation;/);
 
   const finalToolSheetOverride = css.lastIndexOf(".map-utility-panel[data-view]");
   assert.ok(finalToolSheetOverride > css.lastIndexOf(".map-utility-panel { top: var(--map-overlay-top); right: 68px; }"));
