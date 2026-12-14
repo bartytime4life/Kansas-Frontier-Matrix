@@ -410,3 +410,61 @@ test('PRISM withholds incomparable fills without guessing units or the requested
   assert.match(scale.notice,/Fill withheld/);
  }
 });
+
+async function climateRow(fetcher) {
+ const h=await rowHarness(fetcher);
+ const id='archive-prism';
+ Object.assign(h.props,{layer:get('prism'),selected:[id],shown:new Set([id]),styleReady:true,
+  views:{[id]:{...views.defaultArchiveView(),month:'2025-08',variable:'ppt'}}});
+ h.render();await pause();await settle();h.render();
+ return h;
+}
+const climateSummary=tree=>nodeText(findNode(tree,n=>n.type==='small'));
+const climateButton=(tree,label)=>findNode(tree,n=>n.type==='button'&&n.props.children===label);
+const changeMonth=(tree,value)=>findNode(tree,n=>n.props?.type==='month').props.onInput({currentTarget:{value}});
+
+test('PRISM edits and reset keep the loaded period and measure without fetching or changing shared state',async()=>{
+ let calls=0;
+ const h=await climateRow(async()=>{calls++;return answer('prism-county',[]);});
+ try{
+  let tree=h.render();
+  assert.match(climateSummary(tree),/2025-08 · Precipitation/);
+  findNode(tree,n=>n.type==='select').props.onChange({target:{value:'tmax'}});
+  tree=h.render();
+  assert.match(climateSummary(tree),/Changes pending/);
+  changeMonth(tree,'2025-09');
+  tree=h.render();
+  assert.match(climateSummary(tree),/2025-08 · Precipitation/);
+  climateButton(tree,'Restore loaded settings').props.onClick();
+  tree=h.render();
+  assert.equal(findNode(tree,n=>n.props?.type==='month').props.value,'2025-08');
+  assert.equal(findNode(tree,n=>n.type==='select').props.value,'ppt');
+  assert.doesNotMatch(nodeText(tree),/Changes pending|Restore loaded settings/);
+  assert.equal(calls,1);assert.equal(h.saves.length,1);
+ }finally{h.harness.dispose();}
+});
+
+test('PRISM failed requests and edits during refresh cannot relabel the accepted result',async()=>{
+ let calls=0,resolve;
+ const h=await climateRow(async()=>{
+  if(++calls===2)throw Error('Fixture unavailable');
+  if(calls===3)return new Promise(r=>resolve=r);
+  return answer('prism-county',[]);
+ });
+ try{
+  changeMonth(h.render(),'2025-09');
+  climateButton(h.render(),'Load selected data').props.onClick();
+  await settle();let tree=h.render();
+  assert.match(nodeText(tree),/The previous climate result is still available/);
+  assert.match(climateSummary(tree),/2025-08 · Precipitation.*Changes pending/);
+  assert.equal(h.saves.length,1);
+  climateButton(tree,'Load selected data').props.onClick();
+  assert.match(climateSummary(h.render()),/2025-08 · Precipitation/);
+  changeMonth(h.render(),'2025-10');
+  resolve(answer('prism-county',[]));await settle();tree=h.render();
+  assert.match(climateSummary(tree),/2025-09 · Precipitation.*Changes pending/);
+  assert.equal(h.saves.at(-1)[1].month,'2025-09');
+  changeMonth(tree,'2025-09');
+  assert.doesNotMatch(climateSummary(h.render()),/Changes pending/);
+ }finally{h.harness.dispose();}
+});

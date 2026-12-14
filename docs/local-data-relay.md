@@ -120,6 +120,13 @@ form. Notes that travel with each dataset's `source`:
   Geometry eligibility does not establish that a feature is visible in
   the viewport. For PRISM, a county with geometry can still lack a numeric
   value. A modeled zero remains distinct from missing data.
+- **PRISM controls.** The layer summary identifies the month and measure
+  of the last successful query, even if that query returned no rows.
+  Editing a control marks changes pending. **Restore loaded settings**
+  resets both controls without a request. **Load selected data** submits
+  the current selection. On failure the previous result and shared view
+  remain in place. If you edit during a request, the result uses the
+  submitted settings and any newer changes remain pending.
 - **PRISM county legend.** Only numeric means on loaded, eligible shapes
   contribute to the scale. A single distinct mean uses one swatch in the
   layer color, including zero. A range uses the same two endpoints as the

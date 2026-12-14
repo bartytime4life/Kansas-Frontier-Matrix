@@ -15,3 +15,6 @@
 .drawFeedback{display:grid;gap:8px;min-width:0}
 .drawFeedback:has(button){border-left:3px solid #efce86;background:#efce8615;padding:10px}
 .drawFeedback button:enabled{background:#b7e9db;color:#102b3a;font-weight:650;text-align:center}
+.climateForm{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:8px;min-width:0}
+.climateForm :is(input,select){width:100%;box-sizing:border-box}
+.climateForm+.notice button{margin-top:8px}
