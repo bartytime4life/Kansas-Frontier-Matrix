@@ -317,3 +317,35 @@ timeout extension or reduced layout matrix is used. This is a bounded
 paint/actionability qualification change, not a claim of a proven product
 stacking fix. The successor receipt records the local five-layout pass and
 leaves exact-head CI and independent review pending.
+
+## River Pulse station observations
+
+In River Pulse, choose a gauge and open **Station & basin**. The existing
+USGS monitoring-location response supplies county, hydrologic unit code,
+drainage area and contributing area. An absent area remains unreported.
+The link uses the validated station identifier. These fields describe the
+station and provide no basis for assigning the reading to the whole basin.
+See [USGS station metadata](https://waterdata.usgs.gov/ks/nwis/uv?site_no=06889000)
+and [daily mean query semantics](https://api.waterdata.usgs.gov/docs/ogcapi/gis/).
+
+The adapter rejects incompatible series, units or statistics within a
+station. A tie between conflicting newest revisions also fails closed,
+including when both revision clocks are absent. A newer explicit revision
+can supersede an older dispute. A rejected statewide batch can leave
+other batches visible as partial context. The parser indexes frozen samples
+by station for repeated playback. Refresh replaces the index with the data.
+
+The chart counts numeric samples against rows returned after revision
+selection. This ratio cannot establish expected reporting coverage.
+A null final sample leaves Latest unreported. Isolated readings remain
+visible and shaded breaks separate numeric runs across nulls or intervals
+over 30 minutes for continuous data or one day for daily means. These
+are display thresholds. A break alone cannot establish a gauge outage.
+Daily means use the reporting date. The inspector retains qualification
+and modification time independently of the observation clock.
+
+Run the streamflow, river and water test families with Node after npm ci.
+For a built loopback candidate, run tests/river-pulse.browser.mjs with
+KFM_TEST_CHROME set to a Chromium executable. These use synthetic inputs.
+Actual provider coverage, deployed behavior and release approval require
+separate checks. No new source activation or private capture is involved.

@@ -10,7 +10,7 @@ const observation = (value, patch = {}) => ({ stationId, observedAt: '2026-10-11
 const packet = (observations, state = 'ready') => ({ format: 'kfm-usgs-streamflow-v1', feed: 'usgs-streamflow', state, retrievedAt: '2026-10-11T01:00:00.000Z', query: { mode: 'recent-series', start: '2026-10-10T01:00:00.000Z', end: '2026-10-11T01:00:00.000Z', parameterCode: '00060' }, stations: [{ stationId, name: 'Ellsworth', longitude: -98.23, latitude: 38.73, agencyCode: 'USGS', siteTypeCode: 'ST' }], observations, source: 'https://api.waterdata.usgs.gov/ogcapi/v1/collections/continuous', limitation: 'Source-specific qualification retained', truncated: false, interpolation: false, evidenceRole: 'EXTERNAL_CONTEXT_ONLY' });
 
 test('wire roundtrip preserves zero, null, precision, dates, qualifiers, revision and all source metadata', () => {
-  const original = packet([observation(0), observation(null, { observedAt: '2026-10-11T00:30:00.000Z', qualifier: null, qualifiers: [] }), observation(1.23456789012345, { observedAt: '2026-10-11T00:45:00.000Z', approvalStatus: 'Approved', statisticId: '00011', lastModified: null })], 'partial');
+  const original = packet([observation(0, { statisticId: '00011' }), observation(null, { statisticId: '00011', observedAt: '2026-10-11T00:30:00.000Z', qualifier: null, qualifiers: [] }), observation(1.23456789012345, { observedAt: '2026-10-11T00:45:00.000Z', approvalStatus: 'Approved', statisticId: '00011', lastModified: null })], 'partial');
   original.truncated = true;
   const wire = JSON.parse(JSON.stringify(encode(original)));
   assert.equal(wire.transport, STREAMFLOW_TRANSPORT);
@@ -40,4 +40,12 @@ test('a realistic repeated-observation window shrinks without changing the full 
   const wire = encode(original);
   assert.deepEqual(decode(wire), original);
   assert.ok(Buffer.byteLength(JSON.stringify(wire)) < Buffer.byteLength(JSON.stringify(original)) * .25);
+});
+
+test('mixed statistics roundtrip losslessly but cannot form a single station series', () => {
+  const mixed = packet([observation(0), observation(null, { observedAt: '2026-10-11T00:30:00.000Z' }),
+    observation(1.23456789012345, { observedAt: '2026-10-11T00:45:00.000Z', statisticId: '00011' })]);
+  const decoded = decode(JSON.parse(JSON.stringify(encode(mixed))));
+  assert.deepEqual(decoded, mixed);
+  for (const candidate of [mixed, decoded]) assert.throws(() => parseStreamflowBundle(candidate), /units or statistics/);
 });

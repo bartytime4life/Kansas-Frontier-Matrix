@@ -4492,7 +4492,15 @@ body { font-size: 14px; }
 .hydrology-chart { height: 180px; margin-top: 8px; overflow: hidden; cursor: crosshair; border: 0; border-radius: 0; background: linear-gradient(180deg, #092b35aa, #06151f); }
 .hydrology-chart-segment { stroke: #83fbe7; stroke-width: 2; filter: drop-shadow(0 0 3px #59e3d566); }
 .hydrology-observatory[data-playing="true"] .hydrology-chart-segment { stroke-dasharray: none; animation: none; }
-.river-chart-axis { fill: #96b9c5; font: 12px ui-monospace, monospace; }
+.river-isolated-sample { fill: #83fbe7; stroke: #08232a; stroke-width: 1.5; }
+.river-chart-gap { fill: #ffc27c20; stroke: #ffc27c85; stroke-dasharray: 3 5; }
+.river-basin { color: #bdd9df; font-size: .875rem; overflow-wrap: anywhere; }
+.river-basin summary { cursor: pointer; padding-block: 10px; }
+.river-basin a { color: #99f2df; text-underline-offset: 3px; }
+.hydrology-hydrograph, .hydrology-hydrograph figure, .river-sample-probe { min-width: 0; overflow-wrap: anywhere; }
+.hydrology-hydrograph > header { flex-wrap: wrap; }
+.hydrology-hydrograph-summary { grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr)); }
+.hydrology-hydrograph-summary dd { white-space: normal; overflow-wrap: anywhere; }
 .river-probe-line { stroke: #d5fff6; stroke-width: 1; stroke-dasharray: 3 5; opacity: .6; }
 .river-probe-halo { fill: #b2fff125; stroke: #a8f8eb55; }
 .river-probe-dot { fill: #e4fff4; stroke: #164650; stroke-width: 2; }
@@ -4501,7 +4509,7 @@ body { font-size: 14px; }
 .river-sample-probe span { color: #94b9c8; font-size: 12px; letter-spacing: .07em; }
 .river-sample-probe strong { color: #baffef; font-size: 21px; font-variant-numeric: tabular-nums; }
 .river-sample-probe time, .river-sample-probe small { color: #bdcfd6; font-size: 12px; }
-.river-sample-probe input { width: 100%; accent-color: #90f8dc; cursor: pointer; min-height: 22px; }
+.river-sample-probe input { width: 100%; accent-color: #90f8dc; cursor: pointer; min-height: 44px; }
 .hydrology-chart-caption, .hydrology-chart-boundary, .hydrology-hydrograph-summary dt { font-size: 12px; }
 .hydrology-hydrograph-summary dd { font-size: 16px; color: #e1f5f4; }
 .hydrology-legend summary { font-size: 14px; }
