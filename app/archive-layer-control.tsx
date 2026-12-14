@@ -13,6 +13,8 @@ type Props = { mapRef: RefObject<MapLibreMap | null>; styleReady: boolean; selec
 const DISPLAY_LIMIT=1000, DRAW_NOTICE_MS=10000;
 const stamp = (value: unknown) => typeof value === 'string' && Number.isFinite(Date.parse(value)) ? new Date(value).toLocaleString() : 'not supplied';
 
+const climateMeasures=[['ppt','Precipitation'],['tmax','Maximum temperature'],['tmin','Minimum temperature'],['tmean','Mean temperature'],['tdmean','Dew point'],['vpdmin','Minimum vapor-pressure deficit'],['vpdmax','Maximum vapor-pressure deficit'],['soltotal','Solar irradiance · horizontal'],['solslope','Solar irradiance · terrain slope']] as const;
+
 export function ArchiveLayerControl(props: Props) {
   return <>{ARCHIVE_LAYERS.map(layer => <ArchiveLayerRow key={layer.id} {...props} layer={layer}/>)}</>;
 }
@@ -20,6 +22,7 @@ function ArchiveLayerRow({layer,mapRef,styleReady,selected,shown,onChange,onInsp
   const enabled=selected.includes(layer.id);
   const [loaded,setLoaded]=useState<Loaded|null>(null),[status,setStatus]=useState('Not selected'),[loading,setLoading]=useState(false);
   const [expanded,setExpanded]=useState(false),[picked,setPicked]=useState<number|null>(null);
+  const monthInput=useRef<HTMLInputElement>(null);
   const [month,setMonth]=useState(()=>defaultArchiveView().month),[variable,setVariable]=useState('ppt');
   const [from,setFrom]=useState(()=>`${new Date().getUTCFullYear()}-01-01`),[to,setTo]=useState(()=>new Date().toISOString().slice(0,10));
   const [detail,setDetail]=useState<{title:string; dataset:string; query:Record<string,string>; answer:ArchiveAnswer}|null>(null),[detailStatus,setDetailStatus]=useState('');
@@ -76,13 +79,13 @@ function ArchiveLayerRow({layer,mapRef,styleReady,selected,shown,onChange,onInsp
       const {generatedAt,count,cache,total,totalCapped,hasMore}=answer;
       setLoaded({rows,shapes,query:previous?.query??query,
         received:[...(previous?.received??[]),{generatedAt,count,cache,total,totalCapped,hasMore}],
-        scope:previous?.scope??(local?`1° square around ${(Number(area.split(',')[1])+.5).toFixed(2)}°N, ${Math.abs(Number(area.split(',')[0])+.5).toFixed(2)}°W. Pan and reload to explore another area.`:layer.kind==='prism'?`${applied.month} · ${applied.variable} · 4 km model grid, county summaries`:layer.kind==='storms'?`${applied.from} through ${applied.to} · reported local source times`:'Retained Kansas archive; each record keeps its own dates.')});
+        scope:previous?.scope??(local?`1° square around ${(Number(area.split(',')[1])+.5).toFixed(2)}°N, ${Math.abs(Number(area.split(',')[0])+.5).toFixed(2)}°W. Pan and reload to explore another area.`:layer.kind==='prism'?'4 km model grid, county summaries':layer.kind==='storms'?`${applied.from} through ${applied.to} · reported local source times`:'Retained Kansas archive; each record keeps its own dates.')});
       if(!previous)onView(layer.id,{...applied,area});
       setStatus(answer.count?'Data received':previous?'No further records returned. Previously loaded records are still displayed.':'No records for this selection. Try another area or date.');
     } catch(error) {
       if(generation!==sequence.current||!enableRef.current)return;
       const message=controller.signal.aborted?'Archive request timed out. Retry when the PC is available.':error instanceof Error?error.message:'Archive unavailable.';
-      setStatus(loaded?`${message} Previously loaded records are still displayed.`:message);
+      setStatus(loaded?`${message} ${layer.kind==='prism'?'The previous climate result is still available.':'Previously loaded records are still displayed.'}`:message);
     } finally {
       clearTimeout(timer);
       if(request.current===controller){request.current=null;setLoading(false);}
@@ -179,6 +182,11 @@ function ArchiveLayerRow({layer,mapRef,styleReady,selected,shown,onChange,onInsp
   }
   const drawLabel=!prepared?.collection.features.length?'No mappable features':!styleReady?'Waiting for map style':
     drawState==='failed'?'Map drawing failed':drawState==='slow'?'Still preparing map':drawState==='ready'?'Displayed':'Preparing map';
+  const appliedClimate=layer.kind==='prism'?loaded?.query:undefined;
+  const climateLabel=appliedClimate
+    ? `${appliedClimate.from} · ${climateMeasures.find(([id])=>id===appliedClimate.variable)?.[1]??appliedClimate.variable}`
+    : '';
+  const pendingClimate=appliedClimate&&(month!==appliedClimate.from||variable!==appliedClimate.variable);
   const lastPage=loaded?.received.at(-1);
   const stale=loaded?.received.some(answer=>answer.cache?.state==='stale');
   const totalChanged=lastPage&&loaded?.received.some(page=>page.total!==lastPage.total||page.totalCapped!==lastPage.totalCapped);
@@ -186,16 +194,25 @@ function ArchiveLayerRow({layer,mapRef,styleReady,selected,shown,onChange,onInsp
     (lastPage.hasMore||lastPage.total!==null&&loaded.rows.length<lastPage.total);
   const hasMore=loaded&&moreReported&&loaded.rows.length<DISPLAY_LIMIT&&layer.kind!=='prism';
   const limited=loaded&&moreReported&&loaded.rows.length===DISPLAY_LIMIT;
+  const baseSummary=!enabled?'Not selected':loading?'Loading':loaded?`${drawLabel} · ${prepared?.collection.features.length??0} features${stale?' · cached, PC unavailable':''}`:status;
+  const summary=enabled&&climateLabel?baseSummary+` · ${climateLabel}${pendingClimate&&!loading?' · Changes pending':''}`:baseSummary;
   const breakdown=prepared&&loaded?.rows.length?[
     {label:'Usable geometry',count:prepared.collection.features.length},
     {label:'No usable geometry',count:prepared.unlocated},
     {label:'Repeated ID',count:prepared.duplicate},
   ]:null;
   return <article className={`official-context-row ${styles.row}`} hidden={!shown.has(layer.id)} data-archive-layer={layer.id}>
-    <div className="official-context-primary"><label className="visibility-switch"><input type="checkbox" aria-label={`${enabled?'Hide':'Show'} ${layer.title}`} checked={enabled} onChange={event=>onChange(event.target.checked?[...selected,layer.id]:selected.filter(id=>id!==layer.id))}/><span aria-hidden="true"/></label><i style={{'--swatch':layer.color} as React.CSSProperties}/><div><strong>{layer.title}</strong><small>{!enabled?'Not selected':loading?'Loading':loaded?`${drawLabel} · ${prepared?.collection.features.length??0} features${stale?' · cached, PC unavailable':''}`:status}</small></div></div>
+    <div className="official-context-primary"><label className="visibility-switch"><input type="checkbox" aria-label={`${enabled?'Hide':'Show'} ${layer.title}`} checked={enabled} onChange={event=>onChange(event.target.checked?[...selected,layer.id]:selected.filter(id=>id!==layer.id))}/><span aria-hidden="true"/></label><i style={{'--swatch':layer.color} as React.CSSProperties}/><div><strong>{layer.title}</strong><small>{summary}</small></div></div>
     <details open={expanded} onToggle={event=>setExpanded(event.currentTarget.open)} className="specialty-layer-details"><summary>Archive data &amp; source details</summary><div className={`official-context-option-body ${styles.body}`}>
       <p>{layer.note}</p><small>Shared views restore the applied archive query and reload its first page. Source revisions may change the returned records.</small><a href={layer.sourceUrl} target="_blank" rel="noreferrer">{layer.provider} source documentation ↗</a>
-      {layer.kind==='prism'&&<div className={styles.form}><label>Month<input type="month" value={month} onInput={event=>setMonth(event.currentTarget.value)}/></label><label>Climate measure<select value={variable} onChange={event=>setVariable(event.target.value)}>{[['ppt','Precipitation'],['tmax','Maximum temperature'],['tmin','Minimum temperature'],['tmean','Mean temperature'],['tdmean','Dew point'],['vpdmin','Minimum vapor-pressure deficit'],['vpdmax','Maximum vapor-pressure deficit'],['soltotal','Solar irradiance · horizontal'],['solslope','Solar irradiance · terrain slope']].map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label></div>}
+      {layer.kind==='prism'&&<div className={styles.climateForm}><label>Month<input ref={monthInput} type="month" value={month} onInput={event=>setMonth(event.currentTarget.value)}/></label><label>Climate measure<select value={variable} onChange={event=>setVariable(event.target.value)}>{climateMeasures.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label></div>}
+      {enabled&&pendingClimate&&appliedClimate&&<div className={styles.notice}>
+        <p role="status">Loaded settings · {climateLabel}. {loading?'Waiting for new data.':'Load selected data to apply your changes.'}</p>
+        {!loading&&<button type="button" onClick={()=>{
+          setMonth(appliedClimate.from);setVariable(appliedClimate.variable);
+          monthInput.current?.focus();
+        }}>Restore loaded settings</button>}
+      </div>}
       {['storms','stations','wind','water'].includes(layer.kind)&&<div className={styles.form}><label>From<input type="date" value={from} onInput={event=>{clearDetail();setFrom(event.currentTarget.value);}}/></label><label>Through<input type="date" value={to} onInput={event=>{clearDetail();setTo(event.currentTarget.value);}}/></label></div>}
       {enabled&&<button type="button" disabled={loading||!styleReady} onClick={()=>void load()}>{loading?'Loading…':['tiger','stations','reaches','recovered'].includes(layer.kind)?'Load around map centre':'Load selected data'}</button>}
       {enabled&&<p role="status">{status}</p>}
@@ -210,7 +227,7 @@ function ArchiveLayerRow({layer,mapRef,styleReady,selected,shown,onChange,onInsp
         }}>Retry map drawing</button>}
       </div>}
       {loaded&&lastPage&&<>
-        <p><strong>{loaded.scope}</strong></p><p>{loaded.rows.length}{totalChanged?' records loaded. Matching counts changed between pages':lastPage.total===null?' records loaded; this is a page of the archive':` of ${archiveTotal(lastPage)} matching records loaded`}.</p>
+        <p><strong>{climateLabel?`${climateLabel} · ${loaded.scope}`:loaded.scope}</strong></p><p>{loaded.rows.length}{totalChanged?' records loaded. Matching counts changed between pages':lastPage.total===null?' records loaded; this is a page of the archive':` of ${archiveTotal(lastPage)} matching records loaded`}.</p>
         {breakdown&&<div className={styles.breakdown} role="group" aria-label="Geometry of loaded records">
           <strong>Geometry of loaded records</strong>
           <div className={styles.bar} aria-hidden="true">{breakdown.map(item=><span key={item.label} style={{flexGrow:item.count}}/>)}</div>
