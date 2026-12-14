@@ -28,7 +28,10 @@ const near=database=>(NEAR_COLLECTIONS.find(c=>c.database===database&&c.id.inclu
  * but a missing one still warms the index the question seeks through.
  */
 export const WARM_QUESTIONS=Object.freeze({
- 'storm-events':{county:'Sedgwick',type:'Tornado',limit:5},
+ 'storm-events':[
+  {county:'Sedgwick',type:'Tornado',limit:5},
+  {county:'Riley',limit:2},
+ ],
  'ghcn-stations':{name:'WICHITA',limit:5},
  'ghcn-daily':{station:'USW00003928',from:'2024-01-01',to:'2024-01-31',limit:50},
  'ghcndex-indices':{},
@@ -49,7 +52,10 @@ export const WARM_QUESTIONS=Object.freeze({
  'recovered-bulk':{collection:'bulk-census-decennial-geographies',limit:5},
  'archive-search':[{q:'tornado',source:'newspapers',facets:1,limit:5},{q:'kansas',source:'texts',facets:1,limit:5}],
  'near-observations':{collection:near('observations'),bbox:WICHITA_BOX,limit:5},
- 'near-bulk':{collection:near('bulk'),bbox:WICHITA_BOX,limit:5},
+ 'near-bulk':[
+  {collection:near('bulk'),bbox:WICHITA_BOX,limit:5},
+  {collection:'bulk-nbi-bridges',bbox:'-97.5,37.5,-97,38',limit:2},
+ ],
  'nass-wheat':{county:'20009',year:'2023'},
 });
 
@@ -77,7 +83,8 @@ export function warm({databases,questions=WARM_QUESTIONS,open=path=>new Database
      const {db,cache}=database(dataset.db);
      if(missingIndexes(db,dataset).length)throw fail('DATASET_NOT_READY');
      const answer=dataset.run(db,dataset.parse(question),{cache});
-     rows=(answer[dataset.rowsKey??'rows']??[]).length;
+     // Readers return rows before the gateway maps them to the public key (e.g. events).
+     rows=(answer.rows??answer[dataset.rowsKey]??[]).length;
     }catch(error){status=typeof error?.code==='string'?error.code:'FAILED';}
     report.push({id:dataset.id,question:index,status,ms:clock()-at,rows});
    });
