@@ -53,6 +53,35 @@ A match covers application source inputs only. Built browser modules, live provi
 model files, private stores and release approval need their own evidence. This check does not
 publish or authorize a release.
 
+## Check the declared commit separately
+
+Use the following read-only command from the clean checkout of the tested
+revision when a digest alone is insufficient. It reads the same public build
+response once and leaves the generated metadata untouched.
+
+```sh
+node scripts/build-identity.mjs --verify-commit https://kansasfrontiermatrix.com
+```
+
+| Outcome | Exit | Interpretation |
+| --- | --- | --- |
+| `DECLARED_COMMIT_MATCH` | 0 | The file counts and input digests agree. Both checkouts declare the same valid commit and a clean state. |
+| `DECLARED_COMMITS_DIFFER` | 1 | The application inputs agree, but the clean commit IDs differ. Documentation-only changes can produce this result. |
+| `DECLARED_COMMIT_UNVERIFIED` | 1 | The inputs agree but at least one commit is missing, malformed or inconsistent with a clean checkout. |
+| `APPLICATION_INPUTS_DIFFER` | 1 | Input digest or count differs, even if the commit IDs agree. |
+
+The JSON includes the input outcome, both file counts and digests, and a
+commit ID or `null` for each side. Invalid or unavailable input evidence
+still exits unsuccessfully. An extra untracked file outside the input set
+can leave the digest unchanged while making commit attribution impossible.
+Keep that distinction visible. Do not infer a commit, delete host files or
+change a release gate to obtain a match.
+
+The public endpoint is a self-report. Keep separate evidence for Preview
+and Published deployment IDs, the HTML and emitted assets served to the
+browser, rollback continuity, provider data and owner approval. The original
+`--verify` command continues to compare application inputs alone.
+
 ## Read the four counters
 
 When `git status` in the build's checkout is not empty, the identity carries this field, for

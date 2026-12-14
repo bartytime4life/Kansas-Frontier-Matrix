@@ -130,7 +130,7 @@ export async function retainedClientAssets(root = process.cwd()) {
   return entries ? { entries, bytes, entryLimit: CLIENT_ASSET_ENTRY_LIMIT, byteLimit: CLIENT_ASSET_BYTE_LIMIT } : null;
 }
 
-export async function verifyHostedIdentity(expected, origin, fetcher = fetch) {
+async function compareHostedInputs(expected, origin, fetcher) {
   const url = new URL(origin);
   if (url.username || url.password || url.search || url.hash || url.pathname !== '/' ||
       !(url.protocol === 'https:' || (url.protocol === 'http:' && ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)))) {
@@ -155,13 +155,39 @@ export async function verifyHostedIdentity(expected, origin, fetcher = fetch) {
   try { actual = JSON.parse(Buffer.concat(chunks).toString('utf8')); }
   catch { throw new Error('HOSTED_IDENTITY_INVALID'); }
   if (actual?.profile !== BUILD_PROFILE || actual.application !== expected.application ||
-      !/^sha256:[a-f0-9]{64}$/.test(actual.sourceDigest) || !Number.isSafeInteger(actual.sourceFileCount) || actual.sourceFileCount < 1) {
+      typeof actual.sourceDigest !== 'string' || !/^sha256:[a-f0-9]{64}$/.test(actual.sourceDigest) || !Number.isSafeInteger(actual.sourceFileCount) || actual.sourceFileCount < 1) {
     throw new Error('HOSTED_IDENTITY_INVALID');
   }
   const matches = actual.sourceDigest === expected.sourceDigest && actual.sourceFileCount === expected.sourceFileCount;
-  return { outcome: matches ? 'APPLICATION_INPUTS_MATCH' : 'APPLICATION_INPUTS_DIFFER',
+  const comparison = { outcome: matches ? 'APPLICATION_INPUTS_MATCH' : 'APPLICATION_INPUTS_DIFFER',
     origin: url.origin, expectedDigest: expected.sourceDigest, observedDigest: actual.sourceDigest,
     scope: expected.scope };
+  return { comparison, actual };
+}
+
+export async function verifyHostedIdentity(expected, origin, fetcher = fetch) {
+  return (await compareHostedInputs(expected, origin, fetcher)).comparison;
+}
+
+// Treat a hosted SHA as a declaration, never as proof of the served bytes.
+// Keep the existing input-only comparison and its exit behavior independent.
+function cleanCommit(identity) {
+  const sha = identity.sourceCommit;
+  return identity.commitState === 'CLEAN_CHECKOUT' && !Object.hasOwn(identity, 'worktreeChanges') &&
+    typeof sha === 'string' && /^[0-9a-f]{40}$/.test(sha) && sha !== '0'.repeat(40) ? sha : null;
+}
+
+async function verifyDeclaredCommit(expected, origin) {
+  const { comparison, actual } = await compareHostedInputs(expected, origin, fetch);
+  const expectedCommit = cleanCommit(expected), observedCommit = cleanCommit(actual);
+  const inputs = comparison.outcome;
+  let outcome = inputs;
+  if (inputs === 'APPLICATION_INPUTS_MATCH') {
+    if (!expectedCommit || !observedCommit) outcome = 'DECLARED_COMMIT_UNVERIFIED';
+    else outcome = expectedCommit === observedCommit ? 'DECLARED_COMMIT_MATCH' : 'DECLARED_COMMITS_DIFFER';
+  }
+  return { ...comparison, inputs, outcome, expectedCommit, observedCommit,
+    expectedFileCount: expected.sourceFileCount, observedFileCount: actual.sourceFileCount };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
@@ -171,6 +197,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
       const result = await verifyHostedIdentity(identity, process.argv[3]);
       console.log(JSON.stringify(result));
       if (result.outcome !== 'APPLICATION_INPUTS_MATCH') process.exitCode = 1;
+    } else if (process.argv[2] === '--verify-commit' && process.argv.length === 4) {
+      const result = await verifyDeclaredCommit(identity, process.argv[3]);
+      console.log(JSON.stringify(result));
+      if (result.outcome !== 'DECLARED_COMMIT_MATCH') process.exitCode = 1;
     } else if (process.argv[2] === '--print' && process.argv.length === 3) console.log(JSON.stringify(identity));
     else if (process.argv.length === 2) {
       // Recorded for this build only; --print and --verify compare application inputs and leave it out.
@@ -179,6 +209,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
       console.log('Application identity: ' + identity.sourceDigest + ' (' + identity.commitState + ')');
       if (identity.worktreeChanges) console.log('Checkout entries Git reports as changed: ' + JSON.stringify(identity.worktreeChanges));
       if (retained) console.log('Browser files kept from earlier builds: ' + retained.entries + ' of ' + retained.entryLimit + ' entries, ' + Math.round(retained.bytes / 1048576) + ' of ' + Math.round(retained.byteLimit / 1048576) + ' MB');
-    } else throw new Error('USAGE: node scripts/build-identity.mjs [--print | --verify ORIGIN]');
+    } else throw new Error('USAGE: node scripts/build-identity.mjs [--print | --verify ORIGIN | --verify-commit ORIGIN]');
   } catch (error) { console.error(error.message); process.exitCode = 1; }
 }

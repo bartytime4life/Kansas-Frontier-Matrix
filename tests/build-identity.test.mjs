@@ -238,6 +238,7 @@ test('hosted comparison requires actual matching application bytes and validates
   await assert.rejects(verifyHostedIdentity(expected, 'https://kansasfrontiermatrix.com', async () => new Response('blocked', {status:403})), /HOSTED_IDENTITY_UNAVAILABLE/);
   await assert.rejects(verifyHostedIdentity(expected, 'https://kansasfrontiermatrix.com', fetcher({profile:expected.profile})), /HOSTED_IDENTITY_INVALID/);
   await assert.rejects(verifyHostedIdentity(expected, 'https://kansasfrontiermatrix.com', async () => new Response('x'.repeat(4097), {headers:{'content-type':'application/json'}})), /HOSTED_IDENTITY_INVALID/);
+  await assert.rejects(verifyHostedIdentity(expected, 'https://kansasfrontiermatrix.com', fetcher({...expected, sourceDigest:[expected.sourceDigest]})), /HOSTED_IDENTITY_INVALID/);
   await assert.rejects(verifyHostedIdentity(expected, 'https://user:secret@example.test'), /INVALID_VERIFICATION_ORIGIN/);
   await assert.rejects(verifyHostedIdentity(expected, 'http://example.test'), /INVALID_VERIFICATION_ORIGIN/);
 });
@@ -267,4 +268,71 @@ test('a build records how much of the kept browser files limit it started with, 
   assert.equal(written.sourceDigest, before.sourceDigest);
   assert.ok(!JSON.stringify(written).includes('AbCdEf') && !JSON.stringify(written).includes('page-'), 'no file name is published');
   assert.deepEqual(JSON.parse(execFileSync('node', [script, '--print'], { cwd: root, encoding: 'utf8', timeout: 20000 })), before, '--print stays the comparable identity');
+});
+
+test('strict comparison checks the declared commit independently of matching source files', async t => {
+  const { createServer } = await import('node:http');
+  const { execFile } = await import('node:child_process');
+  const { promisify } = await import('node:util');
+  const run = promisify(execFile);
+  const root = await fixture(t);
+  await mkdir(join(root, 'scripts'));
+  const script = 'scripts/build-identity.mjs';
+  await writeFile(join(root, script), await readFile(script));
+  const git = args => execFileSync('git', args, {cwd: root, stdio: 'ignore'});
+  git(['init']); git(['add', '.']);
+  git(['-c', 'user.name=KFM Test', '-c', 'user.email=test@example.invalid', 'commit', '-m', 'fixture']);
+  const clean = await applicationIdentity(root);
+  assert.equal(clean.commitState, 'CLEAN_CHECKOUT');
+  let observed = clean;
+  const server = createServer((req, res) => {
+    res.writeHead(req.url === '/api/build' ? 200 : 404, {'Content-Type':'application/json'});
+    res.end(JSON.stringify(observed));
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const origin = 'http://127.0.0.1:' + server.address().port;
+  async function compare(mode, exitCode) {
+    const result = await run(process.execPath, [script, mode, origin], {cwd:root, timeout:10000}).catch(error => error);
+    assert.equal(result.code ?? 0, exitCode, result.stderr);
+    assert.doesNotMatch(result.stderr, /UNRECOGNIZED_PRIVATE_VALUE/);
+    return JSON.parse(result.stdout);
+  }
+  const strict = code => compare('--verify-commit', code);
+  const match = await strict(0);
+  assert.equal(match.outcome, 'DECLARED_COMMIT_MATCH');
+  assert.equal(match.inputs, 'APPLICATION_INPUTS_MATCH');
+  assert.equal(match.observedCommit, clean.sourceCommit);
+  assert.equal(match.expectedCommit, clean.sourceCommit);
+  observed = {...clean, sourceCommit:'b'.repeat(40)};
+  assert.equal((await strict(1)).outcome, 'DECLARED_COMMITS_DIFFER');
+  observed = {...clean, sourceCommit:null, commitState:'WORKTREE_MODIFIED', worktreeChanges:{untrackedOther:1}};
+  assert.equal((await compare('--verify', 0)).outcome, 'APPLICATION_INPUTS_MATCH');
+  const unknown = await strict(1);
+  assert.equal(unknown.outcome, 'DECLARED_COMMIT_UNVERIFIED');
+  assert.equal(unknown.observedCommit, null);
+  assert.equal(unknown.inputs, 'APPLICATION_INPUTS_MATCH');
+  for (const change of [
+    {sourceCommit:null}, {sourceCommit:[clean.sourceCommit]}, {sourceCommit:'0'.repeat(40)},
+    {commitState:'GIT_UNAVAILABLE'}, {worktreeChanges:{}}, {commitState:'UNRECOGNIZED_PRIVATE_VALUE'},
+  ]) {
+    observed = {...clean, ...change};
+    const result = await strict(1);
+    assert.equal(result.outcome, 'DECLARED_COMMIT_UNVERIFIED');
+    assert.equal(result.observedCommit, null);
+    assert.doesNotMatch(JSON.stringify(result), /UNRECOGNIZED_PRIVATE_VALUE/);
+  }
+  for (const change of [{sourceDigest:'sha256:'+'a'.repeat(64)}, {sourceFileCount:clean.sourceFileCount+1}]) {
+    observed = {...clean, ...change};
+    const result = await strict(1);
+    assert.equal(result.outcome, 'APPLICATION_INPUTS_DIFFER');
+    assert.equal(result.inputs, 'APPLICATION_INPUTS_DIFFER');
+  }
+  observed = clean;
+  await writeFile(join(root,'owner-note.txt'), 'outside application inputs');
+  const dirty = await strict(1);
+  assert.equal(dirty.outcome, 'DECLARED_COMMIT_UNVERIFIED');
+  assert.equal(dirty.expectedCommit, null);
+  assert.equal(dirty.inputs, 'APPLICATION_INPUTS_MATCH');
+  await assert.rejects(readFile(join(root,'app/build-info.generated.json')), {code:'ENOENT'});
 });
