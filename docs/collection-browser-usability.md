@@ -40,8 +40,34 @@ starts again at character one and can accept a new length. Going back to
 the first part with Previous still checks the total. An accepted part starts
 at the top of the text scroller. The page itself does not need to reload.
 
-Equal lengths cannot detect a same-length edit or establish a common source
-edition. To check recovery, read two parts of a fictional 70,000-character
+### Detect changes on return to a previously read part
+
+A length check alone misses substitutions. For each accepted part the
+browser can retain a SHA-256 fingerprint of the JSON-escaped text encoded
+as UTF-8. Escaping preserves distinct lone surrogates. The comparison
+covers returned text only. It cannot certify the original file, provider,
+observation date, approval or edition.
+
+**Previous part**, **Next part** and **Retry part** compare a remembered
+offset before replacing the display. Changed text or a failed recheck
+keeps the preceding part and source visible. A successful **Open full
+field** resets the comparison history, even for identical record IDs.
+A failed or cancelled restart leaves history intact. When hashing is
+unavailable for a new offset, the reader warns that comparison is
+unavailable and still applies the existing response and length checks.
+
+Each mounted field reader remembers up to 64 distinct offsets in memory
+in order of most recent acceptance. Older offsets and unseen parts have
+no comparison baseline. Refreshing the record, switching fields or leaving
+the reader clears this history. No extra request, persistent fingerprint,
+source receipt or export field is created. A match cannot establish that
+different parts belong to one common edition.
+
+For a same-length check, change a single character in part one after
+opening part two. Go back and retry. Confirm part two, attribution and
+scroll position stay intact until a successful explicit restart.
+
+For a length-change check, read two parts of a fictional 70,000-character
 field. Change the third response to a valid range within 80,000 characters.
 Confirm the second part stays visible with its original attribution and
 scroll position. Restart explicitly and verify the new first part and total.
