@@ -913,7 +913,10 @@ test("adds bounded exact-time streamflow, NOAA hydrology roles, and a gap-aware 
   assert.match(observatory, /Gauge conditions adds trend color and a logarithmic ft³\/s size scale/);
   assert.match(observatory, /Discharge is not directly comparable across differently sized basins/);
   assert.match(observatory, /Raw discharge is not a flood category/);
-  assert.match(observatory, /Exact values · gaps break the path/);
+  assert.match(observatory, /Shading marks breaks/);
+  assert.match(observatory, /Shaded breaks separate readings across missing values or intervals over/);
+  assert.match(observatory, /className="river-chart-gap"/);
+  assert.match(observatory, /className="river-isolated-sample"/);
   assert.match(observatory, /no value interpolation/);
   assert.match(page, /<HydrologyObservatory/);
   assert.match(page, /mode=station&range=\$\{requestedRange\}&station=\$\{encodeURIComponent\(stationId!\)\}&parameter=00060/);
