@@ -201,3 +201,19 @@ Repeat the filtered miss and recovery with that edition on phone and desktop.
 Check title navigation, focus visibility, announcement of counts and stale
 results, and source opening. An unavailable service is a separate outcome
 from a successful zero count. Retain the release HOLD and signed gates.
+
+## Recover from an exact phrase miss
+
+If a search for "Barton County" finds no matches, choose **Search words in
+any order** to require both words on the same newspaper page or in the same
+text part. They can appear apart. A match alone does not establish that the
+passage refers to the place. Inspect the original before citing it.
+
+This starts a new search at the first result with the same collection,
+years and title. The result summary identifies the accepted matching mode.
+**Match exact phrase** restores the narrower search. Neither action runs
+automatically. The recovery action appears only for a confirmed empty
+result with an unchanged draft and a phrase the existing shortcut can
+recreate. Operators inside quotes stay literal. In the fictional SQLite
+control, searching the words separately recovers page 2 before either
+filter is removed.
