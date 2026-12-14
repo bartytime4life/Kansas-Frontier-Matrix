@@ -45,10 +45,12 @@ export function validArchiveGeometry(value: unknown): Geometry | null {
 
 export function archiveFeatures(layer: ArchiveLayer, rows: readonly ArchiveRow[], counties = new Map<string, Geometry>()) {
   const features: Feature<Geometry, ArchiveProperties>[] = [], seen = new Set<string>();
+  // Keep row eligibility separate from feature IDs and the public response.
+  const eligibility: ('usable'|'unlocated'|'duplicate')[] = [];
   let unlocated = 0, duplicate = 0, missingValues = 0;
   rows.forEach((row,index) => {
     const key = rowKey(row,index);
-    if (seen.has(key)) { duplicate++; return; }
+    if (seen.has(key)) { duplicate++; eligibility.push('duplicate'); return; }
     seen.add(key);
     let geometry: unknown = row.geometry;
     if (layer.kind === 'recovered' && record(row.values)) {
@@ -64,12 +66,13 @@ export function archiveFeatures(layer: ArchiveLayer, rows: readonly ArchiveRow[]
     // Specialized point feeds are scoped to Kansas and its surroundings. Raw
     // recovered collections may legitimately extend farther; reject their 0,0
     // placeholder without discarding real locations in other states.
-    if (!valid || (valid.type==='Point' && (layer.kind==='recovered' ? valid.coordinates[0]===0&&valid.coordinates[1]===0 : valid.coordinates[0]<-103.5 || valid.coordinates[0]>-93.5 || valid.coordinates[1]<35.5 || valid.coordinates[1]>41.5))) { unlocated++; return; }
+    if (!valid || (valid.type==='Point' && (layer.kind==='recovered' ? valid.coordinates[0]===0&&valid.coordinates[1]===0 : valid.coordinates[0]<-103.5 || valid.coordinates[0]>-93.5 || valid.coordinates[1]<35.5 || valid.coordinates[1]>41.5))) { unlocated++; eligibility.push('unlocated'); return; }
     const value = layer.kind === 'prism' && finite(row.mean) && finite(row.validCells) && row.validCells > 0 ? row.mean : null;
     if (layer.kind === 'prism' && value === null) missingValues++;
+    eligibility.push('usable');
     features.push({type:'Feature',id:features.length,geometry:valid,properties:{key,label:rowLabel(row,index),value,unit:typeof row.unit === 'string' ? row.unit : '',period:typeof row.period === 'string' ? row.period : ''}});
   });
-  return {collection:{type:'FeatureCollection',features} as FeatureCollection<Geometry,ArchiveProperties>,unlocated,duplicate,missingValues};
+  return {collection:{type:'FeatureCollection',features} as FeatureCollection<Geometry,ArchiveProperties>,unlocated,duplicate,missingValues,eligibility};
 }
 
 /** A fixed, displayed local window; never silently claim statewide completeness. */
