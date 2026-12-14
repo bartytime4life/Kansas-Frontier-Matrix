@@ -61,7 +61,7 @@ export function searchExpression(input){
 const SOURCE=Object.freeze({provider:'Library of Congress Chronicling America (Kansas titles) and Internet Archive public-domain Kansas texts',
  url:'/data-library',
  coverage:'Newspapers: OCR of the Kansas pages the PC\'s newspaper-text feed has loaded (1864–1960 at first release); texts: Internet Archive items whose text files have been loaded, oldest first. Not every Kansas newspaper or book; a missing match is not evidence of absence.',
- notes:'Ranked by SQLite FTS5 bm25 over the original OCR text, uncorrected: historical spellings, hyphenation and OCR errors affect matches. Snippets mark matched terms between ⟦ and ⟧. Counts stop at '+TOTAL_CAP+'. Newspaper coordinates are the title\'s place of publication, not where an event happened. Each page and text keeps its source link.'});
+ notes:'Ranked by SQLite FTS5 bm25 over the original OCR text, uncorrected: historical spellings, hyphenation and OCR errors affect matches. Snippets mark matched terms between ⟦ and ⟧. The summary total is capped at '+TOTAL_CAP+'. Year counts include all matching records with a recorded year. Newspaper coordinates are the title\'s place of publication, not where an event happened. Each page and text keeps its source link.'});
 
 const dayOrYear=(v,fallback,{end=false}={})=>{
  if(v===undefined||v===null||v==='')return fallback;
