@@ -52,6 +52,8 @@ This guide covers the current repository checkout. Choose the component you need
 <sub>Illustration, not a data product — this page's text is authoritative. See <a href="brand/readme/README.md">README artwork</a>.</sub>
 <!-- kfm-showcase:end -->
 
+**Setting up a second PC?** [Build a workstation like Dev](runbooks/local-pc-data-store.md#build-a-workstation-like-dev) covers a disposable capture, storage, Studio, Qwen, scheduled SQL, backups and website verification.
+
 ## Start the private Studio on Linux
 
 Use a qualified checkout and an existing owner-local configuration. Inspect the revision and compile the capture module before starting a replacement:
