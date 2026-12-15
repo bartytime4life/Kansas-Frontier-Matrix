@@ -8,25 +8,41 @@ owners: Docs steward + Flora lane owner + Source authority steward
 created: 2026-05-16
 updated: 2026-06-03
 policy_label: public
+owning_root: docs/
+responsibility: "Document Flora source roles and review requirements for the domain."
+truth_posture: "NEEDS VERIFICATION — this navigation repair leaves substantive claims and approval status unchanged."
 related:
   - docs/doctrine/directory-rules.md
   - docs/doctrine/lifecycle-law.md
   - docs/doctrine/truth-posture.md
   - docs/doctrine/trust-membrane.md
-  - docs/doctrine/sensitivity.md                          # NEEDS VERIFICATION
-  - docs/domains/flora/README.md                          # NEEDS VERIFICATION
-  - docs/domains/flora/SOURCE_FAMILIES.md                 # session lineage (authored this run)
-  - docs/domains/flora/SOURCES.md                         # session lineage (authored this run)
-  - docs/domains/flora/SOURCE_INTAKE.md                   # session lineage (authored this run)
-  - docs/domains/fauna/SOURCE_REGISTRY.md                 # NEEDS VERIFICATION (sibling pattern)
-  - docs/sources/SOURCE_DESCRIPTOR_STANDARD.md            # NEEDS VERIFICATION
-  - docs/runbooks/flora/SOURCE_REFRESH_RUNBOOK.md         # session lineage (authored this run; Pattern A)
-  - docs/standards/SENSITIVITY_RUBRIC.md                  # NEEDS VERIFICATION
-  - docs/standards/REDACTION_DETERMINISM.md               # NEEDS VERIFICATION
-  - docs/standards/PROV.md                                # CONFIRMED (sibling pattern, prior session lineage)
-  - docs/adr/ADR-0001-schema-home.md
-  - control_plane/source_authority_register.yaml         # NEEDS VERIFICATION
-  - data/registry/sources/flora/                          # PROPOSED machine-readable home
+  # NEEDS VERIFICATION
+  - docs/doctrine/sensitivity.md
+  # NEEDS VERIFICATION
+  - docs/domains/flora/README.md
+  # session lineage (authored this run)
+  - docs/domains/flora/SOURCE_FAMILIES.md
+  # session lineage (authored this run)
+  - docs/domains/flora/SOURCES.md
+  # session lineage (authored this run)
+  - docs/domains/flora/SOURCE_INTAKE.md
+  # NEEDS VERIFICATION (sibling pattern)
+  - docs/domains/fauna/SOURCE_REGISTRY.md
+  # NEEDS VERIFICATION
+  - docs/sources/SOURCE_DESCRIPTOR_STANDARD.md
+  # session lineage (authored this run; Pattern A)
+  - docs/runbooks/flora/SOURCE_REFRESH_RUNBOOK.md
+  # NEEDS VERIFICATION
+  - docs/standards/SENSITIVITY_RUBRIC.md
+  # NEEDS VERIFICATION
+  - docs/standards/REDACTION_DETERMINISM.md
+  # CONFIRMED (sibling pattern, prior session lineage)
+  - docs/standards/PROV.md
+  - docs/adr/ADR-0001-schema-home--schemas-contracts-v1-is-canonical.md
+  # NEEDS VERIFICATION
+  - control_plane/source_authority_register.yaml
+  # PROPOSED machine-readable home
+  - data/registry/sources/flora/
 tags: [kfm, domain, flora, source-registry, sources, governance, deny-by-default]
 notes:
   - CONTRACT_VERSION = "3.0.0".

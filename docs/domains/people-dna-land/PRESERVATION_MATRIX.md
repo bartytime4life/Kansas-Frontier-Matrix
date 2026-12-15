@@ -10,16 +10,27 @@ created: 2026-05-19
 updated: 2026-06-07
 policy_label: public-doctrine
 contract_version: "3.0.0"
+owning_root: docs/
+responsibility: "Describe preservation and access constraints for people, DNA and land records."
+truth_posture: "NEEDS VERIFICATION — this navigation repair leaves substantive claims and approval status unchanged."
 related:
-  - docs/domains/people-dna-land/README.md                     # PROPOSED; NEEDS VERIFICATION
-  - docs/domains/people-dna-land/PEOPLE_DOMAIN_MODEL.md        # authored prior session (v0.1)
-  - docs/domains/people-dna-land/MISSING_OR_PLANNED_FILES.md   # authored prior session (v0.2)
-  - docs/domains/people-dna-land/VERIFICATION_BACKLOG.md       # PROPOSED; NEEDS VERIFICATION
+  # PROPOSED; NEEDS VERIFICATION
+  - docs/domains/people-dna-land/README.md
+  # authored prior session (v0.1)
+  - docs/domains/people-dna-land/PEOPLE_DOMAIN_MODEL.md
+  # authored prior session (v0.2)
+  - docs/domains/people-dna-land/MISSING_OR_PLANNED_FILES.md
+  # PROPOSED; NEEDS VERIFICATION
+  - docs/domains/people-dna-land/VERIFICATION_BACKLOG.md
   - docs/doctrine/directory-rules.md
-  - docs/doctrine/lifecycle-law.md                             # PROPOSED placement; NEEDS VERIFICATION
-  - docs/doctrine/trust-membrane.md                            # PROPOSED placement; NEEDS VERIFICATION
-  - docs/standards/SENSITIVITY_RUBRIC.md                       # PROPOSED; Pass-10 C6-01
-  - docs/runbooks/revocation.md                                # PROPOSED; Pass-10 C5-09 expansion
+  # PROPOSED placement; NEEDS VERIFICATION
+  - docs/doctrine/lifecycle-law.md
+  # PROPOSED placement; NEEDS VERIFICATION
+  - docs/doctrine/trust-membrane.md
+  # PROPOSED; Pass-10 C6-01
+  - docs/standards/SENSITIVITY_RUBRIC.md
+  # PROPOSED; Pass-10 C5-09 expansion
+  - docs/runbooks/revocation.md
   - docs/registers/DRIFT_REGISTER.md
 extends:
   - KFM Domains Culmination Atlas v1.1 — Ch. 16 (People/Genealogy/DNA/Land) §B/§C/§D/§E/§I/§L/§M/§N, Ch. 24.5 (Sensitivity tiers), Appendix C
