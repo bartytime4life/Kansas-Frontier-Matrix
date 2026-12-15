@@ -1,5 +1,7 @@
 # Public hosted AI: discussion and released evidence
 
+For a factual claim, follow the source reference and verify its edition. A discussion or a job completion message cannot approve data. For owner-local model evaluation see [private Qwen acceptance](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/fcc5df777150e40430b7570833297a6c00fb1141/docs/runbooks/local-qwen-acceptance.md).
+
 ## Client response checks — December 1, 2026
 
 Chat checks each successful response before it can replace readiness, an accepted

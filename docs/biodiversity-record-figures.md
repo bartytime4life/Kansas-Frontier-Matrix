@@ -1,5 +1,7 @@
 # Biodiversity figures and report sections
 
+**How to read the bird chart.** Describe a change in indexed reports. Withhold a claim about population size unless sampling effort and coverage support it. Keep identifiers with their provider. The [GBIF query](../server/record-research.mjs) uses [class key 212](../app/labs/source-studies.mjs) for birds. [NCBI Taxonomy](https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id=8782) uses 8782 for Aves. A shared label alone cannot validate a join.
+
 The Species research collection exposes five fixed GBIF groups: Plants
 (Plantae, kingdom 6), Animals (Animalia, kingdom 1), Birds (Aves, class 212),
 Mammals (Mammalia, class 359), and Insects (Insecta, class 216). The original

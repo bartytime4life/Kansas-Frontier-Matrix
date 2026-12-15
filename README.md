@@ -1,6 +1,10 @@
 # Kansas Frontier Matrix Explorer
 
-This is the standalone GoDaddy Node application. Start from the Science directory to choose a question, or open a map category to inspect a place. The [private Dev Studio](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/d0192637d2afa0c0d572ac6ebc982c2d943c26dc/tools/local_data/intake_studio/README.md) lives on the monorepo branch and has its own accounts and stores.
+Explore Kansas by place and time. Choose a layer, check its source date and save enough context for someone else to repeat the investigation.
+
+[Open the map](https://kansasfrontiermatrix.com/) · [Browse all guides](docs/README.md) · [Read the map key](docs/map-key-and-source-dates-20261106.md) · [Check the hosted build](docs/godaddy-node-preview.md)
+
+**Which application is this?** This branch contains the public Node application. [Private Studio](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/fcc5df777150e40430b7570833297a6c00fb1141/docs/runbooks/local-intake-studio.md) runs separately. The [preserved Site](docs/SITE_PRESERVATION.md) has its own history and recovery instructions.
 
 ## Explore, investigate and export
 
@@ -12,7 +16,25 @@ This is the standalone GoDaddy Node application. Start from the Science director
 | Choose a dated map layer | [Satellite library](docs/satellite-library.md) · [Fauna map](docs/fauna-map.md) · [terrain diagnostics](docs/terrain-readiness-diagnostics.md) | Preserve provider, acquisition or event date, map extent and availability. A transparent tile can contain no usable observation. |
 | Identify the application that actually shipped | [Build readback](docs/build-identity-checkout-counts-20261121.md) · [asset forecast](docs/godaddy-node-preview.md#assess-candidate-and-retained-assets) | Match the served application inputs and exercise the affected view on desktop and phone. |
 
-The guides above describe hosted source inspected at `eb0878c3ba4c9c5a17d2f158e349f51a095f6943`. For operational setup use the [GoDaddy runbook](docs/godaddy-node-preview.md). Dated source and Site records below preserve the circumstances and checks of earlier revisions.
+## Before combining two sources
+
+[Compare pinned records](docs/collection-browser-usability.md#comparison-desk--november-11-2026) by their full identities. Check units, geographic coverage, observation intervals and collection methods. A missing field is unknown. If a passage changes on a return visit, reopen the source before quoting across parts. See the [reader limits](docs/collection-browser-usability.md#detect-changes-on-return-to-a-previously-read-part).
+
+## Run a focused check
+
+Use a disposable checkout with the locked dependencies and a Node version satisfying [package.json](package.json). From the application root on Linux, run
+
+```bash
+npm ci
+node --test tests/archive-field-reader.test.mjs tests/record-comparison-ui.test.mjs tests/collection-browser.test.mjs
+```
+
+For local development use `npm run dev:local`. The separate `npm run dev` command builds and starts the server. Keep private archives and credentials outside the checkout. The [hosting guide](docs/godaddy-node-preview.md) covers build identity and retained assets. These source checks leave deployment and release on **HOLD**.
+
+<details>
+<summary>Historical implementation, Sites setup and recovery records</summary>
+
+Use the dated material below to reproduce an earlier build. For access use the [login removal decision](docs/login-removal-20261019.md). For commands use the [package scripts](package.json). Historical service settings and publication steps require separate verification and authority.
 
 ## Earlier implementation and preservation records
 
@@ -1247,3 +1269,5 @@ fallback, and desktop overflow. The test browser lacked WebGL2; terrain, globe,
 and rendered comparison remain unverified by this session.
 
 KML import admission also checks actual UTF-8 bytes and bounds XML depth (64) and elements (20,000). Balanced namespaced geometry and ExtendedData remain supported; malformed markup returns a local error. The focused input regressions, full 147-test suite, build, and TypeScript check passed locally for this alignment. Hosted interaction and telemetry acceptance require separate evidence.
+
+</details>

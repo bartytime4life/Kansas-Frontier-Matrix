@@ -1,5 +1,7 @@
 # Site files on an Ubuntu PC
 
+**Scope.** Use this for the preserved Site layout. For the public Node checkout use [Explorer setup](../README.md#run-a-focused-check). For private capture use [the monorepo storage guide](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/fcc5df777150e40430b7570833297a6c00fb1141/docs/runbooks/local-pc-data-store.md). Keep the three workspaces separate.
+
 Use separate homes for application source, incoming files, governed data, and
 recovery copies. The standalone Explorer Site is a different Git project from
 Kansas Frontier Matrix (KFM). This guide prepares local folders; it does not
