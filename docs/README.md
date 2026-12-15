@@ -29,6 +29,8 @@ related:
 
 **Start with a question.** [Explore a place](wiki/Home.md) · [Operate a private workspace](runbooks/README.md) · [Review a change](../CONTRIBUTING.md) · [Check the evidence](wiki/Project-Status.md)
 
+[Browse all domain guides](domains/README.md#browse-by-domain) · [Find a provider](sources/catalog/INDEX.md#find-a-source-by-provider) · [Look up a county plan](focus-mode/counties/COUNTY_INDEX.md) · [Trace an earlier proposal](intake/exploratory/README.md#find-an-earlier-proposal)
+
 ## Find the document that owns the answer
 
 | When you need… | Read in this order |
@@ -40,6 +42,37 @@ related:
 | A prior result | [Reports](reports/README.md) · [archive](archive/README.md) · [wiki sources](wiki/README.md). Carry the date, revision and scope forward. |
 
 A folder README explains its own responsibility. If an older tour disagrees with a procedure, check the procedure against the relevant source and record the discrepancy. Keep the original observation available for audit.
+
+## Reference collections
+
+<details>
+<summary>Design, mapping and interface studies</summary>
+
+- **Map design.** [MapLibre reference](Master_MapLibre_Components-Functions-Features_v2.1_FULL.md) · [workspace concept](architecture/ui/unified-workspace.md) · [hazard interface](architecture/ui/firemap-inspired-hazard-workspace.md) · [smoke and atmosphere](architecture/smoke-atmosphere-hazards.md)
+- **Visual identity.** [Logo](brand/logo/README.md) · [usage](brand/logo/USAGE.md) · [license](brand/logo/LICENSE.md) · [changes](brand/logo/CHANGELOG.md) · [annotated example](brand/examples/trust-shell-annotated.md)
+- **Planning.** [Build reference](deep_research_report.md) · [county template](focus-mode/counties/_template/README.md) · [feature prompt](prompts/kfm-curated-feature-forge-agent.md) · [briefing plan](architecture/briefing-implementation-campaign-20260806.md) · [issue binding](architecture/briefing-live-issue-inventory-binding.md)
+
+</details>
+
+<details>
+<summary>Standards, rights and historical decisions</summary>
+
+- **Metadata.** [STAC Earth observation](standards/STAC-EO.md) · [KFM trust extension](standards/STAC_KFM_TRUST_EXTENSION.md) · [source roles](atlases/master-atlas-v1.1/24.1-source-role-anti-collapse.md) · [receipt mapping](atlases/master-atlas-v1.1/24.2-receipt-lifecycle-mapping.md) · [integration matrix](atlases/pass-10/integration-matrix.md)
+- **Sensitive joins.** [Policy guidance](policy/README.md) · [sensitivity](policy/sensitivity/README.md) · [fauna](policy/sensitivity/fauna.md) · [people and places](architecture/people-place-joins.md) · [test guidance](policy/tests/README.md). Consult the [owning policy root](../policy/README.md) for controls.
+- **Change history.** [Source catalog changes](sources/catalog/CHANGELOG.md) · [architecture lineage](archive/lineage/architecture/README.md) · [transition check retirement](governance/repository_transition_control_source.md) · [dependency review](security/alert-53-braces-2026-10-07.md)
+
+</details>
+
+<details>
+<summary>September and October 2026 application work</summary>
+
+Use these records to reproduce earlier decisions. Match a fresh checkout and served revision before reporting live behavior.
+
+- **Data integration.** [Backfill](architecture/kfm-explorer-site-real-data-backfill-20260910.md) · [local data audit](reports/local-data-integration-audit-20261008.md) · [history library](reports/kansas-history-library-20261009.md) · [county records](reports/land-full-county-records-20261014.md) · [land workflow](reports/land-workflow-integration-20261014.md)
+- **Explorer.** [Performance roadmap](reports/kfm-explorer-layers-animation-3d-performance-roadmap-20260911.md) · [map controls](reports/map-controls-tidy-20261014.md) · [radar opportunities](reports/nexrad-kfm-opportunities-20261007.md) · [underground endurance](reports/underground-browser-endurance-20261011.md)
+- **Site mirror.** [Container repair](reports/site-mirror-container-repair-20261012.md) · [version 259 checks](reports/site-v259-ci-alignment-20261013.md) · [route safeguards](reports/site-route-safeguards-20261019.md) · [Focus Mode reconciliation](reports/focus-mode-mirror-reconciliation-20261018.md)
+
+</details>
 
 ## Choose a guide for the current checkout
 

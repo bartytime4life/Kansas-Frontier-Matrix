@@ -6,8 +6,11 @@ version: v0.2
 status: draft
 owners: <PLACEHOLDER — Docs steward · Source steward · Per-family stewards>
 created: 2026-05-20
-updated: 2026-05-23
+updated: 2026-12-14
 policy_label: public
+owning_root: docs/
+responsibility: Route readers to provider descriptions, product records and rights questions.
+truth_posture: December inventory confirms file presence only. May assessments remain draft.
 related:
   - docs/sources/catalog/README.md
   - docs/sources/catalog/OPEN-QUESTIONS.md
@@ -38,6 +41,420 @@ notes:
 **Status:** scaffold (PROPOSED) · **Type:** register *(docs lane; not authority)* · **Last reviewed:** 2026-05-23
 
 ---
+
+## Find a source by provider
+
+Choose the provider folder for product details. Use the general catalog summaries to trace older family-level decisions. Where both exist, compare scope and edition before carrying a claim forward. Consult the [rights map](RIGHTS-AND-SENSITIVITY-MAP.md) and retain unresolved restrictions.
+
+This directory reflects files at `fcc5df77`. The May counts and proposed family classifications below describe the earlier review. A source page, template or example cannot authorize acquisition or publication.
+
+<details>
+<summary>AHGP (6)</summary>
+
+- [Overview](ahgp/README.md)
+- [Cemetery transcriptions](ahgp/cemetery-transcriptions.md)
+- [Census transcriptions](ahgp/census-transcriptions.md)
+- [County town histories](ahgp/county-town-histories.md)
+- [Family trees](ahgp/family-trees.md)
+- [Newspaper obituary transcriptions](ahgp/newspaper-obituary-transcriptions.md)
+
+</details>
+
+<details>
+<summary>BLM (6)</summary>
+
+- [Overview](blm/README.md)
+- [Glo field notes](blm/glo-field-notes.md)
+- [Glo land patents](blm/glo-land-patents.md)
+- [Glo survey plats](blm/glo-survey-plats.md)
+- [Pad us](blm/pad-us.md)
+- [Plss cadnsdi](blm/plss-cadnsdi.md)
+
+</details>
+
+<details>
+<summary>Catalog guidance and family summaries (36)</summary>
+
+- [AHGP](ahgp.md)
+- [BLM](blm.md)
+- [Care compliance](CARE-COMPLIANCE.md)
+- [Census](census.md)
+- [Changelog](CHANGELOG.md)
+- [Coverage matrix](COVERAGE-MATRIX.md)
+- [Crosswalks](CROSSWALKS.md)
+- [eBird](ebird.md)
+- [EPA](epa.md)
+- [FEMA](fema.md)
+- [FamilySearch](familysearch.md)
+- [FtDNA](ftDNA.md)
+- [GBIF](gbif.md)
+- [Glossary](GLOSSARY.md)
+- [Identity](IDENTITY.md)
+- [iNaturalist](inaturalist.md)
+- [Index](INDEX.md)
+- [KDWP](kdwp.md)
+- [Kansas memory](kansas_memory.md)
+- [Kansas state archives](kansas_state_archives.md)
+- [Khri](khri.md)
+- [Ksgs](ksgs.md)
+- [Ksu research extension](ksu_research_extension.md)
+- [LOC](loc.md)
+- [Local upload](local_upload.md)
+- [Manual curation](manual_curation.md)
+- [NOAA](noaa.md)
+- [NRCS](nrcs.md)
+- [Naming](NAMING.md)
+- [Newspapers](newspapers.md)
+- [Open questions](OPEN-QUESTIONS.md)
+- [OpenStreetMap](openstreetmap.md)
+- [Profiles](PROFILES.md)
+- [Raspberry shake waveforms](raspberry-shake-waveforms.md)
+- [Rights and sensitivity map](RIGHTS-AND-SENSITIVITY-MAP.md)
+- [USGS](usgs.md)
+
+</details>
+
+<details>
+<summary>Census (8)</summary>
+
+- [Overview](census/README.md)
+- [Acs estimates](census/acs-estimates.md)
+- [Cartographic boundary files](census/cartographic-boundary-files.md)
+- [Decennial counts](census/decennial-counts.md)
+- [Decennial microdata](census/decennial-microdata.md)
+- [Nhgis compilations](census/nhgis-compilations.md)
+- [Tiger line](census/tiger-line.md)
+- [Tiger line 2025 kansas core reference](census/tiger-line-2025-kansas-core-reference.md)
+
+</details>
+
+<details>
+<summary>Drought monitor (3)</summary>
+
+- [Overview](drought_monitor/README.md)
+- [CORRECTION 2026 07 25 usdm cutoff](drought_monitor/CORRECTION-2026-07-25-usdm-cutoff.md)
+- [Drought monitor](drought_monitor/drought-monitor.md)
+
+</details>
+
+<details>
+<summary>eBird (4)</summary>
+
+- [Overview](ebird/README.md)
+- [EBird API](ebird/ebird-api.md)
+- [EBird basic dataset](ebird/ebird-basic-dataset.md)
+- [Sampling event data](ebird/sampling-event-data.md)
+
+</details>
+
+<details>
+<summary>EPA (5)</summary>
+
+- [Overview](epa/README.md)
+- [Airnow API](epa/airnow-api.md)
+- [Aqs airdata](epa/aqs-airdata.md)
+- [Barkjohn correction](epa/barkjohn-correction.md)
+- [Nhd rad attributes](epa/nhd-rad-attributes.md)
+
+</details>
+
+<details>
+<summary>EDDMapS (4)</summary>
+
+- [Overview](eddmaps/README.md)
+- [Advanced query download](eddmaps/advanced-query-download.md)
+- [Invasive species observations](eddmaps/invasive-species-observations.md)
+- [State species lists](eddmaps/state-species-lists.md)
+
+</details>
+
+<details>
+<summary>Examples (1)</summary>
+
+- [Overview](_examples/README.md)
+
+</details>
+
+<details>
+<summary>FEMA (6)</summary>
+
+- [Overview](fema/README.md)
+- [Map service center](fema/map-service-center.md)
+- [Nfhl flood hazard](fema/nfhl-flood-hazard.md)
+- [Nfip claim policy aggregates](fema/nfip-claim-policy-aggregates.md)
+- [Openfema auxiliary tables](fema/openfema-auxiliary-tables.md)
+- [Openfema disaster declarations](fema/openfema-disaster-declarations.md)
+
+</details>
+
+<details>
+<summary>FamilySearch (4)</summary>
+
+- [Overview](familysearch/README.md)
+- [Family tree](familysearch/family-tree.md)
+- [Historical record images](familysearch/historical-record-images.md)
+- [Places authorities](familysearch/places-authorities.md)
+
+</details>
+
+<details>
+<summary>FTDNA (5)</summary>
+
+- [Overview](ftdna/README.md)
+- [Autosomal raw data](ftdna/autosomal-raw-data.md)
+- [DNA matches](ftdna/dna-matches.md)
+- [DNA segments](ftdna/dna-segments.md)
+- [Haplogroup data](ftdna/haplogroup-data.md)
+
+</details>
+
+<details>
+<summary>GBIF (5)</summary>
+
+- [Overview](gbif/README.md)
+- [Async download](gbif/async-download.md)
+- [Backbone taxonomy](gbif/backbone-taxonomy.md)
+- [Dataset metadata](gbif/dataset-metadata.md)
+- [Occurrence API](gbif/occurrence-api.md)
+
+</details>
+
+<details>
+<summary>HIFLD (2)</summary>
+
+- [Overview](hifld/README.md)
+- [HIFLD](hifld/hifld.md)
+
+</details>
+
+<details>
+<summary>iDigBio (5)</summary>
+
+- [Overview](idigbio/README.md)
+- [Media records](idigbio/media-records.md)
+- [Portal dwca downloads](idigbio/portal-dwca-downloads.md)
+- [Specimen records](idigbio/specimen-records.md)
+- [Summary counts](idigbio/summary-counts.md)
+
+</details>
+
+<details>
+<summary>iNaturalist (2)</summary>
+
+- [Overview](inaturalist/README.md)
+- [Research grade observations](inaturalist/research-grade-observations.md)
+
+</details>
+
+<details>
+<summary>ISRIC (2)</summary>
+
+- [Overview](isric/README.md)
+- [Isric soilgrids](isric/isric-soilgrids.md)
+
+</details>
+
+<details>
+<summary>Kansas (19)</summary>
+
+- [Overview](kansas/README.md)
+- [Cross source condition semantics](kansas/cross-source-condition-semantics.md)
+- [Dasc geoportal](kansas/dasc-geoportal.md)
+- [Fhsu sternberg](kansas/fhsu-sternberg.md)
+- [KDOT](kansas/kdot.md)
+- [KDWP](kansas/kdwp.md)
+- [Kansas memory](kansas/kansas-memory.md)
+- [Kansas mesonet](kansas/kansas-mesonet.md)
+- [Kansas state archives](kansas/kansas-state-archives.md)
+- [Kbs](kansas/kbs.md)
+- [Kcc oil gas reg](kansas/kcc-oil-gas-reg.md)
+- [Kcds](kansas/kcds.md)
+- [Kdhe harmful algal blooms](kansas/kdhe-harmful-algal-blooms.md)
+- [Khri](kansas/khri.md)
+- [Ksgs](kansas/ksgs.md)
+- [Ksu research extension](kansas/ksu-research-extension.md)
+- [Ku herbarium](kansas/ku-herbarium.md)
+- [Ku nhm](kansas/ku-nhm.md)
+- [Kwo](kansas/kwo.md)
+
+</details>
+
+<details>
+<summary>LOC (6)</summary>
+
+- [Overview](loc/README.md)
+- [Chronicling america](loc/chronicling-america.md)
+- [LOC IIIF presentations](loc/loc-iiif-presentations.md)
+- [LOC historic maps](loc/loc-historic-maps.md)
+- [Lcnaf name authority](loc/lcnaf-name-authority.md)
+- [Lcsh subject headings](loc/lcsh-subject-headings.md)
+
+</details>
+
+<details>
+<summary>LANDFIRE (2)</summary>
+
+- [Overview](landfire/README.md)
+- [LANDFIRE](landfire/landfire.md)
+
+</details>
+
+<details>
+<summary>Local upload (2)</summary>
+
+- [Overview](local_upload/README.md)
+- [User file upload](local_upload/user-file-upload.md)
+
+</details>
+
+<details>
+<summary>Manual curation (2)</summary>
+
+- [Overview](manual_curation/README.md)
+- [Steward curation workflow](manual_curation/steward-curation-workflow.md)
+
+</details>
+
+<details>
+<summary>NASA (5)</summary>
+
+- [Overview](nasa/README.md)
+- [NASA earthdata](nasa/nasa-earthdata.md)
+- [NASA firms](nasa/nasa-firms.md)
+- [NASA hls](nasa/nasa-hls.md)
+- [NASA smap](nasa/nasa-smap.md)
+
+</details>
+
+<details>
+<summary>NOAA (9)</summary>
+
+- [Overview](noaa/README.md)
+- [Goes abi aod](noaa/goes-abi-aod.md)
+- [Hms fire smoke](noaa/hms-fire-smoke.md)
+- [Hrrr smoke](noaa/hrrr-smoke.md)
+- [NOAA uscrn](noaa/noaa-uscrn.md)
+- [Nws API](noaa/nws-api.md)
+- [Station climate products](noaa/station-climate-products.md)
+- [Storm events](noaa/storm-events.md)
+- [Viirs hotspot](noaa/viirs-hotspot.md)
+
+</details>
+
+<details>
+<summary>NRCS (7)</summary>
+
+- [Overview](nrcs/README.md)
+- [Conservation practice records](nrcs/conservation-practice-records.md)
+- [Gssurgo](nrcs/gssurgo.md)
+- [Scan soil climate](nrcs/scan-soil-climate.md)
+- [Soil data access](nrcs/soil-data-access.md)
+- [Ssurgo](nrcs/ssurgo.md)
+- [Web soil survey](nrcs/web-soil-survey.md)
+
+</details>
+
+<details>
+<summary>NatureServe (3)</summary>
+
+- [Overview](natureserve/README.md)
+- [Conservation status ranks](natureserve/conservation-status-ranks.md)
+- [Sensitive taxa list](natureserve/sensitive-taxa-list.md)
+
+</details>
+
+<details>
+<summary>Newspapers (5)</summary>
+
+- [Overview](newspapers/README.md)
+- [Event reporting](newspapers/event-reporting.md)
+- [Legal notices](newspapers/legal-notices.md)
+- [Obituaries](newspapers/obituaries.md)
+- [Ocr full text](newspapers/ocr-full-text.md)
+
+</details>
+
+<details>
+<summary>OpenAQ (2)</summary>
+
+- [Overview](openaq/README.md)
+- [OpenAQ](openaq/openaq.md)
+
+</details>
+
+<details>
+<summary>OpenStreetMap (5)</summary>
+
+- [Overview](openstreetmap/README.md)
+- [Osm tiles](openstreetmap/osm-tiles.md)
+- [Overpass API](openstreetmap/overpass-api.md)
+- [Planet dump](openstreetmap/planet-dump.md)
+- [Regional extracts](openstreetmap/regional-extracts.md)
+
+</details>
+
+<details>
+<summary>Template (5)</summary>
+
+- [Overview](_template/README.md)
+- [Crosswalk template](_template/CROSSWALK_TEMPLATE.md)
+- [Rights note template](_template/RIGHTS_NOTE_TEMPLATE.md)
+- [Source family template](_template/SOURCE_FAMILY_TEMPLATE.md)
+- [Source product template](_template/SOURCE_PRODUCT_TEMPLATE.md)
+
+</details>
+
+<details>
+<summary>USDA (4)</summary>
+
+- [Overview](usda/README.md)
+- [USDA nass cdl](usda/usda-nass-cdl.md)
+- [USDA nass quickstats](usda/usda-nass-quickstats.md)
+- [USDA plants](usda/usda-plants.md)
+
+</details>
+
+<details>
+<summary>USGS (11)</summary>
+
+- [Overview](usgs/README.md)
+- [3dep elevation](usgs/3dep-elevation.md)
+- [Earthquake catalog](usgs/earthquake-catalog.md)
+- [GNIS names](usgs/gnis-names.md)
+- [Nhdplus hr](usgs/nhdplus-hr.md)
+- [Nlcd](usgs/nlcd.md)
+- [Nwis water](usgs/nwis-water.md)
+- [The national map](usgs/the-national-map.md)
+- [USGS mrds](usgs/usgs-mrds.md)
+- [USGS ngmdb](usgs/usgs-ngmdb.md)
+- [Watershed boundary dataset](usgs/watershed-boundary-dataset.md)
+
+</details>
+
+<details>
+<summary>Usdot (8)</summary>
+
+- [Overview](usdot/README.md)
+- [Fhwa hpms](usdot/fhwa-hpms.md)
+- [Fhwa nhfn](usdot/fhwa-nhfn.md)
+- [Fra form57](usdot/fra-form57.md)
+- [Fra gcis](usdot/fra-gcis.md)
+- [Ntad](usdot/ntad.md)
+- [Stb class1](usdot/stb-class1.md)
+- [Wzdx](usdot/wzdx.md)
+
+</details>
+
+<details>
+<summary>Usfws ecos (5)</summary>
+
+- [Overview](usfws_ecos/README.md)
+- [Critical habitat](usfws_ecos/critical-habitat.md)
+- [Esa listing status](usfws_ecos/esa-listing-status.md)
+- [Ipac project lists](usfws_ecos/ipac-project-lists.md)
+- [Species profiles](usfws_ecos/species-profiles.md)
+
+</details>
 
 ## Quick jump
 

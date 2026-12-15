@@ -10,7 +10,7 @@ owners:
   - "@bartytime4life — verified GitHub review route"
   - "NEEDS VERIFICATION — domain steward assignments and independent review"
 created: 2026-05-20
-updated: 2026-08-14
+updated: 2026-12-14
 policy_label: public
 current_path: docs/domains/README.md
 owning_root: docs/
@@ -85,8 +85,8 @@ notes:
 [![Status: repository-grounded draft](https://img.shields.io/badge/status-repository--grounded%20draft-f59e0b?style=flat-square)](#status)
 [![Role: domain documentation index](https://img.shields.io/badge/role-domain%20documentation%20index-1f6feb?style=flat-square)](#authority-level)
 [![Directory Rules: ADR-0029 accepted](https://img.shields.io/badge/directory%20rules-ADR--0029%20accepted-2da44e?style=flat-square)](../adr/ADR-0029-adopt-directory-governance-standard-v2.md)
-[![Domain lanes: 13](https://img.shields.io/badge/domain%20lanes-13-0969da?style=flat-square)](#domain-inventory)
-[![Lane READMEs: 13 substantive](https://img.shields.io/badge/lane%20READMEs-13%20substantive-2da44e?style=flat-square)](#domain-inventory)
+[![Registered lanes: 13](https://img.shields.io/badge/domain%20lanes-13-0969da?style=flat-square)](#domain-inventory)
+[![August review: 13 substantive](https://img.shields.io/badge/lane%20READMEs-13%20substantive-2da44e?style=flat-square)](#domain-inventory)
 [![Machine projection: 13 entries](https://img.shields.io/badge/machine%20projection-13%20entries-2da44e?style=flat-square)](../../control_plane/domain_lane_register.yaml)
 [![Aliases: 3 unresolved](https://img.shields.io/badge/unresolved%20aliases-3-d4a72c?style=flat-square)](#cross-root-identity-and-alias-posture)
 [![Publisher: no](https://img.shields.io/badge/publisher-no-6e7781?style=flat-square)](#authority-level)
@@ -100,6 +100,543 @@ notes:
 
 > [!NOTE]
 > The machine projection is no longer empty. [`control_plane/domain_lane_register.yaml`](../../control_plane/domain_lane_register.yaml) now carries 13 ordered lane entries and is supported by a schema, deterministic validator, focused tests, a read-only workflow, and a generated authoring receipt. It remains `PROPOSED` and `machine_projection_only`; it does not create domains, assign stewards, adopt sensitivity policy, activate sources, write lifecycle state, release, deploy, promote, or publish.
+
+## Browse by domain
+
+For sensitive observations, consult the [policy guide](../policy/README.md), [sensitivity overview](../policy/sensitivity/README.md), [fauna guidance](../policy/sensitivity/fauna.md) and [test notes](../policy/tests/README.md). Verify the actual [policy rules](../../policy/README.md) before sharing locations.
+
+At `fcc5df77`, 15 directories contain a README. The [domain register](../../control_plane/domain_lane_register.yaml) lists 13. [Planetary 3D](planetary-3d/README.md) and [Spatial foundation](spatial-foundation/README.md) are additional drafts. Their presence does not change the register. The August assessment below describes the registered set at that checkpoint.
+
+Start with the overview, then look for source families, lifecycle and verification gaps. Check [source documentation](../sources/catalog/INDEX.md) before interpreting a map. These links show what exists, including plans and placeholders.
+
+<details>
+<summary>Agriculture (31)</summary>
+
+- [Overview](agriculture/README.md)
+- [API contracts](agriculture/API_CONTRACTS.md)
+- [Architecture](agriculture/ARCHITECTURE.md)
+- [Atmosphere stress](agriculture/atmosphere-stress.md)
+- [Canonical paths](agriculture/CANONICAL_PATHS.md)
+- [Changelog](agriculture/CHANGELOG.md)
+- [Continuity inventory](agriculture/CONTINUITY_INVENTORY.md)
+- [Cross lane](agriculture/CROSS_LANE.md)
+- [Data lifecycle](agriculture/DATA_LIFECYCLE.md)
+- [Domain](agriculture/DOMAIN.md)
+- [Expansion backlog](agriculture/EXPANSION_BACKLOG.md)
+- [Expansion plan](agriculture/EXPANSION_PLAN.md)
+- [File system plan](agriculture/FILE_SYSTEM_PLAN.md)
+- [Identity model](agriculture/IDENTITY_MODEL.md)
+- [Lifecycle](agriculture/LIFECYCLE.md)
+- [Map UI contracts](agriculture/MAP_UI_CONTRACTS.md)
+- [Missing or planned files](agriculture/MISSING_OR_PLANNED_FILES.md)
+- [Object families](agriculture/OBJECT_FAMILIES.md)
+- [Objects](agriculture/OBJECTS.md)
+- [Pipeline](agriculture/PIPELINE.md)
+- [Policy](agriculture/POLICY.md)
+- [Policy / Overview](agriculture/policy/README.md)
+- [Preservation matrix](agriculture/PRESERVATION_MATRIX.md)
+- [Release index](agriculture/RELEASE_INDEX.md)
+- [Runbooks / Overview](agriculture/runbooks/README.md)
+- [Sensitivity](agriculture/SENSITIVITY.md)
+- [Source registry](agriculture/SOURCE_REGISTRY.md)
+- [Sources](agriculture/SOURCES.md)
+- [Sublanes / Cropland](agriculture/sublanes/cropland.md)
+- [Sublanes / Overview](agriculture/sublanes/README.md)
+- [Verification backlog](agriculture/VERIFICATION_BACKLOG.md)
+
+</details>
+
+<details>
+<summary>Archaeology (35)</summary>
+
+- [Overview](archaeology/README.md)
+- [API contracts](archaeology/API_CONTRACTS.md)
+- [Architecture](archaeology/ARCHITECTURE.md)
+- [Canonical paths](archaeology/CANONICAL_PATHS.md)
+- [Changelog](archaeology/CHANGELOG.md)
+- [Continuity inventory](archaeology/CONTINUITY_INVENTORY.md)
+- [Cross domain](archaeology/CROSS_DOMAIN.md)
+- [Cross lane relations](archaeology/cross-lane-relations.md)
+- [Cultural review](archaeology/CULTURAL_REVIEW.md)
+- [Data lifecycle](archaeology/DATA_LIFECYCLE.md)
+- [Expansion backlog](archaeology/EXPANSION_BACKLOG.md)
+- [Expansion plan](archaeology/EXPANSION_PLAN.md)
+- [File system plan](archaeology/FILE_SYSTEM_PLAN.md)
+- [Governed AI behavior](archaeology/governed-ai-behavior.md)
+- [Identity model](archaeology/IDENTITY_MODEL.md)
+- [Map UI contracts](archaeology/MAP_UI_CONTRACTS.md)
+- [Missing or planned files](archaeology/MISSING_OR_PLANNED_FILES.md)
+- [Missing or planned files / Overview](archaeology/missing_or_planned_files/README.md)
+- [Object families](archaeology/OBJECT_FAMILIES.md)
+- [Pipeline](archaeology/PIPELINE.md)
+- [Pipeline shape](archaeology/pipeline-shape.md)
+- [Preservation matrix](archaeology/PRESERVATION_MATRIX.md)
+- [Publication and policy](archaeology/PUBLICATION_AND_POLICY.md)
+- [Release index](archaeology/RELEASE_INDEX.md)
+- [Runbooks / Overview](archaeology/runbooks/README.md)
+- [Runbooks / Rollback drill](archaeology/runbooks/rollback-drill.md)
+- [Sensitivity](archaeology/SENSITIVITY.md)
+- [Sensitivity and publication posture](archaeology/sensitivity-and-publication-posture.md)
+- [Source families](archaeology/source-families.md)
+- [Source registry](archaeology/SOURCE_REGISTRY.md)
+- [Sources](archaeology/SOURCES.md)
+- [Ubiquitous language](archaeology/ubiquitous-language.md)
+- [Validators](archaeology/VALIDATORS.md)
+- [Earlier verification backlog · May draft](archaeology/VERIFICATION_BACKLOG.md)
+- [Verification gaps and open questions · August draft](archaeology/verification-backlog.md)
+
+</details>
+
+<details>
+<summary>Atmosphere (32)</summary>
+
+- [Overview](atmosphere/README.md)
+- [API contracts](atmosphere/API_CONTRACTS.md)
+- [Architecture](atmosphere/ARCHITECTURE.md)
+- [Canonical paths](atmosphere/CANONICAL_PATHS.md)
+- [Catalog index](atmosphere/CATALOG_INDEX.md)
+- [Continuity inventory](atmosphere/CONTINUITY_INVENTORY.md)
+- [Cross lane relations](atmosphere/CROSS_LANE_RELATIONS.md)
+- [Crosswalk](atmosphere/CROSSWALK.md)
+- [Data lifecycle](atmosphere/DATA_LIFECYCLE.md)
+- [Expansion backlog](atmosphere/EXPANSION_BACKLOG.md)
+- [Expansion plan](atmosphere/EXPANSION_PLAN.md)
+- [File system plan](atmosphere/FILE_SYSTEM_PLAN.md)
+- [Identity model](atmosphere/IDENTITY_MODEL.md)
+- [Knowledge character registry](atmosphere/KNOWLEDGE_CHARACTER_REGISTRY.md)
+- [Knowledge characters](atmosphere/KNOWLEDGE_CHARACTERS.md)
+- [Map UI contracts](atmosphere/MAP_UI_CONTRACTS.md)
+- [Missing or planned files](atmosphere/MISSING_OR_PLANNED_FILES.md)
+- [Object family map](atmosphere/OBJECT_FAMILY_MAP.md)
+- [Object family notes](atmosphere/OBJECT_FAMILY_NOTES.md)
+- [Observed modeled separation](atmosphere/OBSERVED_MODELED_SEPARATION.md)
+- [Pipeline](atmosphere/PIPELINE.md)
+- [Policy](atmosphere/POLICY.md)
+- [Preservation matrix](atmosphere/PRESERVATION_MATRIX.md)
+- [Publication posture](atmosphere/PUBLICATION_POSTURE.md)
+- [Release index](atmosphere/RELEASE_INDEX.md)
+- [Sensitivity](atmosphere/SENSITIVITY.md)
+- [Source families](atmosphere/SOURCE_FAMILIES.md)
+- [Source index](atmosphere/SOURCE_INDEX.md)
+- [Source registry](atmosphere/SOURCE_REGISTRY.md)
+- [Sources](atmosphere/SOURCES.md)
+- [Ubiquitous language](atmosphere/UBIQUITOUS_LANGUAGE.md)
+- [Verification backlog](atmosphere/VERIFICATION_BACKLOG.md)
+
+</details>
+
+<details>
+<summary>Fauna (30)</summary>
+
+- [Overview](fauna/README.md)
+- [ADR / Overview](fauna/adr/README.md)
+- [API contracts](fauna/API_CONTRACTS.md)
+- [Architecture](fauna/ARCHITECTURE.md)
+- [Canonical paths](fauna/CANONICAL_PATHS.md)
+- [Continuity inventory](fauna/CONTINUITY_INVENTORY.md)
+- [Cross lane relations](fauna/CROSS_LANE_RELATIONS.md)
+- [Data lifecycle](fauna/DATA_LIFECYCLE.md)
+- [Expansion backlog](fauna/EXPANSION_BACKLOG.md)
+- [Expansion plan](fauna/EXPANSION_PLAN.md)
+- [File system plan](fauna/FILE_SYSTEM_PLAN.md)
+- [Identity model](fauna/IDENTITY_MODEL.md)
+- [Map UI contracts](fauna/MAP_UI_CONTRACTS.md)
+- [Missing or planned files](fauna/MISSING_OR_PLANNED_FILES.md)
+- [Normalization](fauna/normalization.md)
+- [Object families](fauna/OBJECT_FAMILIES.md)
+- [Objects](fauna/OBJECTS.md)
+- [Open questions](fauna/OPEN_QUESTIONS.md)
+- [Policy](fauna/POLICY.md)
+- [Preservation matrix](fauna/PRESERVATION_MATRIX.md)
+- [Release index](fauna/RELEASE_INDEX.md)
+- [Schemas](fauna/SCHEMAS.md)
+- [Sensitivity](fauna/SENSITIVITY.md)
+- [Sensitivity posture](fauna/SENSITIVITY_POSTURE.md)
+- [Source families](fauna/SOURCE_FAMILIES.md)
+- [Source refresh runbook](fauna/SOURCE_REFRESH_RUNBOOK.md)
+- [Source registry](fauna/SOURCE_REGISTRY.md)
+- [Source roles](fauna/SOURCE_ROLES.md)
+- [Sources](fauna/SOURCES.md)
+- [Verification backlog](fauna/VERIFICATION_BACKLOG.md)
+
+</details>
+
+<details>
+<summary>Flora (35)</summary>
+
+- [Overview](flora/README.md)
+- [ADR / Overview](flora/adr/README.md)
+- [API contracts](flora/API_CONTRACTS.md)
+- [Agriculture overlap](flora/agriculture_overlap.md)
+- [Architecture](flora/ARCHITECTURE.md)
+- [Canonical paths](flora/CANONICAL_PATHS.md)
+- [Continuity inventory](flora/CONTINUITY_INVENTORY.md)
+- [Cross lane notes](flora/CROSS_LANE_NOTES.md)
+- [Crosswalks](flora/CROSSWALKS.md)
+- [Data lifecycle](flora/DATA_LIFECYCLE.md)
+- [Evidence drawer](flora/EVIDENCE_DRAWER.md)
+- [Expansion backlog](flora/EXPANSION_BACKLOG.md)
+- [Expansion plan](flora/EXPANSION_PLAN.md)
+- [File system plan](flora/FILE_SYSTEM_PLAN.md)
+- [Identity model](flora/IDENTITY_MODEL.md)
+- [Map UI contracts](flora/MAP_UI_CONTRACTS.md)
+- [Missing or planned files](flora/MISSING_OR_PLANNED_FILES.md)
+- [Modalities / M3 voucher](flora/modalities/M3-VOUCHER.md)
+- [Modalities / Overview](flora/modalities/README.md)
+- [Object families](flora/OBJECT_FAMILIES.md)
+- [Preservation matrix](flora/PRESERVATION_MATRIX.md)
+- [Publication and rollback](flora/PUBLICATION_AND_ROLLBACK.md)
+- [Release index](flora/RELEASE_INDEX.md)
+- [Rights and sensitivity](flora/RIGHTS_AND_SENSITIVITY.md)
+- [Sensitivity](flora/SENSITIVITY.md)
+- [Sensitivity policy](flora/SENSITIVITY_POLICY.md)
+- [Sensitivity posture](flora/SENSITIVITY_POSTURE.md)
+- [Source families](flora/SOURCE_FAMILIES.md)
+- [Source intake](flora/SOURCE_INTAKE.md)
+- [Source refresh runbook](flora/SOURCE_REFRESH_RUNBOOK.md)
+- [Source registry](flora/SOURCE_REGISTRY.md)
+- [Source roles](flora/SOURCE_ROLES.md)
+- [Sources](flora/SOURCES.md)
+- [Thin slice plan](flora/THIN_SLICE_PLAN.md)
+- [Verification backlog](flora/VERIFICATION_BACKLOG.md)
+
+</details>
+
+<details>
+<summary>Geology (43)</summary>
+
+- [Overview](geology/README.md)
+- [API contracts](geology/API_CONTRACTS.md)
+- [Architecture](geology/ARCHITECTURE.md)
+- [Canonical paths](geology/CANONICAL_PATHS.md)
+- [Continuity inventory](geology/CONTINUITY_INVENTORY.md)
+- [Data lifecycle](geology/DATA_LIFECYCLE.md)
+- [Evidence drawer language](geology/EVIDENCE_DRAWER_LANGUAGE.md)
+- [Evidence drawer payload](geology/EVIDENCE_DRAWER_PAYLOAD.md)
+- [Expansion backlog](geology/EXPANSION_BACKLOG.md)
+- [Expansion plan](geology/EXPANSION_PLAN.md)
+- [Faq](geology/FAQ.md)
+- [File system plan](geology/FILE_SYSTEM_PLAN.md)
+- [Identity model](geology/IDENTITY_MODEL.md)
+- [Map UI contracts](geology/MAP_UI_CONTRACTS.md)
+- [Missing or planned files](geology/MISSING_OR_PLANNED_FILES.md)
+- [Object families](geology/OBJECT_FAMILIES.md)
+- [Open questions](geology/OPEN_QUESTIONS.md)
+- [Policy](geology/POLICY.md)
+- [Preservation matrix](geology/PRESERVATION_MATRIX.md)
+- [Release index](geology/RELEASE_INDEX.md)
+- [Scope](geology/SCOPE.md)
+- [Sensitivity](geology/SENSITIVITY.md)
+- [Sensitivity posture](geology/SENSITIVITY_POSTURE.md)
+- [Source ledger](geology/SOURCE_LEDGER.md)
+- [Source registry](geology/SOURCE_REGISTRY.md)
+- [Source role matrix](geology/SOURCE_ROLE_MATRIX.md)
+- [Sources](geology/SOURCES.md)
+- [Sublane bedrock](geology/SUBLANE-BEDROCK.md)
+- [Sublanes / Bedrock](geology/sublanes/bedrock.md)
+- [Sublanes / Bedrock geology](geology/sublanes/bedrock_geology.md)
+- [Sublanes / Boreholes wells](geology/sublanes/boreholes-wells.md)
+- [Sublanes / Geochemistry](geology/sublanes/geochemistry.md)
+- [Sublanes / Geophysics](geology/sublanes/geophysics.md)
+- [Sublanes / Natural resources](geology/sublanes/natural_resources.md)
+- [Sublanes / Overview](geology/sublanes/README.md)
+- [Sublanes / Resources](geology/sublanes/resources.md)
+- [Sublanes / Stratigraphy](geology/sublanes/stratigraphy.md)
+- [Sublanes / Structures](geology/sublanes/structures.md)
+- [Sublanes / Surficial](geology/sublanes/surficial.md)
+- [Surficial](geology/surficial.md)
+- [UI map surfaces](geology/UI_MAP_SURFACES.md)
+- [Ubiquitous language](geology/UBIQUITOUS_LANGUAGE.md)
+- [Verification backlog](geology/VERIFICATION_BACKLOG.md)
+
+</details>
+
+<details>
+<summary>Habitat (47)</summary>
+
+- [Overview](habitat/README.md)
+- [API contracts](habitat/API_CONTRACTS.md)
+- [Architecture](habitat/ARCHITECTURE.md)
+- [Canonical paths](habitat/CANONICAL_PATHS.md)
+- [Changelog](habitat/CHANGELOG.md)
+- [Continuity inventory](habitat/CONTINUITY_INVENTORY.md)
+- [Contracts](habitat/CONTRACTS.md)
+- [Cross domain](habitat/cross-domain.md)
+- [Data lifecycle](habitat/DATA_LIFECYCLE.md)
+- [Expansion backlog](habitat/EXPANSION_BACKLOG.md)
+- [Expansion plan](habitat/EXPANSION_PLAN.md)
+- [File system plan](habitat/FILE_SYSTEM_PLAN.md)
+- [Habitat domain model](habitat/HABITAT_DOMAIN_MODEL.md)
+- [Habitat sensitivity profile](habitat/HABITAT_SENSITIVITY_PROFILE.md)
+- [Habitat source ledger](habitat/HABITAT_SOURCE_LEDGER.md)
+- [Identity model](habitat/IDENTITY_MODEL.md)
+- [Map UI contracts](habitat/MAP_UI_CONTRACTS.md)
+- [Missing or planned files](habitat/MISSING_OR_PLANNED_FILES.md)
+- [Model cards / Overview](habitat/model_cards/README.md)
+- [Model vs observation](habitat/MODEL_VS_OBSERVATION.md)
+- [Open questions](habitat/OPEN_QUESTIONS.md)
+- [Pipeline](habitat/PIPELINE.md)
+- [Preservation matrix](habitat/PRESERVATION_MATRIX.md)
+- [Reason codes](habitat/REASON_CODES.md)
+- [Release index](habitat/RELEASE_INDEX.md)
+- [Releases / Overview](habitat/releases/README.md)
+- [Sensitivity](habitat/SENSITIVITY.md)
+- [Sensitivity and geoprivacy](habitat/SENSITIVITY_AND_GEOPRIVACY.md)
+- [Sensitivity policy](habitat/SENSITIVITY_POLICY.md)
+- [Source families](habitat/SOURCE_FAMILIES.md)
+- [Source refresh runbook](habitat/SOURCE_REFRESH_RUNBOOK.md)
+- [Source registry](habitat/SOURCE_REGISTRY.md)
+- [Source registry / Overview](habitat/SOURCE_REGISTRY/README.md)
+- [Sources](habitat/SOURCES.md)
+- [Sublanes / Biotopes](habitat/sublanes/biotopes.md)
+- [Sublanes / Connectivity](habitat/sublanes/connectivity.md)
+- [Sublanes / Critical habitat](habitat/sublanes/critical-habitat.md)
+- [Sublanes / Ecological systems](habitat/sublanes/ecological_systems.md)
+- [Sublanes / Ecoregions](habitat/sublanes/ecoregions.md)
+- [Sublanes / Land cover](habitat/sublanes/land_cover.md)
+- [Sublanes / Land cover / Overview](habitat/sublanes/land_cover/README.md)
+- [Sublanes / Overview](habitat/sublanes/README.md)
+- [Sublanes / Patch](habitat/sublanes/patch.md)
+- [Sublanes / Patches](habitat/sublanes/patches.md)
+- [Sublanes / Restoration](habitat/sublanes/restoration.md)
+- [Sublanes / Suitability](habitat/sublanes/suitability.md)
+- [Verification backlog](habitat/VERIFICATION_BACKLOG.md)
+
+</details>
+
+<details>
+<summary>Hazards (26)</summary>
+
+- [Overview](hazards/README.md)
+- [API contracts](hazards/API_CONTRACTS.md)
+- [Architecture](hazards/ARCHITECTURE.md)
+- [Blueprint](hazards/BLUEPRINT.md)
+- [Canonical paths](hazards/CANONICAL_PATHS.md)
+- [Continuity inventory](hazards/CONTINUITY_INVENTORY.md)
+- [Data lifecycle](hazards/DATA_LIFECYCLE.md)
+- [Drought anti collapse](hazards/DROUGHT_ANTI_COLLAPSE.md)
+- [Expansion backlog](hazards/EXPANSION_BACKLOG.md)
+- [Expansion plan](hazards/EXPANSION_PLAN.md)
+- [File system plan](hazards/FILE_SYSTEM_PLAN.md)
+- [Glossary](hazards/GLOSSARY.md)
+- [Identity model](hazards/IDENTITY_MODEL.md)
+- [Life safety boundary](hazards/LIFE_SAFETY_BOUNDARY.md)
+- [Map UI contracts](hazards/MAP_UI_CONTRACTS.md)
+- [Missing or planned files](hazards/MISSING_OR_PLANNED_FILES.md)
+- [Missing or planned files / Overview](hazards/missing_or_planned_files/README.md)
+- [Preservation matrix](hazards/PRESERVATION_MATRIX.md)
+- [Publication and boundary](hazards/PUBLICATION_AND_BOUNDARY.md)
+- [Release index](hazards/RELEASE_INDEX.md)
+- [Source refresh runbook](hazards/SOURCE_REFRESH_RUNBOOK.md)
+- [Source registry](hazards/SOURCE_REGISTRY.md)
+- [Source registry / Overview](hazards/SOURCE_REGISTRY/README.md)
+- [Source role matrix](hazards/SOURCE_ROLE_MATRIX.md)
+- [Sources](hazards/SOURCES.md)
+- [Verification backlog](hazards/VERIFICATION_BACKLOG.md)
+
+</details>
+
+<details>
+<summary>Hydrology (32)</summary>
+
+- [Overview](hydrology/README.md)
+- [API contracts](hydrology/API_CONTRACTS.md)
+- [Architecture](hydrology/ARCHITECTURE.md)
+- [Boundary](hydrology/BOUNDARY.md)
+- [Canonical paths](hydrology/CANONICAL_PATHS.md)
+- [Canonical paths / Overview](hydrology/canonical-paths/README.md)
+- [Continuity inventory](hydrology/CONTINUITY_INVENTORY.md)
+- [Crosswalk rules](hydrology/CROSSWALK_RULES.md)
+- [Data lifecycle](hydrology/DATA_LIFECYCLE.md)
+- [Expansion backlog](hydrology/EXPANSION_BACKLOG.md)
+- [Expansion plan](hydrology/EXPANSION_PLAN.md)
+- [File system plan](hydrology/FILE_SYSTEM_PLAN.md)
+- [Glossary](hydrology/GLOSSARY.md)
+- [Identity model](hydrology/IDENTITY_MODEL.md)
+- [Index](hydrology/INDEX.md)
+- [Map UI contracts](hydrology/MAP_UI_CONTRACTS.md)
+- [Missing or planned files](hydrology/MISSING_OR_PLANNED_FILES.md)
+- [Missing or planned files / Overview](hydrology/missing_or_planned_files/README.md)
+- [Object families](hydrology/OBJECT_FAMILIES.md)
+- [Object map](hydrology/OBJECT_MAP.md)
+- [Phase 4 USGS 07146500 nomination](hydrology/phase-4-usgs-07146500-nomination.md)
+- [Preservation matrix](hydrology/PRESERVATION_MATRIX.md)
+- [Publication posture](hydrology/PUBLICATION_POSTURE.md)
+- [Release index](hydrology/RELEASE_INDEX.md)
+- [Runbooks / Overview](hydrology/runbooks/README.md)
+- [Source families](hydrology/SOURCE_FAMILIES.md)
+- [Source registry](hydrology/SOURCE_REGISTRY.md)
+- [What each source can prove · June 7 draft](hydrology/SOURCE_ROLE_MATRIX.md)
+- [Source roles through the lifecycle · June 6 draft](hydrology/source-role-matrix.md)
+- [Thin slice](hydrology/THIN_SLICE.md)
+- [Thin slice plan](hydrology/THIN_SLICE_PLAN.md)
+- [Verification backlog](hydrology/VERIFICATION_BACKLOG.md)
+
+</details>
+
+<details>
+<summary>People, DNA and land (42)</summary>
+
+- [Overview](people-dna-land/README.md)
+- [API contracts](people-dna-land/API_CONTRACTS.md)
+- [Architecture](people-dna-land/ARCHITECTURE.md)
+- [Canonical paths](people-dna-land/CANONICAL_PATHS.md)
+- [Chain of title notes](people-dna-land/CHAIN_OF_TITLE_NOTES.md)
+- [Consent](people-dna-land/CONSENT.md)
+- [Consent model](people-dna-land/CONSENT_MODEL.md)
+- [Consent register](people-dna-land/CONSENT_REGISTER.md)
+- [Continuity inventory](people-dna-land/CONTINUITY_INVENTORY.md)
+- [Cross lane relations](people-dna-land/CROSS_LANE_RELATIONS.md)
+- [DNA handling](people-dna-land/DNA_HANDLING.md)
+- [Data lifecycle](people-dna-land/DATA_LIFECYCLE.md)
+- [Definition of done](people-dna-land/DEFINITION_OF_DONE.md)
+- [Expansion backlog](people-dna-land/EXPANSION_BACKLOG.md)
+- [Expansion plan](people-dna-land/EXPANSION_PLAN.md)
+- [File system plan](people-dna-land/FILE_SYSTEM_PLAN.md)
+- [Identity model](people-dna-land/IDENTITY_MODEL.md)
+- [Land ownership](people-dna-land/LAND_OWNERSHIP.md)
+- [Map UI contracts](people-dna-land/MAP_UI_CONTRACTS.md)
+- [Map and viewing products](people-dna-land/MAP_AND_VIEWING_PRODUCTS.md)
+- [Missing or planned files](people-dna-land/MISSING_OR_PLANNED_FILES.md)
+- [People](people-dna-land/people.md)
+- [People domain model](people-dna-land/PEOPLE_DOMAIN_MODEL.md)
+- [Preservation matrix](people-dna-land/PRESERVATION_MATRIX.md)
+- [Release index](people-dna-land/RELEASE_INDEX.md)
+- [Scope and boundary](people-dna-land/SCOPE_AND_BOUNDARY.md)
+- [Sensitivity](people-dna-land/SENSITIVITY.md)
+- [Sensitivity profile](people-dna-land/SENSITIVITY_PROFILE.md)
+- [Source families](people-dna-land/SOURCE_FAMILIES.md)
+- [Source ledger](people-dna-land/SOURCE_LEDGER.md)
+- [Source refresh runbook](people-dna-land/SOURCE_REFRESH_RUNBOOK.md)
+- [Source registry](people-dna-land/SOURCE_REGISTRY.md)
+- [Source registry / Overview](people-dna-land/SOURCE_REGISTRY/README.md)
+- [Sublanes / DNA](people-dna-land/sublanes/dna.md)
+- [Sublanes / Genealogy](people-dna-land/sublanes/genealogy.md)
+- [Sublanes / Land](people-dna-land/sublanes/land.md)
+- [Sublanes / Land ownership](people-dna-land/sublanes/land_ownership.md)
+- [Sublanes / Overview](people-dna-land/sublanes/README.md)
+- [Sublanes / People](people-dna-land/sublanes/people.md)
+- [Sublanes / People / Overview](people-dna-land/sublanes/people/README.md)
+- [Sublanes / People genealogy](people-dna-land/sublanes/people_genealogy.md)
+- [Verification backlog](people-dna-land/VERIFICATION_BACKLOG.md)
+
+</details>
+
+<details>
+<summary>Planetary 3D · outside the 13-entry register (1)</summary>
+
+- [Overview](planetary-3d/README.md)
+
+</details>
+
+<details>
+<summary>Roads, rail and trade (38)</summary>
+
+- [Overview](roads-rail-trade/README.md)
+- [API contracts](roads-rail-trade/API_CONTRACTS.md)
+- [API contracts / Overview](roads-rail-trade/api-contracts/README.md)
+- [API surfaces](roads-rail-trade/API_SURFACES.md)
+- [Architecture](roads-rail-trade/ARCHITECTURE.md)
+- [Canonical paths](roads-rail-trade/CANONICAL_PATHS.md)
+- [Catalog index](roads-rail-trade/CATALOG_INDEX.md)
+- [Changelog](roads-rail-trade/CHANGELOG.md)
+- [Continuity inventory](roads-rail-trade/CONTINUITY_INVENTORY.md)
+- [Corridor route schema profile](roads-rail-trade/CORRIDOR_ROUTE_SCHEMA_PROFILE.md)
+- [Data lifecycle](roads-rail-trade/DATA_LIFECYCLE.md)
+- [Expansion backlog](roads-rail-trade/EXPANSION_BACKLOG.md)
+- [Expansion plan](roads-rail-trade/EXPANSION_PLAN.md)
+- [File system plan](roads-rail-trade/FILE_SYSTEM_PLAN.md)
+- [Graph projections](roads-rail-trade/GRAPH_PROJECTIONS.md)
+- [Historic routes](roads-rail-trade/HISTORIC_ROUTES.md)
+- [Identity model](roads-rail-trade/IDENTITY_MODEL.md)
+- [Map UI contracts](roads-rail-trade/MAP_UI_CONTRACTS.md)
+- [Missing or planned files](roads-rail-trade/MISSING_OR_PLANNED_FILES.md)
+- [Missing or planned files / Overview](roads-rail-trade/missing_or_planned_files/README.md)
+- [Object families](roads-rail-trade/OBJECT_FAMILIES.md)
+- [Pipeline](roads-rail-trade/PIPELINE.md)
+- [Preservation matrix](roads-rail-trade/PRESERVATION_MATRIX.md)
+- [Release index](roads-rail-trade/RELEASE_INDEX.md)
+- [Sensitivity](roads-rail-trade/SENSITIVITY.md)
+- [Source families](roads-rail-trade/SOURCE_FAMILIES.md)
+- [Source index](roads-rail-trade/SOURCE_INDEX.md)
+- [Source registry](roads-rail-trade/SOURCE_REGISTRY.md)
+- [Source registry / Overview](roads-rail-trade/SOURCE_REGISTRY/README.md)
+- [Sources](roads-rail-trade/SOURCES.md)
+- [Sublanes / Overview](roads-rail-trade/sublanes/README.md)
+- [Sublanes / Rail](roads-rail-trade/sublanes/rail.md)
+- [Sublanes / Roads](roads-rail-trade/sublanes/roads.md)
+- [Sublanes / Trade](roads-rail-trade/sublanes/trade.md)
+- [Trade routes and historic alignments](roads-rail-trade/sublanes/trade-routes.md)
+- [Trade routes · legacy redirect](roads-rail-trade/sublanes/trade_routes.md)
+- [Ubiquitous language](roads-rail-trade/UBIQUITOUS_LANGUAGE.md)
+- [Verification backlog](roads-rail-trade/VERIFICATION_BACKLOG.md)
+
+</details>
+
+<details>
+<summary>Settlements and infrastructure (23)</summary>
+
+- [Overview](settlements-infrastructure/README.md)
+- [API contracts](settlements-infrastructure/API_CONTRACTS.md)
+- [Architecture](settlements-infrastructure/ARCHITECTURE.md)
+- [Canonical paths](settlements-infrastructure/CANONICAL_PATHS.md)
+- [Canonical paths / Overview](settlements-infrastructure/CANONICAL_PATHS/README.md)
+- [Continuity inventory](settlements-infrastructure/CONTINUITY_INVENTORY.md)
+- [Data lifecycle](settlements-infrastructure/DATA_LIFECYCLE.md)
+- [Deny by default](settlements-infrastructure/DENY_BY_DEFAULT.md)
+- [Expansion backlog](settlements-infrastructure/EXPANSION_BACKLOG.md)
+- [Expansion plan](settlements-infrastructure/EXPANSION_PLAN.md)
+- [File system plan](settlements-infrastructure/FILE_SYSTEM_PLAN.md)
+- [Identity model](settlements-infrastructure/IDENTITY_MODEL.md)
+- [Map UI contracts](settlements-infrastructure/MAP_UI_CONTRACTS.md)
+- [Missing or planned files](settlements-infrastructure/MISSING_OR_PLANNED_FILES.md)
+- [Preservation matrix](settlements-infrastructure/PRESERVATION_MATRIX.md)
+- [Readme / Overview](settlements-infrastructure/README/README.md)
+- [Release index](settlements-infrastructure/RELEASE_INDEX.md)
+- [Sensitivity](settlements-infrastructure/SENSITIVITY.md)
+- [Source families](settlements-infrastructure/SOURCE_FAMILIES.md)
+- [Source registry](settlements-infrastructure/SOURCE_REGISTRY.md)
+- [Sublanes / Infrastructure](settlements-infrastructure/sublanes/infrastructure.md)
+- [Sublanes / Settlements](settlements-infrastructure/sublanes/settlements.md)
+- [Verification backlog](settlements-infrastructure/VERIFICATION_BACKLOG.md)
+
+</details>
+
+<details>
+<summary>Soil (23)</summary>
+
+- [Overview](soil/README.md)
+- [API contracts](soil/API_CONTRACTS.md)
+- [Architecture](soil/ARCHITECTURE.md)
+- [Canonical paths](soil/CANONICAL_PATHS.md)
+- [Catalog closure](soil/CATALOG_CLOSURE.md)
+- [Changelog](soil/CHANGELOG.md)
+- [Continuity inventory](soil/CONTINUITY_INVENTORY.md)
+- [Cross lanes](soil/CROSS_LANES.md)
+- [Data lifecycle](soil/DATA_LIFECYCLE.md)
+- [Definition of done](soil/DEFINITION_OF_DONE.md)
+- [Expansion backlog](soil/EXPANSION_BACKLOG.md)
+- [Expansion plan](soil/EXPANSION_PLAN.md)
+- [File system plan](soil/FILE_SYSTEM_PLAN.md)
+- [Glossary](soil/GLOSSARY.md)
+- [Identity model](soil/IDENTITY_MODEL.md)
+- [Map UI contracts](soil/MAP_UI_CONTRACTS.md)
+- [Missing or planned files](soil/MISSING_OR_PLANNED_FILES.md)
+- [Preservation matrix](soil/PRESERVATION_MATRIX.md)
+- [Release index](soil/RELEASE_INDEX.md)
+- [Source registry](soil/SOURCE_REGISTRY.md)
+- [Sources](soil/SOURCES.md)
+- [Verification](soil/VERIFICATION.md)
+- [Verification backlog](soil/VERIFICATION_BACKLOG.md)
+
+</details>
+
+<details>
+<summary>Spatial foundation · outside the 13-entry register (1)</summary>
+
+- [Overview](spatial-foundation/README.md)
+
+</details>
 
 <a id="quick-jumps"></a>
 
@@ -215,6 +752,8 @@ Do not collapse these axes:
 <a id="current-direct-child-map"></a>
 
 ## Current direct-child map
+
+This August view covers the registered subset. For the full December directory listing, see [Browse by domain](#browse-by-domain).
 
 The map below is verified from the pinned repository directory response and shows this directory and direct children only.
 
