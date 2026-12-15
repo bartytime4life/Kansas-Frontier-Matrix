@@ -38,7 +38,7 @@ truth_posture: NEEDS VERIFICATION — owning_root, responsibility, and truth_pos
 [![CONTRACT_VERSION](https://img.shields.io/badge/CONTRACT__VERSION-3.0.0-1f6feb)](#)
 [![domain](https://img.shields.io/badge/domain-hydrology-blue)](#)
 [![doc-type](https://img.shields.io/badge/type-coverage--tracker-lightgrey)](#)
-[![directory-rules](https://img.shields.io/badge/directory--rules-§12_§15-informational)](../../../directory-rules.md)
+[![directory-rules](https://img.shields.io/badge/directory--rules-§12_§15-informational)](../../doctrine/directory-rules.md)
 [![proof-lane](https://img.shields.io/badge/proof--lane-early--candidate-success)](#proof-slice-tracker)
 [![last-updated](https://img.shields.io/badge/updated-2026--06--06-lightgrey)](#)
 

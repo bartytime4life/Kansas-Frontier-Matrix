@@ -3,15 +3,28 @@ KFM_WIKI_SOURCE
 page_id: Project-Status
 title: Project Status
 status: source-grounded documentation candidate; independent review pending
-updated: 2026-12-08
+updated: 2026-12-14
 authority: orientation-only; repository evidence and adopted authority outrank this page
 source_path: docs/wiki/Project-Status.md
 previous_evidence_checkpoint: main@d4d84171653a2f2582b48ece511dc010857fde15; historical-hosted@bbcec824fe57e6be0409ba1e35d737fa99581560
-reviewed_sources: main@d0192637d2afa0c0d572ac6ebc982c2d943c26dc; hosted@eb0878c3ba4c9c5a17d2f158e349f51a095f6943
+reviewed_sources: main@fcc5df777150e40430b7570833297a6c00fb1141; hosted@ccdf1e3d112420cf6eb82c16354a44bd289e0e09
 publication_effect: none until reviewed source is separately synchronized
 -->
 
 # Project Status
+
+## What can I rely on?
+
+**December 14, 2026 · HOLD**. Match each question to its evidence. Each source link fixes the revision used for this review.
+
+| Question | Evidence | Still open |
+| --- | --- | --- |
+| Can Python parse the capture module? | [Main at fcc5df77](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/fcc5df777150e40430b7570833297a6c00fb1141/tools/local_data/manage.py) compiled with Python 3.14.4. The earlier syntax failure below belongs to the December 8 revision. | Installation, private payloads, running services and recovery on Dev. |
+| Does an importer understand a changed header? | [Provider fixtures](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/fcc5df777150e40430b7570833297a6c00fb1141/tests/local_data/test_provider_csv_headers.py) exercise GNIS and PBDB layouts. | Scheduled completion, provider edition and a matching receipt. |
+| Did the passage I revisited change? | [Hosted reader at ccdf1e3d](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/ccdf1e3d112420cf6eb82c16354a44bd289e0e09/app/data-library/page.tsx) keeps digests for up to 64 offsets per mounted reader. | Unseen parts, evicted offsets and original file integrity. |
+| Can I compare these values? | [Cell representation](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/ccdf1e3d112420cf6eb82c16354a44bd289e0e09/app/data-library/collection-browser.ts) distinguishes a missing key from a present value. | Compatible definitions, units, location, time and method. See [Scientific Methods](scientific-methods.md). |
+
+To claim a delivered fix, capture the served build identity, date, browser and viewport, steps and observed result. Repeat the affected task on desktop and phone. Record failure or missing evidence even when a source test passed.
 
 ## December 8 source checkpoint
 

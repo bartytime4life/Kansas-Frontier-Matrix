@@ -6,7 +6,7 @@ version: v1.5
 status: implementation-candidate
 owners: ["@bartytime4life"]
 created: 2026-11-06
-updated: 2026-12-08
+updated: 2026-12-14
 policy_label: public
 owning_root: docs/
 responsibility: Explain private preparation and governed capture handoff.
@@ -38,7 +38,7 @@ The [operator reference](../../tools/local_data/intake_studio/README.md) describ
 | Acceptance & evidence | Open an exact dataset edition or historical handoff. Check unresolved fields and the applicable Qwen receipt. | A matched backlink establishes a metadata relationship. See [what each check establishes](local-acceptance-evidence.md). |
 | Backup & recovery | Inspect recorded identities and recovery evidence. | Verify storage and restoration separately before relying on a backup. [Account and recovery guide](private-studio-accounts-recovery.md) |
 
-**Checkout check for local capture.** At `d0192637`, Python stops at line 287 of `tools/local_data/manage.py` with an indentation error before it can dispatch a command. Check the selected revision before using the capture examples below. The [repair PR](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6447) and its test results belong to their own revision. Keep an existing working installation in place while qualifying its replacement.
+**Before changing an installation**, follow the [capture module check](../installation.md#start-the-private-studio-on-linux). Keep the working copy until the replacement passes a disposable capture and receipt check.
 
 ## Start here
 

@@ -3,11 +3,11 @@ KFM_WIKI_SOURCE
 page_id: Home
 title: Kansas Frontier Matrix — place, time, evidence
 status: source-grounded documentation candidate; independent review pending
-updated: 2026-12-08
+updated: 2026-12-14
 authority: orientation-only; repository evidence and adopted authority outrank this page
 source_path: docs/wiki/Home.md
 previous_evidence_checkpoint: main@d4d84171653a2f2582b48ece511dc010857fde15; historical-hosted@bbcec824fe57e6be0409ba1e35d737fa99581560
-reviewed_sources: main@d0192637d2afa0c0d572ac6ebc982c2d943c26dc; hosted@eb0878c3ba4c9c5a17d2f158e349f51a095f6943
+reviewed_sources: main@fcc5df777150e40430b7570833297a6c00fb1141; hosted@ccdf1e3d112420cf6eb82c16354a44bd289e0e09
 publication_effect: none until reviewed source is separately synchronized
 -->
 
@@ -15,7 +15,31 @@ publication_effect: none until reviewed source is separately synchronized
 
 ## Find the December workflows
 
-Use the [private Studio guide](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/d0192637d2afa0c0d572ac6ebc982c2d943c26dc/docs/runbooks/local-intake-studio.md) for local originals, Working Data, research and acceptance evidence. For the public-facing application source, start with [the satellite library](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/eb0878c3ba4c9c5a17d2f158e349f51a095f6943/docs/satellite-library.md) or [the applied investigation report guide](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/eb0878c3ba4c9c5a17d2f158e349f51a095f6943/docs/kansas-record-applied-reports-20261207.md). See [Project Status](Project-Status.md) for the source revisions and open verification.
+Use the [private Studio guide](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/fcc5df777150e40430b7570833297a6c00fb1141/docs/runbooks/local-intake-studio.md) for local originals, Working Data, research and acceptance evidence. For the public-facing application source, start with [the satellite library](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/ccdf1e3d112420cf6eb82c16354a44bd289e0e09/docs/satellite-library.md) or [the applied investigation report guide](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/ccdf1e3d112420cf6eb82c16354a44bd289e0e09/docs/kansas-record-applied-reports-20261207.md). See [Project Status](Project-Status.md) for the source revisions and open verification.
+
+## Choose a way in
+
+| You are here to… | Start here |
+|---|---|
+| Experience the map | [Visual Tour](visual-tour.md): terrain, water, aquifers, history and forecast wind |
+| Understand what has been demonstrated | [Project Status](Project-Status.md): exact source, performed tests and remaining checks |
+| Build or contribute | [Getting Started](Getting-Started.md) → [Development and Validation](Development-and-Validation.md) |
+| Evaluate the work | [Builder profile](builder-profile.md) → [Engineering case studies](engineering-case-studies.md) |
+| Inspect the trust model | [Governance and Evidence](Governance-and-Evidence.md) → [Data Lifecycle](Data-Lifecycle.md) |
+| Design a scientific investigation | [Scientific Methods](scientific-methods.md): uncertainty, validation, causal questions, and four proposed Kansas studies |
+
+## Scientific questions behind the map
+
+The new [Scientific Methods](scientific-methods.md) reading path develops seven
+analytical directions with primary references and explicit failure tests. Begin
+with a defined quantity and support, compare against a baseline, and test on
+held-out evidence. These are proposed studies, not newly implemented engines
+or claims that the Science Pack has been scientifically qualified.
+
+<a id="the-current-experience"></a>
+
+<details>
+<summary>Prior public tours and repository observations · October–November 2026</summary>
 
 ## New on the public site — November 23, 2026
 
@@ -59,27 +83,6 @@ establish a new deployed version.
 *Recorded Flint Hills renderer tour, October 20. Mixed-source DEM at 1.0× display;
 not a survey or real-time speed recording. [Still](https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/974d3b340e619effc91d8da98cf9e67d95119df9/docs/brand/readme/kfm-tour-terrain.jpg) · [Media lineage](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/974d3b340e619effc91d8da98cf9e67d95119df9/docs/brand/readme/README.md#recorded-map-tours--october-27-2026).*
 
-## Choose a way in
-
-| You are here to… | Start here |
-|---|---|
-| Experience the map | [Visual Tour](visual-tour.md): terrain, water, aquifers, history and forecast wind |
-| Understand what has been demonstrated | [Project Status](Project-Status.md): exact source, performed tests and remaining checks |
-| Build or contribute | [Getting Started](Getting-Started.md) → [Development and Validation](Development-and-Validation.md) |
-| Evaluate the work | [Builder profile](builder-profile.md) → [Engineering case studies](engineering-case-studies.md) |
-| Inspect the trust model | [Governance and Evidence](Governance-and-Evidence.md) → [Data Lifecycle](Data-Lifecycle.md) |
-| Design a scientific investigation | [Scientific Methods](scientific-methods.md): uncertainty, validation, causal questions, and four proposed Kansas studies |
-
-## Scientific questions behind the map
-
-The new [Scientific Methods](scientific-methods.md) reading path develops seven
-analytical directions with primary references and explicit failure tests. Begin
-with a defined quantity and support, compare against a baseline, and test on
-held-out evidence. These are proposed studies, not newly implemented engines
-or claims that the Science Pack has been scientifically qualified.
-
-<a id="the-current-experience"></a>
-
 ## Historical public experience — October 27, 2026
 
 The public welcome was inspected October 27: a real-map starting screen, nineteen
@@ -91,6 +94,8 @@ The public Node application is a separate source tree from this monorepo and the
 preserved Sites mirror. This edition built and tested hosted source
 [`bbcec824`](https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/bbcec824fe57e6be0409ba1e35d737fa99581560): **1,934 passed, 19 skipped, zero failed**;
 TypeScript passed separately. [Read exactly what that covers](Project-Status.md).
+
+</details>
 
 ## Explore, then inspect
 

@@ -9,6 +9,12 @@
 
 The [cadence table and status logic](../../tools/local_data/sql_feed_recovery.py) define the reporting window. Use the [Studio acceptance desk](local-acceptance-evidence.md) to inspect an indexed edition after capture.
 
+## When provider columns change
+
+Use the [GNIS reader](../../tools/local_data/sql_feed_places.py), [PBDB reader](../../tools/local_data/sql_feed_deeptime.py) and [header fixtures](../../tests/local_data/test_provider_csv_headers.py) together. Preserve the original header and edition. Compare each required name and its projection into SQL before accepting a new layout. A recognized extra field in one product gives no assurance about another product.
+
+For an unknown layout, retain the failed evidence and last good edition. Reproduce the change with a disposable fixture, including a case that must fail. Check values as well as column counts. After a repair, require a separate scheduled run receipt and the expected observation period before calling the feed recovered.
+
 ## Record recovery evidence without running a feed
 
 The [browser-local recovery desk](../../apps/review-console/recovery-desk.md) records IEM wind, USGS daily and Wikidata Kansas recovery evidence. Its PR #5751 baseline is a dated source snapshot, with historical journal and test totals labelled author-reported. Current installed identity, preserved database state and after-change outcomes require separate evidence. The desk never starts ingestion, installs a release, fetches a provider or connects to operational tables. Export/import moves local working notes and preserves history; imported claims need fresh review.

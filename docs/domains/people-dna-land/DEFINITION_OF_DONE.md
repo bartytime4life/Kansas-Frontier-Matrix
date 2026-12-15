@@ -38,7 +38,7 @@ notes:
 [![Status: draft](https://img.shields.io/badge/status-draft-blue)](#)
 [![Domain: people](https://img.shields.io/badge/domain-people-7a4cff)](./README.md)
 [![Doc type: definition-of-done](https://img.shields.io/badge/doc%20type-definition--of--done-1f6feb)](#)
-[![Contract: v3.0.0](https://img.shields.io/badge/CONTRACT__VERSION-3.0.0-6e44ff)](../../../ai-build-operating-contract.md)
+[![Contract: v3.0.0](https://img.shields.io/badge/CONTRACT__VERSION-3.0.0-6e44ff)](../../doctrine/ai-build-operating-contract.md)
 [![Posture: default-deny](https://img.shields.io/badge/posture-default--deny-c0392b)](#3-the-checklist)
 [![Sensitivity: high](https://img.shields.io/badge/sensitivity-high-c0392b)](#5-sensitivity-gate-detail)
 [![Basis: Pass-10 C14-05](https://img.shields.io/badge/basis-Pass--10%20C14--05%20(PROPOSED)-a07a00)](#1-purpose-and-status)

@@ -6,7 +6,7 @@ version: v0.2.0
 status: proposed; orientation only; review required
 owners: ["@bartytime4life"]
 created: 2026-10-29
-updated: 2026-12-08
+updated: 2026-12-14
 policy_label: public
 owning_root: docs/
 responsibility: Provide a reader-oriented projection of the scientific-analysis explanation and proposed Kansas studies.
@@ -27,7 +27,7 @@ updated: 2026-11-26
 authority: explanatory orientation; no scientific qualification, policy, or release authority
 source_path: docs/wiki/scientific-methods.md
 previous_evidence_checkpoint: main@01bf54386be6d4c727373726587e32a24a73e6af; analysis-guide@c1e0de90604c0634b30846cad4a222d2c7023f24; teaching-run: 2026-11-26 CPython 3.12.14
-reviewed_sources: main@d0192637d2afa0c0d572ac6ebc982c2d943c26dc; hosted@eb0878c3ba4c9c5a17d2f158e349f51a095f6943
+reviewed_sources: main@fcc5df777150e40430b7570833297a6c00fb1141; hosted@ccdf1e3d112420cf6eb82c16354a44bd289e0e09
 publication_effect: public documentation only; no analytical engine, source admission, deployment, or data release
 -->
 
@@ -36,9 +36,18 @@ publication_effect: public documentation only; no analytical engine, source admi
 
 # Scientific Methods
 
+## Can these two observations answer the same question?
+
+Suppose the bird chart rises between two years. Start with the [GBIF query](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/ccdf1e3d112420cf6eb82c16354a44bd289e0e09/docs/biodiversity-record-figures.md). Its unit is an indexed occurrence record. More reports can result from more observers, new submissions or changes to the index. To test a population trend, seek a study with comparable effort and coverage.
+
+1. Record the provider, edition, geography, time window and unit of analysis for each value.
+2. Check the measurement method and missing-value convention. A numeric zero, the string `"0"`, a null and an absent key require separate interpretation.
+3. If those checks fail, show the values side by side with their limitations. Withhold the difference or trend.
+4. Retain the filters and source references with the [report](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/ccdf1e3d112420cf6eb82c16354a44bd289e0e09/docs/scientific-reports.md). Generalize sensitive locations before sharing any permitted result.
+
 ## Work through a measured example
 
-In the [Cheyenne Bottoms pollen study](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/eb0878c3ba4c9c5a17d2f158e349f51a095f6943/docs/kansas-pollen-core-20261208.md), choose a depth interval, inspect the counted pollen groups and denominator, then compare the dated controls with the modeled ages. Keep the break in the sediment record visible. In the [weather study](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/eb0878c3ba4c9c5a17d2f158e349f51a095f6943/docs/weather-study-reports-20261208.md), keep the station and period with the result and distinguish zero qualifying runs from unavailable observations. The [local Studio Research guide](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/d0192637d2afa0c0d572ac6ebc982c2d943c26dc/tools/local_data/intake_studio/README.md#research) explains which questions a private archive can support.
+In the [Cheyenne Bottoms pollen study](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/ccdf1e3d112420cf6eb82c16354a44bd289e0e09/docs/kansas-pollen-core-20261208.md), choose a depth interval, inspect the counted pollen groups and denominator, then compare the dated controls with the modeled ages. Keep the break in the sediment record visible. In the [weather study](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/ccdf1e3d112420cf6eb82c16354a44bd289e0e09/docs/weather-study-reports-20261208.md), keep the station and period with the result and distinguish zero qualifying runs from unavailable observations. The [local Studio Research guide](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/fcc5df777150e40430b7570833297a6c00fb1141/tools/local_data/intake_studio/README.md#research) explains which questions a private archive can support.
 
 **Turn an interesting map pattern into a question that can be tested.**
 

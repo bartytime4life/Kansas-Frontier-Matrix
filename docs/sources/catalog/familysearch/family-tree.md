@@ -34,7 +34,7 @@ truth_posture: NEEDS VERIFICATION — owning_root, responsibility, and truth_pos
 [![Truth: receipt ≠ proof ≠ catalog ≠ publication](https://img.shields.io/badge/truth-receipt%20%E2%89%A0%20proof%20%E2%89%A0%20catalog%20%E2%89%A0%20publication-blue)](../../../doctrine/directory-rules.md)
 [![source_role: candidate](https://img.shields.io/badge/source__role-candidate-critical)](#source-role-candidate-only)
 [![Disposition: pending](https://img.shields.io/badge/default--disposition-pending-yellow)](#disposition-lifecycle)
-[![Domain: DOM-PEOPLE](https://img.shields.io/badge/domain-DOM--PEOPLE-informational)](../../../domains/people-genealogy-dna-land/)
+[![Domain: DOM-PEOPLE](https://img.shields.io/badge/domain-DOM--PEOPLE-informational)](../../../domains/people-dna-land/README.md)
 [![Living-person: DENY-by-default](https://img.shields.io/badge/living--person-DENY--by--default-critical)](#rights-and-sensitivity)
 [![Consent: OAuth2 + GA4GH Passport](https://img.shields.io/badge/consent-OAuth2%20%2B%20GA4GH%20Passport-success)](#consent-and-revocation)
 [![Last reviewed: 2026-05-21](https://img.shields.io/badge/last--reviewed-2026--05--21-success)](#last-reviewed)
