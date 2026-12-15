@@ -15,7 +15,7 @@ related:
   - ../../../contracts/ui/time_bucket_playback_manifest.md
   - ../../../contracts/ui/camera_path.md
   - ../../../contracts/runtime/verified_rendering_resource_envelope.md
-  - ../new-ideas-4-16-source-map.md
+  - docs/intake/exploratory/new-ideas-4-16-source-map.md
   - ../../kfm_full_atlas_seed_cards.md
   - ../../doctrine/directory-rules.md
 tags: [kfm, intake, ui, temporal, playback, map, atlas]
