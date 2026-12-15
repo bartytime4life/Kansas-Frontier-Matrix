@@ -8,13 +8,20 @@ owners: TBD — docs steward + biodiversity-domain steward   # placeholder, upda
 created: 2026-05-14
 updated: 2026-05-14
 policy_label: public
+owning_root: docs/
+responsibility: "Describe the draft STAC and Darwin Core profile for biodiversity observations."
+truth_posture: "NEEDS VERIFICATION — this navigation repair leaves substantive claims and approval status unchanged."
 related:
   - docs/doctrine/directory-rules.md
-  - docs/standards/sensitivity-rubric.md           # PROPOSED, not yet authored
-  - docs/standards/redaction-determinism.md        # PROPOSED, not yet authored
+  # PROPOSED, not yet authored
+  - docs/standards/SENSITIVITY_RUBRIC.md
+  # PROPOSED, not yet authored
+  - docs/standards/REDACTION_DETERMINISM.md
   - docs/architecture/contract-schema-policy-split.md
-  - schemas/contracts/v1/domains/fauna/            # PROPOSED home
-  - schemas/contracts/v1/domains/flora/            # PROPOSED home
+  # PROPOSED home
+  - schemas/contracts/v1/domains/fauna/
+  # PROPOSED home
+  - schemas/contracts/v1/domains/flora/
 tags: [kfm, standards, stac, darwin-core, biodiversity, profile]
 notes:
   - Codifies C4-03 (CONFIRMED doctrine) as a named KFM profile.

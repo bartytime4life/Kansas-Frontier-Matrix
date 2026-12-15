@@ -1,0 +1,158 @@
+{
+  "receipt_id": "genrec-docs-related-metadata-03a-20261215",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "docs/domains/archaeology/IDENTITY_MODEL.md",
+    "docs/domains/flora/SOURCE_REGISTRY.md",
+    "docs/domains/people-dna-land/PRESERVATION_MATRIX.md",
+    "docs/domains/roads-rail-trade/API_CONTRACTS.md",
+    "docs/domains/roads-rail-trade/sublanes/rail.md",
+    "docs/domains/settlements-infrastructure/PRESERVATION_MATRIX.md",
+    "docs/registers/DEPRECATION.md",
+    "docs/standards/SENSITIVITY_RUBRIC.md",
+    "docs/standards/stac-dwc-hybrid.md"
+  ],
+  "artifact_hashes": {
+    "docs/domains/archaeology/IDENTITY_MODEL.md": "sha256:a846ad162aee356ba479e575de35fd696cd5e276a681cdf96be131e69045645d",
+    "docs/domains/flora/SOURCE_REGISTRY.md": "sha256:57b0573acd8c4c417360e7b971e24e81470841f359e0bb595ba1001eb591a2d9",
+    "docs/domains/people-dna-land/PRESERVATION_MATRIX.md": "sha256:8108cddaad941e375231c2858b8cbcae60836c2d3d6fb48815e4ac7f0867bee1",
+    "docs/domains/roads-rail-trade/API_CONTRACTS.md": "sha256:379dffe87d5465f82980f38f678c234628590882b25f84cd002d484a92adb702",
+    "docs/domains/roads-rail-trade/sublanes/rail.md": "sha256:557104529e0e9bc0a0b8806cdbf7544afda10db786ee249a1bb9bcf95077fcf6",
+    "docs/domains/settlements-infrastructure/PRESERVATION_MATRIX.md": "sha256:3a54b4fac202e4c627780aec31e69ff3513d1891f5ec75c6b03bf1163b4b341d",
+    "docs/registers/DEPRECATION.md": "sha256:2046a02e62806f5e02cc7c55f99607a2f9b96ec1f2b119933594155f9f1764b4",
+    "docs/standards/SENSITIVITY_RUBRIC.md": "sha256:b94b52486efe5d01d95b40579113da0e2ec4d6cdc391078f0082bbe9110aa9d5",
+    "docs/standards/stac-dwc-hybrid.md": "sha256:894d7bb480a94ba6e1fc6f2f97d9fc318b07777b907af7f42ba17922b2670a4c"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "GPT-6 (Codex)",
+    "version": "Runtime revision not exposed"
+  },
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null,
+    "max_tokens": null,
+    "tools_enabled": [
+      "GitHub connector",
+      "Git and Python in an isolated workspace"
+    ]
+  },
+  "inputs": {
+    "attached_docs": [
+      "Directory Rules.pdf"
+    ],
+    "evidence_refs": [
+      "github:repo:bartytime4life/Kansas-Frontier-Matrix@1c1a404af9ae32c721d3117254820ab72875b0e1",
+      "repo:docs/runbooks/documentation-maintenance.md@1c1a404af9ae32c721d3117254820ab72875b0e1",
+      "repo:docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md@1c1a404af9ae32c721d3117254820ab72875b0e1",
+      "repo:docs/doctrine/directory-rules.md@1c1a404af9ae32c721d3117254820ab72875b0e1",
+      "repo:tools/validators/docs/document-graph/document_graph_parse.py@1c1a404af9ae32c721d3117254820ab72875b0e1",
+      "repo:docs/adr/ADR-0001-schema-home--schemas-contracts-v1-is-canonical.md@1c1a404af9ae32c721d3117254820ab72875b0e1",
+      "repo:docs/standards/REDACTION_DETERMINISM.md@1c1a404af9ae32c721d3117254820ab72875b0e1",
+      "repo:docs/standards/SENSITIVITY_RUBRIC.md@1c1a404af9ae32c721d3117254820ab72875b0e1",
+      "repo:docs/adr/ADR-0001-schema-home.md@d29d0d30bcc8b2d6406466eed989d0e2d462918c"
+    ]
+  },
+  "truth_labels": {
+    "docs/domains/archaeology/IDENTITY_MODEL.md": "PROPOSED",
+    "docs/domains/flora/SOURCE_REGISTRY.md": "PROPOSED",
+    "docs/domains/people-dna-land/PRESERVATION_MATRIX.md": "PROPOSED",
+    "docs/domains/roads-rail-trade/API_CONTRACTS.md": "PROPOSED",
+    "docs/domains/roads-rail-trade/sublanes/rail.md": "PROPOSED",
+    "docs/domains/settlements-infrastructure/PRESERVATION_MATRIX.md": "PROPOSED",
+    "docs/registers/DEPRECATION.md": "PROPOSED",
+    "docs/standards/SENSITIVITY_RUBRIC.md": "PROPOSED",
+    "docs/standards/stac-dwc-hybrid.md": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "preview-documents",
+      "outcome": "PASS",
+      "reason": "The nine Markdown after-images match the reviewed subset of batch 03. All previous IDs, headings, body bytes, status and owner fields are retained."
+    },
+    {
+      "gate": "preview-focused-tests",
+      "outcome": "PASS",
+      "reason": "Disposable export, Python 3.12. 200 tests plus 268 subtests passed. Merge baseline including generated receipt tests passed 228 tests and 268 subtests."
+    },
+    {
+      "gate": "preview-links-and-metadata",
+      "outcome": "PASS",
+      "reason": "302 local targets checked. Metadata failures decreased from 27 to zero. Warnings include nine ADD_REVIEW suggestions pending authority, one registry comparison warning and eight stale owner warnings. No registry edits."
+    },
+    {
+      "gate": "preview-navigation",
+      "outcome": "PASS",
+      "reason": "No lost edges or backlinks. 45 new Markdown edges and 35 new backlink pairs. Two layouts agree. 1,909 documents remain reachable with zero orphans."
+    },
+    {
+      "gate": "preview-gap-structure-and-adr",
+      "outcome": "PASS",
+      "reason": "Gap scan matched the baseline using its tracked path inventory. ADR index coherence and critical structure passed. No ADR approval implied."
+    },
+    {
+      "gate": "full-graph",
+      "outcome": "FAIL",
+      "reason": "Unfiltered preview returns 610 failures, down from 668. 524 missing targets, 82 unresolved identity references and four duplicate groups. 394 warnings before the output cap."
+    },
+    {
+      "gate": "external-urls-and-human-review",
+      "outcome": "SKIPPED",
+      "reason": "63 external link occurrences were not fetched by local validation. Independent review and CI on any future branch remain separate. No release, promotion or deployment."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "ref-1",
+      "validated": true,
+      "evidence_ref": "repo:docs/runbooks/documentation-maintenance.md@1c1a404af9ae32c721d3117254820ab72875b0e1"
+    },
+    {
+      "id": "ref-2",
+      "validated": true,
+      "evidence_ref": "repo:docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md@1c1a404af9ae32c721d3117254820ab72875b0e1"
+    },
+    {
+      "id": "ref-3",
+      "validated": true,
+      "evidence_ref": "repo:docs/doctrine/directory-rules.md@1c1a404af9ae32c721d3117254820ab72875b0e1"
+    },
+    {
+      "id": "ref-4",
+      "validated": true,
+      "evidence_ref": "repo:tools/validators/docs/document-graph/document_graph_parse.py@1c1a404af9ae32c721d3117254820ab72875b0e1"
+    },
+    {
+      "id": "ref-5",
+      "validated": true,
+      "evidence_ref": "repo:docs/adr/ADR-0001-schema-home--schemas-contracts-v1-is-canonical.md@1c1a404af9ae32c721d3117254820ab72875b0e1"
+    },
+    {
+      "id": "ref-6",
+      "validated": true,
+      "evidence_ref": "repo:docs/standards/REDACTION_DETERMINISM.md@1c1a404af9ae32c721d3117254820ab72875b0e1"
+    },
+    {
+      "id": "ref-7",
+      "validated": true,
+      "evidence_ref": "repo:docs/standards/SENSITIVITY_RUBRIC.md@1c1a404af9ae32c721d3117254820ab72875b0e1"
+    },
+    {
+      "id": "ref-8",
+      "validated": true,
+      "evidence_ref": "repo:docs/adr/ADR-0001-schema-home.md@d29d0d30bcc8b2d6406466eed989d0e2d462918c"
+    }
+  ],
+  "human_review": {
+    "reviewer_ids": [],
+    "state": "pending",
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-12-15T17:28:19Z",
+  "emitter": "Codex",
+  "notes": "Batch 03A metadata. Authoring guidance hash identifies a proposed contract and conveys no doctrine decision. Preserve historical qualifications, the separate Geology edition question, Batch 04, DOC-DOC-002, HOLD and all signed gates. Human review remains pending."
+}

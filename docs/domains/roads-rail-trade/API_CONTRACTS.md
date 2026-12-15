@@ -8,15 +8,22 @@ owners: <TBD — Docs steward + Roads/Rail/Trade domain steward>
 created: 2026-05-19
 updated: 2026-06-07
 policy_label: public
+owning_root: docs/
+responsibility: "Describe proposed API contracts for roads, rail and trade."
+truth_posture: "NEEDS VERIFICATION — this navigation repair leaves substantive claims and approval status unchanged."
 related:
-  - docs/domains/roads-rail-trade/api-contracts/README.md   # PROPOSED twin — PATH COLLISION, see Path-collision callout
+  # PROPOSED twin — PATH COLLISION, see Path-collision callout
+  - docs/domains/roads-rail-trade/api-contracts/README.md
   - docs/doctrine/directory-rules.md
   - docs/doctrine/trust-membrane.md
   - docs/architecture/contract-schema-policy-split.md
   - docs/standards/PROV.md
-  - schemas/contracts/v1/runtime/decision_envelope.schema.json   # PROPOSED path
-  - schemas/contracts/v1/transport/                              # PROPOSED path (slug CONFLICTED — §11)
-  - contracts/transport/                                         # PROPOSED path (slug CONFLICTED — §11)
+  # PROPOSED path
+  - schemas/contracts/v1/runtime/decision_envelope.schema.json
+  # PROPOSED path (slug CONFLICTED — §11)
+  - schemas/contracts/v1/transport/
+  # PROPOSED path (slug CONFLICTED — §11)
+  - contracts/transport/
 tags: [kfm, domains, roads-rail-trade, api, contracts, governed-api]
 notes:
   - 'CONTRACT_VERSION = "3.0.0" pinned per ai-build-operating-contract.md'

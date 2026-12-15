@@ -8,6 +8,9 @@ owners: <docs-steward> + <release-authority>   # placeholders — see §11
 created: 2026-05-12
 updated: 2026-05-12
 policy_label: public
+owning_root: docs/
+responsibility: "Explain how to read the KFM deprecation register."
+truth_posture: "NEEDS VERIFICATION — this navigation repair leaves substantive claims and approval status unchanged."
 related:
   - docs/doctrine/directory-rules.md
   - docs/registers/AUTHORITY_LADDER.md
@@ -15,7 +18,7 @@ related:
   - docs/registers/DRIFT_REGISTER.md
   - docs/registers/VERIFICATION_BACKLOG.md
   - docs/archive/deprecated/
-  - docs/adr/ADR-0001-schema-home.md
+  - docs/adr/ADR-0001-schema-home--schemas-contracts-v1-is-canonical.md
   - control_plane/deprecation_register.yaml
 tags: [kfm, governance, registers, deprecation, supersession, migration]
 notes:

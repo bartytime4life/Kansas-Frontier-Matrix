@@ -8,17 +8,27 @@ owners: <TODO: privacy steward + sensitive-lane subsystem owners>
 created: 2026-05-14
 updated: 2026-05-14
 policy_label: public
+owning_root: docs/
+responsibility: "Explain the draft 0–5 sensitivity rubric and its application."
+truth_posture: "NEEDS VERIFICATION — this navigation repair leaves substantive claims and approval status unchanged."
 related:
   - docs/doctrine/directory-rules.md
   - docs/doctrine/truth-posture.md
   - docs/doctrine/lifecycle-law.md
-  - docs/standards/REDACTION_DETERMINISM.md      # PROPOSED, not yet authored
-  - docs/standards/DP_BUDGETS.md                  # PROPOSED, not yet authored
-  - docs/standards/CONSENT_TOKENS.md              # PROPOSED, not yet authored
-  - docs/policy/living_persons_geoprivacy.md      # PROPOSED, not yet authored
-  - docs/runbooks/revocation.md                   # PROPOSED, not yet authored
-  - policy/redaction/profiles.yaml                # PROPOSED placement
-  - schemas/contracts/v1/                         # canonical schema home (ADR-0001)
+  # PROPOSED, not yet authored
+  - docs/standards/REDACTION_DETERMINISM.md
+  # PROPOSED, not yet authored
+  - docs/standards/DP_BUDGETS.md
+  # PROPOSED, not yet authored
+  - docs/standards/CONSENT_TOKENS.md
+  # PROPOSED, not yet authored
+  - docs/policy/living_persons_geoprivacy.md
+  # PROPOSED, not yet authored
+  - docs/runbooks/revocation.md
+  # PROPOSED placement
+  - policy/redaction/profiles.yaml
+  # canonical schema home (ADR-0001)
+  - schemas/contracts/v1/
 tags: [kfm, sensitivity, redaction, geoprivacy, policy, c6]
 notes:
   - Rubric levels 0–5 are CONFIRMED doctrine (Pass 10 §6.6, C6-01).
