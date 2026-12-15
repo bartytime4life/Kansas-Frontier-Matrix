@@ -8,12 +8,15 @@ owners: TBD-domain-steward-geology, TBD-api-owner
 created: 2026-05-16
 updated: 2026-06-03
 policy_label: public
+owning_root: docs/
+responsibility: "Describe proposed Geology API contracts and their evidence requirements."
+truth_posture: "NEEDS VERIFICATION — navigation and historical citations only. Review and approval status remain unchanged."
 related:
   - docs/domains/geology/README.md
   - docs/domains/geology/SENSITIVITY_POSTURE.md
   - docs/domains/geology/OBJECT_FAMILIES.md
   - docs/architecture/trust-membrane.md
-  - directory-rules.md
+  - docs/doctrine/directory-rules.md
   - schemas/contracts/v1/domains/geology/
   - policy/domains/geology/
 tags: [kfm, domain, geology, api, contracts, governed-api, evidence-bundle]
@@ -26,6 +29,8 @@ notes:
 [/KFM_META_BLOCK_V2] -->
 
 # Geology · API Contracts
+
+> **Citation note · 2026-12-15.** The §6.4 references below use the [June 3 Directory Rules](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/2410c0666d08e8bf97a29127b10ecfe008c77f3d/docs/doctrine/directory-rules.md#L509). The [adopted standard](../../doctrine/directory-rules.md) covers the default schema home in §9.3. See [ADR-0029](../../adr/ADR-0029-adopt-directory-governance-standard-v2.md). Questions Q12 and Q13 remain open.
 
 > Governed API surfaces, decision envelopes, and contract obligations for the Geology and Natural Resources domain — the trust membrane through which public clients consume geologic units, structures, boreholes, well logs, mineral occurrences, resource estimates, and extraction context.
 
