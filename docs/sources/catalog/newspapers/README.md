@@ -8,23 +8,45 @@ owners: [PLACEHOLDER — Docs steward + Sources steward; CODEOWNERS NEEDS VERIFI
 created: 2026-05-13
 updated: 2026-05-22
 policy_label: public
+owning_root: docs/
+responsibility: "Describe the newspaper source family, its uses and its review boundaries."
+truth_posture: "NEEDS VERIFICATION — navigation and historical citations only. Review and approval status remain unchanged."
 related:
-  - docs/sources/SOURCE_DESCRIPTOR_STANDARD.md              # PROPOSED — named in expansion report; not yet authored
-  - docs/sources/catalog/README.md                          # PROPOSED — catalog/families landing
-  - docs/doctrine/directory-rules.md                        # CONFIRMED doctrine
-  - docs/doctrine/lifecycle-law.md                          # PROPOSED canonical home
-  - docs/doctrine/truth-posture.md                          # PROPOSED canonical home
-  - docs/doctrine/trust-membrane.md                         # PROPOSED canonical home
-  - docs/standards/SENSITIVITY_RUBRIC.md                    # PROPOSED — not yet authored
-  - schemas/contracts/v1/source/source_descriptor.schema.json  # PROPOSED per ADR-0001 default; filename variance noted
-  - control_plane/registries/source_authority_register.yaml # PROPOSED canonical home (file presence NEEDS VERIFICATION)
-  - contracts/source/source_descriptor.md                   # PROPOSED — semantic Markdown home
-  - data/registry/sources/                                  # CONFIRMED canonical home (Directory Rules §9.1)
-  - policy/rights/                                          # CONFIRMED canonical home
-  - policy/sensitivity/                                     # CONFIRMED canonical home
-  - docs/domains/archaeology/README.md                      # PROPOSED — primary downstream domain
-  - docs/domains/people-dna-land/README.md                  # PROPOSED — obituaries / land notices
-  - docs/domains/hazards/README.md                          # PROPOSED — historical hazard sourcing
+  # PROPOSED — named in expansion report; not yet authored
+  - docs/sources/SOURCE_DESCRIPTOR_STANDARD.md
+  # PROPOSED — catalog/families landing
+  - docs/sources/catalog/README.md
+  # CONFIRMED doctrine
+  - docs/doctrine/directory-rules.md
+  # PROPOSED canonical home
+  - docs/doctrine/lifecycle-law.md
+  # PROPOSED canonical home
+  # Historical path only. See the May draft and DOC-DOC-001 below.
+  - docs/doctrine/truth-posture.md
+  # PROPOSED canonical home
+  - docs/doctrine/trust-membrane.md
+  # PROPOSED — not yet authored
+  - docs/standards/SENSITIVITY_RUBRIC.md
+  # PROPOSED per ADR-0001 default; filename variance noted
+  - schemas/contracts/v1/source/source_descriptor.schema.json
+  # PROPOSED canonical home (file presence NEEDS VERIFICATION)
+  # Earlier proposal used control_plane/registries/source_authority_register.yaml.
+  # The current register is an empty projection and grants no authority.
+  - control_plane/source_authority_register.yaml
+  # PROPOSED — semantic Markdown home
+  - contracts/source/source_descriptor.md
+  # CONFIRMED canonical home (Directory Rules §9.1)
+  - data/registry/sources/
+  # CONFIRMED canonical home
+  - policy/rights/
+  # CONFIRMED canonical home
+  - policy/sensitivity/
+  # PROPOSED — primary downstream domain
+  - docs/domains/archaeology/README.md
+  # PROPOSED — obituaries / land notices
+  - docs/domains/people-dna-land/README.md
+  # PROPOSED — historical hazard sourcing
+  - docs/domains/hazards/README.md
 tags: [kfm, sources, source-family, archives, newspapers, ocr, multi-domain, evidence-roles, historical]
 notes:
   - "Placement PROPOSED: docs/sources/catalog/newspapers.md. The catalog/ segment under docs/ is a documentation-side index, NOT the data/catalog/ truth surface (CONFIRMED — Directory Rules §13.5 'Documentation as truth' anti-pattern). The PROPOSED rename to docs/sources/families/ is recorded as an open question."
@@ -35,6 +57,8 @@ notes:
 [/KFM_META_BLOCK_V2] -->
 
 # 📰 Newspapers — Source Family
+
+> **Citation note · 2026-12-15.** The May reference points to the [Truth Posture draft](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/2addd8c380e49ee722563f45efc5568190c3b044/docs/doctrine/truth-posture.md#L18). The [same path today](../../../doctrine/truth-posture.md) contains Trust Membrane text. [DOC-DOC-001](../../../doctrine/README.md#conflict-and-hold-register) keeps independent Truth Posture claims on HOLD. References below to `control_plane/registries/source_authority_register.yaml` preserve the earlier proposal. The [existing register](../../../../control_plane/source_authority_register.yaml) is an empty, proposed projection. It grants no source admission or release authority.
 
 > Doctrine-aware orientation for **newspapers** as a Kansas Frontier Matrix (KFM) source family: how newspaper material enters the trust spine, what source roles it can legitimately play, what rights and sensitivity gates apply, and where the canonical operational homes live. This doc **explains**; it does not **decide**.
 
