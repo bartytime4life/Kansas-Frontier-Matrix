@@ -1,0 +1,119 @@
+{
+  "receipt_id": "genrec-docs-document-graph-links-20261215",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "docs/intake/exploratory/source-terms-drift-disposition-source-map.md",
+    "docs/intake/exploratory/time-bucket-playback-manifest-source-map.md",
+    "docs/registry/schema/fixture/validator/policy/dry-run/README.md",
+    "docs/sources/SOURCE_DESCRIPTOR_STANDARD.md"
+  ],
+  "artifact_hashes": {
+    "docs/intake/exploratory/source-terms-drift-disposition-source-map.md": "sha256:f0a57a8e12d00a545361012738502365c325245b8af6f3fb3d2ebd5636eb4c7e",
+    "docs/intake/exploratory/time-bucket-playback-manifest-source-map.md": "sha256:388b7bbf1d123b970fd3d1b5e8731942901551dae6e1b300fff08322d6af3ed7",
+    "docs/registry/schema/fixture/validator/policy/dry-run/README.md": "sha256:3c912b11c6ea3f327a266eb92d0a28b055d9367c1fd75b1b2f53049b417aa032",
+    "docs/sources/SOURCE_DESCRIPTOR_STANDARD.md": "sha256:4e9443b35c3349bf1012dcce3b0fdfa8593e3dffb8cdae7820efa5027bc6092d"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "GPT-6 (Codex)",
+    "version": "Runtime revision not exposed"
+  },
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null,
+    "max_tokens": null,
+    "tools_enabled": [
+      "GitHub connector",
+      "Git and Python in an isolated workspace"
+    ]
+  },
+  "inputs": {
+    "attached_docs": [
+      "Directory Rules.pdf"
+    ],
+    "evidence_refs": [
+      "github:repo:bartytime4life/Kansas-Frontier-Matrix@586e8c09aea4921c34e96df9f24a5fb4761dd944",
+      "github:repo:bartytime4life/Kansas-Frontier-Matrix@d760664a7092104fd93eae04362406eac6bc0270",
+      "repo:docs/runbooks/documentation-maintenance.md@586e8c09aea4921c34e96df9f24a5fb4761dd944",
+      "repo:tools/validators/docs/document-graph/document_graph_parse.py@586e8c09aea4921c34e96df9f24a5fb4761dd944",
+      "repo:docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md@586e8c09aea4921c34e96df9f24a5fb4761dd944",
+      "repo:docs/registry/schema/README.md@586e8c09aea4921c34e96df9f24a5fb4761dd944",
+      "repo:docs/intake/exploratory/new-ideas-4-16-source-map.md@586e8c09aea4921c34e96df9f24a5fb4761dd944",
+      "repo:docs/intake/exploratory/new-ideas-4-30-source-map.md@586e8c09aea4921c34e96df9f24a5fb4761dd944",
+      "repo:docs/adr/ADR-0001-schema-home--schemas-contracts-v1-is-canonical.md@586e8c09aea4921c34e96df9f24a5fb4761dd944",
+      "repo:docs/adr/ADR-0001-schema-home.md@d29d0d30bcc8b2d6406466eed989d0e2d462918c"
+    ]
+  },
+  "truth_labels": {
+    "docs/intake/exploratory/source-terms-drift-disposition-source-map.md": "PROPOSED",
+    "docs/intake/exploratory/time-bucket-playback-manifest-source-map.md": "PROPOSED",
+    "docs/registry/schema/fixture/validator/policy/dry-run/README.md": "PROPOSED",
+    "docs/sources/SOURCE_DESCRIPTOR_STANDARD.md": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "reviewed-patches",
+      "outcome": "PASS",
+      "reason": "Four final Markdown hashes match batches 01 and 02. Only related metadata changed."
+    },
+    {
+      "gate": "focused-documentation-and-receipt-tests",
+      "outcome": "PASS",
+      "reason": "204 tests and 268 subtests passed after a missing historical workflow blob was fetched for offline replay."
+    },
+    {
+      "gate": "intake-fixtures-and-prior-receipts",
+      "outcome": "PASS",
+      "reason": "19 tests, fixture suites with 19 and 24 cases, and two historical seven-artifact receipts passed at their workflow pins. Human review remains pending."
+    },
+    {
+      "gate": "changed-document-checks",
+      "outcome": "PASS",
+      "reason": "53 local link targets. The changed-file graph, metadata and freshness checks exited zero with warnings. Critical structure, gap scan, ADR index and 24 control-plane and ADR tests passed."
+    },
+    {
+      "gate": "full-document-graph",
+      "outcome": "FAIL",
+      "reason": "668 failures remain across 1909 reachable documents with zero orphans. Both layouts converge after three corrected links and one conditional escape fix. 582 missing paths, 82 unresolved identity references and 4 duplicate groups remain."
+    },
+    {
+      "gate": "independent-review-and-publication",
+      "outcome": "SKIPPED",
+      "reason": "Human review pending. No hosted acceptance, release, deployment or publication. HOLD and signed gates retained."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "target-1",
+      "validated": true,
+      "evidence_ref": "repo:docs/registry/schema/README.md@586e8c09aea4921c34e96df9f24a5fb4761dd944"
+    },
+    {
+      "id": "target-2",
+      "validated": true,
+      "evidence_ref": "repo:docs/intake/exploratory/new-ideas-4-16-source-map.md@586e8c09aea4921c34e96df9f24a5fb4761dd944"
+    },
+    {
+      "id": "target-3",
+      "validated": true,
+      "evidence_ref": "repo:docs/intake/exploratory/new-ideas-4-30-source-map.md@586e8c09aea4921c34e96df9f24a5fb4761dd944"
+    },
+    {
+      "id": "target-4",
+      "validated": true,
+      "evidence_ref": "repo:docs/adr/ADR-0001-schema-home--schemas-contracts-v1-is-canonical.md@586e8c09aea4921c34e96df9f24a5fb4761dd944"
+    }
+  ],
+  "human_review": {
+    "reviewer_ids": [],
+    "state": "pending",
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-12-15T16:41:48Z",
+  "emitter": "Codex",
+  "notes": "Documentation-only draft. The contract hash identifies the authoring guidance and conveys no doctrine decision. Preserve DOC-DOC-002, historical receipts, identifiers, HOLD and signed gates. Roll back the affected edits in reverse order."
+}
