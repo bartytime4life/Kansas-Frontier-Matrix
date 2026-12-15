@@ -3,7 +3,7 @@
 The owner removed all application login on 2026-10-19. ChatGPT redirects, PC
 accounts/invitations/passwords, GitHub owner OAuth, session endpoints, and browser
 capture controls are removed. Public chat/map/export remain available. Retired private browser destinations
-and their navigation links are removed. `login-removal-20261019.md` supersedes the historical
+and their navigation links are removed. [Login removal](login-removal-20261019.md) supersedes the historical
 account/access descriptions below. No previous account or session cookie grants
 access. The original private Sites project is unchanged.
 
@@ -201,6 +201,8 @@ after authorized integration to undo this candidate; do not use a vulnerable
 dependency version as an alert workaround.
 
 ## Private-workspace holding page · 2026-10-17
+
+> **Historical access model.** Apply the [October 19 decision](login-removal-20261019.md) when interpreting account or admission instructions below. Do not recreate retired sign-in flows.
 
 Public browser acceptance found `/stewards` redirecting to the unimplemented
 `/signin-with-chatgpt` address and showing a 404. The standalone identity adapter
@@ -555,6 +557,8 @@ identity rejection, and existing free report/map downloads. This is changed-area
 validation, not a claim that the legacy full test suite passes.
 
 ## Browser policy, public contact and login admission — October 16, 2026
+
+> **Historical access model.** Apply the [October 19 decision](login-removal-20261019.md) when interpreting account or admission instructions below. Do not recreate retired sign-in flows.
 
 This bounded repair starts from published crawler revision `2c10fd8`, preserving
 all unrelated development branches and the original Sites audience/bindings.

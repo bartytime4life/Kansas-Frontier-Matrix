@@ -1,5 +1,7 @@
 # Collection browser: discovery, context and focus
 
+**Reading a source?** Use [the part history](#detect-changes-on-return-to-a-previously-read-part) for revisited text and [the comparison desk](#comparison-desk--november-11-2026) for typed values. A matching passage leaves the rest of the file unchecked. For units and sampling context, open [the record lab](collection-data-lab.md).
+
 This source change improves the Explorer's existing data-library collection
 browser on `a0-hosted-ai-web-20261017`. The December 1 long-field reader builds
 on archive-history draft #6281 at

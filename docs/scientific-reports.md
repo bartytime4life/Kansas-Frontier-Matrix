@@ -1,5 +1,7 @@
 # Scientific reports
 
+**Before export**, reopen the [source desk](kansas-source-desk-continuity-20261208.md) and compare the applied filters, period and source edition with the report. If a later query differs, preserve the earlier result with its date. Follow [backup and recovery](kansas-research-report-portability-20261207.md) to keep an editable copy.
+
 ## Choose what you want to preserve
 
 | Starting point | What the draft captures | How to revisit it |

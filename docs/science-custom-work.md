@@ -1,5 +1,7 @@
 # Connected science and custom-work inquiries
 
+For a self-guided study, start with [source records](collection-data-lab.md), check [comparison limits](collection-browser-usability.md) and keep an [editable report](scientific-reports.md). The revenue experiment below is a proposal. It establishes no service commitment.
+
 ## Pick a question and a source
 
 | Research question | Start here | Check before interpreting |
