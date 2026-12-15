@@ -21,7 +21,7 @@ evidence_snapshot:
 related:
   - ../README.md
   - ../../README.md
-  - ../../../../README.md
+  - docs/registry/schema/README.md
   - ../../../../../../doctrine/directory-rules.md
   - ../../../../../../adr/ADR-0029-adopt-directory-governance-standard-v2.md
   - ../../../../../../../policy/README.md
