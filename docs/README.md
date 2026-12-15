@@ -9,7 +9,7 @@ owners:
   - "@bartytime4life"
 created: 2026-08-08
 created_note: "2026-08-08 identifies the same-path root-README modernization revision recorded under Evidence review and triggers below, not the file's original repository-backed creation provenance, which predates this modernization and is outside this shallow-clone repository's available Git history."
-updated: 2026-12-08
+updated: 2026-12-14
 policy_label: repository-facing
 owning_root: docs/
 responsibility: "Define the docs/ responsibility boundary, navigation contract, exposure posture, validation expectations, and relationships to KFM authority roots."
@@ -27,6 +27,20 @@ related:
 
 # `docs/` — Human-Readable Governance and Explanation Root
 
+**Start with a question.** [Explore a place](wiki/Home.md) · [Operate a private workspace](runbooks/README.md) · [Review a change](../CONTRIBUTING.md) · [Check the evidence](wiki/Project-Status.md)
+
+## Find the document that owns the answer
+
+| When you need… | Read in this order |
+| --- | --- |
+| A rule or a design decision | [Doctrine](doctrine/README.md) → [decision records](adr/README.md) → [architecture](architecture/README.md). [ADR-0029](adr/ADR-0029-adopt-directory-governance-standard-v2.md) records adoption even though the preserved standard carries its draft header. |
+| A source and its limits | [Source catalog](sources/README.md) → [domain guides](domains/README.md) → [sensitivity](doctrine/sensitivity.md). A provider description alone grants no rights. |
+| A procedure or recovery step | [Installation](installation.md) → [runbooks](runbooks/README.md) → [validation](../tests/README.md). Check the implementation in the selected checkout. |
+| A proposal or an unresolved gap | [Intake](intake/README.md) · [backlog](backlog/README.md) · [registers](registers/README.md). Confirm acceptance before treating a proposal as a requirement. |
+| A prior result | [Reports](reports/README.md) · [archive](archive/README.md) · [wiki sources](wiki/README.md). Carry the date, revision and scope forward. |
+
+A folder README explains its own responsibility. If an older tour disagrees with a procedure, check the procedure against the relevant source and record the discrepancy. Keep the original observation available for audit.
+
 ## Choose a guide for the current checkout
 
 | Question | Owning guide |
@@ -34,8 +48,11 @@ related:
 | How do I start the local Studio and see which questions my archive can answer? | [Installation](installation.md) and [Studio workflow](runbooks/local-intake-studio.md) |
 | How do I follow a historical review or interpret a checksum? | [Acceptance desk](runbooks/local-acceptance-evidence.md) and [local capture operations](runbooks/local-pc-data-store.md) |
 | Did a SQL feed finish, record a hold or miss its expected cadence? | [Feed recovery](runbooks/sql-feeds.md#failure-and-recovery) |
-| Which maps, science tools and report exports belong to the hosted branch? | [December review](reports/documentation-review-20261208.md) with revision-pinned guides |
+| Which maps, science tools and report exports belong to the hosted branch? | [Hosted source guide](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/ccdf1e3d112420cf6eb82c16354a44bd289e0e09/README.md) and [qualification limits](wiki/Project-Status.md) |
 | How should I update these pages? | [Documentation maintenance](runbooks/documentation-maintenance.md) |
+
+<details>
+<summary>Earlier tours, public readbacks and reading routes · October–November 2026</summary>
 
 ## New on the public site — November 23, 2026
 
@@ -154,6 +171,8 @@ The encyclopedia links are draft reference aids; they do not alter the formal la
 
 > [!IMPORTANT]
 > **Documentation is part of the working control system, but documentation is not sovereign truth.** A Markdown file, PDF, diagram, badge, pull request, or passing documentation check does not by itself create source authority, evidence closure, policy approval, release state, promotion, publication, or runtime behavior.
+
+</details>
 
 ## Quick navigation
 
@@ -324,20 +343,23 @@ Escalate instead of guessing when a documentation change would alter authority, 
 
 The map below records the **adopted Directory Rules v2 canonical documentation lanes**, not an exhaustive listing of every current file or compatibility surface under `docs/`.
 
-```text
-docs/
-├── adr/                    # architecture decisions and decision history
-├── architecture/           # system structure subordinate to accepted decisions
-├── archive/                # frozen lineage, not current authority
-├── atlases/                # curated atlas collections
-├── doctrine/               # stable KFM operating and trust law
-├── domains/                # human domain guidance
-├── registers/              # human-readable drift and verification views
-├── runbooks/               # operational procedures
-├── security/               # threat, incident, and exposure guidance
-├── sources/                # source guidance and human source catalog
-└── standards/              # KFM and external standards guidance
-```
+| Documentation area | Responsibility | Markdown files |
+| --- | --- | ---: |
+| [adr](adr/README.md) | Architecture decisions and decision history | 66 |
+| [architecture](architecture/README.md) | System structure subordinate to accepted decisions | 105 |
+| [archive](archive/README.md) | Frozen lineage, not current authority | 14 |
+| [atlases](atlases/README.md) | Curated atlas collections | 23 |
+| [doctrine](doctrine/README.md) | Stable kfm operating and trust law | 17 |
+| [domains](domains/README.md) | Human domain guidance | 440 |
+| [registers](registers/README.md) | Human-readable drift and verification views | 21 |
+| [runbooks](runbooks/README.md) | Operational procedures | 170 |
+| [security](security/README.md) | Threat, incident, and exposure guidance | 12 |
+| [sources](sources/README.md) | Source guidance and human source catalog | 212 |
+| [standards](standards/README.md) | Kfm and external standards guidance | 49 |
+
+Counts include nested Markdown at `fcc5df77`. Other directories with Markdown in this snapshot appear below for discovery. These links confer no authority.
+
+[atlas](atlas/README.md) (3) · [backlog](backlog/README.md) (1) · [brand](brand/README.md) (13) · [dashboards](dashboards/README.md) (40) · [dossiers](dossiers/README.md) (1) · [encyclopedia](encyclopedia/README.md) (21) · [expansion](expansion/README.md) (1) · [focus-mode](focus-mode/README.md) (232) · [governance](governance/README.md) (11) · [governed-ai](governed-ai/README.md) (1) · [intake](intake/README.md) (369) · [policy](policy/README.md) (5) · [prompts](prompts/) (5) · [quality](quality/README.md) (6) · [registry](registry/README.md) (6) · [reports](reports/README.md) (24) · [wiki](wiki/README.md) (21)
 
 > [!NOTE]
 > Current repository evidence also contains documentation artifacts and lanes beyond this canonical map. Their presence is implementation evidence, not automatic placement authority. Do not infer that an omitted current child should be deleted or migrated from this README alone; classify it against adopted Directory Rules, current consumers, and any applicable ADR before changing structure.

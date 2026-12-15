@@ -3,11 +3,11 @@ KFM_WIKI_SOURCE
 page_id: Map-UI-and-AI
 title: Map, UI, and AI
 status: source-grounded orientation; independent review pending
-updated: 2026-12-08
+updated: 2026-12-14
 authority: orientation-only; repository evidence and adopted authority outrank this page
 source_path: docs/wiki/Map-UI-and-AI.md
 previous_evidence_checkpoint: main@d4d84171653a2f2582b48ece511dc010857fde15; historical-hosted@bbcec824fe57e6be0409ba1e35d737fa99581560
-reviewed_sources: main@d0192637d2afa0c0d572ac6ebc982c2d943c26dc; hosted@eb0878c3ba4c9c5a17d2f158e349f51a095f6943
+reviewed_sources: main@fcc5df777150e40430b7570833297a6c00fb1141; hosted@ccdf1e3d112420cf6eb82c16354a44bd289e0e09
 publication_effect: native wiki documentation only; no application deployment or data release
 -->
 
@@ -15,9 +15,13 @@ publication_effect: native wiki documentation only; no application deployment or
 
 # Map, UI, and AI
 
+## Follow a map claim back to its source
+
+Open the layer key and record the [source date](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/ccdf1e3d112420cf6eb82c16354a44bd289e0e09/docs/map-key-and-source-dates-20261106.md), extent and selection. If a number changes, compare the source edition before attributing the change to the landscape. For a long text field, check the [reader warning](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/ccdf1e3d112420cf6eb82c16354a44bd289e0e09/docs/collection-browser-usability.md) before combining passages. If a chat response lacks supporting evidence, keep the factual claim unresolved. See the [public response rules](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/ccdf1e3d112420cf6eb82c16354a44bd289e0e09/docs/public-hosted-ai.md).
+
 ## December map and research controls
 
-The hosted branch supports [dated satellite selections](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/eb0878c3ba4c9c5a17d2f158e349f51a095f6943/docs/satellite-library.md), [Fauna record density and managed areas](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/eb0878c3ba4c9c5a17d2f158e349f51a095f6943/docs/fauna-map.md) and [terrain recovery diagnostics](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/eb0878c3ba4c9c5a17d2f158e349f51a095f6943/docs/terrain-readiness-diagnostics.md). Record the layer, place, source date and attribution before interpreting an image. Local Studio Qwen receipts apply to their private review context. The signed release decision and any public answer have separate evidence requirements.
+The hosted branch supports [dated satellite selections](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/ccdf1e3d112420cf6eb82c16354a44bd289e0e09/docs/satellite-library.md), [Fauna record density and managed areas](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/ccdf1e3d112420cf6eb82c16354a44bd289e0e09/docs/fauna-map.md) and [terrain recovery diagnostics](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/ccdf1e3d112420cf6eb82c16354a44bd289e0e09/docs/terrain-readiness-diagnostics.md). Record the layer, place, source date and attribution before interpreting an image. Local Studio Qwen receipts apply to their private review context. The signed release decision and any public answer have separate evidence requirements.
 
 ## Repository update — November 11, 2026
 

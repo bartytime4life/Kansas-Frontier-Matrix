@@ -39,7 +39,7 @@ truth_posture: NEEDS VERIFICATION — owning_root, responsibility, and truth_pos
 [![Carries: Representation Receipt](https://img.shields.io/badge/carries-Representation%20Receipt-9cf)]() &nbsp;
 [![Reality Boundary: required](https://img.shields.io/badge/reality%20boundary-required-orange)]() &nbsp;
 [![Policy: public](https://img.shields.io/badge/policy-public-green)]() &nbsp;
-[![Rights: NEEDS%20VERIFICATION](https://img.shields.io/badge/rights-NEEDS%20VERIFICATION-yellow)](./RIGHTS-AND-SENSITIVITY-MAP.md) &nbsp;
+[![Rights: NEEDS%20VERIFICATION](https://img.shields.io/badge/rights-NEEDS%20VERIFICATION-yellow)](../RIGHTS-AND-SENSITIVITY-MAP.md) &nbsp;
 [![Doctrine: KFM v1.1](https://img.shields.io/badge/doctrine-KFM%20v1.1-lightgrey)](../../../doctrine/directory-rules.md) &nbsp;
 [![CI: TODO](https://img.shields.io/badge/CI-TODO-lightgrey)]()
 

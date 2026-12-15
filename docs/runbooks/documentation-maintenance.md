@@ -6,7 +6,7 @@ version: v1.0
 status: source-grounded; review-required; documentation-only
 owners: ["@bartytime4life"]
 created: 2026-11-11
-updated: 2026-12-08
+updated: 2026-12-14
 policy_label: public-documentation
 owning_root: docs/
 responsibility: source-bound documentation maintenance and reproducible local QA
@@ -22,6 +22,14 @@ related:
 Use this procedure when implementation, configuration, source identity or reader
 navigation changes. Begin with the [documentation map](../README.md) and
 [December cross-branch review](../reports/documentation-review-20261208.md).
+
+## Fold an older guide into a current one
+
+1. Identify the reader’s task and the checkout that implements it. Search for the old filename, section links, validators, generated receipts and wiki consumers.
+2. Reproduce the relevant behavior where possible. Put the procedure in its existing owning guide. Link to it from the home page, wiki and adjacent runbooks.
+3. Keep the dated result at its original address. Label its revision, scope and replacement. Preserve navigation anchors and any limits that still apply.
+4. If two documents look identical, check their responsibilities. The [Site fixture](../../apps/site/source/tests/fixtures/nexrad/readme.md) and [connector fixture](../../connectors/noaa/tests/fixtures/nexrad_level3/readme.md) have identical text at the reviewed revision but accompany different fixtures.
+5. Check incoming links and rendered navigation before retiring an address. Require evidence of consumer migration and the applicable approval before deletion. A missing family rights guide remains a gap even when a catalog-wide map exists.
 
 ## Preserve identity before editing
 

@@ -3,11 +3,11 @@ KFM_WIKI_SOURCE
 page_id: Getting-Started
 title: Getting Started
 status: source-grounded documentation candidate; independent review pending
-updated: 2026-12-08
+updated: 2026-12-14
 authority: orientation-only; repository evidence and adopted authority outrank this page
 source_path: docs/wiki/Getting-Started.md
 previous_evidence_checkpoint: main@d4d84171653a2f2582b48ece511dc010857fde15; historical-hosted@bbcec824fe57e6be0409ba1e35d737fa99581560
-reviewed_sources: main@d0192637d2afa0c0d572ac6ebc982c2d943c26dc; hosted@eb0878c3ba4c9c5a17d2f158e349f51a095f6943
+reviewed_sources: main@fcc5df777150e40430b7570833297a6c00fb1141; hosted@ccdf1e3d112420cf6eb82c16354a44bd289e0e09
 publication_effect: none until reviewed source is separately synchronized
 -->
 
@@ -15,7 +15,7 @@ publication_effect: none until reviewed source is separately synchronized
 
 ## Choose a workspace
 
-On a Dev PC, use the [private Studio setup](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/docs/installation.md#start-the-private-studio-on-linux) and check the selected checkout before changing an installation. For browser research, open the Science directory on the hosted application and choose an investigation. Its [report workflow](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/eb0878c3ba4c9c5a17d2f158e349f51a095f6943/docs/kansas-research-report-portability-20261207.md) keeps the working copy in the browser. A local Studio account and its private archive belong to the Dev workspace.
+On a Dev PC, use the [private Studio setup](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/docs/installation.md#start-the-private-studio-on-linux) and check the selected checkout before changing an installation. For browser research, open the Science directory on the hosted application and choose an investigation. Its [report workflow](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/ccdf1e3d112420cf6eb82c16354a44bd289e0e09/docs/kansas-research-report-portability-20261207.md) keeps the working copy in the browser. A local Studio account and its private archive belong to the Dev workspace.
 
 ## Repository update — November 11, 2026
 

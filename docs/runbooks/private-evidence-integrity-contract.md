@@ -1,6 +1,6 @@
 # Private evidence integrity workbench — candidate contract
 
-**Implementation checkpoint, December 8.** The [acceptance desk](local-acceptance-evidence.md) documents the available handoff projection. The contract below describes the intended byte checks. At main `d0192637`, the native capture module fails to compile. Follow the [checkout and verification record](../reports/documentation-review-20261208.md) before evaluating a replacement. Real Dev byte verification remains unqualified.
+Start with the [acceptance desk](local-acceptance-evidence.md) for historical handoffs and the [installation check](../installation.md#start-the-private-studio-on-linux) for the capture module. The [binding design](../dev-evidence-integrity-contract.md) defines the selection. The [worker design](../dev-evidence-integrity-worker.md) bounds the read. Neither design establishes that Dev ran the check.
 
 Status: **HOLD**. This candidate follows PR #6411; metadata agreement is not original byte integrity. A byte match is a point-in-time observation, not authenticity, scientific acceptance, source admission, sensitivity clearance, promotion, AI execution, deployment, or publication. Existing signed gates are untouched.
 

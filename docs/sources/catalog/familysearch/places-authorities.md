@@ -35,7 +35,7 @@ truth_posture: NEEDS VERIFICATION — owning_root, responsibility, and truth_pos
 [![Truth: receipt ≠ proof ≠ catalog ≠ publication](https://img.shields.io/badge/truth-receipt%20%E2%89%A0%20proof%20%E2%89%A0%20catalog%20%E2%89%A0%20publication-blue)](../../../doctrine/directory-rules.md)
 [![source_role: context](https://img.shields.io/badge/source__role-context%20(routing)-success)](#source-role-context-anchoring-substrate)
 [![Authority: GNIS → TGN → KHRI → Wikidata](https://img.shields.io/badge/place--ladder-GNIS%20%E2%86%92%20TGN%20%E2%86%92%20KHRI%20%E2%86%92%20Wikidata-blueviolet)](#place-anchoring-ladder)
-[![Domain: DOM-PEOPLE](https://img.shields.io/badge/domain-DOM--PEOPLE-informational)](../../../domains/people-genealogy-dna-land/)
+[![Domain: DOM-PEOPLE](https://img.shields.io/badge/domain-DOM--PEOPLE-informational)](../../../domains/people-dna-land/README.md)
 [![Indigenous names: CARE applicability](https://img.shields.io/badge/Indigenous%20names-CARE%20applicability-yellow)](#indigenous-place-names-and-care-applicability)
 [![Temporal validity: tracked](https://img.shields.io/badge/temporal%20validity-tracked-orange)](#temporal-handling)
 [![Last reviewed: 2026-05-21](https://img.shields.io/badge/last--reviewed-2026--05--21-success)](#last-reviewed)

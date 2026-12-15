@@ -35,7 +35,7 @@ truth_posture: NEEDS VERIFICATION — owning_root, responsibility, and truth_pos
 [![Truth: receipt ≠ proof ≠ catalog ≠ publication](https://img.shields.io/badge/truth-receipt%20%E2%89%A0%20proof%20%E2%89%A0%20catalog%20%E2%89%A0%20publication-blue)](../../../doctrine/directory-rules.md)
 [![source_role: observation (scoped)](https://img.shields.io/badge/source__role-observation%20(scoped)-success)](#source-role-observation-scoped)
 [![Role in stack: corroborating evidence](https://img.shields.io/badge/role-corroborating%20evidence%20for%20Family%20Tree-blueviolet)](./family-tree.md)
-[![Domain: DOM-PEOPLE](https://img.shields.io/badge/domain-DOM--PEOPLE-informational)](../../../domains/people-genealogy-dna-land/)
+[![Domain: DOM-PEOPLE](https://img.shields.io/badge/domain-DOM--PEOPLE-informational)](../../../domains/people-dna-land/README.md)
 [![Delivery: IIIF + image assets](https://img.shields.io/badge/delivery-IIIF%20%2B%20image%20assets-orange)](#iiif-and-image-asset-handling)
 [![Living-person guards: apply](https://img.shields.io/badge/living--person%20guards-apply-critical)](#rights-and-sensitivity)
 [![Last reviewed: 2026-05-21](https://img.shields.io/badge/last--reviewed-2026--05--21-success)](#last-reviewed)

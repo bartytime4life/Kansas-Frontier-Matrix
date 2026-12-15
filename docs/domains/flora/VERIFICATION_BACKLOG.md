@@ -42,7 +42,7 @@ truth_posture: NEEDS VERIFICATION — owning_root, responsibility, and truth_pos
 [![Domain: Flora](https://img.shields.io/badge/domain-flora-2e7d32)](./README.md)
 [![Policy: public](https://img.shields.io/badge/policy-public-blue)](#)
 [![Sensitivity Default: rare-plant deny](https://img.shields.io/badge/sensitivity-rare--plant%20deny-critical)](#)
-[![Schema Home: PROPOSED](https://img.shields.io/badge/schema--home-PROPOSED-orange)](../../adr/ADR-0001-schema-home.md)
+[![Schema Home: PROPOSED](https://img.shields.io/badge/schema--home-PROPOSED-orange)](../../adr/ADR-0001-schema-home--schemas-contracts-v1-is-canonical.md)
 [![CONTRACT_VERSION: 3.0.0](https://img.shields.io/badge/CONTRACT__VERSION-3.0.0-blue)](#)
 [![CI: TODO](https://img.shields.io/badge/CI-TODO-lightgrey)](#)
 [![Last Updated: 2026-06-03](https://img.shields.io/badge/updated-2026--06--03-informational)](#)
