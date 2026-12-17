@@ -4028,6 +4028,9 @@ body { font-size: 14px; }
   .measurement-readout { bottom: calc(70px + env(safe-area-inset-bottom)); }
   /* Toasts are fixed to the viewport; the map actions sit above its status row. */
   .toast { bottom: calc(var(--status) + 74px + env(safe-area-inset-bottom)); }
+  /* The quick-start guide keeps its card rail at the bottom; refresh notices
+     sit under its toolbar instead of over "Compare counties". */
+  body:has(.explorer-guide.living-welcome) .toast { top: calc(140px + env(safe-area-inset-top)); bottom: auto; }
 
   .map-source-status {
     z-index: 85;
