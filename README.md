@@ -49,6 +49,8 @@ Explore a Kansas place, follow a change through time and inspect the source behi
 
 **Release HOLD.** [Project status](docs/wiki/Project-Status.md) separates reviewed source, historical observations and checks still needed on the delivered build.
 
+**What ships today, and what is still a plan.** The public Explorer's county pages, records and live provider layers work. No governed KFM dataset has been released yet. [What works, what is promised, and the plan to close the gap](docs/project-reality-and-delivery-plan.md).
+
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/brand/readme/kfm-tour-terrain.jpg" /><img src="docs/brand/readme/kfm-tour-terrain.webp" alt="Recorded Explorer map tour: Flint Hills elevation relief. Attributed October 20 display; seven-second finite playback." width="100%" /></picture>
 
 *Actual Explorer renderer output: Flint Hills terrain, captured October 20, 2026.
