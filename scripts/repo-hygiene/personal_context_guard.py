@@ -42,11 +42,11 @@ RULES: dict[str, re.Pattern[str]] = {
     "ssh-style home path": re.compile(
         r"\b[a-z_][a-z0-9_-]{1,31}@[A-Za-z0-9-]{2,63}:(?:/home/|/Users/|~/)"),
     "private LAN address": re.compile(
-        r"(?<![\w.])(?:192\.168|10\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])).\d{1,3}\.\d{1,3}(?!\w|\.\d)"),
+        r"(?<![\w.])(?:192\.168|10\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3}(?!\w|\.\d)"),
     "removable-disk UUID path": re.compile(
         r"/(?:run/)?media/[a-z_][a-z0-9_-]*/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-"),
     "personal home directory": re.compile(
-        _PATH_START + r"(?:~?/home/|/Users/|[A-Za-z]:\\+Users\\+)([A-Za-z][A-Za-z0-9._-]{1,31})(?=[/\\])"),
+        _PATH_START + r"(?:~?/home/|/Users/|[A-Za-z]:\\+Users\\+)([A-Za-z][A-Za-z0-9._-]{1,31})(?=[/\\]|$|[\s\"'`),;:\]])"),
     "LAN host name": re.compile(r"\b[A-Za-z0-9-]+\.(?:lan|home\.arpa)\b"),
 }
 
@@ -111,7 +111,8 @@ def main(argv: list[str] | None = None) -> int:
     problems = []
     for path, line_no, text in added_lines(diff_args):
         for finding in findings_for(path, text, terms):
-            problems.append(f"{path}:{line_no}: {finding}")
+            shown = "<path holding a private word>" if any(term.search(path) for term in terms) else path
+            problems.append(f"{shown}:{line_no}: {finding}")
     if problems:
         print("Personal-machine or home-network detail in added lines:", file=sys.stderr)
         for problem in problems:

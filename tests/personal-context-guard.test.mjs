@@ -60,3 +60,18 @@ test('personal-context guard does not echo a built-in match that holds a private
   assert.match(result.stderr, /ssh-style home path/);
   assert.doesNotMatch(result.stderr, /tower/);
 });
+
+test('personal-context guard ignores coordinate pairs and catches bare home folders', {skip: !hasPython}, () => {
+  assert.equal(run(repoWith({'docs/shape.svg': '<path d="M10.8 1.6 L172.20 3.4"/>\n'})).status, 0);
+  const result = run(repoWith({'docs/run.md': 'cd /home/' + 'andrew\nHOME="/Users/' + 'andrew"\n'}));
+  assert.equal(result.status, 1);
+  assert.equal(result.stderr.match(/personal home directory/g).length, 2);
+});
+
+test('personal-context guard hides a private word in a file path', {skip: !hasPython}, () => {
+  const dir = repoWith({'docs/private-tower.md': 'notes from private-tower\n'});
+  writeFileSync(join(dir, 'terms.txt'), 'private-tower\n');
+  const result = run(dir, {KFM_PRIVATE_TERMS_FILE: join(dir, 'terms.txt')});
+  assert.equal(result.status, 1);
+  assert.doesNotMatch(result.stderr, /private-tower/);
+});
