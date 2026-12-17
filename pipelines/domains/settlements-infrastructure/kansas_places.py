@@ -48,6 +48,9 @@ GENERATOR = "pipelines/domains/settlements-infrastructure/kansas_places.py"
 DECADES = tuple(range(1900, 2030, 10))
 LPF_CONTEXT = "https://raw.githubusercontent.com/LinkedPasts/linked-places/master/linkedplaces-context-v1.1.jsonld"
 ID_PREFIX = "https://kansasfrontiermatrix.com/id/place/"
+# Linked Places v1.3 requires fclasses (GeoNames feature classes). Incorporated
+# cities are both populated places and municipalities; forts are sites.
+FCLASSES = {"city": ["P", "A"], "CDP": ["P"], "historical town": ["P"], "military post": ["S"]}
 
 
 @dataclass(frozen=True)
@@ -358,7 +361,7 @@ def _linked_places(places: list[dict]) -> dict:
         feature = {
             "@id": ID_PREFIX + place["place_id"].replace(":", "-"),
             "type": "Feature",
-            "properties": {"title": place["name"], "ccodes": ["US"], "kfm_kind": place["kind"], "kfm_status": place["status"],
+            "properties": {"title": place["name"], "ccodes": ["US"], "fclasses": FCLASSES[place["kind"]], "kfm_kind": place["kind"], "kfm_status": place["status"],
                            "county_fips": place["county_fips"] or None},
             "names": [{"toponym": place["name"], "citations": [citation]}],
             "types": [{"label": place["kind"]}],
@@ -438,6 +441,9 @@ def verify(out_dir: Path = OUT_DIR) -> list[str]:
             problems.append(f"{place['place_id']}: location and location_source disagree")
     if [f["@id"].rsplit("/", 1)[1] for f in lpf["features"]] != [i.replace(":", "-") for i in ids]:
         problems.append("Linked Places features and places.csv rows differ")
+    allowed = set("AHLPRST")
+    if any(not f["properties"].get("fclasses") or not set(f["properties"]["fclasses"]) <= allowed for f in lpf["features"]):
+        problems.append("Linked Places features need fclasses from A, H, L, P, R, S, T")
     return problems
 
 

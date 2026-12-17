@@ -38,7 +38,7 @@ All files live in `data/processed/settlements-infrastructure/kansas-places/v1/`.
 |---|---|---|
 | `places.csv` | 802 places: ID, name, kind, status, county, point, source of the point, Census GEOID, GNIS ID, first and last decade counted, notes | 103 KB |
 | `place_population.csv` | 7,312 census counts for the 747 counted places, 1900–2020 | 225 KB |
-| `places.lpf.geojson` | The same 802 places in the [Linked Places format](https://github.com/LinkedPasts/linked-places-format), with GNIS and Census links and counted decades as `when` | 524 KB |
+| `places.lpf.geojson` | The same 802 places in the [Linked Places format](https://github.com/LinkedPasts/linked-places-format), with GNIS and Census links, counted decades as `when`, and the required `fclasses` (P and A for cities, P for CDPs and historical towns, S for military posts) | 524 KB |
 | `validation_report.json` | Source digests, population totals per decade, how each place was located, and known limits | 3 KB |
 | `sha256sums.txt` | SHA-256 of the four files above | |
 
@@ -95,7 +95,7 @@ python pipelines/domains/settlements-infrastructure/kansas_places.py verify
 - the files match `sha256sums.txt`;
 - every KSAH row is a place, and the place counts add up to the KSAH column total for every decade;
 - every located place falls inside Kansas and in one of the 105 current counties;
-- the Linked Places features are the same places, in the same order, as `places.csv`.
+- the Linked Places features are the same places, in the same order, as `places.csv`, and each one carries `fclasses` from the Linked Places v1.3 list.
 
 Two clean builds from the same inputs gave identical checksums on 2026-12-17. The build receipt
 is `data/receipts/settlements-infrastructure/kansas-places/build-receipt.json`.

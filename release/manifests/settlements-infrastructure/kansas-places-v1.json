@@ -3,8 +3,8 @@
   "schema_version": "1.0.0",
   "profile_status": "PROPOSED_INACTIVE",
   "execution_mode": "FIXTURE_ONLY",
-  "id": "release-manifest:a344498180b34581e9fc23c6",
-  "spec_hash": "sha256:a344498180b34581e9fc23c6c069a4b5d1b16a0611b943c10c2a534cd28193b7",
+  "id": "release-manifest:02fc966ba056fad502534d84",
+  "spec_hash": "sha256:02fc966ba056fad502534d84d63ad9e7e227134293673413e6496ae5848dba8f",
   "release_id": "release:settlements-infrastructure:kansas-places:v1",
   "release_version": "v1",
   "title": "Kansas places v1: counted towns 1900-2020, historical towns and military posts",
@@ -26,13 +26,13 @@
     },
     {
       "artifact_ref": "data/processed/settlements-infrastructure/kansas-places/v1/places.lpf.geojson",
-      "digest": "sha256:0905904848c4100d8ef471f9059b1af15b687e8f647bc1ac1f8b160c81410f7b",
+      "digest": "sha256:7c8f3da6e9eafcb223a3bea320c5a1397337628e65a796ea23f4930549dbfa6c",
       "media_type": "application/geo+json",
       "role": "DATASET"
     },
     {
       "artifact_ref": "data/processed/settlements-infrastructure/kansas-places/v1/sha256sums.txt",
-      "digest": "sha256:3bec7010fa8a76cae781b6e98fbb06d2d568a069ff6ecf023a105e6b74d42b71",
+      "digest": "sha256:023b3d55f6af915b6b6a943383a239755a8bcfb92189f5b72ad89af4d83c1c6f",
       "media_type": "text/plain",
       "role": "PROOF"
     },
