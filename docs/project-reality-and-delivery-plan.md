@@ -4,7 +4,7 @@ title: Kansas Frontier Matrix — What Works, What Is Promised, and the Plan to 
 type: plan
 version: v1.0
 status: draft for owner review
-owners: ["@bartytime4life"]
+owners: ["project-owner"]
 created: 2026-12-17
 updated: 2026-12-17
 policy_label: public
@@ -85,7 +85,7 @@ stop describing it as part of KFM.
 | 1 | A governed lifecycle takes data from RAW to PUBLISHED with review gates ([README](../README.md#how-kfm-protects-meaning), [lifecycle law](doctrine/lifecycle-law.md)) | `data/raw` 58 files, all READMEs. `data/published` 101 files, 99 READMEs. No released dataset exists | Not delivered | **Deliver** one thin slice end to end (Phase 1) | P0 |
 | 2 | Release manifests, promotion decisions, rollback cards and signed run receipts | 26 such files in `release/`; every one is a `status: PROPOSED` placeholder. `release/signatures/.../run-receipt.dsse.json` is a placeholder, not a signature | Placeholder that looks real | **Deliver** for the Phase 1 slice; delete or rename the rest so nothing named `.dsse.json` is fake | P0 |
 | 3 | Answers resolve through `EvidenceRef` → `EvidenceBundle` and return ANSWER / ABSTAIN / DENY / ERROR | Live [`/api/governed/v1/bootstrap`](https://kansasfrontiermatrix.com/api/governed/v1/bootstrap) returns `ERROR RELEASE_STORE_UNAVAILABLE`. Focus Mode reaches ANSWER only for a "site-local fixture" (`app/focus-mode.ts:55`) | Not delivered | **Deliver** the first real ANSWER from the Phase 1 release | P0 |
-| 4 | Ask KFM gives evidence-bound answers | `app/assistant/response-contract.ts:73` rejects any outcome but ABSTAIN, DENY or ERROR. Chat is labelled "unverified discussion". It depends on one privately run inference host and a site-wide limit of 30 jobs an hour | Partial, honestly labelled | **Narrow** the docs to "discussion with sources attached"; **Deliver** ANSWER only after Phase 1; decide on a per-visitor limit | P1 |
+| 4 | Ask KFM gives evidence-bound answers | `app/assistant/response-contract.ts:73` rejects any outcome but ABSTAIN, DENY or ERROR. Chat is labelled "unverified discussion". It depends on a project-managed inference service and a site-wide limit of 30 jobs an hour | Partial, honestly labelled | **Narrow** the docs to "discussion with sources attached"; **Deliver** ANSWER only after Phase 1; decide on a per-visitor limit | P1 |
 | 5 | Knowledge search | Live [`/api/governed/v1/knowledge?term=flint`](https://kansasfrontiermatrix.com/api/governed/v1/knowledge?term=flint) returns `ERROR STORAGE_UNAVAILABLE`, as it did on Nov 23 | Not delivered | **Deliver** with the Phase 1 store, or hide every entry point until then | P1 |
 | 6 | 108 source connectors across 13 domains ([connectors/](../connectors/README.md)) | 78 connector folders have no code. Of the 30 with code, most have 1 to 4 files. The live site fetches providers through its own server code, not through `connectors/` | Mostly scaffold | **Narrow**: keep folders only for sources the site or a pipeline actually reads; move the rest to a "candidate sources" list | P1 |
 | 7 | Thirteen domain guides (about 208,000 lines under `docs/domains/`) describing releases, layers and APIs per domain | Every domain's release index points at placeholder manifests. Several domains (archaeology 22,800 lines, people-DNA-land 18,700) have no public layer and should not get exact-location layers | Over-documented | **Narrow** each guide to a one-page "what ships, what is planned, what is out of scope" header; archive the rest | P2 |

@@ -4,7 +4,7 @@ title: Kansas county history v1 — dataset card
 type: dataset-card
 version: v1.0
 status: release candidate, held for owner promotion and rights decision
-owners: ["@bartytime4life"]
+owners: ["project-owner"]
 created: 2026-12-17
 updated: 2026-12-17
 policy_label: public
