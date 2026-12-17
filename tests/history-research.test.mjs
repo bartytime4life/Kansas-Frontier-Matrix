@@ -197,5 +197,7 @@ test('archives lead, popular lists are labelled, and Ranker and fictional entrie
   assert.equal(model.historySourceTier('a-new-source'), 'popular', 'unknown sources are not promoted');
   assert.equal(model.filterHistoryResearch(parsed, '', 'ranker', 'all').length, 583, 'choosing Ranker directly shows it');
   assert.equal(model.filterHistoryResearch(parsed, '', 'all', 'fictional').length, parsed.records.filter(record => record.kind === 'fictional').length);
+  assert.ok(model.filterHistoryResearch(parsed, '', 'all', 'person').every(record => record.sourceId !== 'ranker'), 'choosing Person does not bring Ranker back');
+  assert.ok(model.filterHistoryResearch(parsed, '', 'wikipedia-kansas-people', 'all').every(record => record.kind !== 'fictional'), 'choosing a source does not bring fiction back');
   assert.deepEqual(model.sourcesByTier(parsed).slice(0, 2).map(source => source.id).sort(), ['kshistory', 'ksohp']);
 });

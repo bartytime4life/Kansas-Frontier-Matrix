@@ -117,7 +117,7 @@ export function sourcesByTier(catalog: HistoryResearchCatalog): HistoryResearchS
 
 /**
  * Archive entries come first. Ranker and fictional entries stay out unless `includeHidden` is set
- * or the reader picks that source or kind directly.
+ * or the reader picks Ranker or the fictional kind directly. Picking any other source or kind keeps them hidden.
  */
 export function filterHistoryResearch(catalog: HistoryResearchCatalog, query: string, sourceId: string, kind: string, includeHidden = false): HistoryResearchRecord[] {
   const words = query.toLocaleLowerCase("en-US").trim().split(/\s+/).filter(Boolean);
@@ -125,7 +125,7 @@ export function filterHistoryResearch(catalog: HistoryResearchCatalog, query: st
   const rank = (record: HistoryResearchRecord) => HISTORY_SOURCE_TIERS.indexOf(historySourceTier(record.sourceId));
   return catalog.records.map((record, index) => ({ record, index })).filter(({ record }) => (sourceId === "all" || record.sourceId === sourceId)
     && (kind === "all" || record.kind === kind)
-    && (includeHidden || sourceId === record.sourceId || kind === record.kind || !hiddenByDefault(record))
+    && (includeHidden || !hiddenByDefault(record) || (HISTORY_HIDDEN_BY_DEFAULT.sources as readonly string[]).includes(sourceId) || (HISTORY_HIDDEN_BY_DEFAULT.kinds as readonly string[]).includes(kind))
     && words.every(word => `${record.title} ${record.category} ${record.date ?? ""} ${record.place ?? ""} ${record.relation} ${record.reviewNote} ${record.themes.join(" ")} ${sources.get(record.sourceId)}`.toLocaleLowerCase("en-US").includes(word)))
     .sort((a, b) => rank(a.record) - rank(b.record) || a.index - b.index).map(item => item.record);
 }
