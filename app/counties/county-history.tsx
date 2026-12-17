@@ -1,5 +1,6 @@
 import { COUNTY_HISTORY_BOX, COUNTY_HISTORY_DOWNLOADS, COUNTY_HISTORY_SOURCE, boundarySummary, fileSize, historyCitation, countyHistory, historyDate, populationSeries, readableChange } from "../county-history";
 import { number } from "../county-pages";
+import { answerCountyQuestion } from "../county-history-answers";
 import styles from "./counties.module.css";
 
 const CHART = { width: 640, height: 220, left: 8, right: 8, top: 18, bottom: 28 };
@@ -55,6 +56,15 @@ export function CountyHistorySection({ fips, name }: { fips: string; name: strin
         <tbody>{history.population.map(([year, people]) => <tr key={year}><td>{year}</td><td>{people === null ? "Not counted" : number(people)}</td></tr>)}</tbody>
       </table>
     </details>
+
+    <h3>Questions this release answers</h3>
+    <p className={styles.source}>These answers are computed from the released table, not written by AI. Each names the release and the checksum of the file it came from. Ask the same questions for any county at <code>/api/county-history/answer?fips={fips}&amp;q=formed</code> (questions: formed, boundary, peak, population with a census year).</p>
+    <dl className={styles.answers}>
+      {[answerCountyQuestion(fips, name, "formed"), answerCountyQuestion(fips, name, "boundary"), answerCountyQuestion(fips, name, "peak"), answerCountyQuestion(fips, name, "population", 1900)].map(item => <div key={item.question}>
+        <dt>{item.question}</dt>
+        <dd>{item.answer}{item.evidence && <small>{item.outcome} · {item.evidence.release} · <a href={item.evidence.file}>{item.evidence.file.split("/").at(-1)}</a> {item.evidence.sha256.slice(0, 23)}…</small>}{!item.evidence && <small>{item.outcome} · {item.code}</small>}</dd>
+      </div>)}
+    </dl>
 
     <h3>Download and cite</h3>
     <ul className={styles.downloads}>
