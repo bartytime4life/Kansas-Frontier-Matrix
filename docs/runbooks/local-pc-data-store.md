@@ -24,6 +24,96 @@ notes: ["Directory Rules ADR-0029 and the bounded owner decision in issue #4613 
 
 **Before changing an installation**, follow the [capture module check](../installation.md#start-the-private-studio-on-linux). Keep the working copy until the replacement passes a disposable capture and receipt check.
 
+## Unpack a disposable Dev kit and reclaim the ZIP space
+
+Use the Linux helper for replaceable KFM software downloads only. Keep provider
+originals, source ZIPs, manifests, receipts, backups and registered intake files
+outside this inbox. Existing retention policy still applies. This workflow
+leaves native review, HOLD and signed release gates unchanged.
+
+From a reviewed checkout on the HDD, as the ordinary Dev account, check the
+mount and the Python and Node versions. The helper requires Python 3.10+ with
+standard-library ZIP support. The December 16 grain lab uses Node 22+.
+Confirm the expected HDD identity and free space before saving a download.
+
+```sh
+findmnt --mountpoint /run/media/user/DATA14TB -o SOURCE,TARGET,LABEL,UUID,AVAIL
+python3 --version
+python3 -B -c 'import zipfile, zlib'
+node --version
+```
+
+On first use, run the following command with an empty inbox to create the
+private directories. On later runs this same command processes the newest
+completed matching download by modification time, breaking ties by filename.
+The helper checks the mount against the DATA14TB label and rejects the root
+device before creating directories. Stop on a mismatch. Never use sudo.
+
+```sh
+python3 -IB tools/local_data/dev_kit_zip.py --apply
+```
+
+Save the disposable ZIP directly into
+`/run/media/user/DATA14TB/KFM-disposable-kits/incoming/` on the HDD.
+Finish downloads under a temporary suffix such as .part and rename to
+KFM-*.zip only after closing the file. Keep this inbox private and give the
+helper exclusive access while processing. Avoid syncing or replacing files
+during cleanup. The directory lock serializes cooperating helper runs.
+
+Preview first, then run once per completed download. To automate, the existing
+download wrapper can invoke the second command after successful close and
+rename. No watcher or timer is installed by this change.
+
+```sh
+python3 -IB tools/local_data/dev_kit_zip.py
+python3 -IB tools/local_data/dev_kit_zip.py --apply
+```
+
+The default trusted SHA-256 is for KFM-Grain-Evidence-Extension.zip from
+December 16. For a later disposable kit supply both `--file KFM-example.zip`
+and `--sha256 "$trusted_digest"` on both calls using a digest independently
+obtained from the approved release. Never approve a ZIP by computing its
+own expected value. A newer unknown ZIP blocks automatic selection. Explicit
+selection lets you process an older approved kit without touching the newer one.
+
+The plan shows compressed input identity, expanded bytes, file count and
+destination. Apply stages on the same HDD, keeps a 2 GiB free-space reserve,
+and limits input to 1 GiB, output to 4 GiB, 10,000 entries and 300-fold
+expansion per file. It rejects unsafe paths, links and encrypted members.
+Every file is rechecked against its ZIP member before unlinking the selected
+outer ZIP. Nested archives remain intact. The JSON removedBytes field gives
+logical bytes removed. Check actual free space with findmnt. Extracted editions
+still occupy space and need separate retention review.
+
+For the grain kit, run these checks from a fresh shell after successful cleanup.
+The kit is self-contained and requires no package installation or compile step.
+The helper never executes downloaded code.
+
+```sh
+(
+  set -eu
+  root=/run/media/user/DATA14TB/KFM-disposable-kits
+  digest=1413c7651e79c1dc3321538f643235b3683d61f61a3ce19a4e2185ee3eb60637
+  cd "$root/$digest/KFM-Grain-Evidence-Extension"
+  sha256sum --check SHA256SUMS
+  node run-tests.mjs
+)
+```
+
+Expect 11 original outcomes and 32 extension tests. Open
+KFM-Grain-Comparison.html locally. These checks exercise fictional inputs.
+Application tests occur after archive verification and cleanup. If they fail,
+keep HOLD and retain the extracted directory for review. The original kit
+can be downloaded again using the same trusted digest.
+
+On a verification failure preserve the ZIP and inspect the error. A retry
+rechecks existing files in the digest directory without overwriting them.
+Resolve changed output manually. After a hard shutdown inspect any .stage-
+directories on the HDD and confirm the worker is idle before manual cleanup.
+A failure syncing the inbox after unlink can leave the ZIP already removed.
+No automated pruning of earlier editions, shared downloads or intake is provided.
+
+
 ## Build a workstation like Dev
 
 Use this sequence for a second Linux machine or a rebuild. A fresh checkout can
