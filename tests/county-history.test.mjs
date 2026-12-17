@@ -13,6 +13,7 @@ const facts = JSON.parse(await readFile('app/county-facts.generated.json', 'utf8
 const history = await compile('app/county-history.ts', { './county-history.generated.json': { __esModule: true, default: table } });
 const pages = await compile('app/county-pages.ts', { './county-facts.generated.json': { __esModule: true, default: facts } });
 const answers = await compile('app/county-history-answers.ts', { './county-history': history });
+const newspapers = await compile('app/county-newspapers.ts');
 
 const text = node => node == null || typeof node === 'boolean' ? '' : typeof node === 'string' || typeof node === 'number' ? String(node)
   : Array.isArray(node) ? node.map(text).join('') : text(node.props?.children);
@@ -49,7 +50,7 @@ test('Sedgwick County reads as the census and the atlas record it', async () => 
   assert.equal(history.readableChange('RENO gained from McPHERSON, lost to NCA (6).'), 'Reno gained from McPherson, lost to non-county area (6).');
 
   const h = await componentHarness('app/counties/county-history.tsx', {
-    '../county-history': history, '../county-pages': pages, '../county-history-answers': answers, './counties.module.css': { default: {} },
+    '../county-history': history, '../county-pages': pages, '../county-history-answers': answers, '../county-newspapers': newspapers, './counties.module.css': { default: {} },
   });
   const words = text(h.render(h.exports.CountyHistorySection, { fips: '20173', name: 'Sedgwick County' }));
   assert.match(words, /Sedgwick County was created on February 26, 1867\./);
@@ -101,7 +102,7 @@ test('the public download files are exactly what the generator makes, and their 
 
 test('each county page offers its files with checksums and a citation', async () => {
   const h = await componentHarness('app/counties/county-history.tsx', {
-    '../county-history': history, '../county-pages': pages, '../county-history-answers': answers, './counties.module.css': { default: {} },
+    '../county-history': history, '../county-pages': pages, '../county-history-answers': answers, '../county-newspapers': newspapers, './counties.module.css': { default: {} },
   });
   const tree = h.render(h.exports.CountyHistorySection, { fips: '20173', name: 'Sedgwick County' });
   const words = text(tree), hrefs = [];
@@ -152,4 +153,34 @@ test('the answer API checks its inputs and returns the same finite answers', asy
     [status, body] = await get(bad);
     assert.equal(status, 400, bad); assert.deepEqual(body, { outcome: 'ERROR', code: 'INPUT_INVALID', question: null, answer: null, evidence: null });
   }
+});
+
+test('newspaper links go to the libraries by county and decade and copy nothing', async () => {
+  const links = newspapers.newspaperLinks('Sedgwick County', '1867-02-26');
+  assert.equal(links.county, 'Sedgwick');
+  assert.deepEqual(links.decades.map(decade => decade.label), ['1860s', '1870s', '1880s', '1890s', '1900s', '1910s', '1920s', '1930s', '1940s', '1950s', '1960s']);
+  const first = new URL(links.decades[0].href), last = new URL(links.decades.at(-1).href);
+  assert.equal(first.origin + first.pathname, 'https://www.loc.gov/collections/chronicling-america/');
+  assert.equal(first.searchParams.get('dl'), 'page');
+  assert.equal(first.searchParams.get('fa'), 'location_state:kansas|location_county:sedgwick');
+  assert.equal(first.searchParams.get('dates'), '1867/1869', 'the first decade starts when the county was created');
+  assert.equal(last.searchParams.get('dates'), '1960/1963', 'Chronicling America ends in 1963');
+  assert.equal(new URL(links.titles).searchParams.get('dl'), 'title');
+  assert.equal(newspapers.chroniclingCounty('McPherson County'), 'mcpherson');
+  assert.equal(newspapers.newspaperLinks('Douglas County', '1855-08-25').decades[0].href.includes('dates=1855%2F1859'), true);
+
+  for (const county of table.counties) {
+    const name = pages.COUNTY_PAGES.find(page => page.fips === county.fips).name;
+    const { decades } = newspapers.newspaperLinks(name, county.created);
+    assert.ok(decades.length >= 8 && decades.every(decade => /^https:\/\/www\.loc\.gov\//.test(decade.href)), name);
+    assert.match(newspapers.chroniclingCounty(name), /^[a-z]+$/, name);
+  }
+
+  const h = await componentHarness('app/counties/county-history.tsx', {
+    '../county-history': history, '../county-pages': pages, '../county-history-answers': answers, '../county-newspapers': newspapers, './counties.module.css': { default: {} },
+  });
+  const words = text(h.render(h.exports.CountyHistorySection, { fips: '20173', name: 'Sedgwick County' }));
+  assert.match(words, /Newspapers/);
+  assert.match(words, /choose Sedgwick in the County list/);
+  assert.match(words, /KFM does not copy or store any newspaper pages\./);
 });

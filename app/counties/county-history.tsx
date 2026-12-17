@@ -1,6 +1,7 @@
 import { COUNTY_HISTORY_BOX, COUNTY_HISTORY_DOWNLOADS, COUNTY_HISTORY_SOURCE, boundarySummary, fileSize, historyCitation, countyHistory, historyDate, populationSeries, readableChange } from "../county-history";
 import { number } from "../county-pages";
 import { answerCountyQuestion } from "../county-history-answers";
+import { newspaperLinks } from "../county-newspapers";
 import styles from "./counties.module.css";
 
 const CHART = { width: 640, height: 220, left: 8, right: 8, top: 18, bottom: 28 };
@@ -15,6 +16,7 @@ export function CountyHistorySection({ fips, name }: { fips: string; name: strin
   const slot = (CHART.width - CHART.left - CHART.right) / history.population.length;
   const height = CHART.height - CHART.top - CHART.bottom;
   const source = COUNTY_HISTORY_SOURCE;
+  const papers = newspaperLinks(name, history.created);
   return <section aria-labelledby="county-history">
     <h2 id="county-history">History</h2>
     <p>{name} was created on <strong>{historyDate(history.created)}</strong>. {moves === 0
@@ -65,6 +67,18 @@ export function CountyHistorySection({ fips, name }: { fips: string; name: strin
         <dd>{item.answer}{item.evidence && <small>{item.outcome} · {item.evidence.release} · <a href={item.evidence.file}>{item.evidence.file.split("/").at(-1)}</a> {item.evidence.sha256.slice(0, 23)}…</small>}{!item.evidence && <small>{item.outcome} · {item.code}</small>}</dd>
       </div>)}
     </dl>
+
+    <h3>Newspapers</h3>
+    <p>Read pages printed in {papers.county} County, decade by decade, at the Library of Congress&rsquo;s Chronicling America. Most digitized Kansas papers are from before 1923, so later decades may show nothing.</p>
+    <ul className={styles.decades} aria-label={`Chronicling America pages from ${papers.county} County by decade`}>
+      {papers.decades.map(decade => <li key={decade.label}><a href={decade.href} target="_blank" rel="noopener noreferrer">{decade.label} ↗</a></li>)}
+    </ul>
+    <ul className={styles.newspapers}>
+      <li><a href={papers.titles} target="_blank" rel="noopener noreferrer">Digitized {papers.county} County titles ↗</a> at Chronicling America</li>
+      <li><a href={papers.kshsDatabase} target="_blank" rel="noopener noreferrer">Kansas Historical Society newspaper database ↗</a>: choose {papers.county} in the County list to see every title on microfilm and which are online</li>
+      <li><a href={papers.kshsDigital} target="_blank" rel="noopener noreferrer">Kansas Digital Newspapers ↗</a>: the Historical Society&rsquo;s free open-access portal</li>
+    </ul>
+    <p className={styles.source}>These are links to the libraries that hold the papers. KFM does not copy or store any newspaper pages.</p>
 
     <h3>Download and cite</h3>
     <ul className={styles.downloads}>
