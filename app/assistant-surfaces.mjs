@@ -18,3 +18,6 @@ export const ASSISTANT_SURFACES=Object.freeze([
 ]);
 export const assistantSurface=id=>ASSISTANT_SURFACES.find(item=>item.id===id)??null;
 export const assistantSurfaceForPath=path=>ASSISTANT_SURFACES.find(item=>!['map','reports','stories'].includes(item.id)&&item.path===(path.replace(/\/$/,'')||'/'))??null;
+// Trigger subtitle: "About <page>". Keep names that are already a phrase or a proper noun as written.
+const PROPER_SURFACE_TITLES=new Set(['Earth Engine']);
+export const assistantSurfaceLabel=title=>/^About\b/.test(title)?title:'About '+(PROPER_SURFACE_TITLES.has(title)?title:title.charAt(0).toLowerCase()+title.slice(1));

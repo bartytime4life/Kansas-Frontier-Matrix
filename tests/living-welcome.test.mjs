@@ -1356,13 +1356,13 @@ test('Satellite observations identify dated imagery and expose satellite sources
   const card=topicChoice(tree,'science'),primary=gridCard(tree,'science');
   assert.equal(findNode(card,node=>hasClass(node,'topic-data')).props.children,'NOAA · four imagery products');
   assert.equal(primary.props['aria-label'],'Open Satellite observations map: GeoColor · Infrared · Water vapor · True color');
-  assert.doesNotMatch(visibleCopy(card),/catalogued collections|Models & methods/);
+  assert.doesNotMatch(visibleCopy(card),/catalogued collections?|Models & methods/);
   findNode(card,node=>node.type==='button'&&node.props['aria-label']==='Sources for Satellite observations').props.onClick();tree=h.render();
   const dialog=findNode(tree,node=>node.props?.className==='welcome-dialog');
   assert.ok(findNode(dialog,node=>node.type==='a'&&node.props.href==='/observatory/sources'));
   assert.ok(findNode(dialog,node=>node.type==='a'&&node.props.href==='/earth-engine'));
   assert.equal(findNode(dialog,node=>node.type==='a'&&node.props.href?.startsWith('/data-library?collection=')),undefined,'unrelated science collections do not masquerade as satellite records');
-  assert.doesNotMatch(visibleCopy(dialog),/catalogued collections/);
+  assert.doesNotMatch(visibleCopy(dialog),/catalogued collections?/);
   assert.match(visibleCopy(dialog),/scan time|product label/);
   assert.deepEqual(h.calls,[],'inspecting satellite sources does not activate a map');
  }finally{h.harness.dispose();}

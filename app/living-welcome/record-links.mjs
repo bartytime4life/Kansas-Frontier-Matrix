@@ -36,3 +36,6 @@ export function recordLinksFor(topic,limit=4){
   libraryUrl:Object.hasOwn(NEWSPAPER_TERMS,topic)?librarySearchUrl(topic):'/data-library',
  };
 }
+
+/** Welcome-card count label with singular/plural agreement ("1 catalogued collection"). */
+export const collectionCount=total=>`${total} catalogued collection${total===1?'':'s'}`;
