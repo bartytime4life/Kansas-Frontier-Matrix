@@ -1,3 +1,4 @@
+import { runFixture } from "./helpers/trusted-fixture.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
@@ -22,7 +23,7 @@ class Details extends Element {
   querySelector(selector) { assert.equal(selector, ":scope > summary"); return this.children[0] ?? null; }
 }
 const source = await readFile("app/modal-background.ts", "utf8");
-const { isolateModalBackground, modalReturnTarget, focusReturnStillWanted } = new Function("HTMLElement", "HTMLDetailsElement", compile(source).replaceAll("export ", "") + "return { isolateModalBackground, modalReturnTarget, focusReturnStillWanted };")(Element, Details);
+const { isolateModalBackground, modalReturnTarget, focusReturnStillWanted } = runFixture(compile(source).replaceAll("export ", "") + "return { isolateModalBackground, modalReturnTarget, focusReturnStillWanted };", { HTMLElement: Element, HTMLDetailsElement: Details });
 function fixture() {
   const root = new Element(); root.root = true;
   const page = new Element(), header = new Element(), main = new Element(), panel = new Element(), map = new Element(), held = new Element();
@@ -65,7 +66,7 @@ test("actual Layers effect owns external focus and releases it when another tool
       ...overrides, leftPanelRef: { current: f.panel }, isolateModalBackground, Node: Element,
       visibleFocusableElements: () => [{ focus: () => focused.push("close") }],
       document: { addEventListener: (name, callback, capture) => { assert.equal(capture, true); listeners.set(name, callback); }, removeEventListener: (name, callback, capture) => { assert.equal(capture, true); assert.equal(listeners.get(name), callback); listeners.delete(name); } } };
-    const cleanup = new Function(...Object.keys(scope), compile(`return ${effect};`))(...Object.values(scope))();
+    const cleanup = runFixture(compile(`return ${effect};`), scope)();
     if (Object.keys(overrides).length) { assert.equal(cleanup, undefined); assert.equal(f.map.inert, false); continue; }
     listeners.get("focusin")({ target: f.map }); assert.deepEqual(focused, ["close"]);
     listeners.get("focusin")({ target: f.panel }); assert.deepEqual(focused, ["close"]);

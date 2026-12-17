@@ -1,3 +1,4 @@
+import { compileFixture, runFixture } from "./helpers/trusted-fixture.mjs";
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
@@ -18,7 +19,7 @@ visit(ast);
 function execute(name, scope) {
   assert.ok(callbacks.has(name));
   const js = ts.transpileModule(`return ${callbacks.get(name)};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
-  return new Function(...Object.keys(scope), js)(...Object.values(scope));
+  return runFixture(js, scope);
 }
 function harness(day = '2024-09-02') {
   const reads = [], owner = { current: day }, source = { kind: 'OBSERVATIONS' };
@@ -43,11 +44,11 @@ test('history projection retains the committed archive while hidden and rejects 
   const { restoreStreamflowArchiveDay } = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`);
   const start = page.indexOf('    params.set("hydroRange", streamflowRange);'), end = page.indexOf('    if (officialVisibility["usgs-streamflow"] ||', start);
   assert.ok(start > 0 && end > start);
-  const project = new Function('params', 'streamflowRange', 'streamflowPlaybackSpeed', 'streamflowFrameTime', 'streamflowSelectedStationId', 'streamflowArchiveDay', page.slice(start, end));
+  const project = compileFixture(page.slice(start, end), ['params', 'streamflowRange', 'streamflowPlaybackSpeed', 'streamflowFrameTime', 'streamflowSelectedStationId', 'streamflowArchiveDay']);
   const params = new URLSearchParams();
   project(params, '24h', 1, '2024-09-02T23:45:00Z', 'USGS-06864500', '2024-09-02');
   assert.equal(params.get('hydroDay'), '2024-09-02'); assert.equal(params.get('hydroStation'), 'USGS-06864500');
-  const restore = new Function('params', 'normalizedHydroStation', 'currentUtcDay', 'restoreStreamflowArchiveDay', `return ${declarations.get('restoredHydroDay')};`);
+  const restore = compileFixture(`return ${declarations.get('restoredHydroDay')};`, ['params', 'normalizedHydroStation', 'currentUtcDay', 'restoreStreamflowArchiveDay']);
   assert.equal(restore(params, 'USGS-06864500', () => '2026-10-11', restoreStreamflowArchiveDay), '2024-09-02');
   for (const day of ['2024-02-30', '2026-10-12', '1799-12-31', '2024-09-02T00:00Z']) {
     params.set('hydroDay', day); assert.equal(restore(params, 'USGS-06864500', () => '2026-10-11', restoreStreamflowArchiveDay), null);

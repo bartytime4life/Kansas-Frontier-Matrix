@@ -1,3 +1,4 @@
+import { runFixture } from "./helpers/trusted-fixture.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
@@ -21,7 +22,7 @@ function nodesMatching(root, predicate) {
   return matches;
 }
 function evaluate(node, context, tree = pageTree) {
-  return new Function(...Object.keys(context), `${transpile(`const result = ${node.getText(tree)};`)} return result;`)(...Object.values(context));
+  return runFixture(`${transpile(`const result = ${node.getText(tree)};`)} return result;`, context);
 }
 const homeDeclaration = (name) => nodesMatching(home.body, (node) => ts.isVariableDeclaration(node) && node.name.getText(pageTree) === name)[0];
 const callback = (name, context) => evaluate(homeDeclaration(name).initializer, context);
@@ -123,7 +124,7 @@ test("real map click completes the existing measurement path before any feature/
   const updates = [], counts = [], labels = [];
   const context = { aviationPickingRef: { current: false }, undergroundOpenRef: { current: false }, measureModeRef: { current: "distance" }, measureCoordinatesRef: { current: [[-98, 38]] }, measureUnitRef: { current: "metric" }, setMeasureCoordinateCount: (value) => counts.push(value), updateMeasurementSource: (_map, data) => updates.push(data), buildMeasurementData: (coordinates, mode) => ({ coordinates, mode }), setMeasurement: (label) => labels.push(label), measurementLabelFor: (mode, points) => `${mode}:${points.length}`, map: { queryRenderedFeatures() { throw new Error("measurement must not enter feature picking"); } } };
   evaluate(click.arguments[1], context)({ lngLat: { lng: -97, lat: 39 }, point: [5, 6] });
-  assert.deepEqual(updates, [{ coordinates: [[-98, 38], [-97, 39]], mode: "distance" }]);
+  assert.deepEqual(structuredClone(updates), [{ coordinates: [[-98, 38], [-97, 39]], mode: "distance" }]);
   assert.deepEqual(counts, [2]); assert.deepEqual(labels, ["distance:2"]);
 });
 

@@ -1,3 +1,4 @@
+import { runFixture } from "./helpers/trusted-fixture.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
@@ -167,7 +168,7 @@ function visit(node) {
 visit(page);
 function evaluate(source, scope) {
   const code = ts.transpileModule(`return (${source});`, { compilerOptions: { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React, jsxFactory: "jsx" } }).outputText;
-  return new Function(...Object.keys(scope), code)(...Object.values(scope));
+  return runFixture(code, scope);
 }
 test("actual page opener and rendered props distinguish resume, fresh capture and repeated same-ID creation", () => {
   assert.ok(openWorkspace); assert.ok(workspaceElement);

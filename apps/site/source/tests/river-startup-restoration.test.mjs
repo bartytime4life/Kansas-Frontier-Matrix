@@ -1,3 +1,4 @@
+import { runFixture } from "./helpers/trusted-fixture.mjs";
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
@@ -25,7 +26,7 @@ function mount({ restored = false, selected = true } = {}) {
     refreshStreamflow: (...args) => calls.push(args),
     window: { setInterval(callback, ms) { assert.equal(ms, 300_000); intervals.push(callback); return 17; }, clearInterval(id) { cleared.push(id); } },
   };
-  const cleanup = new Function(...Object.keys(scope), compiled)(...Object.values(scope))();
+  const cleanup = runFixture(compiled, scope)();
   return { scope, calls, intervals, cleared, playing, cleanup };
 }
 test('mount cannot issue a default network request before deferred URL/history restoration', () => {

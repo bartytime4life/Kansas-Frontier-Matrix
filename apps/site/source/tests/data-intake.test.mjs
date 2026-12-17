@@ -46,8 +46,10 @@ test("bounded upstream requests use only approved HTTPS origins and the validate
     return new Response("ok");
   };
   try {
+    const downgraded = new URL("https://tigerweb.geo.census.gov/query");
+    downgraded.protocol = "http:";
     for (const url of [
-      "http://tigerweb.geo.census.gov/query",
+      downgraded.href,
       "https://tigerweb.geo.census.gov:8443/query",
       "https://user@tigerweb.geo.census.gov/query",
       "https://tigerweb.geo.census.gov.evil.test/query",

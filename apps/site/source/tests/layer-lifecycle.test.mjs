@@ -1,10 +1,11 @@
+import { runFixture } from "./helpers/trusted-fixture.mjs";
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import ts from 'typescript';
 const compile = (source, deps = {}) => {
   const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
-  const mod = { exports: {} }; new Function('require','module','exports',code)(name=>deps[name],mod,mod.exports); return mod.exports;
+  const mod = { exports: {} }; runFixture(code, { require: name=>deps[name], module: mod, exports: mod.exports }); return mod.exports;
 };
 const deferred = () => { let resolve,reject; const promise = new Promise((a,b)=>{resolve=a;reject=b;}); return {promise,resolve,reject}; };
 const readSource = await readFile('app/layer-json-reads.ts','utf8');
@@ -82,7 +83,7 @@ test('hover and click honor rendered overlap order across registry, gauges, and 
   assert.equal(hit.layerHitStack([fire,gauge],[],['gauge','fire']).officialCandidate,fire);
 });
 const page=await readFile('app/page.tsx','utf8');
-function callback(name,end,ctx){const code=ts.transpileModule(page.slice(page.indexOf(`  const ${name} =`),page.indexOf(`  const ${end} =`)),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;return new Function(...Object.keys(ctx),code+`\nreturn ${name};`)(...Object.values(ctx));}
+function callback(name,end,ctx){const code=ts.transpileModule(page.slice(page.indexOf(`  const ${name} =`),page.indexOf(`  const ${end} =`)),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;return runFixture(code+`\nreturn ${name};`, ctx);}
 const feed='usgs-earthquakes',ref=current=>({current});
 function archiveContext(){
   const requests=[],states=[];

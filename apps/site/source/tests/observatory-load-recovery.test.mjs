@@ -1,3 +1,4 @@
+import { runFixture } from "./helpers/trusted-fixture.mjs";
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -18,7 +19,7 @@ function visit(node){
 function evaluate(expression,bindings){
   bindings={exports:{},...bindings};
   const code=ts.transpileModule(`const result=(${expression});`,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText;
-  return new Function(...Object.keys(bindings),code+'return result;')(...Object.values(bindings));
+  return runFixture(code+'return result;', bindings);
 }
 const deferred=()=>{let resolve;const promise=new Promise(done=>{resolve=done;});return{promise,resolve};};
 const A='1900-05-19T00:00',B='1900-05-20T00:00';

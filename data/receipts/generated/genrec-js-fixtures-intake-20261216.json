@@ -1,0 +1,383 @@
+{
+  "receipt_id": "genrec-js-fixtures-intake-20261216",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "apps/public-site/tests/security.test.mjs",
+    "apps/site/README.md",
+    "apps/site/source/docs/layer-lifecycle-performance.md",
+    "apps/site/source/scripts/measure-layer-lifecycle.mjs",
+    "apps/site/source/tests/acquisition-integrity.test.mjs",
+    "apps/site/source/tests/api-connections.test.mjs",
+    "apps/site/source/tests/browser-request-lifecycle.test.mjs",
+    "apps/site/source/tests/custom-report-privacy.test.mjs",
+    "apps/site/source/tests/data-intake.test.mjs",
+    "apps/site/source/tests/earth-engine-comparison.test.mjs",
+    "apps/site/source/tests/earth-engine-display-years.test.mjs",
+    "apps/site/source/tests/earth-engine-history-contract.test.mjs",
+    "apps/site/source/tests/evidence-drawer-data.test.mjs",
+    "apps/site/source/tests/explorer-layer-history.test.mjs",
+    "apps/site/source/tests/explorer-menu-dismissal.test.mjs",
+    "apps/site/source/tests/explorer-share-terrain.test.mjs",
+    "apps/site/source/tests/frame-check.test.mjs",
+    "apps/site/source/tests/godaddy-layout-port.test.mjs",
+    "apps/site/source/tests/header-focus.test.mjs",
+    "apps/site/source/tests/helpers/trusted-fixture.mjs",
+    "apps/site/source/tests/historical-topo-privacy.test.mjs",
+    "apps/site/source/tests/historical-topo.test.mjs",
+    "apps/site/source/tests/hms-smoke-playback.test.mjs",
+    "apps/site/source/tests/hms-smoke-transition.test.mjs",
+    "apps/site/source/tests/intake-worker.test.mjs",
+    "apps/site/source/tests/layer-explorer.test.mjs",
+    "apps/site/source/tests/layer-lifecycle.test.mjs",
+    "apps/site/source/tests/lightning-transport.test.mjs",
+    "apps/site/source/tests/local-atlas.test.mjs",
+    "apps/site/source/tests/local-worker-runtime.test.mjs",
+    "apps/site/source/tests/map-controls-tidy.test.mjs",
+    "apps/site/source/tests/map-hover-sampler.test.mjs",
+    "apps/site/source/tests/map-starters.test.mjs",
+    "apps/site/source/tests/measure-layer-lifecycle.test.mjs",
+    "apps/site/source/tests/modal-background.test.mjs",
+    "apps/site/source/tests/noaa-hydrology-transport.test.mjs",
+    "apps/site/source/tests/observatory-load-recovery.test.mjs",
+    "apps/site/source/tests/observatory-science-probe.test.mjs",
+    "apps/site/source/tests/public-map-catalog.test.mjs",
+    "apps/site/source/tests/public-map-preview.test.mjs",
+    "apps/site/source/tests/qwen-local-eval.test.mjs",
+    "apps/site/source/tests/report-story-persistence.test.mjs",
+    "apps/site/source/tests/repository-modal-focus.test.mjs",
+    "apps/site/source/tests/river-archive-request.test.mjs",
+    "apps/site/source/tests/river-layer-recovery.test.mjs",
+    "apps/site/source/tests/river-network-budget.test.mjs",
+    "apps/site/source/tests/river-pulse-visuals.test.mjs",
+    "apps/site/source/tests/river-startup-restoration.test.mjs",
+    "apps/site/source/tests/saved-investigation-restore.test.mjs",
+    "apps/site/source/tests/scene-landscape-integration.test.mjs",
+    "apps/site/source/tests/scene-studio.test.mjs",
+    "apps/site/source/tests/scene-surface-integration.test.mjs",
+    "apps/site/source/tests/security-boundaries.test.mjs",
+    "apps/site/source/tests/soil-moisture.test.mjs",
+    "apps/site/source/tests/streamflow.test.mjs",
+    "apps/site/source/tests/trusted-fixture.test.mjs",
+    "apps/site/source/tests/underground-entry-focus.test.mjs",
+    "apps/site/source/tests/water-release-console-reads.test.mjs",
+    "apps/site/source/tests/workspace-help-navigation.test.mjs",
+    "apps/site/source/tests/workspace-map-navigation.test.mjs",
+    "data/receipts/generated/site-v268-js-fixtures-overlay-20261216.json",
+    "docs/runbooks/raw-data-intake.md",
+    "tests/local_data/test_intake_studio_browser.py",
+    "tests/qa/test_site_mirror.py",
+    "tools/local_data/intake_desk/desk.js",
+    "tools/local_data/intake_studio/local-web/app.js",
+    "tools/local_data/intake_studio/local-web/index.html",
+    "tools/qa/site_mirror.py"
+  ],
+  "artifact_hashes": {
+    "apps/public-site/tests/security.test.mjs": "sha256:16b5e63eeb088a750c5ad69748ba0fa8e0cd6a5bf37d6f771712c90fc5bfb0b1",
+    "apps/site/README.md": "sha256:fe01f5f7cead153448d6c63a2346ec17bff886269840be23575c203cee47b537",
+    "apps/site/source/docs/layer-lifecycle-performance.md": "sha256:a51d8a5082fe38a8c1f2894d47952e4a61b5abc12d19c8dc92d5889de803879b",
+    "apps/site/source/scripts/measure-layer-lifecycle.mjs": "sha256:f0ca1afaac96815f5009f78525665a25104498debd45865b09142e6f60efcbab",
+    "apps/site/source/tests/acquisition-integrity.test.mjs": "sha256:9bf0233f173bc243f2c1d6361efec9ba195b05163e062ed4de13f4b874f58e58",
+    "apps/site/source/tests/api-connections.test.mjs": "sha256:966ffd7ae7e42195808882109b1dbfc44356abaf3d3b62875bbd761fca6b62c6",
+    "apps/site/source/tests/browser-request-lifecycle.test.mjs": "sha256:0fe0b33b5f3c86b0eb491cf9681f6f00662b50aa417c3e91a5172ae63f668059",
+    "apps/site/source/tests/custom-report-privacy.test.mjs": "sha256:e3b715730221404f6dfa67cbfac8044ff94686483e81ea574519ded020aecdfb",
+    "apps/site/source/tests/data-intake.test.mjs": "sha256:fcca518108f511cbc2d9a1a00a441c1962e09416d04cffe39c61984f67267a0a",
+    "apps/site/source/tests/earth-engine-comparison.test.mjs": "sha256:8bcc9cc36454730f290c34c129b6586a56e1c77bd2d0545320eebbbb6731d9d7",
+    "apps/site/source/tests/earth-engine-display-years.test.mjs": "sha256:18459fa59dfa2a6b9b5ed7da69012167ed40f51c5b2cfd5209bd1fc5e6c54e59",
+    "apps/site/source/tests/earth-engine-history-contract.test.mjs": "sha256:745ee3834d49daf31d954408dd528981cba7e8299b97843b5667bc2901e71989",
+    "apps/site/source/tests/evidence-drawer-data.test.mjs": "sha256:9ef25929ea6f03adbbd2470e1691d8320284209940b5106a7d7f1915590d982b",
+    "apps/site/source/tests/explorer-layer-history.test.mjs": "sha256:5208582d4e02dd55d3e8664d2fc6183cf0c75a562ba13bc4827bc970daabdb30",
+    "apps/site/source/tests/explorer-menu-dismissal.test.mjs": "sha256:7727be5055f40000228b8172debddccc4d3fe1f3501eff7e1d262bba2c00fa1c",
+    "apps/site/source/tests/explorer-share-terrain.test.mjs": "sha256:14aa3c40743d859c097a6e08fea945920f9d9bd7c7ff2ef43c4dac9f8bd85a9a",
+    "apps/site/source/tests/frame-check.test.mjs": "sha256:62cf86890a0c69fd8494079ab81cd80c63d95203f134f1b5d15c1e8998502d1c",
+    "apps/site/source/tests/godaddy-layout-port.test.mjs": "sha256:eea340fa9870cd6bc2f6cf903c532d0e309d5c4c28a0fa3112acb962400dd9f2",
+    "apps/site/source/tests/header-focus.test.mjs": "sha256:0f955937b05d5277acf2d4e7a219b8caf39afae25255cb8c5c632b79d03c3dab",
+    "apps/site/source/tests/helpers/trusted-fixture.mjs": "sha256:bc540c58735fbe95ba418c71d9aed9ad630a72b9bf55325ab9e65e6bb0187bd4",
+    "apps/site/source/tests/historical-topo-privacy.test.mjs": "sha256:b724bd3a45838d48228cac13d5011ef2ae95ca2a9af3701e908a51b200fa5829",
+    "apps/site/source/tests/historical-topo.test.mjs": "sha256:ba234ad6e537182e3aa21cd4923fe775fecd771504b7d8d238b254fdf2b621e5",
+    "apps/site/source/tests/hms-smoke-playback.test.mjs": "sha256:6f524949a52012c5566f19dd4a896bc722171592a19cbe7719226cb43b051669",
+    "apps/site/source/tests/hms-smoke-transition.test.mjs": "sha256:0c4501271b626b00a5fde1c9db105bbb86f5289c36bcb715f90b8e600bd94164",
+    "apps/site/source/tests/intake-worker.test.mjs": "sha256:322d25605ddf886066423c83eb870197aac9c310c8e837bb579ca34e6827b5ba",
+    "apps/site/source/tests/layer-explorer.test.mjs": "sha256:07668803894b3354a06da010a4a471855a641982fe47637dc847362468204258",
+    "apps/site/source/tests/layer-lifecycle.test.mjs": "sha256:9adcc493512db4c26ae773c94044eb4669586af1cf094b8b18b77cc2f47817ff",
+    "apps/site/source/tests/lightning-transport.test.mjs": "sha256:74f196ba127170c1f2d0a43b4ed7425de81b0f1817da1bb6238b7c043eefe720",
+    "apps/site/source/tests/local-atlas.test.mjs": "sha256:b6d408aca69e0865eefa7c59aaf5954a5e303009b81e557752fe1fe1ef1f5014",
+    "apps/site/source/tests/local-worker-runtime.test.mjs": "sha256:09f43e180b1471686f3e32c156707d26f77bddf262f049d3cbb5dad63d9ad6d7",
+    "apps/site/source/tests/map-controls-tidy.test.mjs": "sha256:307af926d267ba00fe45a99bb296871ef089060b7281487a77a2ee72e9151956",
+    "apps/site/source/tests/map-hover-sampler.test.mjs": "sha256:9f4919c974b0ae4ba2a664209063b0e95225d04921dc8b012451d42fc50e3fcf",
+    "apps/site/source/tests/map-starters.test.mjs": "sha256:680c901505aad9e3094b916346a6151ea430b2f0c1feed095fcf82734b404fae",
+    "apps/site/source/tests/measure-layer-lifecycle.test.mjs": "sha256:95f722a0cc3e1665ca8806f7b3bf2df4a14bf20251fc3bd4a3f08fd88f46f087",
+    "apps/site/source/tests/modal-background.test.mjs": "sha256:5bda85032fbf62e3f09a170cf9fc841fdc6a4e2d9939810509ee582e4f3403b8",
+    "apps/site/source/tests/noaa-hydrology-transport.test.mjs": "sha256:aeaffdbc8bede9a9fd64d67c437924aa71d55229fbba4bc6cb8f29a3e4de6e0b",
+    "apps/site/source/tests/observatory-load-recovery.test.mjs": "sha256:ca187d9952aa3535bdd35a4895da049015b08c24c0f94e464e8d795593af84ff",
+    "apps/site/source/tests/observatory-science-probe.test.mjs": "sha256:fb398d035778428225953763a0a23a1422764cdfd8fb174628e0e60306a1643e",
+    "apps/site/source/tests/public-map-catalog.test.mjs": "sha256:13b3e747b061b5060198af8786789798ba22db23487fc690e3863ea8889d0910",
+    "apps/site/source/tests/public-map-preview.test.mjs": "sha256:f84c17fe613ae0ee86cd9d9e6647e2a178d445661581dcee231d04ad187a43ad",
+    "apps/site/source/tests/qwen-local-eval.test.mjs": "sha256:9f9fbb13c1c034987b7e14f9beb35d5b5d6d2b395e5d9d64a8b3f8acf98ac282",
+    "apps/site/source/tests/report-story-persistence.test.mjs": "sha256:efff3a2700293d1fe4f31f887114d35eac4a378a5c8944b14c11a45b8fc11703",
+    "apps/site/source/tests/repository-modal-focus.test.mjs": "sha256:208d6ca8ddcbfbf7eb1b842045f8ed406949ee8e8e173eaae78e4041966eba4f",
+    "apps/site/source/tests/river-archive-request.test.mjs": "sha256:c6c7985359d8ed2b30c70818e19ae569b52768de48257b1121e0ef62d02b666d",
+    "apps/site/source/tests/river-layer-recovery.test.mjs": "sha256:73ddb3a82b98617b10ec7eb7b0f81009f66232aeebfa7e5097fd1009a07cd148",
+    "apps/site/source/tests/river-network-budget.test.mjs": "sha256:c994da74e972c66c765ef71a77c4ee3f2b720a8ddb12344de4f0c0d8c4d95cc3",
+    "apps/site/source/tests/river-pulse-visuals.test.mjs": "sha256:8d3b9289e283b5b501c5060a79f7f6de28814343a4eeb15344870119024cf62f",
+    "apps/site/source/tests/river-startup-restoration.test.mjs": "sha256:0f3d5f05eb6e5e9179f25190bc04998b86830772ac50ecb713370feef86ee59a",
+    "apps/site/source/tests/saved-investigation-restore.test.mjs": "sha256:4c518864c0032f6bb4d4220106553a5dec22cdb3d6a3de74e3f8b5c70d0cb211",
+    "apps/site/source/tests/scene-landscape-integration.test.mjs": "sha256:1105a36ee04be931069c9cff6bcc526126111789685b85fad8dc91e2759f918d",
+    "apps/site/source/tests/scene-studio.test.mjs": "sha256:1691ed2831c556b613c2b3000a9e53c9780cd69cb2919acaf82fe6b6d3ae2372",
+    "apps/site/source/tests/scene-surface-integration.test.mjs": "sha256:4158825bc24cbe40f96c65f97dbc9069a7788f187e4ce9d61cf79b5e3af23c34",
+    "apps/site/source/tests/security-boundaries.test.mjs": "sha256:89049e7725dd1db89ae6ac372301d7c117a6aaa8e6759033345abe0f2de6b3dd",
+    "apps/site/source/tests/soil-moisture.test.mjs": "sha256:d41c58b5b6003da2a3598be3cb4af9579a9dafb268f76104ff25873818defb9a",
+    "apps/site/source/tests/streamflow.test.mjs": "sha256:0360dbabdf3d202cf26822f71bf72804188aa2033ce178cba46d2cf61e958dc1",
+    "apps/site/source/tests/trusted-fixture.test.mjs": "sha256:723ecd36e738fa425ccccd369248e7984c007a22f7639b46203796533ff6cb82",
+    "apps/site/source/tests/underground-entry-focus.test.mjs": "sha256:0d464320e890269590eb8a602177ee2488addb7121446f7a2c553029d142cd18",
+    "apps/site/source/tests/water-release-console-reads.test.mjs": "sha256:5a88f70932472e31cbbcebf7748a28b9cd16ce5ae499ecd40ab49267a5d74d33",
+    "apps/site/source/tests/workspace-help-navigation.test.mjs": "sha256:2c900420563c34fc33d2e23786b8d4ed02aa954f1e70461c92771b4950a7ee16",
+    "apps/site/source/tests/workspace-map-navigation.test.mjs": "sha256:bce9636ca93fc3e34b80f574be74677e64dc133933194676e52a5aba0fb72301",
+    "data/receipts/generated/site-v268-js-fixtures-overlay-20261216.json": "sha256:50bcf864cf3d936bc3a0b9564022fb57818dd60fb71b4726349cf8f845f6786d",
+    "docs/runbooks/raw-data-intake.md": "sha256:255b961803efe1c2138fe4d93a0eb07496fe49c6732a6c1080514a5315afbadf",
+    "tests/local_data/test_intake_studio_browser.py": "sha256:c27cee6d07c2c01146c1675938954ff0e5204e6dde3dca67d2920469da711f70",
+    "tests/qa/test_site_mirror.py": "sha256:3c2887658090068c5795892dc2d5d87b30e71b82213bfc1d791626074a897e12",
+    "tools/local_data/intake_desk/desk.js": "sha256:edae9be0d9949efc9d5db62dfd1b63ab91f2ff6a80ba306f1d8d25bed653a26f",
+    "tools/local_data/intake_studio/local-web/app.js": "sha256:4b730dca4383d80bdc308f2ccf42ae37af141194d02423b8313efd5275b5df14",
+    "tools/local_data/intake_studio/local-web/index.html": "sha256:6025b2471776535fe142543cf474ba1a32a7bd20d9ec405b69d966e5b6f2f876",
+    "tools/qa/site_mirror.py": "sha256:a3c4b2aef732762c18f9ab4f9b393b4692283f536dbbf59cb0d1dba2aab28131"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "Codex",
+    "version": "GPT-6"
+  },
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "parameters": {
+    "tools_enabled": [
+      "git",
+      "GitHub",
+      "Node.js",
+      "Python",
+      "Chromium"
+    ]
+  },
+  "inputs": {
+    "attached_docs": [
+      "Directory Rules.pdf"
+    ],
+    "evidence_refs": [
+      "repo:docs/doctrine/directory-rules.md@a53f875b27931ab54023c957d958b96727b1f3f2",
+      "repo:docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md@a53f875b27931ab54023c957d958b96727b1f3f2",
+      "repo:docs/adr/ADR-0048-external-mirror-names-are-externally-fixed.md@a53f875b27931ab54023c957d958b96727b1f3f2",
+      "repo:docs/doctrine/ai-build-operating-contract.md@a53f875b27931ab54023c957d958b96727b1f3f2",
+      "repo:CONTRIBUTING.md@a53f875b27931ab54023c957d958b96727b1f3f2",
+      "repo:SECURITY.md@a53f875b27931ab54023c957d958b96727b1f3f2",
+      "repo:tools/qa/site_mirror.py@a53f875b27931ab54023c957d958b96727b1f3f2",
+      "repo:apps/site/source/AGENTS.md@a53f875b27931ab54023c957d958b96727b1f3f2",
+      "repo:apps/site/source/scripts/measure-layer-lifecycle.mjs@a53f875b27931ab54023c957d958b96727b1f3f2",
+      "repo:tools/local_data/intake_desk/desk.js@a53f875b27931ab54023c957d958b96727b1f3f2",
+      "repo:tools/local_data/intake_studio/local-web/app.js@a53f875b27931ab54023c957d958b96727b1f3f2",
+      "repo:data/receipts/generated/site-v268-minimatch-cache-overlay-20261207.json@a53f875b27931ab54023c957d958b96727b1f3f2",
+      "repo:data/receipts/generated/site-v268-qwen-site-surfaces-knowledge-overlay-20261203.json@a53f875b27931ab54023c957d958b96727b1f3f2"
+    ]
+  },
+  "truth_labels": {
+    "apps/public-site/tests/security.test.mjs": "PROPOSED",
+    "apps/site/README.md": "PROPOSED",
+    "apps/site/source/docs/layer-lifecycle-performance.md": "PROPOSED",
+    "apps/site/source/scripts/measure-layer-lifecycle.mjs": "PROPOSED",
+    "apps/site/source/tests/acquisition-integrity.test.mjs": "PROPOSED",
+    "apps/site/source/tests/api-connections.test.mjs": "PROPOSED",
+    "apps/site/source/tests/browser-request-lifecycle.test.mjs": "PROPOSED",
+    "apps/site/source/tests/custom-report-privacy.test.mjs": "PROPOSED",
+    "apps/site/source/tests/data-intake.test.mjs": "PROPOSED",
+    "apps/site/source/tests/earth-engine-comparison.test.mjs": "PROPOSED",
+    "apps/site/source/tests/earth-engine-display-years.test.mjs": "PROPOSED",
+    "apps/site/source/tests/earth-engine-history-contract.test.mjs": "PROPOSED",
+    "apps/site/source/tests/evidence-drawer-data.test.mjs": "PROPOSED",
+    "apps/site/source/tests/explorer-layer-history.test.mjs": "PROPOSED",
+    "apps/site/source/tests/explorer-menu-dismissal.test.mjs": "PROPOSED",
+    "apps/site/source/tests/explorer-share-terrain.test.mjs": "PROPOSED",
+    "apps/site/source/tests/frame-check.test.mjs": "PROPOSED",
+    "apps/site/source/tests/godaddy-layout-port.test.mjs": "PROPOSED",
+    "apps/site/source/tests/header-focus.test.mjs": "PROPOSED",
+    "apps/site/source/tests/helpers/trusted-fixture.mjs": "PROPOSED",
+    "apps/site/source/tests/historical-topo-privacy.test.mjs": "PROPOSED",
+    "apps/site/source/tests/historical-topo.test.mjs": "PROPOSED",
+    "apps/site/source/tests/hms-smoke-playback.test.mjs": "PROPOSED",
+    "apps/site/source/tests/hms-smoke-transition.test.mjs": "PROPOSED",
+    "apps/site/source/tests/intake-worker.test.mjs": "PROPOSED",
+    "apps/site/source/tests/layer-explorer.test.mjs": "PROPOSED",
+    "apps/site/source/tests/layer-lifecycle.test.mjs": "PROPOSED",
+    "apps/site/source/tests/lightning-transport.test.mjs": "PROPOSED",
+    "apps/site/source/tests/local-atlas.test.mjs": "PROPOSED",
+    "apps/site/source/tests/local-worker-runtime.test.mjs": "PROPOSED",
+    "apps/site/source/tests/map-controls-tidy.test.mjs": "PROPOSED",
+    "apps/site/source/tests/map-hover-sampler.test.mjs": "PROPOSED",
+    "apps/site/source/tests/map-starters.test.mjs": "PROPOSED",
+    "apps/site/source/tests/measure-layer-lifecycle.test.mjs": "PROPOSED",
+    "apps/site/source/tests/modal-background.test.mjs": "PROPOSED",
+    "apps/site/source/tests/noaa-hydrology-transport.test.mjs": "PROPOSED",
+    "apps/site/source/tests/observatory-load-recovery.test.mjs": "PROPOSED",
+    "apps/site/source/tests/observatory-science-probe.test.mjs": "PROPOSED",
+    "apps/site/source/tests/public-map-catalog.test.mjs": "PROPOSED",
+    "apps/site/source/tests/public-map-preview.test.mjs": "PROPOSED",
+    "apps/site/source/tests/qwen-local-eval.test.mjs": "PROPOSED",
+    "apps/site/source/tests/report-story-persistence.test.mjs": "PROPOSED",
+    "apps/site/source/tests/repository-modal-focus.test.mjs": "PROPOSED",
+    "apps/site/source/tests/river-archive-request.test.mjs": "PROPOSED",
+    "apps/site/source/tests/river-layer-recovery.test.mjs": "PROPOSED",
+    "apps/site/source/tests/river-network-budget.test.mjs": "PROPOSED",
+    "apps/site/source/tests/river-pulse-visuals.test.mjs": "PROPOSED",
+    "apps/site/source/tests/river-startup-restoration.test.mjs": "PROPOSED",
+    "apps/site/source/tests/saved-investigation-restore.test.mjs": "PROPOSED",
+    "apps/site/source/tests/scene-landscape-integration.test.mjs": "PROPOSED",
+    "apps/site/source/tests/scene-studio.test.mjs": "PROPOSED",
+    "apps/site/source/tests/scene-surface-integration.test.mjs": "PROPOSED",
+    "apps/site/source/tests/security-boundaries.test.mjs": "PROPOSED",
+    "apps/site/source/tests/soil-moisture.test.mjs": "PROPOSED",
+    "apps/site/source/tests/streamflow.test.mjs": "PROPOSED",
+    "apps/site/source/tests/trusted-fixture.test.mjs": "PROPOSED",
+    "apps/site/source/tests/underground-entry-focus.test.mjs": "PROPOSED",
+    "apps/site/source/tests/water-release-console-reads.test.mjs": "PROPOSED",
+    "apps/site/source/tests/workspace-help-navigation.test.mjs": "PROPOSED",
+    "apps/site/source/tests/workspace-map-navigation.test.mjs": "PROPOSED",
+    "data/receipts/generated/site-v268-js-fixtures-overlay-20261216.json": "PROPOSED",
+    "docs/runbooks/raw-data-intake.md": "PROPOSED",
+    "tests/local_data/test_intake_studio_browser.py": "PROPOSED",
+    "tests/qa/test_site_mirror.py": "PROPOSED",
+    "tools/local_data/intake_desk/desk.js": "PROPOSED",
+    "tools/local_data/intake_studio/local-web/app.js": "PROPOSED",
+    "tools/local_data/intake_studio/local-web/index.html": "PROPOSED",
+    "tools/qa/site_mirror.py": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "Site build and type checking",
+      "outcome": "PASS",
+      "reason": "Node 24.11.1, locked dependencies, npm run build in the Site environment and tsc --noEmit. Static route classification was incomplete."
+    },
+    {
+      "gate": "Site tests",
+      "outcome": "PASS",
+      "reason": "Node 24.11.1, node --test --test-concurrency=6 tests/*.test.mjs, 2275 passed. Changed Site modules passed ESLint."
+    },
+    {
+      "gate": "Site changed tests",
+      "outcome": "PASS",
+      "reason": "Node 22.13.1, changed tests only, 471 passed."
+    },
+    {
+      "gate": "Public bundle tests",
+      "outcome": "PASS",
+      "reason": "node --test apps/public-site/tests/security.test.mjs, 7 passed."
+    },
+    {
+      "gate": "Intake browser",
+      "outcome": "PASS",
+      "reason": "7 synthetic Chromium tests with KFM_INTAKE_BROWSER_TESTS=1."
+    },
+    {
+      "gate": "Intake units",
+      "outcome": "PASS",
+      "reason": "97 passed across loopback session, Studio, Studio security, large upload, workspace and Intake modules."
+    },
+    {
+      "gate": "Optional native cases",
+      "outcome": "SKIPPED",
+      "reason": "Three native OCR and image cases skipped. No private data used."
+    },
+    {
+      "gate": "Mirror parity and topology tests",
+      "outcome": "PASS",
+      "reason": "1114 files checked and 262 withheld paths absent. 195 tests and 43 subtests passed after fetching the exact required historical baseline."
+    },
+    {
+      "gate": "Local Markdown links",
+      "outcome": "PASS",
+      "reason": "Three changed documents. 77 local targets checked. External targets unverified."
+    },
+    {
+      "gate": "Diff hygiene",
+      "outcome": "PASS",
+      "reason": "git diff --check against the pinned base."
+    },
+    {
+      "gate": "External confirmation",
+      "outcome": "SKIPPED",
+      "reason": "Hosted checks and independent human review are outside local validation. No merge, deployment, publication or acceptance."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "docs/doctrine/directory-rules.md",
+      "validated": true,
+      "evidence_ref": "repo:docs/doctrine/directory-rules.md@a53f875b27931ab54023c957d958b96727b1f3f2"
+    },
+    {
+      "id": "docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md",
+      "validated": true,
+      "evidence_ref": "repo:docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md@a53f875b27931ab54023c957d958b96727b1f3f2"
+    },
+    {
+      "id": "docs/adr/ADR-0048-external-mirror-names-are-externally-fixed.md",
+      "validated": true,
+      "evidence_ref": "repo:docs/adr/ADR-0048-external-mirror-names-are-externally-fixed.md@a53f875b27931ab54023c957d958b96727b1f3f2"
+    },
+    {
+      "id": "docs/doctrine/ai-build-operating-contract.md",
+      "validated": true,
+      "evidence_ref": "repo:docs/doctrine/ai-build-operating-contract.md@a53f875b27931ab54023c957d958b96727b1f3f2"
+    },
+    {
+      "id": "CONTRIBUTING.md",
+      "validated": true,
+      "evidence_ref": "repo:CONTRIBUTING.md@a53f875b27931ab54023c957d958b96727b1f3f2"
+    },
+    {
+      "id": "SECURITY.md",
+      "validated": true,
+      "evidence_ref": "repo:SECURITY.md@a53f875b27931ab54023c957d958b96727b1f3f2"
+    },
+    {
+      "id": "tools/qa/site_mirror.py",
+      "validated": true,
+      "evidence_ref": "repo:tools/qa/site_mirror.py@a53f875b27931ab54023c957d958b96727b1f3f2"
+    },
+    {
+      "id": "apps/site/source/AGENTS.md",
+      "validated": true,
+      "evidence_ref": "repo:apps/site/source/AGENTS.md@a53f875b27931ab54023c957d958b96727b1f3f2"
+    },
+    {
+      "id": "apps/site/source/scripts/measure-layer-lifecycle.mjs",
+      "validated": true,
+      "evidence_ref": "repo:apps/site/source/scripts/measure-layer-lifecycle.mjs@a53f875b27931ab54023c957d958b96727b1f3f2"
+    },
+    {
+      "id": "tools/local_data/intake_desk/desk.js",
+      "validated": true,
+      "evidence_ref": "repo:tools/local_data/intake_desk/desk.js@a53f875b27931ab54023c957d958b96727b1f3f2"
+    },
+    {
+      "id": "tools/local_data/intake_studio/local-web/app.js",
+      "validated": true,
+      "evidence_ref": "repo:tools/local_data/intake_studio/local-web/app.js@a53f875b27931ab54023c957d958b96727b1f3f2"
+    },
+    {
+      "id": "data/receipts/generated/site-v268-minimatch-cache-overlay-20261207.json",
+      "validated": true,
+      "evidence_ref": "repo:data/receipts/generated/site-v268-minimatch-cache-overlay-20261207.json@a53f875b27931ab54023c957d958b96727b1f3f2"
+    },
+    {
+      "id": "data/receipts/generated/site-v268-qwen-site-surfaces-knowledge-overlay-20261203.json",
+      "validated": true,
+      "evidence_ref": "repo:data/receipts/generated/site-v268-qwen-site-surfaces-knowledge-overlay-20261203.json@a53f875b27931ab54023c957d958b96727b1f3f2"
+    }
+  ],
+  "human_review": {
+    "reviewer_ids": [],
+    "state": "pending",
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-12-17T05:04:51.407028Z",
+  "emitter": "OpenAI Codex",
+  "notes": "All changes are proposed. The Site receipt records repository bytes only. Historical Site declarations, withheld paths, and pending human acceptance remain in force. HOLD. The fixture runner requires trusted sources. Revert the change as a unit, including the prior mirror selector and dependency binding. No release authority."
+}
