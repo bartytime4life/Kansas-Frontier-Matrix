@@ -62,3 +62,23 @@ def test_private_terms_are_never_printed(tmp_path: Path) -> None:
     assert result.returncode == 1
     assert "private term from your local list" in result.stderr
     assert "tower" not in result.stderr
+
+
+def test_coordinates_are_not_addresses_and_bare_home_dirs_are_caught(tmp_path: Path) -> None:
+    repo = _repo(tmp_path, {"docs/shape.svg": '<path d="M10.8 1.6 L172.20 3.4"/>\n'})
+    assert _run(repo).returncode == 0
+    repo2 = tmp_path / "second"
+    repo2.mkdir()
+    _repo(repo2, {"docs/run.md": "cd /home/" + "andrew\nHOME=\"/Users/" + "andrew\"\n"})
+    result = _run(repo2)
+    assert result.returncode == 1
+    assert result.stderr.count("personal home directory") == 2
+
+
+def test_private_terms_are_not_printed_in_paths(tmp_path: Path) -> None:
+    repo = _repo(tmp_path, {"docs/private-tower.md": "notes from private-tower\n"})
+    terms = tmp_path / "terms.txt"
+    terms.write_text("private-tower\n")
+    result = _run(repo, terms)
+    assert result.returncode == 1
+    assert "private-tower" not in result.stderr
