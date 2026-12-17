@@ -180,3 +180,22 @@ test('visual report scopes the current filtered page and Back preserves navigati
  assert.match(findNode(tree,n=>n.props?.dangerouslySetInnerHTML).props.dangerouslySetInnerHTML.__html,/1<\/strong><span>Source entries in report/);
  p.dispose();
 });
+
+test('archives lead, popular lists are labelled, and Ranker and fictional entries wait to be asked for', async () => {
+  const parsed = await model.readHistoryResearchCatalog(new Response(await readFile('public/history/people-events.json')));
+  const all = model.filterHistoryResearch(parsed, '', 'all', 'all', true);
+  const shown = model.filterHistoryResearch(parsed, '', 'all', 'all');
+  const hidden = parsed.records.filter(model.hiddenByDefault);
+  assert.equal(all.length, parsed.records.length);
+  assert.equal(shown.length, parsed.records.length - hidden.length);
+  assert.ok(shown.every(record => record.sourceId !== 'ranker' && record.kind !== 'fictional'));
+  assert.equal(model.historySourceTier(shown[0].sourceId), 'archive');
+  const ranks = shown.map(record => model.HISTORY_SOURCE_TIERS.indexOf(model.historySourceTier(record.sourceId)));
+  assert.deepEqual(ranks, [...ranks].sort((a, b) => a - b), 'archive, then published, then popular');
+  assert.equal(model.historySourceTier('kshistory'), 'archive');
+  assert.equal(model.historySourceTier('wikipedia-kansas-people'), 'popular');
+  assert.equal(model.historySourceTier('a-new-source'), 'popular', 'unknown sources are not promoted');
+  assert.equal(model.filterHistoryResearch(parsed, '', 'ranker', 'all').length, 583, 'choosing Ranker directly shows it');
+  assert.equal(model.filterHistoryResearch(parsed, '', 'all', 'fictional').length, parsed.records.filter(record => record.kind === 'fictional').length);
+  assert.deepEqual(model.sourcesByTier(parsed).slice(0, 2).map(source => source.id).sort(), ['kshistory', 'ksohp']);
+});
