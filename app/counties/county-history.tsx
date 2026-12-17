@@ -1,4 +1,4 @@
-import { COUNTY_HISTORY_BOX, COUNTY_HISTORY_SOURCE, countyHistory, historyDate, populationSeries, readableChange } from "../county-history";
+import { COUNTY_HISTORY_BOX, COUNTY_HISTORY_SOURCE, boundarySummary, countyHistory, historyDate, populationSeries, readableChange } from "../county-history";
 import { number } from "../county-pages";
 import styles from "./counties.module.css";
 
@@ -9,15 +9,16 @@ export function CountyHistorySection({ fips, name }: { fips: string; name: strin
   if (!history) return null;
   const { versions } = history, current = versions.at(-1)!;
   const { counted, peak } = populationSeries(history);
+  const { moves, currentSince, otherChanges } = boundarySummary(history);
   const first = counted[0], last = counted.at(-1)!;
   const slot = (CHART.width - CHART.left - CHART.right) / history.population.length;
   const height = CHART.height - CHART.top - CHART.bottom;
   const source = COUNTY_HISTORY_SOURCE;
   return <section aria-labelledby="county-history">
     <h2 id="county-history">History</h2>
-    <p>{name} was created on <strong>{historyDate(history.created)}</strong>. {versions.length === 1
-      ? "Its boundary has not changed since."
-      : `Its boundary changed ${versions.length - 1} ${versions.length === 2 ? "time" : "times"} after that; the current boundary dates from ${historyDate(current.start)}.`}</p>
+    <p>{name} was created on <strong>{historyDate(history.created)}</strong>. {moves === 0
+      ? "Its boundary has not moved since."
+      : `Its boundary moved ${moves} ${moves === 1 ? "time" : "times"} after that; the current boundary dates from ${historyDate(currentSince)}.`}{otherChanges > 0 && ` The atlas also records ${otherChanges === 1 ? "one change" : `${otherChanges} changes`}, such as a new name, that left the boundary where it was.`}</p>
     <p>The census first counted {name} in {first[0]}, at {number(first[1])} people. It counted {number(last[1])} in {last[0]}.{peak[0] !== last[0] && ` The highest count was ${number(peak[1])} in ${peak[0]}.`}</p>
 
     <h3>Boundaries through time</h3>
@@ -30,7 +31,7 @@ export function CountyHistorySection({ fips, name }: { fips: string; name: strin
         </svg>
         <div>
           <strong>{historyDate(version.start)} – {version.end === source.boundaries.through ? "today" : historyDate(version.end)}</strong>
-          <span>{readableChange(version.change)}</span>
+          <span>{readableChange(version.change)}{index > 0 && !version.boundaryChanged && " The boundary did not move."}</span>
           <em>About {number(version.areaSqMi)} square miles · {version.citation}</em>
         </div>
       </li>)}

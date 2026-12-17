@@ -50,7 +50,16 @@ test('Sedgwick County reads as the census and the atlas record it', async () => 
   });
   const words = text(h.render(h.exports.CountyHistorySection, { fips: '20173', name: 'Sedgwick County' }));
   assert.match(words, /Sedgwick County was created on February 26, 1867\./);
-  assert.match(words, /changed 1 time after that; the current boundary dates from March 7, 1872\./);
+  assert.match(words, /moved 1 time after that; the current boundary dates from March 7, 1872\./);
+  assert.doesNotMatch(words, /The atlas also records/);
+
+  // Norton was renamed Billings and back again without its lines moving; Cloud was renamed from Shirley.
+  const render = (fips, name) => text(h.render(h.exports.CountyHistorySection, { fips, name }));
+  const norton = render('20137', 'Norton County');
+  assert.match(norton, /Norton County was created on February 26, 1867\. Its boundary has not moved since\. The atlas also records 2 changes, such as a new name, that left the boundary where it was\./);
+  assert.match(norton, /Norton renamed Billings\. The boundary did not move\./);
+  assert.deepEqual(history.boundarySummary(history.countyHistory('20029')), { moves: 0, currentSince: '1860-02-27', otherChanges: 1 });
+  assert.deepEqual(history.boundarySummary(history.countyHistory('20173')), { moves: 1, currentSince: '1872-03-07', otherChanges: 0 });
   assert.match(words, /first counted Sedgwick County in 1870, at 1,095 people\. It counted 523,824 in 2020\./);
   assert.match(words, /CC BY-NC-SA 2\.5/); assert.match(words, /The Newberry Library/);
   assert.match(words, /census counted each county as it existed that year/);
