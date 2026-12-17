@@ -130,10 +130,12 @@ export function buildCountyHistory({ population, versions, boundaries, checksums
       fips: entry.fips,
       created: rows[0].start_date,
       population: entry.population.sort((a, b) => a[0] - b[0]),
+      // A version whose drawing matches the one before it (a rename, a spelling change, or re-creation with the
+      // same lines) did not move the boundary; the page counts only versions that did.
       versions: rows.map(row => ({
         start: row.start_date, end: row.end_date, areaSqMi: Number(row.area_sqmi), change: row.change, citation: row.citation,
         path: draw(shapes.get(row.version_id)),
-      })),
+      })).map((version, index, all) => ({ ...version, boundaryChanged: index > 0 && version.path !== all[index - 1].path })),
     };
   });
   if (counties.length !== 105) throw new Error(`COUNTY_HISTORY_COUNTY_COUNT ${counties.length}`);
