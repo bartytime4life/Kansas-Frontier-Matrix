@@ -12,6 +12,7 @@ const table = JSON.parse(await readFile('app/county-history.generated.json', 'ut
 const facts = JSON.parse(await readFile('app/county-facts.generated.json', 'utf8'));
 const history = await compile('app/county-history.ts', { './county-history.generated.json': { __esModule: true, default: table } });
 const pages = await compile('app/county-pages.ts', { './county-facts.generated.json': { __esModule: true, default: facts } });
+const answers = await compile('app/county-history-answers.ts', { './county-history': history });
 
 const text = node => node == null || typeof node === 'boolean' ? '' : typeof node === 'string' || typeof node === 'number' ? String(node)
   : Array.isArray(node) ? node.map(text).join('') : text(node.props?.children);
@@ -48,7 +49,7 @@ test('Sedgwick County reads as the census and the atlas record it', async () => 
   assert.equal(history.readableChange('RENO gained from McPHERSON, lost to NCA (6).'), 'Reno gained from McPherson, lost to non-county area (6).');
 
   const h = await componentHarness('app/counties/county-history.tsx', {
-    '../county-history': history, '../county-pages': pages, './counties.module.css': { default: {} },
+    '../county-history': history, '../county-pages': pages, '../county-history-answers': answers, './counties.module.css': { default: {} },
   });
   const words = text(h.render(h.exports.CountyHistorySection, { fips: '20173', name: 'Sedgwick County' }));
   assert.match(words, /Sedgwick County was created on February 26, 1867\./);
@@ -100,7 +101,7 @@ test('the public download files are exactly what the generator makes, and their 
 
 test('each county page offers its files with checksums and a citation', async () => {
   const h = await componentHarness('app/counties/county-history.tsx', {
-    '../county-history': history, '../county-pages': pages, './counties.module.css': { default: {} },
+    '../county-history': history, '../county-pages': pages, '../county-history-answers': answers, './counties.module.css': { default: {} },
   });
   const tree = h.render(h.exports.CountyHistorySection, { fips: '20173', name: 'Sedgwick County' });
   const words = text(tree), hrefs = [];
@@ -111,4 +112,44 @@ test('each county page offers its files with checksums and a citation', async ()
   assert.match(words, /Cite as: Kansas Frontier Matrix\. “Sedgwick County, Kansas:/);
   assert.match(words, /share changed versions under the same license/);
   assert.equal(history.fileSize(628), '628 bytes'); assert.equal(history.fileSize(10471), '10 KB'); assert.equal(history.fileSize(2637863), '2.6 MB');
+});
+
+test('fixed questions get released answers with their evidence, and everything else abstains', async () => {
+  const name = 'Sedgwick County';
+  const formed = answers.answerCountyQuestion('20173', name, 'formed');
+  assert.equal(formed.outcome, 'ANSWER'); assert.equal(formed.code, 'RELEASED_RECORD');
+  assert.match(formed.answer, /^Sedgwick County was created on February 26, 1867\. The atlas records: “Sedgwick created from Butler and Marion\.”/);
+  assert.equal(formed.evidence.release, 'release:settlements-infrastructure:kansas-county-history:v1');
+  assert.equal(formed.evidence.file, '/data/county-history/v1/20173-boundaries.geojson');
+  assert.equal(formed.evidence.sha256, `sha256:${createHash('sha256').update(await readFile('public/data/county-history/v1/20173-boundaries.geojson')).digest('hex')}`);
+  assert.match(answers.answerCountyQuestion('20173', name, 'boundary').answer, /current boundary dates from March 7, 1872, after 1 move/);
+  assert.match(answers.answerCountyQuestion('20137', 'Norton County', 'boundary').answer, /has not moved since the county was created on February 26, 1867/);
+  assert.match(answers.answerCountyQuestion('20173', name, 'peak').answer, /in 2020: 523,824/);
+  const pop = answers.answerCountyQuestion('20173', name, 'population', 1870);
+  assert.equal(pop.outcome, 'ANSWER'); assert.match(pop.answer, /1870 census counted 1,095 people/);
+  assert.equal(pop.evidence.file, '/data/county-history/v1/20173-population.csv');
+  for (const [args, code] of [
+    [['20173', name, 'population', 1865], 'NOT_A_CENSUS_YEAR'], [['20173', name, 'population', 1860], 'NOT_COUNTED'],
+    [['20173', name, 'population'], 'YEAR_REQUIRED'], [['20173', name, 'population', 2030], 'NOT_A_CENSUS_YEAR'],
+    [['20999', 'Nowhere', 'formed'], 'COUNTY_OUT_OF_SCOPE'], [['20173', name, 'mayor'], 'QUESTION_OUT_OF_SCOPE'],
+  ]) {
+    const result = answers.answerCountyQuestion(...args);
+    assert.equal(result.outcome, 'ABSTAIN', code); assert.equal(result.code, code); assert.equal(result.evidence, null); assert.ok(result.answer.length > 10);
+  }
+  for (const county of pages.COUNTY_PAGES) for (const question of ['formed', 'boundary', 'peak']) {
+    assert.equal(answers.answerCountyQuestion(county.fips, county.name, question).outcome, 'ANSWER', `${county.name} ${question}`);
+  }
+});
+
+test('the answer API checks its inputs and returns the same finite answers', async () => {
+  const route = await compile('app/api/county-history/answer/route.ts', { '../../../county-pages': pages, '../../../county-history-answers': answers });
+  const get = async query => { const response = route.GET(new Request(`https://example.test/api/county-history/answer?${query}`)); return [response.status, await response.json()]; };
+  let [status, body] = await get('fips=20173&q=population&year=1900');
+  assert.equal(status, 200); assert.equal(body.outcome, 'ANSWER'); assert.match(body.answer, /1900 census counted 44,037 people in Sedgwick County/);
+  [status, body] = await get('fips=20173&q=population&year=1905');
+  assert.equal(status, 200); assert.equal(body.outcome, 'ABSTAIN'); assert.equal(body.code, 'NOT_A_CENSUS_YEAR');
+  for (const bad of ['fips=abc&q=formed', 'fips=20173&q=FORMED', 'fips=20173&q=formed&year=19x0', 'q=formed', 'fips=30173&q=formed']) {
+    [status, body] = await get(bad);
+    assert.equal(status, 400, bad); assert.deepEqual(body, { outcome: 'ERROR', code: 'INPUT_INVALID', question: null, answer: null, evidence: null });
+  }
 });
