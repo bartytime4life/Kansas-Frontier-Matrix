@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import ts from 'typescript';
 import { componentHarness, findNode } from './component-harness.mjs';
-import { assistantSurfaceForPath } from '../app/assistant-surfaces.mjs';
+import { assistantSurfaceForPath, assistantSurfaceLabel } from '../app/assistant-surfaces.mjs';
 
 // Exercises hooks and handlers with synthetic inputs; it is not browser/layout QA.
 async function moduleUrl(name) {
@@ -209,7 +209,7 @@ test('the civic page assistant receives fixed public context without private for
     'next/navigation': { usePathname: () => '/civic', useSearchParams: () => new URLSearchParams({
       id: privateMarker, reflection: privateMarker, values: privateMarker, candidate: privateMarker,
     }) },
-    './assistant-surfaces.mjs': { assistantSurfaceForPath }, './assistant-panel': { default: Panel },
+    './assistant-surfaces.mjs': { assistantSurfaceForPath, assistantSurfaceLabel }, './assistant-panel': { default: Panel },
     './build-clock': { BUILD_UTC_YEAR: 2026 }, './assistant-panel.module.css': { default: {} },
   }, { document: {
     get body() { assert.fail('Private page contents must not be read for assistant context'); },
