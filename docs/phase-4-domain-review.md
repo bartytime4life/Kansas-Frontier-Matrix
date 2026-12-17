@@ -84,8 +84,8 @@ Each first release follows the rules that worked for county history and places:
 
 ### Hydrology: Kansas HUC12 watersheds, with gauges
 
-**Status on 2026-12-17:** the owner approved the verdicts and this release. It is built as a held
-candidate, [Kansas watersheds v1](domains/hydrology/kansas-watersheds.md): 2,057 watersheds and 367 gauges.
+**Status on 2026-12-17:** the owner approved the verdicts and this release. It is built and promoted
+(2026-12-17), [Kansas watersheds v1](domains/hydrology/kansas-watersheds.md): 2,057 watersheds and 367 gauges.
 
 - **What:** every HUC12 watershed that touches Kansas, from the USGS Watershed Boundary
   Dataset. Each watershed carries its name, area, downstream HUC12 and parent HUC8.

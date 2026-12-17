@@ -3,7 +3,7 @@ doc_id: kfm://doc/hydrology/kansas-watersheds
 title: Kansas watersheds v1 — dataset card
 type: dataset-card
 version: v1.0
-status: release candidate, held for the project owner's promotion decision
+status: promoted by the project owner on 2026-12-17; shown on the public county pages once the live-site change is deployed
 owners: ["project-owner"]
 created: 2026-12-17
 updated: 2026-12-17
@@ -11,7 +11,7 @@ policy_label: public
 current_path: docs/domains/hydrology/kansas-watersheds.md
 owning_root: docs/
 responsibility: what the Kansas watersheds release contains, where it came from, how it was checked, what it cannot tell you, and how to pull it back
-truth_posture: confirmed by the pipeline verify command for every number below; promotion and publication are proposed, not done
+truth_posture: confirmed by the pipeline verify command for every number below; promotion recorded by the project owner
 related:
   - docs/phase-4-domain-review.md
   - docs/project-reality-and-delivery-plan.md
@@ -27,8 +27,9 @@ The first hydrology release, and Phase 4's first delivery (see the
 Kansas: **which small watershed is this in**, and **which USGS stream gauges measure the water here, and
 for how long have they measured it**.
 
-**Status:** release candidate, held. Every source is a U.S. Government work in the public domain, but
-promotion is the project owner's decision (see [Promotion](#promotion)).
+**Status:** promoted. The project owner approved the release on 2026-12-17. The county pages on the
+public site list each county's watersheds and stream gauges from a checksummed copy of these files (see
+[Promotion](#promotion)).
 
 ## What is in it
 
@@ -121,20 +122,17 @@ any change to it without an owner-approved baseline refresh.
 
 ## Promotion
 
-Not promoted. The manifest at `release/manifests/hydrology/kansas-watersheds-v1.json` has rights
-`UNKNOWN` and no promotion decision. Every source is a U.S. Government work in the public domain. To
-promote:
+The project owner approved promotion on 2026-12-17. The decision is recorded in
+`release/promotion_decisions/hydrology/kansas-watersheds-v1.json`. Every source is a U.S. Government work in
+the public domain, so no license limits reuse; cite USGS and NRCS as listed above.
 
-1. The owner records a decision in `release/promotion_decisions/hydrology/`.
-2. The manifest's rights move to `APPROVED`.
-
-The release-manifest contract gap described for
-[county history v1](../settlements-infrastructure/kansas-county-history.md#promotion) applies here too.
+The manifest now has rights `APPROVED` and points to that decision. Like
+[county history v1](../settlements-infrastructure/kansas-county-history.md#promotion), it still says
+`CANDIDATE` with audience `INTERNAL`, because the release-manifest contract is fixture-only.
 
 ## Rollback
 
-Nothing is published, so there is nothing to roll back today. If this dataset is later promoted and has
-to be pulled, follow the same four steps as
+If this dataset has to be pulled from the public site, follow the same four steps as
 [county history v1](../settlements-infrastructure/kansas-county-history.md#rollback):
 
 1. File a `RollbackCard`.
