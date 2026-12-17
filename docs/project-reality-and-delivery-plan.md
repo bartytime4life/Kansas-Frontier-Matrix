@@ -90,7 +90,7 @@ stop describing it as part of KFM.
 | 6 | 108 source connectors across 13 domains ([connectors/](../connectors/README.md)) | 78 connector folders have no code. Of the 30 with code, most have 1 to 4 files. The live site fetches providers through its own server code, not through `connectors/` | Mostly scaffold | **Narrow**: keep folders only for sources the site or a pipeline actually reads; move the rest to a "candidate sources" list | P1 |
 | 7 | Thirteen domain guides (about 208,000 lines under `docs/domains/`) describing releases, layers and APIs per domain | Every domain's release index points at placeholder manifests. Several domains (archaeology 22,800 lines, people-DNA-land 18,700) have no public layer and should not get exact-location layers | Over-documented | **Narrow** each guide to a one-page "what ships, what is planned, what is out of scope" header; archive the rest | P2 |
 | 8 | Focus Mode plans for every county (`docs/focus-mode/`, 232 files, some over 2,000 lines) | The live Focus Mode is a generic panel. County plans are not read by any code | Not delivered | **Retire** the per-county plans into one template; make county pages the place county content goes | P2 |
-| 9 | Standards stack: STAC, DCAT, PROV-O, PMTiles, GeoParquet, OpenLineage, SLSA, DSSE, Sigstore, CIDOC-CRM | Docs mention these in 48 to 1,030 files each. PROV-O, SLSA and CIDOC have no code anywhere; DSSE, cosign and Sigstore have 1 to 4 files on `main` and none on the live site. `crop_progress_county/2026Q2.pmtiles/` is a folder containing a README | Mostly aspirational | **Narrow** to the three that pay off now: a STAC or DCAT record per release, GeoParquet or GeoJSON downloads, SHA-256 checksums. Mark the rest "considered, not adopted" | P2 |
+| 9 | Standards stack: STAC, DCAT, PROV-O, PMTiles, GeoParquet, OpenLineage, SLSA, DSSE, Sigstore, CIDOC-CRM | Docs mention these in 35 to 1,030 files each. PROV-O and CIDOC have no code anywhere. SLSA, DSSE, cosign and Sigstore have 1 to 5 files on `main`, including a SLSA provenance v1 receipt builder (`tools/attest/build_runreceipt.py`) checked in `pmtiles-attestation.yml`; none are used on the live site. `crop_progress_county/2026Q2.pmtiles/` is a folder containing a README | Mostly aspirational | **Narrow** to the three that pay off now: a STAC or DCAT record per release, GeoParquet or GeoJSON downloads, SHA-256 checksums. Keep the existing SLSA receipt tooling for the Phase 1 release; mark PROV-O and CIDOC "considered, not adopted" | P2 |
 | 10 | Monorepo builds and tests from the root | Root `npm test`, `lint` and `build` print `WORKFLOW_HOLD` and exit 1 | Not delivered | **Deliver** a root command that runs the live-site tests and the Python validators, or say plainly in the README that the root is not buildable | P2 |
 | 11 | People, events and history are reviewed and source-grounded | `public/history/people-events.csv` has 2,886 rows. Sources: Wikipedia lists 641, Ranker 583, Find a Grave 405, "legends" 300, onthisday 218, Kansas Historical Society 213. 24 rows are fictional characters | Lower authority than the doctrine promises | **Deliver** a re-sourced history layer that leads with KSHS, Kansas Memory and newspapers; demote list sites to "popular sources" | P1 |
 | 12 | "Frontier" history across the map (settlement, land, boundaries, trails, newspapers) | Trails (NPS), 1918 roads, historical topo and National Register are live. County pages show no history. No land patents, no historical boundaries, no historical population, no newspaper links | Partial | **Deliver** Phase 1 and Phase 3 | P0 |
@@ -164,7 +164,7 @@ flowchart LR
     P3["Phase 3 · 6–8 weeks<br/>Frontier layers<br/>land, newspapers, places"]
     P4["Phase 4 · ongoing<br/>Retire or deliver<br/>one domain at a time"]
     P0 --> P1 --> P2 --> P3 --> P4
-    G1{{"Gate: release store<br/>answers on the live site"}}
+    G1{{"Gate: knowledge store<br/>answers on the live site"}}
     G2{{"Gate: a stranger downloads<br/>and cites a county file"}}
     P1 --> G1 --> P2
     P2 --> G2 --> P3
@@ -174,9 +174,11 @@ flowchart LR
 
 Make every artifact say what it is. No new features.
 
-- [ ] Rename every placeholder in `release/` and `data/registry/sources/` so its name ends
-      in `.placeholder.json` or `.placeholder.yaml`, and delete the fake
-      `run-receipt.dsse.json`. 79 files carry the placeholder sentence today.
+- [ ] Rename every file that carries the placeholder sentence so its name ends in
+      `.placeholder.json` or `.placeholder.yaml`, and delete the fake
+      `run-receipt.dsse.json`. 79 files carry it today, in `release/`,
+      `data/registry/sources/`, `policy/`, `schemas/contracts/v1/`, `connectors/`,
+      `fixtures/` and `.github/workflows/`; update references in the same change.
 - [ ] Rename `data/published/layers/agriculture/crop_progress_county/2026Q2.pmtiles/` so no
       folder is named like a data file.
 - [ ] Hide the knowledge-search entry points on the live site until Phase 1 provides a
@@ -208,12 +210,15 @@ they lack.
    population; record the transform in a run receipt.
 3. Write a real release manifest, a real rollback card and a checksum list in `release/`.
    Sign it only if signing is set up; otherwise say "unsigned" in the manifest.
-4. Load it into the release store the live site already expects (`knowledge_releases`,
-   `knowledge_active`) so `/api/governed/v1/*` stops returning `RELEASE_STORE_UNAVAILABLE`.
+4. Load it into the knowledge release store the live site already expects
+   (`knowledge_releases`, `knowledge_active`) so `/api/governed/v1/knowledge` stops
+   returning `STORAGE_UNAVAILABLE`. The `bootstrap`, `layers` and `evidence` views read the
+   separate water store (`water_active`, `water_packages`); exposing county history there
+   needs a routing and contract change.
 5. Add a "History" section to every county page: founding year, parent county, a small
    boundary-through-time map and a population chart from 1860.
 
-**Done when** `/api/governed/v1/bootstrap` returns a release ID on the live site, a county
+**Done when** `/api/governed/v1/knowledge?term=sedgwick` returns a record with a release ID on the live site, a county
 page shows its 1870 boundary and population, and the manifest's checksums match the served
 files.
 
@@ -268,7 +273,7 @@ pointer removes most of the noise without losing history.
 | Doc-only connector folders | 78 folders | No code; list them as candidate sources instead |
 | README and `.gitkeep` stubs under `data/`, `release/`, `catalog/` | about 600 files | Recreate each when its first real artifact lands |
 | `docs/Kansas Frontier Matrix - Domains v1.1 + Pass 23_32 Consolidated Atlas.md` | 12,429 lines | Superseded by domain guides; filename has spaces |
-| PROV-O, SLSA, CIDOC-CRM claims | 232, 120 and 35 docs | No code anywhere; mark "considered, not adopted" |
+| PROV-O and CIDOC-CRM claims | 232 and 35 docs | No code anywhere; mark "considered, not adopted". SLSA stays: it has receipt tooling to evaluate |
 
 Before any large move, confirm with the owner. Links are checked by CI, so each move needs
 a redirect stub or link update in the same change.
@@ -283,7 +288,7 @@ Track these six numbers monthly. Each can be produced by a one-line command on `
 | Placeholder files not named as placeholders | 79 | 0 |
 | Connector folders with no code | 78 | under 20 |
 | README-only directories | 1,519 | under 800 |
-| Live governed endpoints returning a release | 0 of 2 | 2 of 2 |
+| Live knowledge endpoint returns a released record | No | Yes |
 | County pages with a history section | 0 of 105 | 105 of 105 |
 
 ## Decisions for the owner
