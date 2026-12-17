@@ -2,11 +2,11 @@
 doc_id: kfm://doc/root-readme
 title: Kansas Frontier Matrix — Project Home
 type: repository-readme
-version: v3.9.0
+version: v3.9.1
 status: source-grounded documentation candidate; independent review pending
 owners: ["@bartytime4life"]
 created: 2026-05-11
-updated: 2026-12-14
+updated: 2026-12-17
 policy_label: public
 current_path: README.md
 owning_root: repository-root
@@ -34,6 +34,18 @@ notes:
 # Kansas Frontier Matrix
 
 Explore a Kansas place, follow a change through time and inspect the source behind the map.
+
+**What this is.** Kansas Frontier Matrix (KFM) is a public map of Kansas. It puts county
+facts, rivers, drought, weather replays, bridges and historic trails on one map you can
+move through time.
+
+**Try it.** [Open the Explorer](https://kansasfrontiermatrix.com/), pick a county or a
+topic, and open **Layers** to see each source and its date.
+
+**How it's built.** Every layer names its source and date, and the site says what is
+still unknown. The public site is built from a separate branch
+([which source should I use?](#which-source-should-i-use)); this repository holds the
+software, the source registry and the rules that keep them honest.
 
 [Open the Explorer](https://kansasfrontiermatrix.com/) · [Tour the map](docs/wiki/visual-tour.md) · [Browse documentation](docs/README.md) · [Contribute](CONTRIBUTING.md)
 
