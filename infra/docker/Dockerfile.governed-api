@@ -3,7 +3,7 @@
 # receipts, proofs, release material, or published artifacts.
 FROM python:3.14.11-slim-trixie@sha256:03d49e06b761277805c529646a538515c22d7b1e2240fc62b704b0e027a2ae2e
 
-# The pinned Debian base carries fixed CVEs in nine bounded package families.
+# The pinned Debian base carries fixed CVEs in ten bounded package families.
 # Upgrade only those families and fail closed if any remains below Debian's fix.
 # Keep retries disabled during bootstrap before the APT floor is checked.
 # Nonzero retries are a prerequisite for CVE-2026-109518 (DSA-6607-1).
@@ -24,9 +24,11 @@ RUN set -eux; \
         libuuid1 \
         libzstd1 \
         login \
+        login.defs \
         mount \
         openssl \
         openssl-provider-legacy \
+        passwd \
         perl-base \
         util-linux \
         zlib1g; \
@@ -72,6 +74,12 @@ RUN set -eux; \
         "$(dpkg-query --show --showformat='${Version}' libzstd1)" \
         ge \
         "1.5.7+dfsg-1+deb13u1"; \
+    for package in login.defs passwd; do \
+        dpkg --compare-versions \
+            "$(dpkg-query --show --showformat='${Version}' "$package")" \
+            ge \
+            "1:4.17.5-0+deb13u1"; \
+    done; \
     rm -rf /var/lib/apt/lists/*
 
 COPY governed-api-requirements.lock /tmp/governed-api-requirements.lock

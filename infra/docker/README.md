@@ -55,6 +55,15 @@ minimum, not an exact pin, so a later Debian security revision still builds whil
 a stale package or missing security update fails the build. No Trivy ignore entry
 or threshold change was added.
 
+The bounded upgrade also includes the shadow packages `login.defs` and
+`passwd`, each with a build-time minimum of `1:4.17.5-0+deb13u1`. That trixie
+security revision fixes
+[CVE-2026-150246](https://security-tracker.debian.org/tracker/CVE-2026-150246),
+which Trivy reported as HIGH on 2026-12-17 against the base's `1:4.17.4-2`. As
+with the other floors, a later Debian security revision still builds, while a
+stale package or missing security update fails the build. No Trivy ignore entry
+or threshold change was added.
+
 Trivy's displayed title is not package-attribution evidence by itself. For the
 2026-11-09 findings, its JSON identifies the Debian `zlib1g` package and Debian
 Security Tracker source; CVE-2026-76844 has an unrelated webpack title but a zlib
