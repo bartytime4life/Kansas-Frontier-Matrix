@@ -268,6 +268,6 @@ test('the worker key file must be owner-only unless systemd provides it',async()
   assert.equal(loadWorkerConfig({KFM_WORKER_SITE:SITE,KFM_WORKER_KEY_FILE:keyPath}).gateway,'http://127.0.0.1:8787');
   assert.throws(()=>loadWorkerConfig({KFM_WORKER_SITE:'http://kansasfrontiermatrix.com',KFM_WORKER_KEY_FILE:keyPath}),/WORKER_SITE_INVALID/);
   assert.throws(()=>loadWorkerConfig({KFM_WORKER_SITE:SITE+'/api',KFM_WORKER_KEY_FILE:keyPath}),/WORKER_SITE_INVALID/);
-  assert.throws(()=>loadWorkerConfig({KFM_WORKER_SITE:SITE,KFM_WORKER_GATEWAY:'http://192.168.86.25:8787',KFM_WORKER_KEY_FILE:keyPath}),/WORKER_GATEWAY_NOT_LOOPBACK/);
+  assert.throws(()=>loadWorkerConfig({KFM_WORKER_SITE:SITE,KFM_WORKER_GATEWAY:'http://192.0.2.25:8787',KFM_WORKER_KEY_FILE:keyPath}),/WORKER_GATEWAY_NOT_LOOPBACK/);
  }finally{await chmod(join(dir,'run-credentials','kfm-inference-worker.service'),0o700).catch(()=>{});await rm(dir,{recursive:true,force:true});}
 });

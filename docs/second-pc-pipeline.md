@@ -305,8 +305,8 @@ are not automatically approved for MySQL, FTP, publication or factual evidence.
 Any temporary transfer access must not become a production service dependency.
 
 The confirmed migration source is
-`bartytime@devil:/home/bartytime/Projects/KFM-data/data/` (LAN address observed
-as `192.168.86.22`). Read-only discovery found 252,588,531,712 allocated bytes
+the `Projects/KFM-data/data/` folder in the owner's home directory on `devil`
+(account and LAN address kept out of the public tree). Read-only discovery found 252,588,531,712 allocated bytes
 and 2,756,465 regular files. The existing intake index contains 2,711,226
 present records, all held for review; its historical SHA-256 values are not a
 fresh destination verification. These counts describe different inventories.
