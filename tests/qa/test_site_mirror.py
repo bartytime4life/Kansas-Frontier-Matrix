@@ -1181,6 +1181,47 @@ def test_historical_minimatch_companion_binds_only_the_dependency_repair() -> No
     assert recorded["review"]["hosted_equivalence"] is False
 
 
+def test_vite_security_update_includes_the_fixed_native_resolver() -> None:
+    # GHSA-p4f5-76q4-ffq7 is fixed in Vite 8.3.7 and Rolldown 1.2.17.
+    # Checking only Vite's JS package would miss the vulnerable native resolver.
+    manifest = json.loads((TOOL.DESTINATION / "package.json").read_text())
+    packages = json.loads((TOOL.DESTINATION / "package-lock.json").read_text())["packages"]
+    vite_entries = {name: entry for name, entry in packages.items()
+                    if name == "node_modules/vite" or name.endswith("/node_modules/vite")}
+    assert vite_entries
+    assert manifest["devDependencies"]["vite"] == packages[""]["devDependencies"]["vite"]
+    assert manifest["devDependencies"]["vite"] == packages["node_modules/vite"]["version"]
+    for name, entry in vite_entries.items():
+        version = tuple(int(part) for part in entry["version"].split("."))
+        assert version[:2] == (8, 3) and version >= (8, 3, 7), name
+    rolldown = packages["node_modules/rolldown"]
+    version = tuple(int(part) for part in rolldown["version"].split("."))
+    assert version[:2] == (1, 2) and version >= (1, 2, 17)
+    bindings = {name: version for name, version in rolldown["optionalDependencies"].items()
+                if name.startswith("@rolldown/binding-")}
+    assert bindings
+    for name, version in bindings.items():
+        assert version == rolldown["version"]
+        assert packages["node_modules/" + name]["version"] == version
+
+
+def test_vite_security_companion_preserves_the_full_receipt_and_review_holds() -> None:
+    assert TOOL.RECEIPT.name == "site-v268-js-fixtures-overlay-20261216.json"
+    companion = ROOT / TOOL.DEPENDENCY_OVERLAY_RECEIPTS[TOOL.RECEIPT.name]
+    assert companion.name == "site-v268-vite-security-overlay-20261217.json"
+    overlay = json.loads(companion.read_text())
+    assert overlay["predecessor_sha256"] == TOOL.sha(TOOL.RECEIPT.read_bytes())
+    assert overlay["predecessor_sha256"] == "sha256:50bcf864cf3d936bc3a0b9564022fb57818dd60fb71b4726349cf8f845f6786d"
+    assert set(overlay["digests"]) == {"package.json", "package-lock.json"}
+    receipt, expected = TOOL.reviewed_receipt()
+    for name, digest in overlay["digests"].items():
+        assert expected[name] == digest == TOOL.sha((TOOL.DESTINATION / name).read_bytes())
+    assert receipt["status"] == "REVIEW_ONLY"
+    assert receipt["review"]["source_and_overlay_review"] == "PENDING"
+    assert receipt["review"]["human_acceptance"] is False
+    assert receipt["review"]["hosted_equivalence"] is False
+
+
 def test_selected_receipt_verifies_current_dependency_files_and_mirror() -> None:
     receipt, expected = TOOL.reviewed_receipt()
     manifest = json.loads((TOOL.DESTINATION / "package.json").read_text())
@@ -2675,7 +2716,11 @@ def _assert_transport_successor(receipt_name, predecessor_name, predecessor_sha,
         assert entry["state"] == declaration["state"] == state
         assert entry["mirror_sha256"] == declaration["mirror_sha256"] != old_hash
         if TOOL.RECEIPT == path:
-            assert hashlib.sha256((TOOL.DESTINATION / name).read_bytes()).hexdigest() == entry["mirror_sha256"]
+            # A later dependency companion may supersede only the npm digests.
+            # Keep the historical delta checks above; validate current bytes
+            # against the selected full receipt plus its validated companion.
+            _, expected = TOOL.reviewed_receipt()
+            assert TOOL.sha((TOOL.DESTINATION / name).read_bytes()) == expected[name]
     for state, count in previous["counts"].items():
         expected = count + sum(after[name]["state"] == state for name in changed)
         expected -= sum(before[name]["state"] == state for name in changed if name in before)

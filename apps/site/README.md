@@ -1,3 +1,16 @@
+> **Vite security repair, 2026-12-17.** Dependabot alert
+> [#162](https://github.com/bartytime4life/Kansas-Frontier-Matrix/security/dependabot/162)
+> reports [GHSA-p4f5-76q4-ffq7](https://github.com/vitejs/vite/security/advisories/GHSA-p4f5-76q4-ffq7).
+> The mirror pins Vite 8.3.7, the first patched release on its existing 8.3 line,
+> with Rolldown 1.2.19 and matching optional native bindings in the npm lock.
+> The [dependency companion](../../data/receipts/generated/site-v268-vite-security-overlay-20261217.json)
+> binds only those two npm files to the unchanged full receipt below. The
+> development listener remains loopback-only; that default does not replace
+> patching or cover an explicit network-host override. This is a repository
+> dependency repair, not a hosted Site update or proof of application exposure.
+> Review remains pending. Rollback reverts the two npm files, companion,
+> selector, regression and this note together; it restores the affected version.
+>
 > **Repository fixture update, 2026-12-16.** The [full mirror receipt](../../data/receipts/generated/site-v268-js-fixtures-overlay-20261216.json)
 > includes the three files already bound by the December 7 dependency companion.
 > It lists the proposed tests, [benchmark and instructions](source/docs/layer-lifecycle-performance.md#reproducible-measurements)

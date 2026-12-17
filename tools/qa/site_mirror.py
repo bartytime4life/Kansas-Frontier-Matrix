@@ -12,9 +12,12 @@ ROOT = Path(__file__).resolve().parents[2]
 # Resolve conflicts to the successor matching the merged bytes; never delete it.
 # Content parity does not approve overlays, activation, or publication.
 RECEIPT = ROOT / "data/receipts/generated/site-v268-js-fixtures-overlay-20261216.json"
-# The selected full receipt includes the 2026-12-07 dependency companion's bytes.
-# Keep that companion as immutable history. No incremental binding is active.
-DEPENDENCY_OVERLAY_RECEIPTS = {}
+# The selected full receipt includes the 2026-12-07 companion's bytes. Keep it
+# immutable; the new companion binds only the Vite security update's npm files.
+DEPENDENCY_OVERLAY_RECEIPTS = {
+    "site-v268-js-fixtures-overlay-20261216.json":
+        "data/receipts/generated/site-v268-vite-security-overlay-20261217.json",
+}
 DESTINATION = ROOT / "apps/site/source"
 
 
