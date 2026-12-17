@@ -1,0 +1,16 @@
+{
+  "id": "promo:settlements-infrastructure:kansas-places:v1",
+  "version": "v1",
+  "domain": "settlements-infrastructure",
+  "run_id": "data/receipts/settlements-infrastructure/kansas-places/build-receipt.json",
+  "decision": "APPROVE",
+  "evidence_ref": "release/manifests/settlements-infrastructure/kansas-places-v1.json",
+  "evidence_bundle_uri": "data/raw/settlements-infrastructure/kansas-places/capture-manifest.json",
+  "rollback_card_uri": "docs/domains/settlements-infrastructure/kansas-places.md#rollback",
+  "policy_bundle": "none-evaluated: owner decision only; no policy engine evaluates releases yet",
+  "decided_at": "2026-12-17T16:07:26Z",
+  "review": {
+    "reviewer": "project-owner",
+    "ticket": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6533"
+  }
+}

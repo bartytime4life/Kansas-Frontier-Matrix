@@ -273,6 +273,16 @@ an ANSWER about it that links back to the same release.
 
 Each item is a separate small release that reuses the Phase 1 pipeline.
 
+Status on 2026-12-17:
+
+- Item 1 is promoted by the project owner (2026-12-17),
+  [Kansas places v1](domains/settlements-infrastructure/kansas-places.md). It covers 747 places
+  the census counted from 1900 to 2020, plus 55 historical towns and military posts from USGS
+  GNIS. Missions and stage stations still need a source.
+- Item 3 is built on the live site's county pages, in the live-site branch.
+- Item 4 cannot deep-link yet. BLM's July 2026 GLO redesign removed search URLs, so the map's PLSS
+  inspector keeps its copyable township reference and a link to GLO.
+
 1. **Historic places gazetteer.** Towns, forts, missions and stage stations with dated names
    in the Linked Places format. Start from the National Register and KSHS records already on
    the map.

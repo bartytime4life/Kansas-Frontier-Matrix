@@ -1,0 +1,803 @@
+place_id,name,kind,status,county_fips,county,latitude,longitude,location_source,census_geoid,gnis_id,first_counted,last_counted,note
+gnis:2393875,Abbyville,city,current,20155,Reno,37.970576,-98.202961,census_gaz_place_2020,2000100,2393875,1930,2020,
+gnis:485539,Abilene,city,current,20041,Dickinson,38.924483,-97.2279,census_gaz_place_2020,2000125,485539,1910,2020,
+gnis:2583496,Ada,CDP,current,20143,Ottawa,39.1622,-97.885948,census_gaz_place_2020,2000225,2583496,2010,2020,KSAH footnote 1: Census Designated Place
+gnis:2393883,Admire,city,current,20111,Lyon,38.640995,-96.102009,census_gaz_place_2020,2000325,2393883,1920,2020,
+gnis:2393890,Agenda,city,current,20157,Republic,39.706567,-97.432239,census_gaz_place_2020,2000475,2393890,1920,2020,
+gnis:2393891,Agra,city,current,20147,Phillips,39.761262,-99.119427,census_gaz_place_2020,2000550,2393891,1910,2020,
+gnis:2393900,Albert,city,current,20009,Barton,38.453959,-99.011129,census_gaz_place_2020,2000825,2393900,1930,2020,
+gnis:2393912,Alden,city,current,20159,Rice,38.243839,-98.31173,census_gaz_place_2020,2000950,2393912,1920,2020,
+gnis:2393916,Alexander,city,current,20165,Rush,38.469417,-99.552998,census_gaz_place_2020,2001050,2393916,1930,2020,
+gnis:2393921,Allen,city,current,20111,Lyon,38.655123,-96.169636,census_gaz_place_2020,2001275,2393921,1910,2020,
+gnis:2393926,Alma,city,current,20197,Wabaunsee,39.015681,-96.287096,census_gaz_place_2020,2001350,2393926,1910,2020,
+gnis:2393927,Almena,city,current,20137,Norton,39.891274,-99.709613,census_gaz_place_2020,2001425,2393927,1910,2020,
+gnis:2393931,Alta Vista,city,current,20197,Wabaunsee,38.862942,-96.488838,census_gaz_place_2020,2001575,2393931,1910,2020,
+gnis:2393933,Altamont,city,current,20099,Labette,37.185303,-95.291946,census_gaz_place_2020,2001550,2393933,1910,2020,
+gnis:2393938,Alton,city,current,20141,Osborne,39.467804,-98.948639,census_gaz_place_2020,2001600,2393938,1910,2020,
+gnis:2393940,Altoona,city,current,20205,Wilson,37.524517,-95.661498,census_gaz_place_2020,2001625,2393940,1910,2020,
+gnis:2393946,Americus,city,current,20111,Lyon,38.506385,-96.261282,census_gaz_place_2020,2001675,2393946,1910,2020,
+gnis:2804486,Ames,CDP,current,20029,Cloud,39.568894,-97.450965,census_gaz_place_2020,2001725,2804486,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:2393951,Andale,city,current,20173,Sedgwick,37.791506,-97.627501,census_gaz_place_2020,2001775,2393951,1910,2020,
+gnis:2393956,Andover,city,current,20015,Butler,37.687166,-97.130753,census_gaz_place_2020,2001800,2393956,1960,2020,
+gnis:485540,Anthony,city,current,20077,Harper,37.158533,-98.042776,census_gaz_place_2020,2001975,485540,1910,2020,
+gnis:2393974,Arcadia,city,current,20037,Crawford,37.641233,-94.624028,census_gaz_place_2020,2002175,2393974,1910,2020,
+gnis:2393981,Argonia,city,current,20191,Sumner,37.267876,-97.762939,census_gaz_place_2020,2002250,2393981,1910,2020,
+gnis:485541,Arkansas City,city,current,20035,Cowley,37.072499,-97.038436,census_gaz_place_2020,2002300,485541,1900,2020,
+gnis:2393987,Arlington,city,current,20155,Reno,37.89629,-98.178064,census_gaz_place_2020,2002325,2393987,1910,2020,
+gnis:2393988,Arma,city,current,20037,Crawford,37.542775,-94.701807,census_gaz_place_2020,2002375,2393988,1910,2020,
+gnis:2583497,Asherville,CDP,current,20123,Mitchell,39.407493,-97.973229,census_gaz_place_2020,2002600,2583497,2010,2020,KSAH footnote 1: Census Designated Place
+gnis:2393999,Ashland,city,current,20025,Clark,37.186661,-99.769671,census_gaz_place_2020,2002675,2393999,1910,2020,
+gnis:2394006,Assaria,city,current,20169,Saline,38.680203,-97.604142,census_gaz_place_2020,2002850,2394006,1910,2020,
+gnis:485542,Atchison,city,current,20005,Atchison,39.562552,-95.136611,census_gaz_place_2020,2002900,485542,1900,2020,
+gnis:2394011,Athol,city,current,20183,Smith,39.766191,-98.919748,census_gaz_place_2020,2003025,2394011,1920,2020,
+gnis:2394016,Atlanta,city,current,20035,Cowley,37.435738,-96.766978,census_gaz_place_2020,2003050,2394016,1910,2020,
+gnis:2394019,Attica,city,current,20077,Harper,37.242605,-98.227624,census_gaz_place_2020,2003100,2394019,1910,2020,
+gnis:2394021,Atwood,city,current,20153,Rawlins,39.8099,-101.041893,census_gaz_place_2020,2003150,2394021,1910,2020,
+gnis:2394025,Auburn,city,current,20177,Shawnee,38.907756,-95.815555,census_gaz_place_2020,2003250,2394025,1970,2020,
+gnis:485543,Augusta,city,current,20015,Butler,37.698016,-96.97316,census_gaz_place_2020,2003300,485543,1910,2020,
+gnis:2394035,Aurora,city,current,20029,Cloud,39.451924,-97.529846,census_gaz_place_2020,2003425,2394035,1910,2020,
+gnis:2394045,Axtell,city,current,20117,Marshall,39.871258,-96.256896,census_gaz_place_2020,2003600,2394045,1910,2020,
+gnis:2629152,Baileyville,CDP,current,20131,Nemaha,39.850055,-96.192749,census_gaz_place_2020,2003675,2629152,2010,2020,KSAH footnote 1: Census Designated Place
+gnis:2804655,Bala,CDP,current,20161,Riley,39.310829,-96.950392,census_gaz_place_2020,2003800,2804655,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:2394055,Baldwin City,city,current,20045,Douglas,38.777506,-95.18748,census_gaz_place_2020,2003900,2394055,1910,2020,
+gnis:2394062,Barnard,city,current,20105,Lincoln,39.189171,-98.044252,census_gaz_place_2020,2004225,2394062,1910,2020,
+gnis:2394063,Barnes,city,current,20201,Washington,39.711551,-96.873404,census_gaz_place_2020,2004250,2394063,1910,2020,
+gnis:483286,Barrett,historical town,historical,20021,Cherokee,37.333387,-94.778016,gnis_historical_features,,483286,,,GNIS marks this feature historical; GNIS gives no dates
+gnis:2394072,Bartlett,city,current,20099,Labette,37.05486,-95.211569,census_gaz_place_2020,2004350,2394072,1910,2020,
+gnis:2394073,Basehor,city,current,20103,Leavenworth,39.135325,-94.929047,census_gaz_place_2020,2004400,2394073,1970,2020,
+gnis:2394075,Bassett,city,current,20001,Allen,37.907206,-95.405651,census_gaz_place_2020,2004450,2394075,1910,2020,
+gnis:2806452,Bavaria,CDP,current,20169,Saline,38.795399,-97.75474,census_gaz_place_2020,2004575,2806452,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:485544,Baxter Springs,city,current,20021,Cherokee,37.019951,-94.734961,census_gaz_place_2020,2004625,485544,1910,2020,
+gnis:2394091,Bazine,city,current,20135,Ness,38.446126,-99.693006,census_gaz_place_2020,2004775,2394091,1930,2020,
+gnis:2394097,Beattie,city,current,20117,Marshall,39.862371,-96.41779,census_gaz_place_2020,2004900,2394097,1910,2020,
+gnis:2806453,Beaumont,CDP,current,20015,Butler,37.655975,-96.531814,census_gaz_place_2020,2004925,2806453,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:2804480,Beaver,CDP,current,20009,Barton,38.64552,-98.673715,census_gaz_place_2020,2004950,2804480,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:485545,Bel Aire,city,current,20173,Sedgwick,37.775943,-97.246571,census_gaz_place_2020,2005337,485545,1990,2020,
+gnis:2394114,Belle Plaine,city,current,20191,Sumner,37.393428,-97.279548,census_gaz_place_2020,2005500,2394114,1910,2020,
+gnis:482239,Belleview,historical town,historical,20073,Greenwood,37.796413,-96.454178,gnis_historical_features,,482239,,,GNIS marks this feature historical; GNIS gives no dates
+gnis:485546,Belleville,city,current,20157,Republic,39.824337,-97.633855,census_gaz_place_2020,2005600,485546,1910,2020,
+gnis:485547,Beloit,city,current,20123,Mitchell,39.464698,-98.10834,census_gaz_place_2020,2005775,485547,1910,2020,
+gnis:2394124,Belpre,city,current,20047,Edwards,37.950669,-99.099822,census_gaz_place_2020,2005825,2394124,1910,2020,
+gnis:2394129,Belvue,city,current,20149,Pottawatomie,39.216297,-96.179001,census_gaz_place_2020,2005925,2394129,1920,2020,
+gnis:2629153,Bendena,CDP,current,20043,Doniphan,39.743541,-95.181057,census_gaz_place_2020,2005975,2629153,2010,2020,KSAH footnote 1: Census Designated Place
+gnis:2394132,Benedict,city,current,20205,Wilson,37.626883,-95.743483,census_gaz_place_2020,2006000,2394132,1910,2020,
+gnis:2394136,Bennington,city,current,20143,Ottawa,39.033146,-97.593228,census_gaz_place_2020,2006075,2394136,1910,2020,
+gnis:2394139,Bentley,city,current,20173,Sedgwick,37.886762,-97.514712,census_gaz_place_2020,2006125,2394139,1960,2020,
+gnis:2394143,Benton,city,current,20015,Butler,37.788136,-97.107753,census_gaz_place_2020,2006175,2394143,1910,2020,
+gnis:2394147,Bern,city,current,20131,Nemaha,39.961415,-95.971065,census_gaz_place_2020,2006275,2394147,1930,2020,
+gnis:2394158,Beverly,city,current,20105,Lincoln,39.013831,-97.975454,census_gaz_place_2020,2006500,2394158,1910,2020,
+gnis:2804539,Big Bow,CDP,current,20187,Stanton,37.560851,-101.557372,census_gaz_place_2020,2006575,2804539,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:2394172,Bird City,city,current,20023,Cheyenne,39.749514,-101.532765,census_gaz_place_2020,2006825,2394172,1910,2020,
+gnis:2394177,Bison,city,current,20165,Rush,38.519915,-99.19789,census_gaz_place_2020,2006950,2394177,1920,2020,
+gnis:2394204,Blue Mound,city,current,20107,Linn,38.089357,-95.009926,census_gaz_place_2020,2007600,2394204,1910,2020,
+gnis:2394205,Blue Rapids,city,current,20117,Marshall,39.678439,-96.658901,census_gaz_place_2020,2007650,2394205,1910,2020,
+gnis:2394208,Bluff City,city,current,20077,Harper,37.076116,-97.874701,census_gaz_place_2020,2007775,2394208,1910,2020,
+gnis:2394214,Bogue,city,current,20065,Graham,39.359522,-99.68739,census_gaz_place_2020,2007825,2394214,1940,2020,
+gnis:485548,Bonner Springs,city,current,20209,Wyandotte,39.075368,-94.871739,census_gaz_place_2020,2007975,485548,1910,2020,
+gnis:2804498,Bremen,CDP,current,20117,Marshall,39.897772,-96.795507,census_gaz_place_2020,2008300,2804498,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:2393413,Brewster,city,current,20193,Thomas,39.363054,-101.37713,census_gaz_place_2020,2008425,2393413,1930,2020,
+gnis:2806459,Bridgeport,CDP,current,20169,Saline,38.62714,-97.614004,census_gaz_place_2020,2008450,2806459,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:2393424,Bronson,city,current,20011,Bourbon,37.895806,-95.073113,census_gaz_place_2020,2008475,2393424,1910,2020,
+gnis:2393434,Brookville,city,current,20169,Saline,38.773557,-97.864544,census_gaz_place_2020,2008575,2393434,1910,2020,
+gnis:476188,Broughton,historical town,historical,20027,Clay,39.321385,-97.05335,gnis_historical_features,,476188,,,GNIS marks this feature historical; GNIS gives no dates
+gnis:2393437,Brownell,city,current,20135,Ness,38.640619,-99.744275,census_gaz_place_2020,2008675,2393437,1930,2020,
+gnis:2393449,Bucklin,city,current,20057,Ford,37.548647,-99.634419,census_gaz_place_2020,2009000,2393449,1910,2020,
+gnis:2629154,Bucyrus,CDP,current,20121,Miami,38.720917,-94.708347,census_gaz_place_2020,2009050,2629154,2010,2020,KSAH footnote 1: Census Designated Place
+gnis:2393456,Buffalo,city,current,20205,Wilson,37.709108,-95.69693,census_gaz_place_2020,2009150,2393456,1910,2020,
+gnis:2393460,Buhler,city,current,20155,Reno,38.138426,-97.770569,census_gaz_place_2020,2009200,2393460,1920,2020,
+gnis:2393464,Bunker Hill,city,current,20167,Russell,38.875298,-98.698938,census_gaz_place_2020,2009225,2393464,1910,2020,
+gnis:2393466,Burden,city,current,20035,Cowley,37.315609,-96.755372,census_gaz_place_2020,2009250,2393466,1910,2020,
+gnis:2393467,Burdett,city,current,20145,Pawnee,38.193523,-99.526452,census_gaz_place_2020,2009275,2393467,1970,2020,
+gnis:2804503,Burdick,CDP,current,20127,Morris,38.558943,-96.847244,census_gaz_place_2020,2009300,2804503,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:2393468,Burlingame,city,current,20139,Osage,38.751864,-95.835775,census_gaz_place_2020,2009350,2393468,1910,2020,
+gnis:485549,Burlington,city,current,20031,Coffey,38.193289,-95.745428,census_gaz_place_2020,2009400,485549,1910,2020,
+gnis:2393471,Burns,city,current,20115,Marion,38.089738,-96.887668,census_gaz_place_2020,2009450,2393471,1910,2020,
+gnis:2393473,Burr Oak,city,current,20089,Jewell,39.870347,-98.305708,census_gaz_place_2020,2009525,2393473,1910,2020,
+gnis:2393474,Burrton,city,current,20079,Harvey,38.023719,-97.671452,census_gaz_place_2020,2009575,2393474,1910,2020,
+gnis:2393479,Bushong,city,current,20111,Lyon,38.6428,-96.256735,census_gaz_place_2020,2009675,2393479,1930,2020,
+gnis:2393480,Bushton,city,current,20159,Rice,38.512275,-98.396003,census_gaz_place_2020,2009700,2393480,1910,2020,
+gnis:2393485,Byers,city,current,20151,Pratt,37.787896,-98.867055,census_gaz_place_2020,2009800,2393485,1920,2020,
+gnis:485550,Caldwell,city,current,20191,Sumner,37.035009,-97.608868,census_gaz_place_2020,2009900,485550,1910,2020,
+gnis:2393507,Cambridge,city,current,20035,Cowley,37.317776,-96.667166,census_gaz_place_2020,2010125,2393507,1920,2020,
+gnis:1964972,Camp Concordia,military post,historical,20029,Cloud,39.611667,-97.640278,gnis_historical_features,,1964972,,,GNIS marks this feature historical; GNIS gives no dates
+ksah:camp-forsyth,Camp Forsyth,CDP,not counted in 2020,,,,,,,,1970,1990,KSAH footnote 1: Census Designated Place; Location not matched: 1970-1990 CDP with no GNIS entry
+gnis:485551,Caney,city,current,20125,Montgomery,37.013573,-95.931931,census_gaz_place_2020,2010375,485551,1910,2020,
+gnis:2393735,Canton,city,current,20113,McPherson,38.385862,-97.43005,census_gaz_place_2020,2010475,2393735,1910,2020,
+gnis:1853967,Carbon,historical town,historical,20085,Jackson,39.476941,-95.598313,gnis_historical_features,,1853967,,,GNIS marks this feature historical; GNIS gives no dates
+gnis:2393740,Carbondale,city,current,20139,Osage,38.821793,-95.693154,census_gaz_place_2020,2010600,2393740,1910,2020,
+gnis:2393748,Carlton,city,current,20041,Dickinson,38.686663,-97.293159,census_gaz_place_2020,2010675,2393748,1930,2020,
+gnis:2393768,Cassoday,city,current,20015,Butler,38.038665,-96.638665,census_gaz_place_2020,2010925,2393768,1970,2020,
+gnis:2629155,Catharine,CDP,current,20051,Ellis,38.930206,-99.214353,census_gaz_place_2020,2011025,2629155,2010,2020,KSAH footnote 1: Census Designated Place
+gnis:2393772,Cawker City,city,current,20123,Mitchell,39.509511,-98.433107,census_gaz_place_2020,2011175,2393772,1910,2020,
+gnis:2393773,Cedar,city,current,20183,Smith,39.65712,-98.940178,census_gaz_place_2020,2011325,2393773,1920,2020,
+gnis:2393776,Cedar Point,city,current,20017,Chase,38.260047,-96.823743,census_gaz_place_2020,2011425,2393776,1920,2020,
+gnis:2393777,Cedar Vale,city,current,20019,Chautauqua,37.105135,-96.502623,census_gaz_place_2020,2011450,2393777,1910,2020,
+gnis:2804493,Centerville,CDP,current,20107,Linn,38.229623,-95.015662,census_gaz_place_2020,2012325,2804493,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:2393790,Centralia,city,current,20131,Nemaha,39.724413,-96.130955,census_gaz_place_2020,2012425,2393790,1910,2020,
+gnis:2804489,Centropolis,CDP,current,20059,Franklin,38.719537,-95.349447,census_gaz_place_2020,2012450,2804489,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:485552,Chanute,city,current,20133,Neosho,37.669661,-95.464162,census_gaz_place_2020,2012500,485552,1900,2020,
+gnis:2393800,Chapman,city,current,20041,Dickinson,38.974372,-97.023258,census_gaz_place_2020,2012550,2393800,1910,2020,
+gnis:2393808,Chase,city,current,20159,Rice,38.35532,-98.348666,census_gaz_place_2020,2012650,2393808,1910,2020,
+gnis:2393812,Chautauqua,city,current,20019,Chautauqua,37.023897,-96.177144,census_gaz_place_2020,2012675,2393812,1910,2020,
+gnis:2393815,Cheney,city,current,20173,Sedgwick,37.635291,-97.779716,census_gaz_place_2020,2012775,2393815,1910,2020,
+gnis:2393818,Cherokee,city,current,20037,Crawford,37.345041,-94.821338,census_gaz_place_2020,2012825,2393818,1910,2020,
+gnis:485553,Cherryvale,city,current,20125,Montgomery,37.269148,-95.553354,census_gaz_place_2020,2012925,485553,1910,2020,
+gnis:485554,Chetopa,city,current,20099,Labette,37.037437,-95.092249,census_gaz_place_2020,2012950,485554,1910,2020,
+gnis:484601,Cheyenne Gap,historical town,historical,20141,Osborne,39.22001,-98.648128,gnis_historical_features,,484601,,,GNIS marks this feature historical; GNIS gives no dates
+gnis:2630052,Chicopee,CDP,current,20037,Crawford,37.38341,-94.743461,census_gaz_place_2020,2013100,2630052,2010,2020,KSAH footnote 1: Census Designated Place
+gnis:2393524,Cimarron,city,current,20069,Gray,37.80971,-100.345327,census_gaz_place_2020,2013275,2393524,1910,2020,
+gnis:2393528,Circleville,city,current,20085,Jackson,39.509437,-95.855674,census_gaz_place_2020,2013375,2393528,1910,2020,
+gnis:2393529,Claflin,city,current,20009,Barton,38.524577,-98.536855,census_gaz_place_2020,2013425,2393529,1910,2020,
+gnis:485555,Clay Center,city,current,20027,Clay,39.381182,-97.127372,census_gaz_place_2020,2013625,485555,1910,2020,
+gnis:2393549,Clayton,city,current,20137,Norton,39.736866,-100.176484,census_gaz_place_2020,2013675,2393549,1910,2020,
+gnis:2393555,Clearwater,city,current,20173,Sedgwick,37.509584,-97.497482,census_gaz_place_2020,2013925,2393555,1910,2020,
+gnis:2393563,Clifton,city,current,20201,Washington,39.568095,-97.280552,census_gaz_place_2020,2014200,2393563,1910,2020,
+gnis:2393566,Climax,city,current,20073,Greenwood,37.719168,-96.224032,census_gaz_place_2020,2014275,2393566,1930,2020,
+gnis:2393578,Clyde,city,current,20029,Cloud,39.59183,-97.400212,census_gaz_place_2020,2014475,2393578,1910,2020,
+gnis:483287,Coal Valley,historical town,historical,20021,Cherokee,37.324499,-94.779405,gnis_historical_features,,483287,,,GNIS marks this feature historical; GNIS gives no dates
+gnis:2393580,Coats,city,current,20151,Pratt,37.51078,-98.825338,census_gaz_place_2020,2014525,2393580,1910,2020,
+gnis:2804531,Codell,CDP,current,20163,Rooks,39.195378,-99.170123,census_gaz_place_2020,2014575,2804531,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:485556,Coffeyville,city,current,20125,Montgomery,37.032717,-95.65158,census_gaz_place_2020,2014600,485556,1900,2020,
+gnis:1989690,Coffeyville Army Air Field,military post,historical,20125,Montgomery,37.095833,-95.573611,gnis_historical_features,,1989690,,,GNIS marks this feature historical; GNIS gives no dates
+gnis:485557,Colby,city,current,20193,Thomas,39.384801,-101.045211,census_gaz_place_2020,2014650,485557,1910,2020,
+gnis:2393591,Coldwater,city,current,20033,Comanche,37.267543,-99.3234,census_gaz_place_2020,2014700,2393591,1910,2020,
+gnis:2393599,Collyer,city,current,20195,Trego,39.037322,-100.11826,census_gaz_place_2020,2014900,2393599,1920,2020,
+gnis:2393603,Colony,city,current,20003,Anderson,38.072839,-95.362225,census_gaz_place_2020,2014950,2393603,1910,2020,
+gnis:485558,Columbus,city,current,20021,Cherokee,37.171614,-94.844076,census_gaz_place_2020,2015075,485558,1910,2020,
+gnis:2393614,Colwich,city,current,20173,Sedgwick,37.78181,-97.536277,census_gaz_place_2020,2015100,2393614,1910,2020,
+gnis:485559,Concordia,city,current,20029,Cloud,39.566865,-97.646767,census_gaz_place_2020,2015200,485559,1910,2020,
+gnis:2393624,Conway Springs,city,current,20191,Sumner,37.389861,-97.642942,census_gaz_place_2020,2015325,2393624,1910,2020,
+gnis:2393627,Coolidge,city,current,20075,Hamilton,38.041425,-102.007819,census_gaz_place_2020,2015400,2393627,1910,2020,
+gnis:2393631,Copeland,city,current,20069,Gray,37.54024,-100.628607,census_gaz_place_2020,2015475,2393631,1930,2020,
+gnis:484962,Corbin,historical town,historical,20125,Montgomery,37.252012,-95.554423,gnis_historical_features,,484962,,,GNIS marks this feature historical; GNIS gives no dates
+gnis:2393637,Corning,city,current,20131,Nemaha,39.657089,-96.028789,census_gaz_place_2020,2015725,2393637,1910,2020,
+gnis:2393648,Cottonwood Falls,city,current,20017,Chase,38.368211,-96.542755,census_gaz_place_2020,2015900,2393648,1910,2020,
+gnis:485560,Council Grove,city,current,20127,Morris,38.663149,-96.491782,census_gaz_place_2020,2015925,485560,1910,2020,
+gnis:478932,Countryside,city,not counted in 2020,20091,Johnson,39.016672,-94.654402,gnis_populated_places,,478932,1960,2000,
+gnis:484950,Coursens Grove,historical town,historical,20123,Mitchell,39.27667,-97.968933,gnis_historical_features,,484950,,,GNIS marks this feature historical; GNIS gives no dates
+gnis:2393655,Courtland,city,current,20157,Republic,39.783242,-97.896159,census_gaz_place_2020,2016025,2393655,1910,2020,
+gnis:2393658,Coyville,city,current,20205,Wilson,37.68724,-95.895938,census_gaz_place_2020,2016150,2393658,1910,2020,
+gnis:2806469,Crestline,CDP,current,20021,Cherokee,37.170073,-94.706448,census_gaz_place_2020,2016325,2806469,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:2806470,Croweburg,CDP,current,20037,Crawford,37.55362,-94.672342,census_gaz_place_2020,2016475,2806470,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:2393691,Cuba,city,current,20157,Republic,39.802346,-97.457422,census_gaz_place_2020,2016625,2393691,1910,2020,
+gnis:2393692,Cullison,city,current,20151,Pratt,37.630321,-98.905266,census_gaz_place_2020,2016675,2393692,1910,2020,
+gnis:2393693,Culver,city,current,20143,Ottawa,38.970159,-97.759078,census_gaz_place_2020,2016700,2393693,1910,2020,
+gnis:2393696,Cunningham,city,current,20095,Kingman,37.644623,-98.43113,census_gaz_place_2020,2016775,2393696,1910,2020,
+gnis:2393710,Damar,city,current,20163,Rooks,39.319152,-99.584459,census_gaz_place_2020,2016975,2393710,1940,2020,
+gnis:2393717,Danville,city,current,20077,Harper,37.285952,-97.892071,census_gaz_place_2020,2017000,2393717,1930,2020,
+gnis:485562,De Soto,city,current,20091,Johnson,38.972306,-94.951141,census_gaz_place_2020,2017850,485562,1910,2020,
+gnis:2394479,Dearing,city,current,20125,Montgomery,37.053363,-95.695365,census_gaz_place_2020,2017150,2394479,1910,2020,
+gnis:2394490,Deerfield,city,current,20093,Kearny,37.981869,-101.133182,census_gaz_place_2020,2017225,2394490,1910,2020,
+gnis:2394502,Delia,city,current,20085,Jackson,39.239365,-95.964992,census_gaz_place_2020,2017525,2394502,1920,2020,
+gnis:2394510,Delphos,city,current,20143,Ottawa,39.274577,-97.764852,census_gaz_place_2020,2017600,2394510,1910,2020,
+gnis:2394515,Denison,city,current,20085,Jackson,39.393795,-95.628451,census_gaz_place_2020,2017625,2394515,1910,2020,
+gnis:2804492,Dennis,CDP,current,20099,Labette,37.348635,-95.4031,census_gaz_place_2020,2017675,2804492,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:2394518,Denton,city,current,20043,Doniphan,39.731933,-95.269536,census_gaz_place_2020,2017750,2394518,1910,2020,
+gnis:2394521,Derby,city,current,20173,Sedgwick,37.559559,-97.255786,census_gaz_place_2020,2017800,2394521,1940,2020,
+gnis:2583498,Detroit,CDP,current,20041,Dickinson,38.935999,-97.126851,census_gaz_place_2020,2017875,2583498,2010,2020,KSAH footnote 1: Census Designated Place
+gnis:2804482,Devon,CDP,current,20011,Bourbon,37.922248,-94.815308,census_gaz_place_2020,2017900,2804482,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:2394531,Dexter,city,current,20035,Cowley,37.179567,-96.716039,census_gaz_place_2020,2017925,2394531,1910,2020,
+gnis:2394534,Dighton,city,current,20101,Lane,38.48101,-100.466367,census_gaz_place_2020,2018050,2394534,1910,2020,
+gnis:485563,Dodge City,city,current,20057,Ford,37.760677,-100.018438,census_gaz_place_2020,2018250,485563,1900,2020,
+gnis:473282,Doniphan,city,not counted in 2020,20043,Doniphan,39.641662,-95.080803,gnis_populated_places,,473282,1910,1930,
+gnis:2394550,Dorrance,city,current,20167,Russell,38.846891,-98.590044,census_gaz_place_2020,2018325,2394550,1910,2020,
+gnis:2394553,Douglass,city,current,20015,Butler,37.516905,-97.010456,census_gaz_place_2020,2018400,2394553,1910,2020,
+gnis:484957,Downing,historical town,historical,20127,Morris,38.740283,-96.573893,gnis_historical_features,,484957,,,GNIS marks this feature historical; GNIS gives no dates
+gnis:2394559,Downs,city,current,20141,Osborne,39.50457,-98.547305,census_gaz_place_2020,2018500,2394559,1910,2020,
+gnis:2394562,Dresden,city,current,20039,Decatur,39.622762,-100.41905,census_gaz_place_2020,2018600,2394562,1930,2020,
+gnis:2394578,Dunlap,city,current,20127,Morris,38.576286,-96.367568,census_gaz_place_2020,2018950,2394578,1910,2020,
+gnis:2394582,Durham,city,current,20115,Marion,38.484456,-97.226885,census_gaz_place_2020,2019050,2394582,1910,2020,
+gnis:483288,Dutch Hollow,historical town,historical,20021,Cherokee,37.316166,-94.779405,gnis_historical_features,,483288,,,GNIS marks this feature historical; GNIS gives no dates
+gnis:2394583,Dwight,city,current,20127,Morris,38.845213,-96.592181,census_gaz_place_2020,2019125,2394583,1910,2020,
+gnis:2394592,Earlton,city,current,20133,Neosho,37.587421,-95.469787,census_gaz_place_2020,2019275,2394592,1920,2020,
+gnis:483278,East Mineral,historical town,historical,20021,Cherokee,37.281447,-94.904962,gnis_historical_features,,483278,,,GNIS marks this feature historical; GNIS gives no dates
+gnis:2394608,Eastborough,city,current,20173,Sedgwick,37.684623,-97.258588,census_gaz_place_2020,2019300,2394608,1940,2020,
+gnis:2394611,Easton,city,current,20103,Leavenworth,39.345582,-95.117173,census_gaz_place_2020,2019600,2394611,1910,2020,
+gnis:2804496,Eastshore,CDP,current,20115,Marion,38.384506,-97.06642,census_gaz_place_2020,2019700,2804496,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:485565,Edgerton,city,current,20091,Johnson,38.77414,-94.969363,census_gaz_place_2020,2019825,485565,1910,2020,
+gnis:2394623,Edmond,city,current,20137,Norton,39.627144,-99.819865,census_gaz_place_2020,2019875,2394623,1920,2020,
+gnis:2394625,Edna,city,current,20099,Labette,37.058485,-95.359175,census_gaz_place_2020,2019900,2394625,1910,2020,
+gnis:2804538,Edson,CDP,current,20181,Sherman,39.33496,-101.549499,census_gaz_place_2020,2019925,2804538,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:485566,Edwardsville,city,current,20209,Wyandotte,39.078168,-94.818818,census_gaz_place_2020,2020000,485566,1920,2020,
+gnis:2394629,Effingham,city,current,20005,Atchison,39.522909,-95.396919,census_gaz_place_2020,2020025,2394629,1910,2020,
+gnis:485567,El Dorado,city,current,20015,Butler,37.820459,-96.861603,census_gaz_place_2020,2020075,485567,1900,2020,
+ksah:el-paso,El Paso,city,not counted in 2020,,,,,,,,1910,1930,Location not matched: counted 1910-1930; several Kansas places used this name
+gnis:2394635,Elbing,city,current,20015,Butler,38.05341,-97.128336,census_gaz_place_2020,2020050,2394635,1920,2020,
+gnis:2394644,Elgin,city,current,20019,Chautauqua,37.001645,-96.280647,census_gaz_place_2020,2020125,2394644,1920,2020,
+gnis:2394647,Elk City,city,current,20125,Montgomery,37.289083,-95.910317,census_gaz_place_2020,2020250,2394647,1910,2020,
+gnis:2394648,Elk Falls,city,current,20049,Elk,37.372961,-96.192904,census_gaz_place_2020,2020300,2394648,1910,2020,
+gnis:2394655,Elkhart,city,current,20129,Morton,37.003754,-101.894418,census_gaz_place_2020,2020350,2394655,1920,2020,
+gnis:485568,Ellinwood,city,current,20009,Barton,38.357359,-98.583656,census_gaz_place_2020,2020425,485568,1910,2020,
+gnis:485569,Ellis,city,current,20051,Ellis,38.934654,-99.556791,census_gaz_place_2020,2020450,485569,1910,2020,
+gnis:485570,Ellsworth,city,current,20053,Ellsworth,38.732638,-98.228568,census_gaz_place_2020,2020500,485570,1910,2020,
+gnis:2394671,Elmdale,city,current,20017,Chase,38.372965,-96.645988,census_gaz_place_2020,2020675,2394671,1910,2020,
+gnis:2394679,Elsmore,city,current,20001,Allen,37.794175,-95.149913,census_gaz_place_2020,2020875,2394679,1910,2020,
+gnis:2394681,Elwood,city,current,20043,Doniphan,39.751505,-94.893411,census_gaz_place_2020,2020950,2394681,1910,2020,
+gnis:2804495,Elyria,CDP,current,20113,McPherson,38.289582,-97.633885,census_gaz_place_2020,2020975,2804495,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:2394690,Emmett,city,current,20149,Pottawatomie,39.307314,-96.057609,census_gaz_place_2020,2021100,2394690,1930,2020,
+gnis:485571,Emporia,city,current,20111,Lyon,38.402869,-96.192906,census_gaz_place_2020,2021275,485571,1900,2020,
+gnis:2394693,Englewood,city,current,20025,Clark,37.040449,-99.987616,census_gaz_place_2020,2021350,2394693,1910,2020,
+gnis:2394694,Ensign,city,current,20069,Gray,37.653118,-100.232823,census_gaz_place_2020,2021400,2394694,1930,2020,
+gnis:2394695,Enterprise,city,current,20041,Dickinson,38.903403,-97.116367,census_gaz_place_2020,2021425,2394695,1910,2020,
+gnis:2394698,Erie,city,current,20133,Neosho,37.571661,-95.241791,census_gaz_place_2020,2021500,2394698,1910,2020,
+gnis:2394700,Esbon,city,current,20089,Jewell,39.821841,-98.433716,census_gaz_place_2020,2021600,2394700,1910,2020,
+gnis:483414,Eschs,historical town,historical,20035,Cowley,37.13614,-96.788087,gnis_historical_features,,483414,,,GNIS marks this feature historical; GNIS gives no dates
+gnis:2394701,Eskridge,city,current,20197,Wabaunsee,38.859508,-96.105262,census_gaz_place_2020,2021650,2394701,1910,2020,
+gnis:2394705,Eudora,city,current,20045,Douglas,38.934664,-95.094123,census_gaz_place_2020,2021675,2394705,1910,2020,
+gnis:485572,Eureka,city,current,20073,Greenwood,37.826047,-96.289001,census_gaz_place_2020,2021800,485572,1910,2020,
+gnis:2394713,Everest,city,current,20013,Brown,39.676974,-95.424757,census_gaz_place_2020,2022025,2394713,1910,2020,
+gnis:2394736,Fairview,city,current,20013,Brown,39.839579,-95.728101,census_gaz_place_2020,2022425,2394736,1910,2020,
+gnis:485573,Fairway,city,current,20091,Johnson,39.024525,-94.628718,census_gaz_place_2020,2022700,485573,1950,2020,
+gnis:2394739,Fall River,city,current,20073,Greenwood,37.607772,-96.028555,census_gaz_place_2020,2022775,2394739,1910,2020,
+gnis:2583499,Falun,CDP,current,20169,Saline,38.674449,-97.751145,census_gaz_place_2020,2022900,2583499,2010,2020,KSAH footnote 1: Census Designated Place
+gnis:2806488,Farlington,CDP,current,20037,Crawford,37.615415,-94.822662,census_gaz_place_2020,2023050,2806488,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:485574,Florence,city,current,20115,Marion,38.243075,-96.929155,census_gaz_place_2020,2023600,485574,1910,2020,
+gnis:2394782,Fontana,city,current,20121,Miami,38.421515,-94.844657,census_gaz_place_2020,2023650,2394782,1910,2020,
+gnis:2090306,Forbes Air Force Base,military post,historical,20177,Shawnee,38.950556,-95.668333,gnis_historical_features,,2090306,,,GNIS marks this feature historical; GNIS gives no dates
+gnis:2394785,Ford,city,current,20057,Ford,37.636652,-99.753778,census_gaz_place_2020,2023725,2394785,1910,2020,
+gnis:2394792,Formoso,city,current,20089,Jewell,39.77848,-97.992873,census_gaz_place_2020,2023825,2394792,1910,2020,
+gnis:485189,Fort Atkinson,military post,historical,20057,Ford,37.745833,-100.044444,gnis_historical_features,,485189,,,GNIS marks this feature historical; GNIS gives no dates
+gnis:485190,Fort Aubrey,military post,historical,20075,Hamilton,37.986111,-101.670833,gnis_historical_features,,485190,,,GNIS marks this feature historical; GNIS gives no dates
+gnis:485191,Fort Cavagnolle,military post,historical,20209,Wyandotte,39.1125,-94.6125,gnis_historical_features,,485191,,,GNIS marks this feature historical; GNIS gives no dates
+gnis:2629156,Fort Dodge,CDP,current,20057,Ford,37.730399,-99.937003,census_gaz_place_2020,2023890,2629156,2010,2020,KSAH footnote 1: Census Designated Place
+gnis:485192,Fort Dodge,military post,historical,20057,Ford,37.730556,-99.934722,gnis_historical_features,,485192,,,GNIS marks this feature historical; GNIS gives no dates
+gnis:485193,Fort Harker,military post,historical,20053,Ellsworth,38.711111,-98.158333,gnis_historical_features,,485193,,,GNIS marks this feature historical; GNIS gives no dates
+gnis:485194,Fort Jewell,military post,historical,20089,Jewell,39.670833,-98.154167,gnis_historical_features,,485194,,,GNIS marks this feature historical; GNIS gives no dates
+gnis:485195,Fort Mann,military post,historical,20057,Ford,37.775,-100.1625,gnis_historical_features,,485195,,,GNIS marks this feature historical; GNIS gives no dates
+ksah:fort-riley,Fort Riley,CDP,not counted in 2020,,,,,,,,1970,2000,"KSAH footnote 2: Camp Whiteside CDP; Location not matched: KSAH footnote 2: Camp Whiteside CDP, 1970-2000; not the 2020 Fort Riley CDP"
+ksah:fort-riley-north,Fort Riley North,CDP,current,,,,,,,,1970,2020,KSAH footnote 1: Census Designated Place; Location not matched: 2000-2020 CDP with no same-name 2020 Gazetteer or GNIS entry
+gnis:485575,Fort Scott,city,current,20011,Bourbon,37.828,-94.704141,census_gaz_place_2020,2024000,485575,1910,2020,
+gnis:485188,Fort Zarah,military post,historical,20009,Barton,38.402778,-98.730556,gnis_historical_features,,485188,,,GNIS marks this feature historical; GNIS gives no dates
+gnis:2394802,Fowler,city,current,20119,Meade,37.383265,-100.195793,census_gaz_place_2020,2024175,2394802,1910,2020,
+gnis:2394806,Frankfort,city,current,20117,Marshall,39.704121,-96.417807,census_gaz_place_2020,2024275,2394806,1910,2020,
+gnis:2629157,Franklin,CDP,current,20037,Crawford,37.519979,-94.696366,census_gaz_place_2020,2024325,2629157,2010,2020,KSAH footnote 1: Census Designated Place
+gnis:484958,Frantz,historical town,historical,20053,Ellsworth,38.551399,-98.238393,gnis_historical_features,,484958,,,GNIS marks this feature historical; GNIS gives no dates
+gnis:2394814,Frederick,city,current,20159,Rice,38.512859,-98.267582,census_gaz_place_2020,2024550,2394814,1910,2020,
+gnis:485576,Fredonia,city,current,20205,Wilson,37.533095,-95.822348,census_gaz_place_2020,2024575,485576,1910,2020,
+gnis:470290,Freeport,city,not counted in 2020,20077,Harper,37.198633,-97.857001,gnis_populated_places,,470290,1910,2010,
+gnis:485577,Frontenac,city,current,20037,Crawford,37.458763,-94.700771,census_gaz_place_2020,2024850,485577,1910,2020,
+gnis:2394835,Fulton,city,current,20011,Bourbon,38.009842,-94.719734,census_gaz_place_2020,2024925,2394835,1910,2020,
+gnis:2804533,Furley,CDP,current,20173,Sedgwick,37.880071,-97.211869,census_gaz_place_2020,2024975,2804533,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:2394839,Galatia,city,current,20009,Barton,38.641082,-98.957757,census_gaz_place_2020,2025050,2394839,1930,2020,
+gnis:485578,Galena,city,current,20021,Cherokee,37.075194,-94.635517,census_gaz_place_2020,2025100,485578,1910,2020,
+gnis:2394843,Galesburg,city,current,20133,Neosho,37.472124,-95.35633,census_gaz_place_2020,2025150,2394843,1910,2020,
+gnis:2394849,Galva,city,current,20113,McPherson,38.383604,-97.53808,census_gaz_place_2020,2025200,2394849,1910,2020,
+gnis:485579,Garden City,city,current,20055,Finney,37.977022,-100.851659,census_gaz_place_2020,2025325,485579,1900,2020,
+gnis:1989689,Garden City Army Air Field,military post,historical,20055,Finney,37.927778,-100.733333,gnis_historical_features,,1989689,,,GNIS marks this feature historical; GNIS gives no dates
+gnis:2394853,Garden Plain,city,current,20173,Sedgwick,37.662709,-97.679275,census_gaz_place_2020,2025375,2394853,1910,2020,
+gnis:485580,Gardner,city,current,20091,Johnson,38.812358,-94.926291,census_gaz_place_2020,2025425,485580,1910,2020,
+gnis:2394855,Garfield,city,current,20145,Pawnee,38.077054,-99.244542,census_gaz_place_2020,2025750,2394855,1910,2020,
+gnis:2804484,Garland,CDP,current,20011,Bourbon,37.730483,-94.624384,census_gaz_place_2020,2025900,2804484,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:485581,Garnett,city,current,20003,Anderson,38.285873,-95.241231,census_gaz_place_2020,2025925,485581,1910,2020,
+gnis:2394865,Gas,city,current,20001,Allen,37.92257,-95.344956,census_gaz_place_2020,2025975,2394865,1910,2020,
+gnis:2394869,Gaylord,city,current,20183,Smith,39.646268,-98.847311,census_gaz_place_2020,2026000,2394869,1910,2020,
+gnis:2394870,Gem,city,current,20193,Thomas,39.426,-100.897249,census_gaz_place_2020,2026050,2394870,1930,2020,
+gnis:2394873,Geneseo,city,current,20159,Rice,38.51702,-98.154473,census_gaz_place_2020,2026075,2394873,1910,2020,
+gnis:2394886,Geuda Springs,city,current,20191,Sumner,37.111447,-97.150447,census_gaz_place_2020,2026200,2394886,1910,2020,
+gnis:485582,Girard,city,current,20037,Crawford,37.508855,-94.84552,census_gaz_place_2020,2026300,485582,1910,2020,
+gnis:2394906,Glade,city,current,20147,Phillips,39.683745,-99.311557,census_gaz_place_2020,2026325,2394906,1950,2020,
+gnis:2394908,Glasco,city,current,20029,Cloud,39.361,-97.836963,census_gaz_place_2020,2026375,2394908,1910,2020,
+gnis:2394910,Glen Elder,city,current,20123,Mitchell,39.500166,-98.30649,census_gaz_place_2020,2026500,2394910,1910,2020,
+gnis:481886,Glen Grouse,historical town,historical,20035,Cowley,37.456969,-96.580295,gnis_historical_features,,481886,,,GNIS marks this feature historical; GNIS gives no dates
+gnis:2394919,Goddard,city,current,20173,Sedgwick,37.671803,-97.55972,census_gaz_place_2020,2026725,2394919,1910,2020,
+gnis:2394920,Goessel,city,current,20115,Marion,38.247072,-97.345742,census_gaz_place_2020,2026750,2394920,1960,2020,
+gnis:2394921,Goff,city,current,20131,Nemaha,39.664116,-95.931762,census_gaz_place_2020,2026775,2394921,1910,2020,
+gnis:485583,Goodland,city,current,20181,Sherman,39.348512,-101.713819,census_gaz_place_2020,2026875,485583,1910,2020,
+gnis:2394934,Gorham,city,current,20167,Russell,38.880676,-99.023701,census_gaz_place_2020,2027000,2394934,1950,2020,
+gnis:2394937,Gove City,city,current,20063,Gove,38.959462,-100.487071,census_gaz_place_2020,2027125,2394937,1910,2020,
+gnis:2394946,Grainfield,city,current,20063,Gove,39.114283,-100.468369,census_gaz_place_2020,2027200,2394946,1910,2020,
+gnis:2394959,Grandview Plaza,city,current,20061,Geary,39.032811,-96.792765,census_gaz_place_2020,2027425,2394959,1970,2020,
+gnis:2629158,Grantville,CDP,current,20087,Jefferson,39.080594,-95.561169,census_gaz_place_2020,2028200,2629158,2010,2020,KSAH footnote 1: Census Designated Place
+gnis:485584,Great Bend,city,current,20009,Barton,38.359792,-98.799514,census_gaz_place_2020,2028300,485584,1900,2020,
+gnis:1989687,Great Bend Army Air Field,military post,historical,20009,Barton,38.347222,-98.866667,gnis_historical_features,,1989687,,,GNIS marks this feature historical; GNIS gives no dates
+gnis:2394972,Greeley,city,current,20003,Anderson,38.367374,-95.126349,census_gaz_place_2020,2028350,2394972,1910,2020,
+gnis:2394974,Green,city,current,20027,Clay,39.430124,-96.999896,census_gaz_place_2020,2028425,2394974,1910,2020,
+gnis:2394991,Greenleaf,city,current,20201,Washington,39.726706,-96.979827,census_gaz_place_2020,2028625,2394991,1910,2020,
+gnis:485585,Greensburg,city,current,20097,Kiowa,37.604875,-99.289569,census_gaz_place_2020,2028675,485585,1910,2020,
+gnis:2804534,Greenwich,CDP,current,20173,Sedgwick,37.783374,-97.203149,census_gaz_place_2020,2028700,2804534,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:2394247,Grenola,city,current,20049,Elk,37.350289,-96.449671,census_gaz_place_2020,2028800,2394247,1910,2020,
+gnis:2394250,Gridley,city,current,20031,Coffey,38.10105,-95.881541,census_gaz_place_2020,2028850,2394250,1920,2020,
+gnis:2394253,Grinnell,city,current,20063,Gove,39.126617,-100.631071,census_gaz_place_2020,2028900,2394253,1920,2020,
+gnis:2394263,Gypsum,city,current,20169,Saline,38.705775,-97.426623,census_gaz_place_2020,2029250,2394263,1910,2020,
+gnis:2394265,Haddam,city,current,20201,Washington,39.855282,-97.304262,census_gaz_place_2020,2029400,2394265,1910,2020,
+gnis:2806493,Hallowell,CDP,current,20021,Cherokee,37.173362,-95.002735,census_gaz_place_2020,2029550,2806493,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:485586,Halstead,city,current,20079,Harvey,37.999969,-97.510176,census_gaz_place_2020,2029600,485586,1910,2020,
+gnis:2394278,Hamilton,city,current,20073,Greenwood,37.980583,-96.163836,census_gaz_place_2020,2029675,2394278,1910,2020,
+gnis:483280,Hamilton Camp,historical town,historical,20021,Cherokee,37.264503,-94.904406,gnis_historical_features,,483280,,,GNIS marks this feature historical; GNIS gives no dates
+gnis:2394279,Hamlin,city,current,20013,Brown,39.915513,-95.62754,census_gaz_place_2020,2029700,2394279,1910,2020,
+gnis:2394289,Hanover,city,current,20201,Washington,39.89317,-96.875067,census_gaz_place_2020,2029875,2394289,1910,2020,
+gnis:2394292,Hanston,city,current,20083,Hodgeman,38.123008,-99.712712,census_gaz_place_2020,2029925,2394292,1930,2020,
+gnis:2394296,Hardtner,city,current,20007,Barber,37.014417,-98.649178,census_gaz_place_2020,2030000,2394296,1920,2020,
+gnis:485587,Harper,city,current,20077,Harper,37.285072,-98.027592,census_gaz_place_2020,2030175,485587,1910,2020,
+gnis:2629159,Harris,CDP,current,20003,Anderson,38.320836,-95.447459,census_gaz_place_2020,2030250,2629159,1930,2020,KSAH footnote 1: Census Designated Place
+gnis:2394308,Hartford,city,current,20111,Lyon,38.308378,-95.956649,census_gaz_place_2020,2030475,2394308,1910,2020,
+gnis:2394319,Harveyville,city,current,20197,Wabaunsee,38.789117,-95.962523,census_gaz_place_2020,2030575,2394319,1910,2020,
+gnis:2394324,Havana,city,current,20125,Montgomery,37.092113,-95.941917,census_gaz_place_2020,2030700,2394324,1910,2020,
+gnis:2394326,Haven,city,current,20155,Reno,37.901633,-97.783094,census_gaz_place_2020,2030725,2394326,1910,2020,
+gnis:2394327,Havensville,city,current,20149,Pottawatomie,39.511228,-96.076352,census_gaz_place_2020,2030775,2394327,1910,2020,
+gnis:485588,Haviland,city,current,20097,Kiowa,37.617413,-99.105821,census_gaz_place_2020,2030825,485588,1910,2020,
+gnis:485589,Hays,city,current,20051,Ellis,38.882227,-99.322225,census_gaz_place_2020,2031100,485589,1900,2020,
+gnis:2394335,Haysville,city,current,20173,Sedgwick,37.566059,-97.353513,census_gaz_place_2020,2031125,2394335,1960,2020,
+gnis:2394340,Hazelton,city,current,20007,Barber,37.089447,-98.401541,census_gaz_place_2020,2031150,2394340,1910,2020,
+gnis:2629160,Healy,CDP,current,20101,Lane,38.603042,-100.61759,census_gaz_place_2020,2031200,2629160,2010,2020,KSAH footnote 1: Census Designated Place
+gnis:2394357,Hepler,city,current,20037,Crawford,37.663398,-94.969967,census_gaz_place_2020,2031375,2394357,1910,2020,
+gnis:485590,Herington,city,current,20127,Morris,38.696867,-96.807236,census_gaz_place_2020,2031400,485590,1910,2020,
+gnis:1989692,Herington Army Air Field,military post,historical,20127,Morris,38.695833,-96.808333,gnis_historical_features,,1989692,,,GNIS marks this feature historical; GNIS gives no dates
+gnis:2804499,Herkimer,CDP,current,20117,Marshall,39.892367,-96.708932,census_gaz_place_2020,2031425,2804499,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:2394363,Herndon,city,current,20153,Rawlins,39.90916,-100.786496,census_gaz_place_2020,2031475,2394363,1910,2020,
+gnis:2394366,Hesston,city,current,20079,Harvey,38.140072,-97.426984,census_gaz_place_2020,2031600,2394366,1930,2020,
+gnis:485591,Hiawatha,city,current,20013,Brown,39.851855,-95.537999,census_gaz_place_2020,2031675,485591,1910,2020,
+gnis:2394376,Highland,city,current,20043,Doniphan,39.860337,-95.265135,census_gaz_place_2020,2031850,2394376,1910,2020,
+gnis:2394380,Hill City,city,current,20065,Graham,39.367067,-99.846041,census_gaz_place_2020,2032175,2394380,1910,2020,
+gnis:485592,Hillsboro,city,current,20115,Marion,38.352652,-97.199572,census_gaz_place_2020,2032275,485592,1910,2020,
+gnis:2629161,Hillsdale,CDP,current,20121,Miami,38.661396,-94.856905,census_gaz_place_2020,2032300,2629161,1930,2020,KSAH footnote 1: Census Designated Place
+gnis:485593,Hoisington,city,current,20009,Barton,38.518063,-98.777375,census_gaz_place_2020,2032550,485593,1910,2020,
+gnis:2394397,Holcomb,city,current,20055,Finney,37.985983,-100.993619,census_gaz_place_2020,2032575,2394397,1970,2020,
+gnis:2394403,Hollenberg,city,current,20201,Washington,39.98105,-96.991914,census_gaz_place_2020,2032650,2394403,1940,2020,
+ksah:holmdel-gardens,Holmdel Gardens,city,not counted in 2020,,,,,,,,1950,1960,Location not matched: 1950-1960 count with no GNIS entry
+gnis:485594,Holton,city,current,20085,Jackson,39.469861,-95.732555,census_gaz_place_2020,2032825,485594,1910,2020,
+gnis:2394411,Holyrood,city,current,20053,Ellsworth,38.587234,-98.411804,census_gaz_place_2020,2032850,2394411,1910,2020,
+gnis:2629162,Home,CDP,current,20117,Marshall,39.841028,-96.519378,census_gaz_place_2020,2032875,2629162,2010,2020,KSAH footnote 1: Census Designated Place
+gnis:2394416,Hope,city,current,20041,Dickinson,38.691222,-97.076496,census_gaz_place_2020,2033075,2394416,1910,2020,
+gnis:2394420,Horace,city,current,20071,Greeley,38.476841,-101.790499,census_gaz_place_2020,2033150,2394420,1910,2020,
+gnis:485595,Horton,city,current,20013,Brown,39.663791,-95.532532,census_gaz_place_2020,2033200,485595,1910,2020,
+gnis:2394429,Howard,city,current,20049,Elk,37.469434,-96.263043,census_gaz_place_2020,2033250,2394429,1910,2020,
+gnis:2394432,Hoxie,city,current,20179,Sheridan,39.355828,-100.439844,census_gaz_place_2020,2033350,2394432,1910,2020,
+gnis:2394433,Hoyt,city,current,20085,Jackson,39.249358,-95.707921,census_gaz_place_2020,2033375,2394433,1920,2020,
+gnis:2394439,Hudson,city,current,20185,Stafford,38.104878,-98.660685,census_gaz_place_2020,2033400,2394439,1910,2020,
+gnis:2394441,Hugoton,city,current,20189,Stevens,37.174514,-101.344689,census_gaz_place_2020,2033425,2394441,1910,2020,
+gnis:485596,Humboldt,city,current,20001,Allen,37.812392,-95.436146,census_gaz_place_2020,2033450,485596,1910,2020,
+gnis:2394449,Hunnewell,city,current,20191,Sumner,37.004128,-97.407613,census_gaz_place_2020,2033500,2394449,1910,2020,
+gnis:2394450,Hunter,city,current,20123,Mitchell,39.235043,-98.396117,census_gaz_place_2020,2033525,2394450,1920,2020,
+gnis:2394458,Huron,city,current,20005,Atchison,39.638233,-95.351199,census_gaz_place_2020,2033575,2394458,1910,2020,
+gnis:485597,Hutchinson,city,current,20155,Reno,38.067291,-97.90952,census_gaz_place_2020,2033625,485597,1900,2020,
+gnis:2087768,Hutchinson Air Force Station,military post,historical,20155,Reno,37.929167,-97.903056,gnis_historical_features,,2087768,,,GNIS marks this feature historical; GNIS gives no dates
+gnis:2806500,Idana,CDP,current,20027,Clay,39.361521,-97.266409,census_gaz_place_2020,2033700,2806500,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:485598,Independence,city,current,20125,Montgomery,37.232948,-95.71363,census_gaz_place_2020,2033875,485598,1900,2020,
+gnis:1989691,Independence Army Air Field,military post,historical,20125,Montgomery,37.159722,-95.776389,gnis_historical_features,,1989691,,,GNIS marks this feature historical; GNIS gives no dates
+gnis:2395426,Ingalls,city,current,20069,Gray,37.828578,-100.453323,census_gaz_place_2020,2034225,2395426,1930,2020,
+gnis:2395427,Inman,city,current,20113,McPherson,38.232428,-97.771572,census_gaz_place_2020,2034275,2395427,1910,2020,
+gnis:485599,Iola,city,current,20001,Allen,37.927427,-95.400669,census_gaz_place_2020,2034300,485599,1910,2020,
+gnis:2806503,Ionia,CDP,current,20089,Jewell,39.662632,-98.343964,census_gaz_place_2020,2034350,2806503,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:2395442,Isabel,city,current,20007,Barber,37.467151,-98.551517,census_gaz_place_2020,2034550,2395442,1910,2020,
+gnis:2395445,Iuka,city,current,20151,Pratt,37.729006,-98.732717,census_gaz_place_2020,2034625,2395445,1910,2020,
+gnis:2395454,Jamestown,city,current,20029,Cloud,39.599548,-97.861255,census_gaz_place_2020,2034975,2395454,1910,2020,
+gnis:2395466,Jennings,city,current,20039,Decatur,39.680547,-100.293208,census_gaz_place_2020,2035375,2395466,1910,2020,
+gnis:2395469,Jetmore,city,current,20083,Hodgeman,37.98662,-99.8847,census_gaz_place_2020,2035450,2395469,1910,2020,
+gnis:2395470,Jewell,city,current,20089,Jewell,39.671551,-98.152408,census_gaz_place_2020,2035475,2395470,1910,2020,
+gnis:2395473,Johnson City,city,current,20187,Stanton,37.570442,-101.744783,census_gaz_place_2020,2035600,2395473,1960,2020,
+gnis:485495,Jonesburg,historical town,historical,20019,Chautauqua,37.00423,-96.10443,gnis_historical_features,,485495,,,GNIS marks this feature historical; GNIS gives no dates
+gnis:485600,Junction City,city,current,20061,Geary,39.02722,-96.852271,census_gaz_place_2020,2035750,485600,1900,2020,
+gnis:2395490,Kanopolis,city,current,20053,Ellsworth,38.708111,-98.158069,census_gaz_place_2020,2035950,2395490,1910,2020,
+gnis:2395491,Kanorado,city,current,20181,Sherman,39.336542,-102.037255,census_gaz_place_2020,2035975,2395491,1930,2020,
+gnis:485601,Kansas City,city,current,20209,Wyandotte,39.122539,-94.741781,census_gaz_place_2020,2036000,485601,1900,2020,
+gnis:2804656,Keats,CDP,current,20161,Riley,39.216782,-96.707417,census_gaz_place_2020,2036200,2804656,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:2395497,Kechi,city,current,20173,Sedgwick,37.794756,-97.26646,census_gaz_place_2020,2036225,2395497,1960,2020,
+gnis:2804516,Kelly,CDP,current,20131,Nemaha,39.736844,-96.000723,census_gaz_place_2020,2036375,2804516,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:2395511,Kensington,city,current,20183,Smith,39.766702,-99.03285,census_gaz_place_2020,2036550,2395511,1910,2020,
+gnis:2583500,Kickapoo Site 1,CDP,current,20013,Brown,39.714452,-95.648428,census_gaz_place_2020,2036735,2583500,2010,2020,KSAH footnote 1: Census Designated Place
+gnis:2583501,Kickapoo Site 2,CDP,current,20013,Brown,39.702941,-95.649533,census_gaz_place_2020,2036736,2583501,2010,2020,KSAH footnote 1: Census Designated Place
+gnis:2583502,Kickapoo Site 5,CDP,current,20013,Brown,39.673481,-95.684199,census_gaz_place_2020,2036739,2583502,2010,2020,KSAH footnote 1: Census Designated Place
+gnis:2583503,Kickapoo Site 6,CDP,current,20013,Brown,39.691751,-95.690494,census_gaz_place_2020,2036740,2583503,2010,2020,KSAH footnote 1: Census Designated Place
+gnis:2583504,Kickapoo Site 7,CDP,current,20013,Brown,39.689531,-95.671328,census_gaz_place_2020,2036741,2583504,2010,2020,KSAH footnote 1: Census Designated Place
+gnis:2583505,Kickapoo Tribal Center,CDP,current,20013,Brown,39.672245,-95.645276,census_gaz_place_2020,2036744,2583505,2010,2020,KSAH footnote 1: Census Designated Place
+gnis:2395535,Kincaid,city,current,20003,Anderson,38.080732,-95.156157,census_gaz_place_2020,2036875,2395535,1910,2020,
+gnis:485602,Kingman,city,current,20095,Kingman,37.647712,-98.115993,census_gaz_place_2020,2036950,485602,1910,2020,
+gnis:485603,Kinsley,city,current,20047,Edwards,37.922377,-99.411407,census_gaz_place_2020,2037075,485603,1910,2020,
+gnis:2395545,Kiowa,city,current,20007,Barber,37.017405,-98.484819,census_gaz_place_2020,2037125,2395545,1910,2020,
+gnis:2583506,Kipp,CDP,current,20169,Saline,38.78499,-97.456822,census_gaz_place_2020,2037200,2583506,2010,2020,KSAH footnote 1: Census Designated Place
+gnis:2395551,Kirwin,city,current,20147,Phillips,39.669807,-99.12175,census_gaz_place_2020,2037275,2395551,1910,2020,
+gnis:2395552,Kismet,city,current,20175,Seward,37.204493,-100.701658,census_gaz_place_2020,2037325,2395552,1940,2020,
+gnis:2395563,La Crosse,city,current,20165,Rush,38.531837,-99.309498,census_gaz_place_2020,2037500,2395563,1910,2020,
+gnis:2395564,La Cygne,city,current,20107,Linn,38.347833,-94.761793,census_gaz_place_2020,2037575,2395564,1910,2020,
+gnis:485604,La Harpe,city,current,20001,Allen,37.916446,-95.30305,census_gaz_place_2020,2037725,485604,1910,2020,
+gnis:2395576,Labette,city,current,20099,Labette,37.230015,-95.18355,census_gaz_place_2020,2037375,2395576,1920,2020,
+gnis:2804545,Lafontaine,CDP,current,20205,Wilson,37.399839,-95.842408,census_gaz_place_2020,2037675,2804545,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:2804478,Lake City,CDP,current,20007,Barber,37.356957,-98.827864,census_gaz_place_2020,2037875,2804478,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:485605,Lake Quivira,city,current,20091,Johnson,39.04019,-94.768526,census_gaz_place_2020,2037975,485605,1980,2020,
+gnis:2395615,Lakin,city,current,20093,Kearny,37.940016,-101.258444,census_gaz_place_2020,2038175,2395615,1910,2020,
+gnis:2395625,Lancaster,city,current,20005,Atchison,39.571159,-95.303712,census_gaz_place_2020,2038325,2395625,1910,2020,
+gnis:484960,Landergin,historical town,historical,20073,Greenwood,37.788916,-96.339173,gnis_historical_features,,484960,,,GNIS marks this feature historical; GNIS gives no dates
+gnis:2395627,Lane,city,current,20059,Franklin,38.440047,-95.082091,census_gaz_place_2020,2038400,2395627,1910,2020,
+gnis:2395630,Langdon,city,current,20155,Reno,37.853192,-98.32418,census_gaz_place_2020,2038500,2395630,1920,2020,
+gnis:485607,Lansing,city,current,20103,Leavenworth,39.242592,-94.89632,census_gaz_place_2020,2038650,485607,1960,2020,
+gnis:485608,Larned,city,current,20145,Pawnee,38.18339,-99.101261,census_gaz_place_2020,2038700,485608,1910,2020,
+gnis:2395638,Latham,city,current,20015,Butler,37.535587,-96.642529,census_gaz_place_2020,2038775,2395638,1920,2020,
+gnis:2395641,Latimer,city,current,20127,Morris,38.738592,-96.84596,census_gaz_place_2020,2038800,2395641,1930,2020,
+gnis:485609,Lawrence,city,current,20045,Douglas,38.960029,-95.26293,census_gaz_place_2020,2038900,485609,1900,2020,
+gnis:485610,Leavenworth,city,current,20103,Leavenworth,39.323605,-94.924984,census_gaz_place_2020,2039000,485610,1900,2020,
+gnis:485611,Leawood,city,current,20091,Johnson,38.907263,-94.62524,census_gaz_place_2020,2039075,485611,1950,2020,
+gnis:2395665,Lebanon,city,current,20183,Smith,39.810176,-98.557294,census_gaz_place_2020,2039100,2395665,1910,2020,
+gnis:2395666,Lebo,city,current,20031,Coffey,38.416179,-95.862482,census_gaz_place_2020,2039125,2395666,1910,2020,
+gnis:2395667,Lecompton,city,current,20045,Douglas,39.025851,-95.395034,census_gaz_place_2020,2039150,2395667,1910,2020,
+gnis:2395672,Lehigh,city,current,20115,Marion,38.374407,-97.30241,census_gaz_place_2020,2039225,2395672,1910,2020,
+gnis:485612,Lenexa,city,current,20091,Johnson,38.965268,-94.803937,census_gaz_place_2020,2039350,485612,1910,2020,
+gnis:2395677,Lenora,city,current,20137,Norton,39.610868,-100.001406,census_gaz_place_2020,2039400,2395677,1910,2020,
+gnis:2395679,Leon,city,current,20015,Butler,37.689819,-96.783732,census_gaz_place_2020,2039450,2395679,1910,2020,
+gnis:2395680,Leona,city,current,20043,Doniphan,39.785986,-95.321367,census_gaz_place_2020,2039475,2395680,1940,2020,
+gnis:2395682,Leonardville,city,current,20161,Riley,39.364084,-96.859679,census_gaz_place_2020,2039500,2395682,1910,2020,
+gnis:2395684,Leoti,city,current,20203,Wichita,38.483388,-101.357648,census_gaz_place_2020,2039550,2395684,1910,2020,
+gnis:2395685,LeRoy,city,current,20031,Coffey,38.085957,-95.63297,census_gaz_place_2020,2039650,2395685,1910,2020,
+gnis:2629163,Levant,CDP,current,20193,Thomas,39.388111,-101.194773,census_gaz_place_2020,2039700,2629163,2010,2020,KSAH footnote 1: Census Designated Place
+gnis:2395691,Lewis,city,current,20047,Edwards,37.937028,-99.254671,census_gaz_place_2020,2039725,2395691,1910,2020,
+gnis:485613,Liberal,city,current,20175,Seward,37.046111,-100.929609,census_gaz_place_2020,2039825,485613,1900,2020,
+gnis:1989738,Liberal Army Air Field,military post,historical,20175,Seward,37.05,-100.972222,gnis_historical_features,,1989738,,,GNIS marks this feature historical; GNIS gives no dates
+gnis:2395701,Liberty,city,current,20125,Montgomery,37.156361,-95.597674,census_gaz_place_2020,2040250,2395701,1910,2020,
+gnis:2395705,Liebenthal,city,current,20165,Rush,38.654479,-99.320027,census_gaz_place_2020,2040400,2395705,1940,2020,
+gnis:2395714,Lincoln Center,city,current,20105,Lincoln,39.042955,-98.146737,census_gaz_place_2020,2041300,2395714,1910,2020,
+gnis:2395715,Lincolnville,city,current,20115,Marion,38.494273,-96.961481,census_gaz_place_2020,2041325,2395715,1920,2020,
+gnis:485614,Lindsborg,city,current,20113,McPherson,38.577142,-97.674009,census_gaz_place_2020,2041375,485614,1910,2020,
+gnis:2395720,Linn,city,current,20201,Washington,39.67929,-97.086794,census_gaz_place_2020,2041425,2395720,1920,2020,
+gnis:2395723,Linn Valley,city,current,20107,Linn,38.375386,-94.710899,census_gaz_place_2020,2041465,2395723,2000,2020,
+gnis:2395727,Linwood,city,current,20103,Leavenworth,39.001999,-95.037101,census_gaz_place_2020,2041475,2395727,1910,2020,
+gnis:2395735,Little River,city,current,20159,Rice,38.398214,-98.014947,census_gaz_place_2020,2041575,2395735,1910,2020,
+gnis:2395745,Logan,city,current,20147,Phillips,39.661656,-99.567282,census_gaz_place_2020,2042100,2395745,1910,2020,
+gnis:2395749,Lone Elm,city,current,20003,Anderson,38.079628,-95.243056,census_gaz_place_2020,2042425,2395749,1930,2020,
+gnis:2395755,Long Island,city,current,20147,Phillips,39.946121,-99.533914,census_gaz_place_2020,2042600,2395755,1910,2020,
+gnis:2395759,Longford,city,current,20027,Clay,39.172096,-97.329074,census_gaz_place_2020,2042575,2395759,1920,2020,
+gnis:2395760,Longton,city,current,20049,Elk,37.377463,-96.081839,census_gaz_place_2020,2042650,2395760,1910,2020,
+gnis:2395766,Lorraine,city,current,20053,Ellsworth,38.569049,-98.317331,census_gaz_place_2020,2042800,2395766,1930,2020,
+gnis:2395768,Lost Springs,city,current,20115,Marion,38.566619,-96.965767,census_gaz_place_2020,2042825,2395768,1910,2020,
+gnis:485615,Louisburg,city,current,20121,Miami,38.620506,-94.677082,census_gaz_place_2020,2042875,485615,1910,2020,
+gnis:2395771,Louisville,city,current,20149,Pottawatomie,39.249865,-96.314479,census_gaz_place_2020,2042925,2395771,1910,2020,
+gnis:2630053,Lowell,CDP,current,20021,Cherokee,37.051305,-94.70267,census_gaz_place_2020,2043050,2630053,2010,2020,KSAH footnote 1: Census Designated Place
+gnis:2395784,Lucas,city,current,20167,Russell,39.058653,-98.537708,census_gaz_place_2020,2043150,2395784,1910,2020,
+gnis:2804529,Ludell,CDP,current,20153,Rawlins,39.856568,-100.958426,census_gaz_place_2020,2043175,2804529,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:2395785,Luray,city,current,20167,Russell,39.114989,-98.692151,census_gaz_place_2020,2043250,2395785,1910,2020,
+gnis:2395792,Lyndon,city,current,20139,Osage,38.611908,-95.684424,census_gaz_place_2020,2043350,2395792,1910,2020,
+gnis:485616,Lyons,city,current,20159,Rice,38.346219,-98.204477,census_gaz_place_2020,2043525,485616,1910,2020,
+gnis:2395800,Macksville,city,current,20185,Stafford,37.95723,-98.968862,census_gaz_place_2020,2043850,2395800,1910,2020,
+gnis:2395809,Madison,city,current,20073,Greenwood,38.133558,-96.13718,census_gaz_place_2020,2044050,2395809,1910,2020,
+gnis:2395816,Mahaska,city,current,20201,Washington,39.987269,-97.353609,census_gaz_place_2020,2044150,2395816,1910,2020,
+gnis:2395820,Maize,city,current,20173,Sedgwick,37.77486,-97.459134,census_gaz_place_2020,2044200,2395820,1920,2020,
+gnis:2395828,Manchester,city,current,20041,Dickinson,39.093313,-97.320156,census_gaz_place_2020,2044225,2395828,1910,2020,
+gnis:485618,Manhattan,city,current,20161,Riley,39.188307,-96.605864,census_gaz_place_2020,2044250,485618,1900,2020,
+gnis:2395832,Mankato,city,current,20089,Jewell,39.787339,-98.208267,census_gaz_place_2020,2044300,2395832,1910,2020,
+gnis:2395836,Manter,city,current,20187,Stanton,37.524515,-101.883166,census_gaz_place_2020,2044375,2395836,1930,2020,
+gnis:2395839,Maple Hill,city,current,20197,Wabaunsee,39.085423,-96.028015,census_gaz_place_2020,2044500,2395839,1910,2020,
+gnis:2395844,Mapleton,city,current,20011,Bourbon,38.015693,-94.884081,census_gaz_place_2020,2044550,2395844,1910,2020,
+gnis:2629164,Marienthal,CDP,current,20203,Wichita,38.48908,-101.220035,census_gaz_place_2020,2044600,2629164,2010,2020,KSAH footnote 1: Census Designated Place
+gnis:485619,Marion,city,current,20115,Marion,38.353315,-97.007777,census_gaz_place_2020,2044750,485619,1910,2020,
+gnis:2395018,Marquette,city,current,20113,McPherson,38.555844,-97.834428,census_gaz_place_2020,2044925,2395018,1910,2020,
+gnis:485620,Marysville,city,current,20117,Marshall,39.84369,-96.638878,census_gaz_place_2020,2045050,485620,1910,2020,
+gnis:2395043,Matfield Green,city,current,20017,Chase,38.159651,-96.562014,census_gaz_place_2020,2045150,2395043,1930,2020,
+gnis:483282,Mayer,historical town,historical,20021,Cherokee,37.270058,-94.905795,gnis_historical_features,,483282,,,GNIS marks this feature historical; GNIS gives no dates
+gnis:2395050,Mayetta,city,current,20085,Jackson,39.338598,-95.721473,census_gaz_place_2020,2045250,2395050,1910,2020,
+gnis:2395051,Mayfield,city,current,20191,Sumner,37.263088,-97.540402,census_gaz_place_2020,2045275,2395051,1930,2020,
+gnis:2583507,McConnell AFB,CDP,current,20173,Sedgwick,37.634437,-97.258492,census_gaz_place_2020,2043675,2583507,2010,2020,KSAH footnote 1: Census Designated Place
+gnis:2395062,McCracken,city,current,20165,Rush,38.582085,-99.568446,census_gaz_place_2020,2043700,2395062,1910,2020,
+gnis:2395063,McCune,city,current,20037,Crawford,37.353804,-95.019203,census_gaz_place_2020,2043725,2395063,1920,2020,
+gnis:2395064,McDonald,city,current,20153,Rawlins,39.784746,-101.370194,census_gaz_place_2020,2043750,2395064,1920,2020,
+gnis:2395066,McFarland,city,current,20197,Wabaunsee,39.054691,-96.237983,census_gaz_place_2020,2043775,2395066,1910,2020,
+gnis:2395075,McLouth,city,current,20087,Jefferson,39.196439,-95.208614,census_gaz_place_2020,2043900,2395075,1910,2020,
+gnis:485617,McPherson,city,current,20113,McPherson,38.371214,-97.660542,census_gaz_place_2020,2043950,485617,1900,2020,
+gnis:2395076,Meade,city,current,20119,Meade,37.283612,-100.343022,census_gaz_place_2020,2045325,2395076,1910,2020,
+gnis:2395083,Medicine Lodge,city,current,20007,Barber,37.285137,-98.581185,census_gaz_place_2020,2045500,2395083,1910,2020,
+gnis:2395090,Melvern,city,current,20139,Osage,38.507339,-95.637764,census_gaz_place_2020,2045700,2395090,1910,2020,
+gnis:2395099,Menlo,city,current,20193,Thomas,39.356106,-100.72425,census_gaz_place_2020,2045750,2395099,1930,2020,
+gnis:2806526,Mentor,CDP,current,20169,Saline,38.740665,-97.597925,census_gaz_place_2020,2045875,2806526,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:2395102,Meriden,city,current,20087,Jefferson,39.189512,-95.568127,census_gaz_place_2020,2045950,2395102,1910,2020,
+gnis:485621,Merriam,city,current,20091,Johnson,39.017607,-94.693955,census_gaz_place_2020,2046000,485621,1960,2020,
+gnis:2395321,Milan,city,current,20191,Sumner,37.257474,-97.673998,census_gaz_place_2020,2046450,2395321,1910,2020,
+gnis:2804709,Mildred,CDP,current,20001,Allen,38.024205,-95.172299,census_gaz_place_2020,2046500,2804709,1920,2020,
+gnis:2395325,Milford,city,current,20061,Geary,39.172929,-96.910427,census_gaz_place_2020,2046525,2395325,1930,2020,
+gnis:2629165,Milton,CDP,current,20191,Sumner,37.443211,-97.769393,census_gaz_place_2020,2046925,2629165,2010,2020,KSAH footnote 1: Census Designated Place
+gnis:2395337,Miltonvale,city,current,20029,Cloud,39.349571,-97.452302,census_gaz_place_2020,2046950,2395337,1910,2020,
+gnis:485622,Minneapolis,city,current,20143,Ottawa,39.124289,-97.699655,census_gaz_place_2020,2047075,485622,1910,2020,
+gnis:2395347,Minneola,city,current,20025,Clark,37.442029,-100.013078,census_gaz_place_2020,2047150,2395347,1910,2020,
+gnis:485623,Mission,city,current,20091,Johnson,39.026774,-94.656962,census_gaz_place_2020,2047225,485623,1960,2020,
+gnis:485624,Mission Hills,city,current,20091,Johnson,39.014035,-94.617552,census_gaz_place_2020,2047350,485624,1950,2020,
+gnis:485625,Mission Woods,city,current,20091,Johnson,39.034188,-94.610605,census_gaz_place_2020,2047425,485625,1950,2020,
+gnis:2395366,Moline,city,current,20049,Elk,37.36365,-96.302384,census_gaz_place_2020,2047600,2395366,1910,2020,
+gnis:2804476,Mont Ida,CDP,current,20003,Anderson,38.216923,-95.364009,census_gaz_place_2020,2047975,2804476,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:483283,Monte Carlo,historical town,historical,20021,Cherokee,37.281447,-94.877461,gnis_historical_features,,483283,,,GNIS marks this feature historical; GNIS gives no dates
+gnis:2395379,Montezuma,city,current,20069,Gray,37.59242,-100.450087,census_gaz_place_2020,2047875,2395379,1920,2020,
+gnis:2804494,Monument,CDP,current,20109,Logan,39.104992,-101.008059,census_gaz_place_2020,2048025,2804494,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:2395397,Moran,city,current,20001,Allen,37.916542,-95.171429,census_gaz_place_2020,2048125,2395397,1910,2020,
+gnis:2395401,Morganville,city,current,20027,Clay,39.466715,-97.203674,census_gaz_place_2020,2048225,2395401,1910,2020,
+gnis:2395402,Morland,city,current,20065,Graham,39.348999,-100.074352,census_gaz_place_2020,2048275,2395402,1910,2020,
+gnis:2395406,Morrill,city,current,20013,Brown,39.929169,-95.694323,census_gaz_place_2020,2048300,2395406,1910,2020,
+gnis:2395413,Morrowville,city,current,20201,Washington,39.845303,-97.172769,census_gaz_place_2020,2048450,2395413,1930,2020,
+gnis:2395416,Moscow,city,current,20189,Stevens,37.32509,-101.206777,census_gaz_place_2020,2048600,2395416,1930,2020,
+gnis:2395114,Mound City,city,current,20107,Linn,38.139532,-94.821245,census_gaz_place_2020,2048750,2395114,1910,2020,
+gnis:2395115,Mound Valley,city,current,20099,Labette,37.207018,-95.404763,census_gaz_place_2020,2048825,2395115,1910,2020,
+gnis:2395116,Moundridge,city,current,20113,McPherson,38.201912,-97.514802,census_gaz_place_2020,2048800,2395116,1910,2020,
+gnis:2395122,Mount Hope,city,current,20173,Sedgwick,37.872566,-97.655168,census_gaz_place_2020,2048900,2395122,1910,2020,
+gnis:485626,Mulberry,city,current,20037,Crawford,37.556082,-94.623442,census_gaz_place_2020,2049025,485626,1910,2020,
+gnis:485627,Mullinville,city,current,20097,Kiowa,37.588574,-99.47556,census_gaz_place_2020,2049075,485627,1910,2020,
+gnis:2395137,Mulvane,city,current,20173,Sedgwick,37.476451,-97.235365,census_gaz_place_2020,2049100,2395137,1910,2020,
+gnis:2395139,Munden,city,current,20157,Republic,39.912633,-97.53845,census_gaz_place_2020,2049150,2395139,1910,2020,
+gnis:2629166,Munjor,CDP,current,20051,Ellis,38.808856,-99.267461,census_gaz_place_2020,2049200,2629166,2010,2020,KSAH footnote 1: Census Designated Place
+gnis:2806531,Murdock,CDP,current,20095,Kingman,37.611115,-97.931648,census_gaz_place_2020,2049250,2806531,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:2395144,Muscotah,city,current,20005,Atchison,39.553567,-95.520419,census_gaz_place_2020,2049325,2395144,1910,2020,
+gnis:2395151,Narka,city,current,20157,Republic,39.959763,-97.426729,census_gaz_place_2020,2049350,2395151,1910,2020,
+gnis:2395155,Nashville,city,current,20095,Kingman,37.438445,-98.422751,census_gaz_place_2020,2049400,2395155,1930,2020,
+gnis:2395159,Natoma,city,current,20141,Osborne,39.188486,-99.024156,census_gaz_place_2020,2049425,2395159,1910,2020,
+gnis:2804488,Navarre,CDP,current,20041,Dickinson,38.801711,-97.107625,census_gaz_place_2020,2049525,2804488,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:2804491,Neal,CDP,current,20073,Greenwood,37.833753,-96.080848,census_gaz_place_2020,2049550,2804491,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:485628,Neodesha,city,current,20205,Wilson,37.424177,-95.684586,census_gaz_place_2020,2049650,485628,1910,2020,
+gnis:2395173,Neosho Falls,city,current,20207,Woodson,38.006009,-95.555289,census_gaz_place_2020,2049825,2395173,1910,2020,
+gnis:2395174,Neosho Rapids,city,current,20111,Lyon,38.368481,-95.991856,census_gaz_place_2020,2049875,2395174,1910,2020,
+gnis:2395176,Ness City,city,current,20135,Ness,38.454055,-99.904656,census_gaz_place_2020,2049925,2395176,1910,2020,
+gnis:2395177,Netawaka,city,current,20085,Jackson,39.602967,-95.718909,census_gaz_place_2020,2049950,2395177,1910,2020,
+gnis:2395182,New Albany,city,current,20205,Wilson,37.567822,-95.936288,census_gaz_place_2020,2050150,2395182,1910,2020,
+gnis:2395189,New Cambria,city,current,20169,Saline,38.879046,-97.506602,census_gaz_place_2020,2050300,2395189,1920,2020,
+gnis:2804657,New Salem,CDP,current,20035,Cowley,37.314282,-96.889719,census_gaz_place_2020,2050425,2804657,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:2395215,New Strawn,city,current,20031,Coffey,38.264027,-95.742731,census_gaz_place_2020,2050450,2395215,1980,2020,
+gnis:2804544,Newbury,CDP,current,20197,Wabaunsee,39.082363,-96.174106,census_gaz_place_2020,2050250,2804544,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:485629,Newton,city,current,20079,Harvey,38.036745,-97.34492,census_gaz_place_2020,2050475,485629,1900,2020,
+gnis:485630,Nickerson,city,current,20155,Reno,38.148899,-98.08826,census_gaz_place_2020,2050525,485630,1910,2020,
+gnis:2806534,Nicodemus,CDP,current,20065,Graham,39.386144,-99.613519,census_gaz_place_2020,2050550,2806534,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:2804526,Niles,CDP,current,20143,Ottawa,38.968842,-97.457474,census_gaz_place_2020,2050600,2804526,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:2395237,Niotaze,city,current,20019,Chautauqua,37.067346,-96.014469,census_gaz_place_2020,2050750,2395237,1910,2020,
+gnis:2395246,Norcatur,city,current,20039,Decatur,39.834753,-100.188804,census_gaz_place_2020,2050925,2395246,1910,2020,
+gnis:2395258,North Newton,city,current,20079,Harvey,38.077603,-97.346315,census_gaz_place_2020,2051225,2395258,1950,2020,
+gnis:484253,North Ridge,historical town,historical,20207,Woodson,37.736155,-95.596371,gnis_historical_features,,484253,,,GNIS marks this feature historical; GNIS gives no dates
+gnis:485631,Norton,city,current,20137,Norton,39.836219,-99.891596,census_gaz_place_2020,2051500,485631,1910,2020,
+gnis:2395272,Nortonville,city,current,20087,Jefferson,39.415419,-95.330042,census_gaz_place_2020,2051525,2395272,1910,2020,
+gnis:2804530,Norway,CDP,current,20157,Republic,39.696533,-97.77377,census_gaz_place_2020,2051550,2804530,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:2395275,Norwich,city,current,20095,Kingman,37.457242,-97.847916,census_gaz_place_2020,2051600,2395275,1910,2020,
+gnis:2395284,Oak Hill,city,current,20027,Clay,39.246544,-97.342954,census_gaz_place_2020,2051700,2395284,1930,2020,
+gnis:2393164,Oaklawn-Sunview,CDP,current,20173,Sedgwick,37.608411,-97.298464,census_gaz_place_2020,2051810,2393164,1990,2020,KSAH footnote 1: Census Designated Place
+gnis:2395293,Oakley,city,current,20109,Logan,39.123456,-100.844973,census_gaz_place_2020,2051825,2395293,1910,2020,
+gnis:485632,Oberlin,city,current,20039,Decatur,39.82304,-100.530737,census_gaz_place_2020,2052000,485632,1910,2020,
+gnis:2629167,Odin,CDP,current,20009,Barton,38.573005,-98.616693,census_gaz_place_2020,2052175,2629167,2010,2020,KSAH footnote 1: Census Designated Place
+gnis:2395304,Offerle,city,current,20047,Edwards,37.890723,-99.56035,census_gaz_place_2020,2052200,2395304,1920,2020,
+gnis:2806535,Ogallah,CDP,current,20195,Trego,38.994596,-99.732583,census_gaz_place_2020,2052225,2806535,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:2395307,Ogden,city,current,20161,Riley,39.11092,-96.702353,census_gaz_place_2020,2052275,2395307,1910,2020,
+gnis:2395312,Oketo,city,current,20117,Marshall,39.96323,-96.598951,census_gaz_place_2020,2052525,2395312,1910,2020,
+gnis:485633,Olathe,city,current,20091,Johnson,38.882031,-94.820054,census_gaz_place_2020,2052575,485633,1900,2020,
+gnis:2089739,Olathe Air Force Station,military post,historical,20091,Johnson,38.834722,-94.903889,gnis_historical_features,,2089739,,,GNIS marks this feature historical; GNIS gives no dates
+gnis:2089740,Olathe Naval Air Station,military post,historical,20091,Johnson,38.830556,-94.891389,gnis_historical_features,,2089740,,,GNIS marks this feature historical; GNIS gives no dates
+gnis:485182,Old Fort Scott,military post,historical,20011,Bourbon,37.843056,-94.703611,gnis_historical_features,,485182,,,GNIS marks this feature historical; GNIS gives no dates
+gnis:2396055,Olivet,city,current,20139,Osage,38.481496,-95.751276,census_gaz_place_2020,2052700,2396055,1930,2020,
+gnis:2396059,Olmitz,city,current,20009,Barton,38.516444,-98.936644,census_gaz_place_2020,2052750,2396059,1930,2020,
+gnis:2396061,Olpe,city,current,20111,Lyon,38.264738,-96.165072,census_gaz_place_2020,2052800,2396061,1910,2020,
+gnis:2396062,Olsburg,city,current,20149,Pottawatomie,39.432095,-96.615959,census_gaz_place_2020,2052825,2396062,1930,2020,
+gnis:2396065,Onaga,city,current,20149,Pottawatomie,39.489283,-96.170241,census_gaz_place_2020,2052875,2396065,1910,2020,
+gnis:2396068,Oneida,city,current,20131,Nemaha,39.866799,-95.93982,census_gaz_place_2020,2052900,2396068,1910,2020,
+gnis:484954,Oneonta,historical town,historical,20029,Cloud,39.650006,-97.883655,gnis_historical_features,,484954,,,GNIS marks this feature historical; GNIS gives no dates
+gnis:2806537,Opolis,CDP,current,20037,Crawford,37.348316,-94.624352,census_gaz_place_2020,2052925,2806537,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:485634,Osage City,city,current,20139,Osage,38.634098,-95.821002,census_gaz_place_2020,2053200,485634,1910,2020,
+gnis:485635,Osawatomie,city,current,20121,Miami,38.49993,-94.945895,census_gaz_place_2020,2053225,485635,1910,2020,
+gnis:485636,Osborne,city,current,20141,Osborne,39.440452,-98.699469,census_gaz_place_2020,2053325,485636,1910,2020,
+gnis:483393,Oscar,historical town,historical,20027,Clay,39.517498,-97.127523,gnis_historical_features,,483393,,,GNIS marks this feature historical; GNIS gives no dates
+gnis:2396095,Oskaloosa,city,current,20087,Jefferson,39.215988,-95.314713,census_gaz_place_2020,2053375,2396095,1910,2020,
+gnis:485637,Oswego,city,current,20099,Labette,37.167641,-95.112052,census_gaz_place_2020,2053450,485637,1910,2020,
+gnis:2396103,Otis,city,current,20165,Rush,38.5348,-99.053498,census_gaz_place_2020,2053525,2396103,1920,2020,
+gnis:485638,Ottawa,city,current,20059,Franklin,38.60008,-95.262777,census_gaz_place_2020,2053550,485638,1900,2020,
+gnis:2396111,Overbrook,city,current,20139,Osage,38.779367,-95.556967,census_gaz_place_2020,2053725,2396111,1950,2020,
+gnis:485639,Overland Park,city,current,20091,Johnson,38.889042,-94.690584,census_gaz_place_2020,2053775,485639,1960,2020,
+gnis:2396118,Oxford,city,current,20191,Sumner,37.273704,-97.169349,census_gaz_place_2020,2053850,2396118,1910,2020,
+gnis:2396122,Ozawkie,city,current,20087,Jefferson,39.235333,-95.465837,census_gaz_place_2020,2053925,2396122,1970,2020,
+gnis:2396127,Palco,city,current,20163,Rooks,39.25321,-99.563541,census_gaz_place_2020,2054125,2396127,1910,2020,
+gnis:2396130,Palmer,city,current,20201,Washington,39.632875,-97.140377,census_gaz_place_2020,2054200,2396130,1920,2020,
+gnis:485640,Paola,city,current,20121,Miami,38.578717,-94.861864,census_gaz_place_2020,2054250,485640,1910,2020,
+gnis:2396140,Paradise,city,current,20167,Russell,39.114525,-98.918444,census_gaz_place_2020,2054325,2396140,1930,2020,
+gnis:2396143,Park,city,current,20063,Gove,39.111786,-100.361362,census_gaz_place_2020,2054400,2396143,1950,2020,
+gnis:2396145,Park City,city,current,20173,Sedgwick,37.808385,-97.325287,census_gaz_place_2020,2054450,2396145,1960,2020,
+gnis:2396149,Parker,city,current,20107,Linn,38.328646,-94.989179,census_gaz_place_2020,2054500,2396149,1910,2020,
+gnis:2396150,Parkerfield,city,current,20035,Cowley,37.067798,-96.995578,census_gaz_place_2020,2054560,2396150,2010,2020,
+gnis:2396153,Parkerville,city,current,20127,Morris,38.763315,-96.66092,census_gaz_place_2020,2054575,2396153,1910,2020,
+gnis:485641,Parsons,city,current,20099,Labette,37.334013,-95.264998,census_gaz_place_2020,2054675,485641,1900,2020,
+gnis:2396158,Partridge,city,current,20155,Reno,37.966874,-98.092259,census_gaz_place_2020,2054700,2396158,1910,2020,
+gnis:2396165,Pawnee Rock,city,current,20009,Barton,38.264941,-98.98235,census_gaz_place_2020,2054875,2396165,1910,2020,
+gnis:2396166,Paxico,city,current,20197,Wabaunsee,39.068904,-96.167021,census_gaz_place_2020,2054950,2396166,1920,2020,
+gnis:2396169,Peabody,city,current,20115,Marion,38.168306,-97.104348,census_gaz_place_2020,2055100,2396169,1910,2020,
+gnis:2804535,Peck,CDP,current,20173,Sedgwick,37.477724,-97.36948,census_gaz_place_2020,2055175,2804535,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:2396176,Penalosa,city,current,20095,Kingman,37.71565,-98.320248,census_gaz_place_2020,2055225,2396176,1930,2020,
+gnis:2396185,Perry,city,current,20087,Jefferson,39.073876,-95.387528,census_gaz_place_2020,2055450,2396185,1910,2020,
+gnis:2396190,Peru,city,current,20019,Chautauqua,37.08033,-96.096138,census_gaz_place_2020,2055525,2396190,1910,2020,
+gnis:484792,Phillips Village,historical town,historical,20169,Saline,38.761116,-97.697538,gnis_historical_features,,484792,,,GNIS marks this feature historical; GNIS gives no dates
+gnis:485642,Phillipsburg,city,current,20147,Phillips,39.751228,-99.320984,census_gaz_place_2020,2055675,485642,1910,2020,
+gnis:2804490,Piedmont,CDP,current,20073,Greenwood,37.615291,-96.379285,census_gaz_place_2020,2055750,2804490,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:2804658,Pierceville,CDP,current,20055,Finney,37.88241,-100.676805,census_gaz_place_2020,2055775,2804658,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:2804497,Pilsen,CDP,current,20115,Marion,38.467952,-97.034406,census_gaz_place_2020,2055875,2804497,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:2629168,Piqua,CDP,current,20207,Woodson,37.921704,-95.537682,census_gaz_place_2020,2056000,2629168,2010,2020,KSAH footnote 1: Census Designated Place
+gnis:485643,Pittsburg,city,current,20037,Crawford,37.412576,-94.69834,census_gaz_place_2020,2056025,485643,1900,2020,
+gnis:2396219,Plains,city,current,20119,Meade,37.264239,-100.589759,census_gaz_place_2020,2056100,2396219,1960,2020,KSAH footnote 3: formerly West Plains
+gnis:2396222,Plainville,city,current,20163,Rooks,39.234109,-99.30085,census_gaz_place_2020,2056150,2396222,1910,2020,
+gnis:483456,Pleasant Valley,historical town,historical,20035,Cowley,37.112529,-96.968925,gnis_historical_features,,483456,,,GNIS marks this feature historical; GNIS gives no dates
+gnis:2396236,Pleasanton,city,current,20107,Linn,38.179417,-94.705342,census_gaz_place_2020,2056450,2396236,1910,2020,
+gnis:2396238,Plevna,city,current,20155,Reno,37.97162,-98.309592,census_gaz_place_2020,2056725,2396238,1920,2020,
+gnis:2396249,Pomona,city,current,20059,Franklin,38.611184,-95.454439,census_gaz_place_2020,2057000,2396249,1910,2020,
+gnis:2396258,Portis,city,current,20141,Osborne,39.563743,-98.691582,census_gaz_place_2020,2057100,2396258,1910,2020,
+gnis:2396263,Potwin,city,current,20015,Butler,37.938624,-97.01835,census_gaz_place_2020,2057300,2396263,1910,2020,
+gnis:2396265,Powhattan,city,current,20013,Brown,39.761734,-95.634011,census_gaz_place_2020,2057350,2396265,1910,2020,
+gnis:484953,Prairie Center,historical town,historical,20091,Johnson,38.862228,-95.01969,gnis_historical_features,,484953,,,GNIS marks this feature historical; GNIS gives no dates
+gnis:2396268,Prairie View,city,current,20147,Phillips,39.831989,-99.573294,census_gaz_place_2020,2057525,2396268,1910,2020,
+gnis:485644,Prairie Village,city,current,20091,Johnson,38.986835,-94.636195,census_gaz_place_2020,2057575,485644,1960,2020,
+gnis:485645,Pratt,city,current,20151,Pratt,37.698576,-98.765936,census_gaz_place_2020,2057625,485645,1910,2020,
+gnis:1989736,Pratt Army Air Field,military post,historical,20151,Pratt,37.702778,-98.747222,gnis_historical_features,,1989736,,,GNIS marks this feature historical; GNIS gives no dates
+gnis:2396271,Prescott,city,current,20107,Linn,38.063122,-94.692512,census_gaz_place_2020,2057650,2396271,1910,2020,
+gnis:2396274,Preston,city,current,20151,Pratt,37.758445,-98.557787,census_gaz_place_2020,2057675,2396274,1910,2020,
+gnis:2396275,Pretty Prairie,city,current,20155,Reno,37.780063,-98.022482,census_gaz_place_2020,2057700,2396275,1910,2020,
+gnis:2396282,Princeton,city,current,20059,Franklin,38.486239,-95.270092,census_gaz_place_2020,2057725,2396282,1930,2020,
+gnis:2396289,Protection,city,current,20033,Comanche,37.200391,-99.480775,census_gaz_place_2020,2057850,2396289,1910,2020,
+gnis:1744569,Quakervale,historical town,historical,20021,Cherokee,37.082563,-94.722729,gnis_historical_features,,1744569,,,GNIS marks this feature historical; GNIS gives no dates
+gnis:2396299,Quenemo,city,current,20139,Osage,38.580223,-95.526614,census_gaz_place_2020,2058100,2396299,1910,2020,
+gnis:2396302,Quinter,city,current,20063,Gove,39.066626,-100.234742,census_gaz_place_2020,2058250,2396302,1910,2020,
+gnis:2396306,Radium,city,current,20185,Stafford,38.173812,-98.894475,census_gaz_place_2020,2058300,2396306,1940,2020,
+gnis:2806547,Radley,CDP,current,20037,Crawford,37.484928,-94.762042,census_gaz_place_2020,2058325,2806547,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:2396310,Ramona,city,current,20115,Marion,38.597867,-97.063699,census_gaz_place_2020,2058375,2396310,1910,2020,
+gnis:2396315,Randall,city,current,20089,Jewell,39.641613,-98.045572,census_gaz_place_2020,2058450,2396315,1910,2020,
+gnis:2396318,Randolph,city,current,20161,Riley,39.428895,-96.759753,census_gaz_place_2020,2058475,2396318,1910,2020,
+gnis:2396321,Ransom,city,current,20135,Ness,38.636525,-99.932724,census_gaz_place_2020,2058500,2396321,1910,2020,
+gnis:2396322,Rantoul,city,current,20059,Franklin,38.548394,-95.100897,census_gaz_place_2020,2058525,2396322,1920,2020,
+gnis:2396327,Raymond,city,current,20159,Rice,38.277972,-98.414314,census_gaz_place_2020,2058550,2396327,1960,2020,
+gnis:2396331,Reading,city,current,20111,Lyon,38.519149,-95.957377,census_gaz_place_2020,2058600,2396331,1910,2020,
+gnis:2396341,Redfield,city,current,20011,Bourbon,37.836556,-94.881987,census_gaz_place_2020,2058725,2396341,1910,2020,
+gnis:2396353,Republic,city,current,20157,Republic,39.923935,-97.824472,census_gaz_place_2020,2059000,2396353,1910,2020,
+gnis:2396354,Reserve,city,current,20013,Brown,39.97696,-95.565145,census_gaz_place_2020,2059050,2396354,1930,2020,
+gnis:2396356,Rexford,city,current,20193,Thomas,39.470415,-100.743906,census_gaz_place_2020,2059125,2396356,1920,2020,
+gnis:2396363,Richfield,city,current,20129,Morton,37.265276,-101.782786,census_gaz_place_2020,2059200,2396363,1910,2020,
+gnis:2396369,Richmond,city,current,20059,Franklin,38.400333,-95.251949,census_gaz_place_2020,2059675,2396369,1920,2020,
+gnis:2396376,Riley,city,current,20161,Riley,39.298968,-96.827578,census_gaz_place_2020,2059875,2396376,1910,2020,
+gnis:2806554,Ringo,CDP,current,20037,Crawford,37.506274,-94.769887,census_gaz_place_2020,2059975,2806554,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:2629169,Riverton,CDP,current,20021,Cherokee,37.073242,-94.70697,census_gaz_place_2020,2060200,2629169,2010,2020,KSAH footnote 1: Census Designated Place
+gnis:2396391,Robinson,city,current,20013,Brown,39.815538,-95.411582,census_gaz_place_2020,2060325,2396391,1910,2020,
+gnis:2804659,Rock,CDP,current,20035,Cowley,37.441789,-97.007062,census_gaz_place_2020,2060400,2804659,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:485538,Rockford,historical town,historical,20011,Bourbon,37.758376,-95.050253,gnis_historical_features,,485538,,,GNIS marks this feature historical; GNIS gives no dates
+gnis:485646,Roeland Park,city,current,20091,Johnson,39.035854,-94.637409,census_gaz_place_2020,2060825,485646,1960,2020,
+gnis:2396419,Rolla,city,current,20129,Morton,37.117929,-101.63183,census_gaz_place_2020,2060900,2396419,1930,2020,
+gnis:2629173,Rosalia,CDP,current,20015,Butler,37.815847,-96.625002,census_gaz_place_2020,2061100,2629173,1920,2020,KSAH footnote 1: Census Designated Place
+gnis:2396429,Rose Hill,city,current,20015,Butler,37.570271,-97.136044,census_gaz_place_2020,2061250,2396429,1960,2020,
+gnis:2396432,Roseland,city,current,20021,Cherokee,37.280487,-94.843845,census_gaz_place_2020,2061275,2396432,1910,2020,
+gnis:2396438,Rossville,city,current,20177,Shawnee,39.135799,-95.949624,census_gaz_place_2020,2061400,2396438,1910,2020,
+gnis:2629176,Roxbury,CDP,current,20113,McPherson,38.550549,-97.427721,census_gaz_place_2020,2061550,2629176,2010,2020,KSAH footnote 1: Census Designated Place
+gnis:2396445,Rozel,city,current,20145,Pawnee,38.195387,-99.403253,census_gaz_place_2020,2061600,2396445,1930,2020,
+gnis:2396448,Rush Center,city,current,20165,Rush,38.46488,-99.310798,census_gaz_place_2020,2061775,2396448,1960,2020,
+gnis:485647,Russell,city,current,20167,Russell,38.887455,-98.851392,census_gaz_place_2020,2061825,485647,1910,2020,
+gnis:2396457,Russell Springs,city,current,20109,Logan,38.912778,-101.17574,census_gaz_place_2020,2061875,2396457,1910,2020,
+gnis:485648,Sabetha,city,current,20131,Nemaha,39.910228,-95.792832,census_gaz_place_2020,2062025,485648,1910,2020,
+gnis:485649,Salina,city,current,20169,Saline,38.814003,-97.614463,census_gaz_place_2020,2062700,485649,1900,2020,
+gnis:2396540,Satanta,city,current,20081,Haskell,37.437774,-100.988021,census_gaz_place_2020,2063150,2396540,1930,2020,
+gnis:2396546,Savonburg,city,current,20001,Allen,37.749136,-95.141834,census_gaz_place_2020,2063200,2396546,1910,2020,
+gnis:2396547,Sawyer,city,current,20151,Pratt,37.498457,-98.682951,census_gaz_place_2020,2063275,2396547,1920,2020,
+gnis:485650,Scammon,city,current,20021,Cherokee,37.279173,-94.823556,census_gaz_place_2020,2063325,485650,1910,2020,
+gnis:2396549,Scandia,city,current,20157,Republic,39.796886,-97.784001,census_gaz_place_2020,2063350,2396549,1910,2020,
+gnis:2396555,Schoenchen,city,current,20051,Ellis,38.712895,-99.332255,census_gaz_place_2020,2063425,2396555,1940,2020,
+gnis:2396558,Scott City,city,current,20171,Scott,38.478872,-100.903053,census_gaz_place_2020,2063600,2396558,1910,2020,
+gnis:2396561,Scottsville,city,current,20123,Mitchell,39.542577,-97.952304,census_gaz_place_2020,2063650,2396561,1910,2020,
+gnis:2396563,Scranton,city,current,20139,Osage,38.778028,-95.74109,census_gaz_place_2020,2063675,2396563,1910,2020,
+gnis:2396569,Sedan,city,current,20019,Chautauqua,37.128456,-96.184825,census_gaz_place_2020,2063750,2396569,1910,2020,
+gnis:2396570,Sedgwick,city,current,20079,Harvey,37.918059,-97.420164,census_gaz_place_2020,2063800,2396570,1910,2020,
+gnis:2396571,Selden,city,current,20179,Sheridan,39.541447,-100.567185,census_gaz_place_2020,2063875,2396571,1910,2020,
+gnis:485651,Seneca,city,current,20131,Nemaha,39.837998,-96.069608,census_gaz_place_2020,2063950,485651,1910,2020,
+gnis:2396577,Severance,city,current,20043,Doniphan,39.766819,-95.249236,census_gaz_place_2020,2064025,2396577,1910,2020,
+gnis:2396578,Severy,city,current,20073,Greenwood,37.621955,-96.227525,census_gaz_place_2020,2064050,2396578,1910,2020,
+gnis:2396579,Seward,city,current,20185,Stafford,38.177828,-98.794281,census_gaz_place_2020,2064100,2396579,1930,2020,
+gnis:2804532,Shallow Water,CDP,current,20171,Scott,38.373774,-100.910446,census_gaz_place_2020,2064200,2804532,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:2395857,Sharon,city,current,20007,Barber,37.249734,-98.417669,census_gaz_place_2020,2064325,2395857,1910,2020,
+gnis:2395858,Sharon Springs,city,current,20199,Wallace,38.894334,-101.751163,census_gaz_place_2020,2064375,2395858,1910,2020,
+gnis:485652,Shawnee,city,current,20091,Johnson,39.017488,-94.805801,census_gaz_place_2020,2064500,485652,1930,2020,
+gnis:2395889,Silver Lake,city,current,20177,Shawnee,39.099849,-95.856655,census_gaz_place_2020,2065600,2395889,1910,2020,
+gnis:2804660,Silverdale,CDP,current,20035,Cowley,37.042394,-96.901749,census_gaz_place_2020,2065550,2804660,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:2395891,Simpson,city,current,20123,Mitchell,39.386036,-97.933998,census_gaz_place_2020,2065650,2395891,1910,2020,
+gnis:2395900,Smith Center,city,current,20183,Smith,39.774007,-98.7831,census_gaz_place_2020,2065925,2395900,1910,2020,
+gnis:1989737,Smoky Hill Army Air Field,military post,historical,20169,Saline,38.791667,-97.6375,gnis_historical_features,,1989737,,,GNIS marks this feature historical; GNIS gives no dates
+gnis:2395904,Smolan,city,current,20169,Saline,38.738116,-97.684352,census_gaz_place_2020,2066100,2395904,1970,2020,
+gnis:2395907,Soldier,city,current,20085,Jackson,39.537227,-95.965584,census_gaz_place_2020,2066175,2395907,1910,2020,
+gnis:2395908,Solomon,city,current,20041,Dickinson,38.921471,-97.369235,census_gaz_place_2020,2066275,2395908,1910,2020,
+gnis:2806561,Somerset,CDP,current,20121,Miami,38.604854,-94.779367,census_gaz_place_2020,2066475,2806561,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:2395916,South Haven,city,current,20191,Sumner,37.049495,-97.401264,census_gaz_place_2020,2066650,2395916,1910,2020,
+gnis:2395917,South Hutchinson,city,current,20155,Reno,38.023082,-97.944845,census_gaz_place_2020,2066750,2395917,1910,2020,
+gnis:2806563,South Mound,CDP,current,20133,Neosho,37.436028,-95.219853,census_gaz_place_2020,2066800,2806563,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:484205,South Ridge,historical town,historical,20205,Wilson,37.718378,-95.596371,gnis_historical_features,,484205,,,GNIS marks this feature historical; GNIS gives no dates
+gnis:2395923,Spearville,city,current,20057,Ford,37.848067,-99.754714,census_gaz_place_2020,2067125,2395923,1910,2020,
+gnis:2395924,Speed,city,current,20147,Phillips,39.676325,-99.42099,census_gaz_place_2020,2067175,2395924,1930,2020,
+gnis:2395929,Spivey,city,current,20095,Kingman,37.44839,-98.165734,census_gaz_place_2020,2067250,2395929,1910,2020,
+gnis:485653,Spring Hill,city,current,20091,Johnson,38.756685,-94.820976,census_gaz_place_2020,2067625,485653,1910,2020,
+gnis:2804517,St. Benedict,CDP,current,20131,Nemaha,39.892851,-96.102919,census_gaz_place_2020,2062075,2804517,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:2396488,St. Francis,city,current,20023,Cheyenne,39.771479,-101.801428,census_gaz_place_2020,2062175,2396488,1910,2020,
+gnis:2396491,St. George,city,current,20149,Pottawatomie,39.192606,-96.418284,census_gaz_place_2020,2062200,2396491,1920,2020,
+gnis:2396496,St. John,city,current,20185,Stafford,38.000024,-98.761071,census_gaz_place_2020,2062275,2396496,1910,2020,
+gnis:2804536,St. Marks,CDP,current,20173,Sedgwick,37.7393,-97.55908,census_gaz_place_2020,2062375,2804536,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:2396507,St. Marys,city,current,20149,Pottawatomie,39.194168,-96.064174,census_gaz_place_2020,2062400,2396507,1910,2020,
+gnis:2396514,St. Paul,city,current,20133,Neosho,37.518559,-95.174183,census_gaz_place_2020,2062500,2396514,1910,2020,
+gnis:2395948,Stafford,city,current,20185,Stafford,37.962372,-98.599332,census_gaz_place_2020,2067775,2395948,1910,2020,
+gnis:2395957,Stark,city,current,20133,Neosho,37.68972,-95.144108,census_gaz_place_2020,2068025,2395957,1910,2020,
+gnis:485654,Sterling,city,current,20159,Rice,38.209293,-98.206463,census_gaz_place_2020,2068200,485654,1910,2020,
+gnis:2395974,Stockton,city,current,20163,Rooks,39.425124,-99.276399,census_gaz_place_2020,2068350,2395974,1910,2020,
+gnis:483285,Stone City,historical town,historical,20021,Cherokee,37.307279,-94.904407,gnis_historical_features,,483285,,,GNIS marks this feature historical; GNIS gives no dates
+gnis:2395989,Strong City,city,current,20017,Chase,38.395431,-96.536666,census_gaz_place_2020,2068650,2395989,1910,2020,
+gnis:1989688,Strother Army Air Field,military post,historical,20035,Cowley,37.163889,-97.047222,gnis_historical_features,,1989688,,,GNIS marks this feature historical; GNIS gives no dates
+gnis:2804527,Stuttgart,CDP,current,20147,Phillips,39.799521,-99.454667,census_gaz_place_2020,2068750,2804527,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:2395994,Sublette,city,current,20081,Haskell,37.482226,-100.846492,census_gaz_place_2020,2068775,2395994,1930,2020,
+gnis:2396000,Summerfield,city,current,20117,Marshall,39.99687,-96.349293,census_gaz_place_2020,2068950,2396000,1910,2020,
+gnis:2396004,Sun City,city,current,20007,Barber,37.378518,-98.916813,census_gaz_place_2020,2069275,2396004,1930,2020,
+gnis:2396010,Susank,city,current,20009,Barton,38.640677,-98.774491,census_gaz_place_2020,2069525,2396010,1950,2020,
+gnis:2804501,Sycamore,CDP,current,20125,Montgomery,37.318571,-95.71545,census_gaz_place_2020,2069725,2804501,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:2396019,Sylvan Grove,city,current,20105,Lincoln,39.012291,-98.394369,census_gaz_place_2020,2069775,2396019,1910,2020,
+gnis:2396021,Sylvia,city,current,20155,Reno,37.95887,-98.408674,census_gaz_place_2020,2069800,2396021,1910,2020,
+gnis:2396023,Syracuse,city,current,20075,Hamilton,37.953578,-101.796759,census_gaz_place_2020,2069850,2396023,1910,2020,
+gnis:2583508,Talmage,CDP,current,20041,Dickinson,39.026891,-97.259713,census_gaz_place_2020,2069925,2583508,2010,2020,KSAH footnote 1: Census Designated Place
+gnis:2396029,Tampa,city,current,20115,Marion,38.548087,-97.154181,census_gaz_place_2020,2070000,2396029,1910,2020,
+gnis:2804537,Tecumseh,CDP,current,20177,Shawnee,39.034955,-95.57965,census_gaz_place_2020,2070075,2804537,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:2396044,Tescott,city,current,20143,Ottawa,39.01297,-97.878286,census_gaz_place_2020,2070250,2396044,1910,2020,
+gnis:2396047,Thayer,city,current,20133,Neosho,37.483495,-95.495828,census_gaz_place_2020,2070300,2396047,1910,2020,
+gnis:2798082,The Highlands,city,current,20155,Reno,38.165949,-97.949637,census_gaz_place_2020,2070357,2798082,2020,2020,
+gnis:2397024,Timken,city,current,20165,Rush,38.473175,-99.177998,census_gaz_place_2020,2070625,2397024,1940,2020,
+gnis:2397031,Tipton,city,current,20123,Mitchell,39.33951,-98.470904,census_gaz_place_2020,2070675,2397031,1920,2020,
+gnis:2397035,Tonganoxie,city,current,20103,Leavenworth,39.10789,-95.07909,census_gaz_place_2020,2070800,2397035,1910,2020,
+gnis:485655,Topeka,city,current,20177,Shawnee,39.03468,-95.694825,census_gaz_place_2020,2071000,485655,1900,2020,
+gnis:1989739,Topeka Army Air Field,military post,historical,20177,Shawnee,38.948611,-95.668056,gnis_historical_features,,1989739,,,GNIS marks this feature historical; GNIS gives no dates
+gnis:2397039,Toronto,city,current,20207,Woodson,37.798525,-95.949752,census_gaz_place_2020,2071050,2397039,1910,2020,
+gnis:2397041,Towanda,city,current,20015,Butler,37.792511,-96.993066,census_gaz_place_2020,2071125,2397041,1910,2020,
+gnis:469375,Treece,city,not counted in 2020,20021,Cherokee,37.000901,-94.843285,gnis_populated_places,,469375,1920,2010,
+gnis:2397052,Tribune,city,current,20071,Greeley,38.472037,-101.754525,census_gaz_place_2020,2071450,2397052,1910,2020,
+gnis:2397063,Troy,city,current,20043,Doniphan,39.785178,-95.094088,census_gaz_place_2020,2071575,2397063,1910,2020,
+gnis:2397069,Turon,city,current,20155,Reno,37.807537,-98.42775,census_gaz_place_2020,2071800,2397069,1910,2020,
+gnis:2397076,Tyro,city,current,20125,Montgomery,37.038569,-95.824277,census_gaz_place_2020,2071925,2397076,1910,2020,
+gnis:2397077,Udall,city,current,20035,Cowley,37.389028,-97.117673,census_gaz_place_2020,2071950,2397077,1910,2020,
+gnis:2397081,Ulysses,city,current,20067,Grant,37.577342,-101.354864,census_gaz_place_2020,2071975,2397081,1920,2020,
+gnis:2397088,Uniontown,city,current,20011,Bourbon,37.847198,-94.975688,census_gaz_place_2020,2072525,2397088,1910,2020,
+gnis:2806576,Urbana,CDP,current,20133,Neosho,37.557959,-95.399858,census_gaz_place_2020,2072600,2806576,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:2397105,Utica,city,current,20135,Ness,38.642705,-100.169767,census_gaz_place_2020,2072650,2397105,1920,2020,
+gnis:2397111,Valley Center,city,current,20173,Sedgwick,37.833615,-97.36495,census_gaz_place_2020,2073250,2397111,1910,2020,
+gnis:2397112,Valley Falls,city,current,20087,Jefferson,39.339329,-95.461198,census_gaz_place_2020,2073300,2397112,1910,2020,
+gnis:2629180,Vasser,CDP,current,20139,Osage,38.648597,-95.610011,census_gaz_place_2020,2073450,2629180,2010,2020,KSAH footnote 1: Census Designated Place
+gnis:2397128,Vermillion,city,current,20117,Marshall,39.718858,-96.265066,census_gaz_place_2020,2073525,2397128,1910,2020,
+gnis:2397136,Victoria,city,current,20051,Ellis,38.853758,-99.147397,census_gaz_place_2020,2073775,2397136,1920,2020,
+gnis:2397147,Vining,city,current,20201,Washington,39.567319,-97.293613,census_gaz_place_2020,2073950,2397147,1910,2020,
+gnis:2397149,Viola,city,current,20173,Sedgwick,37.482855,-97.644393,census_gaz_place_2020,2074025,2397149,1910,2020,
+gnis:2397151,Virgil,city,current,20073,Greenwood,37.9805,-96.011209,census_gaz_place_2020,2074075,2397151,1930,2020,
+gnis:2804543,Wabaunsee,CDP,current,20197,Wabaunsee,39.143642,-96.342309,census_gaz_place_2020,2074225,2804543,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:2629183,Wakarusa,CDP,current,20177,Shawnee,38.893829,-95.70491,census_gaz_place_2020,2074425,2629183,2010,2020,KSAH footnote 1: Census Designated Place
+gnis:2397166,WaKeeney,city,current,20195,Trego,39.023449,-99.881455,census_gaz_place_2020,2074450,2397166,1910,2020,
+gnis:2397167,Wakefield,city,current,20027,Clay,39.21639,-97.018779,census_gaz_place_2020,2074525,2397167,1910,2020,
+gnis:2397170,Waldo,city,current,20167,Russell,39.120026,-98.798325,census_gaz_place_2020,2074575,2397170,1920,2020,
+gnis:2397172,Waldron,city,current,20077,Harper,37.001753,-98.182545,census_gaz_place_2020,2074625,2397172,1910,2020,
+gnis:2397178,Wallace,city,current,20199,Wallace,38.912663,-101.593016,census_gaz_place_2020,2074750,2397178,1940,2020,
+gnis:2397181,Walnut,city,current,20037,Crawford,37.603628,-95.074138,census_gaz_place_2020,2074950,2397181,1910,2020,
+gnis:2397186,Walton,city,current,20079,Harvey,38.118663,-97.258257,census_gaz_place_2020,2075200,2397186,1910,2020,
+gnis:2397188,Wamego,city,current,20149,Pottawatomie,39.205263,-96.310126,census_gaz_place_2020,2075325,2397188,1910,2020,
+gnis:485656,Washington,city,current,20201,Washington,39.815798,-97.048422,census_gaz_place_2020,2075825,485656,1910,2020,
+gnis:2397214,Waterville,city,current,20117,Marshall,39.691738,-96.746774,census_gaz_place_2020,2075950,2397214,1910,2020,
+gnis:2397215,Wathena,city,current,20043,Doniphan,39.761058,-94.927518,census_gaz_place_2020,2076000,2397215,1910,2020,
+gnis:2397228,Waverly,city,current,20031,Coffey,38.395809,-95.605082,census_gaz_place_2020,2076050,2397228,1910,2020,
+gnis:2804502,Wayside,CDP,current,20125,Montgomery,37.126402,-95.870237,census_gaz_place_2020,2076175,2804502,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:2397240,Webber,city,current,20089,Jewell,39.934371,-98.035063,census_gaz_place_2020,2076250,2397240,1930,2020,
+gnis:484592,Webster,historical town,historical,20163,Rooks,39.401676,-99.435937,gnis_historical_features,,484592,,,GNIS marks this feature historical; GNIS gives no dates
+gnis:485657,Weir,city,current,20021,Cherokee,37.309594,-94.774468,census_gaz_place_2020,2076350,485657,1910,2020,
+gnis:2629185,Welda,CDP,current,20003,Anderson,38.172177,-95.291643,census_gaz_place_2020,2076425,2629185,2010,2020,KSAH footnote 1: Census Designated Place
+gnis:485658,Wellington,city,current,20191,Sumner,37.278109,-97.406672,census_gaz_place_2020,2076475,485658,1910,2020,
+gnis:2804518,Wells,CDP,current,20143,Ottawa,39.139086,-97.551183,census_gaz_place_2020,2076550,2804518,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:2397253,Wellsville,city,current,20059,Franklin,38.717662,-95.077862,census_gaz_place_2020,2076625,2397253,1910,2020,
+gnis:2629186,Weskan,CDP,current,20199,Wallace,38.865253,-101.968141,census_gaz_place_2020,2076675,2629186,2010,2020,KSAH footnote 1: Census Designated Place
+gnis:2397270,West Mineral,city,current,20021,Cherokee,37.283906,-94.926801,census_gaz_place_2020,2077150,2397270,1910,2020,
+gnis:2397281,Westmoreland,city,current,20149,Pottawatomie,39.39416,-96.41367,census_gaz_place_2020,2077200,2397281,1910,2020,
+gnis:2397285,Westphalia,city,current,20003,Anderson,38.182184,-95.490351,census_gaz_place_2020,2077250,2397285,1930,2020,
+gnis:485660,Westwood,city,current,20091,Johnson,39.039379,-94.61558,census_gaz_place_2020,2077500,485660,1950,2020,
+gnis:485661,Westwood Hills,city,current,20091,Johnson,39.038905,-94.609664,census_gaz_place_2020,2077525,485661,1950,2020,
+gnis:2397289,Wetmore,city,current,20131,Nemaha,39.63558,-95.811378,census_gaz_place_2020,2077550,2397289,1910,2020,
+gnis:2397297,Wheaton,city,current,20149,Pottawatomie,39.502205,-96.318574,census_gaz_place_2020,2077700,2397297,1930,2020,
+gnis:2397300,White City,city,current,20127,Morris,38.793344,-96.734992,census_gaz_place_2020,2077825,2397300,1910,2020,
+gnis:2397301,White Cloud,city,current,20043,Doniphan,39.974342,-95.299039,census_gaz_place_2020,2077850,2397301,1910,2020,
+gnis:2397303,Whitewater,city,current,20015,Butler,37.96356,-97.146028,census_gaz_place_2020,2078050,2397303,1910,2020,
+gnis:2397306,Whiting,city,current,20085,Jackson,39.587874,-95.6112,census_gaz_place_2020,2078100,2397306,1910,2020,
+gnis:485662,Wichita,city,current,20173,Sedgwick,37.690638,-97.345836,census_gaz_place_2020,2079000,485662,1900,2020,
+gnis:2397313,Willard,city,current,20177,Shawnee,39.094061,-95.942916,census_gaz_place_2020,2079250,2397313,1920,2020,
+gnis:484952,Williams,historical town,historical,20047,Edwards,37.816683,-99.333725,gnis_historical_features,,484952,,,GNIS marks this feature historical; GNIS gives no dates
+gnis:2397319,Williamsburg,city,current,20059,Franklin,38.481056,-95.467501,census_gaz_place_2020,2079300,2397319,1910,2020,
+gnis:2806584,Williamstown,CDP,current,20087,Jefferson,39.064201,-95.332323,census_gaz_place_2020,2079375,2806584,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:2397322,Willis,city,current,20013,Brown,39.722642,-95.505789,census_gaz_place_2020,2079400,2397322,1910,2020,
+gnis:2397326,Willowbrook,city,current,20155,Reno,38.10117,-97.991932,census_gaz_place_2020,2079425,2397326,1960,2020,
+gnis:2397330,Wilmore,city,current,20033,Comanche,37.335036,-99.210197,census_gaz_place_2020,2079550,2397330,1930,2020,
+gnis:2629187,Wilroads Gardens,CDP,current,20057,Ford,37.715279,-99.926841,census_gaz_place_2020,2079625,2629187,2010,2020,KSAH footnote 1: Census Designated Place
+gnis:2397331,Wilsey,city,current,20127,Morris,38.635718,-96.676455,census_gaz_place_2020,2079650,2397331,1920,2020,
+gnis:2397332,Wilson,city,current,20053,Ellsworth,38.825332,-98.474923,census_gaz_place_2020,2079675,2397332,1910,2020,
+gnis:2397338,Winchester,city,current,20087,Jefferson,39.32272,-95.26916,census_gaz_place_2020,2079800,2397338,1910,2020,
+gnis:2397340,Windom,city,current,20113,McPherson,38.384134,-97.910165,census_gaz_place_2020,2079850,2397340,1910,2020,
+gnis:485663,Winfield,city,current,20035,Cowley,37.242774,-96.979674,census_gaz_place_2020,2079950,485663,1900,2020,
+gnis:2397350,Winona,city,current,20109,Logan,39.061717,-101.244927,census_gaz_place_2020,2080075,2397350,1930,2020,
+gnis:2397366,Woodbine,city,current,20041,Dickinson,38.795602,-96.959307,census_gaz_place_2020,2080350,2397366,1910,2020,
+gnis:2804528,Woodruff,CDP,current,20147,Phillips,39.987637,-99.431559,census_gaz_place_2020,2080400,2804528,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:2397374,Woodston,city,current,20163,Rooks,39.453885,-99.098307,census_gaz_place_2020,2080450,2397374,1910,2020,
+gnis:2629188,Wright,CDP,current,20057,Ford,37.775286,-99.890469,census_gaz_place_2020,2080500,2629188,2010,2020,KSAH footnote 1: Census Designated Place
+gnis:2806588,Yale,CDP,current,20037,Crawford,37.4894,-94.647355,census_gaz_place_2020,2080650,2806588,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:485664,Yates Center,city,current,20207,Woodson,37.867484,-95.75481,census_gaz_place_2020,2080700,485664,1910,2020,
+gnis:2629189,Yoder,CDP,current,20155,Reno,37.945462,-97.86811,census_gaz_place_2020,2080750,2629189,2010,2020,KSAH footnote 1: Census Designated Place
+gnis:2804661,Zeandale,CDP,current,20161,Riley,39.162791,-96.427893,census_gaz_place_2020,2080875,2804661,2020,2020,KSAH footnote 1: Census Designated Place
+gnis:2397400,Zenda,city,current,20095,Kingman,37.444077,-98.281996,census_gaz_place_2020,2080925,2397400,1920,2020,
+gnis:2397404,Zurich,city,current,20163,Rooks,39.232265,-99.4347,census_gaz_place_2020,2081025,2397404,1950,2020,
