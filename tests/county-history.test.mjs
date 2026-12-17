@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import ts from 'typescript';
 import { componentHarness } from './component-harness.mjs';
-import { buildCountyHistory, readHistoryInputs } from '../scripts/prepare-county-history.mjs';
+import { createHash } from 'node:crypto';
+import { readdir } from 'node:fs/promises';
+import { DOWNLOAD_DIR, buildCountyDownloads, buildCountyHistory, readHistoryInputs } from '../scripts/prepare-county-history.mjs';
 
 const compile = async (path, modules = {}) => { const exports = {}; new Function('exports', 'require', ts.transpileModule(await readFile(path, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText)(exports, name => { if (name in modules) return modules[name]; throw new Error(`Unexpected import: ${name}`); }); return exports; };
 const table = JSON.parse(await readFile('app/county-history.generated.json', 'utf8'));
@@ -69,4 +71,44 @@ test('Sedgwick County reads as the census and the atlas record it', async () => 
 test('the county page shows the history section', async () => {
   const page = await readFile('app/counties/county-page.tsx', 'utf8');
   assert.match(page, /<CountyHistorySection fips=\{county\.fips\} name=\{county\.name\} \/>/);
+});
+
+test('the public download files are exactly what the generator makes, and their checksums hold', async () => {
+  const expected = buildCountyDownloads(await readHistoryInputs());
+  assert.deepEqual((await readdir(DOWNLOAD_DIR)).sort(), [...expected.keys()].sort(), 'run node scripts/prepare-county-history.mjs');
+  for (const [name, text] of expected) assert.equal(await readFile(`${DOWNLOAD_DIR}/${name}`, 'utf8'), text, name);
+  const sums = (await readFile(`${DOWNLOAD_DIR}/sha256sums.txt`, 'utf8')).trim().split('\n').map(line => line.split('  '));
+  assert.equal(sums.length, expected.size - 1, 'every file but the checksum list itself');
+  for (const [digest, name] of sums) assert.equal(createHash('sha256').update(await readFile(`${DOWNLOAD_DIR}/${name}`)).digest('hex'), digest, name);
+  const catalog = JSON.parse(expected.get('catalog.json'));
+  assert.equal(catalog['dct:identifier'], 'release:settlements-infrastructure:kansas-county-history:v1');
+  assert.equal(catalog['dcat:distribution'].length, 3);
+  for (const item of catalog['dcat:distribution']) {
+    const name = item['dcat:downloadURL']['@id'].split('/').at(-1);
+    assert.equal(item['spdx:checksum']['spdx:checksumValue'], sums.find(([, file]) => file === name)[0], name);
+  }
+  const sedgwick = expected.get('20173-population.csv').trim().split('\n');
+  assert.equal(sedgwick.length, 18); assert.equal(sedgwick.at(-1), '20173,Sedgwick,2020,523824,ksah_2pop12');
+  const shapes = JSON.parse(expected.get('20173-boundaries.geojson'));
+  assert.equal(shapes.license, 'CC BY-NC-SA 2.5'); assert.match(shapes.attribution, /Newberry Library/);
+  assert.deepEqual(shapes.features.map(feature => feature.properties.version_id), ['kss_sedgwick_v1', 'kss_sedgwick_v2']);
+  for (const county of table.counties) for (const file of Object.values(county.downloads)) {
+    const bytes = await readFile(`public${file.href}`);
+    assert.equal(createHash('sha256').update(bytes).digest('hex'), file.sha256, file.href); assert.equal(bytes.length, file.bytes, file.href);
+  }
+});
+
+test('each county page offers its files with checksums and a citation', async () => {
+  const h = await componentHarness('app/counties/county-history.tsx', {
+    '../county-history': history, '../county-pages': pages, './counties.module.css': { default: {} },
+  });
+  const tree = h.render(h.exports.CountyHistorySection, { fips: '20173', name: 'Sedgwick County' });
+  const words = text(tree), hrefs = [];
+  const walk = node => { if (!node || typeof node !== 'object') return; if (Array.isArray(node)) return node.forEach(walk); if (node.props?.href) hrefs.push(node.props.href); walk(node.props?.children); };
+  walk(tree);
+  assert.ok(hrefs.includes('/data/county-history/v1/20173-population.csv')); assert.ok(hrefs.includes('/data/county-history/v1/20173-boundaries.geojson'));
+  assert.ok(hrefs.includes('/data/county-history/v1/catalog.json')); assert.ok(hrefs.includes('/data/county-history/v1/sha256sums.txt'));
+  assert.match(words, /Cite as: Kansas Frontier Matrix\. “Sedgwick County, Kansas:/);
+  assert.match(words, /share changed versions under the same license/);
+  assert.equal(history.fileSize(628), '628 bytes'); assert.equal(history.fileSize(10471), '10 KB'); assert.equal(history.fileSize(2637863), '2.6 MB');
 });

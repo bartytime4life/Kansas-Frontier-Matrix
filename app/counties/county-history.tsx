@@ -1,4 +1,4 @@
-import { COUNTY_HISTORY_BOX, COUNTY_HISTORY_SOURCE, boundarySummary, countyHistory, historyDate, populationSeries, readableChange } from "../county-history";
+import { COUNTY_HISTORY_BOX, COUNTY_HISTORY_DOWNLOADS, COUNTY_HISTORY_SOURCE, boundarySummary, fileSize, historyCitation, countyHistory, historyDate, populationSeries, readableChange } from "../county-history";
 import { number } from "../county-pages";
 import styles from "./counties.module.css";
 
@@ -55,6 +55,14 @@ export function CountyHistorySection({ fips, name }: { fips: string; name: strin
         <tbody>{history.population.map(([year, people]) => <tr key={year}><td>{year}</td><td>{people === null ? "Not counted" : number(people)}</td></tr>)}</tbody>
       </table>
     </details>
+
+    <h3>Download and cite</h3>
+    <ul className={styles.downloads}>
+      <li><a href={history.downloads.population.href} download>Population, 1860–2020 (CSV, {fileSize(history.downloads.population.bytes)})</a><code title={`sha256:${history.downloads.population.sha256}`}>sha256 {history.downloads.population.sha256.slice(0, 16)}…</code></li>
+      <li><a href={history.downloads.boundaries.href} download>Boundaries, every version (GeoJSON, {fileSize(history.downloads.boundaries.bytes)})</a><code title={`sha256:${history.downloads.boundaries.sha256}`}>sha256 {history.downloads.boundaries.sha256.slice(0, 16)}…</code></li>
+    </ul>
+    <p className={styles.source}>Cite as: {historyCitation(name)}</p>
+    <p className={styles.source}>All 105 counties in one file: <a href={COUNTY_HISTORY_DOWNLOADS.dataset[0].href} download>population CSV</a>, <a href={COUNTY_HISTORY_DOWNLOADS.dataset[1].href} download>boundary versions CSV</a>, <a href={COUNTY_HISTORY_DOWNLOADS.dataset[2].href} download>boundaries GeoJSON ({fileSize(COUNTY_HISTORY_DOWNLOADS.dataset[2].bytes)})</a>. <a href={COUNTY_HISTORY_DOWNLOADS.checksums}>Checksums</a> · <a href={COUNTY_HISTORY_DOWNLOADS.catalog.href}>Catalogue record (DCAT)</a>. The boundary files carry the CC BY-NC-SA 2.5 license: credit the Newberry Library, use them non-commercially and share changed versions under the same license.</p>
 
     <p className={styles.source}>The census counted each county as it existed that year. Before about 1890 the boundary often changed between censuses, so early numbers do not cover the same area as later ones. &ldquo;Not counted&rdquo; means the county was not yet organized or the source has no count.</p>
     <p className={styles.source}>Boundaries: <a href={source.boundaries.url}>{source.boundaries.title}</a>, {source.boundaries.publisher}, licensed <a href={source.boundaries.licenseUrl}>{source.boundaries.license}</a>. The drawings are simplified from the atlas; the atlas runs to {historyDate(source.boundaries.through)}. Population: <a href={source.population.url}>{source.population.title}</a>, {source.population.publisher}.</p>

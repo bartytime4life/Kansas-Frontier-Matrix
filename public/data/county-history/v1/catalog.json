@@ -1,0 +1,82 @@
+{
+  "@context": {
+    "dcat": "http://www.w3.org/ns/dcat#",
+    "dct": "http://purl.org/dc/terms/",
+    "spdx": "http://spdx.org/rdf/terms#",
+    "foaf": "http://xmlns.com/foaf/0.1/"
+  },
+  "@id": "https://kansasfrontiermatrix.com/data/county-history/v1/catalog.json",
+  "@type": "dcat:Dataset",
+  "dct:identifier": "release:settlements-infrastructure:kansas-county-history:v1",
+  "dct:title": "Kansas county history v1: county boundaries 1855–2000 and census population 1860–2020",
+  "dct:description": "Dated boundary versions for every Kansas county from the Atlas of Historical County Boundaries, and decennial census population for the 105 current counties, checked so that each decade’s county counts add up to the state total.",
+  "dct:publisher": {
+    "@type": "foaf:Organization",
+    "foaf:name": "Kansas Frontier Matrix"
+  },
+  "dct:issued": "2026-12-17",
+  "dct:spatial": "Kansas, United States",
+  "dct:temporal": "1855/2020",
+  "dct:source": [
+    {
+      "@id": "https://publications.newberry.org/ahcb/"
+    },
+    {
+      "@id": "https://ksdata.ku.edu/ksdata/ksah/population/"
+    }
+  ],
+  "dct:rights": "Boundaries: Dr. William M. Scholl Center for American History and Culture, The Newberry Library, CC BY-NC-SA 2.5; derivatives share alike. Population: U.S. Census counts as tabulated by Institute for Policy & Social Research, University of Kansas.",
+  "dcat:landingPage": {
+    "@id": "https://kansasfrontiermatrix.com/counties"
+  },
+  "dcat:distribution": [
+    {
+      "@type": "dcat:Distribution",
+      "dct:title": "Census population by county, 1860–2020 (CSV)",
+      "dcat:downloadURL": {
+        "@id": "https://kansasfrontiermatrix.com/data/county-history/v1/county_population.csv"
+      },
+      "dcat:mediaType": "text/csv",
+      "dct:license": {
+        "@id": "https://creativecommons.org/publicdomain/mark/1.0/"
+      },
+      "spdx:checksum": {
+        "@type": "spdx:Checksum",
+        "spdx:algorithm": "spdx:checksumAlgorithm_sha256",
+        "spdx:checksumValue": "424cc8250112ae4cb74fe918191f193197f6efb4a816d085cd48521e62a2aef8"
+      }
+    },
+    {
+      "@type": "dcat:Distribution",
+      "dct:title": "County boundary versions and the laws that made them (CSV)",
+      "dcat:downloadURL": {
+        "@id": "https://kansasfrontiermatrix.com/data/county-history/v1/county_versions.csv"
+      },
+      "dcat:mediaType": "text/csv",
+      "dct:license": {
+        "@id": "https://creativecommons.org/licenses/by-nc-sa/2.5/"
+      },
+      "spdx:checksum": {
+        "@type": "spdx:Checksum",
+        "spdx:algorithm": "spdx:checksumAlgorithm_sha256",
+        "spdx:checksumValue": "4d34ca4740fed83244d780a7187a43e9111d3f2883050a37a0647a75409d9ae6"
+      }
+    },
+    {
+      "@type": "dcat:Distribution",
+      "dct:title": "County boundary polygons, 1855–2000 (GeoJSON)",
+      "dcat:downloadURL": {
+        "@id": "https://kansasfrontiermatrix.com/data/county-history/v1/county_boundaries.geojson"
+      },
+      "dcat:mediaType": "application/geo+json",
+      "dct:license": {
+        "@id": "https://creativecommons.org/licenses/by-nc-sa/2.5/"
+      },
+      "spdx:checksum": {
+        "@type": "spdx:Checksum",
+        "spdx:algorithm": "spdx:checksumAlgorithm_sha256",
+        "spdx:checksumValue": "46adc6b8591ceb5d89a91059a1b1ea6402905027f8bca924c83fb88018a9de2f"
+      }
+    }
+  ]
+}

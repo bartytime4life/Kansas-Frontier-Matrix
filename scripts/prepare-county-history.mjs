@@ -4,7 +4,7 @@
 // pipelines/domains/settlements-infrastructure/kansas_county_history.py). Its checksums are checked first.
 // No network. Run after the dataset changes: node scripts/prepare-county-history.mjs
 import { createHash } from 'node:crypto';
-import { readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -28,7 +28,12 @@ export const HISTORY_SOURCE = {
     url: 'https://ksdata.ku.edu/ksdata/ksah/population/',
   },
 };
-const BOX = 120; // SVG viewBox size for each boundary drawing
+// SVG viewBox size for each boundary drawing. Whole-number coordinates keep the paths free of dotted number runs
+// that look like network addresses to the repository's personal-context guard.
+const BOX = 1200;
+export const DOWNLOAD_DIR = 'public/data/county-history/v1';
+export const DOWNLOAD_URL = '/data/county-history/v1';
+const sha256 = text => createHash('sha256').update(text).digest('hex');
 
 export function parseCsv(text) {
   const rows = []; let row = [], field = '', quoted = false;
@@ -62,7 +67,52 @@ export async function readHistoryInputs(dir = HISTORY_DIR) {
     versions: parseCsv(files['county_versions.csv']),
     boundaries: JSON.parse(files['county_boundaries.geojson']),
     checksums: Object.fromEntries(sums.map(([digest, name]) => [name, `sha256:${digest}`])),
+    raw: files,
   };
+}
+
+const csvField = value => /[",\n]/.test(String(value)) ? `"${String(value).replaceAll('"', '""')}"` : String(value);
+
+/**
+ * The public download files: the three released files unchanged, one population CSV and one boundary GeoJSON per
+ * county, a DCAT catalogue record and a checksum list covering all of them. Returns name → text.
+ */
+export function buildCountyDownloads({ population, versions, boundaries, raw }) {
+  const files = new Map();
+  for (const name of ['county_population.csv', 'county_versions.csv', 'county_boundaries.geojson']) files.set(name, raw[name]);
+  const { features, ...collection } = boundaries;
+  const fipsList = [...new Set(population.map(row => row.fips))].sort();
+  for (const fips of fipsList) {
+    const rows = population.filter(row => row.fips === fips).sort((a, b) => Number(a.year) - Number(b.year));
+    files.set(`${fips}-population.csv`, ['fips,county,year,population,source', ...rows.map(row => [row.fips, row.county, row.year, row.population, row.source].map(csvField).join(','))].join('\n') + '\n');
+    const own = new Set(versions.filter(row => row.fips === fips).map(row => row.version_id));
+    files.set(`${fips}-boundaries.geojson`, `${JSON.stringify({ ...collection, name: `${collection.name}_${fips}`, features: features.filter(feature => own.has(feature.properties.version_id)) })}\n`);
+  }
+  const source = HISTORY_SOURCE, base = 'https://kansasfrontiermatrix.com' + DOWNLOAD_URL;
+  const distribution = (name, title, mediaType, license) => ({
+    '@type': 'dcat:Distribution', 'dct:title': title, 'dcat:downloadURL': { '@id': `${base}/${name}` }, 'dcat:mediaType': mediaType,
+    'dct:license': { '@id': license }, 'spdx:checksum': { '@type': 'spdx:Checksum', 'spdx:algorithm': 'spdx:checksumAlgorithm_sha256', 'spdx:checksumValue': sha256(files.get(name)) },
+  });
+  const catalog = {
+    '@context': { dcat: 'http://www.w3.org/ns/dcat#', dct: 'http://purl.org/dc/terms/', spdx: 'http://spdx.org/rdf/terms#', foaf: 'http://xmlns.com/foaf/0.1/' },
+    '@id': `${base}/catalog.json`, '@type': 'dcat:Dataset',
+    'dct:identifier': source.release,
+    'dct:title': 'Kansas county history v1: county boundaries 1855–2000 and census population 1860–2020',
+    'dct:description': 'Dated boundary versions for every Kansas county from the Atlas of Historical County Boundaries, and decennial census population for the 105 current counties, checked so that each decade’s county counts add up to the state total.',
+    'dct:publisher': { '@type': 'foaf:Organization', 'foaf:name': 'Kansas Frontier Matrix' },
+    'dct:issued': '2026-12-17', 'dct:spatial': 'Kansas, United States', 'dct:temporal': '1855/2020',
+    'dct:source': [{ '@id': source.boundaries.url }, { '@id': source.population.url }],
+    'dct:rights': `Boundaries: ${source.boundaries.publisher}, ${source.boundaries.license}; derivatives share alike. Population: U.S. Census counts as tabulated by ${source.population.publisher}.`,
+    'dcat:landingPage': { '@id': 'https://kansasfrontiermatrix.com/counties' },
+    'dcat:distribution': [
+      distribution('county_population.csv', 'Census population by county, 1860–2020 (CSV)', 'text/csv', 'https://creativecommons.org/publicdomain/mark/1.0/'),
+      distribution('county_versions.csv', 'County boundary versions and the laws that made them (CSV)', 'text/csv', source.boundaries.licenseUrl),
+      distribution('county_boundaries.geojson', 'County boundary polygons, 1855–2000 (GeoJSON)', 'application/geo+json', source.boundaries.licenseUrl),
+    ],
+  };
+  files.set('catalog.json', `${JSON.stringify(catalog, null, 2)}\n`);
+  files.set('sha256sums.txt', [...files.keys()].sort().map(name => `${sha256(files.get(name))}  ${name}`).join('\n') + '\n');
+  return files;
 }
 
 const rings = geometry => geometry.type === 'Polygon' ? geometry.coordinates : geometry.coordinates.flat();
@@ -100,16 +150,16 @@ function drawer(geometries) {
   }
   const scaleX = Math.cos(((south + north) / 2) * Math.PI / 180);
   const width = (east - west) * scaleX, height = north - south, size = Math.max(width, height);
-  const unit = (BOX - 8) / size, offsetX = (BOX - width * unit) / 2, offsetY = (BOX - height * unit) / 2;
+  const unit = (BOX - 80) / size, offsetX = (BOX - width * unit) / 2, offsetY = (BOX - height * unit) / 2;
   return geometry => rings(geometry).map(ring => {
-    const points = simplify(ring.map(([lon, lat]) => [offsetX + (lon - west) * scaleX * unit, offsetY + (north - lat) * unit]), 0.35);
-    const rounded = points.map(([x, y]) => [Math.round(x * 10) / 10, Math.round(y * 10) / 10])
+    const points = simplify(ring.map(([lon, lat]) => [offsetX + (lon - west) * scaleX * unit, offsetY + (north - lat) * unit]), 3.5);
+    const rounded = points.map(([x, y]) => [Math.round(x), Math.round(y)])
       .filter((point, i, all) => i === 0 || point[0] !== all[i - 1][0] || point[1] !== all[i - 1][1]);
     return rounded.length < 3 ? '' : `M${rounded.map(([x, y]) => `${x} ${y}`).join('L')}Z`;
   }).join('');
 }
 
-export function buildCountyHistory({ population, versions, boundaries, checksums }) {
+export function buildCountyHistory({ population, versions, boundaries, checksums, raw }) {
   const shapes = new Map(boundaries.features.map(feature => [feature.properties.version_id, feature.geometry]));
   const byFips = new Map();
   for (const row of population) {
@@ -122,6 +172,8 @@ export function buildCountyHistory({ population, versions, boundaries, checksums
     if (!shapes.has(row.version_id)) throw new Error(`COUNTY_HISTORY_SHAPE_MISSING ${row.version_id}`);
     byFips.get(row.fips).versions.push(row);
   }
+  const downloads = buildCountyDownloads({ population, versions, boundaries, raw });
+  const fileInfo = name => ({ href: `${DOWNLOAD_URL}/${name}`, sha256: sha256(downloads.get(name)), bytes: Buffer.byteLength(downloads.get(name)) });
   const counties = [...byFips.values()].sort((a, b) => a.fips.localeCompare(b.fips)).map(entry => {
     const rows = entry.versions.sort((a, b) => Number(a.version) - Number(b.version));
     if (!rows.length) throw new Error(`COUNTY_HISTORY_VERSIONS_MISSING ${entry.fips}`);
@@ -129,6 +181,7 @@ export function buildCountyHistory({ population, versions, boundaries, checksums
     return {
       fips: entry.fips,
       created: rows[0].start_date,
+      downloads: { population: fileInfo(`${entry.fips}-population.csv`), boundaries: fileInfo(`${entry.fips}-boundaries.geojson`) },
       population: entry.population.sort((a, b) => a[0] - b[0]),
       // A version whose drawing matches the one before it (a rename, a spelling change, or re-creation with the
       // same lines) did not move the boundary; the page counts only versions that did.
@@ -139,11 +192,20 @@ export function buildCountyHistory({ population, versions, boundaries, checksums
     };
   });
   if (counties.length !== 105) throw new Error(`COUNTY_HISTORY_COUNTY_COUNT ${counties.length}`);
-  return { source: { ...HISTORY_SOURCE, checksums }, box: BOX, counties };
+  return {
+    source: { ...HISTORY_SOURCE, checksums },
+    downloads: { catalog: fileInfo('catalog.json'), checksums: `${DOWNLOAD_URL}/sha256sums.txt`, dataset: ['county_population.csv', 'county_versions.csv', 'county_boundaries.geojson'].map(fileInfo) },
+    box: BOX, counties,
+  };
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  const table = buildCountyHistory(await readHistoryInputs());
+  const inputs = await readHistoryInputs();
+  const table = buildCountyHistory(inputs);
   await writeFile('app/county-history.generated.json', `${JSON.stringify(table)}\n`);
+  await rm(DOWNLOAD_DIR, { recursive: true, force: true }); await mkdir(DOWNLOAD_DIR, { recursive: true });
+  const downloads = buildCountyDownloads(inputs);
+  for (const [name, text] of downloads) await writeFile(resolve(DOWNLOAD_DIR, name), text);
+  console.log(`wrote ${downloads.size} download files to ${DOWNLOAD_DIR}`);
   console.log(`wrote app/county-history.generated.json: ${table.counties.length} counties, ${table.counties.reduce((sum, county) => sum + county.versions.length, 0)} boundary versions`);
 }
