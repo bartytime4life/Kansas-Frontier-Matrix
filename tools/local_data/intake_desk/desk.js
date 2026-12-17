@@ -8,17 +8,13 @@ const workspacePath = path => WORKSPACE ? `/api/workspace/${WORKSPACE}${path.sli
 let TOKEN = (() => {
   const params = new URLSearchParams(location.hash.slice(1));
   const values = params.getAll("kfm-intake");
-  const key = "kfm-intake-session";
-  let token = "";
-  if (values.length) {
-    token = values.length === 1 && values[0].length === 43 && /^[A-Za-z0-9_-]{43}$/.test(values[0]) ? values[0] : "";
-    params.delete("kfm-intake");
-    history.replaceState(null, "", location.pathname + location.search + (params.size ? "#" + params : ""));
-    try { if (token) sessionStorage.setItem(key, token); else sessionStorage.removeItem(key); } catch { /* Memory still works. */ }
-  } else {
-    try { token = sessionStorage.getItem(key) || ""; } catch { /* Storage can be disabled. */ }
-  }
-  return token.length === 43 && /^[A-Za-z0-9_-]{43}$/.test(token) ? token : "";
+  // Retire any copy left by an older Desk without reading it. The private
+  // link authorizes this document only. Studio uses its own session below.
+  try { sessionStorage.removeItem("kfm-intake-session"); } catch { /* Storage can be disabled. */ }
+  if (!values.length) return "";
+  params.delete("kfm-intake");
+  history.replaceState(null, "", location.pathname + location.search + (params.size ? "#" + params : ""));
+  return !WORKSPACE && values.length === 1 && values[0].length === 43 && /^[A-Za-z0-9_-]{43}$/.test(values[0]) ? values[0] : "";
 })();
 const SESSION = WORKSPACE ? fetch("/api/session", {cache:"no-store",credentials:"omit",redirect:"error"})
   .then(async response => { if (!response.ok) throw new Error("Could not connect to the local workspace."); TOKEN = (await response.json()).token; })
@@ -86,7 +82,7 @@ function toast(message) {
 }
 async function api(path, body) {
   await SESSION;
-  if (!TOKEN) throw new Error("Open the private connection link printed by Intake Desk in your terminal.");
+  if (!TOKEN) throw new Error("Open the private connection link printed by Intake Desk in your terminal. After a reload, reopen that link in a new tab.");
   const options = body === undefined ? { cache: "no-store", credentials: "omit", redirect: "error", headers: { "X-KFM-Session": TOKEN } }
     : { method: "POST", cache: "no-store", credentials: "omit", redirect: "error", headers: { "Content-Type": "application/json", "X-KFM-Session": TOKEN }, body: JSON.stringify(body) };
   const response = await fetch(workspacePath(path), options);

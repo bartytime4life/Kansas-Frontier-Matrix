@@ -1,3 +1,4 @@
+import { runFixture } from "./helpers/trusted-fixture.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
@@ -31,7 +32,7 @@ function visit(node) {
 }
 visit(ast);
 assert.ok(modalEffect && shortcutEffect && focusableExpression && selector);
-const evaluate = (code, scope) => new Function(...Object.keys(scope), ts.transpileModule(`return (${code});`, { compilerOptions:{ target:ts.ScriptTarget.ES2022 } }).outputText)(...Object.values(scope));
+const evaluate = (code, scope) => runFixture(ts.transpileModule(`return (${code});`, { compilerOptions:{ target:ts.ScriptTarget.ES2022 } }).outputText, scope);
 
 class Element {
   children = []; parentElement = null; inert = false; attributes = new Map(); listeners = new Map(); tabIndex = -1; isConnected = true;

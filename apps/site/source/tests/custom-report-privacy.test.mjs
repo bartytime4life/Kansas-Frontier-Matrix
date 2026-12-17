@@ -1,3 +1,4 @@
+import { runFixture } from "./helpers/trusted-fixture.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
@@ -33,7 +34,7 @@ function context({privateState = false, privateRef = false, scope = "VIEWPORT"} 
     reportLayerSummary: [], reportEvidenceCounts: {}, reportFindings: [], terrainSourceFor: () => ({attribution: "USGS display DEM"}),
   };
 }
-const run = values => new Function(...Object.keys(values), `${js}; return build("2026-10-11T20:00:00Z");`)(...Object.values(values));
+const run = values => runFixture(`${js}; return build("2026-10-11T20:00:00Z");`, values);
 
 test("private report JSON withholds every geometry carrier and point label for both export scopes", () => {
   for (const scope of ["VIEWPORT", "ANALYSIS_AREA"]) for (const [privateState, privateRef] of [[true,false], [false,true], [true,true]]) {
@@ -55,7 +56,7 @@ test("non-private reports retain deliberate geometry, source height and measurem
     const result = run(context({scope}));
     assert.deepEqual(result.mapContext.center, coordinate);
     assert.deepEqual(result.mapContext[scope === "VIEWPORT" ? "viewport" : "analysisArea"], bounds);
-    assert.deepEqual(result.measurements.coordinates, [coordinate]);
+    assert.deepEqual(structuredClone(result.measurements.coordinates), [coordinate]);
     assert.equal(result.measurements.label, `Point ${coordinate.join(", ")}`);
     assert.equal(result.mapContext.terrain.heightOverlay.lockedReading.elevationMeters, 400);
   }

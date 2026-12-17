@@ -1,3 +1,4 @@
+import { runFixture } from "./helpers/trusted-fixture.mjs";
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
@@ -17,7 +18,7 @@ visit(ast);
 function execute(name, scope) {
   assert.ok(callbacks.has(name), `run the actual ${name} handler`);
   const code = ts.transpileModule(`return ${callbacks.get(name)};`, {compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
-  return new Function(...Object.keys(scope), code)(...Object.values(scope));
+  return runFixture(code, scope);
 }
 function harness(workspace = 'reports') {
   const state = {primary:workspace, timeline:true, left:true, utility:false, draft:{title:'Preserved owner draft'}, snapshot:{id:'existing-snapshot'}};
@@ -75,7 +76,7 @@ test('map utility focus waits through its opening paint, suppresses draft focus 
   for(const primaryWorkspace of ['reports','stories','map'])for(const mapUtilityOpen of [false,true])for(const cancelAt of ['commit','paint','after-focus']){
     const frames=[],focused=[],cancelled=new Set();let painted=false;
     const scope={primaryWorkspace,mapUtilityOpen,mapUtilityPanelRef:{current:{}},visibleFocusableElements:()=>[{focus:()=>{assert.equal(painted,true);focused.push(primaryWorkspace);}}],window:{requestAnimationFrame(fn){frames.push(fn);return frames.length;},cancelAnimationFrame(id){cancelled.add(id);}}};
-    const cleanup=new Function(...Object.keys(scope),code)(...Object.values(scope))();
+    const cleanup=runFixture(code, scope)();
     assert.deepEqual(focused,[]);const active=primaryWorkspace==='map'&&mapUtilityOpen;
     assert.equal(frames.length,active?1:0);
     if(!active)continue;

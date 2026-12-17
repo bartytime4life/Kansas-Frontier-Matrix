@@ -301,12 +301,18 @@ on a native Windows host.
 
 Each service start prints private connection links in its operator terminal.
 Open the link for the browser origin you use. The `kfm-downloads`, `kfm-intake`,
-or `kfm-basemap` URL fragment provisions that service's per-process capability;
-the browser removes the fragment and keeps it in memory and tab-scoped session
-storage. Fragments are not sent in HTTP requests. Open each service's link in
-the same Explorer tab to connect multiple companions, and open the Intake Desk
-link separately for its standalone UI. After a service restart, open its new
-link. A bare URL does not provision authority.
+or `kfm-basemap` URL fragment provisions that service's per-process capability.
+The browser removes the capability from the address bar. Fragments stay out of
+HTTP requests. A bare URL grants no authority.
+
+- In Explorer, open each service's link in the same tab to connect multiple
+  companions. Explorer uses memory and tab-scoped session storage.
+- Open the standalone Intake Desk separately. It keeps its capability in
+  memory for the current document and clears any old Desk session copy.
+  **After reloading, reopen the private terminal link in a new tab.**
+  Intake Studio workspaces continue to use Studio sign-in.
+
+After a service restart, use the new link from the terminal.
 
 Every private API GET and POST requires `X-KFM-Session`, including status and
 catalog reads. The Intake Desk HTML/CSS/JS shell is public and contains no

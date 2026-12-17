@@ -1,3 +1,4 @@
+import { mockedFetch, runFixture } from "./helpers/trusted-fixture.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
@@ -7,7 +8,7 @@ async function compile(name, imports = {}) {
   const source = await readFile(new URL(`../app/${name}.ts`, import.meta.url), "utf8");
   const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
   const compiled = { exports: {} };
-  new Function("require", "module", "exports", code)(id => imports[id], compiled, compiled.exports);
+  runFixture(code, { require: id => imports[id], module: compiled, exports: compiled.exports, fetch: mockedFetch });
   return compiled.exports;
 }
 const bounded = await compile("bounded-json");

@@ -1,3 +1,4 @@
+import { runFixture } from "./helpers/trusted-fixture.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
@@ -11,7 +12,7 @@ function visit(node) { nodes.push(node); ts.forEachChild(node, visit); }
 visit(page);
 const attr = (node, name) => node.attributes.properties.find(a => a.name?.getText(page) === name)?.initializer;
 const declaration = name => nodes.find(n => ts.isVariableDeclaration(n) && n.name.getText(page) === name).initializer;
-const evaluate = (node, scope) => new Function(...Object.keys(scope), ts.transpileModule(`const result = ${node.getText(page)};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText + "; return result;")(...Object.values(scope));
+const evaluate = (node, scope) => runFixture(ts.transpileModule(`const result = ${node.getText(page)};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText + "; return result;", scope);
 
 test("Map identifies one foreground mode and switching out of Underground/Compare reveals the chosen map", () => {
   const group = declaration("mapRepresentationControls");

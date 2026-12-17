@@ -1,3 +1,4 @@
+import { runFixture } from "./helpers/trusted-fixture.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
@@ -92,7 +93,7 @@ function fixture({ map = false, deferReads = false } = {}) {
     if (key.endsWith("Ref")) return target[key] = { current: null };
     throw new Error(`Missing investigation fixture binding ${String(key)}`);
   } });
-  const evaluate = code => new Function("scope", `with(scope){${ts.transpileModule(`return (${code});`, { compilerOptions: { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React, jsxFactory: "jsx" } }).outputText}}`)(scope);
+  const evaluate = code => runFixture(`with(scope){${ts.transpileModule(`return (${code});`, { compilerOptions: { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React, jsxFactory: "jsx" } }).outputText}}`, { scope });
   for (const name of ["validLayerPayload", "refreshOfficialContext", "loadOfficialArchiveDay", "setOfficialContextVisible", "setOfficialContextOpacity", "chooseTerrainProvider", "persistSavedWorkspaces", "saveCurrentWorkspace", "loadSavedWorkspace", "stopPlaceTour", "reorderSavedWorkspace", "deleteSavedWorkspace"]) {
     assert.ok(callbacks.has(name), name); bindings[name] = evaluate(callbacks.get(name));
   }
@@ -125,7 +126,7 @@ test("actual Place save and library restore recover public layers, opacity, comm
   assert.equal(f.state.officialArchiveDays[QUAKE], A); assert.equal(f.state.terrainProvider, "usgs-3dep");
   assert.equal(f.requests.length, 1); assert.match(f.requests[0].url, /day=2026-09-20$/);
   assert.equal(f.bindings.officialPayloadsRef.current[QUAKE].sourceDay, A);
-  assert.deepEqual(f.state.view, capture); assert.deepEqual(f.bindings.pendingViewRef.current, capture);
+  assert.deepEqual(structuredClone(f.state.view), capture); assert.deepEqual(structuredClone(f.bindings.pendingViewRef.current), capture);
   assert.match(f.messages.at(-1), /saved source settings restored|dated source records|no mapped records returned/);
   assert.equal(JSON.parse(f.values.get(KEY))[0].sourceSettings.archiveDays[QUAKE], A);
 });
@@ -152,15 +153,15 @@ test("pending, failed, wrong-day and uncommitted smoke targets cannot become a s
 
 test("camera is queued before acquisition and survives initialization, including bounded globe and regional views", async () => {
   const f = fixture(), snapshot = f.save(); f.changeToB(); f.load(snapshot);
-  assert.deepEqual(f.evaluate(initialView), capture, "run the constructor's actual initial-view expression after early restore");
+  assert.deepEqual(structuredClone(f.evaluate(initialView)), capture, "run the constructor's actual initial-view expression after early restore");
   assert.ok(constructorPitchLimit); assert.equal(f.evaluate(constructorPitchLimit), 72, "the constructor must use the restored terrain limit before any React effects run");
   assert.equal(f.bindings.projectionRef.current, "mercator"); assert.equal(f.bindings.basemapRef.current, "standard");
   assert.equal(f.bindings.terrainProviderRef.current, "usgs-3dep");
-  assert.deepEqual(f.state.view, capture); assert.deepEqual(f.bindings.cameraHistoryRef.current, [capture]);
+  assert.deepEqual(structuredClone(f.state.view), capture); assert.deepEqual(structuredClone(f.bindings.cameraHistoryRef.current), [capture]);
   const global = { ...snapshot, projection: "globe", view: { center: [250, 95], zoom: -4, bearing: 400, pitch: 100 } };
-  f.load(global); assert.deepEqual(f.state.view, { center: [180, 85], zoom: 0, bearing: 180, pitch: 72 });
+  f.load(global); assert.deepEqual(structuredClone(f.state.view), { center: [180, 85], zoom: 0, bearing: 180, pitch: 72 });
   f.load({ ...global, projection: "mercator", scene: { ...snapshot.scene, preset: "overview-2d" } });
-  assert.deepEqual(f.state.view, { center: [-92, 42.2], zoom: 4, bearing: 180, pitch: 60 });
+  assert.deepEqual(structuredClone(f.state.view), { center: [-92, 42.2], zoom: 4, bearing: 180, pitch: 60 });
   assert.equal(f.evaluate(constructorPitchLimit), 60);
   await settle();
 });
@@ -168,7 +169,7 @@ test("camera is queued before acquisition and survives initialization, including
 test("a ready map receives the same safe queued camera and full terrain pitch", async () => {
   const f = fixture({ map: true }), snapshot = f.save(); f.changeToB(); f.load(snapshot);
   assert.ok(f.moves.some(item => item.maxPitch === 72));
-  assert.deepEqual(f.moves.at(-1), { ...capture, duration: 650 }); assert.deepEqual(f.bindings.pendingViewRef.current, capture);
+  assert.deepEqual(structuredClone(f.moves.at(-1)), { ...capture, duration: 650 }); assert.deepEqual(structuredClone(f.bindings.pendingViewRef.current), capture);
   await settle();
 });
 
@@ -187,10 +188,10 @@ test("location-derived or legacy cameras and AOIs stay generalized; no provider 
   f.state.analysisArea = { west: -99.31, east: -99.29, south: 37.79, north: 37.81 };
   f.bindings.officialArchivePayloadsRef.current[QUAKE] = { ...payload(QUAKE, A), featureCount: 1, data: { type: "FeatureCollection", features: [{ id: "SYNTHETIC-MEASUREMENT-DO-NOT-CACHE" }] } };
   const snapshot = f.save(), raw = f.values.get(KEY);
-  assert.deepEqual(snapshot.view, KANSAS); assert.equal(snapshot.analysisArea, null); assert.equal(snapshot.measurement, null);
+  assert.deepEqual(structuredClone(snapshot.view), KANSAS); assert.equal(snapshot.analysisArea, null); assert.equal(snapshot.measurement, null);
   assert.equal(JSON.parse(raw)[0].researchContext, undefined); assert.equal(JSON.parse(raw)[0].subsurfaceContext, undefined); assert.doesNotMatch(raw, /SYNTHETIC-MEASUREMENT-DO-NOT-CACHE/);
   const legacy = { ...snapshot, view: capture, analysisArea: f.state.analysisArea }; delete legacy.locationCameraRedacted; delete legacy.sourceSettings;
-  f.load(legacy); assert.deepEqual(f.state.view, KANSAS); assert.equal(f.state.analysisArea, null); assert.equal(f.state.locationCameraRedacted, true);
+  f.load(legacy); assert.deepEqual(structuredClone(f.state.view), KANSAS); assert.equal(f.state.analysisArea, null); assert.equal(f.state.locationCameraRedacted, true);
 });
 
 test("removed public source identities never activate unknown providers and current selection counts include public sources", () => {

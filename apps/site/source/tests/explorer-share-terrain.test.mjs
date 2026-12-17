@@ -1,3 +1,4 @@
+import { runFixture } from "./helpers/trusted-fixture.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
@@ -25,7 +26,7 @@ function visit(node) {
   ts.forEachChild(node, visit);
 }
 visit(ast);
-const compile = (code, scope) => new Function("scope", `with(scope){${ts.transpileModule(`return (${code});`, { compilerOptions:{ target:ts.ScriptTarget.ES2022 } }).outputText}}`)(scope);
+const compile = (code, scope) => runFixture(`with(scope){${ts.transpileModule(`return (${code});`, { compilerOptions:{ target:ts.ScriptTarget.ES2022 } }).outputText}}`, { scope });
 const KANSAS = { center:[-98.38, 38.48], zoom:5.45, bearing:0, pitch:0 };
 const camera = { center:[-99.3, 37.8], zoom:10, bearing:15, pitch:60 };
 const ref = current => ({ current });
@@ -108,7 +109,7 @@ test("actual Share current view round-trips both allowlisted DEMs into the first
     const receiver = fixture({ provider:provider === "mapzen" ? "usgs-3dep" : "mapzen" }); receiver.restore(url.search);
     assert.equal(receiver.state.terrainProvider, provider); assert.equal(receiver.bindings.terrainProviderRef.current, provider);
     assert.equal(receiver.state.scenePreset, "elevation-3d"); assert.equal(receiver.state.verticalExaggeration, 1.5);
-    assert.deepEqual(receiver.state.view, camera); assert.deepEqual(receiver.state.analysisArea, sender.state.analysisArea);
+    assert.deepEqual(structuredClone(receiver.state.view), camera); assert.deepEqual(structuredClone(receiver.state.analysisArea), sender.state.analysisArea);
     assert.equal(receiver.bindings.explorerRestoredRef.current, true);
     receiver.present(); assert.equal(receiver.carriers[0].carrier.id, terrain.terrainSourceFor(provider).id);
     assert.equal(receiver.carriers[0].scale, 1.5); assert.match(receiver.carriers[0].carrier.boundary, /not|does not/i);
@@ -133,7 +134,7 @@ test("legacy, blank and unrecognized DEM parameters select Mapzen without retain
     f.restore(params);
     assert.equal(f.state.terrainProvider, "mapzen", String(value)); assert.equal(f.bindings.terrainProviderRef.current, "mapzen");
     assert.equal(f.bindings.attachedTerrainProviderRef.current, null); assert.equal(f.state.terrainElevationReading, null); assert.equal(f.state.terrainElevationUnavailable, null); assert.equal(f.state.terrainState, "LOADING");
-    assert.equal(f.state.scenePreset, "elevation-3d"); assert.deepEqual(f.state.view, camera); assert.equal(f.state.layerPreferencesReady, true);
+    assert.equal(f.state.scenePreset, "elevation-3d"); assert.deepEqual(structuredClone(f.state.view), camera); assert.equal(f.state.layerPreferencesReady, true);
     f.present(); assert.equal(f.carriers[0].carrier.id, terrain.terrainSourceFor("mapzen").id);
   }
 });
@@ -159,9 +160,9 @@ test("DEM sharing preserves camera and AOI redaction while unrelated public view
     assert.equal(params.get("dem"), "usgs-3dep"); assert.equal(params.get("privacy"), "location-camera-redacted"); assert.equal(params.has("aoi"), false);
     assert.equal(params.get("c"), "-98.38000,38.48000"); assert.equal(params.get("z"), "5.45"); assert.equal(params.has("p"), false);
     const receiver = fixture(); receiver.restore(params);
-    assert.deepEqual(receiver.state.view, KANSAS); assert.equal(receiver.state.analysisArea, null); assert.equal(receiver.state.locationCameraRedacted, true);
+    assert.deepEqual(structuredClone(receiver.state.view), KANSAS); assert.equal(receiver.state.analysisArea, null); assert.equal(receiver.state.locationCameraRedacted, true);
     assert.equal(receiver.state.terrainProvider, "usgs-3dep"); assert.equal(receiver.state.basemap, "midnight");
-    assert.equal(receiver.state.opacity["synthetic-layer"], .7); assert.deepEqual(receiver.state.layerOrder, ["synthetic-layer"]);
+    assert.equal(receiver.state.opacity["synthetic-layer"], .7); assert.deepEqual(structuredClone(receiver.state.layerOrder), ["synthetic-layer"]);
     assert.equal(receiver.state.year, 2026); assert.equal(receiver.state.atmospherePreset, "clear"); assert.equal(receiver.state.lightAzimuth, 235); assert.equal(receiver.state.fieldOfView, 36);
   }
 });

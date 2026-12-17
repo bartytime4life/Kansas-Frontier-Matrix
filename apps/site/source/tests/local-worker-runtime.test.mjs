@@ -137,8 +137,10 @@ test("local entry rejects forged edge identity and a rebound Host before invokin
   const entryModule = await import(`data:text/javascript;base64,${Buffer.from(localEntry(4173).replaceAll('"./index.js"', JSON.stringify(url))).toString("base64")}`);
   assert.equal(entryModule.marker, "preserved");
   assert.equal(entryModule.default.scheduled(), "preserved");
+  const rebound = new URL("http://127.0.0.1:4173/api/governed/v1/knowledge");
+  rebound.hostname = "attacker.example";
   for (const request of [
-    new Request("http://attacker.example:4173/api/governed/v1/knowledge"),
+    new Request(rebound),
     new Request("http://127.0.0.1:4175/"),
     new Request("http://127.0.0.1:4173/", { headers: { "OAI-Authenticated-User-Email": "owner@example.com" } }),
     new Request("http://127.0.0.1:4173/", { headers: { "oai-authenticated-user-id": "owner" } }),

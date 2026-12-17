@@ -1,3 +1,4 @@
+import { runFixture } from "./helpers/trusted-fixture.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
@@ -91,7 +92,7 @@ async function environmentCallback() {
   const tree = ts.createSourceFile("runtime.ts", source, ts.ScriptTarget.Latest, true);
   const statement = (name) => tree.statements.find((node) => ts.isVariableStatement(node) && node.declarationList.declarations.some((decl) => decl.name.getText(tree) === name)).getText(tree).replace(/^export /, "");
   const code = transpile(`${statement("SCENE_SKIES")}\n${statement("applySceneEnvironment")}`);
-  return new Function("effects", `const { effectiveSceneLight, registerCurtainLight, sceneEffectsFor, CINEMATIC_SKIES, GLOBE_ATMOSPHERE_BLEND, CINEMATIC_LIGHT_COLOR, CINEMATIC_LIGHT_INTENSITY } = effects; ${code}; return applySceneEnvironment;`)(effects);
+  return runFixture(`const { effectiveSceneLight, registerCurtainLight, sceneEffectsFor, CINEMATIC_SKIES, GLOBE_ATMOSPHERE_BLEND, CINEMATIC_LIGHT_COLOR, CINEMATIC_LIGHT_INTENSITY } = effects; ${code}; return applySceneEnvironment;`, { effects });
 }
 
 function curtainHarness() {
@@ -233,7 +234,7 @@ test("merged curtain, star and water callback shares bounded repaint timing and 
       setWaterFlowMotion: (value) => flow.push(value), waterFlowIsAnimating: () => mode === "water",
       document: { hidden: false }, window: { requestAnimationFrame(callback) { const id = ++nextFrame; frames.set(id, callback); return id; }, cancelAnimationFrame(id) { frames.delete(id); } },
     };
-    const cleanup = new Function(...Object.keys(context), `${code}; return effect;`)(...Object.values(context))();
+    const cleanup = runFixture(`${code}; return effect;`, context)();
     const moving = mode === "twinkle" || mode === "curtain" || mode === "water";
     assert.deepEqual(shimmer, [mode === "curtain"]); assert.deepEqual(twinkle, [mode === "twinkle"]); assert.deepEqual(flow, [mode === "water"]);
     assert.equal(frames.size, moving ? 1 : 0);
@@ -290,7 +291,7 @@ test("actual shared-link and saved-view restoration retain the full terrain scal
   assert.equal(nodes.length, 2);
   for (const scale of [1, 2.5, 3, 20]) for (const node of nodes) {
     const ctx = { terrainDepth: studio.terrainDepth, DEFAULT_TERRAIN_DEPTH: studio.DEFAULT_TERRAIN_DEPTH, nextScenePreset: "elevation-3d", params: new URLSearchParams({ zscale: String(scale) }), savedScene: { verticalExaggeration: scale }, clamp: (v, lo, hi) => Math.max(lo, Math.min(hi, v)), parseNumber: (v, fallback) => v === null ? fallback : Number(v) };
-    const actual = new Function(...Object.keys(ctx), `return (${node.getText(tree)});`)(...Object.values(ctx));
+    const actual = runFixture(`return (${node.getText(tree)});`, ctx);
     assert.equal(actual, Math.min(3, scale));
   }
 });

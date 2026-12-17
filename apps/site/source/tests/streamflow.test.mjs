@@ -125,9 +125,11 @@ test("selected UTC day preserves every returned second and clears an empty day",
 });
 
 test("strict bundle validation fails closed for malformed contracts and cross-station ambiguity", () => {
+  const downgraded = new URL(payload().source);
+  downgraded.protocol = "http:";
   const invalidCases = [
     payload({ feed: "other-feed" }),
-    payload({ source: "http://example.com/data" }),
+    payload({ source: downgraded.href }),
     payload({ interpolation: true }),
     payload({ evidenceRole: "EVIDENCE" }),
     payload({ state: "empty" }),

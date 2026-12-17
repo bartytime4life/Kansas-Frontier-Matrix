@@ -1,3 +1,4 @@
+import { mockedFetch, runFixture } from "./helpers/trusted-fixture.mjs";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
@@ -8,7 +9,7 @@ async function compile(name, imports = {}) {
   const source = await readFile(new URL(`../app/${name}.ts`, import.meta.url), "utf8");
   const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
   const result = { exports: {} };
-  new Function("require", "module", "exports", code)(id => imports[id], result, result.exports);
+  runFixture(code, { require: id => imports[id], module: result, exports: result.exports, fetch: mockedFetch });
   return result.exports;
 }
 const context = await compile("earth-engine-context");

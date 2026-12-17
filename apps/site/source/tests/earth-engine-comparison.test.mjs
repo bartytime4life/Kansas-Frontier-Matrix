@@ -1,16 +1,19 @@
+import { mockedFetch, runFixture } from "./helpers/trusted-fixture.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import ts from "typescript";
-import { createRequire } from "node:module";
+import * as jsxRuntime from "react/jsx-runtime";
 import { createElement } from "react";
+import * as React from "react";
+import * as ReactDOM from "react-dom";
 import { renderToStaticMarkup } from "react-dom/server";
 
 async function compile(name, imports = {}) {
   const source = await readFile(new URL(`../app/${name}.ts`, import.meta.url), "utf8");
   const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
   const compiled = { exports: {} };
-  new Function("require", "module", "exports", code)(id => imports[id], compiled, compiled.exports);
+  runFixture(code, { require: id => imports[id], module: compiled, exports: compiled.exports, fetch: mockedFetch });
   return compiled.exports;
 }
 const context = await compile("earth-engine-context");
@@ -27,10 +30,10 @@ const response = bytes => new Response(bytes, { headers: { "content-type": "imag
 
 test("only unique approved annual products become choices; invalid, held, and ambiguous years stay unavailable", () => {
   const good = manifest(2024), older = manifest(2023), held = manifest(2022, { status: "held" });
-  assert.deepEqual(comparison.comparisonYears([good, older, held], "ee-chirps"), [2023, 2024]);
-  assert.deepEqual(comparison.comparisonYears([good, { ...good, setId: "ks-2024-another1" }, older], "ee-chirps"), [2023]);
-  assert.deepEqual(comparison.comparisonYears([{ ...good, reviewState: "UNREVIEWED" }], "ee-chirps"), []);
-  assert.deepEqual(comparison.comparisonYears([good], "ee-3dep"), []);
+  assert.deepEqual(structuredClone(comparison.comparisonYears([good, older, held], "ee-chirps")), [2023, 2024]);
+  assert.deepEqual(structuredClone(comparison.comparisonYears([good, { ...good, setId: "ks-2024-another1" }, older], "ee-chirps")), [2023]);
+  assert.deepEqual(structuredClone(comparison.comparisonYears([{ ...good, reviewState: "UNREVIEWED" }], "ee-chirps")), []);
+  assert.deepEqual(structuredClone(comparison.comparisonYears([good], "ee-3dep")), []);
 });
 
 test("pairs require distinct installed years of one compatible product and a common prepared zoom", () => {
@@ -63,7 +66,7 @@ test("low-only prepared zooms produce legal camera bounds and an initial zoom wi
     const camera = comparison.comparisonCameraOptions(pair);
     assert.equal(camera.minZoom, zoom); assert.ok(camera.minZoom <= camera.maxZoom);
     assert.ok(camera.zoom >= camera.minZoom && camera.zoom <= camera.maxZoom);
-    if (zoom === 0) assert.deepEqual(camera, { minZoom: 0, maxZoom: 2, zoom: 2 });
+    if (zoom === 0) assert.deepEqual(structuredClone(camera), { minZoom: 0, maxZoom: 2, zoom: 2 });
   }
 });
 
@@ -124,15 +127,15 @@ test("camera synchronization is bidirectional, flat, nonrecursive, and detached 
   stop(); assert.equal(a.listeners.size, 0); assert.equal(b.listeners.size, 0);
 });
 
-const require = createRequire(import.meta.url);
 const panelSource = await readFile(new URL("../app/earth-engine-comparison-panel.tsx", import.meta.url), "utf8");
 const panelCode = ts.transpileModule(panelSource, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText;
 const panel = { exports: {} };
 const datasets = await compile("earth-engine-data");
-new Function("require", "module", "exports", panelCode)(id => ({
+runFixture(panelCode, { require: id => ({
+  "react/jsx-runtime": jsxRuntime, react: React, "react-dom": ReactDOM,
   "./earth-engine-context": context, "./earth-engine-data": datasets, "./earth-engine-comparison": comparison,
   "./maplibre-seam": {}, "./webgl-support": { webgl2Available: () => true }, "./earth-engine-comparison.module.css": { default: new Proxy({}, { get: (_target, key) => String(key) }) },
-}[id] ?? require(id)), panel, panel.exports);
+}[id]), module: panel, exports: panel.exports });
 const render = manifests => renderToStaticMarkup(createElement(panel.exports.EarthEngineComparisonDialog, { manifests, loading: false, error: null, onClose() {} }));
 
 test("rendered comparison exposes a native keyboard divider, alternative layout, independent dates and limits", () => {

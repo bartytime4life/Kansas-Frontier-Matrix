@@ -1,3 +1,9 @@
+> **Repository fixture update, 2026-12-16.** The [full mirror receipt](../../data/receipts/generated/site-v268-js-fixtures-overlay-20261216.json)
+> includes the three files already bound by the December 7 dependency companion.
+> It lists the proposed tests, [benchmark and instructions](source/docs/layer-lifecycle-performance.md#reproducible-measurements)
+> separately. The benchmark requires both baseline SHA-256 values. Source review
+> remains pending. This check establishes repository content parity only.
+
 > **Dependabot matcher repair — 2026-12-07:** the TypeScript parser's scoped
 > minimatch override moves to 11.0.10 for
 > [GHSA-3924-r96c-gp9w](https://github.com/isaacs/minimatch/security/advisories/GHSA-3924-r96c-gp9w).
