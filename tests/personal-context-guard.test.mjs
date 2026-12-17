@@ -24,10 +24,10 @@ const run = (dir, env = {}) => spawnSync('python3', [GUARD], {cwd: dir, encoding
 
 test('personal-context guard blocks home details in staged lines', {skip: !hasPython}, () => {
   const dir = repoWith({'docs/runbook.md': [
-    'Copy from `alex@tower:/home/alex/Projects/data/`.',
+    'Copy from `alex@tower:/home/alex/Projects/data/`.', // personal-context: allow
     'LAN address 192.168.86.22.',
-    'Mounted at /run/media/dev/f975f1e2-a926-4040-8bc5-cbea4335d8bf/store.',
-    'Author host alex@mac.lan.',
+    'Mounted at /run/media/dev/f975f1e2-a926-4040-8bc5-cbea4335d8bf/store.', // personal-context: allow
+    'Author host alex@mac.lan.', // personal-context: allow
   ].join('\n') + '\n'});
   const result = run(dir);
   assert.equal(result.status, 1);

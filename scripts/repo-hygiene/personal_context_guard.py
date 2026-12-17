@@ -2,7 +2,7 @@
 """Block personal-machine and home-network details from new commits.
 
 The repository is public. Secret scanners catch keys and tokens; this guard
-catches the context around them: SSH-style ``user@host:/home/...`` paths,
+catches the context around them: SSH-style home paths (account, host and home folder),
 private LAN addresses, removable-disk UUID mount paths, personal home
 directories and ``.lan`` host names.
 
