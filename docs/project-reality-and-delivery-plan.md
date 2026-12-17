@@ -185,11 +185,20 @@ Make every artifact say what it is. No new features.
       store (Project Status already lists this as an option).
 - [ ] Add a short "What ships today" box to the top of the README that links here, ahead of
       the governance material.
-- [ ] Open one GitHub issue per ledger row, labelled `promise`, so progress is tracked in one
-      place rather than in a 572-line register.
+- [x] Open one GitHub issue per ledger row, labelled `promise`, so progress is tracked in one
+      place rather than in a 572-line register ([#6507](https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/6507) to [#6521](https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/6521)).
 
 **Done when** a search for the placeholder sentence finds only files whose names say
 placeholder, and every ledger row has an issue.
+
+**Blocker found on 2026-12-17.** The repository topology ratchet
+(`tools/validators/directory_governance/repository_topology_baseline.json`) fingerprints
+the placeholder paths. Renaming or deleting any of them, even the fake
+`run-receipt.dsse.json`, changes a baselined fingerprint, and pull-request CI rejects any
+baseline mutation as a waiver change. The renames therefore need one owner-approved
+baseline refresh (likely an ADR) before they can land. Until then, the tracking issues
+and the README notice carry Phase 0, and the Phase 1 release replaces the agriculture
+and hazards placeholders with real files.
 
 ### Phase 1 — First governed release: Kansas county history (4 to 6 weeks)
 
