@@ -1,0 +1,104 @@
+{
+  "object_type": "ReleaseManifest",
+  "schema_version": "1.0.0",
+  "profile_status": "PROPOSED_INACTIVE",
+  "execution_mode": "FIXTURE_ONLY",
+  "id": "release-manifest:1bc0e5c1c54a804915e7a3d0",
+  "spec_hash": "sha256:1bc0e5c1c54a804915e7a3d0655365c0494d3b68f0865f0a7f19df8324d39797",
+  "release_id": "release:settlements-infrastructure:kansas-county-history:v1",
+  "release_version": "v1",
+  "title": "Kansas county history v1: county boundaries 1855-2000 and census population 1860-2020",
+  "lifecycle_state": "CANDIDATE",
+  "release_state": "HELD",
+  "artifact_count": 6,
+  "artifacts": [
+    {
+      "artifact_ref": "data/processed/settlements-infrastructure/kansas-county-history/v1/county_boundaries.geojson",
+      "digest": "sha256:46adc6b8591ceb5d89a91059a1b1ea6402905027f8bca924c83fb88018a9de2f",
+      "media_type": "application/geo+json",
+      "role": "DATASET"
+    },
+    {
+      "artifact_ref": "data/processed/settlements-infrastructure/kansas-county-history/v1/county_population.csv",
+      "digest": "sha256:424cc8250112ae4cb74fe918191f193197f6efb4a816d085cd48521e62a2aef8",
+      "media_type": "text/csv",
+      "role": "DATASET"
+    },
+    {
+      "artifact_ref": "data/processed/settlements-infrastructure/kansas-county-history/v1/county_versions.csv",
+      "digest": "sha256:4d34ca4740fed83244d780a7187a43e9111d3f2883050a37a0647a75409d9ae6",
+      "media_type": "text/csv",
+      "role": "DATASET"
+    },
+    {
+      "artifact_ref": "data/processed/settlements-infrastructure/kansas-county-history/v1/sha256sums.txt",
+      "digest": "sha256:ad7a0336f3c52f3a8e436ccddd2baf320f815ce0419d35c1b4a7a1083666e15f",
+      "media_type": "text/plain",
+      "role": "PROOF"
+    },
+    {
+      "artifact_ref": "data/processed/settlements-infrastructure/kansas-county-history/v1/validation_report.json",
+      "digest": "sha256:231e210508908d40b3d032b049cbb9dcf977815a0a586d0393cfd30a534d3efb",
+      "media_type": "application/json",
+      "role": "REPORT"
+    },
+    {
+      "artifact_ref": "data/raw/settlements-infrastructure/kansas-county-history/capture-manifest.json",
+      "digest": "sha256:074ad86b2d36a23974219d7c29f6510acb07437a9f602228dbd6239ee32d25a5",
+      "media_type": "application/json",
+      "role": "EVIDENCE_BUNDLE"
+    }
+  ],
+  "source_descriptor_refs": [
+    "https://ksdata.ku.edu/ksdata/ksah/population/2pop12.xls",
+    "https://ksdata.ku.edu/ksdata/ksah/population/2pop16.xls",
+    "https://publications.newberry.org/ahcb/downloads/gis/KS_AtlasHCB.zip"
+  ],
+  "evidence_bundle_refs": [
+    "data/raw/settlements-infrastructure/kansas-county-history/capture-manifest.json"
+  ],
+  "policy_decision_refs": [],
+  "promotion_decision_refs": [],
+  "review_record_refs": [],
+  "catalog_refs": [],
+  "proof_refs": [
+    "data/processed/settlements-infrastructure/kansas-county-history/v1/sha256sums.txt"
+  ],
+  "receipt_refs": [
+    "data/receipts/settlements-infrastructure/kansas-county-history/build-receipt.json"
+  ],
+  "attestation_refs": [],
+  "release_scope": {
+    "audience": "INTERNAL",
+    "rights_status": "UNKNOWN",
+    "sensitivity_status": "PUBLIC_SAFE",
+    "generalized": false,
+    "transform_receipt_refs": []
+  },
+  "temporal": {
+    "assembled_at": "2026-12-17T00:00:00Z",
+    "effective_from": null,
+    "effective_to": null
+  },
+  "lineage": {
+    "previous_release_manifest_ref": null,
+    "correction_refs": [],
+    "withdrawal_ref": null,
+    "rollback_ref": "docs/domains/settlements-infrastructure/kansas-county-history.md#rollback"
+  },
+  "provenance": {
+    "run_receipt_ref": "data/receipts/settlements-infrastructure/kansas-county-history/build-receipt.json",
+    "validator_implementation_ref": "tools/validators/release/validate_release_manifest.py"
+  },
+  "governance": {
+    "references_resolved": false,
+    "artifacts_verified": false,
+    "policy_evaluated": false,
+    "review_authenticated": false,
+    "signatures_verified": false,
+    "promotion_authorized": false,
+    "release_authorized": false,
+    "publication_authorized": false,
+    "public_use_allowed": false
+  }
+}

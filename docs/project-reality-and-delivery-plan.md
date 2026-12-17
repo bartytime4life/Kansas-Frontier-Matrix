@@ -231,6 +231,25 @@ they lack.
 page shows its 1870 boundary and population, and the manifest's checksums match the served
 files.
 
+**Progress on 2026-12-17.** Steps 1 to 3 are done as a held release candidate. See the
+[dataset card](domains/settlements-infrastructure/kansas-county-history.md).
+- The three sources are pinned by sha256 in
+  `data/raw/settlements-infrastructure/kansas-county-history/capture-manifest.json`. They are
+  the Newberry atlas plus two Kansas Statistical Abstract tables from KU, which hold the census
+  counts. NHGIS needs an account, so it was not used for the cross-check. Instead, every
+  decade's county sum is checked against the source's state total, and two counties were
+  checked by hand against the 1900 Census Bulletin 24.
+- `pipelines/domains/settlements-infrastructure/kansas_county_history.py` builds 326 dated
+  boundary versions and 105 counties × 17 censuses. The build is deterministic.
+- There is a run receipt, a checksum list and a release manifest
+  (`release/manifests/settlements-infrastructure/kansas-county-history-v1.json`, state
+  `HELD`) that passes `validate_release_manifest.py`. The manifest is unsigned.
+- No rollback card is filed yet, because the schema requires a real trigger; the dataset card
+  holds the rollback steps instead. TIGER/Line boundaries after 2000 are left out: the atlas
+  runs to 2000-12-31, and no Kansas county line has changed since.
+- Steps 4 and 5 wait on the owner's promotion and rights decision (the atlas is
+  CC BY-NC-SA 2.5). They also need a change to the live-site branch.
+
 ### Phase 2 — Downloads and the first real ANSWER (about 4 weeks)
 
 - [ ] Add "Download CSV" and "Download GeoJSON" to every county page and to the records
