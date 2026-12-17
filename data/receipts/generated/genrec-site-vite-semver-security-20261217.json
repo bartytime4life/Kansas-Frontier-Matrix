@@ -1,0 +1,157 @@
+{
+  "receipt_id": "genrec-site-vite-semver-security-20261217",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "apps/site/README.md",
+    "apps/site/source/package.json",
+    "apps/site/source/package-lock.json",
+    "tools/qa/site_mirror.py",
+    "tests/qa/test_site_mirror.py",
+    "data/receipts/generated/site-v268-vite-semver-security-overlay-20261217.json"
+  ],
+  "artifact_hashes": {
+    "apps/site/README.md": "sha256:789fc43d8d63d9c05f64e96a487ddd699aa662d08eb8fd637f4f9fd5ece98495",
+    "apps/site/source/package.json": "sha256:1b5befdb03860e0560afd3b0a05a77f741e061103c64440fa80bef5002f9be9b",
+    "apps/site/source/package-lock.json": "sha256:61e93927784307bfe3d9f3078a7bd31385f9ba290bdfd88e9ba7cf728dbc00f1",
+    "tools/qa/site_mirror.py": "sha256:53231b3548ad65303b2b63c31b433a10f0d66b0f90bd4f285b442f89c025d6b3",
+    "tests/qa/test_site_mirror.py": "sha256:a0a861450a4f6ac4ab90dc34b2ca35a00035e4c11aa7c5053ca9881b33209289",
+    "data/receipts/generated/site-v268-vite-semver-security-overlay-20261217.json": "sha256:21232cc0d88799904283c657648201b930bcccf11e67c239cb59d3adc57d7368"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "Codex",
+    "version": "Exact model build identifier not exposed to emitter"
+  },
+  "prompt_or_contract": "sha256:59b67008ae9c001bcfc5258c5a082897681fb98485ed08c2942cb5827bc43d87",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null,
+    "max_tokens": null,
+    "tools_enabled": [
+      "GitHub Dependabot alert read",
+      "repository inspection",
+      "npm dependency update",
+      "local isolated validation"
+    ]
+  },
+  "inputs": {
+    "evidence_hashes": [
+      "sha256:1651aa9cc2f0ebe21690649c6188a7057d36a0b4014f51c5b9abab0a7f186189",
+      "sha256:3f003141a3db1bcc40793e660ed4d09951bf2b0a8fd589a14a1b652d70956b07",
+      "sha256:f9c063050e87a91aaa6f6412deb0f9b7eb8e3c7edf914d472fd82dfc28fd9e63"
+    ],
+    "attached_docs": [
+      ".github/dependabot.yml",
+      "docs/doctrine/directory-rules.md",
+      "docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md",
+      "data/receipts/generated/README.md"
+    ],
+    "evidence_refs": [
+      "repo:main@df8fa5c4ff97c62f904fa78c62d8f729a9380bb0",
+      "repo:codex/fix-dependabot-162-vite-site-20261217@acd39fea81a5093d50adfba0810df1c22deca30d",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6522",
+      "https://github.com/advisories/GHSA-rfgr-cjwv-66j6",
+      "https://registry.npmjs.org/semver/6.3.2",
+      "https://registry.npmjs.org/semver/7.8.6",
+      "https://github.com/vitejs/vite/security/advisories/GHSA-p4f5-76q4-ffq7"
+    ]
+  },
+  "truth_labels": {
+    "apps/site/README.md": "PROPOSED",
+    "apps/site/source/package.json": "PROPOSED",
+    "apps/site/source/package-lock.json": "PROPOSED",
+    "tools/qa/site_mirror.py": "PROPOSED",
+    "tests/qa/test_site_mirror.py": "PROPOSED",
+    "data/receipts/generated/site-v268-vite-semver-security-overlay-20261217.json": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "baseline-semver-advisory",
+      "outcome": "PASS",
+      "reason": "The acd39fea Site lock and installed graph have four affected copies: 6.3.1, two 7.8.0 and Sharp 7.8.5. Its audit reports GHSA-rfgr-cjwv-66j6 moderate. The fixed-version oracle fails while ordinary short-range parsing and comparison controls pass."
+    },
+    {
+      "gate": "compatible-semver-refresh",
+      "outcome": "PASS",
+      "reason": "Only four lock records change from acd39fea, each only version/resolved/integrity. All eight immediate consumer ranges admit 6.3.2 or 7.8.6. Installed identities match; ordinary short ranges, prereleases, invalid input and intersection controls pass for all copies. Sharp is production-optional, so the finding is not wholly development-only. No exploit input or reachability probe was used."
+    },
+    {
+      "gate": "retained-vite-native-resolver-fix",
+      "outcome": "PASS",
+      "reason": "Vite 8.3.7 / Rolldown 1.2.19 and all matching native binding declarations remain unchanged. Ordinary native virtual-module bundling passes."
+    },
+    {
+      "gate": "complete-site-npm-audit",
+      "outcome": "PASS",
+      "reason": "npm audit --json and npm audit --package-lock-only --json both exit 0 and report zero known vulnerabilities in this Site dependency graph. This is a dated scoped audit, not vulnerability-absence or all-runtime assurance."
+    },
+    {
+      "gate": "locked-and-production-installs",
+      "outcome": "PASS",
+      "reason": "npm run install:ci installs 521 packages and passes. A separate disposable npm ci --omit=dev --ignore-scripts installs 56 packages; ordinary Sharp conversion passes with vips 8.18.7 and its resolved semver 7.8.6. No hosted installation or retained private store is used."
+    },
+    {
+      "gate": "site-build-and-tests",
+      "outcome": "PASS",
+      "reason": "npm test builds and passes all 2275 Node tests with zero skips, using external disposable fixture storage."
+    },
+    {
+      "gate": "site-lint-and-types",
+      "outcome": "PASS",
+      "reason": "Unchanged Site lint passes with zero errors and 10 warnings, followed by tsc --noEmit -p . exit 0. An initial lint found 12 parse errors in this session's generated pytest fixtures under the lint tree; those fixtures were moved to external temporary storage and lint rerun without source or assertion changes."
+    },
+    {
+      "gate": "mirror-parity-and-regressions",
+      "outcome": "PASS",
+      "reason": "165 mirror regressions and eight smoke-startup isolation tests pass. Exact parity passes for 1114 paths with 262 withheld paths absent. The unchanged full receipt retains REVIEW_ONLY, pending source/overlay review, human acceptance false and hosted equivalence false."
+    },
+    {
+      "gate": "local-worker-smoke",
+      "outcome": "PASS",
+      "reason": "After the completed build, disposable D1/Worker smoke passes 112 checks across 80 routes; 14 provider-only routes remain listed. The first invocation safely refused occupied default port 4173; the successful run used a separately selected unused loopback port. No other process was stopped."
+    },
+    {
+      "gate": "independent-ai-source-review",
+      "outcome": "PASS",
+      "reason": "A separate read-only AI source review found no actionable issue in the semver lock, successor companion, regression and README changes. It did not execute tests or provide human approval."
+    },
+    {
+      "gate": "hosted-ci-and-dependabot-reevaluation",
+      "outcome": "SKIPPED",
+      "reason": "GitHub CI and default-branch Dependabot reevaluation are separate from local validation. No alert closure is claimed."
+    },
+    {
+      "gate": "human-review",
+      "outcome": "SKIPPED",
+      "reason": "Independent human review remains pending. This authoring receipt grants no merge or release authority."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "semver-reviewed-advisory",
+      "validated": true,
+      "evidence_ref": "https://github.com/advisories/GHSA-rfgr-cjwv-66j6"
+    },
+    {
+      "id": "vite-upstream-advisory",
+      "validated": true,
+      "evidence_ref": "https://github.com/vitejs/vite/security/advisories/GHSA-p4f5-76q4-ffq7"
+    }
+  ],
+  "human_review": {
+    "reviewer_ids": [],
+    "state": "pending",
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-12-17T06:59:10Z",
+  "emitter": "OpenAI Codex repository-authoring session",
+  "links": {
+    "pr_number": 6522,
+    "adr_link": "docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md",
+    "drift_register_entry": null
+  },
+  "notes": "Successor authoring record for the semver follow-up on the existing draft Vite repair. The package manifest is a reused, unchanged artifact from acd39fea, bound with the resulting lock as the governed dependency pair. The initial Vite companion and generated receipt remain byte-identical history and are replayable against acd39fea. The new companion binds the same full predecessor and only the two npm files. Existing apps/tools/tests/data responsibility lanes follow adopted Directory Rules and ADR-0029; no authority root or runtime interface is added. Roll back this follow-up as a unit to return to the Vite-only acd39fea source, recognizing that it restores affected semver versions. Rolling back the entire PR also restores affected Vite/Rolldown. No merge, ready transition, deployment, publication, alert dismissal, risk acceptance, private Site/store operation or security-record disposition is authorized."
+}

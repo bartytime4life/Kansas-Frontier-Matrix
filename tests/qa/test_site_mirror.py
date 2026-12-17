@@ -1205,10 +1205,43 @@ def test_vite_security_update_includes_the_fixed_native_resolver() -> None:
         assert packages["node_modules/" + name]["version"] == version
 
 
-def test_vite_security_companion_preserves_the_full_receipt_and_review_holds() -> None:
+def test_historical_vite_security_companion_remains_immutable() -> None:
+    companion = ROOT / "data/receipts/generated/site-v268-vite-security-overlay-20261217.json"
+    assert str(companion.relative_to(ROOT)) not in TOOL.DEPENDENCY_OVERLAY_RECEIPTS.values()
+    assert TOOL.sha(companion.read_bytes()) == "sha256:3b2846c4916a35a5e7be27c195c714704d07717a5a26738c82019b9202fd8993"
+    overlay = json.loads(companion.read_text())
+    assert overlay["predecessor_sha256"] == TOOL.sha(TOOL.RECEIPT.read_bytes())
+    assert overlay["digests"] == {
+        "package.json": "sha256:1b5befdb03860e0560afd3b0a05a77f741e061103c64440fa80bef5002f9be9b",
+        "package-lock.json": "sha256:3f003141a3db1bcc40793e660ed4d09951bf2b0a8fd589a14a1b652d70956b07",
+    }
+
+
+def test_semver_security_update_covers_every_locked_copy_within_its_major_line() -> None:
+    # GHSA-rfgr-cjwv-66j6 affects the 6.x and 7.x copies, including Sharp's
+    # production-optional copy. Keep the existing parent ranges and major lines.
+    packages = json.loads((TOOL.DESTINATION / "package-lock.json").read_text())["packages"]
+    entries = {name: entry for name, entry in packages.items()
+               if name == "node_modules/semver" or name.endswith("/node_modules/semver")}
+    expected_major = {
+        "node_modules/semver": 6,
+        "node_modules/@typescript-eslint/typescript-estree/node_modules/semver": 7,
+        "node_modules/is-bun-module/node_modules/semver": 7,
+        "node_modules/sharp/node_modules/semver": 7,
+    }
+    assert entries.keys() == expected_major.keys()
+    for name, entry in entries.items():
+        version = tuple(int(part) for part in entry["version"].split("."))
+        major = expected_major[name]
+        assert version[0] == major and version >= {6: (6, 3, 2), 7: (7, 8, 6)}[major], name
+    assert packages["node_modules/sharp"]["dependencies"]["semver"] == "^7.8.5"
+    assert entries["node_modules/sharp/node_modules/semver"]["devOptional"] is True
+
+
+def test_vite_semver_companion_preserves_the_full_receipt_and_review_holds() -> None:
     assert TOOL.RECEIPT.name == "site-v268-js-fixtures-overlay-20261216.json"
     companion = ROOT / TOOL.DEPENDENCY_OVERLAY_RECEIPTS[TOOL.RECEIPT.name]
-    assert companion.name == "site-v268-vite-security-overlay-20261217.json"
+    assert companion.name == "site-v268-vite-semver-security-overlay-20261217.json"
     overlay = json.loads(companion.read_text())
     assert overlay["predecessor_sha256"] == TOOL.sha(TOOL.RECEIPT.read_bytes())
     assert overlay["predecessor_sha256"] == "sha256:50bcf864cf3d936bc3a0b9564022fb57818dd60fb71b4726349cf8f845f6786d"

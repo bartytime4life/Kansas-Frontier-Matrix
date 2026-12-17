@@ -13,10 +13,10 @@ ROOT = Path(__file__).resolve().parents[2]
 # Content parity does not approve overlays, activation, or publication.
 RECEIPT = ROOT / "data/receipts/generated/site-v268-js-fixtures-overlay-20261216.json"
 # The selected full receipt includes the 2026-12-07 companion's bytes. Keep it
-# immutable; the new companion binds only the Vite security update's npm files.
+# immutable; the successor companion binds the Vite and semver repairs' npm files.
 DEPENDENCY_OVERLAY_RECEIPTS = {
     "site-v268-js-fixtures-overlay-20261216.json":
-        "data/receipts/generated/site-v268-vite-security-overlay-20261217.json",
+        "data/receipts/generated/site-v268-vite-semver-security-overlay-20261217.json",
 }
 DESTINATION = ROOT / "apps/site/source"
 
