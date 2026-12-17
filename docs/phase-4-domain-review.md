@@ -3,7 +3,7 @@ doc_id: kfm://doc/phase-4-domain-review
 title: Phase 4 — deliver-or-retire review of every domain
 type: review-record
 version: v1.0
-status: draft for owner review; no guide is moved or archived by this document
+status: verdicts approved by the project owner on 2026-12-17; no guide is moved or archived by this document
 owners: ["project-owner"]
 created: 2026-12-17
 updated: 2026-12-17
@@ -84,6 +84,9 @@ Each first release follows the rules that worked for county history and places:
 
 ### Hydrology: Kansas HUC12 watersheds, with gauges
 
+**Status on 2026-12-17:** the owner approved the verdicts and this release. It is built as a held
+candidate, [Kansas watersheds v1](domains/hydrology/kansas-watersheds.md): 2,057 watersheds and 367 gauges.
+
 - **What:** every HUC12 watershed that touches Kansas, from the USGS Watershed Boundary
   Dataset. Each watershed carries its name, area, downstream HUC12 and parent HUC8.
 - **Gauges:** a table of the USGS stream gauges and the watershed each one sits in.
@@ -151,8 +154,8 @@ the CARE principles for Indigenous data govern archaeology. Genealogy and DNA da
 
 ## Decisions for the owner
 
-1. **Approve the verdict table?** Approval changes no files by itself.
-2. **Start with hydrology?** The recommended order is hydrology, then hazards, then agriculture.
+1. ~~Approve the verdict table?~~ Approved on 2026-12-17.
+2. ~~Start with hydrology?~~ Approved on 2026-12-17; hazards and agriculture follow.
 3. **Narrow headers:** may each "narrow" domain's README get a short "what ships today" header?
 4. **Policy pages:** archive the archaeology and people-DNA-land guides behind one-page policies, or leave
    them as they are?
