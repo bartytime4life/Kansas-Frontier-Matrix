@@ -25,8 +25,8 @@ under `/home/dev/Documents/ChatGPT/Kansas-Frontier-Matrix/`.
 | Sources | `usgs-streamflow`, `nws-alerts` and, since 2026-10-31 (first capture 18:30 UTC), `usgs-earthquakes`. All three are capture-only. |
 | Publication | `publish: false` and `remoteMode: "connection-only"`. Nothing is uploaded. On 2026-11-01 the owner decided to keep pipeline data on the PC: no hosted publication is planned, and GoDaddy's database (capped at 100 MB) is not used for it. The hosted pipeline code stays inert without `KFM_PIPELINE_ENABLED`. The website reaches this PC only through outbound relays: the AI chat relay (`kfm-inference-worker`) and, since 2026-11-01, the read-only local-data relay, which answers queries on the owner-approved SQL datasets (`docs/local-data-relay.md`). |
 | Normal tick output | The first tick in each hour records `candidate-only` for each source; later ticks in that hour report `already-complete-or-held`. |
-| Data store | `KFM-pipeline/` on the 1.4 TiB HDD at `/run/media/dev/f975f1e2-a926-4040-8bc5-cbea4335d8bf` |
-| Backup volume | LVM `kfm-backup/store` across three SSDs, about 559 GiB, at `/run/media/dev/b34cab7d-b16b-494f-8e12-2f20db736ec4`, since 2026-11-01 (see [Backup volume, November 1](#backup-volume-november-1)) |
+| Data store | `KFM-pipeline/` on the 1.4 TiB HDD at `/run/media/dev/<data-disk-uuid>` |
+| Backup volume | LVM `kfm-backup/store` across three SSDs, about 559 GiB, at `/run/media/dev/<backup-disk-uuid>`, since 2026-11-01 (see [Backup volume, November 1](#backup-volume-november-1)) |
 | Working backup | `KFM-pipeline-backup/` on the backup volume |
 | Archive backup | `KFM-archive-backup/devil-20261022/` on the backup volume, with a SHA-256 manifest of every file |
 | Active config | `pc-pipeline-data/transfer-access/local-pipeline-config.json` (backup: `pc-pipeline-data/backup-config.json`) |
@@ -311,7 +311,7 @@ and 2,756,465 regular files. The existing intake index contains 2,711,226
 present records, all held for review; its historical SHA-256 values are not a
 fresh destination verification. These counts describe different inventories.
 The 1.4 TiB drive was mounted without formatting through the desktop storage
-service at `/run/media/dev/f975f1e2-a926-4040-8bc5-cbea4335d8bf`.
+service at `/run/media/dev/<data-disk-uuid>`.
 The preserved incoming collection is `kfm-imports/devil-20261022/data/` beneath
 that mount; new operational work uses the separate `KFM-pipeline/` store.
 Copy and a full rsync checksum comparison precede the final local catalog and
@@ -377,7 +377,7 @@ share one LVM logical volume, `kfm-backup/store`:
 
 - **Drives:** three Intel SATA SSDs: the 180 GB `sda1`, the 240 GB `sdc1`, and
   the former 180 GB backup SSD `sdd1`. That's about 559 GiB of ext4.
-- **Mount:** UUID `b34cab7d-b16b-494f-8e12-2f20db736ec4`, through a UUID-based
+- **Mount:** UUID `<backup-disk-uuid>`, through a UUID-based
   `/etc/fstab` automount at the same `/run/media/dev/<UUID>` path style, with
   `nosuid,nodev,noexec,nofail`. `runtime/mounts.sh all` mounts it.
 - **Device number:** `backup-config.json` records the volume's device number
@@ -471,13 +471,15 @@ readback and trend comparison; a passing old surface test does not clear them.
 
 From the reviewed checkout (or a newly built, reviewed kit release), as the
 pipeline operator on `dev`, pass existing absolute directories. These paths
-come from the current-state table and must be checked against active config:
+come from the current-state table and must be checked against active config.
+The disk UUIDs are kept out of this public file; read them on `dev` with
+`lsblk -o NAME,UUID,MOUNTPOINTS` and substitute them below:
 
 ```sh
 node scripts/pc-pipeline/storage-health.mjs \
-  /run/media/dev/f975f1e2-a926-4040-8bc5-cbea4335d8bf/KFM-pipeline \
-  /run/media/dev/b34cab7d-b16b-494f-8e12-2f20db736ec4/KFM-pipeline-backup \
-  /run/media/dev/b34cab7d-b16b-494f-8e12-2f20db736ec4/KFM-archive-backup/devil-20261022
+  /run/media/dev/<data-disk-uuid>/KFM-pipeline \
+  /run/media/dev/<backup-disk-uuid>/KFM-pipeline-backup \
+  /run/media/dev/<backup-disk-uuid>/KFM-archive-backup/devil-20261022
 ```
 
 Repeat with `--smart` immediately before the three paths for SMART readback.
