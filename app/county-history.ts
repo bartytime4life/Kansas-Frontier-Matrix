@@ -4,10 +4,12 @@
 import history from "./county-history.generated.json";
 
 export type BoundaryVersion = { start: string; end: string; areaSqMi: number; change: string; citation: string; path: string; boundaryChanged: boolean };
-export type CountyHistory = { fips: string; created: string; population: [year: number, people: number | null][]; versions: BoundaryVersion[] };
+export type DownloadFile = { href: string; sha256: string; bytes: number };
+export type CountyHistory = { fips: string; created: string; downloads: { population: DownloadFile; boundaries: DownloadFile }; population: [year: number, people: number | null][]; versions: BoundaryVersion[] };
 
 export const COUNTY_HISTORY_SOURCE = history.source;
 export const COUNTY_HISTORY_BOX = history.box;
+export const COUNTY_HISTORY_DOWNLOADS = history.downloads;
 const BY_FIPS = new Map((history.counties as unknown as CountyHistory[]).map(county => [county.fips, county]));
 export const countyHistory = (fips: string): CountyHistory | undefined => BY_FIPS.get(fips);
 
@@ -38,4 +40,16 @@ export function boundarySummary(county: CountyHistory) {
   let since = versions.length - 1;
   while (since > 0 && !versions[since].boundaryChanged) since--;
   return { moves, currentSince: versions[since].start, otherChanges: versions.length - 1 - moves };
+}
+
+/** A ready-to-paste citation for one county's files. */
+export function historyCitation(name: string) {
+  return `Kansas Frontier Matrix. “${name}, Kansas: county boundaries 1855–2000 and census population 1860–2020.” Kansas county history v1 (${history.source.release}), released December 17, 2026. https://kansasfrontiermatrix.com/data/county-history/v1/. Boundaries from the Atlas of Historical County Boundaries, The Newberry Library (CC BY-NC-SA 2.5).`;
+}
+
+/** "10,471 bytes" → "10 KB"; small files keep a decimal so they do not read as zero. */
+export function fileSize(bytes: number) {
+  if (bytes < 1000) return `${bytes} bytes`;
+  const kb = bytes / 1000;
+  return kb < 1000 ? `${kb < 10 ? kb.toFixed(1) : Math.round(kb)} KB` : `${(kb / 1000).toFixed(1)} MB`;
 }
