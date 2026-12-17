@@ -41,3 +41,6 @@
 .answers dt { font-weight: 600; }
 .answers dd { margin: 2px 0 0; }
 .answers small { display: block; font-size: 0.78rem; opacity: 0.72; margin-top: 2px; }
+.placesTable td:nth-child(2), .placesTable th:nth-child(2) { text-align: left; }
+.places { display: flex; flex-wrap: wrap; gap: 4px 18px; padding: 0; list-style: none; margin: 8px 0; }
+.places em { font-style: normal; opacity: 0.72; font-size: 0.82rem; }
