@@ -31,7 +31,8 @@ def test_spot_values():
 def test_release_manifest_digests_match_files():
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     module = load_module()
-    assert manifest["release_state"] == "HELD"
+    assert manifest["release_state"] == "CANDIDATE"
+    assert manifest["release_scope"]["rights_status"] == "APPROVED"
     assert all(value is False for value in manifest["governance"].values())
     for artifact in manifest["artifacts"]:
         path = ROOT / artifact["artifact_ref"]

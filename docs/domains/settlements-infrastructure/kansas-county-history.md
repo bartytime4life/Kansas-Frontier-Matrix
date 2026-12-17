@@ -3,7 +3,7 @@ doc_id: kfm://doc/settlements-infrastructure/kansas-county-history
 title: Kansas county history v1 — dataset card
 type: dataset-card
 version: v1.0
-status: release candidate, held for owner promotion and rights decision
+status: promoted by the project owner on 2026-12-17; shown on the public county pages once the live-site change is deployed
 owners: ["project-owner"]
 created: 2026-12-17
 updated: 2026-12-17
@@ -25,8 +25,9 @@ KFM dataset built from real, pinned sources instead of a placeholder. It answers
 for every Kansas county: **when and how did its boundary change**, and **how many people lived
 there at each census from 1860 to 2020**.
 
-**Status:** release candidate, held. The release manifest validates, but nothing is promoted,
-published or served yet. Two owner decisions remain (see [Before promotion](#before-promotion)).
+**Status:** promoted. The project owner approved the release and the CC BY-NC-SA terms on
+2026-12-17. The county pages on the public site get a History section built from a checksummed
+copy of these files (see [Promotion](#promotion)).
 
 ## What is in it
 
@@ -90,22 +91,23 @@ Two numbers were also checked by hand against the 1900 Census Bulletin 24: Allen
   from the atlas, not from a new measurement.
 - Missouri and Texas districts that covered parts of Kansas before 1854 are left out of v1.
 
-## Before promotion
+## Promotion
 
-The manifest at `release/manifests/settlements-infrastructure/kansas-county-history-v1.json` is
-a `CANDIDATE` in `HELD` state with audience `INTERNAL` and rights `UNKNOWN`. That is
-deliberate. Two decisions belong to the project owner:
+The project owner approved promotion on 2026-12-17, with the boundaries published under their
+CC BY-NC-SA 2.5 terms (attribution, non-commercial use, derivatives under the same license). The
+population numbers carry no such limit. The decision is recorded in
+`release/promotion_decisions/settlements-infrastructure/kansas-county-history-v1.json`.
 
-1. **Rights.** The boundary polygons are derived from a CC BY-NC-SA 2.5 source. Publishing them
-   means keeping attribution, staying non-commercial and sharing derivatives under the same
-   license. The population numbers carry no such limit.
-2. **Promotion.** Whether this becomes KFM's first released dataset, and so the first record the
-   live knowledge endpoint can return.
+The manifest now has rights `APPROVED` and points to that decision. It still says
+`lifecycle_state: CANDIDATE` and audience `INTERNAL`, because the repository's release-manifest
+contract cannot yet record a public release:
 
-The repository's release-manifest contract is still marked `PROPOSED_INACTIVE` and
-`FIXTURE_ONLY`, so the manifest's governance flags are all `false` by rule. A pass from
-`tools/validators/release/validate_release_manifest.py` means the manifest is well formed, not
-that it is approved.
+- the contract is marked `PROPOSED_INACTIVE` and `FIXTURE_ONLY`, so every governance flag must be
+  `false`;
+- audience `PUBLIC` requires a policy decision, and no policy engine evaluates releases yet.
+
+That is a gap in the release machinery, not in this dataset. Until it is closed, the owner's
+recorded decision is the authority for showing the data on the public site.
 
 ## Rollback
 

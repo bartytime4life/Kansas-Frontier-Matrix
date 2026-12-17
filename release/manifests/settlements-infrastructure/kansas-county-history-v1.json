@@ -3,13 +3,13 @@
   "schema_version": "1.0.0",
   "profile_status": "PROPOSED_INACTIVE",
   "execution_mode": "FIXTURE_ONLY",
-  "id": "release-manifest:1bc0e5c1c54a804915e7a3d0",
-  "spec_hash": "sha256:1bc0e5c1c54a804915e7a3d0655365c0494d3b68f0865f0a7f19df8324d39797",
+  "id": "release-manifest:376ccb3998de4348333a1b55",
+  "spec_hash": "sha256:376ccb3998de4348333a1b55bab0e434a2929bd1465225462b716e4ccdd8d237",
   "release_id": "release:settlements-infrastructure:kansas-county-history:v1",
   "release_version": "v1",
   "title": "Kansas county history v1: county boundaries 1855-2000 and census population 1860-2020",
   "lifecycle_state": "CANDIDATE",
-  "release_state": "HELD",
+  "release_state": "CANDIDATE",
   "artifact_count": 6,
   "artifacts": [
     {
@@ -58,8 +58,12 @@
     "data/raw/settlements-infrastructure/kansas-county-history/capture-manifest.json"
   ],
   "policy_decision_refs": [],
-  "promotion_decision_refs": [],
-  "review_record_refs": [],
+  "promotion_decision_refs": [
+    "release/promotion_decisions/settlements-infrastructure/kansas-county-history-v1.json"
+  ],
+  "review_record_refs": [
+    "https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6506"
+  ],
   "catalog_refs": [],
   "proof_refs": [
     "data/processed/settlements-infrastructure/kansas-county-history/v1/sha256sums.txt"
@@ -70,7 +74,7 @@
   "attestation_refs": [],
   "release_scope": {
     "audience": "INTERNAL",
-    "rights_status": "UNKNOWN",
+    "rights_status": "APPROVED",
     "sensitivity_status": "PUBLIC_SAFE",
     "generalized": false,
     "transform_receipt_refs": []

@@ -247,8 +247,11 @@ files.
 - No rollback card is filed yet, because the schema requires a real trigger; the dataset card
   holds the rollback steps instead. TIGER/Line boundaries after 2000 are left out: the atlas
   runs to 2000-12-31, and no Kansas county line has changed since.
-- Steps 4 and 5 wait on the owner's promotion and rights decision (the atlas is
-  CC BY-NC-SA 2.5). They also need a change to the live-site branch.
+- The owner approved promotion and the CC BY-NC-SA 2.5 terms on 2026-12-17
+  (`release/promotion_decisions/settlements-infrastructure/kansas-county-history-v1.json`).
+  Step 5, the county page History section, is in a draft PR to the live-site branch.
+- Step 4 is still open. Loading the knowledge store needs the hosted database, which is not
+  provisioned.
 
 ### Phase 2 — Downloads and the first real ANSWER (about 4 weeks)
 
