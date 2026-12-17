@@ -1,0 +1,46 @@
+{
+  "object_type": "SourceCaptureManifest",
+  "dataset_id": "kansas-watersheds",
+  "captured_on": "2026-12-17",
+  "capture_command": "python pipelines/domains/hydrology/kansas_watersheds.py capture RAW_DIR",
+  "raw_bytes_committed": false,
+  "raw_bytes_note": "Raw downloads are not stored in git. Re-run the capture command; it refuses any file whose sha256 differs from the value below. The two WBD files are about 760 MB together. NWIS stamps every response with its retrieval time, so a later capture of the two NWIS files never matches and needs a reviewed re-pin.",
+  "sources": [
+    {
+      "key": "wbd_hu2_10",
+      "title": "Watershed Boundary Dataset, HU2 10 (Missouri Region), shapefile",
+      "publisher": "U.S. Geological Survey and USDA Natural Resources Conservation Service",
+      "url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Hydrography/WBD/HU2/Shape/WBD_10_HU2_Shape.zip",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 548418677,
+      "sha256": "sha256:986b4902698e1561208743ca15b8ac3e24b06df510cebc32c7203fc9a89471d0"
+    },
+    {
+      "key": "wbd_hu2_11",
+      "title": "Watershed Boundary Dataset, HU2 11 (Arkansas-White-Red Region), shapefile",
+      "publisher": "U.S. Geological Survey and USDA Natural Resources Conservation Service",
+      "url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Hydrography/WBD/HU2/Shape/WBD_11_HU2_Shape.zip",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 210214767,
+      "sha256": "sha256:49047c89ca440425a1251a253ced0e4e8c458aa8d1d7088bf09b2f077babd2ea"
+    },
+    {
+      "key": "nwis_ks_stream_sites",
+      "title": "NWIS site inventory: Kansas stream sites with daily discharge (expanded)",
+      "publisher": "U.S. Geological Survey, National Water Information System",
+      "url": "https://waterservices.usgs.gov/nwis/site/?format=rdb&stateCd=ks&siteType=ST&siteStatus=all&hasDataTypeCd=dv&parameterCd=00060&siteOutput=expanded",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 92215,
+      "sha256": "sha256:c71a8873840437894fc5726555715aebe640e3d2df36b9a635c66d5d761bbbcb"
+    },
+    {
+      "key": "nwis_ks_discharge_series",
+      "title": "NWIS series catalog: Kansas stream sites, daily discharge period of record",
+      "publisher": "U.S. Geological Survey, National Water Information System",
+      "url": "https://waterservices.usgs.gov/nwis/site/?format=rdb&stateCd=ks&siteType=ST&seriesCatalogOutput=true&parameterCd=00060&outputDataTypeCd=dv&siteStatus=all",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 236331,
+      "sha256": "sha256:3f79cd215c33e4a8c62fd21e0192e93667c75328c0ed5f3d49baafd48f6a81f2"
+    }
+  ]
+}

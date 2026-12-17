@@ -303,6 +303,9 @@ hazards (tornado and storm records already shipped), agriculture, geology and gr
 Archaeology and people-DNA-land should stay out of public layers, following the KSHS access
 rules and the CARE principles; their guides can shrink to a policy page.
 
+The per-domain review, with evidence and a recommended first release for each delivering domain, is in
+[Phase 4 domain review](phase-4-domain-review.md) (2026-12-17, awaiting owner decisions).
+
 ## What to retire or park now
 
 These have no code path and no near-term owner. Moving them to `docs/archive/` with a

@@ -1,0 +1,59 @@
+{
+  "object_type": "BuildRunReceipt",
+  "dataset_id": "kansas-watersheds",
+  "version": "v1",
+  "built_on": "2026-12-17",
+  "generator": "pipelines/domains/hydrology/kansas_watersheds.py",
+  "generator_sha256": "sha256:e2012497fd92cd50225584242b5998d49d82806c0989d6a4be13e653b21f12e4",
+  "build_command": "python pipelines/domains/hydrology/kansas_watersheds.py build RAW_DIR",
+  "verify_command": "python pipelines/domains/hydrology/kansas_watersheds.py verify",
+  "environment": {
+    "python": "3.13.18",
+    "pyshp": "3.2.0"
+  },
+  "inputs": [
+    {
+      "key": "wbd_hu2_10",
+      "sha256": "sha256:986b4902698e1561208743ca15b8ac3e24b06df510cebc32c7203fc9a89471d0"
+    },
+    {
+      "key": "wbd_hu2_11",
+      "sha256": "sha256:49047c89ca440425a1251a253ced0e4e8c458aa8d1d7088bf09b2f077babd2ea"
+    },
+    {
+      "key": "nwis_ks_stream_sites",
+      "sha256": "sha256:c71a8873840437894fc5726555715aebe640e3d2df36b9a635c66d5d761bbbcb"
+    },
+    {
+      "key": "nwis_ks_discharge_series",
+      "sha256": "sha256:3f79cd215c33e4a8c62fd21e0192e93667c75328c0ed5f3d49baafd48f6a81f2"
+    },
+    {
+      "key": "kansas-county-history-v1 county_boundaries.geojson",
+      "sha256": "sha256:46adc6b8591ceb5d89a91059a1b1ea6402905027f8bca924c83fb88018a9de2f"
+    }
+  ],
+  "outputs": [
+    {
+      "path": "data/processed/hydrology/kansas-watersheds/v1/gauges.csv",
+      "sha256": "sha256:aec977f7e4c8e08d770925680e9286a277ca905ccc25390839bcd457e53d1aef"
+    },
+    {
+      "path": "data/processed/hydrology/kansas-watersheds/v1/sha256sums.txt",
+      "sha256": "sha256:2b78ba0236dfb6aba4c5f761e12592b6374b6bc91e75e2e6288f9d0414cea4ff"
+    },
+    {
+      "path": "data/processed/hydrology/kansas-watersheds/v1/validation_report.json",
+      "sha256": "sha256:411d6733446fe81f60c00b917dabb63f7ed7b9c3220749fd1d1147324a0a0724"
+    },
+    {
+      "path": "data/processed/hydrology/kansas-watersheds/v1/watersheds.csv",
+      "sha256": "sha256:1380cebeae51e02f9d7524dadc2d53e02eb27c2d80d187d0c52b6fb3671931ee"
+    },
+    {
+      "path": "data/processed/hydrology/kansas-watersheds/v1/watersheds.geojson",
+      "sha256": "sha256:4ac2ce9d5ecd60942eea03efc57f2b5b216fc7a771e26dc995a185c9b34b37ab"
+    }
+  ],
+  "deterministic": "two builds from the same inputs gave identical checksums on 2026-12-17"
+}
