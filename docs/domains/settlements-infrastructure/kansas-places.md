@@ -3,7 +3,7 @@ doc_id: kfm://doc/settlements-infrastructure/kansas-places
 title: Kansas places v1 — dataset card
 type: dataset-card
 version: v1.0
-status: release candidate, held for the project owner's promotion decision
+status: promoted by the project owner on 2026-12-17; shown on the public county pages once the live-site change is deployed
 owners: ["project-owner"]
 created: 2026-12-17
 updated: 2026-12-17
@@ -11,7 +11,7 @@ policy_label: public
 current_path: docs/domains/settlements-infrastructure/kansas-places.md
 owning_root: docs/
 responsibility: what the Kansas places gazetteer contains, where it came from, how it was checked, what it cannot tell you, and how to pull it back
-truth_posture: confirmed by the pipeline verify command for every number below; promotion and publication are proposed, not done
+truth_posture: confirmed by the pipeline verify command for every number below; promotion recorded by the project owner
 related:
   - docs/project-reality-and-delivery-plan.md
   - docs/domains/settlements-infrastructure/kansas-county-history.md
@@ -27,8 +27,9 @@ gazetteer of Kansas towns, built with the same capture, build and verify pattern
 where are they, which county are they in, and how many people lived there each decade from 1900
 to 2020**. It also lists towns and military posts that USGS records as historical.
 
-**Status:** release candidate, held. Every source is public domain or a KU table of public census
-counts, but promotion is the project owner's decision (see [Promotion](#promotion)).
+**Status:** promoted. The project owner approved the release on 2026-12-17. The county pages on
+the public site list each county's towns from a checksummed copy of these files (see
+[Promotion](#promotion)).
 
 ## What is in it
 
@@ -119,16 +120,19 @@ edition until someone reviews it and re-pins the digests in a `v2`.
 
 ## Promotion
 
-Not promoted. The manifest at `release/manifests/settlements-infrastructure/kansas-places-v1.json`
-has rights `UNKNOWN` and no promotion decision. Every source is public domain or public census
-counts in a KU table, the same kind of source the owner accepted for county history v1. To promote,
-the owner records a decision in `release/promotion_decisions/settlements-infrastructure/`, and the
-manifest's rights move to `APPROVED`. The release-manifest contract gap described for
-[county history v1](kansas-county-history.md#promotion) applies here too.
+The project owner approved promotion on 2026-12-17. The decision is recorded in
+`release/promotion_decisions/settlements-infrastructure/kansas-places-v1.json`. Every source is
+public domain (U.S. Census Bureau, USGS GNIS) or public census counts compiled in a KU table, so
+no license limits reuse; cite the sources listed above.
+
+The manifest now has rights `APPROVED` and points to that decision. Like
+[county history v1](kansas-county-history.md#promotion), it still says `CANDIDATE` with audience
+`INTERNAL`, because the release-manifest contract is fixture-only and cannot record a public
+release yet. Until that gap is closed, the owner's recorded decision is the authority for showing
+the data on the public site.
 
 ## Rollback
 
-Nothing is published, so there is nothing to roll back today. If this dataset is later promoted
-and has to be pulled, follow the same four steps as
+If this dataset has to be pulled from the public site, follow the same four steps as
 [county history v1](kansas-county-history.md#rollback): file a `RollbackCard`, stop serving `v1`,
 keep the `v1` files as the record, and fix the problem in `v2`.

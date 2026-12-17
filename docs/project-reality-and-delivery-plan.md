@@ -275,7 +275,7 @@ Each item is a separate small release that reuses the Phase 1 pipeline.
 
 Status on 2026-12-17:
 
-- Item 1 has a held release candidate,
+- Item 1 is promoted by the project owner (2026-12-17),
   [Kansas places v1](domains/settlements-infrastructure/kansas-places.md). It covers 747 places
   the census counted from 1900 to 2020, plus 55 historical towns and military posts from USGS
   GNIS. Missions and stage stations still need a source.

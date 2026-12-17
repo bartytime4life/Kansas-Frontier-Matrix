@@ -40,12 +40,12 @@ def test_spot_values():
     assert "gnis:485539,Abilene,1910,4118" in rows
 
 
-def test_release_manifest_is_held_and_digests_match():
+def test_release_manifest_is_promoted_and_digests_match():
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     module = load_module()
     assert manifest["release_state"] == "CANDIDATE"
-    assert manifest["release_scope"]["rights_status"] == "UNKNOWN"
-    assert manifest["promotion_decision_refs"] == []
+    assert manifest["release_scope"]["rights_status"] == "APPROVED"
+    assert manifest["promotion_decision_refs"] == ["release/promotion_decisions/settlements-infrastructure/kansas-places-v1.json"]
     assert all(value is False for value in manifest["governance"].values())
     for artifact in manifest["artifacts"]:
         path = ROOT / artifact["artifact_ref"]

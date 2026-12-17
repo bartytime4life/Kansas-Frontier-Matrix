@@ -3,8 +3,8 @@
   "schema_version": "1.0.0",
   "profile_status": "PROPOSED_INACTIVE",
   "execution_mode": "FIXTURE_ONLY",
-  "id": "release-manifest:3d3e07253d49504534ea559b",
-  "spec_hash": "sha256:3d3e07253d49504534ea559b4681d6dea4fd8eafa4450f2eec59d7c63fc5e767",
+  "id": "release-manifest:51621ca8ec450d92116dd5ec",
+  "spec_hash": "sha256:51621ca8ec450d92116dd5ec3427d48be0aa39c1dafd19226964630bb7d8825b",
   "release_id": "release:settlements-infrastructure:kansas-places:v1",
   "release_version": "v1",
   "title": "Kansas places v1: counted towns 1900-2020, historical towns and military posts",
@@ -59,7 +59,9 @@
     "data/raw/settlements-infrastructure/kansas-places/capture-manifest.json"
   ],
   "policy_decision_refs": [],
-  "promotion_decision_refs": [],
+  "promotion_decision_refs": [
+    "release/promotion_decisions/settlements-infrastructure/kansas-places-v1.json"
+  ],
   "review_record_refs": [],
   "catalog_refs": [],
   "proof_refs": [
@@ -71,7 +73,7 @@
   "attestation_refs": [],
   "release_scope": {
     "audience": "INTERNAL",
-    "rights_status": "UNKNOWN",
+    "rights_status": "APPROVED",
     "sensitivity_status": "PUBLIC_SAFE",
     "generalized": false,
     "transform_receipt_refs": []
