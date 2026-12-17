@@ -2,12 +2,12 @@
 doc_id: kfm://doc/focus-modes-county-index
 title: County Focus Mode Master Index (Kansas, 105 counties)
 type: standard
-version: v1.6
+version: v1.7
 status: draft; repository-grounded; compatibility-lane; non-release; non-publication
 owners:
   - "NEEDS VERIFICATION — Focus Mode stewardship"
 created: 2026-05-22
-updated: 2026-10-12
+updated: 2026-12-17
 policy_label: public; documentation; county-scope; compatibility; cite-or-abstain
 owning_root: docs/
 responsibility: >-
@@ -89,6 +89,7 @@ notes:
   - "v1.4 recomputes all 105 county rows on current main, clears only the resolved Decatur foreign-plan and Elk one-byte README findings, and preserves every remaining naming, identity, placement, validator, lifecycle, release, and publication hold."
   - "v1.5 reconciles the merged Franklin, Graham, Gove, Grant, Gray, Greeley, and Greenwood README modernizations, records 49 one-byte, 56 substantive, and 51 anomalous county rows, and preserves every remaining hold."
   - "v1.6 (2026-10-12) records the owner-directed deletion of the foreign Stevens plan copy from sherman_county/ and clears the Sherman FOREIGN_PLAN, PLAN_NAME_DRIFT, and Sherman/Stevens DUPLICATE_TREE findings, and lists the new Sherman build-plan placeholder; every other row is unchanged and not recomputed."
+  - "v1.7 (2026-12-17) recounts README byte lengths on current main: all 105 county README.md files are now substantive (smallest about 11 KB), so the 48 stale README_1_BYTE flags are cleared; naming and identity findings are unchanged."
   - "The inventory corrections do not decide the singular-versus-plural Focus documentation placement or authorize broader structural migration."
   - "Legacy P1/P2, lane, sensitivity, and source-seed signals are retained as PROPOSED planning context, not promoted as current repository fact."
 [/KFM_META_BLOCK_V2] -->
@@ -149,11 +150,11 @@ The counts below come from non-truncated repository tree `b60e7ffd2cd7ea12b39485
 | County-shaped directories in the current lane | **105** | Direct children under `docs/focus-mode/counties/`, excluding `_template/`. |
 | Exact expected snake_case directory names | **104** | Hodgeman is tracked as `hodgman_county/`. |
 | Directories with an exact `README.md` | **105** | Edwards now has canonical `README.md`; the one-byte `README,md` placeholder is absent from the branch snapshot. |
-| One-byte README-like files | **49** | All are exact `README.md` files; byte length is inventory evidence, not content-maturity proof. |
+| One-byte README-like files | **0** | Recounted 2026-12-17: every county `README.md` is substantive by byte length (smallest about 11 KB). Byte length is inventory evidence, not content-maturity proof. |
 | Directories with an exact legacy plan filename | **96** | Nine counties use an alternate or incorrect plan filename. |
 | County-directory build artifacts | **105** | Every directory has exactly one direct non-README build artifact. |
 | Directories satisfying the validator's seven required filenames | **0** | Current directories use the older two-file layout; no lifecycle implication is inferred. |
-| Directories with tree-level anomalies | **51** | Includes one-byte README and the bounded naming/identity findings recorded below. |
+| Directories with tree-level anomalies | **8** | Naming and identity findings recorded below; no one-byte README remains. |
 | County lifecycle states verified by executable validation | **0** | Validator not run and current tree does not match its configured root/layout. |
 | County releases or publications verified | **0** | No release or publication evidence was inspected or inferred. |
 
@@ -217,73 +218,73 @@ Every link below resolves in the pinned county tree. Link resolution proves only
 | [Gray](./gray_county/) | `gray_county` | [`README.md`](./gray_county/README.md) | [`gray_county_focus_mode_build_plan.md`](./gray_county/gray_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
 | [Greeley](./greeley_county/) | `greeley_county` | [`README.md`](./greeley_county/README.md) | [`greeley_county_focus_mode_build.md`](./greeley_county/greeley_county_focus_mode_build.md) | `PLAN_NAME_DRIFT` |
 | [Greenwood](./greenwood_county/) | `greenwood_county` | [`README.md`](./greenwood_county/README.md) | [`greenwood_county_focus_mode_build_plan.md`](./greenwood_county/greenwood_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
-| [Hamilton](./hamilton_county/) | `hamilton_county` | [`README.md`](./hamilton_county/README.md) · 1 byte | [`hamilton_county_focus_mode_build_plan.md`](./hamilton_county/hamilton_county_focus_mode_build_plan.md) | `README_1_BYTE` |
+| [Hamilton](./hamilton_county/) | `hamilton_county` | [`README.md`](./hamilton_county/README.md) | [`hamilton_county_focus_mode_build_plan.md`](./hamilton_county/hamilton_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
 | [Harper](./harper_county/) | `harper_county` | [`README.md`](./harper_county/README.md) | [`harper_county_focus_mode_build_plan.md`](./harper_county/harper_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
 | [Harvey](./harvey_county/) | `harvey_county` | [`README.md`](./harvey_county/README.md) | [`harvey_county_focus_mode_build_plan.md`](./harvey_county/harvey_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
-| [Haskell](./haskell_county/) | `haskell_county` | [`README.md`](./haskell_county/README.md) · 1 byte | [`haskell_county_focus_mode_build_plan.md`](./haskell_county/haskell_county_focus_mode_build_plan.md) | `README_1_BYTE` |
-| [Hodgeman](./hodgman_county/) | `hodgman_county` | [`README.md`](./hodgman_county/README.md) · 1 byte | [`hodgman_county_focus_mode_build_plan.md`](./hodgman_county/hodgman_county_focus_mode_build_plan.md) | `README_1_BYTE`<br>`DIRECTORY_NAME_DRIFT`<br>`PLAN_NAME_DRIFT` |
+| [Haskell](./haskell_county/) | `haskell_county` | [`README.md`](./haskell_county/README.md) | [`haskell_county_focus_mode_build_plan.md`](./haskell_county/haskell_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
+| [Hodgeman](./hodgman_county/) | `hodgman_county` | [`README.md`](./hodgman_county/README.md) | [`hodgman_county_focus_mode_build_plan.md`](./hodgman_county/hodgman_county_focus_mode_build_plan.md) | `DIRECTORY_NAME_DRIFT`<br>`PLAN_NAME_DRIFT` |
 | [Jackson](./jackson_county/) | `jackson_county` | [`README.md`](./jackson_county/README.md) | [`jackson_county_focus_mode_build_plan.md`](./jackson_county/jackson_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
-| [Jefferson](./jefferson_county/) | `jefferson_county` | [`README.md`](./jefferson_county/README.md) · 1 byte | [`jefferson_county_focus_mode_build_plan.md`](./jefferson_county/jefferson_county_focus_mode_build_plan.md) | `README_1_BYTE` |
-| [Jewell](./jewell_county/) | `jewell_county` | [`README.md`](./jewell_county/README.md) · 1 byte | [`jewell_county_focus_mode_build_plan.md`](./jewell_county/jewell_county_focus_mode_build_plan.md) | `README_1_BYTE` |
+| [Jefferson](./jefferson_county/) | `jefferson_county` | [`README.md`](./jefferson_county/README.md) | [`jefferson_county_focus_mode_build_plan.md`](./jefferson_county/jefferson_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
+| [Jewell](./jewell_county/) | `jewell_county` | [`README.md`](./jewell_county/README.md) | [`jewell_county_focus_mode_build_plan.md`](./jewell_county/jewell_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
 | [Johnson](./johnson_county/) | `johnson_county` | [`README.md`](./johnson_county/README.md) | [`johnson_county_focus_mode_build_plan.md`](./johnson_county/johnson_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
-| [Kearny](./kearny_county/) | `kearny_county` | [`README.md`](./kearny_county/README.md) · 1 byte | [`kearny_county_focus_mode_build_plan.md`](./kearny_county/kearny_county_focus_mode_build_plan.md) | `README_1_BYTE` |
-| [Kingman](./kingman_county/) | `kingman_county` | [`README.md`](./kingman_county/README.md) · 1 byte | [`kingman_county_focus_mode_build_plan.md`](./kingman_county/kingman_county_focus_mode_build_plan.md) | `README_1_BYTE` |
-| [Kiowa](./kiowa_county/) | `kiowa_county` | [`README.md`](./kiowa_county/README.md) · 1 byte | [`kiowa_county_focus_mode_build_plan.md`](./kiowa_county/kiowa_county_focus_mode_build_plan.md) | `README_1_BYTE` |
-| [Labette](./labette_county/) | `labette_county` | [`README.md`](./labette_county/README.md) · 1 byte | [`labette_county_focus_mode_build_plan.md`](./labette_county/labette_county_focus_mode_build_plan.md) | `README_1_BYTE` |
-| [Lane](./lane_county/) | `lane_county` | [`README.md`](./lane_county/README.md) · 1 byte | [`lane_county_focus_mode_build_plan.md`](./lane_county/lane_county_focus_mode_build_plan.md) | `README_1_BYTE` |
+| [Kearny](./kearny_county/) | `kearny_county` | [`README.md`](./kearny_county/README.md) | [`kearny_county_focus_mode_build_plan.md`](./kearny_county/kearny_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
+| [Kingman](./kingman_county/) | `kingman_county` | [`README.md`](./kingman_county/README.md) | [`kingman_county_focus_mode_build_plan.md`](./kingman_county/kingman_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
+| [Kiowa](./kiowa_county/) | `kiowa_county` | [`README.md`](./kiowa_county/README.md) | [`kiowa_county_focus_mode_build_plan.md`](./kiowa_county/kiowa_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
+| [Labette](./labette_county/) | `labette_county` | [`README.md`](./labette_county/README.md) | [`labette_county_focus_mode_build_plan.md`](./labette_county/labette_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
+| [Lane](./lane_county/) | `lane_county` | [`README.md`](./lane_county/README.md) | [`lane_county_focus_mode_build_plan.md`](./lane_county/lane_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
 | [Leavenworth](./leavenworth_county/) | `leavenworth_county` | [`README.md`](./leavenworth_county/README.md) | [`leavenworth_county_focus_mode_build_plan.md`](./leavenworth_county/leavenworth_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
-| [Lincoln](./lincoln_county/) | `lincoln_county` | [`README.md`](./lincoln_county/README.md) · 1 byte | [`lincoln_county_focus_mode_build_plan.md`](./lincoln_county/lincoln_county_focus_mode_build_plan.md) | `README_1_BYTE` |
+| [Lincoln](./lincoln_county/) | `lincoln_county` | [`README.md`](./lincoln_county/README.md) | [`lincoln_county_focus_mode_build_plan.md`](./lincoln_county/lincoln_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
 | [Linn](./linn_county/) | `linn_county` | [`README.md`](./linn_county/README.md) | [`linn_county_focus_mode_build_plan.md`](./linn_county/linn_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
-| [Logan](./logan_county/) | `logan_county` | [`README.md`](./logan_county/README.md) · 1 byte | [`logan_county_focus_mode_build_plan.md`](./logan_county/logan_county_focus_mode_build_plan.md) | `README_1_BYTE` |
+| [Logan](./logan_county/) | `logan_county` | [`README.md`](./logan_county/README.md) | [`logan_county_focus_mode_build_plan.md`](./logan_county/logan_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
 | [Lyon](./lyon_county/) | `lyon_county` | [`README.md`](./lyon_county/README.md) | [`lyon_county_focus_mode_build_plan.md`](./lyon_county/lyon_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
-| [Marion](./marion_county/) | `marion_county` | [`README.md`](./marion_county/README.md) · 1 byte | [`marion_county_focus_mode_build_plan.md`](./marion_county/marion_county_focus_mode_build_plan.md) | `README_1_BYTE` |
-| [Marshall](./marshall_county/) | `marshall_county` | [`README.md`](./marshall_county/README.md) · 1 byte | [`marshall_county_focus_mode_build_plan.md`](./marshall_county/marshall_county_focus_mode_build_plan.md) | `README_1_BYTE` |
+| [Marion](./marion_county/) | `marion_county` | [`README.md`](./marion_county/README.md) | [`marion_county_focus_mode_build_plan.md`](./marion_county/marion_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
+| [Marshall](./marshall_county/) | `marshall_county` | [`README.md`](./marshall_county/README.md) | [`marshall_county_focus_mode_build_plan.md`](./marshall_county/marshall_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
 | [McPherson](./mcpherson_county/) | `mcpherson_county` | [`README.md`](./mcpherson_county/README.md) | [`mcpherson_county_focus_mode_build_plan.md`](./mcpherson_county/mcpherson_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
-| [Meade](./meade_county/) | `meade_county` | [`README.md`](./meade_county/README.md) · 1 byte | [`meade_county_focus_mode_build_plan.md`](./meade_county/meade_county_focus_mode_build_plan.md) | `README_1_BYTE` |
+| [Meade](./meade_county/) | `meade_county` | [`README.md`](./meade_county/README.md) | [`meade_county_focus_mode_build_plan.md`](./meade_county/meade_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
 | [Miami](./miami_county/) | `miami_county` | [`README.md`](./miami_county/README.md) | [`miami_county_focus_mode_build_plan.md`](./miami_county/miami_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
-| [Mitchell](./mitchell_county/) | `mitchell_county` | [`README.md`](./mitchell_county/README.md) · 1 byte | [`mitchell_county_focus_mode_build_plan.md`](./mitchell_county/mitchell_county_focus_mode_build_plan.md) | `README_1_BYTE` |
-| [Montgomery](./montgomery_county/) | `montgomery_county` | [`README.md`](./montgomery_county/README.md) · 1 byte | [`montgomery_county_focus_mode_build_plan.md`](./montgomery_county/montgomery_county_focus_mode_build_plan.md) | `README_1_BYTE` |
+| [Mitchell](./mitchell_county/) | `mitchell_county` | [`README.md`](./mitchell_county/README.md) | [`mitchell_county_focus_mode_build_plan.md`](./mitchell_county/mitchell_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
+| [Montgomery](./montgomery_county/) | `montgomery_county` | [`README.md`](./montgomery_county/README.md) | [`montgomery_county_focus_mode_build_plan.md`](./montgomery_county/montgomery_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
 | [Morris](./morris_county/) | `morris_county` | [`README.md`](./morris_county/README.md) | [`morris_county_focus_mode_build_plan.md`](./morris_county/morris_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
-| [Morton](./morton_county/) | `morton_county` | [`README.md`](./morton_county/README.md) · 1 byte | [`morton_county_focus_mode_build_plan.md`](./morton_county/morton_county_focus_mode_build_plan.md) | `README_1_BYTE` |
-| [Nemaha](./nemaha_county/) | `nemaha_county` | [`README.md`](./nemaha_county/README.md) · 1 byte | [`nemaha_county_build_plan.md`](./nemaha_county/nemaha_county_build_plan.md) | `README_1_BYTE`<br>`PLAN_NAME_DRIFT` |
-| [Neosho](./neosho_county/) | `neosho_county` | [`README.md`](./neosho_county/README.md) · 1 byte | [`neosho_county_focus_mode_build_plan.md`](./neosho_county/neosho_county_focus_mode_build_plan.md) | `README_1_BYTE` |
-| [Ness](./ness_county/) | `ness_county` | [`README.md`](./ness_county/README.md) · 1 byte | [`ness_county_focus_mode_build_plan.md`](./ness_county/ness_county_focus_mode_build_plan.md) | `README_1_BYTE` |
-| [Norton](./norton_county/) | `norton_county` | [`README.md`](./norton_county/README.md) · 1 byte | [`norton_county_focus_mode_build_plan.md`](./norton_county/norton_county_focus_mode_build_plan.md) | `README_1_BYTE` |
+| [Morton](./morton_county/) | `morton_county` | [`README.md`](./morton_county/README.md) | [`morton_county_focus_mode_build_plan.md`](./morton_county/morton_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
+| [Nemaha](./nemaha_county/) | `nemaha_county` | [`README.md`](./nemaha_county/README.md) | [`nemaha_county_build_plan.md`](./nemaha_county/nemaha_county_build_plan.md) | `PLAN_NAME_DRIFT` |
+| [Neosho](./neosho_county/) | `neosho_county` | [`README.md`](./neosho_county/README.md) | [`neosho_county_focus_mode_build_plan.md`](./neosho_county/neosho_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
+| [Ness](./ness_county/) | `ness_county` | [`README.md`](./ness_county/README.md) | [`ness_county_focus_mode_build_plan.md`](./ness_county/ness_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
+| [Norton](./norton_county/) | `norton_county` | [`README.md`](./norton_county/README.md) | [`norton_county_focus_mode_build_plan.md`](./norton_county/norton_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
 | [Osage](./osage_county/) | `osage_county` | [`README.md`](./osage_county/README.md) | [`osage_county_focus_mode_build_plan.md`](./osage_county/osage_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
-| [Osborne](./osborne_county/) | `osborne_county` | [`README.md`](./osborne_county/README.md) · 1 byte | [`osborne_county_focus_mode_build_plan.md`](./osborne_county/osborne_county_focus_mode_build_plan.md) | `README_1_BYTE` |
-| [Ottawa](./ottawa_county/) | `ottawa_county` | [`README.md`](./ottawa_county/README.md) · 1 byte | [`ottawa_county_focus_mode_build_plan.md`](./ottawa_county/ottawa_county_focus_mode_build_plan.md) | `README_1_BYTE` |
-| [Pawnee](./pawnee_county/) | `pawnee_county` | [`README.md`](./pawnee_county/README.md) · 1 byte | [`pawnee_county_focus_mode_build_plan.md`](./pawnee_county/pawnee_county_focus_mode_build_plan.md) | `README_1_BYTE` |
-| [Phillips](./phillips_county/) | `phillips_county` | [`README.md`](./phillips_county/README.md) · 1 byte | [`phillips_county_focus_mode_build_plan.md`](./phillips_county/phillips_county_focus_mode_build_plan.md) | `README_1_BYTE` |
+| [Osborne](./osborne_county/) | `osborne_county` | [`README.md`](./osborne_county/README.md) | [`osborne_county_focus_mode_build_plan.md`](./osborne_county/osborne_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
+| [Ottawa](./ottawa_county/) | `ottawa_county` | [`README.md`](./ottawa_county/README.md) | [`ottawa_county_focus_mode_build_plan.md`](./ottawa_county/ottawa_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
+| [Pawnee](./pawnee_county/) | `pawnee_county` | [`README.md`](./pawnee_county/README.md) | [`pawnee_county_focus_mode_build_plan.md`](./pawnee_county/pawnee_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
+| [Phillips](./phillips_county/) | `phillips_county` | [`README.md`](./phillips_county/README.md) | [`phillips_county_focus_mode_build_plan.md`](./phillips_county/phillips_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
 | [Pottawatomie](./pottawatomie_county/) | `pottawatomie_county` | [`README.md`](./pottawatomie_county/README.md) | [`pottawatomie_county_focus_mode_build_plan.md`](./pottawatomie_county/pottawatomie_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
-| [Pratt](./pratt_county/) | `pratt_county` | [`README.md`](./pratt_county/README.md) · 1 byte | [`pratt_county_focus_mode_build_plan.md`](./pratt_county/pratt_county_focus_mode_build_plan.md) | `README_1_BYTE` |
-| [Rawlins](./rawlins_county/) | `rawlins_county` | [`README.md`](./rawlins_county/README.md) · 1 byte | [`rawlins_county_focus_mode_build_plan.md`](./rawlins_county/rawlins_county_focus_mode_build_plan.md) | `README_1_BYTE` |
+| [Pratt](./pratt_county/) | `pratt_county` | [`README.md`](./pratt_county/README.md) | [`pratt_county_focus_mode_build_plan.md`](./pratt_county/pratt_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
+| [Rawlins](./rawlins_county/) | `rawlins_county` | [`README.md`](./rawlins_county/README.md) | [`rawlins_county_focus_mode_build_plan.md`](./rawlins_county/rawlins_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
 | [Reno](./reno_county/) | `reno_county` | [`README.md`](./reno_county/README.md) | [`reno_county_focus_mode_build_plan.md`](./reno_county/reno_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
-| [Republic](./republic_county/) | `republic_county` | [`README.md`](./republic_county/README.md) · 1 byte | [`republic_county_focus_mode_build_plan.md`](./republic_county/republic_county_focus_mode_build_plan.md) | `README_1_BYTE` |
+| [Republic](./republic_county/) | `republic_county` | [`README.md`](./republic_county/README.md) | [`republic_county_focus_mode_build_plan.md`](./republic_county/republic_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
 | [Rice](./rice_county/) | `rice_county` | [`README.md`](./rice_county/README.md) | [`rice_county_focus_mode_build_plan.md`](./rice_county/rice_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
 | [Riley](./riley_county/) | `riley_county` | [`README.md`](./riley_county/README.md) | [`riley_county_focus_mode_build_plan.md`](./riley_county/riley_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
-| [Rooks](./rooks_county/) | `rooks_county` | [`README.md`](./rooks_county/README.md) · 1 byte | [`rooks_county_focus_mode_build_plan.md`](./rooks_county/rooks_county_focus_mode_build_plan.md) | `README_1_BYTE` |
-| [Rush](./rush_county/) | `rush_county` | [`README.md`](./rush_county/README.md) · 1 byte | [`rush_county_focus_mode_build_plan.md`](./rush_county/rush_county_focus_mode_build_plan.md) | `README_1_BYTE` |
-| [Russell](./russell_county/) | `russell_county` | [`README.md`](./russell_county/README.md) · 1 byte | [`Russell_county_build_plan.md`](./russell_county/Russell_county_build_plan.md) | `README_1_BYTE`<br>`PLAN_NAME_DRIFT` |
+| [Rooks](./rooks_county/) | `rooks_county` | [`README.md`](./rooks_county/README.md) | [`rooks_county_focus_mode_build_plan.md`](./rooks_county/rooks_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
+| [Rush](./rush_county/) | `rush_county` | [`README.md`](./rush_county/README.md) | [`rush_county_focus_mode_build_plan.md`](./rush_county/rush_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
+| [Russell](./russell_county/) | `russell_county` | [`README.md`](./russell_county/README.md) | [`Russell_county_build_plan.md`](./russell_county/Russell_county_build_plan.md) | `PLAN_NAME_DRIFT` |
 | [Saline](./saline_county/) | `saline_county` | [`README.md`](./saline_county/README.md) | [`saline_county_focus_mode_build_plan.md`](./saline_county/saline_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
-| [Scott](./scott_county/) | `scott_county` | [`README.md`](./scott_county/README.md) · 1 byte | [`scott_county_focus_mode_build_plan.md`](./scott_county/scott_county_focus_mode_build_plan.md) | `README_1_BYTE` |
+| [Scott](./scott_county/) | `scott_county` | [`README.md`](./scott_county/README.md) | [`scott_county_focus_mode_build_plan.md`](./scott_county/scott_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
 | [Sedgwick](./sedgwick_county/) | `sedgwick_county` | [`README.md`](./sedgwick_county/README.md) | [`sedgwick_county_focus_mode_build_plan.md`](./sedgwick_county/sedgwick_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
-| [Seward](./seward_county/) | `seward_county` | [`README.md`](./seward_county/README.md) · 1 byte | [`seward_county_focus_mode_build_plan.md`](./seward_county/seward_county_focus_mode_build_plan.md) | `README_1_BYTE` |
+| [Seward](./seward_county/) | `seward_county` | [`README.md`](./seward_county/README.md) | [`seward_county_focus_mode_build_plan.md`](./seward_county/seward_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
 | [Shawnee](./shawnee_county/) | `shawnee_county` | [`README.md`](./shawnee_county/README.md) | [`shawnee_county_focus_mode_build_plan.md`](./shawnee_county/shawnee_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
-| [Sheridan](./sheridan_county/) | `sheridan_county` | [`README.md`](./sheridan_county/README.md) · 1 byte | [`sheridan_county_focus_mode_build_plan.md`](./sheridan_county/sheridan_county_focus_mode_build_plan.md) | `README_1_BYTE` |
-| [Sherman](./sherman_county/) | `sherman_county` | [`README.md`](./sherman_county/README.md) · 1 byte | [`sherman_county_focus_mode_build_plan.md`](./sherman_county/sherman_county_focus_mode_build_plan.md) · placeholder; foreign Stevens copy deleted 2026-10-12 | `README_1_BYTE` |
-| [Smith](./smith_county/) | `smith_county` | [`README.md`](./smith_county/README.md) · 1 byte | [`smith_county_build_plan.md`](./smith_county/smith_county_build_plan.md) | `README_1_BYTE`<br>`PLAN_NAME_DRIFT` |
+| [Sheridan](./sheridan_county/) | `sheridan_county` | [`README.md`](./sheridan_county/README.md) | [`sheridan_county_focus_mode_build_plan.md`](./sheridan_county/sheridan_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
+| [Sherman](./sherman_county/) | `sherman_county` | [`README.md`](./sherman_county/README.md) | [`sherman_county_focus_mode_build_plan.md`](./sherman_county/sherman_county_focus_mode_build_plan.md) · placeholder; foreign Stevens copy deleted 2026-10-12 | `TRACKED_PAIR` |
+| [Smith](./smith_county/) | `smith_county` | [`README.md`](./smith_county/README.md) | [`smith_county_build_plan.md`](./smith_county/smith_county_build_plan.md) | `PLAN_NAME_DRIFT` |
 | [Stafford](./stafford_county/) | `stafford_county` | [`README.md`](./stafford_county/README.md) | [`stafford_county_focus_mode_build_plan.md`](./stafford_county/stafford_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
-| [Stanton](./stanton_county/) | `stanton_county` | [`README.md`](./stanton_county/README.md) · 1 byte | [`stanton_county_focus_mode_build_plan.md`](./stanton_county/stanton_county_focus_mode_build_plan.md) | `README_1_BYTE` |
-| [Stevens](./stevens_county/) | `stevens_county` | [`README.md`](./stevens_county/README.md) · 1 byte | [`stevens_county_focus_mode_build_plan.md`](./stevens_county/stevens_county_focus_mode_build_plan.md) | `README_1_BYTE` |
-| [Sumner](./sumner_county/) | `sumner_county` | [`README.md`](./sumner_county/README.md) · 1 byte | [`sumner_county_focu_build_plan.md`](./sumner_county/sumner_county_focu_build_plan.md) | `README_1_BYTE`<br>`PLAN_NAME_DRIFT` |
-| [Thomas](./thomas_county/) | `thomas_county` | [`README.md`](./thomas_county/README.md) · 1 byte | [`thomas_county_focus_mode_build_plan.md`](./thomas_county/thomas_county_focus_mode_build_plan.md) | `README_1_BYTE` |
-| [Trego](./trego_county/) | `trego_county` | [`README.md`](./trego_county/README.md) · 1 byte | [`trego_county_focus_mode_build_plan.md`](./trego_county/trego_county_focus_mode_build_plan.md) | `README_1_BYTE` |
-| [Wabaunsee](./wabaunsee_county/) | `wabaunsee_county` | [`README.md`](./wabaunsee_county/README.md) · 1 byte | [`wabaunsee_county_focus_mode_build_plan.md`](./wabaunsee_county/wabaunsee_county_focus_mode_build_plan.md) | `README_1_BYTE` |
-| [Wallace](./wallace_county/) | `wallace_county` | [`README.md`](./wallace_county/README.md) · 1 byte | [`wallace_county_focus_mode_build_plan.md`](./wallace_county/wallace_county_focus_mode_build_plan.md) | `README_1_BYTE` |
-| [Washington](./washington_county/) | `washington_county` | [`README.md`](./washington_county/README.md) · 1 byte | [`washington_county_focus_mode_build_plan.md`](./washington_county/washington_county_focus_mode_build_plan.md) | `README_1_BYTE` |
-| [Wichita](./wichita_county/) | `wichita_county` | [`README.md`](./wichita_county/README.md) · 1 byte | [`wichita_county_build_plan.md`](./wichita_county/wichita_county_build_plan.md) | `README_1_BYTE`<br>`PLAN_NAME_DRIFT` |
-| [Wilson](./wilson_county/) | `wilson_county` | [`README.md`](./wilson_county/README.md) · 1 byte | [`wilson_county_focus_mode_build_plan.md`](./wilson_county/wilson_county_focus_mode_build_plan.md) | `README_1_BYTE` |
-| [Woodson](./woodson_county/) | `woodson_county` | [`README.md`](./woodson_county/README.md) · 1 byte | [`woodson_county_focus_mode_build_plan.md`](./woodson_county/woodson_county_focus_mode_build_plan.md) | `README_1_BYTE` |
+| [Stanton](./stanton_county/) | `stanton_county` | [`README.md`](./stanton_county/README.md) | [`stanton_county_focus_mode_build_plan.md`](./stanton_county/stanton_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
+| [Stevens](./stevens_county/) | `stevens_county` | [`README.md`](./stevens_county/README.md) | [`stevens_county_focus_mode_build_plan.md`](./stevens_county/stevens_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
+| [Sumner](./sumner_county/) | `sumner_county` | [`README.md`](./sumner_county/README.md) | [`sumner_county_focu_build_plan.md`](./sumner_county/sumner_county_focu_build_plan.md) | `PLAN_NAME_DRIFT` |
+| [Thomas](./thomas_county/) | `thomas_county` | [`README.md`](./thomas_county/README.md) | [`thomas_county_focus_mode_build_plan.md`](./thomas_county/thomas_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
+| [Trego](./trego_county/) | `trego_county` | [`README.md`](./trego_county/README.md) | [`trego_county_focus_mode_build_plan.md`](./trego_county/trego_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
+| [Wabaunsee](./wabaunsee_county/) | `wabaunsee_county` | [`README.md`](./wabaunsee_county/README.md) | [`wabaunsee_county_focus_mode_build_plan.md`](./wabaunsee_county/wabaunsee_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
+| [Wallace](./wallace_county/) | `wallace_county` | [`README.md`](./wallace_county/README.md) | [`wallace_county_focus_mode_build_plan.md`](./wallace_county/wallace_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
+| [Washington](./washington_county/) | `washington_county` | [`README.md`](./washington_county/README.md) | [`washington_county_focus_mode_build_plan.md`](./washington_county/washington_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
+| [Wichita](./wichita_county/) | `wichita_county` | [`README.md`](./wichita_county/README.md) | [`wichita_county_build_plan.md`](./wichita_county/wichita_county_build_plan.md) | `PLAN_NAME_DRIFT` |
+| [Wilson](./wilson_county/) | `wilson_county` | [`README.md`](./wilson_county/README.md) | [`wilson_county_focus_mode_build_plan.md`](./wilson_county/wilson_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
+| [Woodson](./woodson_county/) | `woodson_county` | [`README.md`](./woodson_county/README.md) | [`woodson_county_focus_mode_build_plan.md`](./woodson_county/woodson_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
 | [Wyandotte](./wyandotte_county/) | `wyandotte_county` | [`README.md`](./wyandotte_county/README.md) | [`wyandotte_county_focus_mode_build_plan.md`](./wyandotte_county/wyandotte_county_focus_mode_build_plan.md) | `TRACKED_PAIR` |
 
 [↑ Back to top](#top)
@@ -305,7 +306,7 @@ Every link below resolves in the pinned county tree. Link resolution proves only
 | `COUNTY-INV-005` | Anderson, Greeley, Nemaha, Russell, Smith, Sumner, and Wichita use alternate or malformed plan filenames. | Filename-based tooling and navigation are unreliable. | Repair one bounded naming cohort with exact consumer checks and rollback. |
 | `COUNTY-INV-006` | **RESOLVED IN v1.4:** Decatur contains only its own plan; the prior Stevens-named foreign plan is absent from the current tree. | The tree-level foreign-plan conflict is cleared; plan content correctness remains `NEEDS VERIFICATION`. | Keep the county-local filename; treat any semantic or provenance review as a separate evidence-backed change. |
 | `COUNTY-INV-007` | **Historical (resolved 2026-10-12):** Sherman and Stevens shared tree `8c963f0daac7582822b0e7ec84d37275ec04e34e`, and both contained a Stevens-named plan. They no longer share a tree. | Historical: Sherman could not be treated as independently implemented. Current: Sherman holds only its README and a placeholder plan, so it is still not implemented. | **RESOLVED 2026-10-12 (duplicate):** the foreign Stevens copy under `sherman_county/` was deleted; the Stevens plan remains under `stevens_county/`. Sherman has only a placeholder at the expected plan path; a separate Sherman planning slice must author the plan. |
-| `COUNTY-INV-008` | 49 README files are one byte; 56 are substantive by byte length. | Directory presence does not establish lane responsibility, ownership, or usage. | Build or repair leaf READMEs only from verified county content and inherited lane rules. |
+| `COUNTY-INV-008` | **RESOLVED IN v1.7:** all 105 README files are substantive by byte length; none is one byte. | Byte length does not establish content accuracy, lane responsibility, ownership, or usage. | Review README content one county at a time against verified county sources and inherited lane rules. |
 | `COUNTY-INV-009` | No current county directory contains the validator's seven required filenames. | No row can be promoted to `draft` or beyond from tree shape alone. | Treat every lifecycle state as `NEEDS VERIFICATION`; do not weaken the validator. |
 | `COUNTY-INV-010` | Per-county source descriptors, rights, evidence resolution, policy outcomes, releases, corrections, and rollback execution were not inspected exhaustively. | Content and public fitness remain unknown. | Verify one county at a time through governed evidence and release boundaries. |
 
@@ -545,7 +546,7 @@ The prior index's lane IDs, P1/P2 cohort, sensitivity hints, and source-seed fam
 |---|---|---|
 | Current-main inventory base pinned | **PASS** | Base `main@c52bd60a10f6d536a6057d89cd4d36742bdf69b7`; prior index blob `89d7259feddf77f0229fb24bfe2244ed09b659a2`. |
 | County tree traversal complete | **PASS** | Direct county tree `b60e7ffd2cd7ea12b39485409cc98bca5cad0edb`; `truncated: false`. |
-| County universe and current README recount | **PASS** | 105 unique rows; 105 exact `README.md` files; 49 one-byte and 56 substantive README files; 51 anomalous rows after preserving all remaining naming, identity, foreign-plan, and duplicate-tree findings. |
+| County universe and current README recount | **PASS** | 105 unique rows; 105 exact `README.md` files. Recounted 2026-12-17 (v1.7): 0 one-byte and 105 substantive README files; 8 anomalous rows, all naming or identity findings. |
 | Current county directory links | **PASS** | All 105 directory targets exist in the pinned tree. |
 | README/build-artifact links | **PASS** | Every table link resolves to a blob in the pinned tree; Franklin, Graham, Gove, Grant, Gray, Greeley, and Greenwood resolve through their current substantive `README.md` files, and Geary remains a substantive `TRACKED_PAIR`. |
 | Index structure | **PASS** | One H1 and one KFM metadata block; legacy index anchors remain intact. |
@@ -583,5 +584,6 @@ Before merge, close or abandon this draft PR; the current default-branch tree re
 | v1.4 | 2026-08-21 | Recomputed the complete 105-county inventory at current main; cleared the resolved Decatur foreign-plan and Elk one-byte README findings; recorded 56 one-byte, 49 substantive, and 57 anomalous county rows; preserved the singular/plural placement HOLD and every remaining naming, identity, validator, lifecycle, source, policy, release, deployment, and publication boundary. |
 | v1.5 | 2026-08-21 | Reconciled the merged Franklin, Graham, Gove, Grant, Gray, Greeley, and Greenwood README modernizations; recorded 49 one-byte, 56 substantive, and 51 anomalous county rows; preserved the singular/plural placement HOLD and every remaining naming, identity, validator, lifecycle, source, policy, release, deployment, and publication boundary. |
 | v1.6 | 2026-10-12 | Recorded the owner-directed deletion of the foreign Stevens plan copy from `sherman_county/`; cleared the Sherman `FOREIGN_PLAN`/`PLAN_NAME_DRIFT` and Sherman/Stevens `DUPLICATE_TREE` findings and resolved `COUNTY-INV-007`; listed the Sherman build-plan placeholder. Other rows unchanged and not recomputed. |
+| v1.7 | 2026-12-17 | Recounted README byte lengths on current main; cleared 48 stale `README_1_BYTE` flags (42 rows return to `TRACKED_PAIR`); resolved `COUNTY-INV-008`; 8 anomalous rows remain, all naming or identity findings. |
 
 [↑ Back to top](#top)
