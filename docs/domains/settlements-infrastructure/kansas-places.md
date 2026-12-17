@@ -45,8 +45,8 @@ All files live in `data/processed/settlements-infrastructure/kansas-places/v1/`.
 | Kind | Status | Places |
 |---|---|---|
 | city | counted in 2020 | 625 |
-| census-designated place (CDP) | counted in 2020 | 113 |
-| city or CDP | not counted in 2020 (dissolved, merged or renamed) | 9 |
+| census-designated place (CDP) | counted in 2020 | 114 |
+| city or CDP | not counted in 2020 (dissolved, merged or renamed) | 8 |
 | historical town (GNIS) | historical | 31 |
 | military post (GNIS) | historical | 24 |
 

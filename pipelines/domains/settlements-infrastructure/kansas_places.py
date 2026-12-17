@@ -265,6 +265,7 @@ def build(raw_dir: Path) -> None:
     for row in ksah:
         name, footnote, counts = row["name"], row["footnote"], row["counts"]
         counted = [year for year in DECADES if counts[year] is not None]
+        status = "current" if counts[2020] is not None else "not counted in 2020"
         record = {"name": name, "first_counted": counted[0], "last_counted": counted[-1],
                   "note": f"KSAH footnote {footnote}: {KSAH_FOOTNOTES[footnote]}" if footnote else ""}
         gaz = None if name in UNLOCATED else gazetteer.get(GAZETTEER_ALIASES.get(name, name))
@@ -272,20 +273,19 @@ def build(raw_dir: Path) -> None:
             gnis_id = str(int(gaz["ANSICODE"]))
             lat, lon = float(gaz["INTPTLAT"]), float(gaz["INTPTLONG"])
             record.update(kind="CDP" if gaz["LSAD"] == "57" else "city", census_geoid=gaz["GEOID"], gnis_id=gnis_id,
-                          location_source="census_gaz_place_2020", latitude=lat, longitude=lon,
-                          status="current" if counts[2020] is not None else "not counted in 2020")
+                          location_source="census_gaz_place_2020", latitude=lat, longitude=lon, status=status)
             gnis_county = gnis_pp.get(gnis_id, {}).get("county_name")
         elif name in GNIS_CROSSWALK:
             gnis_id = GNIS_CROSSWALK[name]
             source_row = gnis_pp[gnis_id]
             lat, lon = float(source_row["prim_lat_dec"]), float(source_row["prim_long_dec"])
             record.update(kind="CDP" if footnote == "1" else "city", census_geoid="", gnis_id=gnis_id,
-                          location_source="gnis_populated_places", latitude=lat, longitude=lon, status="not counted in 2020")
+                          location_source="gnis_populated_places", latitude=lat, longitude=lon, status=status)
             gnis_county = source_row["county_name"]
         else:
             gnis_id, gnis_county = "", None
             record.update(kind="CDP" if footnote in {"1", "2"} else "city", census_geoid="", gnis_id="",
-                          location_source="", latitude="", longitude="", status="not counted in 2020")
+                          location_source="", latitude="", longitude="", status=status)
             record["note"] = "; ".join(filter(None, [record["note"], "Location not matched: " + UNLOCATED.get(name, "no same-name source")]))
         record["place_id"] = f"gnis:{gnis_id}" if gnis_id else "ksah:" + re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
         if record["latitude"] != "":
@@ -437,6 +437,8 @@ def verify(out_dir: Path = OUT_DIR) -> list[str]:
             problems.append(f"{place['place_id']}: county {place['county_fips']!r} is not a current Kansas county")
         if located and not (36.99 <= float(place["latitude"]) <= 40.01 and -102.06 <= float(place["longitude"]) <= -94.58):
             problems.append(f"{place['place_id']}: point outside Kansas")
+        if place["first_counted"] and (place["status"] == "current") != (place["last_counted"] == "2020"):
+            problems.append(f"{place['place_id']}: status {place['status']!r} disagrees with last_counted {place['last_counted']}")
         if located != bool(place["location_source"]):
             problems.append(f"{place['place_id']}: location and location_source disagree")
     if [f["@id"].rsplit("/", 1)[1] for f in lpf["features"]] != [i.replace(":", "-") for i in ids]:

@@ -245,7 +245,7 @@ gnis:485193,Fort Harker,military post,historical,20053,Ellsworth,38.711111,-98.1
 gnis:485194,Fort Jewell,military post,historical,20089,Jewell,39.670833,-98.154167,gnis_historical_features,,485194,,,GNIS marks this feature historical; GNIS gives no dates
 gnis:485195,Fort Mann,military post,historical,20057,Ford,37.775,-100.1625,gnis_historical_features,,485195,,,GNIS marks this feature historical; GNIS gives no dates
 ksah:fort-riley,Fort Riley,CDP,not counted in 2020,,,,,,,,1970,2000,"KSAH footnote 2: Camp Whiteside CDP; Location not matched: KSAH footnote 2: Camp Whiteside CDP, 1970-2000; not the 2020 Fort Riley CDP"
-ksah:fort-riley-north,Fort Riley North,CDP,not counted in 2020,,,,,,,,1970,2020,KSAH footnote 1: Census Designated Place; Location not matched: 2000-2020 CDP with no same-name 2020 Gazetteer or GNIS entry
+ksah:fort-riley-north,Fort Riley North,CDP,current,,,,,,,,1970,2020,KSAH footnote 1: Census Designated Place; Location not matched: 2000-2020 CDP with no same-name 2020 Gazetteer or GNIS entry
 gnis:485575,Fort Scott,city,current,20011,Bourbon,37.828,-94.704141,census_gaz_place_2020,2024000,485575,1910,2020,
 gnis:485188,Fort Zarah,military post,historical,20009,Barton,38.402778,-98.730556,gnis_historical_features,,485188,,,GNIS marks this feature historical; GNIS gives no dates
 gnis:2394802,Fowler,city,current,20119,Meade,37.383265,-100.195793,census_gaz_place_2020,2024175,2394802,1910,2020,
