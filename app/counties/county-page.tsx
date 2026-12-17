@@ -10,9 +10,10 @@ import { LANDING_GUIDES } from "../landing-guides";
 import explore from "../explore/explore.module.css";
 import styles from "./counties.module.css";
 import { CountyHistorySection } from "./county-history";
+import { CountyTownsSection } from "./county-towns";
 
 const description = (name: string, period: string) =>
-  `${name}, Kansas at a glance: history since its founding, census population since 1860, population, household income, age, home values, rent, education and poverty from the Census Bureau (${period} survey), its bridges in the KDOT inventory, and a map of the county.`;
+  `${name}, Kansas at a glance: history since its founding, census population since 1860, its towns, population, household income, age, home values, rent, education and poverty from the Census Bureau (${period} survey), its bridges in the KDOT inventory, and a map of the county.`;
 
 export function countyMetadata(slug: string): Metadata {
   const county = countyPage(slug);
@@ -58,6 +59,7 @@ export function CountyPage({ slug }: { slug: string }) {
       <p><a href={countyBridgesHref(county)}>Open the map on {county.name}&rsquo;s bridges →</a> · <Link href="/explore/kansas-bridges">About the bridge layers</Link></p>
       <p className={styles.source}>Inventory as of {COUNTY_FACTS_SOURCES.bridges.inventoryAsOf}. These are inventory records, which are not always one physical bridge each. A recorded status is the inventory&rsquo;s own attribute, not a current safety assessment or permission to enter a structure.</p>
       <CountyHistorySection fips={county.fips} name={county.name} />
+      <CountyTownsSection fips={county.fips} name={county.name} />
       <h2>On the map</h2>
       <p>The map opens centred on {county.name} with county outlines on. Switch on any layer from the Layers panel to see it for this county. These guides explain the main ones:</p>
       <ul>{LANDING_GUIDES.map(guide => <li key={guide.slug}><Link href={`/explore/${guide.slug}`}>{guide.title}</Link></li>)}</ul>
