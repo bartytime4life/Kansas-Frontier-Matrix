@@ -51,3 +51,12 @@ test('personal-context guard reads private terms from an untracked file without 
   assert.match(result.stderr, /private term from your local list/);
   assert.doesNotMatch(result.stderr, /tower/);
 });
+
+test('personal-context guard does not echo a built-in match that holds a private word', {skip: !hasPython}, () => {
+  const dir = repoWith({'docs/host.md': 'Copy from alex@tower' + ':/home/alex/data/.\n'});
+  writeFileSync(join(dir, 'terms.txt'), 'tower\n');
+  const result = run(dir, {KFM_PRIVATE_TERMS_FILE: join(dir, 'terms.txt')});
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /ssh-style home path/);
+  assert.doesNotMatch(result.stderr, /tower/);
+});

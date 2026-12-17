@@ -18,11 +18,21 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: Check out the change and its first parent
+      - name: Check out the change with enough history for its base
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 2
+          # A push can carry several commits; keep enough history to reach the pre-push tip.
+          fetch-depth: ${{ github.event_name == 'push' && 200 || 2 }}
       - name: Check added lines
-        # On pull_request the checkout is the merge commit, so HEAD^1 is the base tip.
-        run: python3 scripts/repo-hygiene/personal_context_guard.py --base HEAD^1
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        # pull_request checks out the merge commit, so HEAD^1 is the base tip.
+        # push compares against the tip before the push, so every pushed commit is checked.
+        run: |
+          base=HEAD^1
+          if [ "$EVENT_NAME" = push ] && [ -n "$BEFORE" ] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ]; then
+            base="$BEFORE"
+          fi
+          python3 scripts/repo-hygiene/personal_context_guard.py --base "$base"

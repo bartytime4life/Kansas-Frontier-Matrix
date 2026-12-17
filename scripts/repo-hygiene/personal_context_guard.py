@@ -96,6 +96,8 @@ def findings_for(path: str, text: str, terms: list[re.Pattern[str]]) -> list[str
             found.append(f"{name}: {match.group(0)}")
             break
     if any(term.search(text) for term in terms):
+        # Never echo text from a line that holds a private word: report rule names only.
+        found = [item.split(":", 1)[0] for item in found]
         found.append("private term from your local list")
     return found
 
