@@ -1,0 +1,50 @@
+{
+  "object_type": "BuildRunReceipt",
+  "dataset_id": "kansas-county-history",
+  "version": "v1",
+  "built_on": "2026-12-17",
+  "generator": "pipelines/domains/settlements-infrastructure/kansas_county_history.py",
+  "generator_sha256": "sha256:ef188b97fa695994d07924942a57c737b6ccbfacd5e059c8d80ab5534e018ff9",
+  "build_command": "python pipelines/domains/settlements-infrastructure/kansas_county_history.py build RAW_DIR",
+  "verify_command": "python pipelines/domains/settlements-infrastructure/kansas_county_history.py verify",
+  "environment": {
+    "python": "3.13.18",
+    "pyshp": "3.2.0",
+    "xlrd": "2.0.2"
+  },
+  "inputs": [
+    {
+      "key": "ahcb_ks",
+      "sha256": "sha256:a233b4b3bcf3f3d7a52a4c18de76017f0d4f1f421086f95312df4c59a0aa5f02"
+    },
+    {
+      "key": "ksah_2pop16",
+      "sha256": "sha256:33a9e968bda97c416502debfbd0895bc4d9b808f70776c9cce65a4af2b191110"
+    },
+    {
+      "key": "ksah_2pop12",
+      "sha256": "sha256:479e0186c719da55859a0ad5e6df979bad3c6d9792d41b888624773982c0cc62"
+    }
+  ],
+  "outputs": [
+    {
+      "path": "data/processed/settlements-infrastructure/kansas-county-history/v1/county_boundaries.geojson",
+      "sha256": "sha256:46adc6b8591ceb5d89a91059a1b1ea6402905027f8bca924c83fb88018a9de2f"
+    },
+    {
+      "path": "data/processed/settlements-infrastructure/kansas-county-history/v1/county_population.csv",
+      "sha256": "sha256:424cc8250112ae4cb74fe918191f193197f6efb4a816d085cd48521e62a2aef8"
+    },
+    {
+      "path": "data/processed/settlements-infrastructure/kansas-county-history/v1/county_versions.csv",
+      "sha256": "sha256:4d34ca4740fed83244d780a7187a43e9111d3f2883050a37a0647a75409d9ae6"
+    },
+    {
+      "path": "data/processed/settlements-infrastructure/kansas-county-history/v1/validation_report.json",
+      "sha256": "sha256:231e210508908d40b3d032b049cbb9dcf977815a0a586d0393cfd30a534d3efb"
+    }
+  ],
+  "deterministic": true,
+  "determinism_check": "Two clean builds from the same inputs produced identical SHA256SUMS on 2026-12-17.",
+  "verify_result": "PASS (0 problems)"
+}
