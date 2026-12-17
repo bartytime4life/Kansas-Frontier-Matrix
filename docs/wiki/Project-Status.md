@@ -26,6 +26,8 @@ publication_effect: none until reviewed source is separately synchronized
 
 To claim a delivered fix, capture the served build identity, date, browser and viewport, steps and observed result. Repeat the affected task on desktop and phone. Record failure or missing evidence even when a source test passed.
 
+**December 17, 2026: the gap between the docs and what ships.** [What works, what is promised, and the plan to close the gap](../project-reality-and-delivery-plan.md) lists each promise the documentation makes. Each one has a [tracking issue labelled `promise`](https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues?q=is%3Aissue+label%3Apromise).
+
 ## December 8 source checkpoint
 
 | Area | Finding at the inspected source | Outstanding evidence |
