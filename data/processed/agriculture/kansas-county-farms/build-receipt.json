@@ -1,0 +1,43 @@
+{
+  "object_type": "BuildRunReceipt",
+  "dataset_id": "kansas-county-farms",
+  "version": "v1",
+  "built_on": "2026-12-18",
+  "generator": "pipelines/domains/agriculture/kansas_county_farms.py",
+  "generator_sha256": "sha256:73071887a148a79d5052f07290a0433c7ac6c9ab0b343c0b19d9086d996bb74a",
+  "build_command": "python pipelines/domains/agriculture/kansas_county_farms.py build RAW_DIR",
+  "verify_command": "python pipelines/domains/agriculture/kansas_county_farms.py verify",
+  "environment": {
+    "python": "3.13.18",
+    "xlrd": "2.0.2"
+  },
+  "inputs": [
+    {
+      "key": "ksah_16ag6",
+      "sha256": "sha256:aef739426b2aa11741931fa532729ab32f656ce24ee0661f2d2c8889bb47fa09"
+    },
+    {
+      "key": "ksah_16ag5",
+      "sha256": "sha256:42a47e5cf6eadd4bbb08f2109477fe7e507f297999c8e946d48ad1cd14cea27e"
+    },
+    {
+      "key": "kansas-county-history-v1 county_versions.csv",
+      "sha256": "sha256:4d34ca4740fed83244d780a7187a43e9111d3f2883050a37a0647a75409d9ae6"
+    }
+  ],
+  "outputs": [
+    {
+      "path": "data/processed/agriculture/kansas-county-farms/v1/county_farms.csv",
+      "sha256": "sha256:9e369f606e685bcbfd560caddf2be999c2acbd928a01efa714fe182e4ebb9b1f"
+    },
+    {
+      "path": "data/processed/agriculture/kansas-county-farms/v1/sha256sums.txt",
+      "sha256": "sha256:637c6b388c3248e9600b0ac0c3003509b955de9b578f2e6a862152ab4c7904f4"
+    },
+    {
+      "path": "data/processed/agriculture/kansas-county-farms/v1/validation_report.json",
+      "sha256": "sha256:54c2c6ca41cf9abfa43368c00d32ee1ca8d21416b31b316d6e6614facfdb17bd"
+    }
+  ],
+  "deterministic": "two builds from the same inputs gave identical checksums on 2026-12-18"
+}
