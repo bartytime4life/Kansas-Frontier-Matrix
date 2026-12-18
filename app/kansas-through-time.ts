@@ -14,8 +14,9 @@ import { RIVER_FLOW_SOURCE, countyFlowShares } from "./kansas-river-flow";
 import { KANSAS_GROUNDWATER_SOURCE, countyGroundwater } from "./kansas-groundwater";
 import { CROPS_FIRST, CROPS_LAST, countyCropAcres } from "./kansas-county-crops";
 import { CATTLE_FIRST, CATTLE_LAST, countyCattle } from "./kansas-county-cattle";
+import { INCOME_FIRST, INCOME_LAST, KANSAS_INCOME, countyIncome } from "./kansas-county-income";
 
-export type TimeLayerId = "people" | "density" | "storms" | "quakes" | "temp" | "rain" | "drought" | "rivers" | "groundwater" | "wheat" | "corn" | "cattle";
+export type TimeLayerId = "people" | "density" | "storms" | "quakes" | "temp" | "rain" | "drought" | "rivers" | "groundwater" | "wheat" | "corn" | "cattle" | "poverty";
 export type TimeCounty = { fips: string; name: string; href: string };
 export type TimeData = {
   first: number; last: number;
@@ -60,6 +61,11 @@ export type TimeData = {
   /** NASS cattle years, first … last, and all cattle on hand each January 1 per county; null where NASS did not publish the county. */
   cattleYears: [number, number];
   cattle: Record<string, (number | null)[]>;
+  /** Census SAIPE years, first … last, and the estimated percent of people in poverty per county; null in years with no county estimate (1994, 1996). */
+  povertyYears: [number, number];
+  poverty: Record<string, (number | null)[]>;
+  /** The same estimate for Kansas as a whole, one per year. */
+  kansasPoverty: (number | null)[];
   /** Totals over the counties with a figure; crop totals leave out NASS's combined-county rows, so they are not state totals. */
   totals: { people: number[]; storms: number[]; quakes: number[]; wheat: number[]; corn: number[]; cattle: number[] };
   /** Unweighted means across the 105 counties, one per climate year. */
@@ -78,7 +84,7 @@ export function kansasThroughTime(): TimeData {
   const counties = COUNTY_PAGES.map(county => ({ fips: county.fips, name: county.name, href: countyPath(county) }));
   const censusYears = countyHistory(counties[0].fips)!.population.map(([year]) => year);
   const temp: TimeData["temp"] = {}, rain: TimeData["rain"] = {}, drought: TimeData["drought"] = {};
-  const rivers: TimeData["rivers"] = {}, groundwater: TimeData["groundwater"] = {}, wheat: TimeData["wheat"] = {}, corn: TimeData["corn"] = {}, cattle: TimeData["cattle"] = {};
+  const rivers: TimeData["rivers"] = {}, groundwater: TimeData["groundwater"] = {}, wheat: TimeData["wheat"] = {}, corn: TimeData["corn"] = {}, cattle: TimeData["cattle"] = {}, poverty: TimeData["poverty"] = {};
   const people: TimeData["people"] = {}, density: TimeData["density"] = {}, storms: TimeData["storms"] = {}, quakes: TimeData["quakes"] = {};
   const [stormFirst, stormLast] = KANSAS_STORMS_SOURCE.years as [number, number];
   const stormDecades = Array.from({ length: Math.floor(stormLast / 10) - Math.floor(stormFirst / 10) + 1 }, (_, i) => Math.floor(stormFirst / 10) * 10 + i * 10);
@@ -110,6 +116,8 @@ export function kansasThroughTime(): TimeData {
     if (cornAcres) corn[fips] = cornAcres;
     const herd = countyCattle(fips)?.all;
     if (herd) cattle[fips] = herd;
+    const income = countyIncome(fips)?.poverty;
+    if (income) poverty[fips] = income;
   }
   const climateYears = KANSAS_CLIMATE_SOURCE.years;
   const average = (table: Record<string, number[]>, digits: number) => Array.from({ length: climateYears[1] - climateYears[0] + 1 }, (_, i) => {
@@ -135,6 +143,7 @@ export function kansasThroughTime(): TimeData {
     groundwaterYears, groundwaterReference: KANSAS_GROUNDWATER_SOURCE.reference, groundwater, groundwaterMedians,
     cropYears: [CROPS_FIRST, CROPS_LAST], wheat, corn,
     cattleYears: [CATTLE_FIRST, CATTLE_LAST], cattle,
+    povertyYears: [INCOME_FIRST, INCOME_LAST], poverty, kansasPoverty: KANSAS_INCOME.poverty,
     totals: { people: sum(people, censusYears.length), storms: sum(storms, stormDecades.length), quakes: sum(quakes, quakeYears[1] - quakeYears[0] + 1), wheat: sum(wheat, CROPS_LAST - CROPS_FIRST + 1), corn: sum(corn, CROPS_LAST - CROPS_FIRST + 1), cattle: sum(cattle, CATTLE_LAST - CATTLE_FIRST + 1) },
     means: { temp: average(temp, 2), rain: average(rain, 1), drought: average(drought, 2) },
   };

@@ -7,7 +7,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import styles from "./counties.module.css";
 
-export type ValueFormat = "count" | "percent" | "people" | "degrees" | "inches" | "cfs" | "feet" | "acres" | "yield" | "head";
+export type ValueFormat = "count" | "percent" | "people" | "degrees" | "inches" | "cfs" | "feet" | "acres" | "yield" | "head" | "dollars";
 export type ChartSeries = { key: string; label: string };
 export type ChartRow = { x: string; values: (number | null)[]; note?: string };
 export type ChartMarker = { at: string; text: string };
@@ -25,6 +25,7 @@ export function formatValue(value: number | null, format: ValueFormat) {
   if (format === "acres") return `${NUMBER.format(value)} acres`;
   if (format === "yield") return `${value.toFixed(1)} bu/acre`;
   if (format === "head") return `${NUMBER.format(value)} head`;
+  if (format === "dollars") return `$${NUMBER.format(value)}`;
   if (format === "cfs") return `${value < 10 ? value.toFixed(1) : NUMBER.format(Math.round(value))} cfs`;
   return NUMBER.format(value);
 }
@@ -118,7 +119,7 @@ export function CountyChart({ label, kind, series, rows, format = "count", max, 
         <title id={titleId}>{`${label}. Use the arrow keys to read each value; the table below has every value.`}</title>
         {ticks.map(tick => <g key={tick}>
           <line x1={pad.left} x2={pad.left + plotW} y1={y(tick)} y2={y(tick)} className={tick === 0 ? styles.baseline : styles.grid} />
-          <text x={pad.left - 8} y={y(tick) + 4} textAnchor="end" className={styles.axis}>{format === "percent" ? `${tick}%` : format === "degrees" ? `${tick}°` : format === "inches" ? `${tick}″` : format === "feet" ? `${compact(tick)} ft` : compact(tick)}</text>
+          <text x={pad.left - 8} y={y(tick) + 4} textAnchor="end" className={styles.axis}>{format === "percent" ? `${tick}%` : format === "degrees" ? `${tick}°` : format === "inches" ? `${tick}″` : format === "feet" ? `${compact(tick)} ft` : format === "dollars" ? `$${compact(tick)}` : compact(tick)}</text>
         </g>)}
         {markerIndex >= 0 && <g className={styles.marker}>
           <line x1={centre(markerIndex) - (kind === "line" ? 0 : slot / 2)} x2={centre(markerIndex) - (kind === "line" ? 0 : slot / 2)} y1={pad.top - 4} y2={pad.top + plotH} />
