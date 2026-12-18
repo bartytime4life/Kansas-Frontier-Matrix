@@ -78,6 +78,8 @@ export type View = typeof initial;
 export const palette = ["#486bae","#288dd7","#2ccfa1","#3ab954","#c5d942","#f9d14c","#ff8b39","#f54443","#dd467c","#fda0ed","#fff1f8"];
 const colors = palette.map(hex => parseInt(hex.slice(1), 16));
 
+export const radarRangeKm = (site?: string) => site === "KTWX" ? 120 : 80;
+
 /** Orthographic projection with a nearest-gate depth buffer shared by drawing and picking. */
 export function renderer(ctx: CanvasRenderingContext2D) {
   const {width: w, height: h} = ctx.canvas;
@@ -86,12 +88,13 @@ export function renderer(ctx: CanvasRenderingContext2D) {
     const { yaw, elevation, gain, zoom, threshold, sweep, slice, north, clock } = view;
     const ca = Math.cos(yaw * rad), sa = Math.sin(yaw * rad);
     const cb = Math.cos(elevation * rad), sb = Math.sin(elevation * rad);
-    const scale = Math.min(w, h) * zoom / 176, x0 = w / 2, y0 = h / 2 + h * .12 * cb;
+    const radius = radarRangeKm(site);
+    const scale = Math.min(w, h) * zoom / (2.2 * radius), x0 = w / 2, y0 = h / 2 + h * .12 * cb;
     const project = (x: number, y: number) => [x0 + scale * (x * ca - y * sa), y0 - scale * (x * sa + y * ca) * sb] as const;
     ctx.fillStyle = "#06121e";
     ctx.fillRect(0, 0, w, h);
     ctx.strokeStyle = "#32516b";
-    for (let r = 20; r <= 80; r += 20) {
+    for (let r = 20; r <= radius; r += 20) {
       ctx.beginPath();
       ctx.ellipse(x0, y0, r * scale, Math.max(.01, r * scale * sb), 0, 0, Math.PI * 2);
       ctx.stroke();
@@ -99,8 +102,8 @@ export function renderer(ctx: CanvasRenderingContext2D) {
     if (slice) for (const edge of [north - 2, north + 2]) {
       ctx.strokeStyle = "#efbc71";
       ctx.beginPath();
-      ctx.moveTo(...project(-80, edge));
-      ctx.lineTo(...project(80, edge));
+      ctx.moveTo(...project(-radius, edge));
+      ctx.lineTo(...project(radius, edge));
       ctx.stroke();
     }
     const img = ctx.getImageData(0, 0, w, h);
@@ -133,7 +136,7 @@ export function renderer(ctx: CanvasRenderingContext2D) {
     ctx.font = "18px system-ui";
     ctx.textAlign = "center";
     ctx.fillText(site, x0, y0 + 18);
-    ctx.fillText("N", ...project(0, 80));
+    ctx.fillText("N", ...project(0, radius));
     if (origin) {
       const [x,y] = project(...origin);
       ctx.save();

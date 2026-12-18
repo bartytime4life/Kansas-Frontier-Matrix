@@ -107,3 +107,20 @@ test("opt-in local historical volumes match reviewed bytes and scan summaries", 
       [sample.sha, sample.start, sample.elapsed, sample.sweeps, sample.gates]);
   }
 });
+
+test("only Topeka retains reflectivity beyond 80 km through 120 km inclusive", async () => {
+  for (const s of sites) {
+    const w = cases.find(c => c.site === s.site);
+    const bytes = fixture(s, Date.parse(w.from));
+    for (const ray of [52, 168]) {
+      const block = ray + 56;
+      bytes.writeInt16BE(30000, block + 10);
+      bytes.writeInt16BE(30000, block + 12);
+      bytes.set([146,0,146,146],block + 28);
+    }
+    const result = await decode(bytes,s,w);
+    assert.equal(result.gates.length / 6, s.site === "KTWX" ? 6 : 2);
+    for (const ray of [52, 168]) bytes.writeInt16BE(30001, ray + 56 + 10);
+    assert.equal((await decode(bytes,s,w)).gates.length / 6, s.site === "KTWX" ? 4 : 2);
+  }
+});

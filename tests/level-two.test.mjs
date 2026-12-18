@@ -43,3 +43,11 @@ test("filters include the slice edges and never mutate samples", () => {
   assert.equal(draw(values,{...initial,gain:8,yaw:241,elevation:0}).total,3);
   assert.deepEqual(values,original);
 });
+
+test("a gate near the Linwood track end fits the Topeka view at default zoom", () => {
+  const draw = simulation();
+  const values = new Float32Array([113,9,2,40,1,1000]);
+  const view = {...initial, elevation:90, yaw:0};
+  assert.ok(draw(values,view,"KTWX").hits.includes(0));
+  assert.ok(!draw(values,view,"KICT").hits.includes(0));
+});

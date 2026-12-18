@@ -2,13 +2,13 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { mountStorm } from "./storm-effects";
-import { eligibleScans, retrieveScan, type Sample } from "./archive-replay";
+import { ArchiveMissing, eligibleScans, retrieveScan, type Sample } from "./archive-replay";
 import samples from "./storm-samples.json";
 import { STORM_RADARS } from "../nexrad-storms";
 import type { Tornado } from "../tornado-record";
 import { displacement } from "../hazard-geometry";
 import { cases, readKansas } from "./kansas-volume";
-import { archive, digest, initial, palette, readCase, renderer, start, type View, type Volume } from "./level-two";
+import { archive, digest, initial, palette, radarRangeKm, readCase, renderer, start, type View, type Volume } from "./level-two";
 
 const clamp = (x: number) => Math.max(0, Math.min(90, x));
 const wrap = (x: number) => ((x % 360) + 360) % 360;
@@ -19,6 +19,7 @@ const timestamp = (epoch:number) => new Date(epoch).toISOString().replace("T"," 
 function Scene({ volume, origin, resume, advance }: {
   volume: Volume; origin?: readonly [number, number]; resume?: View; advance?: (camera: View) => void;
 }) {
+  const radius = radarRangeKm(volume.site);
   const sim = volume.site === "SIM";
   const utc = (ms:number) => timestamp((volume.start ?? start) + ms);
   const defaults = { ...initial, clock:volume.elapsed };
@@ -143,7 +144,7 @@ function Scene({ volume, origin, resume, advance }: {
         {volume.elevations.map((angle,i) => <option key={i} value={i+1}>{sim ? angle+" km" : (i+1)+" · mean "+angle.toFixed(2)+"°"}</option>)}
       </select></label>
       <label><input type="checkbox" checked={view.slice} onChange={e => change({slice:e.target.checked})} /> 4 km east–west slice</label>
-      {slider("north","Slice north of radar"," km",-80,80)}
+      {slider("north","Slice north of radar"," km",-radius,radius)}
       {sim ? <small>Fictional grid · 0.5 km spacing · 1 km layers</small> : <small>1× preserves equal scales. Heights use the 4/3 Earth radius approximation above radar level. Blank areas may be weak, filtered or unsampled.</small>}
     </div>
   </div>;
@@ -165,7 +166,7 @@ function StudyDialog({ close, event }: { close: () => void; event?: Event }) {
   const review = preset === "case" ? study : preset === "event" && Number.isFinite(day)
     ? { site, from:new Date(day).toISOString(), to:new Date(day + 86400000).toISOString() } : undefined;
   const angle = (vector?.bearing ?? 0) * Math.PI / 180;
-  const origin: [number, number] | undefined = preset === "event" && vector && vector.km <= 80
+  const origin: [number, number] | undefined = preset === "event" && vector && vector.km <= radarRangeKm(site)
     ? [vector.km * Math.sin(angle), vector.km * Math.cos(angle)] : undefined;
   const oklahoma = site === "KTLX";
   const scans = eligibleScans(samples, site, review);
@@ -200,8 +201,10 @@ function StudyDialog({ close, event }: { close: () => void; event?: Event }) {
       setRemote(row);
       if (camera) setSequence({ index:scans.indexOf(row), camera });
       setMessage("");
-    } catch {
-      if (!controller.signal.aborted) setMessage("Archive unavailable or verification failed. Replay stopped. Retry or choose an original file below.");
+    } catch (error) {
+      if (!controller.signal.aborted) setMessage(error instanceof ArchiveMissing
+        ? "This site could not find the requested scan (404). Replay stopped. Use Manual downloads below, then open the original file."
+        : "Archive unavailable or verification failed. Replay stopped. Retry or choose an original file below.");
     } finally {
       document.removeEventListener("visibilitychange", stopHidden);
       if (pending.current === controller) {
@@ -258,11 +261,14 @@ function StudyDialog({ close, event }: { close: () => void; event?: Event }) {
       {preset === "case" && study && <> <a href={study.source} target="_blank" rel="noreferrer">{study.name} · NWS account ↗</a></>}
       {" "}Time overlap alone cannot identify a tornado.</p>}
     {event && preset === "event" && <p>SPC {event.id} · {event.date} CST · {vector?.km.toFixed(1)} km from radar.
-      {origin ? " The gold cross marks the reported start at the radar reference plane." : " Start outside the 80 km study or unavailable."}
+      {origin ? " The gold cross marks the reported start at the radar reference plane." : " Start outside the study radius or unavailable."}
       {" "}The full record date is used. No exact synchronization or inferred tornado path.</p>}
     {lastScan && (!volume || remote) && <p>
       Available scans · {timestamp(Date.parse(scans[0].start)).slice(0,19)} to {timestamp(Date.parse(lastScan.start) + lastScan.elapsed).slice(0,19)} UTC · gaps between sweeps and files.
-      {site === "KTWX" && <> Early Lawrence-area coverage only. The later <a href="https://www.ncei.noaa.gov/stormevents/eventdetails.jsp?id=830798" target="_blank" rel="noreferrer">Linwood segment</a> began after these scans, approximately 97 km from KTWX, outside the 80 km display.</>}
+      {site === "KTWX" && <> Lawrence–Linwood · May 28, 2019 · 120 km slant range.
+        {" "}<a href="https://www.ncei.noaa.gov/stormevents/eventdetails.jsp?id=816448" target="_blank" rel="noreferrer">Douglas County</a> 23:05–23:32 UTC,
+        {" "}<a href="https://www.ncei.noaa.gov/stormevents/eventdetails.jsp?id=830798" target="_blank" rel="noreferrer">Leavenworth County</a> 23:32–00:00 UTC.
+        The last scan crosses into May 29. Distant beams can pass above low-level rotation.</>}
     </p>}
     {!volume && !busy && scans.length > 0 && <section aria-label="Reviewed radar archive">
       <button type="button" onClick={() => void retrieve(scans[0], initial)}
@@ -288,15 +294,15 @@ function StudyDialog({ close, event }: { close: () => void; event?: Event }) {
           {" "}Choose {review ? review.from.slice(0,10).replaceAll("-","/") : "the UTC date"} then {site}.
           {review && review.from.slice(0,10) !== review.to.slice(0,10) && " Check the following UTC day too."}
           {" "}Download one full AR2V message 31 volume (raw or gzip, up to 96 MiB). Skip metadata and partial scans.</p>}
-      {preset==="case" && !oklahoma && <p>Historical samples · {samples.filter(s=>s.url.includes("/"+site+"/")).map(s=>
-        <a key={s.sha} href={s.url} target="_blank" rel="noreferrer" style={{marginRight:10,color:"#98dbe9"}}>{s.start.slice(11,19)} UTC ↗</a>)} Save a volume, then choose it below.</p>}
+      {scans.length > 0 && !oklahoma && <p>Manual downloads · {scans.map(s=>
+        <a key={s.sha} href={s.url} target="_blank" rel="noreferrer" style={{display:"inline-block",marginRight:10,color:"#98dbe9"}}>{s.start.slice(11,19)} UTC ↗</a>)} Save a volume, then choose it below.</p>}
       <label>Local archive <input type="file" disabled={busy} style={{maxWidth:"100%"}}
         onChange={e => { const file = e.target.files?.[0]; e.target.value = ""; if (file) void load(file); }} /></label>
       <p role="status">{message}</p>
     </>}
     <p>Independent of the map clock. Reflectivity alone cannot locate a tornado or measure wind. Local files stay in this browser. Closing discards the view.</p>
     <details><summary>Methods and file identity</summary>
-      <p>Message 31 · ≥20 dBZ within 80 km slant range. Nearest visible sample per pixel. Vertical gain affects display only.
+      <p>Message 31 · ≥20 dBZ within {radarRangeKm(site)} km slant range. Nearest visible sample per pixel. Vertical gain affects display only.
         {oklahoma ? " The Oklahoma file must match its pinned digest." : " Remote files must match the reviewed SHA-256 and scan summary. A local digest identifies bytes only. Neither proves tornado attribution."}</p>
       {(oklahoma || volume) && <code style={{overflowWrap:"anywhere"}}>SHA-256 {oklahoma ? digest : volume?.fingerprint}</code>}
     </details>

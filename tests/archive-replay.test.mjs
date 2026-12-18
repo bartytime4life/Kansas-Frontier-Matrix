@@ -12,7 +12,7 @@ const radar = url((await obs("kansas-volume"))
   .replace("./level-two.ts", url(await obs("level-two")))
   .replace("./radar-bzip.ts", url(await obs("radar-bzip"))));
 const { cases } = await import(radar);
-const { eligibleScans, retrieveScan } = await import(url((await obs("archive-replay")).replace("./kansas-volume.ts", radar)));
+const { ArchiveMissing, eligibleScans, retrieveScan } = await import(url((await obs("archive-replay")).replace("./kansas-volume.ts", radar)));
 const fixture = new Uint8Array([1, 3, 5, 7]);
 const sha = createHash("sha256").update(fixture).digest("hex");
 const manifest = [...rows, {...rows[0], bytes:fixture.length, sha}];
@@ -78,4 +78,26 @@ test("client stops on corrupt or oversized content before decoding",async t=>{
   await assert.rejects(run(),/Incomplete transfer/);
   length=53;
   await assert.rejects(run(),RangeError);
+});
+
+test("Lawrence–Linwood scans bracket both county reports through UTC midnight", () => {
+  const scans = eligibleScans(rows, "KTWX", cases.find(c => c.site === "KTWX"));
+  assert.equal(scans.length, 10);
+  const end = row => Date.parse(row.start) + row.elapsed;
+  for (const time of ["2019-05-28T23:05Z", "2019-05-28T23:32Z", "2019-05-29T00:00Z"]) {
+    assert.ok(scans.some(s => Date.parse(s.start) <= Date.parse(time) && end(s) >= Date.parse(time)));
+  }
+  for (let i = 1; i < scans.length; i++) {
+    const gap = Date.parse(scans[i].start) - end(scans[i - 1]);
+    assert.ok(gap > 0 && gap < 15000);
+  }
+});
+
+test("a hosted HTML 404 stops playback without trying another origin", async t => {
+  const scan = rows.find(s => s.url.includes("/KTWX/"));
+  const fetch = t.mock.method(globalThis, "fetch", async () =>
+    new Response("<html>missing</html>", {status:404, headers:{"Content-Type":"text/html"}}));
+  await assert.rejects(retrieveScan(scan, {site:"KTWX"}, cases.find(c => c.site === "KTWX"),
+    new AbortController().signal, () => assert.fail("unexpected progress")), ArchiveMissing);
+  assert.equal(fetch.mock.callCount(), 1);
 });

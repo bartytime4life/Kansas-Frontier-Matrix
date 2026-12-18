@@ -13,6 +13,8 @@ export function eligibleScans(rows: Sample[], site: string, review?: WindowUTC) 
   }).sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
 }
 
+export class ArchiveMissing extends Error {}
+
 export async function retrieveScan(row: Sample, station: RadarSite, review: WindowUTC, signal: AbortSignal,
   progress: (value: string) => void) {
   if (!eligibleScans([row], station.site, review).length) throw Error("Outside selection");
@@ -23,6 +25,7 @@ export async function retrieveScan(row: Sample, station: RadarSite, review: Wind
   });
   if (response.status !== 200 || !response.body || response.headers.get("content-type")?.split(";")[0] !== "application/octet-stream") {
     await response.body?.cancel();
+    if (response.status === 404) throw new ArchiveMissing();
     throw Error("Archive unavailable");
   }
   const reader = response.body.getReader();
