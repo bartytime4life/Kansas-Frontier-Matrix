@@ -3,7 +3,7 @@ doc_id: kfm://doc/atmosphere/kansas-county-climate
 title: Kansas county climate history v1 — dataset card
 type: dataset-card
 version: v1.0
-status: candidate; waiting for the project owner's promotion decision
+status: promoted by the project owner on 2026-12-18; shown on the public county pages once the live-site change is deployed
 owners: ["project-owner"]
 created: 2026-12-18
 updated: 2026-12-18
@@ -11,7 +11,7 @@ policy_label: public
 current_path: docs/domains/atmosphere/kansas-county-climate.md
 owning_root: docs/
 responsibility: what the Kansas county climate history release contains, where it came from, how it was checked, what it cannot tell you, and how to pull it back
-truth_posture: confirmed by the pipeline verify command for every number below; not yet promoted
+truth_posture: confirmed by the pipeline verify command for every number below; promotion recorded by the project owner
 related:
   - docs/domains/settlements-infrastructure/kansas-county-history.md
   - pipelines/domains/atmosphere/kansas_county_climate.py
@@ -24,7 +24,7 @@ The first atmosphere release. It answers, for every Kansas county and every year
 **how warm was it, how much rain fell, and how dry was the ground**, using NOAA's county climate
 database (nClimDiv).
 
-**Status:** candidate. The project owner has not yet decided on promotion (see [Promotion](#promotion)).
+**Status:** promoted. The project owner approved the release on 2026-12-18. The county pages, the county atlas and the Kansas through time explorer on the public site use a checksummed copy of these files (see [Promotion](#promotion)).
 
 ## What is in it
 
@@ -125,9 +125,13 @@ Two clean builds from the same inputs gave identical checksums on 2026-12-18. Th
 
 ## Promotion
 
-Not yet decided. The data are U.S. Government work in the public domain, cited as above. The manifest
-`release/manifests/atmosphere/kansas-county-climate-v1.json` says `CANDIDATE` with rights `UNKNOWN` until
-the project owner records a decision in `release/promotion_decisions/atmosphere/`.
+The project owner approved promotion on 2026-12-18. The decision is recorded in
+`release/promotion_decisions/atmosphere/kansas-county-climate-v1.json`. The data are U.S. Government work in the
+public domain, cited as above.
+
+The manifest now has rights `APPROVED` and points to that decision. Like
+[county history v1](../settlements-infrastructure/kansas-county-history.md#promotion), it still says
+`CANDIDATE` with audience `INTERNAL`, because the release-manifest contract is fixture-only.
 
 ## Rollback
 
