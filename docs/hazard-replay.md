@@ -78,3 +78,11 @@ These checks use selected [NOAA Storm Events detail records](https://www.ncei.no
 | KTWX | May 28, 2019 · 23:06:01–23:25:22 | 816448 in Douglas County spans 23:05–23:32. Its start is about 77 km from KTWX. The later [Linwood segment 830798](https://www.ncei.noaa.gov/stormevents/eventdetails.jsp?id=830798) begins at 23:32 about 97 km from the station and is outside the display. |
 
 Distances use the archived station position and the event start with a spherical Earth approximation. An 80 km slant gate limit does not guarantee low-level coverage at that horizontal distance.
+
+### Reading the 3D reflectivity distribution
+
+In Event Observatory, open Layers → Storm cells & rotation. Choose Storm Lab for a fictional snapshot or 3D Level II for measured data. The colored buttons below either volume set minimum reflectivity. Select 20 to restore every retained strength. Sweep, slice and time filters remain in effect. Each bar counts gates in a 5 dBZ band starting at its label and excluding the next label. The last includes all values ≥70 dBZ. Bar heights are relative to the largest current bin. A blank bar means no retained gates in that band under the current filters.
+
+The peak and highest retained sample are independent extrema and may refer to different gates. Height is relative to radar level or the fictional grid base, independent of vertical exaggeration. Counts include offscreen and occluded samples. A gate count is not a storm area, and the highest sample is not a cloud top. No matching samples means the filtered set is empty.
+
+For narrow-screen review, open a frozen snapshot at 390 × 844. Confirm the heading clears the Close lab control. Change the threshold, then rotate and zoom. Only the threshold should change the counts. Check that the measured and synthetic views never share labels or data.

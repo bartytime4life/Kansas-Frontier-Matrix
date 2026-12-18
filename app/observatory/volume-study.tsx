@@ -28,6 +28,7 @@ function Scene({ volume, origin, resume, advance }: {
   const [playing, setPlaying] = useState(Boolean(resume));
   const [pick, setPick] = useState("");
   const canvas = useRef<HTMLCanvasElement>(null);
+  const distribution = useRef<HTMLDivElement>(null);
   const amount = useRef<HTMLSpanElement>(null);
   const draw = useRef<ReturnType<typeof renderer> | null>(null);
   const hits = useRef<Int32Array | null>(null);
@@ -44,8 +45,22 @@ function Scene({ volume, origin, resume, advance }: {
   useEffect(() => {
     const result = draw.current?.(volume.gates, view, volume.site, origin);
     hits.current = result?.hits ?? null;
-    if (amount.current) amount.current.textContent = result ? result.total.toLocaleString("en-US") + " gates in filter" : "Canvas unavailable";
-  }, [view, volume, origin]);
+    if (amount.current) amount.current.textContent = !result ? "Canvas unavailable"
+      : result.peak === null || result.highest === null ? "No samples match the filters"
+      : result.total.toLocaleString("en-US") + " gates · Peak " + result.peak + " dBZ · Highest sample "
+        + result.highest.toFixed(2) + " km above " + (sim ? "grid base" : "radar");
+    if (result && distribution.current) {
+      const max = Math.max(1, ...result.bins);
+      const buttons = distribution.current.querySelectorAll("button");
+      result.bins.forEach((count, i) => {
+        const button = buttons[i], lower = 20 + i * 5;
+        const band = i === palette.length - 1 ? lower + "+" : lower + " to <" + (lower + 5);
+        button.style.setProperty("--bar", (100 * count / max) + "%");
+        button.title = band + " dBZ · " + count.toLocaleString("en-US") + " filtered gates";
+        button.setAttribute("aria-label", "Set minimum to " + lower + " dBZ. " + button.title);
+      });
+    }
+  }, [view, volume, origin, sim]);
   const clock = useRef(0);
   const finish = useEffectEvent(() => {
     if (!document.hidden) advance?.(view);
@@ -114,8 +129,21 @@ function Scene({ volume, origin, resume, advance }: {
           if (!drag.current.moved) { setPlaying(false); inspect(e.clientX,e.clientY); }
           drag.current = null;
         }} />
-      <div style={{display:"flex",fontSize:12}}>{palette.map((color,i) =>
-        <span key={color} style={{flex:1,borderTop:"5px solid "+color}}>{20+i*5}{i === 10 ? "+" : ""}</span>)} dBZ</div>
+      <div ref={distribution} role="group" aria-label="Filtered reflectivity distribution" style={{display:"grid",gap:2,gridTemplateColumns:"repeat(11,minmax(0,1fr))"}}>
+        {palette.map((color,i) => {
+          const value = 20 + i * 5;
+          return <button type="button" key={color} aria-pressed={view.threshold === value}
+            onClick={() => change({threshold:value})}
+            style={{minWidth:0,padding:0,height:54,background:"#091926",border:"1px solid #3e586a",borderRadius:5,
+              color:"#edf8ff",font:"11px monospace",cursor:"pointer",outlineOffset:2,
+              boxShadow:view.threshold === value ? "inset 0 0 0 2px white" : undefined}}>
+            <span aria-hidden="true" style={{display:"block",margin:"0 5px 3px",height:23,borderBottom:"2px solid "+color,
+              background:"linear-gradient(to top,"+color+" var(--bar,0%), transparent var(--bar,0%))"}} />
+            {value}{i === 10 ? "+" : ""}
+          </button>;
+        })}
+      </div>
+      <small>Tap a color to set the minimum dBZ. Bars count filtered gates in 5 dBZ bands relative to the busiest band, including offscreen samples. Choose 20 to restore all strengths.</small>
       <p aria-live="polite">{pick || "Drag to orbit. Tap an echo to inspect its position and reflectivity."}</p>
       {sim ? <p>Frozen simulation · Synthetic reflectivity only</p> : <>
       <label>Acquired through {utc(view.clock)} UTC
@@ -333,9 +361,10 @@ function StormDialog({close}:{close:()=>void}){
  },[]);
  useEffect(()=>{if(snapshot)target.current?.scrollIntoView({block:"start"})},[snapshot]);
  return <dialog ref={dialog} aria-label="Storm Lab" className="kfm-storm-lab" onCancel={close}
- style={{width:"min(96vw,1200px)",maxHeight:"94dvh",overflow:"auto",margin:"auto",padding:14,background:"#081622",color:"#e1f1fc",border:"1px solid #50738b",borderRadius:16}}>
+ style={{width:"min(96vw,1200px)",maxHeight:"94dvh",overflow:"hidden",margin:"auto",padding:14,background:"#081622",color:"#e1f1fc",border:"1px solid #50738b",borderRadius:16}}>
  <style>{`
  .kfm-storm-lab::backdrop{background:#031020bb}
+ .kfm-storm-lab[open]{display:flex;flex-direction:column}
  .kfm-storm-lab{font:15px/1.45 system-ui;color-scheme:dark}
  .kfm-storm-lab button,.kfm-storm-lab select{border:1px solid #516779;background:#122b40;color:#edf8ff;padding:8px 10px;border-radius:8px;min-height:42px;cursor:pointer}
  .kfm-storm-lab button:hover,.kfm-storm-lab button:focus-visible{border-color:#9ce9dd}
@@ -346,8 +375,11 @@ function StormDialog({close}:{close:()=>void}){
  .kfm-storm-lab [data-lab=phase]{font:12px monospace;color:#aadfdc}
  .kfm-storm-lab p{color:#b9d1e2}
  `}</style>
- <button type="button" onClick={close} style={{position:"sticky",top:0,zIndex:3,float:"right"}}>Close lab</button>
- <strong style={{color:"#ffd496"}}>STORM LAB · SIMULATION · HOLD</strong>
+ <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,flexShrink:0,paddingBottom:8}}>
+   <strong style={{color:"#ffd496"}}>STORM LAB · SIMULATION · HOLD</strong>
+   <button type="button" onClick={close} style={{whiteSpace:"nowrap"}}>Close lab</button>
+ </div>
+ <div style={{overflow:"auto",overscrollBehavior:"contain",minHeight:0}}>
  <p>Fictional terrain and weather. For measured scans, close this lab and choose 3D Level II.</p>
  <div ref={root}>
  <div style={{position:"relative",overflow:"hidden",borderRadius:12}}>
@@ -371,5 +403,6 @@ function StormDialog({close}:{close:()=>void}){
  </div>
  <p>Drag to orbit. The inset shows the simulated base layer. Inspect again to replace the frozen volume after changing the scene.</p>
  <div ref={target}>{snapshot && <><h3>Simulation · {snapshot.name}</h3><Scene key={snapshot.name} volume={snapshot.volume}/></>}</div>
+ </div>
  </dialog>
 }
