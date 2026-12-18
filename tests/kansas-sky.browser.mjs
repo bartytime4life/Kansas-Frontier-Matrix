@@ -289,7 +289,14 @@ for (const {repaint,tileErrorDelay} of [{repaint:false,tileErrorDelay:0},{repain
   await p.wait(`document.querySelector('.layer-panel').getAttribute('aria-hidden')==='false'`,'normal Layers panel open');
 
   // A clean URL opens Start here. Mounted catalog controls are hidden until Browse.
-  await p.wait(`document.querySelector('[data-layer-view="official"]')?.getClientRects().length`, 'Browse available');
+  // aria-hidden changes at the start of the panel transition. Its button can
+  // have a layout box while its center is still outside the viewport.
+  await p.wait(`(()=>{
+    const button=document.querySelector('[data-layer-view="official"]'), panel=button?.closest('.layer-panel');
+    if (!panel || panel.getAnimations().some(a=>a.playState==='running')) return false;
+    const r=button.getBoundingClientRect();
+    return r.width>0 && r.height>0 && button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+  })()`, 'Browse settled and reachable');
   await p.activate('[data-layer-view="official"]');
   await p.wait(`document.querySelector('[data-layer-view="official"]')?.getAttribute('aria-pressed')==='true' && !document.querySelector('[data-iss-launch]')?.closest('[hidden]')`, 'Browse exposes the aviation catalog');
 
