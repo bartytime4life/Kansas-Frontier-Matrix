@@ -102,3 +102,65 @@ export function readGlobeCamera(map: Pick<GLMap, "getCenter" | "getZoom" | "getB
     };
   } catch { return null; }
 }
+
+/** Perspective silhouette of a sphere at zero pitch, in CSS pixels.
+ * MapLibre 6.9 globe_utils.ts uses R = worldSize / (2π cos(latitude)).
+ * With focal length f, the tangent limb projects at r = f R / √(f² + 2fR).
+ * Invert for R, leaving 10% margin on each side of the shorter dimension.
+ * This is a framing model, never a physical altitude or map scale bar. */
+export function earthFrameZoom(width: number, height: number, latitude: number, fov: number): number {
+  if (![width, height, latitude, fov].every(Number.isFinite) || width <= 0 || height <= 0
+      || Math.abs(latitude) >= 85 || fov <= 0 || fov >= 90) return GLOBE_VIEWPOINTS.earth.zoom;
+  const radius = 0.4 * Math.min(width, height);
+  const focal = height / (2 * Math.tan(fov * Math.PI / 360));
+  const ratio = radius / focal;
+  const sphere = radius * (Math.hypot(1, ratio) + ratio);
+  const zoom = Math.log2(sphere * 2 * Math.PI * Math.cos(latitude * Math.PI / 180) / 512);
+  return Math.max(0, Math.min(3.5, zoom));
+}
+
+/** One zoom stop doubles projected linear scale at fixed latitude. */
+export function scaleTravelMs(start: number, end: number): number {
+  const stops = Math.abs(end - start);
+  return Number.isFinite(stops) ? Math.round(Math.min(6000, 700 + 330 * stops)) : 420;
+}
+
+/** Ease in and out without spending most of a long zoom at either endpoint. */
+export function scaleTravelEase(t: number): number {
+  const x = Math.max(0, Math.min(1, t));
+  return x - Math.sin(2 * Math.PI * x) / (2 * Math.PI);
+}
+
+type RegionalCamera = { center: [number, number]; zoom: number; bearing: number; pitch: number };
+
+/** Stay in the current projection until the camera is level. Inbound, first
+ * approach the remembered region on the globe, before reapplying maxBounds.
+ * Only a completed ease may advance. stop() also fires moveend. */
+export function approachProjectionChange(map: GLMap, returning: boolean, region: RegionalCamera, commit: () => void): boolean {
+  const start = map.getZoom();
+  const zoom = returning ? region.zoom : Math.min(start, 9);
+  if (!returning && map.getPitch() < 1 && start <= zoom) return false;
+  let complete = false;
+  const finish = () => {
+    map.off("remove", cancel);
+    if (complete) commit();
+  };
+  const cancel = () => { map.off("moveend", finish); };
+  map.once("remove", cancel);
+  map.once("moveend", finish);
+  try {
+    map.easeTo({
+      center: region.center, zoom, bearing: region.bearing, pitch: 0,
+      duration: scaleTravelMs(start, zoom), essential: false,
+      easing: (t) => {
+        complete = t >= 1;
+        return scaleTravelEase(t);
+      },
+    });
+  } catch (error) {
+    cancel();
+    map.off("remove", cancel);
+    throw error;
+  }
+  return true;
+}

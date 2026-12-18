@@ -156,7 +156,7 @@ import { EarthEngineDisplayControls } from "./earth-engine-display";
 import { EarthEngineRasterFallback, type EarthEngineDisplayState } from "./earth-engine-raster-fallback";
 import { useEarthEngineContext } from "./earth-engine-context-client";
 import { EARTH_ENGINE_CONTEXT_LAYERS } from "./earth-engine-context";
-import { applyProjectionNavigationLimits, GLOBE_VIEWPOINTS, REGIONAL_NAVIGATION_BOUNDS } from "./globe-context";
+import { applyProjectionNavigationLimits, approachProjectionChange, earthFrameZoom, scaleTravelEase, scaleTravelMs, GLOBE_VIEWPOINTS, REGIONAL_NAVIGATION_BOUNDS } from "./globe-context";
 import { classifyBasemapError, createBasemapHealth, isMapRequestCancelled } from "./basemap-health";
 import { installBasemapDiagnostics } from "./basemap-diagnostics";
 import { browserRenderBudget, controlOwnsMapSourceErrors, createMapStyleReadyCheck, mapRuntimeErrorCode, readRenderQuality, sampleMapRuntimeHealth, QUALITY_STORAGE_KEY, type MapRuntimeCheckFailure, type RenderQuality } from "./map-performance";
@@ -9620,7 +9620,7 @@ export default function Home() {
     announce(`${preset.label} structure view applied · source height attributes only`);
   };
 
-  const activateMapRepresentation = (mode: "2d" | "terrain" | "globe" | "compare") => {
+  const activateMapRepresentation = (mode: "2d" | "terrain" | "globe" | "compare", travel?: "start" | "level"): void => {
     setPrimaryWorkspace("map");
     if (mode === "compare") {
       openMapUtility("compare");
@@ -9630,7 +9630,10 @@ export default function Home() {
 
     // A layer toggle inside terrain must not reset the camera, light, FOV,
     // vertical scale or reload the already selected elevation presentation.
-    if (mode === "terrain" && projectionRef.current === "mercator" && scenePresetRef.current === "elevation-3d") return;
+    if (mode === "terrain" && projectionRef.current === "mercator" && scenePresetRef.current === "elevation-3d") {
+      if (travel === "start") mapRef.current?.stop();
+      return;
+    }
     stopSceneOrbit(false);
     stopFlyover(false);
     const map = mapRef.current;
@@ -9641,15 +9644,30 @@ export default function Home() {
     const currentBearing = map?.getBearing() ?? view.bearing;
     const currentPitch = map?.getPitch() ?? view.pitch;
     const wasGlobe = projectionRef.current === "globe";
-    if (mode === "globe" && !wasGlobe) {
+    if (mode === "globe" && !wasGlobe && travel !== "level") {
       const center = map?.getCenter();
       regionalViewRef.current = center ? { center: [center.lng, center.lat], zoom: map!.getZoom(), bearing: currentBearing, pitch: currentPitch } : view;
+    }
+    const crossing = (mode === "globe") !== wasGlobe;
+    const cinematic = travel && crossing && map && sceneEffectsRef.current.cinematic;
+    const animate = cinematic && styleGenerationReadyRef.current && !renderEfficientRef.current && motionDuration(1) > 0 && !document.hidden;
+    if (travel === "start" && animate && map) {
+      const originalProjection = projectionRef.current;
+      const originalScene = scenePresetRef.current;
+      if (approachProjectionChange(map, wasGlobe, regionalViewRef.current, () => {
+        if (mapRef.current === map && projectionRef.current === originalProjection
+            && scenePresetRef.current === originalScene && styleGenerationReadyRef.current && !document.hidden) {
+          activateMapRepresentation(mode, "level");
+        }
+      })) return;
     }
     const nextProjection = mode === "globe" ? "globe" : "mercator";
     const nextScenePreset: ScenePresetId = mode === "terrain" ? "elevation-3d" : mode === "globe" ? "globe-overview" : "overview-2d";
     const nextAtmosphere: AtmospherePreset = mode === "terrain" || mode === "globe" ? "clear" : "night";
     const nextFieldOfView = compositionDefaults(mode === "terrain" ? "terrain" : mode === "globe" ? "globe" : "2d").fieldOfView;
-    const nextPitch = mode === "terrain" ? Math.max(compositionDefaults("terrain").pitch, currentPitch) : 0;
+    const nextPitch = cinematic && wasGlobe && mode === "terrain" && regionalViewRef.current.pitch > 0
+      ? Math.min(72, regionalViewRef.current.pitch)
+      : mode === "terrain" ? Math.max(compositionDefaults("terrain").pitch, currentPitch) : 0;
     const nextBearing = mode === "2d" ? 0 : currentBearing;
 
     projectionRef.current = nextProjection;
@@ -9665,7 +9683,7 @@ export default function Home() {
     // Commit renderer state as one transaction before scheduling React's
     // presentation updates. This makes repeated 2D ↔ terrain ↔ globe changes
     // idempotent and prevents a stale effect or style event from winning.
-    if (map?.isStyleLoaded()) {
+    if (map && (map.isStyleLoaded() || (travel === "level" && styleGenerationReadyRef.current))) {
       if (mode !== "terrain") {
         setTerrainState(setTerrainPresentation(map, false, 1));
         setTerrainHeightOverlay(map, false);
@@ -9700,11 +9718,19 @@ export default function Home() {
         return next;
       });
     }
-    const cameraTarget = mode === "globe" && !wasGlobe ? GLOBE_VIEWPOINTS.earth
+    const region = regionalViewRef.current;
+    const cameraTarget = mode === "globe" && !wasGlobe ? (cinematic && map ? {
+      center: region.center, pitch: 0, bearing: 0,
+      zoom: earthFrameZoom(map.getContainer().clientWidth, map.getContainer().clientHeight, region.center[1], nextFieldOfView),
+    } : GLOBE_VIEWPOINTS.earth)
       : mode !== "globe" && wasGlobe ? { ...regionalViewRef.current, pitch: nextPitch, bearing: nextBearing }
         : { pitch: nextPitch, bearing: nextBearing };
     if (!map && "center" in cameraTarget) pendingViewRef.current = cameraTarget;
-    map?.easeTo({ ...cameraTarget, duration: motionDuration(420), essential: false });
+    if (animate && map && "zoom" in cameraTarget && typeof cameraTarget.zoom === "number") {
+      map.easeTo({ ...cameraTarget, duration: scaleTravelMs(map.getZoom(), cameraTarget.zoom), easing: scaleTravelEase, essential: false });
+    } else {
+      map?.easeTo({ ...cameraTarget, duration: motionDuration(420), essential: false });
+    }
     if (mode === "globe") { setLeftOpen(false); setRightOpen(false); setSourceStatusOpen(false); setMapUtilityOpen(false); }
     announce(`${mode === "terrain" ? "Terrain 3D display" : mode === "globe" ? "Globe display" : "2D evidence display"} applied · active time and selection preserved`);
   };
@@ -11671,7 +11697,7 @@ export default function Home() {
   const chooseMapMenuRepresentation = (mode: "2d" | "terrain" | "globe") => {
     setUndergroundOpen(false);
     if (mapUtilityView === "compare") setMapUtilityOpen(false);
-    activateMapRepresentation(mode);
+    activateMapRepresentation(mode, "start");
   };
   const explorerHeaderRef = useRef<HTMLElement>(null);
   useEffect(() => {

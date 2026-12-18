@@ -254,19 +254,19 @@ const addSystemLayers = (map: MapLibreMap) => {
   }
   // Soft glow beneath the selection reads as emphasis without changing its geometry.
   if (!map.getLayer("kfm-selection-glow")) {
-    map.addLayer({ id: "kfm-selection-glow", type: "line", source: "kfm-selection", filter: ["in", ["geometry-type"], ["literal", ["LineString", "MultiLineString", "Polygon", "MultiPolygon"]]], layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "#ffd98a", "line-width": 16, "line-blur": 10, "line-opacity": 0.5 } });
+    map.addLayer({ id: "kfm-selection-glow", type: "line", source: "kfm-selection", filter: ["in", ["geometry-type"], ["literal", ["LineString", "MultiLineString", "Polygon", "MultiPolygon"]]], layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "#ffd98a", "line-width": ["interpolate", ["linear"], ["zoom"], 0, 1, 4, 5, 7, 16], "line-blur": ["interpolate", ["linear"], ["zoom"], 0, 0.5, 4, 3, 7, 10], "line-opacity": 0.5 } });
   }
   if (!map.getLayer("kfm-selection-halo")) {
-    map.addLayer({ id: "kfm-selection-halo", type: "circle", source: "kfm-selection", filter: SELECTION_POINT_FILTER, paint: { "circle-color": "#ffd98a", "circle-radius": 26, "circle-blur": 0.85, "circle-opacity": 0.42 } });
+    map.addLayer({ id: "kfm-selection-halo", type: "circle", source: "kfm-selection", filter: SELECTION_POINT_FILTER, paint: { "circle-color": "#ffd98a", "circle-radius": ["interpolate", ["linear"], ["zoom"], 0, 4, 4, 10, 7, 26], "circle-blur": 0.85, "circle-opacity": 0.42 } });
   }
   if (!map.getLayer("kfm-selection-fill")) {
     map.addLayer({ id: "kfm-selection-fill", type: "fill", source: "kfm-selection", filter: ["==", ["geometry-type"], "Polygon"], paint: { "fill-color": "#f4dfae", "fill-opacity": 0.18, "fill-outline-color": "#fff4ce" } });
   }
   if (!map.getLayer("kfm-selection-line")) {
-    map.addLayer({ id: "kfm-selection-line", type: "line", source: "kfm-selection", filter: ["==", ["geometry-type"], "LineString"], paint: { "line-color": "#fff4ce", "line-width": 6, "line-opacity": 0.95 } });
+    map.addLayer({ id: "kfm-selection-line", type: "line", source: "kfm-selection", filter: ["==", ["geometry-type"], "LineString"], paint: { "line-color": "#fff4ce", "line-width": ["interpolate", ["linear"], ["zoom"], 0, 1, 4, 2, 7, 6], "line-opacity": 0.95 } });
   }
   if (!map.getLayer("kfm-selection-point")) {
-    map.addLayer({ id: "kfm-selection-point", type: "circle", source: "kfm-selection", filter: SELECTION_POINT_FILTER, paint: { "circle-color": "#fff4ce", "circle-radius": 11, "circle-opacity": 0.95, "circle-stroke-color": "#061416", "circle-stroke-width": 4 } });
+    map.addLayer({ id: "kfm-selection-point", type: "circle", source: "kfm-selection", filter: SELECTION_POINT_FILTER, paint: { "circle-color": "#fff4ce", "circle-radius": ["interpolate", ["linear"], ["zoom"], 0, 1.5, 4, 4, 7, 11], "circle-opacity": 0.95, "circle-stroke-color": "#061416", "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 0, 0.75, 4, 1.5, 7, 4] } });
   }
   // Expanding ping ring, animated briefly after a selection (see scene-effects).
   if (!map.getLayer(SELECTION_PULSE_LAYER_ID)) {
