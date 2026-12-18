@@ -7,7 +7,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import styles from "./counties.module.css";
 
-export type ValueFormat = "count" | "percent" | "people" | "degrees" | "inches" | "cfs" | "feet" | "acres" | "yield";
+export type ValueFormat = "count" | "percent" | "people" | "degrees" | "inches" | "cfs" | "feet" | "acres" | "yield" | "head";
 export type ChartSeries = { key: string; label: string };
 export type ChartRow = { x: string; values: (number | null)[]; note?: string };
 export type ChartMarker = { at: string; text: string };
@@ -24,6 +24,7 @@ export function formatValue(value: number | null, format: ValueFormat) {
   if (format === "feet") return `${value.toFixed(1)} ft`;
   if (format === "acres") return `${NUMBER.format(value)} acres`;
   if (format === "yield") return `${value.toFixed(1)} bu/acre`;
+  if (format === "head") return `${NUMBER.format(value)} head`;
   if (format === "cfs") return `${value < 10 ? value.toFixed(1) : NUMBER.format(Math.round(value))} cfs`;
   return NUMBER.format(value);
 }
@@ -152,7 +153,8 @@ export function CountyChart({ label, kind, series, rows, format = "count", max, 
           </g>;
         })}
         {kind === "line" && active !== null && <line x1={centre(active)} x2={centre(active)} y1={pad.top} y2={pad.top + plotH} className={styles.crosshair} />}
-        {rows.map((item, index) => index % every === 0 || index === rows.length - 1 && kind === "line"
+        {/* A line chart also labels its last row, unless that would crowd the regular label just before it. */}
+        {rows.map((item, index) => index % every === 0 || index === rows.length - 1 && kind === "line" && index % every >= every / 2
           ? <text key={item.x} x={centre(index)} y={height - 8} textAnchor="middle" className={styles.axis}>{item.x}</text> : null)}
       </svg>
       {row && <div className={styles.tooltip} style={tipStyle} role="status" aria-live="polite">

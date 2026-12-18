@@ -1,0 +1,59 @@
+{
+  "dataset_id": "kansas-county-cattle",
+  "version": "v1",
+  "source_file": "qs.animals_products_20261218.txt.gz",
+  "rows": 5439,
+  "years": [
+    1975,
+    2026
+  ],
+  "values_kept": 16120,
+  "values_withheld_or_missing": 1759,
+  "combined_county_rows_left_out": 313,
+  "counties": 105,
+  "series": {
+    "all_cattle_head": {
+      "nass_series": "CATTLE, INCL CALVES - INVENTORY",
+      "county_years": 5435,
+      "years": [
+        1975,
+        2026
+      ],
+      "counties": 105
+    },
+    "beef_cows_head": {
+      "nass_series": "CATTLE, COWS, BEEF - INVENTORY",
+      "county_years": 4338,
+      "years": [
+        1975,
+        2026
+      ],
+      "counties": 105
+    },
+    "milk_cows_head": {
+      "nass_series": "CATTLE, COWS, MILK - INVENTORY",
+      "county_years": 3228,
+      "years": [
+        1975,
+        2026
+      ],
+      "counties": 105
+    },
+    "on_feed_head": {
+      "nass_series": "CATTLE, ON FEED - INVENTORY",
+      "county_years": 3119,
+      "years": [
+        1975,
+        2013
+      ],
+      "counties": 105
+    }
+  },
+  "notes": [
+    "NASS survey county estimates of inventory on January 1; the five-yearly Census of Agriculture is not used.",
+    "All cattle includes calves, cows, heifers, steers and bulls; beef cows and milk cows are part of it, and cattle on feed overlap it.",
+    "A blank cell is a figure NASS did not publish for that county and year, or withheld to avoid disclosing a single operation.",
+    "Rows NASS publishes for 'other (combined) counties' in a crop-reporting district are left out: they are not a county.",
+    "Cattle on feed by county stops in 2013, and 1999 to 2008 publish only some counties; a gap is not a zero."
+  ]
+}
