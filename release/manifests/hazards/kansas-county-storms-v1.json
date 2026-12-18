@@ -3,8 +3,8 @@
   "schema_version": "1.0.0",
   "profile_status": "PROPOSED_INACTIVE",
   "execution_mode": "FIXTURE_ONLY",
-  "id": "release-manifest:e50fe2b3dabebf405793be83",
-  "spec_hash": "sha256:e50fe2b3dabebf405793be83177a40090738cf56465c5a3c6379b4472c5e493c",
+  "id": "release-manifest:2570df1f7b8379611d5e714f",
+  "spec_hash": "sha256:2570df1f7b8379611d5e714f882f911baeb7e9a20461eb62a3415c5a9a30fd6a",
   "release_id": "release:hazards:kansas-county-storms:v1",
   "release_version": "v1",
   "title": "Kansas county storm history v1: NOAA Storm Events 1950-2025 and FEMA declarations by county",
@@ -63,7 +63,9 @@
     "data/raw/hazards/kansas-county-storms/capture-manifest.json"
   ],
   "policy_decision_refs": [],
-  "promotion_decision_refs": [],
+  "promotion_decision_refs": [
+    "release/promotion_decisions/hazards/kansas-county-storms-v1.json"
+  ],
   "review_record_refs": [],
   "catalog_refs": [],
   "proof_refs": [
@@ -75,7 +77,7 @@
   "attestation_refs": [],
   "release_scope": {
     "audience": "INTERNAL",
-    "rights_status": "UNKNOWN",
+    "rights_status": "APPROVED",
     "sensitivity_status": "PUBLIC_SAFE",
     "generalized": false,
     "transform_receipt_refs": []

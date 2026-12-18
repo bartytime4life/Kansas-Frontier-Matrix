@@ -3,7 +3,7 @@ doc_id: kfm://doc/hazards/kansas-county-storms
 title: Kansas county storm history v1 — dataset card
 type: dataset-card
 version: v1.0
-status: built and verified; waiting for the project owner's promotion decision
+status: promoted by the project owner on 2026-12-18; shown on the public county pages once the live-site change is deployed
 owners: ["project-owner"]
 created: 2026-12-18
 updated: 2026-12-18
@@ -11,7 +11,7 @@ policy_label: public
 current_path: docs/domains/hazards/kansas-county-storms.md
 owning_root: docs/
 responsibility: what the Kansas county storm history release contains, where it came from, how it was checked, what it cannot tell you, and how to pull it back
-truth_posture: confirmed by the pipeline verify command for every number below; not yet promoted
+truth_posture: confirmed by the pipeline verify command for every number below; promotion recorded by the project owner
 related:
   - docs/phase-4-domain-review.md
   - docs/project-reality-and-delivery-plan.md
@@ -28,8 +28,9 @@ The first hazards release, and Phase 4's second delivery after
 county: **what severe weather has NOAA recorded here since 1950**, and **when was the county part of a
 federal disaster or emergency declaration**.
 
-**Status:** built and verified, not yet promoted. The manifest says rights `UNKNOWN` until the project
-owner decides.
+**Status:** promoted. The project owner approved the release on 2026-12-18. The county pages on the
+public site show each county's storm history from a checksummed copy of these files (see
+[Promotion](#promotion)).
 
 ## What is in it
 
@@ -138,9 +139,13 @@ project owner approved the shrink on 2026-12-18.
 
 ## Promotion
 
-Not yet promoted. All sources are U.S. Government works in the public domain. OpenFEMA's terms ask users
-not to imply FEMA endorsement. A promotion decision would be recorded in
-`release/promotion_decisions/hazards/kansas-county-storms-v1.json`.
+The project owner approved promotion on 2026-12-18. The decision is recorded in
+`release/promotion_decisions/hazards/kansas-county-storms-v1.json`. Every source is a U.S. Government work in
+the public domain, so no license limits reuse. OpenFEMA's terms ask users not to imply FEMA endorsement.
+
+The manifest now has rights `APPROVED` and points to that decision. Like
+[county history v1](../settlements-infrastructure/kansas-county-history.md#promotion), it still says
+`CANDIDATE` with audience `INTERNAL`, because the release-manifest contract is fixture-only.
 
 ## Rollback
 
