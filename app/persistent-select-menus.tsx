@@ -91,6 +91,8 @@ export function PersistentSelectMenus() {
     const eligible = (target: EventTarget | null): HTMLSelectElement | null => {
       if (!(target instanceof Element)) return null;
       const select = target.closest("select");
+      // A body portal is inert behind the modal. Leave opted-in pickers native.
+      if (select?.closest("dialog[open][data-native-selects]")) return null;
       return select instanceof HTMLSelectElement && !select.disabled && !select.multiple && select.size <= 1 && select.getClientRects().length > 0 ? select : null;
     };
     const open = (select: HTMLSelectElement) => {
