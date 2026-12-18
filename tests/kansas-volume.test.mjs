@@ -93,3 +93,17 @@ test("bzip2 exact output, checksum, size and truncation",()=>{
   src[10]^=1;
   assert.throws(()=>inflate(src,out));
 });
+
+test("opt-in local historical volumes match reviewed bytes and scan summaries", async () => {
+  const samples = JSON.parse(await readFile(new URL("../app/observatory/storm-samples.json", import.meta.url), "utf8"));
+  for (const sample of samples) {
+    const site = sites.find(s => sample.url.includes("/"+s.site+"/"));
+    const study = cases.find(c => c.site === site.site);
+    assert.ok(overlaps(study, site.site, Date.parse(sample.start), Date.parse(sample.start)+sample.elapsed));
+    if (!process.env.KFM_RADAR_SAMPLE_DIR) continue;
+    const file = new Blob([await readFile(process.env.KFM_RADAR_SAMPLE_DIR+"/"+sample.url.split("/").at(-1))]);
+    const v = await readKansas(file, site, study, new AbortController().signal);
+    assert.deepEqual([v.fingerprint, new Date(v.start).toISOString(), v.elapsed, v.elevations.length, v.gates.length/6],
+      [sample.sha, sample.start, sample.elapsed, sample.sweeps, sample.gates]);
+  }
+});

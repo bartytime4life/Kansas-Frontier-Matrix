@@ -45,3 +45,17 @@ These are human-selected search intervals around reports. A volume must overlap 
 Kansas local inputs have no pinned catalog identity. A computed SHA-256 identifies bytes only. Structural checks require AR2V, matching header and ray IDs, matching RVOL position within 0.05° per axis, a start and end of volume, and supported 8-bit REF encoding. See [NOAA interface documents](https://www.roc.noaa.gov/interface-control-documents.php) 2620010 and 2620002. The reader accepts raw or gzip inputs including length-prefixed BZh records with block and stream CRC checks. Limits include 96 MiB each for input and expanded file, 4 MiB per compressed record and its output, 1,024 records, 20,000 rays, 32 sweeps, 20 minutes and 1.5 million retained samples. These limits can reject legitimate scans. Legacy message 1 and randomized bzip2 blocks are unsupported. Structural checks do not certify completeness. Local data never enters the governed catalog.
 
 Run `node --test tests/level-two.test.mjs tests/kansas-volume.test.mjs`. Kansas unit fixtures are synthetic. Before acceptance verify each site using an original archived volume and independent decoder, station coordinates, UTC range, counts, sweep angles, a sampled gate and cross placement. Record digests and compare desktop/mobile memory, cancellation and gestures. No external archive bytes belong in this patch. Revert the Kansas change as a unit to retain the Oklahoma study.
+
+### Storm Lab and measured scans • HOLD
+
+Open Observatory storm details. **Storm Lab · simulation** runs a fictional prairie scene. Drag to change the viewing direction, adjust relief, or enable optional lightning in Night outbreak. Reduced motion starts paused. Inspect 3D echoes freezes the synthetic grid at that instant. Repeat to refresh. The base inset and inspector sample the same procedural field. The terrain is a perspective height field, not surveyed Kansas elevation. No simulation represents a report, historical reconstruction, forecast or warning.
+
+For observations, close the lab and choose **3D Level II · Kansas and Oklahoma**. Select a Kansas station and its report window. Follow a UTC link, save the original volume and select it locally. A matching digest means byte identity with the tested file only. Each scan accumulates over several minutes. Matching a review window does not associate any individual echo with a tornado.
+
+The six source URLs, SHA-256 values, first radial UTC, durations in milliseconds, sweeps and retained counts are in [storm-samples.json](../app/observatory/storm-samples.json). No archive payload is bundled. Keep downloads outside the checkout. For local reproduction, set KFM_RADAR_SAMPLE_DIR to the directory containing all six original filenames and run:
+
+```sh
+KFM_RADAR_SAMPLE_DIR=/path/to/scans node --test tests/kansas-volume.test.mjs tests/level-two.test.mjs tests/storm-lab.test.mjs
+```
+
+Without that variable the tests check metadata and fixtures offline. Independent comparison used MetPy 1.7.1 Level2File. For every REF block, compute slant range as first_gate + index × gate_width in km. Keep 0 < range ≤ 80 and reflectivity ≥ 20 dBZ. Count by exact decoded dBZ across all sweeps. All six sweep counts, sample totals and histograms agreed (3,640,876 samples). This comparison does not validate every coordinate, geolocation, tornado attribution or warning use. Preserve HOLD for broader acceptance.

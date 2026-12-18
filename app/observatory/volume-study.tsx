@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { mountStorm } from "./storm-effects";
+import samples from "./storm-samples.json";
 import { STORM_RADARS } from "../nexrad-storms";
 import type { Tornado } from "../tornado-record";
 import { displacement } from "../hazard-geometry";
@@ -14,6 +16,7 @@ type Event = Pick<Tornado, "date" | "start" | "id">;
 const timestamp = (epoch:number) => new Date(epoch).toISOString().replace("T"," ").slice(0,23);
 
 function Scene({ volume, origin }: { volume: Volume; origin?: readonly [number, number] }) {
+  const sim = volume.site === "SIM";
   const utc = (ms:number) => timestamp((volume.start ?? start) + ms);
   const defaults = { ...initial, clock:volume.elapsed };
   const [view, setView] = useState(defaults);
@@ -65,6 +68,7 @@ function Scene({ volume, origin }: { volume: Volume; origin?: readonly [number, 
     }
     if (best < 0) { setPick("No visible sample nearby."); return; }
     const [east, north, height, dbz, sweep, ms] = volume.gates.subarray(best, best + 6);
+    if(sim){setPick(dbz+" synthetic dBZ · East "+east+" km · North "+north+" km · Height "+height+" km");return;}
     setPick([dbz + " dBZ", "Sweep " + sweep, utc(ms) + " UTC", "East " + east.toFixed(2) + " km",
       "North " + north.toFixed(2) + " km", height.toFixed(2) + " km above radar"].join(" · "));
   }
@@ -100,7 +104,8 @@ function Scene({ volume, origin }: { volume: Volume; origin?: readonly [number, 
         }} />
       <div style={{display:"flex",fontSize:12}}>{palette.map((color,i) =>
         <span key={color} style={{flex:1,borderTop:"5px solid "+color}}>{20+i*5}{i === 10 ? "+" : ""}</span>)} dBZ</div>
-      <p aria-live="polite">{pick || "Drag to orbit. Tap an echo to inspect its time, position and reflectivity."}</p>
+      <p aria-live="polite">{pick || "Drag to orbit. Tap an echo to inspect its position and reflectivity."}</p>
+      {sim ? <p>Frozen simulation · Synthetic reflectivity only</p> : <>
       <label>Acquired through {utc(view.clock)} UTC
         <input style={{width:"100%"}} type="range" min={0} max={volume.elapsed} value={view.clock}
           onChange={e => { setPlaying(false); change({clock:e.target.valueAsNumber}); }} />
@@ -111,7 +116,7 @@ function Scene({ volume, origin }: { volume: Volume; origin?: readonly [number, 
         setPlaying(!playing);
       }}>{playing ? "Pause" : "Replay scan · 16×"}</button>{" "}
       <button type="button" onClick={() => { setPlaying(false); change(defaults); }}>Reset full scan</button>
-      <p>Replay accumulates measurements in scan order. It cannot show storm motion across successive volumes.</p>
+      <p>Replay accumulates measurements in scan order. It cannot show storm motion across successive volumes.</p></>}
     </div>
     <div style={{display:"grid",gap:8,flex:"1 1 205px",alignContent:"start",minWidth:0}}>
       <div><button type="button" onClick={() => change({yaw:0,elevation:90,zoom:1,gain:1})}>Overhead</button>{" "}
@@ -121,13 +126,13 @@ function Scene({ volume, origin }: { volume: Volume; origin?: readonly [number, 
       {slider("zoom","Zoom","×",.6,5,.1)}
       {slider("gain","Vertical scale","×",1,8,.5)}
       {slider("threshold","Minimum echo"," dBZ",20,70)}
-      <label>Sweep <select value={view.sweep} onChange={e => change({sweep:Number(e.target.value)})}>
+      <label>{sim ? "Height" : "Sweep"} <select value={view.sweep} onChange={e => change({sweep:Number(e.target.value)})}>
         <option value="0">All {volume.elevations.length}</option>
-        {volume.elevations.map((angle,i) => <option key={i} value={i+1}>{i+1} · mean {angle.toFixed(2)}°</option>)}
+        {volume.elevations.map((angle,i) => <option key={i} value={i+1}>{sim ? angle+" km" : (i+1)+" · mean "+angle.toFixed(2)+"°"}</option>)}
       </select></label>
       <label><input type="checkbox" checked={view.slice} onChange={e => change({slice:e.target.checked})} /> 4 km east–west slice</label>
       {slider("north","Slice north of radar"," km",-80,80)}
-      <small>1× preserves equal scales. Heights use the 4/3 Earth radius approximation above radar level. Blank areas may be weak, filtered or unsampled.</small>
+      {sim ? <small>Fictional grid · 0.5 km spacing · 1 km layers</small> : <small>1× preserves equal scales. Heights use the 4/3 Earth radius approximation above radar level. Blank areas may be weak, filtered or unsampled.</small>}
     </div>
   </div>;
 }
@@ -201,6 +206,7 @@ function StudyDialog({ close, event }: { close: () => void; event?: Event }) {
       {" "}The full record date is used. No exact synchronization or inferred tornado path.</p>}
     {volume ? <>
       <p>{timestamp(volume.start ?? start)} to {timestamp((volume.start ?? start)+volume.elapsed)} UTC · {volume.gates.length / 6} samples · {volume.elevations.length} sweeps</p>
+      {volume.fingerprint && <p>{samples.some(s=>s.sha===volume.fingerprint) ? "Matches a reviewed sample by SHA-256" : "No reviewed sample match"} · Local study · HOLD</p>}
       <Scene volume={volume} origin={origin} />
       <button type="button" onClick={() => setVolume(null)}>Choose another scan</button>
     </> : <>
@@ -209,6 +215,8 @@ function StudyDialog({ close, event }: { close: () => void; event?: Event }) {
           {" "}Choose {review ? review.from.slice(0,10).replaceAll("-","/") : "the UTC date"} then {site}.
           {review && review.from.slice(0,10) !== review.to.slice(0,10) && " Check the following UTC day too."}
           {" "}Download one full AR2V message 31 volume (raw or gzip, up to 96 MiB). Skip metadata and partial scans.</p>}
+      {preset==="case" && !oklahoma && <p>Historical samples · {samples.filter(s=>s.url.includes("/"+site+"/")).map(s=>
+        <a key={s.sha} href={s.url} target="_blank" rel="noreferrer" style={{marginRight:10,color:"#98dbe9"}}>{s.start.slice(11,19)} UTC ↗</a>)} Save a volume, then choose it below.</p>}
       <label>Local archive <input type="file" disabled={busy} style={{maxWidth:"100%"}}
         onChange={e => { const file = e.target.files?.[0]; e.target.value = ""; if (file) void load(file); }} /></label>
       <p role="status">{message}</p>
@@ -227,6 +235,68 @@ export function VolumeStudy({ event, onOpen }: { event?:Event; onOpen?:()=>void 
   return <>
     <button type="button" aria-haspopup="dialog" onClick={() => { onOpen?.(); setOpen(true); }}>
       {event ? "Inspect radar for this tornado date" : "3D Level II · Kansas and Oklahoma"}</button>
+    {!event && <StormLab />}
     {open && <StudyDialog event={event} close={() => setOpen(false)} />}
   </>;
+}
+
+function StormLab(){
+ const [show,setShow]=useState(false);
+ return <>
+ <button type="button" aria-haspopup="dialog" onClick={()=>setShow(true)}>Storm Lab · simulation</button>
+ {show && <StormDialog close={()=>setShow(false)}/>}
+ </>;
+}
+function StormDialog({close}:{close:()=>void}){
+ const dialog=useRef<HTMLDialogElement>(null);
+ const root=useRef<HTMLDivElement>(null);
+ const target=useRef<HTMLDivElement>(null);
+ const [snapshot,setSnapshot]=useState<{volume:Volume;name:string}|null>(null);
+ useEffect(()=>{
+   const node=dialog.current!;
+   node.showModal();
+   const release=mountStorm(root.current!,palette,(volume:Volume,name:string)=>setSnapshot({volume,name}));
+   return ()=>{release();node.close()};
+ },[]);
+ useEffect(()=>{if(snapshot)target.current?.scrollIntoView({block:"start"})},[snapshot]);
+ return <dialog ref={dialog} aria-label="Storm Lab" className="kfm-storm-lab" onCancel={close}
+ style={{width:"min(96vw,1200px)",maxHeight:"94dvh",overflow:"auto",margin:"auto",padding:14,background:"#081622",color:"#e1f1fc",border:"1px solid #50738b",borderRadius:16}}>
+ <style>{`
+ .kfm-storm-lab::backdrop{background:#031020bb}
+ .kfm-storm-lab{font:15px/1.45 system-ui;color-scheme:dark}
+ .kfm-storm-lab button,.kfm-storm-lab select{border:1px solid #516779;background:#122b40;color:#edf8ff;padding:8px 10px;border-radius:8px;min-height:42px;cursor:pointer}
+ .kfm-storm-lab button:hover,.kfm-storm-lab button:focus-visible{border-color:#9ce9dd}
+ .kfm-storm-lab button:is([data-lab=run],[data-lab=transfer]){background:#97e6d7;color:#062233;font-weight:600}
+ .kfm-storm-lab input{accent-color:#8cdbcc}
+ .kfm-storm-lab output{color:#9ae6d7;font:13px monospace}
+ .kfm-storm-lab [data-lab=nameplate]{font:clamp(21px,3vw,42px) Georgia}
+ .kfm-storm-lab [data-lab=phase]{font:12px monospace;color:#aadfdc}
+ .kfm-storm-lab p{color:#b9d1e2}
+ `}</style>
+ <button type="button" onClick={close} style={{position:"sticky",top:0,zIndex:3,float:"right"}}>Close lab</button>
+ <strong style={{color:"#ffd496"}}>STORM LAB · SIMULATION · HOLD</strong>
+ <p>Fictional terrain and weather. For measured scans, close this lab and choose 3D Level II.</p>
+ <div ref={root}>
+ <div style={{position:"relative",overflow:"hidden",borderRadius:12}}>
+ <canvas data-lab="sky" tabIndex={0} aria-label="Drag or use arrow keys to orbit" style={{width:"100%",height:"clamp(320px,55dvh,680px)",touchAction:"none",display:"block"}}/>
+ <div style={{position:"absolute",top:12,left:12,pointerEvents:"none"}}><strong data-lab="nameplate">Prairie vortex</strong><br/><small data-lab="phase"/></div>
+ <canvas data-lab="map" width={240} height={240} aria-label="Synthetic reflectivity at grid base" style={{position:"absolute",right:8,top:8,width:"min(24%,155px)",background:"#06121ed0",borderRadius:"50%",pointerEvents:"none"}}/>
+ </div>
+ <div style={{display:"flex",alignItems:"center",gap:8,marginBlock:12}}>
+ <button type="button" data-lab="run">Play</button><output data-lab="timecode"/>
+ <input type="range" aria-label="Simulated minutes" min={0} max={60} step={.01} defaultValue={31} data-lab="minute" style={{flex:1,minWidth:32}}/>
+ <button type="button" data-lab="home">Reset</button></div>
+ <div style={{display:"flex",flexWrap:"wrap",gap:14,alignItems:"center"}}>
+ <label>Environment <select data-lab="mode"><option>Prairie vortex</option><option>Rain curtain</option><option>Night outbreak</option></select></label>
+ <label>Camera <select data-lab="camera"><option>Field view</option><option>Low pass</option><option>Wide orbit</option></select></label>
+ <label>Rotation <output data-lab="spinOut"/><br/><input type="range" data-lab="spin" max={200} defaultValue={100}/></label>
+ <label>Rain <output data-lab="wetOut"/><br/><input type="range" data-lab="wet" defaultValue={30}/></label>
+ <label>Terrain relief<br/><input type="range" data-lab="relief" max={180} defaultValue={100}/></label>
+ <label><input type="checkbox" data-lab="light"/> Night lightning</label>
+ <button type="button" data-lab="transfer">Inspect 3D echoes</button>
+ <button type="button" data-lab="save">Save scene</button></div>
+ </div>
+ <p>Drag to orbit. The inset shows the simulated base layer. Inspect again to replace the frozen volume after changing the scene.</p>
+ <div ref={target}>{snapshot && <><h3>Simulation · {snapshot.name}</h3><Scene key={snapshot.name} volume={snapshot.volume}/></>}</div>
+ </dialog>
 }
