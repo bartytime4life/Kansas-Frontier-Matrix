@@ -297,6 +297,27 @@ for (const {repaint,tileErrorDelay} of [{repaint:false,tileErrorDelay:0},{repain
   await p.wait(`document.querySelector('.kansas-sky select[aria-label="Kansas Sky aircraft"] option[value="abc123"]')`,'observed synthetic aircraft');
   await p.evaluate(`(() => {const e=document.querySelector('.kansas-sky');for(let p=e.parentElement;p;p=p.parentElement){if(p.tagName==='DETAILS')p.open=true;}const panel=document.querySelector('.layer-panel');if(panel?.getAttribute('aria-hidden')==='true'){const button=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Layers');button?.click();}})()`);
   await pause(500);
+  if (!repaint && !tileErrorDelay) {
+    const launcher='[data-iss-launch]', modal='dialog[aria-label="Kansas ISS Atlas"]';
+    await p.activate(launcher);
+    await p.wait(`document.querySelector('${modal}')?.matches(':modal')`,'ISS Atlas opened in Explorer');
+    const state=await p.evaluate(`(()=>{
+      const d=document.querySelector('${modal}'), r=d.getBoundingClientRect();
+      return {hold:d.textContent.includes('HOLD'), file:!!d.querySelector('input[type=file]'),
+        fits:r.left>=0 && r.right<=innerWidth && r.top>=0 && r.bottom<=innerHeight && d.scrollWidth<=d.clientWidth};
+    })()`);
+    assert.deepEqual(state,{hold:true,file:false,fits:true},'production ISS dialog is contained and has no private input');
+    if(process.env.KFM_SKY_SCREENSHOTS){
+      await mkdir(process.env.KFM_SKY_SCREENSHOTS,{recursive:true});
+      const shot=await p.call('Page.captureScreenshot',{format:'png'});
+      await writeFile(join(process.env.KFM_SKY_SCREENSHOTS,`iss-hold-${layout.width}.png`),Buffer.from(shot.data,'base64'));
+    }
+    if(layout.touch) await p.activate(modal+' button');
+    else await p.key('Escape','Escape',27);
+    await p.wait(`!document.querySelector('${modal}').open && document.activeElement===document.querySelector('${launcher}')`,'ISS focus restoration');
+    assert.equal(await p.evaluate(`document.querySelector('.layer-panel').getAttribute('aria-hidden')`),'false','closing ISS preserves Layers');
+    console.log('ISS Atlas HOLD dialog, bounds and focus passed',layout.width);
+  }
   // A real map silhouette click must reveal its inspector from the inert, closed panel.
   await p.evaluate(`(()=>{window.__skyMap.jumpTo({center:[-98.35,38.5],zoom:7,pitch:0,bearing:0});document.querySelector('.kansas-sky').closest('details').open=false;})()`);
   await p.activate('[aria-label="Close Explorer navigation"]');

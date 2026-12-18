@@ -159,3 +159,72 @@ inclusive. A one-sample match has zero elapsed span. These are modeled
 lighting conditions only. Clouds, local terrain and actual visibility remain
 unknown. Never substitute the scene lighting controls for solar elevation.
 Run `node --test tests/iss-pass.test.mjs` after installing site dependencies.
+
+## Explorer ISS Atlas · HOLD
+
+Open Aviation → Airspace shells, drone zones, weather & controls → ISS Atlas.
+This control is independent of Kansas Sky's aircraft timeline. The hosted
+surface reports that no released solution is available. It never retrieves
+orbital records. Only a loopback development build can select a local
+candidate and its matching receipt. Select both files in one action. Opening
+a new candidate resets playback. Close or Escape discards the preview.
+The point map uses projected observer coordinates, not polygon coverage.
+Choose a comparison point, then Follow at this time to preserve the second.
+Gray means no recorded pass sample. Time zone offsets are fixed, with no DST.
+The sky plot looks up, with east at left. A match does not imply a sighting.
+
+### Optional workstation staging
+
+Use Node 24 with the site dependencies installed and a separate private
+directory on DATA14TB outside the checkout, document roots and sync paths.
+Check the mount and available space first. Use a private directory owned by
+the operator. Set STATE to its absolute path. Copy the private ISS Replay
+input/places.json to STATE/places.json unchanged. Its SHA-256 is
+df232e7755e10f67d9a57344abbb50babec0df90aa9ff7bdea9a9319ff5210e6.
+These 105 zero-height points were derived from the Plotly county GeoJSON
+using planar representative points. No rights decision follows from the pin.
+Install the propagation dependency only in that separate directory.
+
+    npm install --prefix "$STATE" --ignore-scripts --save-exact satellite.js@6.0.1
+    node scripts/iss-refresh.mjs "$STATE" --watch
+
+Omit --watch for one run. Watch waits six hours after completion and exits
+on error. Stop with Ctrl+C. Never run more than one watcher. If interrupted,
+confirm the process has stopped before removing a leftover .iss-lock.
+The attempt marker prevents rapid repeat requests across restarts. Inspect
+errors before restarting. No timer, external job or deployment is enabled
+by merging this code. Check [provider guidance](https://celestrak.org/NORAD/documentation/gp-data-formats.php)
+before operation. Only NORAD 25544 is requested, with no redirect or retry.
+
+The task retains bounded source responses in raw, writes time-keyed HOLD
+candidates, receipts or errors, then atomically replaces latest.json after
+success. Prior outputs remain for rollback. Monitor space and archive by
+local policy. Select the same timestamp's .atlas.json and .receipt.json in
+the private preview. The preview stays frozen until explicitly reopened
+with a new pair. Hashes detect mismatches but do not authenticate the issuer.
+Use trusted local outputs only. A prior candidate is never labeled current.
+
+Model assumptions are SGP4, WGS84, one-second steps for 24 hours from the
+attempt time, UT1 approximated by UTC, spherical shadow and geometric solar
+angles. Input epoch age must be 0–48 hours at retrieval. This is an operational
+screen, not a forecast accuracy guarantee. No polar motion, refraction, terrain,
+weather, star catalog or brightness calculation. For the frozen 2026-12-18
+02:00 UTC comparison the Decatur match ended one second earlier than the
+prior IERS-based replay. Do not assume other dates share that bound.
+
+Run node --test tests/iss-pass.test.mjs tests/iss-refresh.test.mjs.
+Check desktop and touch widths, a missing receipt, inactive comparison,
+clock preservation, one-second seek, playback and dialog focus return.
+Confirm no file input appears on hosted or non-loopback builds. Before public
+binding require independently verified release identity, EvidenceBundle,
+rights, provenance, freshness, review, signatures, correction and rollback.
+Revert this change and stop the watcher to withdraw the feature. No release,
+policy, catalog or storage migration is part of this change.
+
+The Linux CLI checks the resolved directory with findmnt before each run.
+Supply a canonical absolute directory without a trailing slash on a volume
+labeled DATA14TB. Missing or mismatched labels stop the run before staging.
+This check does not replace independent device identification. Use a fresh
+operator-owned directory without links. The existing Kansas Sky browser suite
+checks the production ISS HOLD dialog on 1440×900 and 390×844, including
+keyboard or touch dismissal without closing Layers. It does not load private data.
