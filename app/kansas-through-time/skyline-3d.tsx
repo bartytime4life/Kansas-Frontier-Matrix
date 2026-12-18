@@ -38,6 +38,7 @@ export function Skyline3D({ counties, heights, colors, scaleMax, names, unit }: 
       scene.fog = new THREE.Fog(0x101923, 900, 2200);
       const camera = new THREE.PerspectiveCamera(38, 1, 1, 5000);
       camera.position.set(0, -900, 430);
+      camera.up.set(0, 0, 1); // the ground is the XY plane and columns rise along +Z; OrbitControls keeps this up axis
       renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
       renderer.domElement.setAttribute("aria-hidden", "true");
       element.append(renderer.domElement);

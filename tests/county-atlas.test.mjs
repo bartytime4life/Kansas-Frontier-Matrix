@@ -16,10 +16,11 @@ const quakes = await compile('app/kansas-county-earthquakes.ts', { './kansas-cou
 const farms = await compile('app/kansas-county-farms.ts', { './kansas-county-farms.generated.json': await json('app/kansas-county-farms.generated.json') });
 const places = await compile('app/kansas-places.ts', { './kansas-places.generated.json': await json('app/kansas-places.generated.json') });
 const water = await compile('app/kansas-watersheds.ts', { './kansas-watersheds.generated.json': await json('app/kansas-watersheds.generated.json') });
+const climate = await compile('app/kansas-county-climate.ts', { './kansas-county-climate.generated.json': await json('app/kansas-county-climate.generated.json') });
 const mapView = await compile('app/kansas-county-map-view.ts');
 const map = await compile('app/kansas-county-map.ts', { './kansas-county-map.generated.json': { __esModule: true, default: mapTable } });
 const atlas = await compile('app/county-atlas.ts', {
-  './county-pages': pages, './county-history': history, './kansas-county-storms': storms, './kansas-county-earthquakes': quakes, './kansas-county-farms': farms,
+  './county-pages': pages, './county-history': history, './kansas-county-storms': storms, './kansas-county-earthquakes': quakes, './kansas-county-farms': farms, './kansas-county-climate': climate,
 });
 const css = { default: {} };
 const text = node => node == null || typeof node === 'boolean' ? '' : typeof node === 'string' || typeof node === 'number' ? String(node)
@@ -153,10 +154,10 @@ test('chart helpers: rounded axis steps and baseline-anchored bars', async () =>
 test('the county page leads with a locator map, headline figures and section links', async () => {
   const highlights = await componentHarness('app/counties/county-highlights.tsx', {
     '../county-history': history, '../county-pages': pages, '../kansas-county-storms': storms, '../kansas-county-earthquakes': quakes,
-    '../kansas-county-farms': farms, '../kansas-places': places, '../kansas-watersheds': water, './counties.module.css': css,
+    '../kansas-county-farms': farms, '../kansas-places': places, '../kansas-watersheds': water, '../kansas-county-climate': climate, './counties.module.css': css,
   });
   const tiles = highlights.exports.countyHighlightTiles('20191');
-  assert.deepEqual([...tiles.map(tile => tile.label)], ['Created', 'Census peak', 'Storm records', 'Earthquakes', 'Farms, 2022', 'Stream gauges']);
+  assert.deepEqual([...tiles.map(tile => tile.label)], ['Created', 'Census peak', 'Warmest year', 'Storm records', 'Earthquakes', 'Farms, 2022', 'Stream gauges']);
   assert.equal(tiles.find(tile => tile.label === 'Earthquakes').value, '1,316');
   assert.equal(tiles.find(tile => tile.label === 'Earthquakes').href, '#county-earthquakes');
   for (const county of pages.COUNTY_PAGES) {

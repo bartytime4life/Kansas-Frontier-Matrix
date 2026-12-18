@@ -26,6 +26,8 @@ export function atlasValue(value: number | null | undefined, format: AtlasFormat
     case "dollars": return `$${whole.format(value)}`;
     case "year": return String(value);
     case "years": return `${value.toFixed(1)} years`;
+    case "degreesDelta": return `${value > 0 ? "+" : value < 0 ? "−" : ""}${Math.abs(value).toFixed(1)} °F`;
+    case "inches": return `${value.toFixed(1)} in`;
     default: return whole.format(value);
   }
 }

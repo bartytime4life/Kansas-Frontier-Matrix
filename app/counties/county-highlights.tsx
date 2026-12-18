@@ -5,6 +5,7 @@ import { countyQuakes } from "../kansas-county-earthquakes";
 import { countyFarms } from "../kansas-county-farms";
 import { countyPlaces } from "../kansas-places";
 import { countyWater } from "../kansas-watersheds";
+import { climateSummary, countyClimate } from "../kansas-county-climate";
 import styles from "./counties.module.css";
 
 type Tile = { href: string; label: string; value: string; note: string };
@@ -19,6 +20,11 @@ export function countyHighlightTiles(fips: string): Tile[] {
     const moves = history.versions.filter(version => version.boundaryChanged).length;
     tiles.push({ href: "#county-history", label: "Created", value: history.created.slice(0, 4), note: moves === 0 ? "boundary unchanged since" : `boundary moved ${moves === 1 ? "once" : `${moves} times`} since` });
     tiles.push({ href: "#county-history", label: "Census peak", value: number(peak[1]), note: peak[0] === last[0] ? `in ${peak[0]}, the latest census` : `in ${peak[0]}; ${number(last[1])} in ${last[0]}` });
+  }
+  const climate = countyClimate(fips);
+  if (climate) {
+    const summary = climateSummary(climate);
+    tiles.push({ href: "#county-climate", label: "Warmest year", value: String(summary.warmest.year), note: `${summary.warmest.value.toFixed(1)} °F average, since 1895` });
   }
   const storms = countyStorms(fips);
   if (storms) tiles.push({ href: "#county-storms", label: "Storm records", value: number(storms.events), note: `${number(storms.groups.tornado)} tornadoes since 1950` });
@@ -45,6 +51,7 @@ export function countyJumpLinks(fips: string): [id: string, label: string][] {
   if (countyHistory(fips)) links.push(["county-history", "History"]);
   if (countyPlaces(fips).length) links.push(["county-towns", "Towns"]);
   if (countyWater(fips)) links.push(["county-water", "Water"]);
+  if (countyClimate(fips)) links.push(["county-climate", "Climate"]);
   if (countyStorms(fips)) links.push(["county-storms", "Storms"]);
   if (countyFarms(fips)) links.push(["county-farms", "Farms"]);
   if (countyQuakes(fips)) links.push(["county-earthquakes", "Earthquakes"]);

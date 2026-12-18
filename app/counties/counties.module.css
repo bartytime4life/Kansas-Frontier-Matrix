@@ -177,3 +177,16 @@
 .eraNone[data-active] { stroke: #fff3d4; stroke-dasharray: none; }
 .swatchNone { background: #26313d; border: 1px dashed #6b829a !important; }
 .countyArticle h2[id] { scroll-margin-top: 72px; }
+
+/* Climate stripes */
+.stripeActive { fill: none; stroke: #e6edf5; stroke-width: 2; }
+.stripeReadout { min-height: 1.5em; margin: 4px 0 0; font-size: 0.9rem; color: #c8d4e0; font-variant-numeric: tabular-nums; }
+.scaleKey { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 0 2px; padding: 0; list-style: none; font-size: 0.82rem; color: #9caebf; }
+.scaleKey li { display: flex; align-items: center; gap: 6px; }
+.scaleKey i { width: 14px; height: 14px; border-radius: 3px; display: inline-block; }
+.climateFacts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 12px 0; padding: 0; list-style: none; }
+.climateFacts li { border: 1px solid #2c3b4c; border-radius: 10px; padding: 10px 12px; background: #131e2a; }
+.climateFacts span { display: block; font-size: 0.74rem; letter-spacing: 0.04em; text-transform: uppercase; color: #9caebf; }
+.climateFacts strong { display: block; font-size: 1.3rem; color: #e6edf5; font-variant-numeric: tabular-nums; }
+.climateFacts em { font-style: normal; font-size: 0.82rem; color: #9caebf; }
+.chartPair { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0 20px; }

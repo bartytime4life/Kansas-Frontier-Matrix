@@ -5,8 +5,9 @@ import { countyHistory, populationSeries } from "./county-history";
 import { countyStorms } from "./kansas-county-storms";
 import { countyQuakes } from "./kansas-county-earthquakes";
 import { countyFarms } from "./kansas-county-farms";
+import { RECENT_PERIOD, climateSummary, countyClimate } from "./kansas-county-climate";
 
-export type AtlasFormat = "count" | "percent" | "signedPercent" | "dollars" | "year" | "years";
+export type AtlasFormat = "count" | "percent" | "signedPercent" | "dollars" | "year" | "years" | "degreesDelta" | "inches";
 export type AtlasMetric = {
   id: string; label: string; legend: string; format: AtlasFormat;
   /** Sequential: one hue, more is darker-to-lighter. Diverging: decline and growth around zero. */
@@ -59,6 +60,16 @@ export function countyAtlas(): { counties: AtlasCounty[]; metrics: AtlasMetric[]
       id: "earthquakes", label: "Earthquakes", legend: "USGS earthquakes centered in the county, 1973–2025", format: "count", scale: "sequential",
       source: "USGS ComCat, via Kansas county earthquakes v1", rank: { order: "high", heading: "Most earthquakes" },
       values: each(fips => countyQuakes(fips)?.earthquakes ?? null),
+    },
+    {
+      id: "warming", label: "Warming", legend: `${RECENT_PERIOD[0]}–${RECENT_PERIOD[1]} average temperature against the county’s 1901–2000 average`, format: "degreesDelta", scale: "sequential",
+      source: "NOAA nClimDiv county estimates, via Kansas county climate v1", rank: { order: "high", heading: "Warmed the most" },
+      values: each(fips => { const climate = countyClimate(fips); return climate ? round1(climateSummary(climate).warming) : null; }),
+    },
+    {
+      id: "rain", label: "Rain and snow", legend: "Average yearly precipitation, 1991–2020", format: "inches", scale: "sequential",
+      source: "NOAA nClimDiv county estimates, via Kansas county climate v1", rank: { order: "high", heading: "Wettest counties" },
+      values: each(fips => { const climate = countyClimate(fips); return climate ? round1(climateSummary(climate).normalPrecip) : null; }),
     },
     {
       id: "farmShare", label: "Land in farms", legend: "Share of land in farms, 2022", format: "percent", scale: "sequential",
