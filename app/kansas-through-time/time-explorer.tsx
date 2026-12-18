@@ -7,7 +7,7 @@ import { lazy, Suspense, useEffect, useMemo, useState, type PointerEvent } from 
 import type { TimeData, TimeLayerId } from "../kansas-through-time";
 import type { MapCounty, MapEra } from "../kansas-county-map";
 import { ERA_KIND_LABELS, eraViewBox } from "../kansas-county-map-view";
-import { PDSI_EDGES, PDSI_LABELS, PDSI_RAMP, RAIN_EDGES, RAIN_LABELS, RAIN_RAMP, TEMP_EDGES, TEMP_LABELS, TEMP_RAMP, degreesDelta, divergingClass, pdsiText } from "../climate-scales";
+import { PDSI_EDGES, PDSI_LABELS, PDSI_RAMP, RAIN_EDGES, RAIN_LABELS, RAIN_RAMP, TEMP_EDGES, TEMP_LABELS, TEMP_RAMP, degreesDelta, divergingClass, pdsiClass, pdsiText } from "../climate-scales";
 import styles from "./through-time.module.css";
 
 const Skyline = lazy(() => import("./skyline-3d").then(module => ({ default: module.Skyline3D })));
@@ -22,6 +22,8 @@ type Layer = {
   id: TimeLayerId; label: string; unit: string; edges: readonly number[]; from: number; to: (data: TimeData) => number; note: string;
   /** Diverging layers bring their own colors and class names, and have no 3D view (a column cannot stand below zero). */
   ramp?: readonly string[]; labels?: readonly string[];
+  /** A class rule other than divergingClass, for scales whose classes close on the other side of an edge. */
+  classify?: (value: number) => number;
 };
 
 const CLIMATE_LAYERS = new Set<TimeLayerId>(["temp", "rain", "drought"]);
@@ -34,7 +36,7 @@ export const LAYERS: Layer[] = [
   { id: "quakes", label: "Earthquakes", unit: "earthquakes that year", edges: [1, 3, 10, 30, 100], from: 1973, to: data => data.quakeYears[1], note: "USGS earthquakes centered in the county. Few small Kansas earthquakes were located before 2014." },
   { id: "temp", label: "Temperature", unit: "against each county’s 1901–2000 average", edges: TEMP_EDGES, ramp: TEMP_RAMP, labels: TEMP_LABELS, from: 1895, to: data => data.climateYears[1], note: "The year’s average temperature against the county’s own 1901–2000 average. NOAA nClimDiv county estimates: station records gridded and averaged over each county, not single thermometer readings." },
   { id: "rain", label: "Rain and snow", unit: "of each county’s 1901–2000 average", edges: RAIN_EDGES, ramp: RAIN_RAMP, labels: RAIN_LABELS, from: 1895, to: data => data.climateYears[1], note: "The year’s precipitation as a share of the county’s own 1901–2000 average. NOAA nClimDiv county estimates." },
-  { id: "drought", label: "Drought", unit: "Palmer Drought Severity Index, year average", edges: PDSI_EDGES, ramp: PDSI_RAMP, labels: PDSI_LABELS, from: 1895, to: data => data.climateYears[1], note: "The year’s average Palmer Drought Severity Index, NOAA’s measure of soil moisture against the county’s normal. NOAA nClimDiv county estimates." },
+  { id: "drought", label: "Drought", unit: "Palmer Drought Severity Index, year average", edges: PDSI_EDGES, ramp: PDSI_RAMP, labels: PDSI_LABELS, classify: pdsiClass, from: 1895, to: data => data.climateYears[1], note: "The year’s average Palmer Drought Severity Index, NOAA’s measure of soil moisture against the county’s normal. NOAA nClimDiv county estimates." },
 ];
 
 const whole = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
@@ -66,7 +68,7 @@ export function valueAt(data: TimeData, layer: TimeLayerId, fips: string, year: 
 export const classOf = divergingClass;
 
 /** The fill for a value on a layer's own scale; the sequential ramp unless the layer brings its own. */
-export const shadeOf = (layer: Layer, value: number | null | undefined) => value === null || value === undefined ? NO_COUNT : (layer.ramp ?? RAMP)[classOf(layer.edges, value)];
+export const shadeOf = (layer: Layer, value: number | null | undefined) => value === null || value === undefined ? NO_COUNT : (layer.ramp ?? RAMP)[layer.classify ? layer.classify(value) : classOf(layer.edges, value)];
 
 /** Class labels. Counts get closed ranges ("0", "1–2", "3–9"); density shares its edges. */
 export function legendLabels(layer: TimeLayerId, edges: readonly number[]) {

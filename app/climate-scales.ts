@@ -23,6 +23,15 @@ export function divergingClass(edges: readonly number[], value: number) {
   return index === -1 ? edges.length : index;
 }
 
+/**
+ * PDSI class. NOAA's dry classes are closed at their upper edge ("−3 or lower" is severe), so a value exactly at −4,
+ * −3 or −2 belongs to the drier class; the wet side keeps divergingClass's rule (2 is moderately moist).
+ */
+export function pdsiClass(value: number) {
+  const index = PDSI_EDGES.findIndex(edge => edge < 0 ? value <= edge : value < edge);
+  return index === -1 ? PDSI_EDGES.length : index;
+}
+
 const signed = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1, minimumFractionDigits: 1, signDisplay: "exceptZero" });
 export const degreesDelta = (value: number) => `${signed.format(value).replace("-", "−")} °F`;
 export const pdsiText = (value: number) => signed.format(value).replace("-", "−");

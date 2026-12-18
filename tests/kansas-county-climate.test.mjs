@@ -60,7 +60,7 @@ test('the diverging scales put zero at the neutral midpoint', () => {
   assert.equal(scales.TEMP_RAMP[scales.divergingClass(scales.TEMP_EDGES, 0)], '#383838');
   assert.equal(scales.PDSI_RAMP[scales.divergingClass(scales.PDSI_EDGES, 0)], '#383838');
   assert.equal(scales.RAIN_RAMP[scales.divergingClass(scales.RAIN_EDGES, 100)], '#383838');
-  assert.equal(scales.divergingClass(scales.PDSI_EDGES, -4), 1, '−4 is severe, below −4 is extreme');
+  assert.deepEqual([-4.5, -4, -3.5, -3, -2, -1.9, 1.9, 2, 3, 4].map(scales.pdsiClass), [0, 0, 1, 1, 2, 3, 3, 4, 5, 6], 'dry classes include their edge (−3 is severe), wet classes start at theirs');
   assert.equal(scales.degreesDelta(1.25), '+1.3 °F'); assert.equal(scales.pdsiText(-3.04), '−3.0');
 });
 
