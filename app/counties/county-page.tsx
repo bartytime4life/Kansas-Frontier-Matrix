@@ -14,9 +14,10 @@ import { CountyTownsSection } from "./county-towns";
 import { CountyWaterSection } from "./county-water";
 import { CountyStormsSection } from "./county-storms";
 import { CountyFarmsSection } from "./county-farms";
+import { CountyEarthquakesSection } from "./county-earthquakes";
 
 const description = (name: string, period: string) =>
-  `${name}, Kansas at a glance: history since its founding, census population since 1860, its towns, watersheds and stream gauges, storm history since 1950, farms, population, household income, age, home values, rent, education and poverty from the Census Bureau (${period} survey), its bridges in the KDOT inventory, and a map of the county.`;
+  `${name}, Kansas at a glance: history since its founding, census population since 1860, its towns, watersheds and stream gauges, storm history since 1950, farms, earthquakes since 1973, population, household income, age, home values, rent, education and poverty from the Census Bureau (${period} survey), its bridges in the KDOT inventory, and a map of the county.`;
 
 export function countyMetadata(slug: string): Metadata {
   const county = countyPage(slug);
@@ -66,6 +67,7 @@ export function CountyPage({ slug }: { slug: string }) {
       <CountyWaterSection fips={county.fips} name={county.name} />
       <CountyStormsSection fips={county.fips} name={county.name} />
       <CountyFarmsSection fips={county.fips} name={county.name} />
+      <CountyEarthquakesSection fips={county.fips} name={county.name} />
       <h2>On the map</h2>
       <p>The map opens centred on {county.name} with county outlines on. Switch on any layer from the Layers panel to see it for this county. These guides explain the main ones:</p>
       <ul>{LANDING_GUIDES.map(guide => <li key={guide.slug}><Link href={`/explore/${guide.slug}`}>{guide.title}</Link></li>)}</ul>
