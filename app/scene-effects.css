@@ -53,7 +53,8 @@
   z-index: 6;
   transform: translateX(-50%);
   display: grid;
-  grid-template-columns: auto auto;
+  box-sizing: border-box;
+  grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas: "kicker button" "label button" "region button";
   column-gap: 18px;
   align-items: center;
@@ -62,7 +63,9 @@
   padding: 12px 14px 12px 18px;
   border: 1px solid rgba(224, 186, 109, .38);
   border-radius: var(--kfm-radius-l, 18px);
-  background: linear-gradient(180deg, rgba(10, 24, 40, .82), rgba(5, 14, 26, .86));
+  background: linear-gradient(90deg, #e2a659, #ffe6aa) left bottom no-repeat,
+    linear-gradient(115deg, rgba(8, 22, 39, .96), rgba(15, 35, 51, .91));
+  overflow-wrap: anywhere;
   backdrop-filter: var(--kfm-glass-blur, blur(18px));
   box-shadow: var(--kfm-shadow-2), 0 0 32px rgba(224, 186, 109, .12);
   color: var(--ink, #eef3f8);
@@ -73,7 +76,7 @@
 .flyover-caption small { grid-area: region; color: var(--muted, #aab9c9); font-size: 12.5px; }
 .flyover-caption button {
   grid-area: button;
-  min-height: 36px;
+  min-height: 44px;
   padding: 0 14px;
   border: 1px solid var(--line-strong, rgba(196, 216, 236, .22));
   border-radius: 999px;

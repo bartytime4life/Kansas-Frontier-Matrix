@@ -289,7 +289,11 @@ void main() {
   float core = exp(-r2 * sharpness);
   float halo = exp(-r2 * 3.5) * 0.3 * smoothstep(4.0, 10.0, v_size);
   float rays = (exp(-abs(p.x) * 26.0) + exp(-abs(p.y) * 26.0)) * (1.0 - sqrt(r2)) * 0.55 * v_spikes;
-  float light = clamp((core + halo + rays) * v_bright, 0.0, 1.0);
+  // A soft shoulder preserves differences among bright catalog stars.
+  // Feather large sprites while retaining unresolved points.
+  float edge = 1.0 - smoothstep(0.55, 1.0, r2) * smoothstep(3.0, 8.0, v_size);
+  float flux = max(0.0, (core + halo + rays) * v_bright);
+  float light = (flux <= 0.72 ? flux : 1.0 - 0.28 * exp((0.72 - flux) / 0.28)) * edge;
   fragColor = vec4(v_color * light, light);
 }`;
 

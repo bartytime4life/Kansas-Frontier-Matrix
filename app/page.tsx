@@ -319,7 +319,7 @@ import { inspectTerrainStartup, watchTerrainStartup } from "./terrain-startup";
 import { ACTIVE_TERRAIN_SOURCE, STRUCTURE_3D_SOURCE, TERRAIN_SOURCES, TERRARIUM_RENDER_MAX_ZOOM, terrainSourceFor, USGS_DEM_STARTUP_WAIT_MS, USGS_DEM_STARTUP_HARD_DEADLINE_MS, type TerrainProvider } from "./terrain-sources";
 import { setWaterFlowMotion, subscribeWaterFlowStatus, syncWaterFlow, waterFlowIsAnimating, waterFlowReading, type WaterFlowStatus } from "./water-flow-sync";
 import { nightSkyIsTwinkling, setNightSkyTwinkle, syncBuildingStyle, syncKansasGlow, syncNightSky, syncNightSkyVisibility, syncRelief2d } from "./scene-overlays";
-import { CURTAIN_MIN_PITCH, DEFAULT_SCENE_EFFECTS, KANSAS_FLYOVER, SCENE_EFFECT_KEYS, SCENE_EFFECT_OPTIONS, SCENE_LOOK_PRESETS, matchingLookPreset, effectiveSceneLight, applySelectionPulse, applyTerrainReliefStyle, curtainIsVisible, sceneEffectsForTopic, readSceneEffects, setCurtainShimmer, registerSceneEffects, registerSunInstant, sunSceneLight, syncBorderCurtain, syncBorderCurtainVisibility, writeSceneEffects, type SceneEffectSettings, type SceneView } from "./scene-effects";
+import { CURTAIN_MIN_PITCH, DEFAULT_SCENE_EFFECTS, flyoverEase, KANSAS_FLYOVER, SCENE_EFFECT_KEYS, SCENE_EFFECT_OPTIONS, SCENE_LOOK_PRESETS, matchingLookPreset, effectiveSceneLight, applySelectionPulse, applyTerrainReliefStyle, curtainIsVisible, sceneEffectsForTopic, readSceneEffects, setCurtainShimmer, registerSceneEffects, registerSunInstant, sunSceneLight, syncBorderCurtain, syncBorderCurtainVisibility, writeSceneEffects, type SceneEffectSettings, type SceneView } from "./scene-effects";
 import { SceneEffectsControls, ScenePanel } from "./scene-effects-controls";
 import { DEFAULT_TERRAIN_DEPTH, terrainDepth, compositionDefaults, applyGroundView, applySceneComposition, sceneRecipePresentation, SCENE_RECIPES, type SceneComposition, type ScenePresentation, type SceneRecipe } from "./scene-studio";
 import { createTerrainDrawing } from "./terrain-drawing-runtime";
@@ -10110,13 +10110,13 @@ export default function Home() {
       }
       setFlyoverStopIndex(index);
       replayingCameraHistoryRef.current = true;
-      map.flyTo({ center: [...stop.center] as [number, number], zoom: stop.zoom, pitch: stop.pitch, bearing: stop.bearing, duration: stop.flightMs, curve: 1.5, essential: true });
+      map.flyTo({ center: [...stop.center] as [number, number], zoom: stop.zoom, pitch: stop.pitch, bearing: stop.bearing, duration: stop.flightMs, easing: flyoverEase, curve: 1.5, essential: true });
       // Register after starting: flyTo stops any earlier animation synchronously.
       map.once("moveend", () => {
         if (cancelled) return;
         if (!stop.dwellMs) { visit(index + 1); return; }
         replayingCameraHistoryRef.current = true;
-        map.easeTo({ bearing: stop.bearing + stop.drift, duration: stop.dwellMs, easing: (progress) => progress, essential: true });
+        map.easeTo({ bearing: stop.bearing + stop.drift, duration: stop.dwellMs, easing: flyoverEase, essential: true });
         map.once("moveend", () => visit(index + 1));
       });
     };
@@ -12794,7 +12794,7 @@ export default function Home() {
               easeToPicked([event.longitude, event.latitude]);
             }}
             onLayers={() => { setLayerCatalogView("official"); openAtlasPanel("layers"); }} onClose={closeCategoryDock} />}
-          {flyoverStopIndex !== null && KANSAS_FLYOVER[flyoverStopIndex] && <div className="flyover-caption" role="status" aria-live="polite">
+          {flyoverStopIndex !== null && KANSAS_FLYOVER[flyoverStopIndex] && <div className="flyover-caption" style={{ backgroundSize: `${100 * (flyoverStopIndex + 1) / KANSAS_FLYOVER.length}% 2px, 100% 100%` }} role="status" aria-live="polite">
             <span>FLYOVER · {flyoverStopIndex + 1}/{KANSAS_FLYOVER.length}</span>
             <strong>{KANSAS_FLYOVER[flyoverStopIndex].label}</strong>
             <small>{KANSAS_FLYOVER[flyoverStopIndex].region}</small>

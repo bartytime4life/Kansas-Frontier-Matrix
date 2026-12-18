@@ -362,3 +362,15 @@ test("flight focus leases hide only the decorative curtain across style and pref
   effects.registerSceneEffects(map,{...effects.DEFAULT_SCENE_EFFECTS});effects.syncBorderCurtain(map,false);
   const fourth=effects.leaseBorderCurtainSuppression(map);fourth();assert.equal(effects.curtainIsVisible(map),true,"the last lease restores the current visible preference");
 });
+
+test("flyover timing settles at both ends and never reverses", async () => {
+  const { flyoverEase: ease, GLOBE_ATMOSPHERE_BLEND: blend } = await loadSceneEffects();
+  assert.deepEqual([-1, 0, 0.5, 1, 2, NaN].map(ease), [0, 0, 0.5, 1, 1, 0]);
+  assert.ok(ease(0.01) < 0.00001 && 1 - ease(0.99) < 0.00001);
+  for (let i = 1; i <= 100; i++) assert.ok(ease(i / 100) >= ease((i - 1) / 100));
+  for (let i = 5; i < blend.length; i += 2) {
+    assert.ok(blend[i] > blend[i - 2] && blend[i + 1] < blend[i - 1]);
+  }
+  const page = await read("app/page.tsx");
+  assert.equal(page.match(/duration: stop\.(flight|dwell)Ms, easing: flyoverEase/g)?.length, 2);
+});

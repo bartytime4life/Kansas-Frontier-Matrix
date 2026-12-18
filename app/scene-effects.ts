@@ -159,29 +159,29 @@ export function effectiveSceneLight(map: Pick<MapLibreMap, "getCenter">, preset:
 
 /** Globe atmosphere fades out as the camera approaches the study area. */
 // Kept below full strength so the planet surface and Kansas glow stay legible.
-export const GLOBE_ATMOSPHERE_BLEND = ["interpolate", ["linear"], ["zoom"], 0, 0.62, 4, 0.55, 7, 0.2] as const;
+export const GLOBE_ATMOSPHERE_BLEND = ["interpolate", ["linear"], ["zoom"], 0, 0.62, 3, 0.58, 5, 0.40, 7, 0.2, 11, 0.06] as const;
 
 /** Deeper zenith, warmer horizons and ground fog for aerial perspective. */
 export const CINEMATIC_SKIES = Object.freeze({
   night: Object.freeze({
-    "sky-color": "#030b1a",
-    "horizon-color": "#1d4a63",
+    "sky-color": "#030919",
+    "horizon-color": "#235071",
     "fog-color": "#0b2033",
     "fog-ground-blend": 0.55,
     "horizon-fog-blend": 0.82,
     "sky-horizon-blend": 0.62,
   }),
   dusk: Object.freeze({
-    "sky-color": "#1a2550",
-    "horizon-color": "#f2a46a",
-    "fog-color": "#b4857a",
+    "sky-color": "#202348",
+    "horizon-color": "#ffb676",
+    "fog-color": "#ad858a",
     "fog-ground-blend": 0.5,
     "horizon-fog-blend": 0.6,
     "sky-horizon-blend": 0.72,
   }),
   clear: Object.freeze({
-    "sky-color": "#2f78bd",
-    "horizon-color": "#d7ecf5",
+    "sky-color": "#276bb0",
+    "horizon-color": "#f2eee1",
     "fog-color": "#8fb3cc",
     "fog-ground-blend": 0.3,
     "horizon-fog-blend": 0.45,
@@ -351,7 +351,7 @@ export function selectionPulseFrame(elapsedMs: number): { radius: number; opacit
   if (!(elapsedMs >= 0) || elapsedMs >= SELECTION_PULSE_DURATION_MS) return { radius: 12, opacity: 0, running: false };
   const progress = (elapsedMs % SELECTION_PULSE_PERIOD_MS) / SELECTION_PULSE_PERIOD_MS;
   const eased = 1 - (1 - progress) ** 3;
-  return { radius: 12 + eased * 30, opacity: 0.9 * (1 - progress), running: true };
+  return { radius: 12 + eased * 30, opacity: 0.9 * (1 - progress) ** 2, running: true };
 }
 
 export function applySelectionPulse(map: MapLibreMap, elapsedMs: number): boolean {
@@ -365,6 +365,12 @@ export function applySelectionPulse(map: MapLibreMap, elapsedMs: number): boolea
 // ---------------------------------------------------------------------------
 // Flyover
 // ---------------------------------------------------------------------------
+
+/** Minimum-jerk timing. Both speed and acceleration settle at each cut. */
+export function flyoverEase(progress: number): number {
+  const t = Number.isFinite(progress) ? clamp(progress, 0, 1) : 0;
+  return t * t * t * (10 + t * (6 * t - 15));
+}
 
 export type FlyoverStop = Readonly<{
   id: string;

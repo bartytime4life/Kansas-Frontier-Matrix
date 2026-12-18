@@ -91,13 +91,22 @@ in float v_t;
 in float v_visibility;
 out vec4 fragColor;
 void main() {
+  // Integer periods meet at the closed ring. Filter subpixel folds before
+  // the globe discard so neighboring fragments can supply derivatives.
+  float h = clamp(v_side, 0.0, 1.0);
+  float arc = v_t * 6.2831853;
+  float fold = sin(arc * 13.0 + u_time * 0.38);
+  float phase = arc * 67.0 + 2.4 * fold + h * h * 3.0 - u_time * 0.65;
+  float fine = arc * 311.0 + fold * 7.0 + h * 4.0 + u_time * 1.1;
+  float rays = 0.69 + 0.21 * sin(phase) * (1.0 - smoothstep(1.0, 3.0, fwidth(phase)))
+                    + 0.10 * sin(fine) * (1.0 - smoothstep(1.0, 3.0, fwidth(fine)));
+  float width = clamp(fwidth(h), 0.025, 0.14);
   if(v_visibility<0.)discard;
-  float fade = pow(1.0 - v_side, 2.2);
-  // Broad folds plus finer drifting rays along the perimeter.
-  float rays = 0.72 + 0.18 * sin(v_t * 420.0 + u_time * 0.9) + 0.1 * sin(v_t * 2100.0 - u_time * 1.7);
-  float footLine = 1.0 - smoothstep(0.0, 0.03, v_side);
-  float alpha = clamp((fade * rays * .2 + footLine * .09) * u_intensity, 0.0, .28);
-  vec3 color = mix(u_foot, u_crest, smoothstep(0.0, 0.85, v_side));
+  float foot = 1.0 - smoothstep(0.0, width, h);
+  float veil = pow(1.0 - h, 2.2) * (0.24 + 0.035 * fold);
+  float alpha = clamp((veil * rays + foot * 0.095) * u_intensity, 0.0, 0.28);
+  vec3 color = mix(u_foot, u_crest, smoothstep(0.0, 0.72, h));
+  color = mix(color, vec3(1.0), 0.24 * foot);
   // Premultiplied output with bounded alpha keeps map context legible.
   fragColor = vec4(color * alpha, alpha);
 }`;
