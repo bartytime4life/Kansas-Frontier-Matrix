@@ -32,7 +32,12 @@ export const WATER_FLOW_PALETTES: Readonly<Record<"night" | "dusk" | "clear", Wa
 /** Ribbon half-width in CSS pixels by zoom. */
 export function flowHalfWidth(zoom: number): number {
   if (!Number.isFinite(zoom)) return 1.6;
-  return zoom < 8 ? 2.1 : zoom < 10 ? 1.8 : Math.max(1.6, Math.min(6, 1.6 + (zoom - 10) * 0.6));
+  // Fade across fractional zooms, preserving the local width and cap.
+  if (zoom < 10) {
+    const t = Math.max(0, (zoom - 6) / 4);
+    return 2.1 - 0.5 * t * t * (3 - 2 * t);
+  }
+  return Math.min(6, 1.6 + (zoom - 10) * 0.6);
 }
 
 /** Display motion, in CSS pixels per second and between streaks; not water velocity. */
@@ -113,7 +118,7 @@ void main() {
   // The ribbon body narrows inside a gauged stretch to leave room for its halo.
   float edge = mix(1.0, 0.62, measured);
   float body = 1.0 - smoothstep(0.5 * edge, edge, abs(side));
-  float halo = measured * (1.0 - smoothstep(edge, 1.0, abs(side))) * (1.0 - body);
+  float halo = measured * (1.0 - smoothstep(min(edge, 0.999), 1.0, abs(side))) * (1.0 - body);
   // A lit tube: brighter along the crown, with a thin moving glint.
   float inner = clamp(side / edge, -1.0, 1.0);
   float crown = sqrt(max(0.0, 1.0 - inner * inner));
@@ -123,11 +128,17 @@ void main() {
   float px = v_along / u_m_per_px;
   float travel = u_time * u_speed_px * motion;
   // Streaks: a bright head leading downstream with a fading tail.
-  float x = fract((px - travel) / u_spacing_px + v_cue.w);
-  float streak = pow(x, 4.0) * (1.0 - smoothstep(0.88, 1.0, x));
+  // Estimate cycles per framebuffer pixel before fract introduces seams.
+  // Suppress fine ripples first as the projected reach foreshortens.
+  float phase = (px - travel) / u_spacing_px + v_cue.w;
+  float streakWeight = 1.0 - smoothstep(0.05, 0.16, fwidth(phase));
+  float x = fract(phase);
+  float streak = streakWeight * pow(x, 4.0) * (1.0 - smoothstep(0.88, 1.0, x));
   // A finer, faster ripple layer breaks up the regular rhythm.
-  float y = fract((px - travel * 1.37) / (u_spacing_px * 0.43) + v_cue.w * 3.1);
-  float ripple = pow(y, 8.0) * (1.0 - smoothstep(0.94, 1.0, y)) * 0.35;
+  float finePhase = (px - travel * 1.37) / (u_spacing_px * 0.43) + v_cue.w * 3.1;
+  float rippleWeight = 1.0 - smoothstep(0.035, 0.10, fwidth(finePhase));
+  float y = fract(finePhase);
+  float ripple = rippleWeight * pow(y, 8.0) * (1.0 - smoothstep(0.94, 1.0, y)) * 0.35;
   // Still water (a measured zero) keeps its colour but loses every streak.
   float flowing = motion;
   vec3 tint = u_tints[int(v_cue.z + 0.5)];

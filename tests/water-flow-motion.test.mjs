@@ -333,3 +333,16 @@ test("bounds retain a reach crossing the gauge even when both endpoints are outs
   assert.equal(geometry.gauged, 1);
   assert.equal(flow.buildFlowGeometry([reaches[1]], [cue]).gauged, 0);
 });
+
+test("water ribbons vary continuously through fractional zoom and retain bounded detail", async () => {
+  const { flowHalfWidth } = await import(await compile("app/water-flow-layer.ts"));
+  assert.equal(flowHalfWidth(NaN), 1.6);
+  assert.equal(flowHalfWidth(6), 2.1);
+  assert.equal(flowHalfWidth(8), 1.85);
+  assert.equal(flowHalfWidth(10), 1.6);
+  for (let i = 1; i <= 2200; i++) {
+    const width = flowHalfWidth(i / 100);
+    assert.ok(width >= 1.6 && width <= 6);
+    assert.ok(Math.abs(width - flowHalfWidth((i - 1) / 100)) <= 0.00601);
+  }
+});
