@@ -7,7 +7,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import styles from "./counties.module.css";
 
-export type ValueFormat = "count" | "percent" | "people" | "degrees" | "inches" | "cfs";
+export type ValueFormat = "count" | "percent" | "people" | "degrees" | "inches" | "cfs" | "feet" | "acres" | "yield";
 export type ChartSeries = { key: string; label: string };
 export type ChartRow = { x: string; values: (number | null)[]; note?: string };
 export type ChartMarker = { at: string; text: string };
@@ -21,6 +21,9 @@ export function formatValue(value: number | null, format: ValueFormat) {
   if (format === "percent") return `${value.toFixed(1)}%`;
   if (format === "degrees") return `${value.toFixed(1)} °F`;
   if (format === "inches") return `${value.toFixed(2)} in`;
+  if (format === "feet") return `${value.toFixed(1)} ft`;
+  if (format === "acres") return `${NUMBER.format(value)} acres`;
+  if (format === "yield") return `${value.toFixed(1)} bu/acre`;
   if (format === "cfs") return `${value < 10 ? value.toFixed(1) : NUMBER.format(Math.round(value))} cfs`;
   return NUMBER.format(value);
 }
@@ -61,9 +64,11 @@ type Props = {
   /** Show every nth x label; the rest stay in the tooltip and table. */
   labelEvery?: number;
   height?: number;
+  /** Line charts: draw a dot at every value (default), or only where a value stands alone between gaps. */
+  dots?: boolean;
 };
 
-export function CountyChart({ label, kind, series, rows, format = "count", max, marker, labelEvery = 1, height = 240 }: Props) {
+export function CountyChart({ label, kind, series, rows, format = "count", max, marker, labelEvery = 1, height = 240, dots = true }: Props) {
   const [box, width] = useWidth(640);
   const [active, setActive] = useState<number | null>(null);
   const titleId = useId();
@@ -112,7 +117,7 @@ export function CountyChart({ label, kind, series, rows, format = "count", max, 
         <title id={titleId}>{`${label}. Use the arrow keys to read each value; the table below has every value.`}</title>
         {ticks.map(tick => <g key={tick}>
           <line x1={pad.left} x2={pad.left + plotW} y1={y(tick)} y2={y(tick)} className={tick === 0 ? styles.baseline : styles.grid} />
-          <text x={pad.left - 8} y={y(tick) + 4} textAnchor="end" className={styles.axis}>{format === "percent" ? `${tick}%` : format === "degrees" ? `${tick}°` : format === "inches" ? `${tick}″` : compact(tick)}</text>
+          <text x={pad.left - 8} y={y(tick) + 4} textAnchor="end" className={styles.axis}>{format === "percent" ? `${tick}%` : format === "degrees" ? `${tick}°` : format === "inches" ? `${tick}″` : format === "feet" ? `${compact(tick)} ft` : compact(tick)}</text>
         </g>)}
         {markerIndex >= 0 && <g className={styles.marker}>
           <line x1={centre(markerIndex) - (kind === "line" ? 0 : slot / 2)} x2={centre(markerIndex) - (kind === "line" ? 0 : slot / 2)} y1={pad.top - 4} y2={pad.top + plotH} />
@@ -137,10 +142,13 @@ export function CountyChart({ label, kind, series, rows, format = "count", max, 
           })}</g>;
         })}
         {kind === "line" && series.map((item, s) => {
-          const points = rows.map((r, index) => r.values[s] === null ? null : [centre(index), y(r.values[s]!)] as const).filter(Boolean) as (readonly [number, number])[];
+          // A missing value breaks the line: the gap is drawn as a gap, never bridged.
+          const at = rows.map((r, index) => r.values[s] === null ? null : { index, px: centre(index), py: y(r.values[s]!) });
+          const d = at.map((point, i) => point ? `${at[i - 1] ? "L" : "M"}${point.px} ${point.py}` : "").join("");
           return <g key={item.key}>
-            <path d={points.map(([px, py], i) => `${i ? "L" : "M"}${px} ${py}`).join("")} fill="none" stroke={SERIES_COLORS[s]} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" strokeDasharray={s > 0 ? "6 4" : undefined} />
-            {points.map(([px, py], i) => <circle key={i} cx={px} cy={py} r={active === i ? 5.5 : 4} fill={SERIES_COLORS[s]} className={styles.dot} />)}
+            <path d={d} fill="none" stroke={SERIES_COLORS[s]} strokeWidth={dots ? 2.5 : 2} strokeLinejoin="round" strokeLinecap="round" strokeDasharray={s > 0 ? "6 4" : undefined} />
+            {at.map((point, i) => point && (dots || active === point.index || (!at[i - 1] && !at[i + 1]))
+              ? <circle key={i} cx={point.px} cy={point.py} r={active === point.index ? 5.5 : dots ? 4 : 2.5} fill={SERIES_COLORS[s]} className={styles.dot} /> : null)}
           </g>;
         })}
         {kind === "line" && active !== null && <line x1={centre(active)} x2={centre(active)} y1={pad.top} y2={pad.top + plotH} className={styles.crosshair} />}

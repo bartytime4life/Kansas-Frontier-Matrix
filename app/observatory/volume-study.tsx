@@ -8,7 +8,7 @@ import { STORM_RADARS } from "../nexrad-storms";
 import type { Tornado } from "../tornado-record";
 import { displacement } from "../hazard-geometry";
 import { cases, readKansas } from "./kansas-volume";
-import { archive, digest, initial, palette, radarRangeKm, readCase, renderer, start, type View, type Volume } from "./level-two";
+import { archive, digest, initial, palette, heightLabels, radarRangeKm, readCase, renderer, start, type View, type Volume } from "./level-two";
 
 const clamp = (x: number) => Math.max(0, Math.min(90, x));
 const wrap = (x: number) => ((x % 360) + 360) % 360;
@@ -29,6 +29,10 @@ function Scene({ volume, origin, resume, advance }: {
   const [playing, setPlaying] = useState(Boolean(resume));
   const [pick, setPick] = useState("");
   const canvas = useRef<HTMLCanvasElement>(null);
+  const distribution = useRef<HTMLDivElement>(null);
+  const matrix = useRef<HTMLDivElement>(null);
+  const cellCount = useRef<HTMLSpanElement>(null);
+  const [cell, setCell] = useState(2 * palette.length + 3);
   const amount = useRef<HTMLSpanElement>(null);
   const draw = useRef<ReturnType<typeof renderer> | null>(null);
   const hits = useRef<Int32Array | null>(null);
@@ -45,8 +49,31 @@ function Scene({ volume, origin, resume, advance }: {
   useEffect(() => {
     const result = draw.current?.(volume.gates, view, volume.site, origin);
     hits.current = result?.hits ?? null;
-    if (amount.current) amount.current.textContent = result ? result.total.toLocaleString("en-US") + " gates in filter" : "Canvas unavailable";
-  }, [view, volume, origin]);
+    if (amount.current) amount.current.textContent = !result ? "Canvas unavailable"
+      : result.peak === null || result.highest === null ? "No samples match the filters"
+      : result.total.toLocaleString("en-US") + " gates · Peak " + result.peak.toFixed(1) + " dBZ · Highest sample "
+        + result.highest.toFixed(2) + " km above " + (sim ? "grid base" : "radar");
+    if (result && distribution.current) {
+      const max = Math.max(1, ...result.bins);
+      const buttons = distribution.current.querySelectorAll("button");
+      result.bins.forEach((count, i) => {
+        const button = buttons[i], lower = 20 + i * 5;
+        const band = i === palette.length - 1 ? lower + "+" : lower + " to <" + (lower + 5);
+        button.style.setProperty("--bar", (100 * count / max) + "%");
+        button.title = band + " dBZ · " + count.toLocaleString("en-US") + " filtered gates";
+        button.setAttribute("aria-label", "Set minimum to " + lower + " dBZ. " + button.title);
+      });
+    }
+    if (matrix.current && cellCount.current) {
+      const counts = result?.byHeight;
+      const max = counts ? Math.max(1, ...counts) : 1;
+      matrix.current.querySelectorAll<HTMLElement>("[data-bin]").forEach(node => {
+        const count = counts?.[Number(node.dataset.bin)] ?? 0;
+        node.style.opacity = count ? String(.25 + .75 * Math.sqrt(count / max)) : "0";
+      });
+      cellCount.current.textContent = counts ? counts[cell].toLocaleString("en-US") + " gates" : "Unavailable";
+    }
+  }, [view, volume, origin, sim, cell]);
   const clock = useRef(0);
   const finish = useEffectEvent(() => {
     if (!document.hidden) advance?.(view);
@@ -115,8 +142,51 @@ function Scene({ volume, origin, resume, advance }: {
           if (!drag.current.moved) { setPlaying(false); inspect(e.clientX,e.clientY); }
           drag.current = null;
         }} />
-      <div style={{display:"flex",fontSize:12}}>{palette.map((color,i) =>
-        <span key={color} style={{flex:1,borderTop:"5px solid "+color}}>{20+i*5}{i === 10 ? "+" : ""}</span>)} dBZ</div>
+      <div ref={distribution} role="group" aria-label="Filtered reflectivity distribution" style={{display:"grid",gap:2,gridTemplateColumns:"repeat(11,minmax(0,1fr))"}}>
+        {palette.map((color,i) => {
+          const value = 20 + i * 5;
+          return <button type="button" key={color} aria-pressed={view.threshold === value}
+            onClick={() => change({threshold:value})}
+            style={{minWidth:0,padding:0,height:54,background:"#091926",border:"1px solid #3e586a",borderRadius:5,
+              color:"#edf8ff",font:"11px monospace",cursor:"pointer",outlineOffset:2,
+              boxShadow:view.threshold === value ? "inset 0 0 0 2px white" : undefined}}>
+            <span aria-hidden="true" style={{display:"block",margin:"0 5px 3px",height:23,borderBottom:"2px solid "+color,
+              background:"linear-gradient(to top,"+color+" var(--bar,0%), transparent var(--bar,0%))"}} />
+            {value}{i === 10 ? "+" : ""}
+          </button>;
+        })}
+      </div>
+      <small>Tap a color to set the minimum dBZ. Bars count filtered gates in 5 dBZ bands relative to the busiest band, including offscreen samples. Choose 20 to restore all strengths.</small>
+      <details style={{marginTop:10,background:"#0c2233",borderRadius:10,padding:10}}>
+        <summary style={{cursor:"pointer",color:"#a0f2de"}}>Echoes by height and strength</summary>
+        <p>Height in km above {sim ? "grid base" : "radar"} · dBZ across</p>
+        <div ref={matrix} style={{display:"grid",gap:3,gridTemplateColumns:"40px repeat(11,minmax(0,1fr))",font:"11px monospace"}}>
+          {heightLabels.map((_,i) => {
+            const row = heightLabels.length - 1 - i;
+            return <div key={row} style={{display:"contents"}}>
+              <span style={{alignSelf:"center"}}>{heightLabels[row]}</span>
+              {palette.map((color,j) => {
+                const key = row * palette.length + j;
+                return <div key={key} aria-hidden="true" onClick={()=>setCell(key)}
+                  style={{background:"#041320",height:23,borderRadius:3,cursor:"pointer",outline:cell===key?"2px solid white":undefined}}>
+                  <span data-bin={key} style={{display:"block",height:"100%",background:color,borderRadius:3,opacity:0}}/>
+                </div>;
+              })}
+            </div>;
+          })}
+          <span/>{palette.map((color,j)=><span key={color} style={{textAlign:"center"}}>{20+j*5}</span>)}
+        </div>
+        <label>Inspect height <select value={Math.floor(cell/palette.length)}
+          onChange={e=>setCell(Number(e.target.value)*palette.length+cell%palette.length)}>
+          {heightLabels.map((label,i)=><option value={i} key={label}>{label} km</option>)}
+        </select></label>{" "}
+        <label>Strength <select value={cell%palette.length}
+          onChange={e=>setCell(cell-cell%palette.length+Number(e.target.value))}>
+          {palette.map((color,i)=><option value={i} key={color}>{20+5*i}{i===10?"+":"–"+(25+5*i)} dBZ</option>)}
+        </select></label>
+        <p><span ref={cellCount}/> after filters</p>
+        <small>Tap a cell or use the selectors. Brighter shades within a color mean more gates, scaled to the current maximum. Bins exclude the upper edge. Blank cells have no retained gates. Counts depend on sampling, not just storm structure.</small>
+      </details>
       <p aria-live="polite">{pick || "Drag to orbit. Tap an echo to inspect its position and reflectivity."}</p>
       {sim ? <p>Frozen simulation · Synthetic reflectivity only</p> : <>
       <label>Acquired through {utc(view.clock)} UTC
@@ -173,6 +243,7 @@ function StudyDialog({ close, event }: { close: () => void; event?: Event }) {
   const [sequence, setSequence] = useState<{ index:number; camera:View } | null>(null);
   const [remote, setRemote] = useState<Sample | null>(null);
   const lastScan = scans.at(-1);
+  const maxGates = Math.max(1, ...scans.map(row=>row.gates));
   const totalMB = (scans.reduce((n,row) => n + row.bytes, 0) / 1e6).toFixed(1);
   function cancel() {
     pending.current?.abort();
@@ -275,9 +346,16 @@ function StudyDialog({ close, event }: { close: () => void; event?: Event }) {
         style={{color:"#062332",background:"#9fe6d9",border:0,borderRadius:8,padding:12}}>
         Replay {scans.length} archived scans · {totalMB} MB
       </button>
-      <p>Fetch one verified scan at a time, or choose a single UTC scan.</p>
+      <p>Choose a single scan by UTC start time. Bars compare retained gate counts within this selection. Sampling and coverage affect the counts.</p>
       <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>{scans.map(row =>
-        <button key={row.sha} type="button" onClick={() => void retrieve(row)}>{row.start.slice(11,19)} UTC</button>)}</div>
+        <button key={row.sha} type="button" onClick={() => void retrieve(row)}
+          style={{flex:"1 1 118px",display:"grid",gap:4,textAlign:"left",padding:10,background:"#102c40",color:"#e4f6ff",borderRadius:9,border:"1px solid #4c7591"}}>
+          <strong>{row.start.slice(11,19)} UTC</strong>
+          <span aria-hidden="true" style={{height:5,borderRadius:5,background:"#071522"}}>
+            <span style={{display:"block",height:"100%",borderRadius:5,width:(100*row.gates/maxGates)+"%",background:"linear-gradient(90deg,#2886af,#95f1d7)"}}/>
+          </span>
+          <small>{row.gates.toLocaleString("en-US")} gates · {(row.bytes/1e6).toFixed(1)} MB</small>
+        </button>)}</div>
     </section>}
     {!volume && !busy && review && !scans.length && <p>No reviewed scans for this station and window. Choose another station or load a local file.</p>}
     {busy && <button type="button" onClick={cancel}>Cancel loading</button>}
@@ -339,9 +417,10 @@ function StormDialog({close}:{close:()=>void}){
  },[]);
  useEffect(()=>{if(snapshot)target.current?.scrollIntoView({block:"start"})},[snapshot]);
  return <dialog ref={dialog} aria-label="Storm Lab" className="kfm-storm-lab" onCancel={close}
- style={{width:"min(96vw,1200px)",maxHeight:"94dvh",overflow:"auto",margin:"auto",padding:14,background:"#081622",color:"#e1f1fc",border:"1px solid #50738b",borderRadius:16}}>
+ style={{width:"min(96vw,1200px)",maxHeight:"94dvh",overflow:"hidden",margin:"auto",padding:14,background:"#081622",color:"#e1f1fc",border:"1px solid #50738b",borderRadius:16}}>
  <style>{`
  .kfm-storm-lab::backdrop{background:#031020bb}
+ .kfm-storm-lab[open]{display:flex;flex-direction:column}
  .kfm-storm-lab{font:15px/1.45 system-ui;color-scheme:dark}
  .kfm-storm-lab button,.kfm-storm-lab select{border:1px solid #516779;background:#122b40;color:#edf8ff;padding:8px 10px;border-radius:8px;min-height:42px;cursor:pointer}
  .kfm-storm-lab button:hover,.kfm-storm-lab button:focus-visible{border-color:#9ce9dd}
@@ -352,8 +431,11 @@ function StormDialog({close}:{close:()=>void}){
  .kfm-storm-lab [data-lab=phase]{font:12px monospace;color:#aadfdc}
  .kfm-storm-lab p{color:#b9d1e2}
  `}</style>
- <button type="button" onClick={close} style={{position:"sticky",top:0,zIndex:3,float:"right"}}>Close lab</button>
- <strong style={{color:"#ffd496"}}>STORM LAB · SIMULATION · HOLD</strong>
+ <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,flexShrink:0,paddingBottom:8}}>
+   <strong style={{color:"#ffd496"}}>STORM LAB · SIMULATION · HOLD</strong>
+   <button type="button" onClick={close} style={{whiteSpace:"nowrap"}}>Close lab</button>
+ </div>
+ <div style={{overflow:"auto",overscrollBehavior:"contain",minHeight:0}}>
  <p>Fictional terrain and weather. For measured scans, close this lab and choose 3D Level II.</p>
  <div ref={root}>
  <div style={{position:"relative",overflow:"hidden",borderRadius:12}}>
@@ -377,5 +459,6 @@ function StormDialog({close}:{close:()=>void}){
  </div>
  <p>Drag to orbit. The inset shows the simulated base layer. Inspect again to replace the frozen volume after changing the scene.</p>
  <div ref={target}>{snapshot && <><h3>Simulation · {snapshot.name}</h3><Scene key={snapshot.name} volume={snapshot.volume}/></>}</div>
+ </div>
  </dialog>
 }

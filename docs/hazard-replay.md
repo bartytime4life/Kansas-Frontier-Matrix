@@ -77,6 +77,16 @@ These checks use selected [NOAA Storm Events detail records](https://www.ncei.no
 | KGLD | October 13, 2021 · 00:22:14–00:40:33 | 983517 at Sharon Springs spans 00:25–00:33. |
 | KTWX | May 28, 2019 22:59:41 to May 29 00:01:19 | [Douglas 816448](https://www.ncei.noaa.gov/stormevents/eventdetails.jsp?id=816448) spans 23:05–23:32. [Leavenworth 830798](https://www.ncei.noaa.gov/stormevents/eventdetails.jsp?id=830798) spans 23:32–00:00. |
 
+Distances use the archived station position and the event start with a spherical Earth approximation. A slant gate limit does not guarantee low-level coverage at that horizontal distance.
+
+### Reading the 3D reflectivity distribution
+
+In Event Observatory, open Layers → Storm cells & rotation. Choose Storm Lab for a fictional snapshot or 3D Level II for measured data. The colored buttons below either volume set minimum reflectivity. Select 20 to restore every retained strength. Sweep, slice and time filters remain in effect. Each bar counts gates in a 5 dBZ band starting at its label and excluding the next label. The last includes all values ≥70 dBZ. Bar heights are relative to the largest current bin. A blank bar means no retained gates in that band under the current filters.
+
+The peak and highest retained sample are independent extrema and may refer to different gates. Height is relative to radar level or the fictional grid base, independent of vertical exaggeration. Counts include offscreen and occluded samples. A gate count is not a storm area, and the highest sample is not a cloud top. No matching samples means the filtered set is empty.
+
+For narrow-screen review, open a frozen snapshot at 390 × 844. Confirm the heading clears the Close lab control. Change the threshold, then rotate and zoom. Only the threshold should change the counts. Check that the measured and synthetic views never share labels or data.
+
 ### Lawrence–Linwood coverage and acceptance
 
 Select KTWX and the NWS report window, or select the May 28 Lawrence–Linwood tornado in the SPC drawer. Replay ten volumes (130.6 MB) or choose 23:31:52 UTC for the county transition. The first volume starts before 23:05 and the last ends after midnight. The nine gaps between files range from 7.725 to 9.327 seconds. A radar samples different locations at different times. This sequence brackets the reported event without supplying continuous observations or a surveyed damage path.
@@ -84,3 +94,17 @@ Select KTWX and the NWS report window, or select the May 28 Lawrence–Linwood t
 Using the archived station position and a spherical Earth, the reported start is about 77 km away, the county transition about 97 km and the end about 113 km. KTWX uses 120 km slant range for both local and archive scans. Its original three file hashes are unchanged. Gate counts increase under the new range filter. Distant beams can overshoot low-level features. Other stations keep their 80 km limit.
 
 On a candidate host, exercise a reviewed single scan first. Verify HTTP 200, application/octet-stream, exact length and SHA-256 against the sample list. A successful tornado catalog response alone does not verify radar delivery. Confirm replay reaches scan 10 in order, preserves the viewing angle and ends at 00:01:19.132 UTC. Check cancellation and the unavailable route state. Keep HOLD until hosted and device checks are complete. Revert the Linwood changes together so the original 80 km filter and matching counts return together.
+
+### Inspect the storm by height
+
+Single-scan cards compare the retained gate count with the largest file
+count in the selected window. A longer bar alone says nothing about tornado
+intensity. Select a scan, or open a fictional Storm Lab snapshot. Expand
+**Echoes by height and strength** and tap a cell or use both selectors.
+Columns follow the 5 dBZ palette. Rows are 3 km intervals above radar or
+simulation base, with separate bins below zero and at or above 15 km.
+Within each hue, opacity is 0.25 plus 0.75 times the square root of the
+count divided by the largest current count (ratio inside the root). Zero
+is transparent. The scale changes with filters and time. Use the exact
+readout to compare counts. Verify that height exaggeration and rotation
+leave the counts unchanged. This display does not establish storm depth.

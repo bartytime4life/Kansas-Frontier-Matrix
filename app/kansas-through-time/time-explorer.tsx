@@ -7,7 +7,7 @@ import { lazy, Suspense, useEffect, useMemo, useState, type PointerEvent } from 
 import type { TimeData, TimeLayerId } from "../kansas-through-time";
 import type { MapCounty, MapEra } from "../kansas-county-map";
 import { ERA_KIND_LABELS, eraViewBox } from "../kansas-county-map-view";
-import { FLOW_EDGES, FLOW_RAMP, PDSI_EDGES, PDSI_LABELS, PDSI_RAMP, RAIN_EDGES, RAIN_LABELS, RAIN_RAMP, TEMP_EDGES, TEMP_LABELS, TEMP_RAMP, degreesDelta, divergingClass, pdsiClass, pdsiText } from "../climate-scales";
+import { FLOW_EDGES, FLOW_RAMP, GROUNDWATER_EDGES, GROUNDWATER_LABELS, GROUNDWATER_RAMP, PDSI_EDGES, PDSI_LABELS, PDSI_RAMP, RAIN_EDGES, RAIN_LABELS, RAIN_RAMP, TEMP_EDGES, TEMP_LABELS, TEMP_RAMP, degreesDelta, divergingClass, groundwaterClass, pdsiClass, pdsiText } from "../climate-scales";
 import styles from "./through-time.module.css";
 
 const Skyline = lazy(() => import("./skyline-3d").then(module => ({ default: module.Skyline3D })));
@@ -29,7 +29,7 @@ type Layer = {
 const CLIMATE_LAYERS = new Set<TimeLayerId>(["temp", "rain", "drought"]);
 export const isClimate = (layer: TimeLayerId) => CLIMATE_LAYERS.has(layer);
 /** Layers measured against a normal: drawn on a diverging scale, on the map only, with a strip of yearly bars above and below it. */
-export const isDiverging = (layer: TimeLayerId) => isClimate(layer) || layer === "rivers";
+export const isDiverging = (layer: TimeLayerId) => isClimate(layer) || layer === "rivers" || layer === "groundwater";
 const RIVER_LABELS = ["Under 25% of its median", "25–50%", "50–80%", "80–125%", "125–200%", "200–400%", "400% or more"] as const;
 
 export const LAYERS: Layer[] = [
@@ -40,7 +40,10 @@ export const LAYERS: Layer[] = [
   { id: "temp", label: "Temperature", unit: "against each county’s 1901–2000 average", edges: TEMP_EDGES, ramp: TEMP_RAMP, labels: TEMP_LABELS, from: 1895, to: data => data.climateYears[1], note: "The year’s average temperature against the county’s own 1901–2000 average. NOAA nClimDiv county estimates: station records gridded and averaged over each county, not single thermometer readings." },
   { id: "rain", label: "Rain and snow", unit: "of each county’s 1901–2000 average", edges: RAIN_EDGES, ramp: RAIN_RAMP, labels: RAIN_LABELS, from: 1895, to: data => data.climateYears[1], note: "The year’s precipitation as a share of the county’s own 1901–2000 average. NOAA nClimDiv county estimates." },
   { id: "drought", label: "Drought", unit: "Palmer Drought Severity Index, year average", edges: PDSI_EDGES, ramp: PDSI_RAMP, labels: PDSI_LABELS, classify: pdsiClass, from: 1895, to: data => data.climateYears[1], note: "The year’s average Palmer Drought Severity Index, NOAA’s measure of soil moisture against the county’s normal. NOAA nClimDiv county estimates." },
-  { id: "rivers", label: "Rivers", unit: "of each gauge’s 1991–2020 median flow", edges: FLOW_EDGES, ramp: FLOW_RAMP, labels: RIVER_LABELS, from: 1896, to: data => data.flowYears[1], note: "The water year’s mean flow at the county’s USGS stream gauges, each as a share of that gauge’s own 1991–2020 median (the middle gauge where a county has several). Gray counties had no gauge with a long enough record measuring that whole year. A river carries water from upstream, and dams, irrigation and groundwater pumping change it, so this is the rivers, not the rain." },
+  { id: "rivers", label: "Rivers", unit: "of each gauge’s 1991–2020 median flow", edges: FLOW_EDGES, ramp: FLOW_RAMP, labels: RIVER_LABELS, from: 1896, to: data => data.flowYears[1], note: "The water year’s mean flow at the county’s USGS stream gauges, each as a share of that gauge’s own 1991–2020 median (the middle gauge where a county has several). Dark, unshaded counties had no gauge with a long enough record measuring that whole year. A river carries water from upstream, and dams, irrigation and groundwater pumping change it, so this is the rivers, not the rain." },
+  { id: "wheat", label: "Wheat", unit: "acres of winter wheat harvested", edges: [20000, 50000, 100000, 150000, 250000], from: 1926, to: data => data.cropYears[1], note: "USDA NASS county estimates of winter wheat harvested. Dark, unshaded counties are years NASS did not publish separately (it folds them into a combined district row), not zero; NASS has no county estimates for 2024." },
+  { id: "corn", label: "Corn", unit: "acres of corn harvested for grain", edges: [2000, 10000, 25000, 50000, 100000], from: 1958, to: data => data.cropYears[1], note: "USDA NASS county estimates of corn harvested for grain. Dark, unshaded counties are years NASS did not publish separately, not zero. Much of the corn in the west is irrigated from the High Plains aquifer; compare the Groundwater layer." },
+  { id: "groundwater", label: "Groundwater", unit: "from each well’s 1961–1970 level", edges: GROUNDWATER_EDGES, ramp: GROUNDWATER_RAMP, labels: GROUNDWATER_LABELS, classify: groundwaterClass, from: 1961, to: data => data.groundwaterYears[1], note: "How far the water table in the county’s USGS wells stood below or above each well’s own 1961–1970 winter level (the middle well where a county has several), measured each winter before irrigation pumping starts. Dark, unshaded counties had no well with a 1961–1970 level measured that winter. Most western wells reach the High Plains (Ogallala) aquifer. The statewide network stopped reaching USGS after 2016, so the layer ends in 2015." },
 ];
 
 const whole = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
@@ -57,6 +60,16 @@ export function valueAt(data: TimeData, layer: TimeLayerId, fips: string, year: 
     const index = year - data.flowYears[0];
     if (index < 0 || year > data.flowYears[1]) return null;
     return { value: data.rivers[fips]?.[index] ?? null, period: `water year ${year}` };
+  }
+  if (layer === "groundwater") {
+    const index = year - data.groundwaterYears[0];
+    if (index < 0 || year > data.groundwaterYears[1]) return null;
+    return { value: data.groundwater[fips]?.[index] ?? null, period: `winter ${year}` };
+  }
+  if (layer === "wheat" || layer === "corn") {
+    const index = year - data.cropYears[0];
+    if (year < (layer === "corn" ? 1958 : data.cropYears[0]) || year > data.cropYears[1]) return null;
+    return { value: data[layer][fips]?.[index] ?? null, period: String(year) };
   }
   if (layer === "people" || layer === "density") {
     let index = -1;
@@ -90,7 +103,8 @@ export function legendLabels(layer: TimeLayerId, edges: readonly number[]) {
   ];
 }
 
-export const format = (layer: TimeLayerId, value: number | null) => value === null ? (layer === "rivers" ? "No gauge record" : "No count")
+export const format = (layer: TimeLayerId, value: number | null) => value === null ? (layer === "rivers" ? "No gauge record" : layer === "groundwater" ? "No reference well" : layer === "wheat" || layer === "corn" ? "Not published" : "No count")
+  : layer === "groundwater" ? (Math.abs(value) < 1 ? "within 1 ft" : `${value < 0 ? "fell" : "rose"} ${whole.format(Math.abs(value))} ft`)
   : layer === "temp" ? degreesDelta(value) : layer === "rain" || layer === "rivers" ? `${whole.format(value)}%` : layer === "drought" ? pdsiText(value)
   : layer === "density" ? tenth.format(value) : whole.format(value);
 
@@ -142,7 +156,8 @@ export function TimeExplorer({ data, map }: { data: TimeData; map: TimeMap }) {
   const climate = isClimate(layerId), diverging = isDiverging(layerId);
   const shownView = diverging ? "map" : view;
   const mean = climate && year >= data.climateYears[0] && year <= data.climateYears[1] ? data.means[layerId as "temp" | "rain" | "drought"][year - data.climateYears[0]]
-    : layerId === "rivers" && year >= data.flowYears[0] && year <= data.flowYears[1] ? data.riverMedians[year - data.flowYears[0]] : null;
+    : layerId === "rivers" && year >= data.flowYears[0] && year <= data.flowYears[1] ? data.riverMedians[year - data.flowYears[0]]
+    : layerId === "groundwater" && year >= data.groundwaterYears[0] && year <= data.groundwaterYears[1] ? data.groundwaterMedians[year - data.groundwaterYears[0]] : null;
 
   return <div className={styles.explorer}>
     <div className={styles.controls}>
@@ -154,7 +169,7 @@ export function TimeExplorer({ data, map }: { data: TimeData; map: TimeMap }) {
       <div className={styles.chips} role="group" aria-label="Measure">
         {LAYERS.map(item => <button key={item.id} type="button" aria-pressed={item.id === layerId} onClick={() => {
           setLayerId(item.id);
-          if (year < item.from || year > item.to(data)) setYear(item.id === "quakes" ? 2015 : item.id === "rivers" ? 1951 : isClimate(item.id) ? 1934 : item.from);
+          if (year < item.from || year > item.to(data)) setYear(item.id === "quakes" ? 2015 : item.id === "rivers" ? 1951 : item.id === "groundwater" ? 2015 : isClimate(item.id) ? 1934 : item.from);
         }}>{item.label}<small>{item.from}–{item.to(data)}</small></button>)}
       </div>
       <div className={styles.segmented} role="group" aria-label="View">
@@ -163,7 +178,7 @@ export function TimeExplorer({ data, map }: { data: TimeData; map: TimeMap }) {
       </div>
     </div>
     <p className={styles.status} role="status">{period
-      ? <><strong>{period}</strong> · {climate && mean !== null ? `mean of the ${counted} counties: ${format(layerId, mean)} ${layerId === "drought" ? "(drought index)" : layer.unit}` : layerId === "rivers" ? (mean !== null ? `median of the ${counted} counties with a gauge: ${format(layerId, mean)} ${layer.unit}` : "no gauge measured this whole year") : layerId === "density" ? `${counted} counties with a count` : `${whole.format(total)} ${layer.unit} across ${counted} counties`} · county lines as of {year > 2000 ? "today" : `the end of ${year}`}</>
+      ? <><strong>{period}</strong> · {climate && mean !== null ? `mean of the ${counted} counties: ${format(layerId, mean)} ${layerId === "drought" ? "(drought index)" : layer.unit}` : layerId === "rivers" ? (mean !== null ? `median of the ${counted} counties with a gauge: ${format(layerId, mean)} ${layer.unit}` : "no gauge measured this whole year") : layerId === "groundwater" ? (mean !== null ? `median of the ${counted} counties with a reference well: ${format(layerId, mean)} ${layer.unit}` : "no reference well measured this winter") : layerId === "density" ? `${counted} counties with a count` : `${whole.format(total)} ${layer.unit} across ${counted} counties`} · county lines as of {year > 2000 ? "today" : `the end of ${year}`}</>
       : <>{layer.label}: no figures before {layer.from}. Showing the county lines as of the end of {year}.</>}</p>
 
     {shownView === "map" ? <div className={styles.mapWrap}>
@@ -198,7 +213,7 @@ export function TimeExplorer({ data, map }: { data: TimeData; map: TimeMap }) {
     <div className={styles.legendRow}>
       <ul className={styles.legend} aria-label={`${layer.label} classes`}>
         {(layer.ramp ?? RAMP).map((color, i) => <li key={color + i}><i style={{ background: color }} aria-hidden="true" />{legend[i]}</li>)}
-        <li><i style={{ background: NO_COUNT }} aria-hidden="true" />{layerId === "rivers" ? "No gauge record" : "No count"}</li>
+        <li><i style={{ background: NO_COUNT }} aria-hidden="true" />{format(layerId, null)}</li>
         {lines.some(line => line.kind === "extinct" || line.kind === "territory") && <li><i className={styles.hatch} aria-hidden="true" />County later dissolved, or now in Colorado</li>}
         {lines.some(line => line.kind === "noncounty") && <li><i className={styles.noCountySwatch} aria-hidden="true" />Not part of any county</li>}
       </ul>
@@ -215,14 +230,17 @@ export function TotalsStrip({ data, layer, year, onPick }: { data: TimeData; lay
   const x = (value: number) => left + ((value - data.first) / (data.last - data.first + 1)) * (width - left - right);
   const series: { at: number; span: number; value: number; label: string }[] = layer === "storms"
     ? data.stormDecades.map((decade, i) => ({ at: decade, span: Math.min(10, data.last + 1 - decade), value: data.totals.storms[i], label: `${decade}s: ${whole.format(data.totals.storms[i])} storm records` }))
+    : layer === "wheat" || layer === "corn"
+      ? data.totals[layer].map((value, i) => ({ at: data.cropYears[0] + i, span: 1, value, label: value > 0 ? `${data.cropYears[0] + i}: ${whole.format(value)} ${LAYERS.find(item => item.id === layer)!.unit} in the counties NASS published` : `${data.cropYears[0] + i}: no county figures published` }))
+        .filter(item => item.at >= LAYERS.find(spec => spec.id === layer)!.from)
     : layer === "quakes"
       ? data.totals.quakes.map((value, i) => ({ at: data.quakeYears[0] + i, span: 1, value, label: `${data.quakeYears[0] + i}: ${whole.format(value)} earthquakes` }))
       : data.censusYears.map((census, i) => ({ at: census, span: 10, value: data.totals.people[i], label: `${census} census: ${whole.format(data.totals.people[i])} people in the counties with a count${census < 1900 ? " (counties later dissolved are not included, so this is below the statewide count)" : ""}` }));
-  if (isDiverging(layer)) return <ClimateStrip data={data} layer={layer as "temp" | "rain" | "drought" | "rivers"} year={year} onPick={onPick} />;
+  if (isDiverging(layer)) return <ClimateStrip data={data} layer={layer as "temp" | "rain" | "drought" | "rivers" | "groundwater"} year={year} onPick={onPick} />;
   const max = Math.max(...series.map(item => item.value), 1);
   const ticks = [1860, 1880, 1900, 1920, 1940, 1960, 1980, 2000, 2020];
   return <figure className={styles.strip}>
-    <figcaption>{layer === "storms" ? "Storm records statewide, by decade" : layer === "quakes" ? "Earthquakes statewide, by year" : "People counted in today’s 105 counties, each census (early years leave out dissolved counties)"} · click to jump</figcaption>
+    <figcaption>{layer === "wheat" || layer === "corn" ? `Acres of ${layer === "wheat" ? "winter wheat" : "corn for grain"} harvested in the counties NASS published separately, each year (not a state total in years it combined counties)` : layer === "storms" ? "Storm records statewide, by decade" : layer === "quakes" ? "Earthquakes statewide, by year" : "People counted in today’s 105 counties, each census (early years leave out dissolved counties)"} · click to jump</figcaption>
     <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Statewide totals through time">
       {ticks.map(tick => <text key={tick} x={x(tick)} y={height - 6} textAnchor="middle" className={styles.axis}>{tick}</text>)}
       <line x1={left} x2={width - right} y1={height - bottom} y2={height - bottom} className={styles.baseline} />
@@ -243,21 +261,23 @@ export function TotalsStrip({ data, layer, year, onPick }: { data: TimeData; lay
 /**
  * Layers against a normal: one bar per year above or below the reference, colored on the layer's scale. Climate bars are
  * the mean of the counties; river bars are the median of the counties with a gauge, on a ratio scale (double and half
- * the normal flow stand the same height), with no bar where no gauge measured the year.
+ * the normal flow stand the same height), with no bar where no gauge measured the year. Groundwater bars are the median of the
+ * counties with a reference well, in feet from the 1961–1970 level.
  */
-function ClimateStrip({ data, layer, year, onPick }: { data: TimeData; layer: "temp" | "rain" | "drought" | "rivers"; year: number; onPick: (year: number) => void }) {
+function ClimateStrip({ data, layer, year, onPick }: { data: TimeData; layer: "temp" | "rain" | "drought" | "rivers" | "groundwater"; year: number; onPick: (year: number) => void }) {
   const width = 1000, height = 120, left = 8, right = 8, top = 8, bottom = 22;
   const spec = LAYERS.find(item => item.id === layer)!;
   const x = (value: number) => left + ((value - data.first) / (data.last - data.first + 1)) * (width - left - right);
-  const rivers = layer === "rivers";
-  const start = rivers ? data.flowYears[0] : data.climateYears[0];
-  const values: (number | null)[] = rivers ? data.riverMedians : data.means[layer];
+  const rivers = layer === "rivers", wells = layer === "groundwater";
+  const start = rivers ? data.flowYears[0] : wells ? data.groundwaterYears[0] : data.climateYears[0];
+  const values: (number | null)[] = rivers ? data.riverMedians : wells ? data.groundwaterMedians : data.means[layer];
   const position = (value: number) => rivers ? Math.log2(value / 100) : value - (layer === "rain" ? 100 : 0);
   const reach = Math.max(...values.map(value => value === null || (rivers && value <= 0) ? 0 : Math.abs(position(value))), 1e-9);
   const mid = top + (height - top - bottom) / 2, half = (height - top - bottom) / 2;
   const ticks = [1860, 1880, 1900, 1920, 1940, 1960, 1980, 2000, 2020];
-  const [b0, b1] = data.climateBaseline, [f0, f1] = data.flowNormals;
+  const [b0, b1] = data.climateBaseline, [f0, f1] = data.flowNormals, [g0, g1] = data.groundwaterReference;
   const caption = layer === "temp" ? `Mean of the counties against their ${b0}–${b1} averages, each year` : layer === "rain" ? `Mean of the counties’ precipitation as a share of their ${b0}–${b1} averages`
+    : wells ? `Median of the counties’ water-table change from each well’s ${g0}–${g1} winter level, each winter (feet)`
     : rivers ? `Median of the counties’ river flow as a share of each gauge’s ${f0}–${f1} median, each water year (ratio scale)` : "Mean of the counties’ drought index, each year";
   return <figure className={styles.strip}>
     <figcaption>{caption} · click to jump</figcaption>
@@ -270,7 +290,7 @@ function ClimateStrip({ data, layer, year, onPick }: { data: TimeData; layer: "t
         return <g key={at} className={styles.stripBar} onClick={() => onPick(at)}>
           <rect x={x(at)} y={top} width={Math.max(2, x(at + 1) - x(at))} height={height - top - bottom} fill="transparent" />
           <rect x={x(at) + 0.5} y={shift >= 0 ? mid - h : mid} width={Math.max(1.5, x(at + 1) - x(at) - 1)} height={h} fill={shadeOf(spec, value)} opacity={at === year ? 1 : 0.9} />
-          <title>{`${at}: ${format(layer, value)}${layer === "drought" ? " drought index" : ""}, ${rivers ? "median of the counties with a gauge" : "mean of the counties"}`}</title>
+          <title>{`${at}: ${format(layer, value)}${layer === "drought" ? " drought index" : ""}, ${rivers ? "median of the counties with a gauge" : wells ? "median of the counties with a reference well" : "mean of the counties"}`}</title>
         </g>;
       })}
       <line x1={x(year + 0.5)} x2={x(year + 0.5)} y1={top - 4} y2={height - bottom} className={styles.cursor} />

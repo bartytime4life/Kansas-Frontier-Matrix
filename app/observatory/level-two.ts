@@ -75,6 +75,8 @@ export async function readCase(file: Blob, signal: AbortSignal) {
 export type Volume = Awaited<ReturnType<typeof readCase>> & { site?: string; start?: number; fingerprint?: string };
 export const initial = { yaw: 335, elevation: 24, gain: 3, zoom: 1, threshold: 35, sweep: 0, slice: false, north: 8, clock: 247143 };
 export type View = typeof initial;
+// Rows are relative to the radar or simulation base. Preserve negative heights.
+export const heightLabels = ["<0", "0–3", "3–6", "6–9", "9–12", "12–15", "15+"];
 export const palette = ["#486bae","#288dd7","#2ccfa1","#3ab954","#c5d942","#f9d14c","#ff8b39","#f54443","#dd467c","#fda0ed","#fff1f8"];
 const colors = palette.map(hex => parseInt(hex.slice(1), 16));
 
@@ -109,7 +111,10 @@ export function renderer(ctx: CanvasRenderingContext2D) {
     const img = ctx.getImageData(0, 0, w, h);
     hits.fill(-1);
     depth.fill(-Infinity);
-    let total = 0;
+    // Count every retained gate once, before zoom, clipping or depth occlusion.
+    const bins = new Uint32Array(colors.length);
+    const byHeight = new Uint32Array(colors.length * heightLabels.length);
+    let total = 0, peak: number | null = null, highest: number | null = null;
     const size = Math.min(5, Math.max(2, Math.round(scale * .4)));
     for (let i = 0; i < gates.length; i += 6) {
       const signal = gates[i + 3];
@@ -117,10 +122,16 @@ export function renderer(ctx: CanvasRenderingContext2D) {
       const x = gates[i], y = gates[i + 1], z = gates[i + 2] * gain;
       if (slice && Math.abs(y - north) > 2) continue;
       total++;
+      const bin = Math.min(colors.length - 1, Math.floor((signal - 20) / 5));
+      bins[bin]++;
+      const row = Math.max(0, Math.min(heightLabels.length - 1, 1 + Math.floor(gates[i + 2] / 3)));
+      byHeight[row * colors.length + bin]++;
+      if (peak === null || signal > peak) peak = signal;
+      if (highest === null || gates[i + 2] > highest) highest = gates[i + 2];
       const along = x * sa + y * ca;
       const px = Math.round(x0 + scale * (x * ca - y * sa)), py = Math.round(y0 - scale * (along * sb + z * cb));
       if (px < 0 || px + size > w || py < 0 || py + size > h) continue;
-      const near = z * sb - along * cb, color = colors[Math.min(colors.length - 1, Math.floor((signal - 20) / 5))];
+      const near = z * sb - along * cb, color = colors[bin];
       for (let dy = 0; dy < size; dy++) for (let dx = 0; dx < size; dx++) {
         const k = (py + dy) * w + px + dx;
         if (depth[k] >= near) continue;
@@ -148,6 +159,6 @@ export function renderer(ctx: CanvasRenderingContext2D) {
       ctx.stroke();
       ctx.restore();
     }
-    return { total, hits };
+    return { total, hits, bins, byHeight, peak, highest };
   };
 }
