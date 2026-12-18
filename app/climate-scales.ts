@@ -44,3 +44,16 @@ export const pdsiText = (value: number) => signed.format(value).replace("-", "�
 export const FLOW_EDGES = [25, 50, 80, 125, 200, 400] as const;
 export const FLOW_RAMP = PDSI_RAMP;
 export const FLOW_LABELS = ["Under 25% of its 1991–2020 median", "25–50%", "50–80%", "80–125%", "125–200%", "200–400%", "400% or more"] as const;
+
+/**
+ * Water-table change since each well's 1961–1970 level, feet: the dry arm (the water fell) has four steps, because
+ * falls run to 200 feet while rises stay small; the neutral gray midpoint is within 3 feet either way.
+ */
+export const GROUNDWATER_EDGES = [-80, -40, -15, -3, 3, 10] as const;
+export const GROUNDWATER_RAMP = ["#f6d9a3", "#f0b45a", "#b8741a", "#5a4020", "#383838", "#1f4f4a", "#14937f"] as const;
+export const GROUNDWATER_LABELS = ["Fell 80 ft or more", "Fell 40–80 ft", "Fell 15–40 ft", "Fell 3–15 ft", "Within 3 ft", "Rose 3–10 ft", "Rose 10 ft or more"] as const;
+/** Like pdsiClass: a fall of exactly 80, 40, 15 or 3 ft belongs to the larger-fall class its label names. */
+export function groundwaterClass(value: number) {
+  const index = GROUNDWATER_EDGES.findIndex(edge => edge < 0 ? value <= edge : value < edge);
+  return index === -1 ? GROUNDWATER_EDGES.length : index;
+}
