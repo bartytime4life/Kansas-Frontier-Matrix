@@ -10,14 +10,16 @@ const pages = await compile('app/county-pages.ts', { './county-facts.generated.j
 const history = await compile('app/county-history.ts', { './county-history.generated.json': await json('app/county-history.generated.json') });
 const storms = await compile('app/kansas-county-storms.ts', { './kansas-county-storms.generated.json': await json('app/kansas-county-storms.generated.json') });
 const quakes = await compile('app/kansas-county-earthquakes.ts', { './kansas-county-earthquakes.generated.json': await json('app/kansas-county-earthquakes.generated.json') });
+const climate = await compile('app/kansas-county-climate.ts', { './kansas-county-climate.generated.json': await json('app/kansas-county-climate.generated.json') });
+const scales = await compile('app/climate-scales.ts');
 const map = await compile('app/kansas-county-map.ts', { './kansas-county-map.generated.json': await json('app/kansas-county-map.generated.json') });
 const time = await compile('app/kansas-through-time.ts', {
-  './county-pages': pages, './county-history': history, './kansas-county-storms': storms, './kansas-county-earthquakes': quakes, './kansas-county-map': map,
+  './county-pages': pages, './county-history': history, './kansas-county-storms': storms, './kansas-county-earthquakes': quakes, './kansas-county-map': map, './kansas-county-climate': climate,
 });
 const data = JSON.parse(JSON.stringify(time.kansasThroughTime()));
 const css = { default: {} };
 const mapView = await compile('app/kansas-county-map-view.ts');
-const explorer = await componentHarness('app/kansas-through-time/time-explorer.tsx', { './through-time.module.css': css, '../kansas-county-map-view': mapView });
+const explorer = await componentHarness('app/kansas-through-time/time-explorer.tsx', { './through-time.module.css': css, '../kansas-county-map-view': mapView, '../climate-scales': scales });
 const text = node => node == null || typeof node === 'boolean' ? '' : typeof node === 'string' || typeof node === 'number' ? String(node)
   : Array.isArray(node) ? node.map(text).join('') : text(node.props?.children);
 
@@ -77,6 +79,36 @@ test('the explorer renders a linked map, legend and statewide strip, and switchi
   assert.match(text(strip), /Earthquakes statewide, by year/);
 });
 
+test('climate layers are per-year departures from each county’s own 1901–2000 average, on diverging scales', () => {
+  const { valueAt, LAYERS, shadeOf, format } = explorer.exports;
+  assert.deepEqual(data.climateYears, [1895, 2025]);
+  assert.deepEqual(data.climateBaseline, [1901, 2000]);
+  for (const { fips } of data.counties) for (const layer of ['temp', 'rain', 'drought']) assert.equal(data[layer][fips].length, 131);
+  const allen = climate.countyClimate('20001');
+  const base = allen.temp.slice(1901 - 1895, 2000 - 1895 + 1).reduce((a, b) => a + b, 0) / 100;
+  assert.equal(valueAt(data, 'temp', '20001', 1934).value, Math.round((allen.temp[1934 - 1895] - base) * 10) / 10);
+  assert.equal(valueAt(data, 'drought', '20001', 1894), null);
+  assert.equal(valueAt(data, 'rain', '20001', 2025).period, '2025');
+  const temp = LAYERS.find(layer => layer.id === 'temp');
+  assert.equal(shadeOf(temp, 0), scales.TEMP_RAMP[3], 'no departure is the neutral midpoint');
+  assert.equal(shadeOf(temp, 2.5), scales.TEMP_RAMP[6]); assert.equal(shadeOf(temp, -2.5), scales.TEMP_RAMP[0]);
+  assert.equal(format('temp', -1.2), '−1.2 °F'); assert.equal(format('rain', 87), '87%');
+  assert.equal(data.means.drought.length, 131);
+  assert.ok(Math.min(...data.means.drought) === data.means.drought[1956 - 1895], '1956 is the driest year on the mean drought index');
+});
+
+test('a climate layer reports the mean of the counties, and has no 3D skyline', () => {
+  const props = { data, map: time.THROUGH_TIME_MAP };
+  let tree = explorer.render(explorer.exports.TimeExplorer, props);
+  findNode(tree, node => node.type === 'button' && /^Temperature/.test(text(node))).props.onClick();
+  tree = explorer.render(explorer.exports.TimeExplorer, props);
+  assert.match(text(tree), /\d{4} · mean of the 105 counties: [+−][\d.]+ °F against each county’s 1901–2000 average/);
+  assert.equal(findNode(tree, node => node.type === 'button' && text(node) === '3D skyline').props.disabled, true);
+  const strip = explorer.render(explorer.exports.TotalsStrip, { data, layer: 'temp', year: 1934, onPick: () => {} });
+  const inner = typeof strip.type === 'function' ? explorer.render(strip.type, strip.props) : strip;
+  assert.match(text(inner), /Mean of the counties against their 1901–2000 averages/);
+});
+
 test('the 3D scene reads the same outlines and scales heights by square root', async () => {
   const h = await componentHarness('app/kansas-through-time/skyline-3d.tsx', { './through-time.module.css': css });
   const rings = h.exports.pathRings('M1 2L3 4L5 6ZM7 8L9 10L11 12Z');
@@ -87,7 +119,7 @@ test('the 3D scene reads the same outlines and scales heights by square root', a
 
 test('the page is public, linked and honest about what it shows', async () => {
   const page = await readFile('app/kansas-through-time/page.tsx', 'utf8');
-  assert.match(page, /Nothing is interpolated, modelled or simulated beyond drawing/);
+  assert.match(page, /Nothing is interpolated or simulated here\. The one modelled input is the climate/);
   assert.match(page, /CC BY-NC-SA 2\.5/);
   assert.match(await readFile('app/crawler-discovery.ts', 'utf8'), /"\/kansas-through-time"/);
   assert.match(await readFile('app/counties/page.tsx', 'utf8'), /href="\/kansas-through-time"/);
