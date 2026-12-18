@@ -180,6 +180,9 @@
 
 /* Climate stripes */
 .stripeActive { fill: none; stroke: #e6edf5; stroke-width: 2; }
+.flowTrack { fill: #16212d; }
+.scaleKey i.flowGap { background: #16212d; box-shadow: inset 0 0 0 1px #3a4a5c; }
+.flowFacts { margin-top: 4px; }
 .stripeReadout { min-height: 1.5em; margin: 4px 0 0; font-size: 0.9rem; color: #c8d4e0; font-variant-numeric: tabular-nums; }
 .scaleKey { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 0 2px; padding: 0; list-style: none; font-size: 0.82rem; color: #9caebf; }
 .scaleKey li { display: flex; align-items: center; gap: 6px; }

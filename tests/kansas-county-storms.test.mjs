@@ -78,9 +78,9 @@ test('Shawnee County shows the 1966 Topeka tornado, the decade table and its dec
   assert.equal(h.render(h.exports.CountyStormsSection, { fips: '99999', name: 'Nowhere' }), null);
 });
 
-test('the county page shows storm history after the water and climate sections', async () => {
+test('the county page shows storm history after the water, river flow and climate sections', async () => {
   const page = await readFile('app/counties/county-page.tsx', 'utf8');
-  assert.match(page, /<CountyWaterSection fips=\{county\.fips\} name=\{county\.name\} \/>\s*<CountyClimateSection fips=\{county\.fips\} name=\{county\.name\} \/>\s*<CountyStormsSection fips=\{county\.fips\} name=\{county\.name\} \/>/);
+  assert.match(page, /<CountyWaterSection fips=\{county\.fips\} name=\{county\.name\} \/>\s*<CountyRiversSection fips=\{county\.fips\} name=\{county\.name\} \/>\s*<CountyClimateSection fips=\{county\.fips\} name=\{county\.name\} \/>\s*<CountyStormsSection fips=\{county\.fips\} name=\{county\.name\} \/>/);
 });
 
 test('the public download files are the release files unchanged, and their checksums hold', async () => {
