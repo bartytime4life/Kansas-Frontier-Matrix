@@ -1,0 +1,94 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import ts from 'typescript';
+import { componentHarness, findNode } from './component-harness.mjs';
+
+const compile = async (path, modules = {}) => { const exports = {}; new Function('exports', 'require', ts.transpileModule(await readFile(path, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText)(exports, name => { if (name in modules) return modules[name]; throw new Error(`Unexpected import: ${name}`); }); return exports; };
+const json = async path => ({ __esModule: true, default: JSON.parse(await readFile(path, 'utf8')) });
+const pages = await compile('app/county-pages.ts', { './county-facts.generated.json': await json('app/county-facts.generated.json') });
+const history = await compile('app/county-history.ts', { './county-history.generated.json': await json('app/county-history.generated.json') });
+const storms = await compile('app/kansas-county-storms.ts', { './kansas-county-storms.generated.json': await json('app/kansas-county-storms.generated.json') });
+const quakes = await compile('app/kansas-county-earthquakes.ts', { './kansas-county-earthquakes.generated.json': await json('app/kansas-county-earthquakes.generated.json') });
+const map = await compile('app/kansas-county-map.ts', { './kansas-county-map.generated.json': await json('app/kansas-county-map.generated.json') });
+const time = await compile('app/kansas-through-time.ts', {
+  './county-pages': pages, './county-history': history, './kansas-county-storms': storms, './kansas-county-earthquakes': quakes, './kansas-county-map': map,
+});
+const data = JSON.parse(JSON.stringify(time.kansasThroughTime()));
+const css = { default: {} };
+const mapView = await compile('app/kansas-county-map-view.ts');
+const explorer = await componentHarness('app/kansas-through-time/time-explorer.tsx', { './through-time.module.css': css, '../kansas-county-map-view': mapView });
+const text = node => node == null || typeof node === 'boolean' ? '' : typeof node === 'string' || typeof node === 'number' ? String(node)
+  : Array.isArray(node) ? node.map(text).join('') : text(node.props?.children);
+
+test('every series lines up with its own time axis and adds up to the released totals', () => {
+  assert.deepEqual(data.censusYears, [1860, 1870, 1880, 1890, 1900, 1910, 1920, 1930, 1940, 1950, 1960, 1970, 1980, 1990, 2000, 2010, 2020]);
+  assert.deepEqual(data.stormDecades, [1950, 1960, 1970, 1980, 1990, 2000, 2010, 2020]);
+  assert.deepEqual(data.quakeYears, [1973, 2025]);
+  assert.equal(data.counties.length, 105);
+  for (const { fips } of data.counties) {
+    assert.equal(data.people[fips].length, 17); assert.equal(data.density[fips].length, 17);
+    assert.equal(data.storms[fips].length, 8); assert.equal(data.quakes[fips].length, 53);
+  }
+  assert.equal(data.totals.people.at(-1), 2937880, 'Kansas counted 2,937,880 people in 2020');
+  assert.equal(data.totals.quakes.reduce((a, b) => a + b, 0), 4602, 'every located earthquake once');
+  const stormSum = data.counties.reduce((sum, { fips }) => sum + storms.countyStorms(fips).decades.reduce((all, row) => all + Object.values(row.counts).reduce((a, b) => a + b, 0), 0), 0);
+  assert.equal(data.totals.storms.reduce((a, b) => a + b, 0), stormSum);
+});
+
+test('density divides each census count by the area of the boundary in force on census day', () => {
+  const sedgwick = data.density['20173'], people = data.people['20173'];
+  assert.equal(people[0], null); assert.equal(sedgwick[0], null, 'no count, no density');
+  const area2020 = history.countyHistory('20173').versions.at(-1).areaSqMi;
+  assert.equal(sedgwick.at(-1), Math.round((people.at(-1) / area2020) * 10) / 10);
+  assert.ok(sedgwick.at(-1) > 500);
+});
+
+test('a year between censuses shows the census before it, and layers say when they have nothing', () => {
+  const { valueAt } = explorer.exports;
+  assert.deepEqual({ ...valueAt(data, 'people', '20173', 1875) }, { value: data.people['20173'][1], period: '1870 census' });
+  assert.equal(valueAt(data, 'people', '20173', 1858), null);
+  assert.equal(valueAt(data, 'storms', '20177', 1949), null);
+  assert.equal(valueAt(data, 'storms', '20177', 1966).period, '1960s');
+  assert.equal(valueAt(data, 'quakes', '20191', 1972), null);
+  assert.equal(valueAt(data, 'quakes', '20191', 2015).value, data.quakes['20191'][2015 - 1973]);
+});
+
+test('the map draws the lines in force that year, then today’s after the atlas ends', () => {
+  const { linesFor, classOf } = explorer.exports;
+  const tableMap = time.THROUGH_TIME_MAP;
+  assert.equal(linesFor(tableMap, 2010).length, 105);
+  assert.equal(linesFor(tableMap, 2000).length, 105);
+  assert.ok(linesFor(tableMap, 1860).length < 60);
+  assert.deepEqual([...explorer.exports.legendLabels('quakes', [1, 3, 10, 30, 100])], ['0', '1 – 2', '3 – 9', '10 – 29', '30 – 99', '100 or more']);
+  assert.equal(explorer.exports.legendLabels('density', [2, 6, 18, 50, 150])[0], 'Under 2');
+  assert.equal(classOf([10, 20], 5), 0); assert.equal(classOf([10, 20], 10), 1); assert.equal(classOf([10, 20], 99), 2);
+});
+
+test('the explorer renders a linked map, legend and statewide strip, and switching measure moves into its range', () => {
+  const props = { data, map: time.THROUGH_TIME_MAP };
+  let tree = explorer.render(explorer.exports.TimeExplorer, props);
+  assert.match(text(tree), /1890 census/);
+  assert.ok(findNode(tree, node => node.type === 'svg' && /^Kansas counties at the end of 1890/.test(node.props['aria-label'])));
+  findNode(tree, node => node.type === 'button' && /^Earthquakes/.test(text(node))).props.onClick();
+  tree = explorer.render(explorer.exports.TimeExplorer, props);
+  assert.match(text(tree), /2015 · [\d,]+ earthquakes that year across 105 counties/);
+  const strip = explorer.render(explorer.exports.TotalsStrip, { data, layer: 'quakes', year: 2015, onPick: () => {} });
+  assert.match(text(strip), /Earthquakes statewide, by year/);
+});
+
+test('the 3D scene reads the same outlines and scales heights by square root', async () => {
+  const h = await componentHarness('app/kansas-through-time/skyline-3d.tsx', { './through-time.module.css': css });
+  const rings = h.exports.pathRings('M1 2L3 4L5 6ZM7 8L9 10L11 12Z');
+  assert.deepEqual(JSON.parse(JSON.stringify(rings)), [[[1, 2], [3, 4], [5, 6]], [[7, 8], [9, 10], [11, 12]]]);
+  assert.equal(h.exports.heightFor(0, 100), 2);
+  assert.equal(h.exports.heightFor(400, 100), 2 + 2 * 170);
+});
+
+test('the page is public, linked and honest about what it shows', async () => {
+  const page = await readFile('app/kansas-through-time/page.tsx', 'utf8');
+  assert.match(page, /Nothing is interpolated, modelled or simulated beyond drawing/);
+  assert.match(page, /CC BY-NC-SA 2\.5/);
+  assert.match(await readFile('app/crawler-discovery.ts', 'utf8'), /"\/kansas-through-time"/);
+  assert.match(await readFile('app/counties/page.tsx', 'utf8'), /href="\/kansas-through-time"/);
+});

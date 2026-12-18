@@ -108,7 +108,6 @@
 .jump::-webkit-scrollbar { display: none; }
 .jump a { flex: none; padding: 6px 12px; border-radius: 999px; border: 1px solid #33475c; font-size: 0.86rem; text-decoration: none; color: #c8d4df !important; white-space: nowrap; }
 .jump a:hover { border-color: #e5c887; color: #e5c887 !important; }
-.article section, .article h2[id] { scroll-margin-top: 64px; }
 
 /* ---- /counties atlas (county-atlas-map.tsx) ---- */
 .atlas { max-width: 1180px; margin: 28px auto 0; }
@@ -174,3 +173,7 @@
 .timelineKey span { display: inline-flex; align-items: center; gap: 6px; }
 .timelineKey i { width: 14px; height: 8px; border-radius: 3px; }
 .atlasOutline { fill: none; stroke: #fff3d4; stroke-width: 2.5; vector-effect: non-scaling-stroke; pointer-events: none; }
+.eraNone { fill: #26313d; fill-opacity: 0.9; stroke: #4b5d70; stroke-width: 1; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
+.eraNone[data-active] { stroke: #fff3d4; stroke-dasharray: none; }
+.swatchNone { background: #26313d; border: 1px dashed #6b829a !important; }
+.countyArticle h2[id] { scroll-margin-top: 72px; }

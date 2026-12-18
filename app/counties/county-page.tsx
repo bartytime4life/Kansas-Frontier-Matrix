@@ -42,7 +42,7 @@ export function CountyPage({ slug }: { slug: string }) {
   const before = COUNTY_PAGES[(position + COUNTY_PAGES.length - 1) % COUNTY_PAGES.length], after = COUNTY_PAGES[(position + 1) % COUNTY_PAGES.length];
   return <main className={explore.page}>
     <header className={explore.header}><Link href="/">← Kansas map</Link><Link href="/counties">All 105 counties</Link></header>
-    <article className={explore.article}>
+    <article className={`${explore.article} ${styles.countyArticle}`}>
       <p className={explore.kicker}>Kansas county · FIPS {county.fips}</p>
       <h1>{county.name}, Kansas</h1>
       <div className={styles.hero}>
@@ -83,7 +83,7 @@ export function CountyPage({ slug }: { slug: string }) {
       <h2 id="county-map">On the map</h2>
       <p>The map opens centred on {county.name} with county outlines on. Switch on any layer from the Layers panel to see it for this county. These guides explain the main ones:</p>
       <ul>{LANDING_GUIDES.map(guide => <li key={guide.slug}><Link href={`/explore/${guide.slug}`}>{guide.title}</Link></li>)}</ul>
-      <p><Link href={countyObservatoryHref(county)}>Compare {county.name} in the County Observatory →</Link></p>
+      <p><Link href={countyObservatoryHref(county)}>Compare {county.name} in the County Observatory →</Link> · <Link href="/kansas-through-time">Watch every county change through time →</Link></p>
       <h2>About these numbers</h2>
       <p className={styles.source}>The U.S. Census Bureau publishes July 1 population estimates for {population.baseYear} and {population.year}. A later release can revise earlier years, and the page gives the two estimates without saying why they differ.</p>
       <p className={styles.source}>The U.S. Census Bureau&rsquo;s American Community Survey 5-year estimates summarize {earlier.period} and {latest.period}. Dollar amounts use each period&rsquo;s final year and appear for {latest.period} only.</p>

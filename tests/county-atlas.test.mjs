@@ -16,6 +16,7 @@ const quakes = await compile('app/kansas-county-earthquakes.ts', { './kansas-cou
 const farms = await compile('app/kansas-county-farms.ts', { './kansas-county-farms.generated.json': await json('app/kansas-county-farms.generated.json') });
 const places = await compile('app/kansas-places.ts', { './kansas-places.generated.json': await json('app/kansas-places.generated.json') });
 const water = await compile('app/kansas-watersheds.ts', { './kansas-watersheds.generated.json': await json('app/kansas-watersheds.generated.json') });
+const mapView = await compile('app/kansas-county-map-view.ts');
 const map = await compile('app/kansas-county-map.ts', { './kansas-county-map.generated.json': { __esModule: true, default: mapTable } });
 const atlas = await compile('app/county-atlas.ts', {
   './county-pages': pages, './county-history': history, './kansas-county-storms': storms, './kansas-county-earthquakes': quakes, './kansas-county-farms': farms,
@@ -51,6 +52,20 @@ test('the boundary player shows today’s 105 counties at the end of the atlas a
   assert.ok(map.erasInYear(map.KANSAS_MAP.eras, 1870).some(era => !era.fips), 'a county later dissolved is drawn in 1870');
 });
 
+test('the atlas’s non-county areas never count as counties, and the territorial frame reaches the Rockies', () => {
+  const kind = id => mapTable.eras.find(era => era.id === id);
+  assert.equal(kind('kss_nca1_v1').kind, 'noncounty'); assert.equal(kind('kss_nca1_v1').name, 'Non-county area 1');
+  assert.equal(kind('kst_arapahoe_v1').kind, 'territory'); assert.equal(kind('kst_arapahoe_v1').name, 'Arapahoe');
+  assert.equal(mapTable.eras.find(era => era.name === 'Howard').kind, 'extinct');
+  assert.equal(mapTable.eras.find(era => era.name === 'Disputed area').kind, 'noncounty');
+  const in1855 = map.erasInYear(map.KANSAS_MAP.eras, 1855);
+  assert.ok(in1855.some(era => era.kind === 'noncounty'));
+  assert.ok(in1855.filter(mapView.isCounty).every(era => !/^Non-county/.test(era.name)));
+  const [x0] = mapView.eraViewBox(mapTable.width, mapTable.height, map.erasInYear(map.KANSAS_MAP.eras, 1859)).split(' ').map(Number);
+  assert.ok(x0 < -500, 'the 1859 frame includes the territorial counties west of today’s border');
+  assert.equal(mapView.eraViewBox(mapTable.width, mapTable.height, map.erasInYear(map.KANSAS_MAP.eras, 1900)), `0 0 ${mapTable.width} ${mapTable.height}`);
+});
+
 test('every map measure has a value or an explicit gap for all 105 counties', () => {
   const { counties, metrics } = atlas.countyAtlas();
   assert.equal(counties.length, 105);
@@ -70,7 +85,7 @@ test('every map measure has a value or an explicit gap for all 105 counties', ()
 });
 
 test('map classes, shading and labels', async () => {
-  const h = await componentHarness('app/counties/county-atlas-map.tsx', { './counties.module.css': css });
+  const h = await componentHarness('app/counties/county-atlas-map.tsx', { './counties.module.css': css, '../kansas-county-map-view': mapView });
   const { quantileBreaks, shade, atlasValue, SEQUENTIAL, LOSS, AT_PEAK } = h.exports;
   const breaks = quantileBreaks(Array.from({ length: 60 }, (_, i) => i));
   assert.deepEqual([...breaks], [10, 20, 30, 40, 50]);
@@ -93,7 +108,7 @@ test('map classes, shading and labels', async () => {
 });
 
 test('the /counties map links every county, switches measure and plays the boundaries', async () => {
-  const h = await componentHarness('app/counties/county-atlas-map.tsx', { './counties.module.css': css });
+  const h = await componentHarness('app/counties/county-atlas-map.tsx', { './counties.module.css': css, '../kansas-county-map-view': mapView });
   const { counties, metrics } = atlas.countyAtlas();
   const props = { counties, metrics, map: { width: mapTable.width, height: mapTable.height, counties: mapTable.counties }, eras: mapTable.eras, through: '2000-12-31' };
   let tree = h.render(h.exports.CountyAtlasMap, props);
@@ -113,6 +128,9 @@ test('the /counties map links every county, switches measure and plays the bound
   tree = h.render(h.exports.CountyAtlasMap, props);
   const player = findNode(tree, node => typeof node.type === 'function' && node.type.name === 'BoundaryPlayer');
   assert.ok(player, 'the boundary player replaces the measure map');
+  const played = player.type(player.props);
+  assert.match(text(played), /counties at the end of 1855, .*plus \d+ areas in no county/);
+  assert.match(findNode(played, node => node.type === 'svg').props.viewBox, /^-\d+ /, 'the 1855 frame widens west');
 });
 
 test('chart helpers: rounded axis steps and baseline-anchored bars', async () => {
@@ -156,6 +174,8 @@ test('the county page leads with a locator map, headline figures and section lin
   const page = await readFile('app/counties/county-page.tsx', 'utf8');
   assert.match(page, /<CountyLocator fips=\{county\.fips\} name=\{county\.name\} \/>/);
   assert.match(page, /<nav className=\{styles\.jump\} aria-label="On this page">/);
+  assert.match(page, /className=\{`\$\{explore\.article\} \$\{styles\.countyArticle\}`\}/, 'the sticky bar offset applies to the headings it links to');
+  assert.match(await readFile('app/counties/counties.module.css', 'utf8'), /\.countyArticle h2\[id\] \{ scroll-margin-top/);
   for (const id of ['county-glance', 'county-bridges', 'county-map']) assert.match(page, new RegExp(`id="${id}"`));
   const index = await readFile('app/counties/page.tsx', 'utf8');
   assert.match(index, /<CountyAtlasMap counties=\{counties\} metrics=\{metrics\}/);
