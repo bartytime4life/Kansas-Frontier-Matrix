@@ -518,6 +518,7 @@ test("a failed airspace context has an explicit retry that verifies the pinned a
     return contextReads === 1 ? new Response(null, { status: 503 }) : new Response(bytes);
   };
   const h = await componentHarness("app/aviation-layer-control.tsx", {
+    "./iss-atlas-control": { IssAtlasControl: () => null },
     "./bounded-json": bounded, "./aviation-airspace": airspace, "./aviation-weather": weather, "./aviation-drone-data": drone,
     "./aviation-traffic": traffic, "./kansas-sky-control": { KansasSkyControl: () => null }, ...decoders,
     "./aviation-chart": chart, "./aviation-profile": profile, "./aviation-research": research, "./map-runtime": { unexaggeratedTerrainElevation: () => null },
@@ -558,6 +559,7 @@ test("the UAS grid request survives its own loading-state re-render and reaches 
       : {};
   };
   const h = await componentHarness("app/aviation-layer-control.tsx", {
+    "./iss-atlas-control": { IssAtlasControl: () => null },
     "./bounded-json": { ...bounded, readBoundedJson }, "./aviation-airspace": airspace, "./aviation-weather": weather, "./aviation-drone-data": drone, "./aviation-traffic": traffic, "./kansas-sky-control": { KansasSkyControl: () => null }, ...decoders,
     "./aviation-chart": chart, "./aviation-profile": profile, "./aviation-research": research, "./map-runtime": { unexaggeratedTerrainElevation: () => null },
   }, { fetch, setInterval, clearInterval, DOMException, crypto: globalThis.crypto, TextDecoder });
@@ -595,6 +597,7 @@ test("turning traffic off and on never redraws the previous positions as current
       : {};
   };
   const h = await componentHarness("app/aviation-layer-control.tsx", {
+    "./iss-atlas-control": { IssAtlasControl: () => null },
     "./bounded-json": { ...bounded, readBoundedJson }, "./aviation-airspace": airspace, "./aviation-weather": weather, "./aviation-drone-data": drone, "./aviation-traffic": traffic, "./kansas-sky-control": { KansasSkyControl: () => null }, ...decoders,
     "./aviation-chart": chart, "./aviation-profile": profile, "./aviation-research": research, "./map-runtime": { unexaggeratedTerrainElevation: () => null },
   }, { fetch, setInterval, clearInterval, DOMException, crypto: globalThis.crypto, TextDecoder });
@@ -627,6 +630,7 @@ test("switching to the 2D chart redraws every 3D form flat, with chart labels an
   const fetch = async (path) => path === airspace.AVIATION_CONTEXT_ASSET.url
     ? new Response(bytes) : { ok: false, path };
   const h = await componentHarness("app/aviation-layer-control.tsx", {
+    "./iss-atlas-control": { IssAtlasControl: () => null },
     "./bounded-json": { ...bounded, readBoundedJson: async () => ({}) }, "./aviation-airspace": airspace, "./aviation-weather": weather, "./aviation-drone-data": drone,
     "./aviation-traffic": traffic, "./kansas-sky-control": { KansasSkyControl: () => null }, ...decoders, "./aviation-chart": chart, "./aviation-profile": profile, "./aviation-research": research, "./map-runtime": { unexaggeratedTerrainElevation: () => null },
   }, { fetch, setInterval, clearInterval, DOMException, crypto: globalThis.crypto, TextDecoder });
@@ -708,6 +712,7 @@ test("drawing a side view with two map clicks renders the cross-section and its 
   const fetch = async (path) => path === airspace.AVIATION_CONTEXT_ASSET.url
     ? new Response(bytes) : { ok: false, path };
   const h = await componentHarness("app/aviation-layer-control.tsx", {
+    "./iss-atlas-control": { IssAtlasControl: () => null },
     "./bounded-json": { ...bounded, readBoundedJson: async () => ({}) }, "./aviation-airspace": airspace, "./aviation-weather": weather, "./aviation-drone-data": drone,
     "./aviation-traffic": traffic, "./kansas-sky-control": { KansasSkyControl: () => null }, ...decoders, "./aviation-chart": chart, "./aviation-profile": profile, "./aviation-research": research, "./map-runtime": { unexaggeratedTerrainElevation: () => null },
   }, { fetch, setInterval, clearInterval, DOMException, crypto: globalThis.crypto, TextDecoder });
@@ -766,6 +771,7 @@ test("the aviation layer offers dossier points while shown and withdraws them wh
   const fetch = async (path) => path === airspace.AVIATION_CONTEXT_ASSET.url
     ? new Response(bytes) : { ok: false, path };
   const h = await componentHarness("app/aviation-layer-control.tsx", {
+    "./iss-atlas-control": { IssAtlasControl: () => null },
     "./bounded-json": { ...bounded, readBoundedJson: async () => ({}) }, "./aviation-airspace": airspace, "./aviation-weather": weather, "./aviation-drone-data": drone,
     "./aviation-traffic": traffic, "./kansas-sky-control": { KansasSkyControl: () => null }, ...decoders, "./aviation-chart": chart, "./aviation-profile": profile, "./aviation-research": research, "./map-runtime": { unexaggeratedTerrainElevation: () => null },
   }, { fetch, setInterval, clearInterval, DOMException, crypto: globalThis.crypto, TextDecoder });
@@ -809,6 +815,7 @@ test("Inspect on an aviation dossier record opens the aviation point inspector t
   const fetch = async (path) => path === airspace.AVIATION_CONTEXT_ASSET.url
     ? new Response(bytes) : { ok: false, path };
   const h = await componentHarness("app/aviation-layer-control.tsx", {
+    "./iss-atlas-control": { IssAtlasControl: () => null },
     "./bounded-json": { ...bounded, readBoundedJson: async () => ({}) }, "./aviation-airspace": airspace, "./aviation-weather": weather, "./aviation-drone-data": drone,
     "./aviation-traffic": traffic, "./kansas-sky-control": { KansasSkyControl: () => null }, ...decoders, "./aviation-chart": chart, "./aviation-profile": profile, "./aviation-research": research, "./map-runtime": { unexaggeratedTerrainElevation: () => null },
   }, { fetch, setInterval, clearInterval, DOMException, crypto: globalThis.crypto, TextDecoder });
@@ -842,6 +849,7 @@ test("aviation drawing owns selection until cancelled and supports keyboard map-
   const fetch = async path => path === airspace.AVIATION_CONTEXT_ASSET.url
     ? new Response(bytes) : { ok: false, path };
   const h = await componentHarness("app/aviation-layer-control.tsx", {
+    "./iss-atlas-control": { IssAtlasControl: () => null },
     "./bounded-json": { ...bounded, readBoundedJson: async () => ({}) }, "./aviation-airspace": airspace, "./aviation-weather": weather, "./aviation-drone-data": drone,
     "./aviation-traffic": traffic, "./kansas-sky-control": { KansasSkyControl: () => null }, ...decoders, "./aviation-chart": chart, "./aviation-profile": profile, "./aviation-research": research, "./map-runtime": { unexaggeratedTerrainElevation: () => null },
   }, { fetch, setInterval, clearInterval, DOMException, crypto: globalThis.crypto, TextDecoder, Error,
