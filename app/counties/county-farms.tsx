@@ -1,0 +1,27 @@
+import { KANSAS_FARMS_DOWNLOADS, KANSAS_FARMS_SOURCE, countyFarms, salesFromThousands } from "../kansas-county-farms";
+import { fileSize } from "../county-history";
+import { number } from "../county-pages";
+import styles from "./counties.module.css";
+
+export function CountyFarmsSection({ fips, name }: { fips: string; name: string }) {
+  const farms = countyFarms(fips);
+  if (!farms) return null;
+  const source = KANSAS_FARMS_SOURCE;
+  const year = source.censusYear;
+  const withheld = farms.cropSalesK === null || farms.livestockSalesK === null;
+  const [first, last] = [farms.percentInFarms[0], farms.percentInFarms.at(-1)!];
+  return <section aria-labelledby="county-farms">
+    <h2 id="county-farms">Farms</h2>
+    <p>The {year} Census of Agriculture counted {number(farms.farms)} farms in {name}, with {number(farms.landInFarms)} acres of land in farms and {number(farms.harvested)} acres of cropland harvested. {withheld
+      ? <>NASS withheld the county&rsquo;s sales figures to avoid disclosing individual operations.</>
+      : <>Farms sold {salesFromThousands(farms.cropSalesK!)} in crops and {salesFromThousands(farms.livestockSalesK!)} in livestock and livestock products.</>} {name} is in the {farms.district} crop-reporting district.</p>
+    <table className={styles.table}>
+      <caption className={styles.source}>Share of the county&rsquo;s land in farms, census years</caption>
+      <thead><tr>{farms.percentInFarms.map(([census]) => <th scope="col" key={census}>{census}</th>)}</tr></thead>
+      <tbody><tr>{farms.percentInFarms.map(([census, percent]) => <td key={census}>{percent.toFixed(1)}%</td>)}</tr></tbody>
+    </table>
+    <p className={styles.source}>The share went from {first[1].toFixed(1)}% in {first[0]} to {last[1].toFixed(1)}% in {last[0]}. NASS counts every acre of a farm in the county where the operation is based, so a share can change when operations change, not only when land does, and can pass 100%. Sales are in {year} dollars. Crop-by-crop acreage and yields are not in this release.</p>
+    <p className={styles.source}>Figures: <a href={source.census.url}>{source.census.title}</a>, {source.census.publisher} (public domain), as compiled in the <a href={source.tables.url}>{source.tables.title}</a>, {source.tables.publisher}.</p>
+    <p className={styles.source}>All counties in one file: <a href={KANSAS_FARMS_DOWNLOADS.dataset[0].href} download>county_farms.csv ({fileSize(KANSAS_FARMS_DOWNLOADS.dataset[0].bytes)})</a>. <a href={KANSAS_FARMS_DOWNLOADS.checksums}>Checksums</a>. From {source.dataset} ({source.release}), with checksums checked when the page is built.</p>
+  </section>;
+}
