@@ -65,3 +65,16 @@ Without that variable the tests check metadata and fixtures offline. The opt-in 
 ### Delivery boundary and rollback
 
 The Event Atlas GET handler accepts a single reviewed SHA-256 identifier. Only listed Unidata objects may be requested. It checks exact length and digest before returning no-store, external-context bytes. Two concurrent requests per process, 20 MiB per object, no redirects or disk cache. No event ID or coordinates are sent to the provider. The client checks the digest before decoding and rejects inconsistent summaries. On failure, stop and offer retry or local loading. No fallback to simulations. These files are not promoted to the KFM catalog. Revert the retrieval change as a unit to restore local-only inspection. No database changes. Keep HOLD pending physical device and hosted review.
+
+### What the scans cover
+
+These checks use selected [NOAA Storm Events detail records](https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/) from the c20261119 CSV revisions. UTC conversions use each record’s stated CST−6 or MST−7 offset. They do not replace the SPC record or link radar echoes to individual tornadoes. The available span includes short gaps.
+
+| Site | Scan span UTC | Selected Storm Events context |
+| --- | --- | --- |
+| KICT | April 30, 2022 · 01:10:40–01:31:14 | 1016768 and 1016769 cover 01:10–01:31 across Sedgwick and Butler counties. |
+| KDDC | May 24, 2016 · 23:15:18–23:41:22 | Several Ford County events overlap, including 641018, 641022 and 641027. This is part of the outbreak. |
+| KGLD | October 13, 2021 · 00:22:14–00:40:33 | 983517 at Sharon Springs spans 00:25–00:33. |
+| KTWX | May 28, 2019 · 23:06:01–23:25:22 | 816448 in Douglas County spans 23:05–23:32. Its start is about 77 km from KTWX. The later [Linwood segment 830798](https://www.ncei.noaa.gov/stormevents/eventdetails.jsp?id=830798) begins at 23:32 about 97 km from the station and is outside the display. |
+
+Distances use the archived station position and the event start with a spherical Earth approximation. An 80 km slant gate limit does not guarantee low-level coverage at that horizontal distance.

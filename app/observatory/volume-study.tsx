@@ -171,6 +171,7 @@ function StudyDialog({ close, event }: { close: () => void; event?: Event }) {
   const scans = eligibleScans(samples, site, review);
   const [sequence, setSequence] = useState<{ index:number; camera:View } | null>(null);
   const [remote, setRemote] = useState<Sample | null>(null);
+  const lastScan = scans.at(-1);
   const totalMB = (scans.reduce((n,row) => n + row.bytes, 0) / 1e6).toFixed(1);
   function cancel() {
     pending.current?.abort();
@@ -259,6 +260,10 @@ function StudyDialog({ close, event }: { close: () => void; event?: Event }) {
     {event && preset === "event" && <p>SPC {event.id} · {event.date} CST · {vector?.km.toFixed(1)} km from radar.
       {origin ? " The gold cross marks the reported start at the radar reference plane." : " Start outside the 80 km study or unavailable."}
       {" "}The full record date is used. No exact synchronization or inferred tornado path.</p>}
+    {lastScan && (!volume || remote) && <p>
+      Available scans · {timestamp(Date.parse(scans[0].start)).slice(0,19)} to {timestamp(Date.parse(lastScan.start) + lastScan.elapsed).slice(0,19)} UTC · gaps between sweeps and files.
+      {site === "KTWX" && <> Early Lawrence-area coverage only. The later <a href="https://www.ncei.noaa.gov/stormevents/eventdetails.jsp?id=830798" target="_blank" rel="noreferrer">Linwood segment</a> began after these scans, approximately 97 km from KTWX, outside the 80 km display.</>}
+    </p>}
     {!volume && !busy && scans.length > 0 && <section aria-label="Reviewed radar archive">
       <button type="button" onClick={() => void retrieve(scans[0], initial)}
         style={{color:"#062332",background:"#9fe6d9",border:0,borderRadius:8,padding:12}}>
