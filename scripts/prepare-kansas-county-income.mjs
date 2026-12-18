@@ -55,7 +55,7 @@ export function buildIncomeDownloads({ raw }) {
 /** Arrays over first … last, null in years with no estimate: { income: [...], incomeLo, incomeHi, poverty, ... }. */
 function seriesOf(rows, first, length) {
   const out = {};
-  for (const [key, column] of Object.entries(MEASURES)) for (const suffix of ['', 'Lo', 'Hi']) out[key + suffix] = Array(length).fill(null);
+  for (const key of Object.keys(MEASURES)) for (const suffix of ['', 'Lo', 'Hi']) out[key + suffix] = Array(length).fill(null);
   for (const row of rows) {
     const i = Number(row.year) - first;
     for (const [key, column] of Object.entries(MEASURES)) {
