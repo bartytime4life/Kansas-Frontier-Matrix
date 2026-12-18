@@ -3,7 +3,7 @@ doc_id: kfm://doc/hazards/kansas-county-earthquakes
 title: Kansas county earthquake catalog v1 — dataset card
 type: dataset-card
 version: v1.0
-status: built and verified; waiting for the project owner's promotion decision
+status: promoted by the project owner on 2026-12-18; shown on the public county pages once the live-site change is deployed
 owners: ["project-owner"]
 created: 2026-12-18
 updated: 2026-12-18
@@ -11,7 +11,7 @@ policy_label: public
 current_path: docs/domains/hazards/kansas-county-earthquakes.md
 owning_root: docs/
 responsibility: what the Kansas county earthquake catalog release contains, where it came from, how it was checked, what it cannot tell you, and how to pull it back
-truth_posture: confirmed by the pipeline verify command for every number below; not yet promoted
+truth_posture: confirmed by the pipeline verify command for every number below; promotion recorded by the project owner
 related:
   - docs/phase-4-domain-review.md
   - docs/domains/hazards/kansas-county-storms.md
@@ -32,8 +32,9 @@ The data lives under `hazards/`, not `geology/`, for two reasons:
   is already in the hazards domain.
 - `data/processed/hazards/` already holds data, so this release needs no change to the topology baseline.
 
-**Status:** built and verified, not yet promoted. The manifest says rights `UNKNOWN` until the project
-owner decides.
+**Status:** promoted. The project owner approved the release on 2026-12-18. The county pages on the
+public site show each county's earthquakes from a checksummed copy of these files (see
+[Promotion](#promotion)).
 
 ## What is in it
 
@@ -115,9 +116,13 @@ day will usually not match the pins. In that case, review the difference and re-
 
 ## Promotion
 
-Not yet promoted. All sources are U.S. Government works in the public domain, and the county polygons
-come from an already promoted release. A promotion decision would be recorded in
-`release/promotion_decisions/hazards/kansas-county-earthquakes-v1.json`.
+The project owner approved promotion on 2026-12-18. The decision is recorded in
+`release/promotion_decisions/hazards/kansas-county-earthquakes-v1.json`. All sources are U.S. Government
+works in the public domain, and the county polygons come from an already promoted release.
+
+The manifest now has rights `APPROVED` and points to that decision. Like
+[county history v1](../settlements-infrastructure/kansas-county-history.md#promotion), it still says
+`CANDIDATE` with audience `INTERNAL`, because the release-manifest contract is fixture-only.
 
 ## Rollback
 

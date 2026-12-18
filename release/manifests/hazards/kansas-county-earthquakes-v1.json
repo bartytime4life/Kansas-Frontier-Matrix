@@ -3,8 +3,8 @@
   "schema_version": "1.0.0",
   "profile_status": "PROPOSED_INACTIVE",
   "execution_mode": "FIXTURE_ONLY",
-  "id": "release-manifest:95d3c335cc6cd73c82a05f16",
-  "spec_hash": "sha256:95d3c335cc6cd73c82a05f167b82582a67324e6bb052fa71a1ef8b8e3f375e2f",
+  "id": "release-manifest:13cc7bdfe34229cd8f73a6a5",
+  "spec_hash": "sha256:13cc7bdfe34229cd8f73a6a52309a93dc1e3ae664f6207f9a066a8c7920a90db",
   "release_id": "release:hazards:kansas-county-earthquakes:v1",
   "release_version": "v1",
   "title": "Kansas county earthquake catalog v1: USGS ComCat earthquakes 1973-2025 by county",
@@ -56,7 +56,9 @@
     "data/raw/hazards/kansas-county-earthquakes/capture-manifest.json"
   ],
   "policy_decision_refs": [],
-  "promotion_decision_refs": [],
+  "promotion_decision_refs": [
+    "release/promotion_decisions/hazards/kansas-county-earthquakes-v1.json"
+  ],
   "review_record_refs": [],
   "catalog_refs": [],
   "proof_refs": [
@@ -68,7 +70,7 @@
   "attestation_refs": [],
   "release_scope": {
     "audience": "INTERNAL",
-    "rights_status": "UNKNOWN",
+    "rights_status": "APPROVED",
     "sensitivity_status": "PUBLIC_SAFE",
     "generalized": false,
     "transform_receipt_refs": []
