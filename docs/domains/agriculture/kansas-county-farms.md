@@ -3,7 +3,7 @@ doc_id: kfm://doc/agriculture/kansas-county-farms
 title: Kansas county farm profile v1 — dataset card
 type: dataset-card
 version: v1.0
-status: built and verified; waiting for the project owner's promotion decision
+status: promoted by the project owner on 2026-12-18; shown on the public county pages once the live-site change is deployed
 owners: ["project-owner"]
 created: 2026-12-18
 updated: 2026-12-18
@@ -11,7 +11,7 @@ policy_label: public
 current_path: docs/domains/agriculture/kansas-county-farms.md
 owning_root: docs/
 responsibility: what the Kansas county farm profile release contains, where it came from, how it was checked, what it cannot tell you, and how to pull it back
-truth_posture: confirmed by the pipeline verify command for every number below; not yet promoted
+truth_posture: confirmed by the pipeline verify command for every number below; promotion recorded by the project owner
 related:
   - docs/phase-4-domain-review.md
   - docs/domains/settlements-infrastructure/kansas-county-history.md
@@ -31,8 +31,9 @@ This is a snapshot, not crop history. The plan's agriculture delivery is year-by
 acreage and yields from USDA NASS Quick Stats. The NASS site refuses this project's automated downloads,
 so that work waits for a copy of the bulk file or an API key, and will be `v2`.
 
-**Status:** built and verified, not yet promoted. The manifest says rights `UNKNOWN` until the project
-owner decides.
+**Status:** promoted. The project owner approved the release on 2026-12-18. The county pages on the
+public site show each county's farm profile from a checksummed copy of these files (see
+[Promotion](#promotion)).
 
 ## What is in it
 
@@ -111,9 +112,13 @@ shrank by those two entries. The project owner approved the shrink on 2026-12-18
 
 ## Promotion
 
-Not yet promoted. The figures are USDA NASS Census of Agriculture data, which are in the public domain.
-The tables are KU IPSR's compilation, cited as above. A promotion decision would be recorded in
-`release/promotion_decisions/agriculture/kansas-county-farms-v1.json`.
+The project owner approved promotion on 2026-12-18. The decision is recorded in
+`release/promotion_decisions/agriculture/kansas-county-farms-v1.json`. The figures are USDA NASS Census of
+Agriculture data, which are in the public domain. The tables are KU IPSR's compilation, cited as above.
+
+The manifest now has rights `APPROVED` and points to that decision. Like
+[county history v1](../settlements-infrastructure/kansas-county-history.md#promotion), it still says
+`CANDIDATE` with audience `INTERNAL`, because the release-manifest contract is fixture-only.
 
 ## Rollback
 
