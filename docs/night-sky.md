@@ -235,3 +235,9 @@ The open dialog opts into native selects so the global menu cannot put an
 inert listbox behind the modal. In loopback development check observer, time
 zone, speed and comparison with keyboard and touch. The production browser
 test uses a temporary select to check event handling without private data.
+
+Keep the launcher and replay inputs at least 44 CSS pixels high. At 320,
+390 and 1440 pixels wide, check that all 105 reference points fit inside the
+plot with space for the comparison ring. Use the comparison selector when
+the points are too close together to tap individually. The framing uses the
+observer extent and does not change the coordinates or the orbit model.

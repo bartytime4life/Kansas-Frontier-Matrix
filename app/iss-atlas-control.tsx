@@ -12,7 +12,7 @@ export function IssAtlasControl() {
       dialog.current?.showModal();
       setOpen(true);
     }}>ISS Atlas · modeled passes</button>
-    <dialog data-native-selects="" ref={dialog} aria-label="Kansas ISS Atlas" onClose={() => setOpen(false)}
+    <dialog className="iss-atlas" data-native-selects="" ref={dialog} aria-label="Kansas ISS Atlas" onClose={() => setOpen(false)}
       onKeyDownCapture={event => {
         // Escape belongs to this modal, not the underlying Explorer panel.
         if (event.key !== "Escape") return;

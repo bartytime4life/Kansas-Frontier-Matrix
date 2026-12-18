@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 type Pass = {a:number; b:number; j:number; track:number[][]; lit:[number,number][]};
 type Atlas = {epoch:number; orbit:string; status:string; sha256:string; places:Record<string,[number,number]>; replay:Record<string,Pass[]>};
@@ -71,6 +71,14 @@ function polar([h,az]:number[]) {
 
 function Replay({data:d}:{data:Atlas}) {
   const names=Object.keys(d.places).sort();
+  const map=useMemo(()=>{
+    const points=Object.entries(d.places).map(([k,[lon,lat]])=>({k,x:(lon+102.2)*72,y:(40.15-lat)*90}));
+    const xs=points.map(p=>p.x), ys=points.map(p=>p.y);
+    // Include the comparison ring and stroke on all four edges.
+    const left=Math.min(...xs)-24, top=Math.min(...ys)-24;
+    const box=[left,top,Math.max(...xs)+24-left,Math.max(...ys)+24-top].join(" ");
+    return {points,box};
+  },[d.places]);
   const initial=d.replay.Ellsworth.find(p=>p.lit.length)??d.replay.Ellsworth[0];
   const [site,setSite]=useState("Ellsworth"), [other,setOther]=useState("Sedgwick");
   const [pass,setPass]=useState(initial), [t,seek]=useState(initial.j);
@@ -106,15 +114,14 @@ function Replay({data:d}:{data:Atlas}) {
         <option value={0}>UTC</option><option value={-6}>CST</option><option value={-7}>MST</option>
       </select>
     </div>
-    <svg viewBox="0 0 800 340" style={{width:"100%"}} aria-label="Kansas county reference points" role="img">
-      {names.map(k=>{
-        const [lon,lat]=d.places[k];
-        return <circle key={k} cx={(lon+102.2)*72} cy={(40.15-lat)*90} r={k===other?15:11}
+    <svg viewBox={map.box} style={{width:"100%"}} aria-label="Kansas county reference points" role="img">
+      {map.points.map(({k,x,y})=>{
+        return <circle key={k} cx={x} cy={y} r={k===other?15:11}
           stroke={k===other?"#60ffcc":k===site?"white":"none"} strokeWidth={5} fill={colors[category(at(k))]}
           onClick={()=>{play(false);setOther(k)}}><title>{k} · {label[category(at(k))]}</title></circle>;
       })}
     </svg>
-    <div>{label.map((v,i)=><span key={v}><span style={{color:colors[i]}}>●</span> {v}　</span>)}</div>
+    <div>{label.map((v,i)=><span key={v} style={{whiteSpace:"nowrap"}}><span style={{color:colors[i]}}>●</span> {v}　</span>)}</div>
     <div>{site} · {label[category(pass)]} · {row[0]/100}° elevation · {row[1]/100}° azimuth · {row[2]} km</div>
     <svg viewBox="0 0 220 220" role="img" aria-label="Sky path looking up, east at left"
       style={{width:"100%",maxWidth:260,margin:"auto"}}>

@@ -319,14 +319,14 @@ for (const {repaint,tileErrorDelay} of [{repaint:false,tileErrorDelay:0},{repain
       probe.add(new Option('Synthetic','test'));
       d.append(probe);
       try {
-        if(!probe.getClientRects().length) return [];
+        if(probe.getBoundingClientRect().height<44) return [];
         const init={bubbles:true,cancelable:true};
         return [new PointerEvent('pointerdown',init),new MouseEvent('mousedown',init),
           new MouseEvent('click',init),new KeyboardEvent('keydown',{...init,key:'Enter'})]
           .map(event=>probe.dispatchEvent(event));
       } finally { probe.remove(); }
     })()`);
-    assert.deepEqual(allowed,[true,true,true,true],'global menu capture leaves modal selects native');
+    assert.deepEqual(allowed,[true,true,true,true],'modal selects retain a 44px target and native interaction');
     for (const method of ['escape','close']) {
       if (method==='close') {
         await p.activate(launcher);
