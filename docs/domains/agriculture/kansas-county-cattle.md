@@ -3,7 +3,7 @@ doc_id: kfm://doc/agriculture/kansas-county-cattle
 title: Kansas county cattle v1 — dataset card
 type: dataset-card
 version: v1.0
-status: candidate; waiting for the project owner's promotion decision
+status: promoted by the project owner on 2026-12-18; shown on the public county pages and the time explorer once the live-site change is deployed
 owners: ["project-owner"]
 created: 2026-12-18
 updated: 2026-12-18
@@ -25,8 +25,7 @@ The third agriculture release, beside [county farms](kansas-county-farms.md) and
 [county crops](kansas-county-crops.md): **how many cattle each Kansas county held on January 1 of each
 year**, 1975 to 2026, from the USDA National Agricultural Statistics Service (NASS) county estimates.
 
-**Status:** candidate. Rights are `UNKNOWN` in the manifest until the project owner decides on
-promotion.
+**Status:** promoted. The project owner approved the release on 2026-12-18. The county pages and the time explorer on the public site draw it from a checksummed copy of these files (see [Promotion](#promotion)).
 
 ## What is in it
 
@@ -95,8 +94,11 @@ cows than cattle. Two builds from the same file gave identical checksums.
 
 ## Promotion
 
-Waiting for the project owner. NASS data are a U.S. Government work in the public domain, so no
-license limits reuse; cite USDA NASS.
+The project owner approved promotion on 2026-12-18. The decision is recorded in
+`release/promotion_decisions/agriculture/kansas-county-cattle-v1.json`. NASS data are a U.S. Government work in the public domain, so no license limits reuse; cite USDA NASS.
+
+The manifest now has rights `APPROVED` and points to that decision. Like the earlier releases, it still says
+`CANDIDATE` with audience `INTERNAL`, because the release-manifest contract is fixture-only.
 
 ## Rollback
 
