@@ -1,0 +1,2127 @@
+{
+  "object_type": "SourceCaptureManifest",
+  "dataset_id": "kansas-groundwater-levels",
+  "captured_on": "2026-12-18",
+  "capture_command": "python pipelines/domains/hydrology/kansas_groundwater_levels.py capture RAW_DIR",
+  "raw_bytes_committed": false,
+  "raw_bytes_note": "Raw answers are not stored in git (106 sorted CSV files, about 51 MB). Re-run the capture command; it writes each answer as CSV sorted on every column and refuses any file whose sha256 differs from the value below. The API pages in no fixed order, so the pin is on the sorted CSV. USGS adds and revises measurements, so a later capture may need a reviewed re-pin and a new version.",
+  "sources": [
+    {
+      "key": "locations",
+      "filename": "kansas-wells.csv",
+      "collection": "monitoring-locations",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "site_type_code": "GW",
+        "limit": 10000
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/monitoring-locations/items?f=json&state_name=Kansas&site_type_code=GW&limit=10000",
+      "title": "USGS Water Data API, Kansas well locations",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 3927336,
+      "sha256": "sha256:1073dc3dbef4e1cb34e61bccb3c1303e71836e080981a441921579892b827e2c"
+    },
+    {
+      "key": "measurements_20001",
+      "filename": "measurements-20001.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Allen County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Allen+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Allen County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 33834,
+      "sha256": "sha256:c852a6dc0c278982309992702772d39f909fdcaa95579cbdb00476e0ec19949a"
+    },
+    {
+      "key": "measurements_20003",
+      "filename": "measurements-20003.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Anderson County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Anderson+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Anderson County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 2096,
+      "sha256": "sha256:8f6c5a393f96e7d6c6ef2ef956a4f08cc6607c5d1dbd58280febb3e9a82021e5"
+    },
+    {
+      "key": "measurements_20005",
+      "filename": "measurements-20005.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Atchison County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Atchison+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Atchison County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 65395,
+      "sha256": "sha256:21b2066ac58c5a7dd6819b0e9561746944bfa2aa212f2b0e3ca4ad94e9a39a27"
+    },
+    {
+      "key": "measurements_20007",
+      "filename": "measurements-20007.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Barber County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Barber+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Barber County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 140175,
+      "sha256": "sha256:39a83faf4465844efaa24547c58181e3cfaa432ae9a54a98d32d828952155c77"
+    },
+    {
+      "key": "measurements_20009",
+      "filename": "measurements-20009.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Barton County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Barton+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Barton County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 383850,
+      "sha256": "sha256:1d1233eeb2d61b38f61c95418d54e4911d76c9f00ef112c11203cdc8223f59c9"
+    },
+    {
+      "key": "measurements_20011",
+      "filename": "measurements-20011.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Bourbon County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Bourbon+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Bourbon County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 8015,
+      "sha256": "sha256:cd13fcd325e78e2a66b9f469e2193cfda9ef1067d5a6f0426ead2f07a6cd4daa"
+    },
+    {
+      "key": "measurements_20013",
+      "filename": "measurements-20013.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Brown County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Brown+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Brown County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 20349,
+      "sha256": "sha256:ed4ce678bd154d9b468d836da4bfb0acebff348eb59b224be96d223c336a81d0"
+    },
+    {
+      "key": "measurements_20015",
+      "filename": "measurements-20015.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Butler County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Butler+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Butler County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 351033,
+      "sha256": "sha256:d06bbb0a45e75cb721ba4d62c49e45cee80df8a39cc6e5fd151b9b6710aec045"
+    },
+    {
+      "key": "measurements_20017",
+      "filename": "measurements-20017.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Chase County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Chase+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Chase County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 31381,
+      "sha256": "sha256:f99a1691232b91f43f14e1a3e788a7d26249bd04fa7bf8963fb87095d0f0a775"
+    },
+    {
+      "key": "measurements_20019",
+      "filename": "measurements-20019.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Chautauqua County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Chautauqua+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Chautauqua County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 1724,
+      "sha256": "sha256:fbd9b7b415accaa593288d63b79027b65101a37729e1c8d882590736db34d3d0"
+    },
+    {
+      "key": "measurements_20021",
+      "filename": "measurements-20021.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Cherokee County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Cherokee+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Cherokee County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 84473,
+      "sha256": "sha256:25bf245dd4762efd90d9297d366f29ddd86412bbc4e2cb3db7381f162f52f6e3"
+    },
+    {
+      "key": "measurements_20023",
+      "filename": "measurements-20023.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Cheyenne County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Cheyenne+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Cheyenne County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 422813,
+      "sha256": "sha256:3f47a5da96ef1496c83bb6000ebe64bf5a51833c62953789ca6a602a547496d0"
+    },
+    {
+      "key": "measurements_20025",
+      "filename": "measurements-20025.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Clark County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Clark+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Clark County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 43323,
+      "sha256": "sha256:10b5460f774c626bf1393a56a41993900ab49f84f5417c22fdf1166250f11e2a"
+    },
+    {
+      "key": "measurements_20027",
+      "filename": "measurements-20027.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Clay County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Clay+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Clay County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 52986,
+      "sha256": "sha256:c496b5bcd3f0f2871a15ce6e641b3a7985004179ac49df699f7f283cd6822733"
+    },
+    {
+      "key": "measurements_20029",
+      "filename": "measurements-20029.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Cloud County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Cloud+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Cloud County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 187429,
+      "sha256": "sha256:7c425e2b5191f957684672932cc6f5a7cbbc42dac343db116430f34b24df1409"
+    },
+    {
+      "key": "measurements_20031",
+      "filename": "measurements-20031.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Coffey County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Coffey+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Coffey County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 624,
+      "sha256": "sha256:7a80907f7db469e0c7476f95b587e2b75f80be4a4f9f4734f986cac24fb91d14"
+    },
+    {
+      "key": "measurements_20033",
+      "filename": "measurements-20033.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Comanche County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Comanche+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Comanche County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 24300,
+      "sha256": "sha256:f7039919d9dd581603df6b7069df4640835f6236911e2ab09f36fd4875760afb"
+    },
+    {
+      "key": "measurements_20035",
+      "filename": "measurements-20035.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Cowley County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Cowley+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Cowley County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 22480,
+      "sha256": "sha256:708ab770ac0bd77656b324585df9dbe4a793424bbb075e7c1d629e83cee4d419"
+    },
+    {
+      "key": "measurements_20037",
+      "filename": "measurements-20037.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Crawford County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Crawford+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Crawford County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 14757,
+      "sha256": "sha256:6a9695d89061f0b36ff6738bad6d10a11c2789aabb7c41b9485b3fe7b3a51508"
+    },
+    {
+      "key": "measurements_20039",
+      "filename": "measurements-20039.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Decatur County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Decatur+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Decatur County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 334478,
+      "sha256": "sha256:ffd70946bf6878a23e2952801cc3cabf74bb988f0e5eb0fd8ced408cb5e10ea0"
+    },
+    {
+      "key": "measurements_20041",
+      "filename": "measurements-20041.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Dickinson County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Dickinson+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Dickinson County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 19286,
+      "sha256": "sha256:fc908d6e1d3cef508d138bf64cc7802ab2cc31284ac727d6a021871609e48c7d"
+    },
+    {
+      "key": "measurements_20043",
+      "filename": "measurements-20043.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Doniphan County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Doniphan+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Doniphan County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 19567,
+      "sha256": "sha256:08c32e9d1e735e1f323030a300a2fa7ed9420d4abd1f69b77d7db8a21cdab23f"
+    },
+    {
+      "key": "measurements_20045",
+      "filename": "measurements-20045.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Douglas County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Douglas+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Douglas County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 523856,
+      "sha256": "sha256:7f2b1c0e5b72e498d76775ad830f71c6a379264a5a6044f974cd9d09e99e1f5c"
+    },
+    {
+      "key": "measurements_20047",
+      "filename": "measurements-20047.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Edwards County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Edwards+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Edwards County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 380063,
+      "sha256": "sha256:c5263a57a3a73543a868cdfc3b6ca19741824c6aafd6d86e319ea324c095b4aa"
+    },
+    {
+      "key": "measurements_20049",
+      "filename": "measurements-20049.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Elk County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Elk+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Elk County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 2125,
+      "sha256": "sha256:9a1a35565d6e0da3de574a5b4c8709b522e27da82a6051856f5fc938b62b7c1a"
+    },
+    {
+      "key": "measurements_20051",
+      "filename": "measurements-20051.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Ellis County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Ellis+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Ellis County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 487770,
+      "sha256": "sha256:ec57ae323d58f2e60ecfeb7be3b04d682d7b650ef5cf8bf9e15fe8a783c61e90"
+    },
+    {
+      "key": "measurements_20053",
+      "filename": "measurements-20053.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Ellsworth County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Ellsworth+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Ellsworth County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 144275,
+      "sha256": "sha256:4827171e95f199f2b051c336acb45cc6397e48be1c3ca9ae0ad6a4be5bcf8027"
+    },
+    {
+      "key": "measurements_20055",
+      "filename": "measurements-20055.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Finney County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Finney+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Finney County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 1304885,
+      "sha256": "sha256:8a9e6f2f96e798077acb75aa6cf02959fb4616a7b7888ff22f0055af186401a1"
+    },
+    {
+      "key": "measurements_20057",
+      "filename": "measurements-20057.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Ford County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Ford+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Ford County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 797163,
+      "sha256": "sha256:c4c756e065d15b09698c18b7fa596cba9eda0d1ee5ded70e3af34726b7683197"
+    },
+    {
+      "key": "measurements_20059",
+      "filename": "measurements-20059.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Franklin County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Franklin+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Franklin County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 897,
+      "sha256": "sha256:82599d3be25fc08a885f52e5979e44ca85825af26be80b7f273626f2e61b0743"
+    },
+    {
+      "key": "measurements_20061",
+      "filename": "measurements-20061.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Geary County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Geary+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Geary County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 266736,
+      "sha256": "sha256:d5492d38a3cb758475fa5192d9158de7c290bba9a31590a9cbcda59dc8e31674"
+    },
+    {
+      "key": "measurements_20063",
+      "filename": "measurements-20063.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Gove County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Gove+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Gove County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 135665,
+      "sha256": "sha256:c4abac60b349d5ed7acdf020bedc64b292b09a7d83cf9eacfff7f19428351c21"
+    },
+    {
+      "key": "measurements_20065",
+      "filename": "measurements-20065.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Graham County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Graham+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Graham County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 126431,
+      "sha256": "sha256:ee25c62ad5915c4fcc7913ceb6e5ef6137e34461a212398b929fa1c2f0003bff"
+    },
+    {
+      "key": "measurements_20067",
+      "filename": "measurements-20067.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Grant County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Grant+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Grant County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 753657,
+      "sha256": "sha256:90e43abffba48da27cebdc21cb9638d3cda8c8449152d0a7e02bdf891045acfb"
+    },
+    {
+      "key": "measurements_20069",
+      "filename": "measurements-20069.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Gray County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Gray+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Gray County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 355845,
+      "sha256": "sha256:26ffd340f5c70533cc012a253f08ba37652ef779cf5371b9c1173af193e85d5a"
+    },
+    {
+      "key": "measurements_20071",
+      "filename": "measurements-20071.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Greeley County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Greeley+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Greeley County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 189217,
+      "sha256": "sha256:fa4b13b6b77d16d0f140089d4d876b5f4770565f5d1f187e031faf2886eb8411"
+    },
+    {
+      "key": "measurements_20073",
+      "filename": "measurements-20073.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Greenwood County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Greenwood+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Greenwood County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 711,
+      "sha256": "sha256:5f4fff3298b99336476495c8ed60170cbd1ea9d641b9278367e76c7b29df2ac9"
+    },
+    {
+      "key": "measurements_20075",
+      "filename": "measurements-20075.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Hamilton County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Hamilton+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Hamilton County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 340246,
+      "sha256": "sha256:94359fe211d601a3b0382c96bb91c5593bf2e8ca7ef00b8c27399238c72e5821"
+    },
+    {
+      "key": "measurements_20077",
+      "filename": "measurements-20077.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Harper County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Harper+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Harper County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 176505,
+      "sha256": "sha256:47ea216dd7f9a6545d15ea128fda815f51eca35eb4fc467e53880412727ce2b0"
+    },
+    {
+      "key": "measurements_20079",
+      "filename": "measurements-20079.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Harvey County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Harvey+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Harvey County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 12978701,
+      "sha256": "sha256:1dd9ffc4d06f6ea94b71869d9101af7fa0aee5f038a800830d9e1d6495d2de84"
+    },
+    {
+      "key": "measurements_20081",
+      "filename": "measurements-20081.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Haskell County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Haskell+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Haskell County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 262493,
+      "sha256": "sha256:a6ac17db8926e5cdb0d46b14e706dd2054ce2f03c431343dd0de70986ef055f0"
+    },
+    {
+      "key": "measurements_20083",
+      "filename": "measurements-20083.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Hodgeman County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Hodgeman+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Hodgeman County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 245224,
+      "sha256": "sha256:a774e2a0cab835b42d00fa5c9970bee96775197b34990232fc3979fcd3b6b97f"
+    },
+    {
+      "key": "measurements_20085",
+      "filename": "measurements-20085.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Jackson County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Jackson+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Jackson County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 74571,
+      "sha256": "sha256:225b43e91778f3a529ab71c440d36701cc6546778456aaf5ec184233f7685118"
+    },
+    {
+      "key": "measurements_20087",
+      "filename": "measurements-20087.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Jefferson County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Jefferson+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Jefferson County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 128543,
+      "sha256": "sha256:817a51f7ba60eb409bd38afbf2df796deaee7b21c70bc4da3b6cc2ac66ebe902"
+    },
+    {
+      "key": "measurements_20089",
+      "filename": "measurements-20089.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Jewell County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Jewell+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Jewell County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 878491,
+      "sha256": "sha256:d0b65dd6b3c3cd1385c1bd26c1f6f370a465a92ed07f3b4041968d76c63f7f8a"
+    },
+    {
+      "key": "measurements_20091",
+      "filename": "measurements-20091.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Johnson County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Johnson+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Johnson County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 101998,
+      "sha256": "sha256:a5016a5e77842ac894647b070e255ea1791fb50dcebbd0f9c0afee78b96ee753"
+    },
+    {
+      "key": "measurements_20093",
+      "filename": "measurements-20093.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Kearny County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Kearny+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Kearny County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 425744,
+      "sha256": "sha256:eef7507260befa0cbf6f4e8fbd0fa0302257945d4e2d5cb5e75bf036cfaf450f"
+    },
+    {
+      "key": "measurements_20095",
+      "filename": "measurements-20095.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Kingman County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Kingman+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Kingman County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 156501,
+      "sha256": "sha256:9ec12d285e5234f6b925b1744a64e09d1edf6688a17daea0f68eb44e48118d2b"
+    },
+    {
+      "key": "measurements_20097",
+      "filename": "measurements-20097.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Kiowa County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Kiowa+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Kiowa County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 224452,
+      "sha256": "sha256:a7f008ca3ed88e18acd8f6a2008effec4658dcd5c92504bebd0193308cc5d5dd"
+    },
+    {
+      "key": "measurements_20099",
+      "filename": "measurements-20099.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Labette County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Labette+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Labette County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 29862,
+      "sha256": "sha256:898ba945ac16e4178f699367ef0c63a274f95c61912c0708c92067501bf3b5c6"
+    },
+    {
+      "key": "measurements_20101",
+      "filename": "measurements-20101.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Lane County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Lane+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Lane County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 158426,
+      "sha256": "sha256:68f77448e5f3a5b40df8e6ce0b3c5ef309125fbe31653bccae18c042cf34a2f5"
+    },
+    {
+      "key": "measurements_20103",
+      "filename": "measurements-20103.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Leavenworth County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Leavenworth+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Leavenworth County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 36615,
+      "sha256": "sha256:4f31fbe9787d354ee43b6aa2ea7307bb6cc0bb640ce20336d0cb4a646a98349b"
+    },
+    {
+      "key": "measurements_20105",
+      "filename": "measurements-20105.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Lincoln County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Lincoln+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Lincoln County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 37395,
+      "sha256": "sha256:b08e19e78788a9f98fd0925310884b472711ba8ce563eec4033ed50e681f2fff"
+    },
+    {
+      "key": "measurements_20107",
+      "filename": "measurements-20107.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Linn County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Linn+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Linn County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 22077,
+      "sha256": "sha256:8f7d2485d543aa53be08d5b7aff89b63ef1051987d4731f6ccae67c6ca6aeba6"
+    },
+    {
+      "key": "measurements_20109",
+      "filename": "measurements-20109.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Logan County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Logan+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Logan County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 82072,
+      "sha256": "sha256:55c69974063129ec8aaa57fec39d1bd04e343244c233b54edc0927bd364f86c5"
+    },
+    {
+      "key": "measurements_20111",
+      "filename": "measurements-20111.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Lyon County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Lyon+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Lyon County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 14880,
+      "sha256": "sha256:75522cd49e0696418d11a48c2787fd84c9ce2df07c6c4de5855494a982be541a"
+    },
+    {
+      "key": "measurements_20113",
+      "filename": "measurements-20113.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "McPherson County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=McPherson+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, McPherson County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 506999,
+      "sha256": "sha256:cf41466666f35251147bddcab17924db1c756ad06f7533707f9dc45a2e57466b"
+    },
+    {
+      "key": "measurements_20115",
+      "filename": "measurements-20115.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Marion County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Marion+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Marion County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 2653,
+      "sha256": "sha256:cea4e739c4a69cb04a6d339c41940a567c271b685ffd2d1c7f245bd8e76fa0b2"
+    },
+    {
+      "key": "measurements_20117",
+      "filename": "measurements-20117.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Marshall County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Marshall+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Marshall County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 15165,
+      "sha256": "sha256:6f7b32c4c9141f9794a8d9fd1e28629ca17ada05ad8467ea610ec294a958c310"
+    },
+    {
+      "key": "measurements_20119",
+      "filename": "measurements-20119.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Meade County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Meade+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Meade County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 396436,
+      "sha256": "sha256:eb8c188ff8ddc4a16872fcdccba3be761c0a41f5fa1b9907ea84fe2c385a3a40"
+    },
+    {
+      "key": "measurements_20121",
+      "filename": "measurements-20121.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Miami County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Miami+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Miami County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 11174,
+      "sha256": "sha256:c902a78c05deb27c8fc8fb9f6da793e2ea2afd1d93abb631b7862f736d94a1fb"
+    },
+    {
+      "key": "measurements_20123",
+      "filename": "measurements-20123.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Mitchell County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Mitchell+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Mitchell County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 185332,
+      "sha256": "sha256:78f90600ece47d7e1a24cbb1ebc5a7de4a37af7d5dc108f0c9c20d46461fce77"
+    },
+    {
+      "key": "measurements_20125",
+      "filename": "measurements-20125.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Montgomery County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Montgomery+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Montgomery County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 14698,
+      "sha256": "sha256:eecf245cb7526dfe1d2b06f6a9a95ad4f9b6f3ac7560440aa7baf957ac3afba6"
+    },
+    {
+      "key": "measurements_20127",
+      "filename": "measurements-20127.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Morris County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Morris+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Morris County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 345,
+      "sha256": "sha256:308313aa186b94571ffe60b3c0f40796cbf9c0b952b9de1293a4a98aa26b3c71"
+    },
+    {
+      "key": "measurements_20129",
+      "filename": "measurements-20129.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Morton County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Morton+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Morton County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 203203,
+      "sha256": "sha256:8ebab58989b3ad315b8969db01ceacaf547cd7c97699196c53ce635b7db2c882"
+    },
+    {
+      "key": "measurements_20131",
+      "filename": "measurements-20131.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Nemaha County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Nemaha+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Nemaha County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 65562,
+      "sha256": "sha256:807290375aeaceb1b0e8e1d968846605478962cd3a4bd4c9337ca3a19d42a7a5"
+    },
+    {
+      "key": "measurements_20133",
+      "filename": "measurements-20133.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Neosho County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Neosho+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Neosho County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 21097,
+      "sha256": "sha256:fe80dfc936fa164f5666d5ebe43917ce2cc9bd7d80fd9e5acd54a74135961ef2"
+    },
+    {
+      "key": "measurements_20135",
+      "filename": "measurements-20135.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Ness County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Ness+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Ness County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 141406,
+      "sha256": "sha256:c188d69ad8ad98c535e940182c3d74eccc962ca8fa82ff5bea937e0d891a1482"
+    },
+    {
+      "key": "measurements_20137",
+      "filename": "measurements-20137.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Norton County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Norton+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Norton County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 227597,
+      "sha256": "sha256:4a35c5e6e77d0ed9325f2c0ab5560336ec82598093fdf2ee159213775acb2cdd"
+    },
+    {
+      "key": "measurements_20139",
+      "filename": "measurements-20139.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Osage County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Osage+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Osage County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 12908,
+      "sha256": "sha256:7e85964093606378e844510ad0451d436eaa3fb39d069a253526086f0fd0a233"
+    },
+    {
+      "key": "measurements_20141",
+      "filename": "measurements-20141.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Osborne County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Osborne+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Osborne County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 624027,
+      "sha256": "sha256:2d65aae8a787b7ea061b7546998ff5e30cfe43c158fd9d5989304432260d2c16"
+    },
+    {
+      "key": "measurements_20143",
+      "filename": "measurements-20143.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Ottawa County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Ottawa+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Ottawa County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 71990,
+      "sha256": "sha256:5810c052b8a1721e10d9f7e08724557b24d6b0e4e334b4d76c9f02dd3c4b478f"
+    },
+    {
+      "key": "measurements_20145",
+      "filename": "measurements-20145.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Pawnee County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Pawnee+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Pawnee County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 453391,
+      "sha256": "sha256:0ac2b4ab9f4d78c9b49ac49065cbe744be0056a1ebab5be0d2a698ae5a21c9c6"
+    },
+    {
+      "key": "measurements_20147",
+      "filename": "measurements-20147.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Phillips County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Phillips+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Phillips County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 446552,
+      "sha256": "sha256:5b11125143315257f65235f120d402c131d2e75cf6106dbffda586dda1abebbf"
+    },
+    {
+      "key": "measurements_20149",
+      "filename": "measurements-20149.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Pottawatomie County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Pottawatomie+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Pottawatomie County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 254925,
+      "sha256": "sha256:a1904439865b2cc0e4960af7e7607d049dae6e4c30c7a32b95dd7b83646ea298"
+    },
+    {
+      "key": "measurements_20151",
+      "filename": "measurements-20151.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Pratt County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Pratt+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Pratt County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 434014,
+      "sha256": "sha256:efd9a2a76a9dc2bc766d23885b290fdb9d39cd7edc051bd3f0069df0d4f40ebe"
+    },
+    {
+      "key": "measurements_20153",
+      "filename": "measurements-20153.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Rawlins County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Rawlins+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Rawlins County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 251258,
+      "sha256": "sha256:d8e628d36c1fa694ed71ea9fb2be0d59869f02e7a563759be6ccecc3d00b7a31"
+    },
+    {
+      "key": "measurements_20155",
+      "filename": "measurements-20155.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Reno County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Reno+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Reno County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 2771021,
+      "sha256": "sha256:2ae097098868a1cc01b08c007dadaecb6325daf62eb1d676ea3eba1f6d01fb21"
+    },
+    {
+      "key": "measurements_20157",
+      "filename": "measurements-20157.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Republic County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Republic+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Republic County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 1742723,
+      "sha256": "sha256:ff9c2d75243b48f1117b481d54bcbdbb2ddc56a1cee92c03d8fee0b940268429"
+    },
+    {
+      "key": "measurements_20159",
+      "filename": "measurements-20159.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Rice County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Rice+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Rice County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 170412,
+      "sha256": "sha256:37ea84c25b13ebbe4a097dba8196a01453715fce83d4a5e48dd81be54f8d90c9"
+    },
+    {
+      "key": "measurements_20161",
+      "filename": "measurements-20161.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Riley County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Riley+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Riley County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 418568,
+      "sha256": "sha256:a0c1f31fad33ed5d5efaecf35c7385947a3dd066c0b47d75bf76bea21bf10540"
+    },
+    {
+      "key": "measurements_20163",
+      "filename": "measurements-20163.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Rooks County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Rooks+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Rooks County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 232318,
+      "sha256": "sha256:2ddbbf3e99a59c996deb91912b1977b975056bdeefccaee3ed7f95947d84bd40"
+    },
+    {
+      "key": "measurements_20165",
+      "filename": "measurements-20165.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Rush County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Rush+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Rush County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 512271,
+      "sha256": "sha256:eb5150088f816626fa8253fd67e51775be641cdea995b0792029085eb1e095bd"
+    },
+    {
+      "key": "measurements_20167",
+      "filename": "measurements-20167.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Russell County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Russell+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Russell County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 76300,
+      "sha256": "sha256:3fa1e893785b4610fb6265ac7eed4b5b97deda6d1a5eb6796659b066d4f93cfa"
+    },
+    {
+      "key": "measurements_20169",
+      "filename": "measurements-20169.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Saline County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Saline+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Saline County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 236286,
+      "sha256": "sha256:9de40a3e42ff5a613938f715750c5773e935d34fcc3685516ab270a445f024ad"
+    },
+    {
+      "key": "measurements_20171",
+      "filename": "measurements-20171.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Scott County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Scott+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Scott County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 804351,
+      "sha256": "sha256:f3f415b8f75e28cba16d000f06c31deb5da14ff6e78817838dd5b54e953fedbe"
+    },
+    {
+      "key": "measurements_20173",
+      "filename": "measurements-20173.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Sedgwick County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Sedgwick+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Sedgwick County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 6360477,
+      "sha256": "sha256:86afcbd3d94f1a3aea78d59a3d26bda6c63e8e43d274bc9a2175d6eb9a56ebb5"
+    },
+    {
+      "key": "measurements_20175",
+      "filename": "measurements-20175.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Seward County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Seward+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Seward County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 218102,
+      "sha256": "sha256:16429b03c40bc40438e9c08880219d45a6a1f945d2e9008f786af60a05da1710"
+    },
+    {
+      "key": "measurements_20177",
+      "filename": "measurements-20177.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Shawnee County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Shawnee+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Shawnee County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 578330,
+      "sha256": "sha256:533fb8faa25bf6ad8b49dc1e85f322df9f4ab9f67fbfbdf9ee2d4b55d7f06236"
+    },
+    {
+      "key": "measurements_20179",
+      "filename": "measurements-20179.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Sheridan County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Sheridan+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Sheridan County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 399848,
+      "sha256": "sha256:170dede7b89be4379d075228a00d913f7f5f63f04eec71f38dfb789724b16dbe"
+    },
+    {
+      "key": "measurements_20181",
+      "filename": "measurements-20181.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Sherman County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Sherman+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Sherman County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 674686,
+      "sha256": "sha256:8b9d4725b1cf543f90e4ae108e5e0fbfddbcc5bd0593da2c493dc7df302ef0aa"
+    },
+    {
+      "key": "measurements_20183",
+      "filename": "measurements-20183.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Smith County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Smith+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Smith County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 379788,
+      "sha256": "sha256:8d847f984f5997b9762b0c7860027b3c375e886a52f1f64a74a5e500064de0f2"
+    },
+    {
+      "key": "measurements_20185",
+      "filename": "measurements-20185.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Stafford County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Stafford+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Stafford County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 556006,
+      "sha256": "sha256:907f524d21bc9c747d7584e17eed7c3669b66ea584c8d2fc597782e881cac5d5"
+    },
+    {
+      "key": "measurements_20187",
+      "filename": "measurements-20187.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Stanton County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Stanton+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Stanton County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 316913,
+      "sha256": "sha256:dff6f886083ecd03b0c2d456199d12a215157191bcdaa763bf5907c47495a134"
+    },
+    {
+      "key": "measurements_20189",
+      "filename": "measurements-20189.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Stevens County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Stevens+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Stevens County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 265394,
+      "sha256": "sha256:002d1aef5bc20cfcb96a986042f0d261eeb8e8ec7d27b153b8d6fe15d495555f"
+    },
+    {
+      "key": "measurements_20191",
+      "filename": "measurements-20191.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Sumner County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Sumner+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Sumner County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 73395,
+      "sha256": "sha256:a5459841219321c92067f1c3da5853825ec1847cf08e0bfcf32e01f12dea1463"
+    },
+    {
+      "key": "measurements_20193",
+      "filename": "measurements-20193.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Thomas County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Thomas+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Thomas County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 692052,
+      "sha256": "sha256:a3da3189b6056ce8483d0368f3206391fa92b26019072d68f766dbd2b99131ec"
+    },
+    {
+      "key": "measurements_20195",
+      "filename": "measurements-20195.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Trego County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Trego+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Trego County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 221550,
+      "sha256": "sha256:1f3d3180f90935d1716a67c66acb1c3b942f8d23369e3b206d7880a73f0b1671"
+    },
+    {
+      "key": "measurements_20197",
+      "filename": "measurements-20197.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Wabaunsee County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Wabaunsee+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Wabaunsee County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 21805,
+      "sha256": "sha256:5b2f7395f93d3d4c2f049925b5dc5aa13f840a02627ac0a530b2ef72ee25f869"
+    },
+    {
+      "key": "measurements_20199",
+      "filename": "measurements-20199.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Wallace County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Wallace+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Wallace County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 249342,
+      "sha256": "sha256:7cc1b96091186db2af5266c61140bbc7d512541fd6312eeb95da3bb9c9ca30eb"
+    },
+    {
+      "key": "measurements_20201",
+      "filename": "measurements-20201.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Washington County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Washington+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Washington County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 27160,
+      "sha256": "sha256:f468462ac99ab445326c85ecacd77e46d4a91fcd28ee64664afed0f87d15080b"
+    },
+    {
+      "key": "measurements_20203",
+      "filename": "measurements-20203.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Wichita County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Wichita+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Wichita County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 487959,
+      "sha256": "sha256:6e0b93ca097fdc3ba31035fabbfbf03523fd21be699832142f99a82b3c4c3c19"
+    },
+    {
+      "key": "measurements_20205",
+      "filename": "measurements-20205.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Wilson County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Wilson+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Wilson County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 16637,
+      "sha256": "sha256:247e83086b4e00cbd6b71eff567cc6484e62979f0d32ceebc380ac14eda6dfb8"
+    },
+    {
+      "key": "measurements_20207",
+      "filename": "measurements-20207.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Woodson County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Woodson+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Woodson County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 529,
+      "sha256": "sha256:988a68a3ae012cb4240cbdde223b5f0df1fc2735cff54c6524e4dcd193bcea90"
+    },
+    {
+      "key": "measurements_20209",
+      "filename": "measurements-20209.csv",
+      "collection": "field-measurements",
+      "query": {
+        "f": "json",
+        "state_name": "Kansas",
+        "county_name": "Wyandotte County",
+        "parameter_code": "72019",
+        "limit": 10000,
+        "skipGeometry": "true",
+        "properties": "monitoring_location_id,time,value,unit_of_measure,approval_status,qualifier,reading_type,measuring_agency"
+      },
+      "url": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements/items?f=json&state_name=Kansas&county_name=Wyandotte+County&parameter_code=72019&limit=10000&skipGeometry=true&properties=monitoring_location_id%2Ctime%2Cvalue%2Cunit_of_measure%2Capproval_status%2Cqualifier%2Creading_type%2Cmeasuring_agency",
+      "title": "USGS Water Data API, depth-to-water field measurements, Wyandotte County",
+      "publisher": "U.S. Geological Survey",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 165171,
+      "sha256": "sha256:64af634222a061d15e582e4431df00c1e66b0f47be17d71941a9fee0c6204341"
+    }
+  ]
+}
