@@ -52,6 +52,7 @@ import { KANSAS_CENTRE, SUN_PLACE_SOURCE_ID, SUN_TIME_NOTE, coordinateLabel, inK
 import { SURFACE_OBS_API_PATH, SURFACE_OBS_REFRESH_MS, SURFACE_OBS_SOURCE_ID, stationDetail, surfaceCollection, surfaceKey, surfaceList, surfaceReading, syncSurfaceObs, validSurfaceEnvelope } from "./surface-obs";
 import type { MetarObservation } from "./aviation-weather";
 import { WELLS_SNAPSHOT_PATH, WELL_PICK_SOURCE_ID, syncWellPick, validWellLevels, wellKgsPage, wellLevelsApiPath, wellLevelsKey, wellPlot, wellReading, wellSites, wellsNear, wellUsgsPage, type WellLevels, type WellSite } from "./well-levels";
+import { HazardCamera, QuakeStudy, TornadoStudy } from "./hazard-study";
 import { TORNADO_DEFAULT_FILTER, TORNADO_RATINGS, TORNADO_SOURCE_ID, UNRATED_COLOR, syncTornadoRecord, tornadoCollection, tornadoDetail, tornadoKey, tornadoList, tornadoReading, tornadoSelect, tornadoYears, validTornadoRecord, type TornadoFilter, type TornadoRecord } from "./tornado-record";
 import { CHAMBERS, LEGISLATURE_SOURCE_ID, legislatureApiPath, legislatureKey, legislatureList, legislatureReading, syncLegislature, validLegislature, type Chamber, type LegislatureDistricts } from "./state-legislature";
 import { CDL_LATEST_YEAR, CDL_SOURCE_ID, CDL_YEARS, cdlKey, cdlPointApiPath, cdlReading, inCdlRegion, syncCropland, validCdlPointReply, type CdlPoint } from "./cropland";
@@ -1617,6 +1618,7 @@ export default function Home() {
   const [analysisArea, setAnalysisArea] = useState<MapBoundsState | null>(null);
   const [boxDragMode, setBoxDragMode] = useState<BoxDragMode>("zoom");
   const [importPreview, setImportPreview] = useState<LocalImportPreview | null>(null);
+  const [faultContrast, setFaultContrast] = useState(false);
   const [importPreviewVisible, setImportPreviewVisible] = useState(false);
   const [importError, setImportError] = useState("");
   const [importBusy, setImportBusy] = useState(false);
@@ -4691,7 +4693,7 @@ export default function Home() {
   const tornadoChosen = useMemo(() => tornadoRecord ? tornadoSelect(tornadoRecord, tornadoFilter) : [], [tornadoRecord, tornadoFilter]);
   const tornadoTracks = useMemo(() => tornadoRecord ? tornadoCollection(tornadoChosen) : null, [tornadoRecord, tornadoChosen]);
   const tornadoItems = useMemo(() => tornadoList(tornadoChosen), [tornadoChosen]);
-  const tornadoSelected = tornadoPicked ? tornadoRecord?.tornadoes.find(t => t.id === tornadoPicked) ?? null : null;
+  const tornadoSelected = tornadoPicked ? tornadoChosen.find(t => t.id === tornadoPicked) ?? null : null;
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !styleReady) return;
@@ -9376,6 +9378,7 @@ export default function Home() {
     const inspectionGeneration = ++importInspectionGenerationRef.current;
     setImportBusy(true);
     setImportError("");
+    setFaultContrast(false);
     importPreviewRef.current = null;
     importPreviewVisibleRef.current = false;
     setImportPreview(null);
@@ -9449,6 +9452,20 @@ export default function Home() {
     }
   };
 
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !styleReady) return;
+    const sync = () => {
+      const id = "kfm-import-preview-fault-emphasis";
+      if (!map.getLayer(id)) return;
+      const value = faultContrast && importPreview?.renderAllowed && importPreviewVisible ? "visible" : "none";
+      if (map.getLayoutProperty(id, "visibility") !== value) map.setLayoutProperty(id, "visibility", value);
+    };
+    sync();
+    map.on("styledata", sync);
+    return () => { map.off("styledata", sync); };
+  }, [faultContrast, importPreview, importPreviewVisible, styleReady]);
+
   const toggleImportPreview = () => {
     if (!importPreview?.renderAllowed) {
       announce("The inspected file has no previewable geometry inside the supported Kansas context");
@@ -9463,6 +9480,7 @@ export default function Home() {
 
   const clearImportPreview = () => {
     importInspectionGenerationRef.current += 1;
+    setFaultContrast(false);
     importPreviewRef.current = null;
     importPreviewVisibleRef.current = false;
     setImportPreview(null);
@@ -11700,6 +11718,11 @@ export default function Home() {
     if (mapUtilityView === "compare") setMapUtilityOpen(false);
     activateMapRepresentation(mode, "start");
   };
+  const hazardCamera = {
+    terrain: projection === "mercator" && scenePreset === "elevation-3d",
+    pitch: view.pitch, bearing: view.bearing, onCamera: composeSceneCamera,
+    onTerrain: () => activateMapRepresentation("terrain"),
+  };
   const explorerHeaderRef = useRef<HTMLElement>(null);
   useEffect(() => {
     if (explorerHeaderRef.current) return installExplorerMenuDismissal(explorerHeaderRef.current);
@@ -12287,6 +12310,11 @@ export default function Home() {
           </div>
           <div className="layer-catalog-body" hidden={starterPanelOpen || sourceStatusOpen || leftPanelMode !== "layers" && leftPanelMode !== "live"}>
           <div className="layer-browse-context" hidden={layerCatalogView === "selected"}><TopicSelect label="Layer topic" value={officialWorkspace} onChange={topic => { setOfficialWorkspace(topic); setOfficialCatalogFilter("all"); }} /><span role="status">{layerCatalogView === "selected" ? `${matchingCatalogEntries.length} of ${selectedMapLayerCount} selected` : `${matchingCatalogEntries.length} ${matchingCatalogEntries.length === 1 ? "layer" : "layers"}`}</span></div>
+          {officialWorkspace === "geology" && <details>
+            <summary>Fault traces · local comparison</summary>
+            <p>Use a fault-only line file with a known source and scale. Geologic unit borders are not automatically faults.</p>
+            <button type="button" onClick={e => openMapUtility("import", e.currentTarget)}>Preview fault lines</button>
+          </details>}
           {officialWorkspace === "geology" && <GeologyLayerControls visibility={geologyPointVisibility} onVisibility={setGeologyPointKind} mineVisibility={geologyMineVisibility} onMineVisibility={setGeologyMineKind}
             earthquakeMode={quakeRecordOn ? "record" : officialVisibility["usgs-earthquakes"] ? "recent" : "off"}
             onEarthquakeMode={setGeologyEarthquakeMode} onUnderground={toggleUnderground} recentTime={officialArchiveDays["usgs-earthquakes"]} />}
@@ -12581,6 +12609,10 @@ export default function Home() {
                 <label><span>Opacity</span><input type="range" min="10" max="100" value={Math.round(officialOpacity["nws-radar"] * 100)} onChange={(event) => setOfficialContextOpacity("nws-radar", Number(event.target.value) / 100)} aria-valuetext={`${Math.round(officialOpacity["nws-radar"] * 100)} percent`} /></label>
                 <button type="button" onClick={() => void refreshNoaaRadarManifest()} disabled={noaaRadarManifestState === "loading"}>Refresh</button>
               </div>
+              {projection === "mercator" && <div className="noaa-radar-motion-note">
+                <HazardCamera {...hazardCamera} />
+                Base reflectivity is a surface overlay. See Observatory → Storm cells for 3D rotation detections.
+              </div>}
               <details className="noaa-radar-legend">
                 <summary>Reflectivity legend + source</summary>
                 <img src={NOAA_RADAR_LEGEND_URL} width="272" height="21" loading="lazy" alt="NOAA base-reflectivity color legend in dBZ" />
@@ -12687,7 +12719,10 @@ export default function Home() {
               reading: tornadoRecord ? tornadoReading(tornadoRecord, tornadoFilter, tornadoChosen) : null,
               series: [...TORNADO_RATINGS.map(r => ({ name: r.name, color: r.color })), { name: "Unrated", color: UNRATED_COLOR }],
               years: tornadoYearList, year: tornadoFilter.year, minRating: tornadoFilter.minRating, list: tornadoItems,
-              picked: tornadoSelected ? { id: tornadoSelected.id, detail: tornadoDetail(tornadoSelected) } : null } : undefined}
+              picked: tornadoSelected ? { id: tornadoSelected.id, detail: tornadoDetail(tornadoSelected),
+                study: tornadoOn && !undergroundOpen && projection === "mercator" && styleReady
+                  ? <TornadoStudy key={tornadoSelected.id + String(!reducedMotion && !renderEfficient)} event={tornadoSelected} mapRef={mapRef}
+                      allowMotion={!reducedMotion && !renderEfficient} camera={hazardCamera} /> : null } : null } : undefined}
             onTornadoes={showTornadoRecord} onTornadoYear={year => setTornadoFilter(filter => ({ ...filter, year }))} onTornadoRating={minRating => setTornadoFilter(filter => ({ ...filter, minRating }))}
             onTornadoPick={pickTornado} onTornadoClear={() => setTornadoPicked(null)}
             legislature={activeCategoryMap.tools?.includes("legislature") ? { chamber: legislatureChamber,
@@ -12792,6 +12827,7 @@ export default function Home() {
             quakes={activeCategoryMap.tools?.includes("quakes") ? { on: quakeRecordOn, loading: quakeRecordOn && !quakeRecord && !quakeRecordFailed, failed: quakeRecordFailed,
               counts: quakeCounts, total: quakeRecord?.events.length ?? 0, startYear: quakeRecord?.startYear ?? 1973, endYear: quakeRecord?.endYear ?? new Date().getUTCFullYear(),
               minMagnitude: quakeRecord?.minMagnitude ?? 2.5, truncated: Boolean(quakeRecord?.truncated), year: quakeRecordYear, month: quakeRecordMonth, months: quakeMonths,
+              study: quakeRecordOn && quakeRecord && quakeRecordSelected ? <QuakeStudy selected={quakeRecordSelected} record={quakeRecord} /> : null,
               selected: quakeRecordSelected, selectedUrl: quakeRecordSelected ? earthquakeEventUrl(quakeRecordSelected.id) : null, list: quakeEventList, plots: quakePlots } : undefined}
             onQuakes={on => on ? showQuakeRecord(true) : setGeologyEarthquakeMode("recent")}
             outlook={activeCategoryMap.tools?.includes("outlook") ? { day: outlookDay, product: outlookProduct, products: outlookDay ? outlookProducts(outlookDay) : [], loading: Boolean(outlookId && !shownOutlook && outlookFailed !== outlookId),
@@ -13222,6 +13258,10 @@ export default function Home() {
                     <article><span>GEOMETRIES</span><strong>{Object.values(importPreview.geometryCounts).reduce((sum, count) => sum + count, 0)}</strong><small>{Object.keys(importPreview.geometryCounts).length} types</small></article>
                     <article data-state={importPreview.renderAllowed ? "PASS" : "BLOCK"}><span>MAP PREVIEW</span><strong>{importPreview.renderAllowed ? importPreviewVisible ? "VISIBLE" : "HIDDEN" : "BLOCKED"}</strong><small>{importPreview.coverage.replaceAll("_", " ").toLowerCase()}</small></article>
                   </div>
+                  {importPreview.renderAllowed && importPreviewVisible && (importPreview.geometryCounts.LineString || importPreview.geometryCounts.MultiLineString) ? <div>
+                    <label><input type="checkbox" checked={faultContrast} onChange={e => setFaultContrast(e.currentTarget.checked)} /> Emphasize fault traces in this file</label>
+                    <p>Dark casing highlights every imported line. Use a fault-only file. Local preview does not verify fault identity, activity or a link to earthquakes.</p>
+                  </div> : null}
                   <article className="import-file-card"><header><div><span>INSPECTED FILE</span><h4>{importPreview.fileName}</h4></div><strong>{importPreview.authority}</strong></header><dl>
                     <div><dt>Bounds</dt><dd>{importPreview.bounds ? importPreview.bounds.map((value) => value.toFixed(4)).join(" · ") : "NO GEOMETRY"}</dd></div>
                     <div><dt>Attribution</dt><dd>{importPreview.attribution ?? "NOT FOUND"}</dd></div>
