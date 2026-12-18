@@ -9719,17 +9719,18 @@ export default function Home() {
       });
     }
     const region = regionalViewRef.current;
-    const cameraTarget = mode === "globe" && !wasGlobe ? (cinematic && map ? {
+    const fullCamera: ViewState | undefined = mode === "globe" && !wasGlobe ? (cinematic && map ? {
       center: region.center, pitch: 0, bearing: 0,
       zoom: earthFrameZoom(map.getContainer().clientWidth, map.getContainer().clientHeight, region.center[1], nextFieldOfView),
     } : GLOBE_VIEWPOINTS.earth)
       : mode !== "globe" && wasGlobe ? { ...regionalViewRef.current, pitch: nextPitch, bearing: nextBearing }
-        : { pitch: nextPitch, bearing: nextBearing };
-    if (!map && "center" in cameraTarget) pendingViewRef.current = cameraTarget;
-    if (animate && map && "zoom" in cameraTarget && typeof cameraTarget.zoom === "number") {
-      map.easeTo({ ...cameraTarget, duration: scaleTravelMs(map.getZoom(), cameraTarget.zoom), easing: scaleTravelEase, essential: false });
+        : undefined;
+    if (!map && fullCamera) pendingViewRef.current = fullCamera;
+    if (animate && map && fullCamera) {
+      map.easeTo({ ...fullCamera, duration: scaleTravelMs(map.getZoom(), fullCamera.zoom), easing: scaleTravelEase, essential: false });
     } else {
-      map?.easeTo({ ...cameraTarget, duration: motionDuration(420), essential: false });
+      const target = fullCamera ?? { pitch: nextPitch, bearing: nextBearing };
+      map?.easeTo({ ...target, duration: motionDuration(420), essential: false });
     }
     if (mode === "globe") { setLeftOpen(false); setRightOpen(false); setSourceStatusOpen(false); setMapUtilityOpen(false); }
     announce(`${mode === "terrain" ? "Terrain 3D display" : mode === "globe" ? "Globe display" : "2D evidence display"} applied · active time and selection preserved`);
