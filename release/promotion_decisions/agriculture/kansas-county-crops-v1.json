@@ -1,0 +1,16 @@
+{
+  "id": "promo:agriculture:kansas-county-crops:v1",
+  "version": "v1",
+  "domain": "agriculture",
+  "run_id": "data/processed/agriculture/kansas-county-crops/build-receipt.json",
+  "decision": "APPROVE",
+  "evidence_ref": "release/manifests/agriculture/kansas-county-crops-v1.json",
+  "evidence_bundle_uri": "data/raw/agriculture/kansas-county-crops/capture-manifest.json",
+  "rollback_card_uri": "docs/domains/agriculture/kansas-county-crops.md#rollback",
+  "policy_bundle": "none-evaluated: owner decision only; no policy engine evaluates releases yet",
+  "decided_at": "2026-12-18T17:58:17Z",
+  "review": {
+    "reviewer": "project-owner",
+    "ticket": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6566"
+  }
+}

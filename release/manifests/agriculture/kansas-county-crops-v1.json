@@ -3,8 +3,8 @@
   "schema_version": "1.0.0",
   "profile_status": "PROPOSED_INACTIVE",
   "execution_mode": "FIXTURE_ONLY",
-  "id": "release-manifest:c2ff16a72d041f2b6f9b4ef3",
-  "spec_hash": "sha256:c2ff16a72d041f2b6f9b4ef3e39a32a6f835ac3c5b8583a5ad477a90e776abcb",
+  "id": "release-manifest:0aa405f63969108667da5e98",
+  "spec_hash": "sha256:0aa405f63969108667da5e98e40e5142a43522647948ac0b5e0401ced5d96b6b",
   "release_id": "release:agriculture:kansas-county-crops:v1",
   "release_version": "v1",
   "title": "Kansas county crops v1: winter wheat, corn, sorghum and soybean acres, production and yield by county, NASS 1926-2025",
@@ -45,7 +45,9 @@
     "data/raw/agriculture/kansas-county-crops/capture-manifest.json"
   ],
   "policy_decision_refs": [],
-  "promotion_decision_refs": [],
+  "promotion_decision_refs": [
+    "release/promotion_decisions/agriculture/kansas-county-crops-v1.json"
+  ],
   "review_record_refs": [],
   "catalog_refs": [],
   "proof_refs": [
@@ -57,7 +59,7 @@
   "attestation_refs": [],
   "release_scope": {
     "audience": "INTERNAL",
-    "rights_status": "UNKNOWN",
+    "rights_status": "APPROVED",
     "sensitivity_status": "PUBLIC_SAFE",
     "generalized": false,
     "transform_receipt_refs": []

@@ -3,7 +3,7 @@ doc_id: kfm://doc/agriculture/kansas-county-crops
 title: Kansas county crops v1 — dataset card
 type: dataset-card
 version: v1.0
-status: candidate; waiting for the project owner's promotion decision
+status: promoted by the project owner on 2026-12-18; shown on the public county pages and the time explorer once the live-site change is deployed
 owners: ["project-owner"]
 created: 2026-12-18
 updated: 2026-12-18
@@ -26,8 +26,7 @@ this one is the **history**: how many acres of each big Kansas field crop each c
 harvested, how much it produced and how much each acre yielded, year by year, from the USDA National
 Agricultural Statistics Service (NASS) county estimates.
 
-**Status:** candidate. Rights are `UNKNOWN` in the manifest until the project owner decides on
-promotion.
+**Status:** promoted. The project owner approved the release on 2026-12-18. The county pages and the time explorer on the public site draw it from a checksummed copy of these files (see [Promotion](#promotion)).
 
 ## What is in it
 
@@ -107,8 +106,11 @@ file gave identical checksums.
 
 ## Promotion
 
-Waiting for the project owner. NASS data are a U.S. Government work in the public domain, so no
-license limits reuse; cite USDA NASS.
+The project owner approved promotion on 2026-12-18. The decision is recorded in
+`release/promotion_decisions/agriculture/kansas-county-crops-v1.json`. NASS data are a U.S. Government work in the public domain, so no license limits reuse; cite USDA NASS.
+
+The manifest now has rights `APPROVED` and points to that decision. Like the earlier releases, it still says
+`CANDIDATE` with audience `INTERNAL`, because the release-manifest contract is fixture-only.
 
 ## Rollback
 
