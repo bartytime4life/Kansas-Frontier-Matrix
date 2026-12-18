@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import type { Map as MapLibreMap } from "./maplibre-seam";
+import { VolumeStudy } from "./observatory/volume-study";
 import type { Tornado } from "./tornado-record";
 import type { EarthquakeRecord, EarthquakeRecordEvent } from "./earthquake-record";
 import { displacement, nearbyEvents, trackPoint } from "./hazard-geometry";
@@ -92,7 +93,8 @@ export function TornadoStudy({ mapRef, event, allowMotion, camera }: TornadoStud
   }, [event, mapRef, tracked, visible]);
   useEffect(() => { if (visible) mapRef.current?.triggerRepaint(); }, [fraction, mapRef, visible]);
 
-  if (!tracked || !vector || vector.bearing === null) return <p>No distinct endpoint. Track replay unavailable.</p>;
+  const radar = <VolumeStudy event={event} onOpen={() => setPlaying(false)} />;
+  if (!tracked || !vector || vector.bearing === null) return <><p>No distinct endpoint. Track replay unavailable.</p>{radar}</>;
   return <section aria-label="Historical tornado illustration">
     <p>{vector.km.toFixed(1)} km between endpoints · initial bearing {Math.round(vector.bearing) % 360}° true</p>
     <small>Illustrated straight track. The symbol and 12-second playback do not measure tornado shape, wind, speed or duration.</small>
@@ -103,6 +105,7 @@ export function TornadoStudy({ mapRef, event, allowMotion, camera }: TornadoStud
         onChange={e => { setPlaying(false); setVisible(true); seek(e.currentTarget.valueAsNumber / 100); }} />
     </label>
     <HazardCamera {...camera} />
+    {radar}
   </section>;
 }
 
