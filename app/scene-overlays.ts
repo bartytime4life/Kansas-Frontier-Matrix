@@ -77,13 +77,13 @@ export function kansasGlowLayers(): LayerSpecification[] {
   return [
     { id: KANSAS_GLOW_LAYER_IDS[0], type: "line", source: KANSAS_GLOW_SOURCE_ID, filter: ["==", ["get", "role"], "outline"], layout: { "line-join": "round" }, paint: {
       "line-color": "#f2c55c",
-      "line-width": ["interpolate", ["linear"], ["zoom"], 0, 3, 4, 10, 9, 22],
-      "line-blur": ["interpolate", ["linear"], ["zoom"], 0, 3, 4, 8, 9, 16],
-      "line-opacity": 0.34,
+      "line-width": ["interpolate", ["linear"], ["zoom"], 0, 3, 4, 10, 6, 15, 9, 8, 13, 3],
+      "line-blur": ["interpolate", ["linear"], ["zoom"], 0, 3, 4, 8, 6, 11, 9, 6, 13, 2],
+      "line-opacity": ["interpolate", ["linear"], ["zoom"], 0, 0.32, 6, 0.38, 9, 0.18, 13, 0.06],
     } },
     { id: KANSAS_GLOW_LAYER_IDS[1], type: "line", source: KANSAS_GLOW_SOURCE_ID, filter: ["==", ["get", "role"], "outline"], layout: { "line-join": "round" }, paint: {
       "line-color": "#ffe2a0",
-      "line-width": ["interpolate", ["linear"], ["zoom"], 0, 0.6, 4, 1.2, 9, 2.2],
+      "line-width": ["interpolate", ["linear"], ["zoom"], 0, 0.6, 4, 1.2, 7, 1.8, 12, 1.1],
       "line-opacity": 0.7,
     } },
     // A soft point of light marks Kansas from orbit and fades as it grows on screen.

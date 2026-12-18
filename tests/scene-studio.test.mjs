@@ -91,7 +91,7 @@ async function environmentCallback() {
   const tree = ts.createSourceFile("runtime.ts", source, ts.ScriptTarget.Latest, true);
   const statement = (name) => tree.statements.find((node) => ts.isVariableStatement(node) && node.declarationList.declarations.some((decl) => decl.name.getText(tree) === name)).getText(tree).replace(/^export /, "");
   const code = transpile(`${statement("SCENE_SKIES")}\n${statement("applySceneEnvironment")}`);
-  return new Function("effects", `const { effectiveSceneLight, registerCurtainLight, sceneEffectsFor, CINEMATIC_SKIES, GLOBE_ATMOSPHERE_BLEND, CINEMATIC_LIGHT_COLOR, CINEMATIC_LIGHT_INTENSITY } = effects; ${code}; return applySceneEnvironment;`)(effects);
+  return new Function("effects", `const { effectiveSceneLight, registerCurtainLight, sceneEffectsFor, cinematicEnvironment, GLOBE_ATMOSPHERE_BLEND } = effects; ${code}; return applySceneEnvironment;`)(effects);
 }
 
 function curtainHarness() {

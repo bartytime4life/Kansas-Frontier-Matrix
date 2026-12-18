@@ -252,3 +252,14 @@ test("the night sky is removed when switched off, and a failure to add it never 
   assert.equal(overlays.syncNightSky(broken, "night", 210, false), false);
   assert.equal(broken.getLayer(overlays.NIGHT_SKY_LAYER_ID), undefined);
 });
+
+test("the Kansas halo recedes at local zoom without removing the edge", async () => {
+  const [halo, edge] = (await loadOverlays()).kansasGlowLayers();
+  for (const key of ["line-width", "line-opacity", "line-blur"]) {
+    const expression = halo.paint[key];
+    assert.deepEqual(expression.slice(0, 3), ["interpolate", ["linear"], ["zoom"]]);
+    assert.ok(expression.at(-1) < expression[8]);
+    for (let i = 5; i < expression.length; i += 2) assert.ok(expression[i] > expression[i - 2]);
+  }
+  assert.ok(edge.paint["line-width"].at(-1) >= 1);
+});

@@ -17,7 +17,7 @@ import { createDaylightShaderLayer, DAYLIGHT_SHADE_STOPS, type DaylightShaderLay
 import { ORIENTATION_SOURCE_ID, orientationLayers, orientationSource } from "./kansas-orientation";
 import { BASEMAP_HILLSHADE_LAYER_ID, BASEMAP_RELIEF_DEM_SOURCE_ID, CATEGORY_BASEMAPS, localReliefShade, reliefDemSource } from "./category-basemaps";
 import { CATEGORY_BASEMAP_KEYS, type CategoryBasemapKey } from "./category-basemap-keys";
-import { CINEMATIC_LIGHT_COLOR, CINEMATIC_LIGHT_INTENSITY, CINEMATIC_SKIES, GLOBE_ATMOSPHERE_BLEND, SELECTION_PULSE_LAYER_ID, effectiveSceneLight, registerCurtainLight, reliefPaintFor, sceneEffectsFor } from "./scene-effects";
+import { cinematicEnvironment, GLOBE_ATMOSPHERE_BLEND, SELECTION_PULSE_LAYER_ID, effectiveSceneLight, registerCurtainLight, reliefPaintFor, sceneEffectsFor } from "./scene-effects";
 
 export type BasemapKey = "standard" | CategoryBasemapKey | "imagery" | "kansas-aerial" | "photoreal" | "midnight" | "prairie" | "streets" | "topo";
 export type AtmospherePreset = "night" | "dusk" | "clear";
@@ -887,13 +887,14 @@ export const applySceneEnvironment = (map: MapLibreMap, preset: AtmospherePreset
     });
     return;
   }
-  map.setSky({ ...CINEMATIC_SKIES[scene.preset], "atmosphere-blend": GLOBE_ATMOSPHERE_BLEND as unknown as number });
+  const environment = cinematicEnvironment(scene);
+  map.setSky({ ...environment.sky, "atmosphere-blend": GLOBE_ATMOSPHERE_BLEND as unknown as number });
   map.setLight({
     anchor: "map",
     // MapLibre's polar angle is measured from straight overhead.
     position: [1.5, scene.azimuth, Math.max(15, Math.min(84, 90 - scene.altitude))],
-    color: CINEMATIC_LIGHT_COLOR[scene.preset],
-    intensity: CINEMATIC_LIGHT_INTENSITY[scene.preset],
+    color: environment.color,
+    intensity: environment.intensity,
   });
 };
 

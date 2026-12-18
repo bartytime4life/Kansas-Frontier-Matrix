@@ -130,3 +130,15 @@ During development, the curtain's first version re-sampled terrain under the who
 Choose **Plain** in the Scene panel (or switch effects off) to restore the previous relief palette, sky, border, 2D map and building paint. To remove the change entirely, revert the commit. No stored data, database schema, API, URL or saved-workspace format is affected; the only new storage is the device-local `kfm-scene-effects-v1` preference, which is ignored once the code is reverted.
 
 The [Scene Studio](scene-studio.md) adds coordinated presentation recipes, direct camera/lens controls and runtime curtain/outline palettes to these effects.
+
+## Camera and light refinement
+
+The existing flyover eases both travel and bearing drift to rest at each stop. The gold line under the caption indicates the stop number as a fraction of the tour. It never represents elapsed observation time. Selection rings fade quadratically. The statewide halo narrows at street scale, and globe haze fades further at close zoom. The decorative curtain uses periodic folds and screen-space derivatives to attenuate fine rays. Large star sprites feather at the edge and compress bright highlights. Catalog coordinates and magnitudes remain unchanged.
+
+Check the first and last stops, a manual interruption, long mobile captions, reduced motion, Plain and Battery saver. Compare the globe limb and flat border at zoom 4, 6, 9 and 13. Check star visibility at low pixel density. Compare frame times against the same camera and device before acceptance. Revert the presentation patch as a unit to restore previous appearance. No data migration is involved.
+
+## Sun-following twilight
+
+With Cinematic and Follow sun enabled, solar elevation blends night into dusk from −10° to −2°, then dusk into clear from 6° to 18°. These are artistic thresholds. The sky, horizon, fog, directional light and terrain colors blend in linear light. The study clock drives the updates without an extra animation loop. Manual looks retain their exact colors. Switching Cinematic off restores the original rendering path.
+
+Check both directions across −6° and 12° using the time study. The label can change while the colors remain continuous. The existing opposite fill direction at sunset, star eligibility and border palette still follow their discrete rules. The effect does not simulate measured atmospheric conditions or cast real terrain shadows. Revert the twilight commit alone to restore preset-based solar color changes.

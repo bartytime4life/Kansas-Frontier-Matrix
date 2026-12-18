@@ -362,3 +362,57 @@ test("flight focus leases hide only the decorative curtain across style and pref
   effects.registerSceneEffects(map,{...effects.DEFAULT_SCENE_EFFECTS});effects.syncBorderCurtain(map,false);
   const fourth=effects.leaseBorderCurtainSuppression(map);fourth();assert.equal(effects.curtainIsVisible(map),true,"the last lease restores the current visible preference");
 });
+
+test("flyover timing settles at both ends and never reverses", async () => {
+  const { flyoverEase: ease, GLOBE_ATMOSPHERE_BLEND: blend } = await loadSceneEffects();
+  assert.deepEqual([-1, 0, 0.5, 1, 2, NaN].map(ease), [0, 0, 0.5, 1, 1, 0]);
+  assert.ok(ease(0.01) < 0.00001 && 1 - ease(0.99) < 0.00001);
+  for (let i = 1; i <= 100; i++) assert.ok(ease(i / 100) >= ease((i - 1) / 100));
+  for (let i = 5; i < blend.length; i += 2) {
+    assert.ok(blend[i] > blend[i - 2] && blend[i + 1] < blend[i - 1]);
+  }
+  const page = await read("app/page.tsx");
+  assert.equal(page.match(/duration: stop\.(flight|dwell)Ms, easing: flyoverEase/g)?.length, 2);
+});
+
+test("cinematic solar ramps preserve manual looks and stay continuous at classification boundaries", async () => {
+  const fx = await loadSceneEffects();
+  for (const preset of ["night", "dusk", "clear"]) {
+    const expected = { sky: fx.CINEMATIC_SKIES[preset], color: fx.CINEMATIC_LIGHT_COLOR[preset], intensity: fx.CINEMATIC_LIGHT_INTENSITY[preset] };
+    assert.deepEqual(fx.cinematicEnvironment({ preset, source: "manual", solarElevation: 12 }), expected);
+    assert.deepEqual(fx.cinematicEnvironment({ preset, source: "sun", solarElevation: NaN }), expected);
+  }
+  const at = (e) => fx.cinematicEnvironment({
+    source: e <= 0 ? "moon" : "sun", solarElevation: e,
+    preset: e <= -6 ? "night" : e < 12 ? "dusk" : "clear",
+  });
+  for (const [e, preset] of [[-10, "night"], [-2, "dusk"], [0, "dusk"], [6, "dusk"], [18, "clear"]]) {
+    assert.deepEqual(at(e).sky, fx.CINEMATIC_SKIES[preset]);
+  }
+  for (const e of [-6, 12]) {
+    const left = at(e - 0.00001), right = at(e + 0.00001);
+    for (const key of ["sky-color", "fog-color", "horizon-color"]) assert.equal(left.sky[key], right.sky[key]);
+    assert.ok(Math.abs(left.intensity - right.intensity) < 0.00001);
+  }
+  for (let step = -120; step <= 200; step++) {
+    const { sky, color, intensity } = at(step / 10);
+    assert.match(color, /^#[0-9a-f]{6}$/);
+    assert.ok(intensity >= 0.36 && intensity <= 0.62);
+    for (const [key, value] of Object.entries(sky)) {
+      if (key.endsWith("-color")) assert.match(value, /^#[0-9a-f]{6}$/);
+      else assert.ok(value >= 0 && value <= 1);
+    }
+  }
+});
+
+test("sun-following terrain blends highlights while retaining the provider's topographic contrast", async () => {
+  const fx = await loadSceneEffects([155, 12]);
+  const map = { getCenter: () => ({ lng: -98, lat: 38 }), getTerrain: () => ({}) };
+  fx.registerSceneEffects(map, { ...fx.DEFAULT_SCENE_EFFECTS, sunSync: true });
+  const paint = fx.reliefPaintFor(map, "topographic", "night", 245);
+  assert.equal(paint["hillshade-illumination-direction"], 155);
+  assert.equal(paint["hillshade-illumination-altitude"], 12);
+  assert.equal(paint["hillshade-shadow-color"], "#16343c");
+  assert.equal(paint["hillshade-accent-color"], "#9a8067");
+  assert.equal(paint["hillshade-highlight-color"], "#ffe2bd");
+});
