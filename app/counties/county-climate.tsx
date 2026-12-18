@@ -1,7 +1,7 @@
 import {
   CLIMATE_FIRST_YEAR, KANSAS_CLIMATE_DOWNLOADS, KANSAS_CLIMATE_SOURCE, RECENT_PERIOD, climateAnomalies, climateSummary, climateYears, countyClimate,
 } from "../kansas-county-climate";
-import { PDSI_EDGES, PDSI_LABELS, PDSI_RAMP, TEMP_EDGES, TEMP_LABELS, TEMP_RAMP, degreesDelta, divergingClass, pdsiText } from "../climate-scales";
+import { PDSI_LABELS, PDSI_RAMP, TEMP_EDGES, TEMP_LABELS, TEMP_RAMP, degreesDelta, divergingClass, pdsiClass, pdsiText } from "../climate-scales";
 import { fileSize } from "../county-history";
 import { CountyChart } from "./county-charts";
 import { ClimateStripes } from "./climate-stripes";
@@ -10,7 +10,7 @@ import styles from "./counties.module.css";
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const f1 = (value: number) => value.toFixed(1);
 const warmerCooler = (delta: number) => Math.abs(delta) < 0.05 ? "the same as" : `${Math.abs(delta).toFixed(1)} °F ${delta > 0 ? "warmer than" : "cooler than"}`;
-const pdsiClassName = (value: number) => PDSI_LABELS[divergingClass(PDSI_EDGES, value)].replace(/ \(.*\)$/, "").toLowerCase();
+const pdsiClassName = (value: number) => PDSI_LABELS[pdsiClass(value)].replace(/ \(.*\)$/, "").toLowerCase();
 
 export function ScaleKey({ colors, labels, label }: { colors: readonly string[]; labels: readonly string[]; label: string }) {
   return <ul className={styles.scaleKey} aria-label={label}>{colors.map((color, i) => <li key={color + i}><i style={{ background: color }} aria-hidden="true" />{labels[i]}</li>)}</ul>;
@@ -59,7 +59,7 @@ export function CountyClimateSection({ fips, name }: { fips: string; name: strin
     <ClimateStripes
       label={`Stripes for each year ${first} to ${last}, colored by ${name}'s average Palmer Drought Severity Index`}
       first={first}
-      colors={climate.pdsi.map(value => PDSI_RAMP[divergingClass(PDSI_EDGES, value)])}
+      colors={climate.pdsi.map(value => PDSI_RAMP[pdsiClass(value)])}
       notes={climate.pdsi.map((value, i) => `· drought index ${pdsiText(value)} on average (${pdsiClassName(value)}) · lowest month ${pdsiText(climate.pdsiMin[i])}`)}
     />
     <ScaleKey colors={PDSI_RAMP} labels={PDSI_LABELS} label="Drought stripe colors" />

@@ -94,6 +94,7 @@ test('climate layers are per-year departures from each county’s own 1901–200
   assert.equal(shadeOf(temp, 0), scales.TEMP_RAMP[3], 'no departure is the neutral midpoint');
   assert.equal(shadeOf(temp, 2.5), scales.TEMP_RAMP[6]); assert.equal(shadeOf(temp, -2.5), scales.TEMP_RAMP[0]);
   assert.equal(format('temp', -1.2), '−1.2 °F'); assert.equal(format('rain', 87), '87%');
+  assert.equal(shadeOf(LAYERS.find(layer => layer.id === 'drought'), -3), scales.PDSI_RAMP[1], '−3 is severe drought on the map too');
   assert.equal(data.means.drought.length, 131);
   assert.ok(Math.min(...data.means.drought) === data.means.drought[1956 - 1895], '1956 is the driest year on the mean drought index');
 });
