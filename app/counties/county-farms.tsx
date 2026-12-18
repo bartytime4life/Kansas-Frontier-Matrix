@@ -1,6 +1,7 @@
-import { KANSAS_FARMS_DOWNLOADS, KANSAS_FARMS_SOURCE, countyFarms, salesFromThousands } from "../kansas-county-farms";
+import { KANSAS_FARMS_DOWNLOADS, KANSAS_FARMS_SOURCE, KANSAS_FARMS_STATE, countyFarms, salesFromThousands } from "../kansas-county-farms";
 import { fileSize } from "../county-history";
 import { number } from "../county-pages";
+import { CountyChart } from "./county-charts";
 import styles from "./counties.module.css";
 
 export function CountyFarmsSection({ fips, name }: { fips: string; name: string }) {
@@ -15,6 +16,12 @@ export function CountyFarmsSection({ fips, name }: { fips: string; name: string 
     <p>The {year} Census of Agriculture counted {number(farms.farms)} farms in {name}, with {number(farms.landInFarms)} acres of land in farms and {number(farms.harvested)} acres of cropland harvested. {withheld
       ? <>NASS withheld the county&rsquo;s sales figures to avoid disclosing individual operations.</>
       : <>Farms sold {salesFromThousands(farms.cropSalesK!)} in crops and {salesFromThousands(farms.livestockSalesK!)} in livestock and livestock products.</>} {name} is in the {farms.district} crop-reporting district.</p>
+    <CountyChart
+      kind="line" format="percent" label={`Line chart of the share of ${name}'s land in farms, ${first[0]} to ${last[0]}, with Kansas for comparison`}
+      series={[{ key: "county", label: name }, { key: "state", label: "All of Kansas" }]}
+      rows={farms.percentInFarms.map(([census, percent]) => ({ x: String(census), values: [percent, KANSAS_FARMS_STATE.percentInFarms[String(census) as keyof typeof KANSAS_FARMS_STATE.percentInFarms] ?? null] }))}
+      height={220}
+    />
     <table className={styles.table}>
       <caption className={styles.source}>Share of the county&rsquo;s land in farms, census years</caption>
       <thead><tr>{farms.percentInFarms.map(([census]) => <th scope="col" key={census}>{census}</th>)}</tr></thead>

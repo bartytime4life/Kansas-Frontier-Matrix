@@ -57,7 +57,7 @@ test('helpers word damage, casualties and titles plainly', () => {
 
 test('Shawnee County shows the 1966 Topeka tornado, the decade table and its declarations', async () => {
   const h = await componentHarness('app/counties/county-storms.tsx', {
-    '../kansas-county-storms': storms, '../county-history': history, '../county-pages': pages, './counties.module.css': { default: {} },
+    '../kansas-county-storms': storms, '../county-history': history, '../county-pages': pages, './counties.module.css': { default: {} }, './county-charts': { CountyChart: 'county-chart' },
   });
   const tree = h.render(h.exports.CountyStormsSection, { fips: '20177', name: 'Shawnee County' });
   const words = text(tree);

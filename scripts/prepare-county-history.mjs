@@ -115,11 +115,11 @@ export function buildCountyDownloads({ population, versions, boundaries, raw }) 
   return files;
 }
 
-const rings = geometry => geometry.type === 'Polygon' ? geometry.coordinates : geometry.coordinates.flat();
+export const rings = geometry => geometry.type === 'Polygon' ? geometry.coordinates : geometry.coordinates.flat();
 
 // Douglas-Peucker on projected points; keeps the drawing small without changing its shape at thumbnail size.
 // A closed ring is split at the point farthest from its start, so neither half collapses to zero length.
-function simplify(points, tolerance) {
+export function simplify(points, tolerance) {
   if (points.length < 4) return points;
   const keep = new Uint8Array(points.length); keep[0] = keep[points.length - 1] = 1;
   let far = 0, farDistance = -1;

@@ -2,9 +2,8 @@ import { COUNTY_HISTORY_BOX, COUNTY_HISTORY_DOWNLOADS, COUNTY_HISTORY_SOURCE, bo
 import { number } from "../county-pages";
 import { answerCountyQuestion } from "../county-history-answers";
 import { newspaperLinks } from "../county-newspapers";
+import { CountyChart } from "./county-charts";
 import styles from "./counties.module.css";
-
-const CHART = { width: 640, height: 220, left: 8, right: 8, top: 18, bottom: 28 };
 
 export function CountyHistorySection({ fips, name }: { fips: string; name: string }) {
   const history = countyHistory(fips);
@@ -13,8 +12,6 @@ export function CountyHistorySection({ fips, name }: { fips: string; name: strin
   const { counted, peak } = populationSeries(history);
   const { moves, currentSince, otherChanges } = boundarySummary(history);
   const first = counted[0], last = counted.at(-1)!;
-  const slot = (CHART.width - CHART.left - CHART.right) / history.population.length;
-  const height = CHART.height - CHART.top - CHART.bottom;
   const source = COUNTY_HISTORY_SOURCE;
   const papers = newspaperLinks(name, history.created);
   return <section aria-labelledby="county-history">
@@ -41,16 +38,12 @@ export function CountyHistorySection({ fips, name }: { fips: string; name: strin
     </ol>
 
     <h3>Census population, 1860–2020</h3>
-    <svg className={styles.chart} viewBox={`0 0 ${CHART.width} ${CHART.height}`} role="img" aria-label={`Bar chart of ${name} census population from 1860 to 2020`}>
-      {history.population.map(([year, people], index) => {
-        const x = CHART.left + index * slot, barHeight = people === null ? 0 : Math.max(1, (people / peak[1]) * height);
-        return <g key={year}>
-          {people !== null && <rect x={x + slot * 0.15} y={CHART.top + height - barHeight} width={slot * 0.7} height={barHeight} className={styles.bar}><title>{`${year}: ${number(people)}`}</title></rect>}
-          {index % 2 === 0 && <text x={x + slot / 2} y={CHART.height - 8} textAnchor="middle" className={styles.axis}>{year}</text>}
-        </g>;
-      })}
-      <text x={CHART.left} y={12} className={styles.axis}>{`Highest: ${number(peak[1])} (${peak[0]})`}</text>
-    </svg>
+    <CountyChart
+      kind="bars" format="people" label={`Bar chart of ${name} census population from 1860 to 2020. Highest: ${number(peak[1])} in ${peak[0]}`}
+      series={[{ key: "people", label: "people counted" }]}
+      rows={history.population.map(([year, people]) => ({ x: String(year), values: [people], note: people === null ? "Not yet organized, or no count in the source" : year === peak[0] ? "Highest count" : undefined }))}
+      labelEvery={2}
+    />
     <details>
       <summary>Population table</summary>
       <table className={styles.table}>

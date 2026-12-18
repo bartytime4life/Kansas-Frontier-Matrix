@@ -50,7 +50,7 @@ test('Sedgwick County reads as the census and the atlas record it', async () => 
   assert.equal(history.readableChange('RENO gained from McPHERSON, lost to NCA (6).'), 'Reno gained from McPherson, lost to non-county area (6).');
 
   const h = await componentHarness('app/counties/county-history.tsx', {
-    '../county-history': history, '../county-pages': pages, '../county-history-answers': answers, '../county-newspapers': newspapers, './counties.module.css': { default: {} },
+    '../county-history': history, '../county-pages': pages, '../county-history-answers': answers, '../county-newspapers': newspapers, './counties.module.css': { default: {} }, './county-charts': { CountyChart: 'county-chart' },
   });
   const words = text(h.render(h.exports.CountyHistorySection, { fips: '20173', name: 'Sedgwick County' }));
   assert.match(words, /Sedgwick County was created on February 26, 1867\./);
@@ -102,7 +102,7 @@ test('the public download files are exactly what the generator makes, and their 
 
 test('each county page offers its files with checksums and a citation', async () => {
   const h = await componentHarness('app/counties/county-history.tsx', {
-    '../county-history': history, '../county-pages': pages, '../county-history-answers': answers, '../county-newspapers': newspapers, './counties.module.css': { default: {} },
+    '../county-history': history, '../county-pages': pages, '../county-history-answers': answers, '../county-newspapers': newspapers, './counties.module.css': { default: {} }, './county-charts': { CountyChart: 'county-chart' },
   });
   const tree = h.render(h.exports.CountyHistorySection, { fips: '20173', name: 'Sedgwick County' });
   const words = text(tree), hrefs = [];
@@ -177,7 +177,7 @@ test('newspaper links go to the libraries by county and decade and copy nothing'
   }
 
   const h = await componentHarness('app/counties/county-history.tsx', {
-    '../county-history': history, '../county-pages': pages, '../county-history-answers': answers, '../county-newspapers': newspapers, './counties.module.css': { default: {} },
+    '../county-history': history, '../county-pages': pages, '../county-history-answers': answers, '../county-newspapers': newspapers, './counties.module.css': { default: {} }, './county-charts': { CountyChart: 'county-chart' },
   });
   const words = text(h.render(h.exports.CountyHistorySection, { fips: '20173', name: 'Sedgwick County' }));
   assert.match(words, /Newspapers/);

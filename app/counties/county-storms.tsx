@@ -1,6 +1,7 @@
 import { KANSAS_STORMS_DOWNLOADS, KANSAS_STORMS_SOURCE, KANSAS_STORMS_TOTALS, LATE_COLUMNS, STORM_COLUMN_LABELS, casualties, countyStorms, damage, declarationHref, declarationKind, sentenceCase, stormEventHref } from "../kansas-county-storms";
 import { fileSize, historyDate } from "../county-history";
 import { number } from "../county-pages";
+import { CountyChart } from "./county-charts";
 import styles from "./counties.module.css";
 
 export function CountyStormsSection({ fips, name }: { fips: string; name: string }) {
@@ -14,15 +15,28 @@ export function CountyStormsSection({ fips, name }: { fips: string; name: string
   return <section aria-labelledby="county-storms">
     <h2 id="county-storms">Storm history</h2>
     <p>NOAA recorded {number(storms.events)} severe-weather events in {name} from {first} to {last}, among them {number(groups.tornado)} tornado, {number(groups.hail)} hail, {number(groups.thunderstorm_wind)} thunderstorm wind and {number(groups.flood)} flood records. {harm ? <>Together they caused {harm}{storms.deadliestYear && storms.deaths > 0 ? <>, with the most deaths in {storms.deadliestYear}</> : null}.</> : <>None of them recorded a death or injury.</>} {strongestTornado && <>The strongest rated tornado was <a href={stormEventHref(strongestTornado.eventId)} target="_blank" rel="noopener noreferrer">{strongestTornado.rating} on {historyDate(strongestTornado.date)} ↗</a>.</>}</p>
-    <table className={styles.table}>
-      <caption className={styles.source}>Records by decade. Hail and wind reports rise as more people report them.</caption>
-      <thead><tr><th scope="col">Decade</th>{STORM_COLUMN_LABELS.map(([key, label]) => <th scope="col" key={key}>{label}</th>)}<th scope="col">Deaths</th></tr></thead>
-      <tbody>{storms.decades.map(row => <tr key={row.decade}>
-        <td>{row.decade}s</td>
-        {STORM_COLUMN_LABELS.map(([key]) => <td key={key}>{row.decade < 1990 && LATE_COLUMNS.has(key) ? "–" : number(row.counts[key])}</td>)}
-        <td>{number(row.deaths)}</td>
-      </tr>)}</tbody>
-    </table>
+    <h3>Records by decade</h3>
+    <CountyChart
+      kind="stacked" label={`Stacked bar chart of NOAA severe-weather records in ${name} by decade and type, ${first} to ${last}`}
+      series={STORM_COLUMN_LABELS.map(([key, label]) => ({ key, label }))}
+      rows={storms.decades.map(row => ({
+        x: `${row.decade}s`,
+        values: STORM_COLUMN_LABELS.map(([key]) => row.decade < 1990 && LATE_COLUMNS.has(key) ? null : row.counts[key]),
+        note: [row.deaths > 0 ? `${number(row.deaths)} ${row.deaths === 1 ? "death" : "deaths"}` : "", row.decade < 1990 ? "Only tornado, hail and wind were recorded" : ""].filter(Boolean).join(" · ") || undefined,
+      }))}
+    />
+    <p className={styles.source}>Hail and wind reports rise as more people report them, so the growth in bars is partly reporting, not weather.</p>
+    <details>
+      <summary>Table: records by decade</summary>
+      <table className={styles.table}>
+        <thead><tr><th scope="col">Decade</th>{STORM_COLUMN_LABELS.map(([key, label]) => <th scope="col" key={key}>{label}</th>)}<th scope="col">Deaths</th></tr></thead>
+        <tbody>{storms.decades.map(row => <tr key={row.decade}>
+          <td>{row.decade}s</td>
+          {STORM_COLUMN_LABELS.map(([key]) => <td key={key}>{row.decade < 1990 && LATE_COLUMNS.has(key) ? "–" : number(row.counts[key])}</td>)}
+          <td>{number(row.deaths)}</td>
+        </tr>)}</tbody>
+      </table>
+    </details>
     {storms.notable.length > 0 && <>
       <h3>Most harmful events on record</h3>
       <ol className={styles.newspapers}>{storms.notable.map(event => <li key={event.eventId}>

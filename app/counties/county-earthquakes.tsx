@@ -1,7 +1,14 @@
 import { KANSAS_QUAKES_DOWNLOADS, KANSAS_QUAKES_SOURCE, KANSAS_QUAKES_TOTALS, countyQuakes, magnitude, quakeHref } from "../kansas-county-earthquakes";
 import { fileSize, historyDate } from "../county-history";
 import { number } from "../county-pages";
+import { CountyChart } from "./county-charts";
 import styles from "./counties.module.css";
+
+/** Every year of the catalog, with a zero where no earthquake was located, so the gaps show. */
+export function yearRows(years: [number, number][], first: number, last: number) {
+  const counts = new Map(years);
+  return Array.from({ length: last - first + 1 }, (_, i) => first + i).map(year => ({ x: String(year), values: [counts.get(year) ?? 0] }));
+}
 
 const plural = (count: number, one: string, many: string) => `${number(count)} ${count === 1 ? one : many}`;
 
@@ -22,6 +29,12 @@ export function CountyEarthquakesSection({ fips, name }: { fips: string; name: s
         <a href={quakeHref(quake.id)} target="_blank" rel="noopener noreferrer">{historyDate(quake.date)}: {magnitude(quake.magnitude)} ({quake.magnitudeType}) ↗</a> {quake.place}
       </li>)}</ol>
     </>}
+    {quakes.years.length > 0 && <CountyChart
+      kind="bars" label={`Bar chart of earthquakes centered in ${name} each year, ${first} to ${last}`}
+      series={[{ key: "quakes", label: "earthquakes" }]}
+      rows={yearRows(quakes.years, first, last)}
+      marker={{ at: "2014", text: "2014: more seismometers" }}
+    />}
     {quakes.years.length > 0 && <details>
       <summary>Earthquakes by year</summary>
       <table className={styles.table}>

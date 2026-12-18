@@ -15,6 +15,8 @@ import { CountyWaterSection } from "./county-water";
 import { CountyStormsSection } from "./county-storms";
 import { CountyFarmsSection } from "./county-farms";
 import { CountyEarthquakesSection } from "./county-earthquakes";
+import { CountyLocator } from "./county-locator";
+import { CountyHighlights, countyJumpLinks } from "./county-highlights";
 
 const description = (name: string, period: string) =>
   `${name}, Kansas at a glance: history since its founding, census population since 1860, its towns, watersheds and stream gauges, storm history since 1950, farms, earthquakes since 1973, population, household income, age, home values, rent, education and poverty from the Census Bureau (${period} survey), its bridges in the KDOT inventory, and a map of the county.`;
@@ -43,9 +45,19 @@ export function CountyPage({ slug }: { slug: string }) {
     <article className={explore.article}>
       <p className={explore.kicker}>Kansas county · FIPS {county.fips}</p>
       <h1>{county.name}, Kansas</h1>
-      <p>The Census Bureau estimates that <strong>{number(population.value)}</strong> people lived in {county.name} on July 1, {population.year}. That is {relation} its estimate of {number(population.baseValue)} for July 1, {population.baseYear}{share && ` (${share})`}.</p>
-      <p><a className={explore.cta} href={href}>Open the map on {county.name} →</a></p>
-      <h2>At a glance, {latest.period}</h2>
+      <div className={styles.hero}>
+        <div>
+          <p>The Census Bureau estimates that <strong>{number(population.value)}</strong> people lived in {county.name} on July 1, {population.year}. That is {relation} its estimate of {number(population.baseValue)} for July 1, {population.baseYear}{share && ` (${share})`}.</p>
+          <p><a className={explore.cta} href={href}>Open the map on {county.name} →</a></p>
+          <CountyHighlights fips={county.fips} />
+        </div>
+        <figure>
+          <CountyLocator fips={county.fips} name={county.name} />
+          <figcaption className={styles.locatorCaption}>{county.name} in Kansas. Pick any other county to go to its page.</figcaption>
+        </figure>
+      </div>
+      <nav className={styles.jump} aria-label="On this page">{countyJumpLinks(county.fips).map(([id, label]) => <a key={id} href={`#${id}`}>{label}</a>)}</nav>
+      <h2 id="county-glance">At a glance, {latest.period}</h2>
       <p>The ± value shows the 90% margin of error for American Community Survey estimates.</p>
       <ul className={styles.facts}>
         <li><span>Median household income</span><strong>{dollars(latest.medianIncome)}</strong><em>in {latest.period.slice(-4)} dollars</em></li>
@@ -57,7 +69,7 @@ export function CountyPage({ slug }: { slug: string }) {
         <li><span>Homes lived in by their owner</span><strong>{percent(latest.ownerOccupiedPct)}</strong><em>of occupied homes</em></li>
         <li><span>Housing units</span><strong>{count(latest.housingUnits)}</strong><em>{earlier.period} estimate {count(earlier.housingUnits)}</em></li>
       </ul>
-      <h2>Bridges</h2>
+      <h2 id="county-bridges">Bridges</h2>
       <p>The Kansas Department of Transportation&rsquo;s bridge inventory lists <strong>{number(bridges.records)}</strong> bridge records in {county.name}: {number(bridges.state)} on state highways and {number(bridges.local)} on local roads.{bridges.oldestYear !== null && <> The oldest recorded built year is {bridges.oldestYear}.</>}{bridges.longestFt !== null && <> The longest structure is {number(bridges.longestFt)} feet.</>}</p>
       <p>{bridges.closed === 0 ? "None is recorded as closed to traffic." : `${number(bridges.closed)} ${bridges.closed === 1 ? "is" : "are"} recorded as closed to traffic.`}{bridges.register > 0 && ` ${number(bridges.register)} local-road ${bridges.register === 1 ? "bridge is" : "bridges are"} marked as on the National Register of Historic Places.`}</p>
       <p><a href={countyBridgesHref(county)}>Open the map on {county.name}&rsquo;s bridges →</a> · <Link href="/explore/kansas-bridges">About the bridge layers</Link></p>
@@ -68,7 +80,7 @@ export function CountyPage({ slug }: { slug: string }) {
       <CountyStormsSection fips={county.fips} name={county.name} />
       <CountyFarmsSection fips={county.fips} name={county.name} />
       <CountyEarthquakesSection fips={county.fips} name={county.name} />
-      <h2>On the map</h2>
+      <h2 id="county-map">On the map</h2>
       <p>The map opens centred on {county.name} with county outlines on. Switch on any layer from the Layers panel to see it for this county. These guides explain the main ones:</p>
       <ul>{LANDING_GUIDES.map(guide => <li key={guide.slug}><Link href={`/explore/${guide.slug}`}>{guide.title}</Link></li>)}</ul>
       <p><Link href={countyObservatoryHref(county)}>Compare {county.name} in the County Observatory →</Link></p>
