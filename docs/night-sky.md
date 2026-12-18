@@ -228,3 +228,10 @@ This check does not replace independent device identification. Use a fresh
 operator-owned directory without links. The existing Kansas Sky browser suite
 checks the production ISS HOLD dialog on 1440×900 and 390×844, including
 keyboard or touch dismissal without closing Layers. It does not load private data.
+
+ISS Atlas consumes Escape during capture before compact Layers can handle it.
+Escape and Close must each return focus to the launcher and leave Layers open.
+The open dialog opts into native selects so the global menu cannot put an
+inert listbox behind the modal. In loopback development check observer, time
+zone, speed and comparison with keyboard and touch. The production browser
+test uses a temporary select to check event handling without private data.

@@ -312,10 +312,30 @@ for (const {repaint,tileErrorDelay} of [{repaint:false,tileErrorDelay:0},{repain
       const shot=await p.call('Page.captureScreenshot',{format:'png'});
       await writeFile(join(process.env.KFM_SKY_SCREENSHOTS,`iss-hold-${layout.width}.png`),Buffer.from(shot.data,'base64'));
     }
-    if(layout.touch) await p.activate(modal+' button');
-    else await p.key('Escape','Escape',27);
-    await p.wait(`!document.querySelector('${modal}').open && document.activeElement===document.querySelector('${launcher}')`,'ISS focus restoration');
-    assert.equal(await p.evaluate(`document.querySelector('.layer-panel').getAttribute('aria-hidden')`),'false','closing ISS preserves Layers');
+    // Production has no private picker. Probe the global menu handlers with
+    // a disposable select in the real modal, without loading private frames.
+    const allowed=await p.evaluate(`(()=>{
+      const d=document.querySelector('${modal}'), probe=document.createElement('select');
+      probe.add(new Option('Synthetic','test'));
+      d.append(probe);
+      try {
+        if(!probe.getClientRects().length) return [];
+        const init={bubbles:true,cancelable:true};
+        return [new PointerEvent('pointerdown',init),new MouseEvent('mousedown',init),
+          new MouseEvent('click',init),new KeyboardEvent('keydown',{...init,key:'Enter'})]
+          .map(event=>probe.dispatchEvent(event));
+      } finally { probe.remove(); }
+    })()`);
+    assert.deepEqual(allowed,[true,true,true,true],'global menu capture leaves modal selects native');
+    for (const method of ['escape','close']) {
+      if (method==='close') {
+        await p.activate(launcher);
+        await p.wait(`document.querySelector('${modal}').matches(':modal')`,'ISS reopened');
+        await p.activate(modal+' button');
+      } else await p.key('Escape','Escape',27);
+      await p.wait(`!document.querySelector('${modal}').open && document.activeElement===document.querySelector('${launcher}')`,'ISS focus restoration via '+method);
+      assert.equal(await p.evaluate(`document.querySelector('.layer-panel').getAttribute('aria-hidden')`),'false','closing ISS preserves Layers');
+    }
     console.log('ISS Atlas HOLD dialog, bounds and focus passed',layout.width);
   }
   // A real map silhouette click must reveal its inspector from the inert, closed panel.
