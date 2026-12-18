@@ -1,0 +1,39 @@
+{
+  "object_type": "BuildRunReceipt",
+  "dataset_id": "kansas-county-crops",
+  "version": "v1",
+  "built_on": "2026-12-18",
+  "generator": "pipelines/domains/agriculture/kansas_county_crops.py",
+  "generator_sha256": "sha256:4b4489dc9082eb3751dd42d030fe94923ff6184a64398c0dc66a050f072b89d1",
+  "build_command": "python pipelines/domains/agriculture/kansas_county_crops.py build RAW_DIR",
+  "verify_command": "python pipelines/domains/agriculture/kansas_county_crops.py verify",
+  "environment": {
+    "python": "3.13.18",
+    "dependencies": "standard library only"
+  },
+  "inputs": [
+    {
+      "key": "qs_crops",
+      "sha256": "sha256:fcc5965c8e461dd1cef8e363194eb27c1dc7482c01468f9ff242b8133c64d22a"
+    },
+    {
+      "key": "kansas-county-history-v1 county_versions.csv",
+      "sha256": "sha256:4d34ca4740fed83244d780a7187a43e9111d3f2883050a37a0647a75409d9ae6"
+    }
+  ],
+  "outputs": [
+    {
+      "path": "data/processed/agriculture/kansas-county-crops/v1/county_crop_years.csv",
+      "sha256": "sha256:15dcd1c90306b2292677930674d94b540c13b3431d61c7bacc5b0fcf82f5eb04"
+    },
+    {
+      "path": "data/processed/agriculture/kansas-county-crops/v1/sha256sums.txt",
+      "sha256": "sha256:01d0504b4253e3490583ce4aa2f19d1e8bdebd63b7861fee3fcbe29500ba97c1"
+    },
+    {
+      "path": "data/processed/agriculture/kansas-county-crops/v1/validation_report.json",
+      "sha256": "sha256:d945d5566b8f035e22ed44d5eec0dba755a799c72dabd8437e98d8166de7c85b"
+    }
+  ],
+  "deterministic": "two builds from the same inputs gave identical checksums on 2026-12-18"
+}
