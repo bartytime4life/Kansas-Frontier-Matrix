@@ -1,0 +1,117 @@
+{
+  "dataset_id": "kansas-county-storms",
+  "version": "v1",
+  "storm_events_years": [
+    1950,
+    2025
+  ],
+  "storm_events_coverage": "1950-1954 tornado only; 1955-1995 tornado, thunderstorm wind and hail only; 1996 onward all event types",
+  "storm_events_kansas_rows": 92411,
+  "storm_events_attributed": 92345,
+  "storm_events_from_forecast_zones": 16045,
+  "storm_events_unattributed": 66,
+  "unattributed_examples": [
+    {
+      "event_id": 10027634,
+      "date": "1955-05-26",
+      "event_type": "Thunderstorm Wind",
+      "cz_type": "C",
+      "cz_fips": "0",
+      "cz_name": ""
+    },
+    {
+      "event_id": 10026543,
+      "date": "1956-05-13",
+      "event_type": "Thunderstorm Wind",
+      "cz_type": "C",
+      "cz_fips": "0",
+      "cz_name": ""
+    },
+    {
+      "event_id": 10027713,
+      "date": "1956-07-18",
+      "event_type": "Thunderstorm Wind",
+      "cz_type": "C",
+      "cz_fips": "0",
+      "cz_name": ""
+    },
+    {
+      "event_id": 10028820,
+      "date": "1956-09-04",
+      "event_type": "Thunderstorm Wind",
+      "cz_type": "C",
+      "cz_fips": "0",
+      "cz_name": ""
+    },
+    {
+      "event_id": 10028925,
+      "date": "1958-04-02",
+      "event_type": "Hail",
+      "cz_type": "C",
+      "cz_fips": "0",
+      "cz_name": ""
+    },
+    {
+      "event_id": 10029019,
+      "date": "1959-07-31",
+      "event_type": "Thunderstorm Wind",
+      "cz_type": "C",
+      "cz_fips": "0",
+      "cz_name": ""
+    },
+    {
+      "event_id": 10029041,
+      "date": "1961-03-05",
+      "event_type": "Hail",
+      "cz_type": "C",
+      "cz_fips": "0",
+      "cz_name": ""
+    },
+    {
+      "event_id": 10029070,
+      "date": "1961-04-24",
+      "event_type": "Thunderstorm Wind",
+      "cz_type": "C",
+      "cz_fips": "0",
+      "cz_name": ""
+    },
+    {
+      "event_id": 10029072,
+      "date": "1961-04-30",
+      "event_type": "Hail",
+      "cz_type": "C",
+      "cz_fips": "0",
+      "cz_name": ""
+    },
+    {
+      "event_id": 10029108,
+      "date": "1962-06-06",
+      "event_type": "Hail",
+      "cz_type": "C",
+      "cz_fips": "0",
+      "cz_name": ""
+    },
+    {
+      "event_id": 10028094,
+      "date": "1963-03-04",
+      "event_type": "Hail",
+      "cz_type": "C",
+      "cz_fips": "0",
+      "cz_name": ""
+    },
+    {
+      "event_id": 10028119,
+      "date": "1964-08-20",
+      "event_type": "Thunderstorm Wind",
+      "cz_type": "C",
+      "cz_fips": "0",
+      "cz_name": ""
+    }
+  ],
+  "counties": 105,
+  "fema_declaration_rows": 1982,
+  "fema_declarations": 98,
+  "fema_rows_without_county": 15,
+  "damage_note": "Nominal dollars as reported, not adjusted for inflation; blank damage counts as not reported.",
+  "event_counting_note": "Each Storm Events record is one event in one county or zone, so a tornado that crosses three counties counts once in each."
+}
