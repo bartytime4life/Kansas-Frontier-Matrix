@@ -70,6 +70,9 @@ test('Shawnee County shows the 1966 Topeka tornado, the decade table and its dec
   const topeka = links(tree).find(link => link.href === 'https://www.ncei.noaa.gov/stormevents/eventdetails.jsp?id=10026039');
   assert.ok(topeka); assert.equal(topeka.target, '_blank'); assert.equal(topeka.rel, 'noopener noreferrer');
   assert.ok(links(tree).some(link => link.href === 'https://www.fema.gov/disaster/4774'));
+  const crops = Object.entries(table.counties).find(([, county]) => county.notable.some(event => event.damageCrops && !event.damageProperty && !event.deaths && !event.injuries));
+  assert.ok(crops, 'a county has a crop-loss-only notable event');
+  assert.match(text(h.render(h.exports.CountyStormsSection, { fips: crops[0], name: 'Crop County' })), /\$[\d.,]+ (thousand|million|billion)? ?crop damage|\$[\d,]+ crop damage/);
   const calm = Object.keys(table.counties).find(fips => table.counties[fips].deaths === 0 && table.counties[fips].injuries === 0);
   assert.match(text(h.render(h.exports.CountyStormsSection, { fips: calm, name: 'Test County' })), /None of them recorded a death or injury\./);
   assert.equal(h.render(h.exports.CountyStormsSection, { fips: '99999', name: 'Nowhere' }), null);

@@ -27,7 +27,7 @@ export function CountyStormsSection({ fips, name }: { fips: string; name: string
       <h3>Most harmful events on record</h3>
       <ol className={styles.newspapers}>{storms.notable.map(event => <li key={event.eventId}>
         <a href={stormEventHref(event.eventId)} target="_blank" rel="noopener noreferrer">{historyDate(event.date)}: {event.type}{event.magnitude && ` (${event.magnitude})`} ↗</a>
-        {" "}{[casualties(event.deaths, event.injuries), event.damageProperty ? `${damage(event.damageProperty)} property damage` : ""].filter(Boolean).join("; ")}
+        {" "}{[casualties(event.deaths, event.injuries), event.damageProperty ? `${damage(event.damageProperty)} property damage` : "", event.damageCrops ? `${damage(event.damageCrops)} crop damage` : ""].filter(Boolean).join("; ")}
       </li>)}</ol>
     </>}
     <h3>Federal disaster declarations</h3>
