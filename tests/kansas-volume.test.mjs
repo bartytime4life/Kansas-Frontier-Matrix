@@ -102,7 +102,7 @@ test("opt-in local historical volumes match reviewed bytes and scan summaries", 
     assert.ok(overlaps(study, site.site, Date.parse(sample.start), Date.parse(sample.start)+sample.elapsed));
     if (!process.env.KFM_RADAR_SAMPLE_DIR) continue;
     const file = new Blob([await readFile(process.env.KFM_RADAR_SAMPLE_DIR+"/"+sample.url.split("/").at(-1))]);
-    const v = await readKansas(file, site, study, new AbortController().signal);
+    const v = await readKansas(file, site, study, new AbortController().signal, samples, sample.sha);
     assert.deepEqual([v.fingerprint, new Date(v.start).toISOString(), v.elapsed, v.elevations.length, v.gates.length/6],
       [sample.sha, sample.start, sample.elapsed, sample.sweeps, sample.gates]);
   }
