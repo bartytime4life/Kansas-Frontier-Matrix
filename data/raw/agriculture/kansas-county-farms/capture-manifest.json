@@ -1,0 +1,28 @@
+{
+  "object_type": "SourceCaptureManifest",
+  "dataset_id": "kansas-county-farms",
+  "captured_on": "2026-12-18",
+  "capture_command": "python pipelines/domains/agriculture/kansas_county_farms.py capture RAW_DIR",
+  "raw_bytes_committed": false,
+  "raw_bytes_note": "Raw downloads are not stored in git (about 100 KB). Re-run the capture command; it refuses any file whose sha256 differs from the value below. KU IPSR updates the Statistical Abstract each year, so a later capture may need a reviewed re-pin and a new version.",
+  "sources": [
+    {
+      "key": "ksah_16ag6",
+      "title": "Selected Farm, Crop, and Livestock Information for Kansas, by District and County, 2022 (Kansas Statistical Abstract)",
+      "publisher": "Institute for Policy & Social Research, University of Kansas; data from the USDA National Agricultural Statistics Service, Census of Agriculture",
+      "url": "https://ksdata.ku.edu/ksdata/ksah/ag/16ag6.xls",
+      "license": "USDA NASS figures are public domain; table compilation by KU IPSR",
+      "bytes": 45056,
+      "sha256": "sha256:aef739426b2aa11741931fa532729ab32f656ce24ee0661f2d2c8889bb47fa09"
+    },
+    {
+      "key": "ksah_16ag5",
+      "title": "Land Area and Percent in Farms for Kansas, by County, 2002-2022 (Kansas Statistical Abstract)",
+      "publisher": "Institute for Policy & Social Research, University of Kansas; data from the USDA National Agricultural Statistics Service, Census of Agriculture",
+      "url": "https://ksdata.ku.edu/ksdata/ksah/ag/16ag5.xls",
+      "license": "USDA NASS figures are public domain; table compilation by KU IPSR",
+      "bytes": 55296,
+      "sha256": "sha256:42a47e5cf6eadd4bbb08f2109477fe7e507f297999c8e946d48ad1cd14cea27e"
+    }
+  ]
+}
