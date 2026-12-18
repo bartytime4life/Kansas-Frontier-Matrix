@@ -4,7 +4,7 @@
   "version": "v1",
   "built_on": "2026-12-18",
   "generator": "pipelines/domains/settlements-infrastructure/kansas_county_income.py",
-  "generator_sha256": "sha256:5b0a9ee7ff8c9f91564697679c98f05e4c97c623268c22eb843c6dd66b7af861",
+  "generator_sha256": "sha256:c83669d9fe2f6971b53c0dfc6a340a54d6df1da0e49d00e7f44d941df2ddc9d3",
   "build_command": "python pipelines/domains/settlements-infrastructure/kansas_county_income.py build RAW_DIR",
   "verify_command": "python pipelines/domains/settlements-infrastructure/kansas_county_income.py verify",
   "environment": {

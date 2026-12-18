@@ -240,7 +240,7 @@ def verify(out_dir: Path = OUT_DIR) -> list[str]:
         where = f"{row.get('county_fips', '20000')} {row['year']}"
         if "county" in row and counties.get(row["county_fips"]) != row["county"]:
             problems.append(f"{where}: county name does not match county history")
-        for field in ("poverty_all_ages", "poverty_all_ages_pct", "poverty_under_18_pct", "median_household_income"):
+        for field in VALUES[::3]:
             _check_interval(where, row, field, problems)
         for field in ("poverty_all_ages_pct", "poverty_under_18_pct", "poverty_5_17_pct"):
             if not 0 <= float(row[field]) <= 100:
