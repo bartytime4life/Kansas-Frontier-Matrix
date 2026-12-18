@@ -106,7 +106,9 @@ export function renderer(ctx: CanvasRenderingContext2D) {
     const img = ctx.getImageData(0, 0, w, h);
     hits.fill(-1);
     depth.fill(-Infinity);
-    let total = 0;
+    // Count every retained gate once, before zoom, clipping or depth occlusion.
+    const bins = new Uint32Array(colors.length);
+    let total = 0, peak: number | null = null, highest: number | null = null;
     const size = Math.min(5, Math.max(2, Math.round(scale * .4)));
     for (let i = 0; i < gates.length; i += 6) {
       const signal = gates[i + 3];
@@ -114,10 +116,14 @@ export function renderer(ctx: CanvasRenderingContext2D) {
       const x = gates[i], y = gates[i + 1], z = gates[i + 2] * gain;
       if (slice && Math.abs(y - north) > 2) continue;
       total++;
+      const bin = Math.min(colors.length - 1, Math.floor((signal - 20) / 5));
+      bins[bin]++;
+      if (peak === null || signal > peak) peak = signal;
+      if (highest === null || gates[i + 2] > highest) highest = gates[i + 2];
       const along = x * sa + y * ca;
       const px = Math.round(x0 + scale * (x * ca - y * sa)), py = Math.round(y0 - scale * (along * sb + z * cb));
       if (px < 0 || px + size > w || py < 0 || py + size > h) continue;
-      const near = z * sb - along * cb, color = colors[Math.min(colors.length - 1, Math.floor((signal - 20) / 5))];
+      const near = z * sb - along * cb, color = colors[bin];
       for (let dy = 0; dy < size; dy++) for (let dx = 0; dx < size; dx++) {
         const k = (py + dy) * w + px + dx;
         if (depth[k] >= near) continue;
@@ -145,6 +151,6 @@ export function renderer(ctx: CanvasRenderingContext2D) {
       ctx.stroke();
       ctx.restore();
     }
-    return { total, hits };
+    return { total, hits, bins, peak, highest };
   };
 }

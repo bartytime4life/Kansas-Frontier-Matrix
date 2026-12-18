@@ -43,3 +43,24 @@ test("filters include the slice edges and never mutate samples", () => {
   assert.equal(draw(values,{...initial,gain:8,yaw:241,elevation:0}).total,3);
   assert.deepEqual(values,original);
 });
+
+test("filtered histogram counts offscreen and occluded samples and retains actual heights", () => {
+  const draw = simulation();
+  const gates = new Float32Array([
+    0,0,7,35,1,100, 0,0,2,39.5,1,150, 0,0,4,40,1,200,
+    75,0,9,70,2,300, 75,0,1,77.5,2,400, 0,5,15,20,1,500
+  ]);
+  const result = draw(gates,{...initial,zoom:5,gain:8});
+  assert.deepEqual([...result.bins],[0,0,0,2,1,0,0,0,0,0,2]);
+  assert.equal(result.peak,77.5);
+  assert.equal(result.highest,9);
+  assert.equal(result.total,5);
+  const cut = draw(gates,{...initial,clock:160,threshold:36,sweep:1});
+  assert.equal(cut.total,1);
+  assert.equal(cut.peak,39.5);
+  assert.equal(cut.highest,2);
+  const empty = draw(gates,{...initial,slice:true,north:30});
+  assert.equal(empty.peak,null);
+  assert.equal(empty.highest,null);
+  assert.equal(empty.bins.some(Boolean),false);
+});
