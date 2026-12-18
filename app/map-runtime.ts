@@ -210,6 +210,7 @@ export const SELECTION_POINT_FILTER: FilterSpecification = ["all",
 
 const SYSTEM_LAYER_IDS = [
   "kfm-import-preview-fill",
+  "kfm-import-preview-fault-emphasis",
   "kfm-import-preview-line",
   "kfm-import-preview-point",
   "kfm-analysis-area-fill",
@@ -234,6 +235,12 @@ const addSystemLayers = (map: MapLibreMap) => {
   }
   if (!map.getLayer("kfm-import-preview-line")) {
     map.addLayer({ id: "kfm-import-preview-line", type: "line", source: "kfm-import-preview", filter: ["in", ["geometry-type"], ["literal", ["LineString", "Polygon"]]], paint: { "line-color": "#f0a8f6", "line-width": 3, "line-dasharray": [1.5, 1] } });
+  }
+  if (!map.getLayer("kfm-import-preview-fault-emphasis")) {
+    map.addLayer({ id: "kfm-import-preview-fault-emphasis", source: "kfm-import-preview", type: "line",
+      filter: ["==", ["geometry-type"], "LineString"], layout: { visibility: "none", "line-join": "round" },
+      paint: { "line-color": "#081320", "line-opacity": 0.94, "line-width": ["interpolate", ["linear"], ["zoom"], 3, 5, 8, 8, 14, 11] },
+    }, "kfm-import-preview-line");
   }
   if (!map.getLayer("kfm-import-preview-point")) {
     map.addLayer({ id: "kfm-import-preview-point", type: "circle", source: "kfm-import-preview", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-color": "#f4dfae", "circle-radius": 6, "circle-stroke-color": "#e58bf0", "circle-stroke-width": 3 } });

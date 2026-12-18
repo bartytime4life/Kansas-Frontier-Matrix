@@ -248,7 +248,7 @@ export function CategoryMapDock({ onReviewedDate, fieldTools, civic, onCivicPick
     year: number | null;
     minRating: number;
     list: readonly Readonly<{ id: string; label: string }>[];
-    picked: Readonly<{ id: string; detail: string }> | null;
+    picked: Readonly<{ id: string; detail: string; study?: ReactNode }> | null;
   }>;
   onTornadoes?: (on: boolean) => void;
   onTornadoYear?: (year: number | null) => void;
@@ -330,6 +330,7 @@ export function CategoryMapDock({ onReviewedDate, fieldTools, civic, onCivicPick
    * drawn (null for all), and the event a visitor selected on the map.
    */
   quakes?: Readonly<{
+    study?: ReactNode;
     on: boolean; loading: boolean; failed: boolean; counts: readonly (YearCount & { color: string })[] | null; total: number; startYear: number; endYear: number;
     minMagnitude: number; truncated: boolean; year: number | null; month?: number | null; months?: readonly MonthCadence[] | null; selected: EarthquakeRecordEvent | null; selectedUrl: string | null;
     /** The chosen year's events newest first, or the largest across all years, so an event can be picked without the map. */
@@ -698,8 +699,9 @@ export function CategoryMapDock({ onReviewedDate, fieldTools, civic, onCivicPick
         </div>}
         {onTornadoPick && tornadoes.list.length > 0 && <PickList summary={`Strongest and deadliest (${tornadoes.list.length})`} label="Kansas tornadoes, strongest first, then deadliest"
           items={tornadoes.list} selected={tornadoes.picked?.id ?? null} onPick={onTornadoPick} />}
-        {tornadoes.picked && <div className="category-map-dock-quake-event" aria-live="polite">
-          <p>{tornadoes.picked.detail}</p>
+        {tornadoes.picked && <div className="category-map-dock-quake-event">
+          <p aria-live="polite">{tornadoes.picked.detail}</p>
+          {tornadoes.picked.study}
           <div><button type="button" onClick={onTornadoClear} aria-label="Clear the selected tornado">Clear</button></div>
         </div>}
       </div>}
@@ -923,6 +925,7 @@ export function CategoryMapDock({ onReviewedDate, fieldTools, civic, onCivicPick
         {quakes.selected && <div className="category-map-dock-quake-event" aria-live="polite">
           <p><b>M {quakes.selected.magnitude.toFixed(1)}{quakes.selected.magnitudeType ? ` ${quakes.selected.magnitudeType}` : ""}</b> · {quakes.selected.time.slice(0, 16).replace("T", " ")} UTC<br />
             {quakes.selected.place ?? "Kansas"}{quakes.selected.depthKilometers !== null ? ` · depth ${quakes.selected.depthKilometers} km` : ""}{quakes.selected.status ? ` · ${quakes.selected.status}` : ""}</p>
+          {quakes.study}
           <div>{quakes.selectedUrl && <a href={quakes.selectedUrl} target="_blank" rel="noreferrer">USGS event page ↗</a>}
             <button type="button" onClick={onQuakeClear} aria-label="Clear the selected earthquake">Clear</button></div>
         </div>}
