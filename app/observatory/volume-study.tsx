@@ -1,13 +1,22 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { archive, digest, initial, palette, readCase, renderer, utc, type View, type Volume } from "./level-two";
+import { STORM_RADARS } from "../nexrad-storms";
+import type { Tornado } from "../tornado-record";
+import { displacement } from "../hazard-geometry";
+import { cases, readKansas } from "./kansas-volume";
+import { archive, digest, initial, palette, readCase, renderer, start, type View, type Volume } from "./level-two";
 
 const clamp = (x: number) => Math.max(0, Math.min(90, x));
 const wrap = (x: number) => ((x % 360) + 360) % 360;
 
-function Scene({ volume }: { volume: Volume }) {
-  const [view, setView] = useState(initial);
+type Event = Pick<Tornado, "date" | "start" | "id">;
+const timestamp = (epoch:number) => new Date(epoch).toISOString().replace("T"," ").slice(0,23);
+
+function Scene({ volume, origin }: { volume: Volume; origin?: readonly [number, number] }) {
+  const utc = (ms:number) => timestamp((volume.start ?? start) + ms);
+  const defaults = { ...initial, clock:volume.elapsed };
+  const [view, setView] = useState(defaults);
   const [playing, setPlaying] = useState(false);
   const [pick, setPick] = useState("");
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -25,10 +34,10 @@ function Scene({ volume }: { volume: Volume }) {
     return () => { draw.current = null; hits.current = null; };
   }, []);
   useEffect(() => {
-    const result = draw.current?.(volume.gates, view);
+    const result = draw.current?.(volume.gates, view, volume.site, origin);
     hits.current = result?.hits ?? null;
     if (amount.current) amount.current.textContent = result ? result.total.toLocaleString("en-US") + " gates in filter" : "Canvas unavailable";
-  }, [view, volume]);
+  }, [view, volume, origin]);
   const clock = useRef(0);
   useEffect(() => {
     if (!playing) return;
@@ -68,7 +77,7 @@ function Scene({ volume }: { volume: Volume }) {
   return <div style={{display:"flex", gap:16, flexWrap:"wrap"}}>
     <div style={{flex:"2 1 410px", minWidth:0}}>
       <span ref={amount} /> · {view.gain}× height · 20 km rings
-      <canvas ref={canvas} width={960} height={768} aria-label="KTLX radar volume. Drag to orbit or use the rotation and elevation sliders."
+      <canvas ref={canvas} width={960} height={768} aria-label="Radar volume. Drag to orbit or use the rotation and elevation sliders."
         style={{display:"block",width:"100%",touchAction:"none",cursor:"grab",borderRadius:12}}
         onPointerDown={e => {
           if (!e.isPrimary) return;
@@ -90,7 +99,7 @@ function Scene({ volume }: { volume: Volume }) {
           drag.current = null;
         }} />
       <div style={{display:"flex",fontSize:12}}>{palette.map((color,i) =>
-        <span key={color} style={{flex:1,borderTop:"5px solid "+color}}>{20+i*5}</span>)} dBZ</div>
+        <span key={color} style={{flex:1,borderTop:"5px solid "+color}}>{20+i*5}{i === 10 ? "+" : ""}</span>)} dBZ</div>
       <p aria-live="polite">{pick || "Drag to orbit. Tap an echo to inspect its time, position and reflectivity."}</p>
       <label>Acquired through {utc(view.clock)} UTC
         <input style={{width:"100%"}} type="range" min={0} max={volume.elapsed} value={view.clock}
@@ -101,7 +110,7 @@ function Scene({ volume }: { volume: Volume }) {
         if (!playing) change({clock:clock.current});
         setPlaying(!playing);
       }}>{playing ? "Pause" : "Replay scan · 16×"}</button>{" "}
-      <button type="button" onClick={() => { setPlaying(false); change(initial); }}>Reset full scan</button>
+      <button type="button" onClick={() => { setPlaying(false); change(defaults); }}>Reset full scan</button>
       <p>Replay accumulates measurements in scan order. It cannot show storm motion across successive volumes.</p>
     </div>
     <div style={{display:"grid",gap:8,flex:"1 1 205px",alignContent:"start",minWidth:0}}>
@@ -113,7 +122,7 @@ function Scene({ volume }: { volume: Volume }) {
       {slider("gain","Vertical scale","×",1,8,.5)}
       {slider("threshold","Minimum echo"," dBZ",20,70)}
       <label>Sweep <select value={view.sweep} onChange={e => change({sweep:Number(e.target.value)})}>
-        <option value="0">All 17</option>
+        <option value="0">All {volume.elevations.length}</option>
         {volume.elevations.map((angle,i) => <option key={i} value={i+1}>{i+1} · mean {angle.toFixed(2)}°</option>)}
       </select></label>
       <label><input type="checkbox" checked={view.slice} onChange={e => change({slice:e.target.checked})} /> 4 km east–west slice</label>
@@ -123,54 +132,101 @@ function Scene({ volume }: { volume: Volume }) {
   </div>;
 }
 
-function StudyDialog({ close }: { close: () => void }) {
+function StudyDialog({ close, event }: { close: () => void; event?: Event }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const pending = useRef<AbortController | null>(null);
   const [volume, setVolume] = useState<Volume | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const options = STORM_RADARS.map(station => ({ station, vector:event && displacement([station.lon,station.lat],event.start) }))
+    .sort((a,b) => (a.vector?.km ?? 0) - (b.vector?.km ?? 0));
+  const [site, setSite] = useState(event ? options[0].station.site : "KICT");
+  const [preset, setPreset] = useState(event ? "event" : "case");
+  const { station, vector } = options.find(o => o.station.site === site) ?? options[0];
+  const study = cases.find(c => c.site === site);
+  const day = event ? Date.parse(event.date + "T06:00:00Z") : NaN;
+  const review = preset === "case" ? study : preset === "event" && Number.isFinite(day)
+    ? { site, from:new Date(day).toISOString(), to:new Date(day + 86400000).toISOString() } : undefined;
+  const angle = (vector?.bearing ?? 0) * Math.PI / 180;
+  const origin: [number, number] | undefined = preset === "event" && vector && vector.km <= 80
+    ? [vector.km * Math.sin(angle), vector.km * Math.cos(angle)] : undefined;
+  const oklahoma = site === "KTLX";
   useEffect(() => {
     const node = dialog.current;
     node?.showModal();
     return () => { pending.current?.abort(); node?.close(); };
   }, []);
   async function load(file: File) {
+    if (pending.current) return;
     const controller = new AbortController();
     pending.current = controller;
     setBusy(true);
-    setMessage("Verifying and decoding local archive…");
+    setMessage("Checking the archive and decoding local radar samples…");
     try {
-      const result = await readCase(file, controller.signal);
+      const result = oklahoma ? await readCase(file, controller.signal)
+        : await readKansas(file, station, review, controller.signal);
       if (!controller.signal.aborted) { setVolume(result); setMessage(""); }
-    } catch {
-      if (!controller.signal.aborted) setMessage("Could not verify or decode this archive. Use the original .gz file and a browser with Web Crypto and gzip support.");
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        const reason = error instanceof Error && /^(Archive station|The scan falls|No samples|Volume exceeds)/.test(error.message)
+          ? error.message : "Could not decode this file. Check the station, archive format and browser support.";
+        setMessage(reason);
+      }
     } finally {
+      pending.current = null;
       if (!controller.signal.aborted) setBusy(false);
     }
   }
   return <dialog ref={dialog} aria-label="Historical radar volume" onCancel={close}
     style={{width:"min(96vw,1080px)",maxHeight:"92dvh",overflow:"auto",margin:"auto",padding:18,background:"#0d2032",color:"#e1f1fc",border:"1px solid #50738b",borderRadius:16}}>
     <button type="button" style={{float:"right"}} onClick={close}>Close study</button>
-    <strong style={{color:"#f1c678"}}>OKLAHOMA · HISTORICAL STUDY</strong>
-    <h2>KTLX · May 20, 2013</h2>
-    <p>20:16:43–20:20:50 UTC · Independent of the Kansas map clock. Reflectivity alone cannot locate a tornado or measure wind.</p>
-    {volume ? <Scene volume={volume} /> : <>
-      <p>Download the original <a style={{color:"#8fe9ff"}} href={archive} target="_blank" rel="noreferrer">KTLX20130520_201643_V06.gz</a> from Open Radar Data. Select it below without unzipping. This study reads the file locally and discards the view when closed.</p>
-      <label>Level II archive <input type="file" disabled={busy} style={{maxWidth:"100%"}}
+    <strong style={{color:"#f1c678"}}>{oklahoma ? "OKLAHOMA" : "KANSAS"} · LOCAL STUDY</strong>
+    <h2>{site} · {oklahoma ? "May 20, 2013" : station.name}</h2>
+    {!volume && <fieldset disabled={busy} style={{display:"grid",gap:10}}>
+      <label>Radar station <select value={site} onChange={e => { setSite(e.target.value); setMessage(""); }}>
+        {options.map(({station:s,vector:v}) => <option key={s.site} value={s.site}>{s.site} · {s.name}{v ? " · "+v.km.toFixed(0)+" km" : ""}</option>)}
+        {!event && <option value="KTLX">KTLX · Oklahoma reference</option>}
+      </select></label>
+      {!oklahoma && <label>Study <select value={preset} onChange={e => { setPreset(e.target.value); setMessage(""); }}>
+        {event && <option value="event">Selected tornado · SPC date</option>}
+        {!event && <option value="case">{study?.name} · NWS report</option>}
+        <option value="any">Independent volume · any date</option>
+      </select></label>}
+    </fieldset>}
+    {review && <p>Review window · {review.from.slice(0,16).replace("T"," ")} to {review.to.slice(0,16).replace("T"," ")} UTC.
+      {preset === "case" && study && <> <a href={study.source} target="_blank" rel="noreferrer">{study.name} · NWS account ↗</a></>}
+      {" "}Time overlap alone cannot identify a tornado.</p>}
+    {event && preset === "event" && <p>SPC {event.id} · {event.date} CST · {vector?.km.toFixed(1)} km from radar.
+      {origin ? " The gold cross marks the reported start at the radar reference plane." : " Start outside the 80 km study or unavailable."}
+      {" "}The full record date is used. No exact synchronization or inferred tornado path.</p>}
+    {volume ? <>
+      <p>{timestamp(volume.start ?? start)} to {timestamp((volume.start ?? start)+volume.elapsed)} UTC · {volume.gates.length / 6} samples · {volume.elevations.length} sweeps</p>
+      <Scene volume={volume} origin={origin} />
+      <button type="button" onClick={() => setVolume(null)}>Choose another scan</button>
+    </> : <>
+      {oklahoma ? <p>Use the original <a href={archive} target="_blank" rel="noreferrer">KTLX20130520_201643_V06.gz</a> without unzipping.</p>
+        : <p>Open the <a href="https://unidata-nexrad-level2.s3.amazonaws.com/index.html" target="_blank" rel="noreferrer">Level II archive ↗</a>.
+          {" "}Choose {review ? review.from.slice(0,10).replaceAll("-","/") : "the UTC date"} then {site}.
+          {review && review.from.slice(0,10) !== review.to.slice(0,10) && " Check the following UTC day too."}
+          {" "}Download one full AR2V message 31 volume (raw or gzip, up to 96 MiB). Skip metadata and partial scans.</p>}
+      <label>Local archive <input type="file" disabled={busy} style={{maxWidth:"100%"}}
         onChange={e => { const file = e.target.files?.[0]; e.target.value = ""; if (file) void load(file); }} /></label>
       <p role="status">{message}</p>
     </>}
+    <p>Independent of the map clock. Reflectivity alone cannot locate a tornado or measure wind. Local files stay in this browser. Closing discards the view.</p>
     <details><summary>Methods and file identity</summary>
-      <p>Archive II message 31 · 571,483 reflectivity samples at or above 20 dBZ within 80 km slant range. Nearest visible sample per pixel. Height exaggeration affects display only.</p>
-      <code style={{overflowWrap:"anywhere"}}>SHA-256 {digest}</code>
+      <p>Message 31 · ≥20 dBZ within 80 km slant range. Nearest visible sample per pixel. Vertical gain affects display only.
+        {oklahoma ? " The Oklahoma file must match its pinned digest." : " Station and scan checks do not authenticate local files. The digest identifies the selected bytes only."}</p>
+      {(oklahoma || volume) && <code style={{overflowWrap:"anywhere"}}>SHA-256 {oklahoma ? digest : volume?.fingerprint}</code>}
     </details>
   </dialog>;
 }
 
-export function VolumeStudy() {
+export function VolumeStudy({ event, onOpen }: { event?:Event; onOpen?:()=>void }) {
   const [open, setOpen] = useState(false);
   return <>
-    <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}>3D Level II archive · Oklahoma</button>
-    {open && <StudyDialog close={() => setOpen(false)} />}
+    <button type="button" aria-haspopup="dialog" onClick={() => { onOpen?.(); setOpen(true); }}>
+      {event ? "Inspect radar for this tornado date" : "3D Level II · Kansas and Oklahoma"}</button>
+    {open && <StudyDialog event={event} close={() => setOpen(false)} />}
   </>;
 }

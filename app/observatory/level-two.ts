@@ -72,7 +72,7 @@ export async function readCase(file: Blob, signal: AbortSignal) {
   if (index !== gates.length || offset !== length || rays.slice(1).some(n => !n) || elapsed !== 247143) throw Error(wrongFile);
   return { gates, elapsed, elevations: Array.from(angles.slice(1), (sum, i) => sum / rays[i + 1]) };
 }
-export type Volume = Awaited<ReturnType<typeof readCase>>;
+export type Volume = Awaited<ReturnType<typeof readCase>> & { site?: string; start?: number; fingerprint?: string };
 export const initial = { yaw: 335, elevation: 24, gain: 3, zoom: 1, threshold: 35, sweep: 0, slice: false, north: 8, clock: 247143 };
 export type View = typeof initial;
 export const palette = ["#486bae","#288dd7","#2ccfa1","#3ab954","#c5d942","#f9d14c","#ff8b39","#f54443","#dd467c","#fda0ed","#fff1f8"];
@@ -82,7 +82,7 @@ const colors = palette.map(hex => parseInt(hex.slice(1), 16));
 export function renderer(ctx: CanvasRenderingContext2D) {
   const {width: w, height: h} = ctx.canvas;
   const hits = new Int32Array(w * h), depth = new Float32Array(w * h);
-  return (gates: Float32Array, view: View) => {
+  return (gates: Float32Array, view: View, site = "KTLX", origin?: readonly [number, number]) => {
     const { yaw, elevation, gain, zoom, threshold, sweep, slice, north, clock } = view;
     const ca = Math.cos(yaw * rad), sa = Math.sin(yaw * rad);
     const cb = Math.cos(elevation * rad), sb = Math.sin(elevation * rad);
@@ -117,7 +117,7 @@ export function renderer(ctx: CanvasRenderingContext2D) {
       const along = x * sa + y * ca;
       const px = Math.round(x0 + scale * (x * ca - y * sa)), py = Math.round(y0 - scale * (along * sb + z * cb));
       if (px < 0 || px + size > w || py < 0 || py + size > h) continue;
-      const near = z * sb - along * cb, color = colors[Math.floor((signal - 20) / 5)];
+      const near = z * sb - along * cb, color = colors[Math.min(colors.length - 1, Math.floor((signal - 20) / 5))];
       for (let dy = 0; dy < size; dy++) for (let dx = 0; dx < size; dx++) {
         const k = (py + dy) * w + px + dx;
         if (depth[k] >= near) continue;
@@ -132,8 +132,19 @@ export function renderer(ctx: CanvasRenderingContext2D) {
     ctx.fillStyle = "#fff";
     ctx.font = "18px system-ui";
     ctx.textAlign = "center";
-    ctx.fillText("KTLX", x0, y0 + 18);
+    ctx.fillText(site, x0, y0 + 18);
     ctx.fillText("N", ...project(0, 80));
+    if (origin) {
+      const [x,y] = project(...origin);
+      ctx.save();
+      ctx.strokeStyle = "#ffc34f";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(x-12,y); ctx.lineTo(x+12,y);
+      ctx.moveTo(x,y-12); ctx.lineTo(x,y+12);
+      ctx.stroke();
+      ctx.restore();
+    }
     return { total, hits };
   };
 }

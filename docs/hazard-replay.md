@@ -21,10 +21,27 @@ Run `node --test tests/hazard-geometry.test.mjs` on Node 24. Run the hosted type
 
 ## Inspect the Oklahoma Level II study
 
-Open storm details → **3D Level II archive · Oklahoma**. Download the original [Open Radar Data archive](https://github.com/openradar/open-radar-data/blob/main/data/KTLX20130520_201643_V06.gz) separately and select the compressed file. It represents KTLX on May 20, 2013 from 20:16:43.850 to 20:20:50.143 UTC. The study follows its own acquisition clock. There is no map overlay or synchronization with Kansas observations.
+Open storm details → **3D Level II · Kansas and Oklahoma** and choose KTLX. Download the original [Open Radar Data archive](https://github.com/openradar/open-radar-data/blob/main/data/KTLX20130520_201643_V06.gz) separately and select the compressed file. It represents KTLX on May 20, 2013 from 20:16:43.850 to 20:20:50.143 UTC. The study follows its own acquisition clock. There is no map overlay or synchronization with Kansas observations.
 
 The browser verifies 9,548,976 bytes and SHA-256 `772e01b154a5c966982a6d0aa2fc78bc64f08a9b77165b74dc02d7aa5aa69275` against the [registry](https://github.com/openradar/open-radar-data/blob/main/open_radar_data/registry.txt) value pinned in the client. This is an identity check only. The case-specific decoder requires Web Crypto and gzip DecompressionStream. It cannot read arbitrary Level II files. No archive is bundled, fetched automatically, uploaded or saved by this viewer. Closing releases the scene and aborts an unfinished load.
 
 The decoder retains 571,483 valid message 31 REF gates from 17 sweeps at ≥20 dBZ and ≤80 km slant range. The [beam model](https://arm-doe.github.io/pyart/API/generated/pyart.core.antenna_to_cartesian.html) uses a 4/3 effective Earth radius. Positions use floating-point kilometers. A slice includes gate centers within 2 km either side of its northing before display rounding. Counts include occluded and offscreen samples. Tap to inspect the nearest rendered point. Reflectivity does not supply wind vectors or confirm a tornado. Never use this archive for warnings.
 
 Run `node --test tests/level-two.test.mjs`. Manually verify wrong-file rejection, cancellation, focus return, portrait scrolling, pause on background, reset and reopening. At 35 dBZ expect 277,997 gates and 48,493 in the slice centered 8 km north. At 20 dBZ the individual sweeps sum to 571,483. Check memory on low-end devices before acceptance. HOLD remains in effect. Revert the study change as a unit to remove it.
+
+## Kansas Level II archive review
+
+HOLD. In Observatory storm details select **3D Level II · Kansas and Oklahoma**. Choose a station and review window, or choose an independent date. Open the [Unidata archive](https://unidata-nexrad-level2.s3.amazonaws.com/index.html) manually, navigate by UTC year/month/day and station, download a full volume and select it locally. Availability is unverified. Avoid metadata and partial products. Use **Choose another scan** to inspect a different volume. The replay shows acquisition within one volume, with no interpolation between files.
+
+| Station | NWS context | Suggested UTC review window |
+| --- | --- | --- |
+| KICT · Wichita | [Andover, April 29 local](https://www.weather.gov/ict/event_20220430) | 2022-04-30 01:00–01:45 |
+| KDDC · Dodge City | [May 24 outbreak](https://www.weather.gov/ddc/24may2016severewx) | 2016-05-24 23:00 through May 25 00:30 |
+| KGLD · Goodland | [Sharon Springs, October 12 local](https://www.weather.gov/gld/October122021SharonSpringsTornado) | 2021-10-13 00:15–00:45 |
+| KTWX · Topeka | [Lawrence–Linwood](https://www.weather.gov/eax/28May2019_Tornadoes) | 2019-05-28 22:45–23:45 |
+
+These are human-selected search intervals around reports. A volume must overlap the half-open interval. The tornado drawer offers a second entry point in the Mercator study. It sorts stations by distance to the SPC start and uses the record date under the existing CST convention (06:00 UTC to next 06:00 UTC). A gold cross shows the reported start within 80 km in the radar reference plane. The radar display cannot determine touchdown, precise synchronization, damage or wind from reflectivity. Independent mode removes event association.
+
+Kansas local inputs have no pinned catalog identity. A computed SHA-256 identifies bytes only. Structural checks require AR2V, matching header and ray IDs, matching RVOL position within 0.05° per axis, a start and end of volume, and supported 8-bit REF encoding. See [NOAA interface documents](https://www.roc.noaa.gov/interface-control-documents.php) 2620010 and 2620002. The reader accepts raw or gzip inputs including length-prefixed BZh records with block and stream CRC checks. Limits include 96 MiB each for input and expanded file, 4 MiB per compressed record and its output, 1,024 records, 20,000 rays, 32 sweeps, 20 minutes and 1.5 million retained samples. These limits can reject legitimate scans. Legacy message 1 and randomized bzip2 blocks are unsupported. Structural checks do not certify completeness. Local data never enters the governed catalog.
+
+Run `node --test tests/level-two.test.mjs tests/kansas-volume.test.mjs`. Kansas unit fixtures are synthetic. Before acceptance verify each site using an original archived volume and independent decoder, station coordinates, UTC range, counts, sweep angles, a sampled gate and cross placement. Record digests and compare desktop/mobile memory, cancellation and gestures. No external archive bytes belong in this patch. Revert the Kansas change as a unit to retain the Oklahoma study.
