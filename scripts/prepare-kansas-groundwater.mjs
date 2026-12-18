@@ -102,6 +102,9 @@ export function buildKansasGroundwater(inputs) {
       change: refs.length ? change : null,
       lateWells: late.length, lateChange: late.length ? round1(median(late.map(item => item.ref - item.recent))) : null,
       table: rows.slice(0, TABLE_ROWS),
+      // The well that moved furthest from its 1960s level either way, picked from every qualifying well before the
+      // table is cut (ties: the fall, then lowest id).
+      largest: rows.length ? [...rows].sort((a, b) => Math.abs(b.change) - Math.abs(a.change) || a.change - b.change || a.site.localeCompare(b.site))[0] : null,
       lead: leadItem ? {
         site: leadItem.well.site_id, name: wellName(leadItem.well), ref: leadItem.ref,
         depth: Array.from({ length }, (_, i) => leadItem.series.get(first + i) ?? null),
