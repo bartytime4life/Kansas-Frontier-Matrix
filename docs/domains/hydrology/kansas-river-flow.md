@@ -3,7 +3,7 @@ doc_id: kfm://doc/hydrology/kansas-river-flow
 title: Kansas river flow v1 — dataset card
 type: dataset-card
 version: v1.0
-status: candidate; awaiting the project owner's promotion decision
+status: promoted by the project owner on 2026-12-18; shown on the public county pages and the time explorer once the live-site change is deployed
 owners: ["project-owner"]
 created: 2026-12-18
 updated: 2026-12-18
@@ -25,7 +25,7 @@ The second hydrology release. It builds on [Kansas watersheds v1](kansas-watersh
 where the stream gauges are, and adds **how much water each gauge measured, year by year**: the mean
 flow for every complete water year at every Kansas USGS stream gauge, from 1896 to 2026.
 
-**Status:** candidate. Nothing on the public site uses it until the project owner promotes it.
+**Status:** promoted. The project owner approved the release on 2026-12-18. The county pages and the time explorer on the public site draw it from a checksummed copy of these files (see [Promotion](#promotion)).
 
 ## What is in it
 
@@ -109,9 +109,13 @@ inputs gave identical checksums.
 
 ## Promotion
 
-Not yet promoted. Every source is a U.S. Government work in the public domain, so no license limits
-reuse; cite USGS. The manifest has rights `UNKNOWN` until the project owner records a decision in
-`release/promotion_decisions/hydrology/`.
+The project owner approved promotion on 2026-12-18. The decision is recorded in
+`release/promotion_decisions/hydrology/kansas-river-flow-v1.json`. Every source is a U.S. Government work in the
+public domain, so no license limits reuse; cite USGS.
+
+The manifest now has rights `APPROVED` and points to that decision. Like
+[Kansas watersheds v1](kansas-watersheds.md#promotion), it still says `CANDIDATE` with audience `INTERNAL`, because
+the release-manifest contract is fixture-only.
 
 ## Rollback
 

@@ -47,10 +47,12 @@ def test_answer_digest_ignores_retrieval_stamp():
     assert module.answer_digest(first) != module.answer_digest(first + b"USGS\t1\n")
 
 
-def test_release_manifest_digests_match():
+def test_release_manifest_is_promoted_and_digests_match():
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     module = load_module()
     assert manifest["release_state"] == "CANDIDATE"
+    assert manifest["release_scope"]["rights_status"] == "APPROVED"
+    assert manifest["promotion_decision_refs"] == ["release/promotion_decisions/hydrology/kansas-river-flow-v1.json"]
     assert all(value is False for value in manifest["governance"].values())
     for artifact in manifest["artifacts"]:
         path = ROOT / artifact["artifact_ref"]
