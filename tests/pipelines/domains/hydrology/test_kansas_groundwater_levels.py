@@ -47,10 +47,12 @@ def test_winters_run_december_through_march():
     assert module.winter_of("1965-11-30T12:00:00+00:00") is None
 
 
-def test_release_manifest_digests_match():
+def test_release_manifest_is_promoted_and_digests_match():
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     module = load_module()
     assert manifest["release_state"] == "CANDIDATE"
+    assert manifest["release_scope"]["rights_status"] == "APPROVED"
+    assert manifest["promotion_decision_refs"] == ["release/promotion_decisions/hydrology/kansas-groundwater-levels-v1.json"]
     assert all(value is False for value in manifest["governance"].values())
     for artifact in manifest["artifacts"]:
         path = ROOT / artifact["artifact_ref"]

@@ -3,7 +3,7 @@ doc_id: kfm://doc/hydrology/kansas-groundwater-levels
 title: Kansas groundwater levels v1 — dataset card
 type: dataset-card
 version: v1.0
-status: candidate; awaiting the project owner's promotion decision
+status: promoted by the project owner on 2026-12-18; shown on the public county pages and the time explorer once the live-site change is deployed
 owners: ["project-owner"]
 created: 2026-12-18
 updated: 2026-12-18
@@ -26,7 +26,7 @@ that USGS holds records for, from 1900 to 2026. Most of these wells are measured
 irrigation pumping starts. From the early 1960s to 2015, about 1,000 to 2,700 wells were measured each winter.
 That is long enough to see the High Plains aquifer fall under southwest Kansas.
 
-**Status:** candidate. Nothing on the public site uses it until the project owner promotes it.
+**Status:** promoted. The project owner approved the release on 2026-12-18. The county pages and the time explorer on the public site draw it from a checksummed copy of these files (see [Promotion](#promotion)).
 
 ## What is in it
 
@@ -107,9 +107,11 @@ recomputed from the published depths. Two builds from the same inputs gave ident
 
 ## Promotion
 
-Not yet promoted. Every source is a U.S. Government work in the public domain, so no license limits reuse; cite
-USGS. The manifest has rights `UNKNOWN` until the project owner records a decision in
-`release/promotion_decisions/hydrology/`.
+The project owner approved promotion on 2026-12-18. The decision is recorded in
+`release/promotion_decisions/hydrology/kansas-groundwater-levels-v1.json`. Every source is a U.S. Government work in the public domain, so no license limits reuse; cite USGS.
+
+The manifest now has rights `APPROVED` and points to that decision. Like the earlier releases, it still says
+`CANDIDATE` with audience `INTERNAL`, because the release-manifest contract is fixture-only.
 
 ## Rollback
 
