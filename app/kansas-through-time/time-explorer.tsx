@@ -205,12 +205,12 @@ export function TotalsStrip({ data, layer, year, onPick }: { data: TimeData; lay
     ? data.stormDecades.map((decade, i) => ({ at: decade, span: Math.min(10, data.last + 1 - decade), value: data.totals.storms[i], label: `${decade}s: ${whole.format(data.totals.storms[i])} storm records` }))
     : layer === "quakes"
       ? data.totals.quakes.map((value, i) => ({ at: data.quakeYears[0] + i, span: 1, value, label: `${data.quakeYears[0] + i}: ${whole.format(value)} earthquakes` }))
-      : data.censusYears.map((census, i) => ({ at: census, span: 10, value: data.totals.people[i], label: `${census} census: ${whole.format(data.totals.people[i])} people in Kansas` }));
+      : data.censusYears.map((census, i) => ({ at: census, span: 10, value: data.totals.people[i], label: `${census} census: ${whole.format(data.totals.people[i])} people in the counties with a count${census < 1900 ? " (counties later dissolved are not included, so this is below the statewide count)" : ""}` }));
   if (isClimate(layer)) return <ClimateStrip data={data} layer={layer as "temp" | "rain" | "drought"} year={year} onPick={onPick} />;
   const max = Math.max(...series.map(item => item.value), 1);
   const ticks = [1860, 1880, 1900, 1920, 1940, 1960, 1980, 2000, 2020];
   return <figure className={styles.strip}>
-    <figcaption>{layer === "storms" ? "Storm records statewide, by decade" : layer === "quakes" ? "Earthquakes statewide, by year" : "Kansas population, each census"} · click to jump</figcaption>
+    <figcaption>{layer === "storms" ? "Storm records statewide, by decade" : layer === "quakes" ? "Earthquakes statewide, by year" : "People counted in today’s 105 counties, each census (early years leave out dissolved counties)"} · click to jump</figcaption>
     <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Statewide totals through time">
       {ticks.map(tick => <text key={tick} x={x(tick)} y={height - 6} textAnchor="middle" className={styles.axis}>{tick}</text>)}
       <line x1={left} x2={width - right} y1={height - bottom} y2={height - bottom} className={styles.baseline} />
