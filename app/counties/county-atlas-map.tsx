@@ -1,0 +1,202 @@
+"use client";
+
+// The /counties map: pick a measure to shade all 105 counties, or play the county boundaries from 1855 to 2000.
+// Every county is a link to its page. The ranked table under the map holds every value the tooltip shows.
+import { useEffect, useMemo, useState, type PointerEvent } from "react";
+import type { AtlasCounty, AtlasFormat, AtlasMetric } from "../county-atlas";
+import type { MapCounty, MapEra } from "../kansas-county-map";
+import styles from "./counties.module.css";
+
+type Props = { counties: AtlasCounty[]; metrics: AtlasMetric[]; map: { width: number; height: number; counties: MapCounty[] }; eras: MapEra[]; through: string };
+
+// Sequential blue, dark surface: the low end recedes toward the page, the high end is brightest.
+export const SEQUENTIAL = ["#123f78", "#1b5fb4", "#257de0", "#519ced", "#84b9f3", "#c4dffb"] as const;
+// Loss from the census peak, small to large, and the county still at its peak in 2020.
+export const LOSS = ["#6b3138", "#94393c", "#c04a45", "#e2675c", "#f4a08f"] as const;
+export const AT_PEAK = "#338ced";
+const LOSS_EDGES = [-10, -25, -50, -75];
+
+const whole = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+export function atlasValue(value: number | null | undefined, format: AtlasFormat) {
+  if (value === null || value === undefined) return "No figure";
+  switch (format) {
+    case "percent": return `${value.toFixed(1)}%`;
+    case "signedPercent": return value === 0 ? "At its peak in 2020" : `${value.toFixed(1)}%`;
+    case "dollars": return `$${whole.format(value)}`;
+    case "year": return String(value);
+    case "years": return `${value.toFixed(1)} years`;
+    default: return whole.format(value);
+  }
+}
+
+/** Six classes with about the same number of counties in each, so a few large counties do not wash out the rest. */
+export function quantileBreaks(values: number[], classes = SEQUENTIAL.length) {
+  const sorted = values.slice().sort((a, b) => a - b);
+  const breaks: number[] = [];
+  for (let i = 1; i < classes; i++) {
+    const cut = sorted[Math.min(sorted.length - 1, Math.floor((i * sorted.length) / classes))];
+    // A cut at the minimum would make an empty first class (common when many counties have zero).
+    if (cut > sorted[0] && (!breaks.length || cut > breaks.at(-1)!)) breaks.push(cut);
+  }
+  return breaks;
+}
+
+export function shade(metric: AtlasMetric, breaks: number[], value: number | null) {
+  if (value === null) return "transparent";
+  if (metric.scale === "diverging") {
+    if (value >= 0) return AT_PEAK;
+    const step = LOSS_EDGES.findIndex(edge => value > edge);
+    return LOSS[step === -1 ? LOSS.length - 1 : step];
+  }
+  const index = breaks.findIndex(edge => value < edge);
+  const steps = breaks.length + 1, at = index === -1 ? steps - 1 : index;
+  return SEQUENTIAL[Math.round((at / Math.max(1, steps - 1)) * (SEQUENTIAL.length - 1))];
+}
+
+function legendItems(metric: AtlasMetric, breaks: number[], values: number[]) {
+  if (metric.scale === "diverging") {
+    return [
+      { color: AT_PEAK, text: "At peak in 2020" },
+      { color: LOSS[0], text: "0 to −10%" }, { color: LOSS[1], text: "−10 to −25%" }, { color: LOSS[2], text: "−25 to −50%" },
+      { color: LOSS[3], text: "−50 to −75%" }, { color: LOSS[4], text: "More than −75%" },
+    ];
+  }
+  const low = Math.min(...values), high = Math.max(...values), edges = [low, ...breaks, high];
+  // Whole-number measures get closed ranges ("1 – 6", then "7 – 2,723"); others share their edges.
+  const whole = values.every(Number.isInteger);
+  return edges.slice(0, -1).map((from, i) => {
+    const last = i === edges.length - 2, to = last ? high : whole ? edges[i + 1] - 1 : edges[i + 1];
+    return { color: shade(metric, breaks, from), text: from === to ? atlasValue(from, metric.format) : `${atlasValue(from, metric.format)} – ${atlasValue(to, metric.format)}` };
+  });
+}
+
+export function CountyAtlasMap({ counties, metrics, map, eras, through }: Props) {
+  const [mode, setMode] = useState<"compare" | "time">("compare");
+  const [metricId, setMetricId] = useState(metrics[0].id);
+  const [hover, setHover] = useState<{ fips: string; x: number; y: number } | null>(null);
+  const metric = metrics.find(item => item.id === metricId) ?? metrics[0];
+  const byFips = useMemo(() => new Map(counties.map(county => [county.fips, county])), [counties]);
+  const values = useMemo(() => Object.values(metric.values).filter((value): value is number => value !== null), [metric]);
+  const breaks = useMemo(() => quantileBreaks(values), [values]);
+  const ranked = useMemo(() => counties.map(county => ({ ...county, value: metric.values[county.fips] ?? null }))
+    .sort((a, b) => (b.value ?? -Infinity) - (a.value ?? -Infinity) || a.name.localeCompare(b.name)), [counties, metric]);
+  const legend = legendItems(metric, breaks, values);
+  // The side list reads from the end of the ranking the measure names. Counts, dollars and shares draw bars from
+  // zero; years and changes draw them from the far end of the range, so the differences show.
+  const withValue = ranked.filter(item => item.value !== null);
+  const ordered = metric.rank.order === "high" ? withValue : withValue.slice().reverse();
+  const rank = (fips: string) => ordered.findIndex(item => item.fips === fips) + 1;
+  const top = ordered.slice(0, 8);
+  const far = metric.rank.order === "high" ? Math.min(...values) : Math.max(...values);
+  const fromZero = metric.format === "count" || metric.format === "dollars" || metric.format === "percent";
+  const span = Math.max(...top.map(item => Math.abs((fromZero ? 0 : far) - (item.value ?? 0))), 1e-9);
+  const barShare = (value: number | null) => (fromZero ? 0 : 12) + (Math.abs((fromZero ? 0 : far) - (value ?? 0)) / span) * (fromZero ? 100 : 88);
+
+  const move = (fips: string) => (event: PointerEvent<SVGElement>) => {
+    const bounds = (event.currentTarget.ownerSVGElement ?? event.currentTarget as unknown as SVGSVGElement).getBoundingClientRect();
+    setHover({ fips, x: event.clientX - bounds.left, y: event.clientY - bounds.top });
+  };
+  const hovered = hover ? byFips.get(hover.fips) : null;
+
+  return <section className={styles.atlas} aria-labelledby="county-atlas">
+    <div className={styles.atlasHead}>
+      <h2 id="county-atlas">Kansas, county by county</h2>
+      <div className={styles.segmented} role="group" aria-label="Map view">
+        <button type="button" aria-pressed={mode === "compare"} onClick={() => setMode("compare")}>Compare counties</button>
+        <button type="button" aria-pressed={mode === "time"} onClick={() => setMode("time")}>Boundaries through time</button>
+      </div>
+    </div>
+    {mode === "compare" ? <>
+      <div className={styles.chips} role="group" aria-label="Shade the map by">
+        {metrics.map(item => <button key={item.id} type="button" aria-pressed={item.id === metric.id} onClick={() => setMetricId(item.id)}>{item.label}</button>)}
+      </div>
+      <div className={styles.atlasBody}>
+        <div className={styles.atlasMapWrap}>
+          <svg className={styles.atlasMap} viewBox={`0 0 ${map.width} ${map.height}`} role="img" aria-label={`Map of Kansas counties shaded by ${metric.legend.toLowerCase()}`} onPointerLeave={() => setHover(null)}>
+            {map.counties.map(shape => {
+              const county = byFips.get(shape.fips), value = metric.values[shape.fips] ?? null;
+              return <a key={shape.fips} href={county?.href} aria-label={`${county?.name}: ${atlasValue(value, metric.format)}`}
+                onFocus={() => setHover({ fips: shape.fips, x: (shape.label[0] / map.width) * 100, y: -1 })} onBlur={() => setHover(null)}>
+                <path d={shape.path} fill={shade(metric, breaks, value)} className={hover?.fips === shape.fips ? styles.atlasCountyActive : styles.atlasCounty} onPointerMove={move(shape.fips)} />
+              </a>;
+            })}
+            {hover && <path d={map.counties.find(shape => shape.fips === hover.fips)?.path} className={styles.atlasOutline} aria-hidden="true" />}
+          </svg>
+          {hovered && hover && <div className={styles.mapTip} style={hover.y < 0 ? { left: `${hover.x}%`, top: 8 } : { left: hover.x, top: hover.y }} role="status">
+            <strong>{hovered.name}</strong>
+            <b>{atlasValue(metric.values[hovered.fips], metric.format)}</b>
+            <span>{metric.values[hovered.fips] === null ? metric.legend : `#${rank(hovered.fips)} of ${values.length} by ${metric.rank.heading.toLowerCase()} · ${metric.legend}`}</span>
+          </div>}
+        </div>
+        <aside className={styles.atlasSide}>
+          <h3>{metric.legend}</h3>
+          <ul className={styles.mapLegend}>{legend.map(item => <li key={item.text}><i style={{ background: item.color }} aria-hidden="true" />{item.text}</li>)}</ul>
+          <h4>{metric.rank.heading}</h4>
+          <ol className={styles.rankBars}>{top.map(item => <li key={item.fips} onPointerEnter={() => setHover({ fips: item.fips, x: 0, y: -1 })} onPointerLeave={() => setHover(null)}>
+            <a href={item.href}>{item.name.replace(/ County$/, "")}</a>
+            <span className={styles.rankTrack}><span style={{ width: `${barShare(item.value)}%` }} /></span>
+            <b>{atlasValue(item.value, metric.format)}</b>
+          </li>)}</ol>
+          <p className={styles.source}>Source: {metric.source}. County outlines: Newberry Library Atlas of Historical County Boundaries (CC BY-NC-SA 2.5), simplified. Click a county to open its page.</p>
+        </aside>
+      </div>
+      <details className={styles.atlasTable}>
+        <summary>All 105 counties, ranked: {metric.rank.heading.toLowerCase()} first</summary>
+        <table className={styles.table}>
+          <thead><tr><th scope="col">Rank</th><th scope="col">County</th><th scope="col">{metric.legend}</th></tr></thead>
+          <tbody>{[...ordered, ...ranked.filter(item => item.value === null)].map((item, index) => <tr key={item.fips}><td>{item.value === null ? "–" : index + 1}</td><td><a href={item.href}>{item.name}</a></td><td>{atlasValue(item.value, metric.format)}</td></tr>)}</tbody>
+        </table>
+      </details>
+    </> : <BoundaryPlayer map={map} eras={eras} byFips={byFips} through={through} />}
+  </section>;
+}
+
+const FIRST_YEAR = 1855, LAST_YEAR = 2000;
+
+function BoundaryPlayer({ map, eras, byFips, through }: { map: Props["map"]; eras: MapEra[]; byFips: Map<string, AtlasCounty>; through: string }) {
+  const [year, setYear] = useState(1855);
+  const [playing, setPlaying] = useState(false);
+  const [hover, setHover] = useState<string | null>(null);
+  useEffect(() => {
+    if (!playing) return;
+    const timer = setInterval(() => setYear(current => {
+      if (current >= LAST_YEAR) { setPlaying(false); return current; }
+      // The map changes most before 1890; after that, move faster through quiet decades.
+      return current < 1890 ? current + 1 : Math.min(LAST_YEAR, current + 5);
+    }), 260);
+    return () => clearInterval(timer);
+  }, [playing]);
+  const day = `${year}-12-31`;
+  const shown = eras.filter(era => era.start <= day && era.end >= day);
+  const born = eras.filter(era => era.start.startsWith(`${year}-`));
+  const today = shown.filter(era => era.fips).length;
+  const hovered = hover ? shown.find(era => era.id === hover) : null;
+  return <div className={styles.player}>
+    <div className={styles.playerControls}>
+      <button type="button" className={styles.playButton} onClick={() => { if (year >= LAST_YEAR) setYear(FIRST_YEAR); setPlaying(!playing); }} aria-label={playing ? "Pause" : "Play the years"}>{playing ? "❚❚" : "▶"}</button>
+      <label className={styles.yearSlider}>
+        <span className={styles.yearReadout}>{year}</span>
+        <input type="range" min={FIRST_YEAR} max={LAST_YEAR} value={year} onChange={event => { setPlaying(false); setYear(Number(event.target.value)); }} aria-label="Year" />
+      </label>
+    </div>
+    <p className={styles.playerStatus} role="status">{shown.length} {shown.length === 1 ? "county" : "counties"} at the end of {year}{shown.length !== today && `, ${shown.length - today} of them since dissolved or renamed`}.{born.length > 0 && ` Changes this year: ${[...new Set(born.map(era => era.name))].slice(0, 8).join(", ")}${born.length > 8 ? " and more" : ""}.`}</p>
+    <div className={styles.atlasMapWrap}>
+      <svg className={styles.atlasMap} viewBox={`0 0 ${map.width} ${map.height}`} role="img" aria-label={`Kansas county boundaries at the end of ${year}`}>
+        {map.counties.map(shape => <path key={shape.fips} d={shape.path} className={styles.ghostCounty} />)}
+        {shown.map(era => {
+          const county = era.fips ? byFips.get(era.fips) : undefined;
+          const shapeEl = <path d={era.path} className={era.fips ? styles.eraCounty : styles.eraGone} data-active={hover === era.id || undefined}
+            onPointerEnter={() => setHover(era.id)} onPointerLeave={() => setHover(null)}><title>{`${era.name}, ${era.start.slice(0, 4)}–${era.end >= through ? "today" : era.end.slice(0, 4)}`}</title></path>;
+          return county ? <a key={era.id} href={county.href} aria-label={`${era.name} County`}>{shapeEl}</a> : <g key={era.id}>{shapeEl}</g>;
+        })}
+      </svg>
+      {hovered && <div className={styles.mapTip} style={{ left: 12, top: 12 }}><strong>{hovered.name}{hovered.fips ? " County" : ""}</strong><span>{hovered.start.slice(0, 4)} – {hovered.end >= through ? "today" : hovered.end.slice(0, 4)}{!hovered.fips && " · no longer a county"}</span></div>}
+    </div>
+    <ul className={styles.mapLegend} aria-label="Legend">
+      <li><i className={styles.swatchEra} aria-hidden="true" />A county that still exists</li>
+      <li><i className={styles.swatchGone} aria-hidden="true" />A county later dissolved or renamed</li>
+      <li><i className={styles.swatchGhost} aria-hidden="true" />Today&rsquo;s lines</li>
+    </ul>
+    <p className={styles.source}>Boundaries from the Newberry Library&rsquo;s Atlas of Historical County Boundaries (CC BY-NC-SA 2.5), simplified for drawing. The atlas runs to 2000. Most of today&rsquo;s lines were in place by the 1890s; later changes were small adjustments along a few of them.</p>
+  </div>;
+}

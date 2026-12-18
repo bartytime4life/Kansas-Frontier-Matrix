@@ -41,7 +41,7 @@ test('sales read as dollars', () => {
 
 test('Shawnee County shows its farms, and a withheld county says so', async () => {
   const h = await componentHarness('app/counties/county-farms.tsx', {
-    '../kansas-county-farms': farms, '../county-history': history, '../county-pages': pages, './counties.module.css': { default: {} },
+    '../kansas-county-farms': farms, '../county-history': history, '../county-pages': pages, './counties.module.css': { default: {} }, './county-charts': { CountyChart: 'county-chart' },
   });
   const words = text(h.render(h.exports.CountyFarmsSection, { fips: '20177', name: 'Shawnee County' }));
   assert.match(words, /The 2022 Census of Agriculture counted 791 farms in Shawnee County, with 163,838 acres of land in farms and 91,628 acres of cropland harvested/);

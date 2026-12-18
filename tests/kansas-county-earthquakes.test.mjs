@@ -49,7 +49,7 @@ test('event links go only to USGS event pages', () => {
 
 test('Sumner County shows its largest earthquake, and a quiet county says so', async () => {
   const h = await componentHarness('app/counties/county-earthquakes.tsx', {
-    '../kansas-county-earthquakes': quakes, '../county-history': history, '../county-pages': pages, './counties.module.css': { default: {} },
+    '../kansas-county-earthquakes': quakes, '../county-history': history, '../county-pages': pages, './counties.module.css': { default: {} }, './county-charts': { CountyChart: 'county-chart' },
   });
   const sumner = h.render(h.exports.CountyEarthquakesSection, { fips: '20191', name: 'Sumner County' });
   const words = text(sumner);

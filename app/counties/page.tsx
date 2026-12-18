@@ -4,6 +4,9 @@ import { PUBLIC_SITE_ORIGIN } from "../crawler-discovery";
 import { COUNTY_PAGES, countyPath } from "../county-pages";
 import explore from "../explore/explore.module.css";
 import { CountyDirectory } from "./county-directory";
+import { CountyAtlasMap } from "./county-atlas-map";
+import { countyAtlas } from "../county-atlas";
+import { KANSAS_MAP } from "../kansas-county-map";
 
 const title = "Kansas counties", description = "All 105 Kansas counties: income, age, housing, education and poverty from the Census Bureau, each with a map of the county.";
 export const metadata: Metadata = {
@@ -12,11 +15,17 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
+  const { counties, metrics } = countyAtlas();
+  const map = { width: KANSAS_MAP.width, height: KANSAS_MAP.height, counties: KANSAS_MAP.counties };
   return <main className={explore.page}>
     <header className={explore.header}><Link href="/">← Kansas map</Link><Link href="/explore">Map guides</Link></header>
     <article className={explore.article}>
       <h1>Kansas counties</h1>
-      <p>Pick a county for its Census Bureau estimates of income, age, housing, education and poverty, and a map that opens on it.</p>
+      <p>Pick a county on the map or from the list for its history, towns, water, storms, farms, earthquakes and Census Bureau estimates. Shade the map by any measure, or play the county lines from 1855.</p>
+    </article>
+    <CountyAtlasMap counties={counties} metrics={metrics} map={map} eras={KANSAS_MAP.eras} through={KANSAS_MAP.source.boundaries.through} />
+    <article className={explore.article}>
+      <h2>Find a county</h2>
       <CountyDirectory counties={COUNTY_PAGES.map(county => ({ name: county.name, href: countyPath(county) }))} />
       <p><Link href="/labs/observatory">Compare all 105 counties in the County Observatory →</Link> · <Link href="/records">Kansas records →</Link></p>
     </article>

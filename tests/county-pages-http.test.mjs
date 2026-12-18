@@ -23,7 +23,9 @@ test('the production server links to the directory and renders all county profil
   assert.ok(directory.includes('Search by county name'));
   assert.ok(directory.includes('href="/records"'));
   const links = [...directory.matchAll(/href="(\/counties\/[a-z-]+)"/g)].map(match => match[1]);
-  assert.deepEqual(links.sort(), facts.counties.map(({slug}) => `/counties/${slug}`).sort());
+  // The map, its ranked table and the name directory each link every county.
+  assert.deepEqual([...new Set(links)].sort(), facts.counties.map(({slug}) => `/counties/${slug}`).sort());
+  assert.ok(directory.includes('Kansas, county by county'), 'the county map renders on the server');
 
   for (const { slug, name, fips } of facts.counties) {
     const response = await fetch(`${origin}/counties/${slug}`, { signal: AbortSignal.timeout(10_000) });
@@ -33,7 +35,8 @@ test('the production server links to the directory and renders all county profil
     const heading = html.match(/<h1[^>]*>(.*?)<\/h1>/)?.[1].replaceAll('<!-- -->', '');
     assert.equal(heading, `${name}, Kansas`, slug);
     assert.ok(html.includes('people lived in'), `${slug} population`);
-    assert.ok(html.includes('<h2>Bridges</h2>'), `${slug} bridge inventory`);
+    assert.ok(html.includes('<h2 id="county-bridges">Bridges</h2>'), `${slug} bridge inventory`);
+    assert.ok(html.includes(`highlighted`) && html.includes('aria-label="On this page"'), `${slug} locator map and section links`);
     assert.ok(html.includes('Census Bureau comparison method'), `${slug} survey methodology`);
     assert.ok(html.includes(`href="/labs/observatory?county=${fips}"`), `${slug} Observatory link`);
     if (slug === 'anderson') {

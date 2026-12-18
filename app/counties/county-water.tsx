@@ -1,4 +1,4 @@
-import { KANSAS_WATERSHEDS_DOWNLOADS, KANSAS_WATERSHEDS_SOURCE, KANSAS_WATERSHEDS_TOTALS, countyWater, readableStation, recordYear, usgsStationHref } from "../kansas-watersheds";
+import { KANSAS_WATERSHEDS_DOWNLOADS, KANSAS_WATERSHEDS_SOURCE, KANSAS_WATERSHEDS_TOTALS, type CountyGauge, countyWater, readableStation, recordYear, usgsStationHref } from "../kansas-watersheds";
 import { fileSize, historyDate } from "../county-history";
 import { number } from "../county-pages";
 import styles from "./counties.module.css";
@@ -15,6 +15,7 @@ export function CountyWaterSection({ fips, name }: { fips: string; name: string 
     <p>{gauges.length === 0
       ? <>No USGS stream gauge with a daily discharge record stands in {name}.</>
       : <>USGS has measured daily stream flow at {gauges.length} {gauges.length === 1 ? "gauge" : "gauges"} in {name}{oldest && <>, starting {historyDate(oldest)}</>}. {reporting === 0 ? "None still reports." : `${reporting} still ${reporting === 1 ? "reports" : "report"}.`}</>} {watersheds.length > 0 && <>{watersheds.length} small {watersheds.length === 1 ? "watershed (HUC12) is" : "watersheds (HUC12) are"} centred in the county.</>}</p>
+    {gauges.length > 0 && <GaugeTimeline gauges={gauges} through={source.nwisRetrieved} name={name} />}
     {gauges.length > 0 && <table className={`${styles.table} ${styles.placesTable}`}>
       <thead><tr><th scope="col">Gauge</th><th scope="col">Status</th><th scope="col">Daily flow record</th><th scope="col">Drains (sq mi)</th></tr></thead>
       <tbody>{gauges.map(gauge => <tr key={gauge.site}>
@@ -33,3 +34,35 @@ export function CountyWaterSection({ fips, name }: { fips: string; name: string 
     <p className={styles.source}>All {number(KANSAS_WATERSHEDS_TOTALS.watersheds)} watersheds and {number(KANSAS_WATERSHEDS_TOTALS.gauges)} gauges in one file each: <a href={KANSAS_WATERSHEDS_DOWNLOADS.dataset[0].href} download>watersheds CSV</a>, <a href={KANSAS_WATERSHEDS_DOWNLOADS.dataset[1].href} download>gauges CSV</a>, <a href={KANSAS_WATERSHEDS_DOWNLOADS.dataset[2].href} download>watershed outlines GeoJSON ({fileSize(KANSAS_WATERSHEDS_DOWNLOADS.dataset[2].bytes)})</a>. <a href={KANSAS_WATERSHEDS_DOWNLOADS.checksums}>Checksums</a>. From {source.dataset} ({source.release}), with checksums checked when the page is built.</p>
   </section>;
 }
+
+/** One bar per gauge from its first to its last daily value: how far back the county's stream record reaches. */
+export function GaugeTimeline({ gauges, through, name }: { gauges: CountyGauge[]; through: string; name: string }) {
+  const rows = gauges.filter(gauge => gauge.begin).slice().sort((a, b) => a.begin.localeCompare(b.begin));
+  if (!rows.length) return null;
+  const year = (iso: string) => Number(iso.slice(0, 4)) + (Number(iso.slice(5, 7)) - 1) / 12;
+  const start = Math.floor(year(rows[0].begin) / 10) * 10, end = Math.ceil(year(through));
+  const left = 168, right = 12, row = 18, top = 6, width = 680, height = top + rows.length * row + 24;
+  const x = (value: number) => left + ((value - start) / (end - start)) * (width - left - right);
+  const ticks = [];
+  for (let tick = start; tick <= end; tick += end - start > 80 ? 20 : 10) ticks.push(tick);
+  return <>
+    <p className={styles.timelineKey}><span><i className={styles.spanLive} style={{ background: "#00a888" }} aria-hidden="true" />Still reporting</span><span><i style={{ background: "#4b5d70" }} aria-hidden="true" />Record ended</span></p>
+    <svg className={styles.timeline} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`Timeline of daily flow records at ${rows.length} USGS gauges in ${name}, ${start} to ${end}; the table below lists each record`}>
+    {ticks.map(tick => <g key={tick}>
+      <line x1={x(tick)} x2={x(tick)} y1={top} y2={height - 20} className={styles.grid} />
+      <text x={x(tick)} y={height - 6} textAnchor="middle" className={styles.axis}>{tick}</text>
+    </g>)}
+    {rows.map((gauge, index) => {
+      const y = top + index * row, from = x(year(gauge.begin)), to = x(gauge.reporting ? year(through) : year(gauge.end || gauge.begin));
+      return <g key={gauge.site} className={styles.timelineRow}>
+        <title>{`${readableStation(gauge.name)}: ${recordYear(gauge.begin)}–${gauge.reporting ? "today" : recordYear(gauge.end)}`}</title>
+        <text x={left - 8} y={y + 12} textAnchor="end" className={styles.axis}>{shortStation(readableStation(gauge.name))}</text>
+        <rect x={from} y={y + 4} width={Math.max(3, to - from)} height={10} rx={3} className={gauge.reporting ? styles.spanLive : styles.spanEnded} />
+        {gauge.reporting && <circle cx={to} cy={y + 9} r={3.5} className={styles.liveDot} />}
+      </g>;
+    })}
+  </svg>
+  </>;
+}
+
+const shortStation = (text: string) => text.length > 26 ? `${text.slice(0, 25)}…` : text;
