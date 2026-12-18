@@ -1,0 +1,55 @@
+{
+  "object_type": "BuildRunReceipt",
+  "dataset_id": "kansas-county-climate",
+  "version": "v1",
+  "built_on": "2026-12-18",
+  "generator": "pipelines/domains/atmosphere/kansas_county_climate.py",
+  "generator_sha256": "sha256:487a74c8879cc7452761550151d71c633eb9c98052b90ecaebfedba75b257bfe",
+  "build_command": "python pipelines/domains/atmosphere/kansas_county_climate.py build RAW_DIR",
+  "verify_command": "python pipelines/domains/atmosphere/kansas_county_climate.py verify",
+  "environment": {
+    "python": "3.13.18",
+    "dependencies": "standard library only"
+  },
+  "inputs": [
+    {
+      "key": "tmpccy",
+      "sha256": "sha256:69183a4493a51af39f9b977c21ac4fa550ecba38c9f8ac3d0ec37c2eab8958ca"
+    },
+    {
+      "key": "tmaxcy",
+      "sha256": "sha256:1d729201336f9f57a061460497392fb5c33fe77a18f0e81e24fce3f6290cb31a"
+    },
+    {
+      "key": "pcpncy",
+      "sha256": "sha256:88a1bd857c3e458eaa686703e035cc72abbee32b50da16993c88c214911ea5b6"
+    },
+    {
+      "key": "pdsicy",
+      "sha256": "sha256:ac305beee8435b90995914ba8601e9ae09395486e1dfcb199db25f5bad2137d7"
+    },
+    {
+      "key": "kansas-county-history-v1 county_versions.csv",
+      "sha256": "sha256:4d34ca4740fed83244d780a7187a43e9111d3f2883050a37a0647a75409d9ae6"
+    }
+  ],
+  "outputs": [
+    {
+      "path": "data/processed/atmosphere/kansas-county-climate/v1/county_climate_annual.csv",
+      "sha256": "sha256:a5bbf6f5b572497e8425435942e1165398cd5723691c5da82c1fac78d1af14a6"
+    },
+    {
+      "path": "data/processed/atmosphere/kansas-county-climate/v1/county_climate_normals.csv",
+      "sha256": "sha256:b02a6070b27889d9e88eba5647b32c16c9b4a8a637debfb36ceaa4384629675c"
+    },
+    {
+      "path": "data/processed/atmosphere/kansas-county-climate/v1/sha256sums.txt",
+      "sha256": "sha256:c2f300e44cfc70fcd386b66ab0985eb321c846a1518efb6986c5d601788988b7"
+    },
+    {
+      "path": "data/processed/atmosphere/kansas-county-climate/v1/validation_report.json",
+      "sha256": "sha256:f121efe23518cc8ff5ddfbc377b8cd16c3095f7b2fb4178f7ed6a65378f0798b"
+    }
+  ],
+  "deterministic": "two builds from the same inputs gave identical checksums on 2026-12-18"
+}

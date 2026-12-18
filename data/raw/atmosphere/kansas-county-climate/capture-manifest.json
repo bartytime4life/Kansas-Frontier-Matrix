@@ -1,0 +1,52 @@
+{
+  "object_type": "SourceCaptureManifest",
+  "dataset_id": "kansas-county-climate",
+  "captured_on": "2026-12-18",
+  "capture_command": "python pipelines/domains/atmosphere/kansas_county_climate.py capture RAW_DIR",
+  "raw_bytes_committed": false,
+  "raw_bytes_note": "Raw downloads are not stored in git (four files of about 40 MB, every U.S. county). Re-run the capture command; it refuses any file whose sha256 differs from the value below. NOAA keeps only the latest monthly edition at these URLs, so once the 20261207 edition is replaced the capture fails and needs a reviewed re-pin and a new version.",
+  "edition": "v1.0.0-20261207",
+  "citation": "Vose, R. S., et al. (2014). NOAA Monthly U.S. Climate Divisional Database (NClimDiv). NOAA National Centers for Environmental Information. doi:10.7289/V5M32STR",
+  "sources": [
+    {
+      "key": "tmpccy",
+      "title": "nClimDiv county monthly average temperature (deg F)",
+      "publisher": "NOAA National Centers for Environmental Information (NCEI)",
+      "url": "https://www.ncei.noaa.gov/monitoring-content/data/us/climdiv/monthly/current/climdiv-tmpccy-v1.0.0-20261207",
+      "element_code": "02",
+      "license": "U.S. Government work; public domain",
+      "bytes": 40923036,
+      "sha256": "sha256:69183a4493a51af39f9b977c21ac4fa550ecba38c9f8ac3d0ec37c2eab8958ca"
+    },
+    {
+      "key": "tmaxcy",
+      "title": "nClimDiv county monthly maximum temperature (deg F)",
+      "publisher": "NOAA National Centers for Environmental Information (NCEI)",
+      "url": "https://www.ncei.noaa.gov/monitoring-content/data/us/climdiv/monthly/current/climdiv-tmaxcy-v1.0.0-20261207",
+      "element_code": "27",
+      "license": "U.S. Government work; public domain",
+      "bytes": 40923036,
+      "sha256": "sha256:1d729201336f9f57a061460497392fb5c33fe77a18f0e81e24fce3f6290cb31a"
+    },
+    {
+      "key": "pcpncy",
+      "title": "nClimDiv county monthly precipitation (inches)",
+      "publisher": "NOAA National Centers for Environmental Information (NCEI)",
+      "url": "https://www.ncei.noaa.gov/monitoring-content/data/us/climdiv/monthly/current/climdiv-pcpncy-v1.0.0-20261207",
+      "element_code": "01",
+      "license": "U.S. Government work; public domain",
+      "bytes": 40923036,
+      "sha256": "sha256:88a1bd857c3e458eaa686703e035cc72abbee32b50da16993c88c214911ea5b6"
+    },
+    {
+      "key": "pdsicy",
+      "title": "nClimDiv county monthly Palmer Drought Severity Index",
+      "publisher": "NOAA National Centers for Environmental Information (NCEI)",
+      "url": "https://www.ncei.noaa.gov/monitoring-content/data/us/climdiv/monthly/current/climdiv-pdsicy-v1.0.0-20261207",
+      "element_code": "05",
+      "license": "U.S. Government work; public domain",
+      "bytes": 40602276,
+      "sha256": "sha256:ac305beee8435b90995914ba8601e9ae09395486e1dfcb199db25f5bad2137d7"
+    }
+  ]
+}

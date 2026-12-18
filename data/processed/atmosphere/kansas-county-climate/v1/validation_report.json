@@ -1,0 +1,74 @@
+{
+  "dataset_id": "kansas-county-climate",
+  "version": "v1",
+  "edition": "v1.0.0-20261207",
+  "counties": 105,
+  "years": [
+    1895,
+    2025
+  ],
+  "annual_rows": 13755,
+  "normals_rows": 1260,
+  "normals_period": [
+    1991,
+    2020
+  ],
+  "baseline_period": [
+    1901,
+    2000
+  ],
+  "source_latest_year": 2026,
+  "source_partial_years": {
+    "tmpccy": [
+      2026
+    ],
+    "tmaxcy": [
+      2026
+    ],
+    "pcpncy": [
+      2026
+    ],
+    "pdsicy": [
+      2026
+    ]
+  },
+  "mean_of_counties": {
+    "temp_mean_f_1901_2000": 54.21,
+    "temp_mean_f_1991_2020": 55.1,
+    "precip_in_1901_2000": 27.99,
+    "precip_in_1991_2020": 29.94
+  },
+  "extremes": {
+    "hottest_summer": {
+      "fips": "20191",
+      "county": "Sumner",
+      "year": 1934,
+      "temp_summer_mean_f": 86.2
+    },
+    "driest_year": {
+      "fips": "20067",
+      "county": "Grant",
+      "year": 1956,
+      "precip_in": 6.31
+    },
+    "wettest_year": {
+      "fips": "20037",
+      "county": "Crawford",
+      "year": 2019,
+      "precip_in": 66.51
+    },
+    "lowest_monthly_pdsi": {
+      "fips": "20085",
+      "county": "Jackson",
+      "year": 1934,
+      "pdsi_min": -8.59
+    }
+  },
+  "notes": [
+    "Values are NOAA nClimDiv county estimates: GHCN-Daily station data gridded at about 5 km, temperature bias-adjusted, and area-averaged over each county. They are modelled, not station readings.",
+    "Temperatures are degrees Fahrenheit; precipitation is inches; PDSI is unitless (below -3 is severe drought).",
+    "Annual values are computed here from NOAA's twelve monthly values: means for temperature and PDSI, the sum for precipitation, and June-August for the summer mean.",
+    "The 2026 values in the source are incomplete and are left out; NOAA revises the two most recent years every month.",
+    "Mean-of-counties figures are unweighted averages across the 105 counties, not a statewide series."
+  ]
+}
