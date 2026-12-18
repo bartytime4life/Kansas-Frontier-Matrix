@@ -19,7 +19,9 @@ calendar years each month, so a later capture needs a reviewed re-pin and a new 
 
 Commands, as in ``kansas_county_history.py``:
 
-  capture  Download the pinned source files and check their SHA-256 digests.
+  capture  Check source files you downloaded against their pinned SHA-256 digests. Atmosphere pipeline
+           stages do not fetch from the network (tests/domains/atmosphere/test_dryrun_no_live_fetch.py),
+           so download the pinned URLs first, for example with ``curl -O``; capture prints them.
   build    Turn the captured files into the processed dataset (standard library only).
   verify   Re-check the committed dataset with the standard library only.
 
@@ -37,7 +39,6 @@ import csv
 import hashlib
 import json
 import sys
-import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -110,12 +111,12 @@ def _source_path(raw_dir: Path, source: Source) -> Path:
 
 
 def capture(raw_dir: Path) -> None:
-    raw_dir.mkdir(parents=True, exist_ok=True)
+    missing = [source for source in SOURCES if not _source_path(raw_dir, source).exists()]
+    if missing:
+        lines = "\n".join(f"  curl -fL -o {_source_path(raw_dir, source)} {source.url}" for source in missing)
+        raise SystemExit(f"download the pinned files first (this stage makes no network calls):\n{lines}")
     for source in SOURCES:
         target = _source_path(raw_dir, source)
-        if not target.exists():
-            with urllib.request.urlopen(source.url, timeout=600) as response:  # noqa: S310 - pinned https URLs
-                target.write_bytes(response.read())
         actual = sha256_file(target)
         if actual != source.sha256:
             raise SystemExit(f"{target.name}: sha256 {actual} does not match pinned {source.sha256}. "

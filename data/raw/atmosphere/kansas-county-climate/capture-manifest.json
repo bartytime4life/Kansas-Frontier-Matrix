@@ -4,7 +4,7 @@
   "captured_on": "2026-12-18",
   "capture_command": "python pipelines/domains/atmosphere/kansas_county_climate.py capture RAW_DIR",
   "raw_bytes_committed": false,
-  "raw_bytes_note": "Raw downloads are not stored in git (four files of about 40 MB, every U.S. county). Re-run the capture command; it refuses any file whose sha256 differs from the value below. NOAA keeps only the latest monthly edition at these URLs, so once the 20261207 edition is replaced the capture fails and needs a reviewed re-pin and a new version.",
+  "raw_bytes_note": "Raw downloads are not stored in git (four files of about 40 MB, every U.S. county). Download the URLs below into RAW_DIR, then run the capture command, which makes no network calls; it refuses any file whose sha256 differs from the value below. NOAA keeps only the latest monthly edition at these URLs, so once the 20261207 edition is replaced the capture fails and needs a reviewed re-pin and a new version.",
   "edition": "v1.0.0-20261207",
   "citation": "Vose, R. S., et al. (2014). NOAA Monthly U.S. Climate Divisional Database (NClimDiv). NOAA National Centers for Environmental Information. doi:10.7289/V5M32STR",
   "sources": [

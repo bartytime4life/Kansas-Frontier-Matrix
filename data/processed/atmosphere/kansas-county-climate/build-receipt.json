@@ -4,7 +4,7 @@
   "version": "v1",
   "built_on": "2026-12-18",
   "generator": "pipelines/domains/atmosphere/kansas_county_climate.py",
-  "generator_sha256": "sha256:487a74c8879cc7452761550151d71c633eb9c98052b90ecaebfedba75b257bfe",
+  "generator_sha256": "sha256:15e3ae1e4d5f0e105a5cb327c568d26ee11f07470ce518cd8bf5b5fc01d5de88",
   "build_command": "python pipelines/domains/atmosphere/kansas_county_climate.py build RAW_DIR",
   "verify_command": "python pipelines/domains/atmosphere/kansas_county_climate.py verify",
   "environment": {

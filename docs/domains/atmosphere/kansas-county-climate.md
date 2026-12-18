@@ -85,12 +85,19 @@ drought index, the sum for precipitation, and June–August for the summer mean.
 ## How to rebuild and check it
 
 ```bash
+mkdir -p /tmp/kfm-raw-climate && cd /tmp/kfm-raw-climate
+for f in tmpccy tmaxcy pcpncy pdsicy; do
+  curl -fLO "https://www.ncei.noaa.gov/monitoring-content/data/us/climdiv/monthly/current/climdiv-$f-v1.0.0-20261207"
+done
+cd -
 python pipelines/domains/atmosphere/kansas_county_climate.py capture /tmp/kfm-raw-climate
 python pipelines/domains/atmosphere/kansas_county_climate.py build /tmp/kfm-raw-climate
 python pipelines/domains/atmosphere/kansas_county_climate.py verify
 ```
 
-All three use only the standard library. CI runs `verify` through
+All three use only the standard library, and none of them touches the network: Atmosphere pipeline stages
+must not import network libraries (`tests/domains/atmosphere/test_dryrun_no_live_fetch.py`), so the download is
+a separate step. `capture` only checks the files against their pinned digests. CI runs `verify` through
 `tests/pipelines/domains/atmosphere/test_kansas_county_climate.py`. It checks:
 
 - the files match `sha256sums.txt`;
