@@ -8,6 +8,7 @@ import { countyWater } from "../kansas-watersheds";
 import { countyFlowGauges } from "../kansas-river-flow";
 import { countyGroundwater } from "../kansas-groundwater";
 import { countyCrops } from "../kansas-county-crops";
+import { countyCattle } from "../kansas-county-cattle";
 import { climateSummary, countyClimate } from "../kansas-county-climate";
 import styles from "./counties.module.css";
 
@@ -60,6 +61,7 @@ export function countyJumpLinks(fips: string): [id: string, label: string][] {
   if (countyStorms(fips)) links.push(["county-storms", "Storms"]);
   if (countyFarms(fips)) links.push(["county-farms", "Farms"]);
   if (countyCrops(fips)) links.push(["county-crops", "Crops"]);
+  if (countyCattle(fips)?.latest) links.push(["county-cattle", "Cattle"]);
   if (countyQuakes(fips)) links.push(["county-earthquakes", "Earthquakes"]);
   links.push(["county-map", "On the map"]);
   return links;

@@ -14,10 +14,11 @@ const climate = await compile('app/kansas-county-climate.ts', { './kansas-county
 const scales = await compile('app/climate-scales.ts');
 const rivers = await compile('app/kansas-river-flow.ts', { './kansas-river-flow.generated.json': await json('app/kansas-river-flow.generated.json') });
 const crops = await compile('app/kansas-county-crops.ts', { './kansas-county-crops.generated.json': await json('app/kansas-county-crops.generated.json') });
+const cattle = await compile('app/kansas-county-cattle.ts', { './kansas-county-cattle.generated.json': await json('app/kansas-county-cattle.generated.json') });
 const groundwater = await compile('app/kansas-groundwater.ts', { './kansas-groundwater.generated.json': await json('app/kansas-groundwater.generated.json') });
 const map = await compile('app/kansas-county-map.ts', { './kansas-county-map.generated.json': await json('app/kansas-county-map.generated.json') });
 const time = await compile('app/kansas-through-time.ts', {
-  './county-pages': pages, './county-history': history, './kansas-county-storms': storms, './kansas-county-earthquakes': quakes, './kansas-county-map': map, './kansas-county-climate': climate, './kansas-river-flow': rivers, './kansas-groundwater': groundwater, './kansas-county-crops': crops,
+  './county-pages': pages, './county-history': history, './kansas-county-storms': storms, './kansas-county-earthquakes': quakes, './kansas-county-map': map, './kansas-county-climate': climate, './kansas-river-flow': rivers, './kansas-groundwater': groundwater, './kansas-county-crops': crops, './kansas-county-cattle': cattle,
 });
 const data = JSON.parse(JSON.stringify(time.kansasThroughTime()));
 const css = { default: {} };
@@ -211,4 +212,24 @@ test('the page is public, linked and honest about what it shows', async () => {
   assert.match(page, /CC BY-NC-SA 2\.5/);
   assert.match(await readFile('app/crawler-discovery.ts', 'utf8'), /"\/kansas-through-time"/);
   assert.match(await readFile('app/counties/page.tsx', 'utf8'), /href="\/kansas-through-time"/);
+});
+
+test('the cattle layer shows NASS January 1 cattle, stops at the slider’s last year and leaves unpublished counties unshaded', () => {
+  const { valueAt, LAYERS, shadeOf, format, NO_COUNT, isDiverging, RAMP } = explorer.exports;
+  assert.deepEqual(data.cattleYears, [1975, 2026]);
+  assert.deepEqual({ ...valueAt(data, 'cattle', '20081', 1975) }, { value: 116000, period: 'January 1, 1975' });
+  assert.equal(valueAt(data, 'cattle', '20081', 1974), null, 'no cattle layer before 1975');
+  assert.equal(data.totals.cattle[0], 6400000, 'every county was published in 1975, so they add up to the state');
+  const layer = LAYERS.find(item => item.id === 'cattle');
+  assert.equal(layer.to(data), data.last, 'the slider ends where the map ends');
+  assert.equal(shadeOf(layer, null), NO_COUNT);
+  assert.equal(shadeOf(layer, 395000), RAMP.at(-1));
+  assert.equal(format('cattle', null), 'Not published');
+  assert.ok(!isDiverging('cattle'), 'head counts stand as columns in the 3D view');
+  let tree = explorer.render(explorer.exports.TimeExplorer, { data, map: time.THROUGH_TIME_MAP });
+  findNode(tree, node => node.type === 'button' && /^Cattle/.test(text(node))).props.onClick();
+  tree = explorer.render(explorer.exports.TimeExplorer, { data, map: time.THROUGH_TIME_MAP });
+  assert.match(text(tree), /cattle and calves on hand January 1 across \d+ counties/);
+  const strip = explorer.render(explorer.exports.TotalsStrip, { data, layer: 'cattle', year: 2000, onPick: () => {} });
+  assert.match(text(strip), /counties NASS published separately/);
 });

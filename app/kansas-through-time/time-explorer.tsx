@@ -43,6 +43,7 @@ export const LAYERS: Layer[] = [
   { id: "rivers", label: "Rivers", unit: "of each gauge’s 1991–2020 median flow", edges: FLOW_EDGES, ramp: FLOW_RAMP, labels: RIVER_LABELS, from: 1896, to: data => data.flowYears[1], note: "The water year’s mean flow at the county’s USGS stream gauges, each as a share of that gauge’s own 1991–2020 median (the middle gauge where a county has several). Dark, unshaded counties had no gauge with a long enough record measuring that whole year. A river carries water from upstream, and dams, irrigation and groundwater pumping change it, so this is the rivers, not the rain." },
   { id: "wheat", label: "Wheat", unit: "acres of winter wheat harvested", edges: [20000, 50000, 100000, 150000, 250000], from: 1926, to: data => data.cropYears[1], note: "USDA NASS county estimates of winter wheat harvested. Dark, unshaded counties are years NASS did not publish separately (it folds them into a combined district row), not zero; NASS has no county estimates for 2024." },
   { id: "corn", label: "Corn", unit: "acres of corn harvested for grain", edges: [2000, 10000, 25000, 50000, 100000], from: 1958, to: data => data.cropYears[1], note: "USDA NASS county estimates of corn harvested for grain. Dark, unshaded counties are years NASS did not publish separately, not zero. Much of the corn in the west is irrigated from the High Plains aquifer; compare the Groundwater layer." },
+  { id: "cattle", label: "Cattle", unit: "cattle and calves on hand January 1", edges: [10000, 25000, 50000, 100000, 200000], from: 1975, to: data => Math.min(data.cattleYears[1], data.last), note: "USDA NASS county estimates of all cattle and calves on hand each January 1, feedlot cattle included. Dark, unshaded counties are years NASS did not publish separately, not zero. The southwest's big numbers are its feedlots, which grew beside the irrigated corn and sorghum that feed them." },
   { id: "groundwater", label: "Groundwater", unit: "from each well’s 1961–1970 level", edges: GROUNDWATER_EDGES, ramp: GROUNDWATER_RAMP, labels: GROUNDWATER_LABELS, classify: groundwaterClass, from: 1961, to: data => data.groundwaterYears[1], note: "How far the water table in the county’s USGS wells stood below or above each well’s own 1961–1970 winter level (the middle well where a county has several), measured each winter before irrigation pumping starts. Dark, unshaded counties had no well with a 1961–1970 level measured that winter. Most western wells reach the High Plains (Ogallala) aquifer. The statewide network stopped reaching USGS after 2016, so the layer ends in 2015." },
 ];
 
@@ -70,6 +71,10 @@ export function valueAt(data: TimeData, layer: TimeLayerId, fips: string, year: 
     const index = year - data.cropYears[0];
     if (year < (layer === "corn" ? 1958 : data.cropYears[0]) || year > data.cropYears[1]) return null;
     return { value: data[layer][fips]?.[index] ?? null, period: String(year) };
+  }
+  if (layer === "cattle") {
+    if (year < data.cattleYears[0] || year > data.cattleYears[1]) return null;
+    return { value: data.cattle[fips]?.[year - data.cattleYears[0]] ?? null, period: `January 1, ${year}` };
   }
   if (layer === "people" || layer === "density") {
     let index = -1;
@@ -103,7 +108,7 @@ export function legendLabels(layer: TimeLayerId, edges: readonly number[]) {
   ];
 }
 
-export const format = (layer: TimeLayerId, value: number | null) => value === null ? (layer === "rivers" ? "No gauge record" : layer === "groundwater" ? "No reference well" : layer === "wheat" || layer === "corn" ? "Not published" : "No count")
+export const format = (layer: TimeLayerId, value: number | null) => value === null ? (layer === "rivers" ? "No gauge record" : layer === "groundwater" ? "No reference well" : layer === "wheat" || layer === "corn" || layer === "cattle" ? "Not published" : "No count")
   : layer === "groundwater" ? (Math.abs(value) < 1 ? "within 1 ft" : `${value < 0 ? "fell" : "rose"} ${whole.format(Math.abs(value))} ft`)
   : layer === "temp" ? degreesDelta(value) : layer === "rain" || layer === "rivers" ? `${whole.format(value)}%` : layer === "drought" ? pdsiText(value)
   : layer === "density" ? tenth.format(value) : whole.format(value);
@@ -233,6 +238,9 @@ export function TotalsStrip({ data, layer, year, onPick }: { data: TimeData; lay
     : layer === "wheat" || layer === "corn"
       ? data.totals[layer].map((value, i) => ({ at: data.cropYears[0] + i, span: 1, value, label: value > 0 ? `${data.cropYears[0] + i}: ${whole.format(value)} ${LAYERS.find(item => item.id === layer)!.unit} in the counties NASS published` : `${data.cropYears[0] + i}: no county figures published` }))
         .filter(item => item.at >= LAYERS.find(spec => spec.id === layer)!.from)
+    : layer === "cattle"
+      ? data.totals.cattle.map((value, i) => ({ at: data.cattleYears[0] + i, span: 1, value, label: value > 0 ? `January 1, ${data.cattleYears[0] + i}: ${whole.format(value)} cattle and calves in the counties NASS published` : `${data.cattleYears[0] + i}: no county figures published` }))
+        .filter(item => item.at <= data.last)
     : layer === "quakes"
       ? data.totals.quakes.map((value, i) => ({ at: data.quakeYears[0] + i, span: 1, value, label: `${data.quakeYears[0] + i}: ${whole.format(value)} earthquakes` }))
       : data.censusYears.map((census, i) => ({ at: census, span: 10, value: data.totals.people[i], label: `${census} census: ${whole.format(data.totals.people[i])} people in the counties with a count${census < 1900 ? " (counties later dissolved are not included, so this is below the statewide count)" : ""}` }));
@@ -240,7 +248,7 @@ export function TotalsStrip({ data, layer, year, onPick }: { data: TimeData; lay
   const max = Math.max(...series.map(item => item.value), 1);
   const ticks = [1860, 1880, 1900, 1920, 1940, 1960, 1980, 2000, 2020];
   return <figure className={styles.strip}>
-    <figcaption>{layer === "wheat" || layer === "corn" ? `Acres of ${layer === "wheat" ? "winter wheat" : "corn for grain"} harvested in the counties NASS published separately, each year (not a state total in years it combined counties)` : layer === "storms" ? "Storm records statewide, by decade" : layer === "quakes" ? "Earthquakes statewide, by year" : "People counted in today’s 105 counties, each census (early years leave out dissolved counties)"} · click to jump</figcaption>
+    <figcaption>{layer === "cattle" ? "Cattle and calves on hand each January 1 in the counties NASS published separately (not a state total in years it combined counties)" : layer === "wheat" || layer === "corn" ? `Acres of ${layer === "wheat" ? "winter wheat" : "corn for grain"} harvested in the counties NASS published separately, each year (not a state total in years it combined counties)` : layer === "storms" ? "Storm records statewide, by decade" : layer === "quakes" ? "Earthquakes statewide, by year" : "People counted in today’s 105 counties, each census (early years leave out dissolved counties)"} · click to jump</figcaption>
     <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Statewide totals through time">
       {ticks.map(tick => <text key={tick} x={x(tick)} y={height - 6} textAnchor="middle" className={styles.axis}>{tick}</text>)}
       <line x1={left} x2={width - right} y1={height - bottom} y2={height - bottom} className={styles.baseline} />

@@ -17,6 +17,7 @@ import { CountyGroundwaterSection } from "./county-groundwater";
 import { CountyStormsSection } from "./county-storms";
 import { CountyFarmsSection } from "./county-farms";
 import { CountyCropsSection } from "./county-crops";
+import { CountyCattleSection } from "./county-cattle";
 import { CountyEarthquakesSection } from "./county-earthquakes";
 import { CountyClimateSection } from "./county-climate";
 import { CountyLocator } from "./county-locator";
@@ -87,6 +88,7 @@ export function CountyPage({ slug }: { slug: string }) {
       <CountyStormsSection fips={county.fips} name={county.name} />
       <CountyFarmsSection fips={county.fips} name={county.name} />
       <CountyCropsSection fips={county.fips} name={county.name} />
+      <CountyCattleSection fips={county.fips} name={county.name} />
       <CountyEarthquakesSection fips={county.fips} name={county.name} />
       <h2 id="county-map">On the map</h2>
       <p>The map opens centred on {county.name} with county outlines on. Switch on any layer from the Layers panel to see it for this county. These guides explain the main ones:</p>

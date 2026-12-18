@@ -67,7 +67,7 @@ test('Sumner County shows its largest earthquake, and a quiet county says so', a
 
 test('the county page shows earthquakes after farms', async () => {
   const page = await readFile('app/counties/county-page.tsx', 'utf8');
-  assert.match(page, /<CountyFarmsSection fips=\{county\.fips\} name=\{county\.name\} \/>\s*<CountyCropsSection fips=\{county\.fips\} name=\{county\.name\} \/>\s*<CountyEarthquakesSection fips=\{county\.fips\} name=\{county\.name\} \/>/);
+  assert.match(page, /<CountyFarmsSection fips=\{county\.fips\} name=\{county\.name\} \/>\s*<CountyCropsSection fips=\{county\.fips\} name=\{county\.name\} \/>\s*<CountyCattleSection fips=\{county\.fips\} name=\{county\.name\} \/>\s*<CountyEarthquakesSection fips=\{county\.fips\} name=\{county\.name\} \/>/);
 });
 
 test('the public download files are the release files unchanged, and their checksums hold', async () => {
