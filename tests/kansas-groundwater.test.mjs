@@ -51,6 +51,14 @@ test('gaps stay gaps, and changes read as falls and rises from each well’s 196
   assert.equal(stanton.lateChange, -154.2); assert.equal(stanton.lateWells, 7);
   assert.equal(stanton.table[0].site, 'USGS-373031101350901');
   assert.equal(stanton.table[0].change, Math.round((stanton.table[0].ref - stanton.table[0].recent) * 10) / 10);
+  assert.deepEqual(stanton.largest, stanton.table[0], 'in Stanton the largest change is the largest fall');
+  // Rush County's biggest move is a rise, which the fall-first table puts last: the tile must still find it.
+  const rush = wells.countyGroundwater('20165');
+  assert.ok(rush.largest.change > 0 && Math.abs(rush.largest.change) > Math.abs(rush.table[0].change));
+  for (const county of Object.values(table.counties)) {
+    if (!county.lateWells) { assert.equal(county.largest, null); continue; }
+    assert.ok(county.table.every(row => Math.abs(row.change) <= Math.abs(county.largest.change)));
+  }
   for (let i = 1; i < stanton.table.length; i += 1) assert.ok(stanton.table[i - 1].change <= stanton.table[i].change, 'largest fall first');
   const lead = stanton.lead;
   const measured = lead.depth.filter(value => value !== null).length;

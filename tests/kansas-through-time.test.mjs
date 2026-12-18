@@ -13,10 +13,11 @@ const quakes = await compile('app/kansas-county-earthquakes.ts', { './kansas-cou
 const climate = await compile('app/kansas-county-climate.ts', { './kansas-county-climate.generated.json': await json('app/kansas-county-climate.generated.json') });
 const scales = await compile('app/climate-scales.ts');
 const rivers = await compile('app/kansas-river-flow.ts', { './kansas-river-flow.generated.json': await json('app/kansas-river-flow.generated.json') });
+const crops = await compile('app/kansas-county-crops.ts', { './kansas-county-crops.generated.json': await json('app/kansas-county-crops.generated.json') });
 const groundwater = await compile('app/kansas-groundwater.ts', { './kansas-groundwater.generated.json': await json('app/kansas-groundwater.generated.json') });
 const map = await compile('app/kansas-county-map.ts', { './kansas-county-map.generated.json': await json('app/kansas-county-map.generated.json') });
 const time = await compile('app/kansas-through-time.ts', {
-  './county-pages': pages, './county-history': history, './kansas-county-storms': storms, './kansas-county-earthquakes': quakes, './kansas-county-map': map, './kansas-county-climate': climate, './kansas-river-flow': rivers, './kansas-groundwater': groundwater,
+  './county-pages': pages, './county-history': history, './kansas-county-storms': storms, './kansas-county-earthquakes': quakes, './kansas-county-map': map, './kansas-county-climate': climate, './kansas-river-flow': rivers, './kansas-groundwater': groundwater, './kansas-county-crops': crops,
 });
 const data = JSON.parse(JSON.stringify(time.kansasThroughTime()));
 const css = { default: {} };
@@ -168,6 +169,32 @@ test('the groundwater layer shows each county’s wells against their 1960s leve
   const strip = explorer.render(explorer.exports.TotalsStrip, { data, layer: 'groundwater', year: 2015, onPick: () => {} });
   const inner = typeof strip.type === 'function' ? explorer.render(strip.type, strip.props) : strip;
   assert.match(text(inner), /water-table change from each well’s 1961–1970 winter level/);
+});
+
+test('the wheat and corn layers show NASS harvested acres, and leave unpublished counties unshaded', () => {
+  const { valueAt, LAYERS, shadeOf, format, NO_COUNT, isDiverging, RAMP } = explorer.exports;
+  assert.deepEqual(data.cropYears, [1926, 2025]);
+  assert.equal(valueAt(data, 'wheat', '20191', 1997).value, crops.cropValue(crops.countyCrops('20191').crops.winter_wheat, 'winter_wheat', 'harvested', 1997));
+  assert.equal(valueAt(data, 'wheat', '20191', 1925), null);
+  assert.equal(valueAt(data, 'corn', '20081', 1957), null, 'no corn layer before 1958');
+  assert.equal(valueAt(data, 'corn', '20081', 1975).value, 100510);
+  for (const county of data.counties) assert.equal(valueAt(data, 'wheat', county.fips, 2024).value, null, 'NASS has no 2024 county wheat');
+  assert.equal(data.totals.wheat[2024 - 1926], 0);
+  const layer = LAYERS.find(item => item.id === 'wheat');
+  assert.equal(shadeOf(layer, null), NO_COUNT);
+  assert.equal(shadeOf(layer, 300000), RAMP.at(-1));
+  assert.equal(format('wheat', null), 'Not published'); assert.equal(format('corn', 12000), '12,000');
+  assert.ok(!isDiverging('wheat'), 'acres stand as columns in the 3D view');
+  let tree = explorer.render(explorer.exports.TimeExplorer, { data, map: time.THROUGH_TIME_MAP });
+  findNode(tree, node => node.type === 'button' && /^Wheat/.test(text(node))).props.onClick();
+  tree = explorer.render(explorer.exports.TimeExplorer, { data, map: time.THROUGH_TIME_MAP });
+  assert.match(text(tree), /acres of winter wheat harvested across \d+ counties/);
+  const strip = explorer.render(explorer.exports.TotalsStrip, { data, layer: 'corn', year: 2000, onPick: () => {} });
+  assert.match(text(strip), /counties NASS published separately/);
+  const titles = [];
+  const walk = node => { if (!node || typeof node !== 'object') return; if (Array.isArray(node)) return node.forEach(walk); if (node.type === 'title') titles.push(text(node)); walk(node.props?.children); };
+  walk(strip);
+  assert.ok(titles.every(title => Number(title.slice(0, 4)) >= 1958), 'no corn bars before the corn record starts');
 });
 
 test('the 3D scene reads the same outlines and scales heights by square root', async () => {

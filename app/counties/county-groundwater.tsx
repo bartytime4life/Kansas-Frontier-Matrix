@@ -15,7 +15,7 @@ export function CountyGroundwaterSection({ fips, name }: { fips: string; name: s
   const water = countyGroundwater(fips);
   if (!water) return null;
   const source = KANSAS_GROUNDWATER_SOURCE, [r0, r1] = source.reference, [l0, l1] = source.lateSpan, winters = groundwaterWinters();
-  const lead = water.lead, deepest = water.table[0];
+  const lead = water.lead, largest = water.largest;
   const leadChange = lead ? lead.depth.map(depth => depth === null ? null : Math.round((lead.ref - depth) * 10) / 10) : null;
   return <section aria-labelledby="county-groundwater">
     <h2 id="county-groundwater">Groundwater</h2>
@@ -25,7 +25,7 @@ export function CountyGroundwaterSection({ fips, name }: { fips: string; name: s
       : <>None was measured in enough winters of {r0}–{r1} to compare later years with.</>}</p>
     {water.lateChange !== null && <ul className={styles.climateFacts}>
       <li><span>Median well, {r0}s to {l1}</span><strong>{levelChangeText(water.lateChange)}</strong><em>{water.lateWells} {water.lateWells === 1 ? "well" : "wells"}</em></li>
-      {deepest && <li><span>Largest change</span><strong>{levelChangeText(deepest.change)}</strong><em>{feet(deepest.ref)} to {feet(deepest.recent)} below ground</em></li>}
+      {largest && <li><span>Largest change</span><strong>{levelChangeText(largest.change)}</strong><em>{feet(largest.ref)} to {feet(largest.recent)} below ground</em></li>}
       <li><span>Wells measured</span><strong>{number(water.wells)}</strong><em>winters {water.firstWinter}–{water.lastWinter}</em></li>
     </ul>}
 

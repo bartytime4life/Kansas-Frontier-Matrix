@@ -14,6 +14,8 @@ export type CountyGroundwater = {
   lateWells: number; lateChange: number | null;
   /** Up to 12 of those wells, largest fall first. */
   table: GroundwaterRow[];
+  /** Of all those wells (not just the table), the one that moved furthest from its 1960s level, fall or rise. */
+  largest: GroundwaterRow | null;
   /** The reference well measured in the most winters: its depth per winter, same axis as change. */
   lead: { site: string; name: string; ref: number; depth: (number | null)[] } | null;
 };
