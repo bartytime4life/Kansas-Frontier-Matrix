@@ -13,6 +13,7 @@ import { CountyHistorySection } from "./county-history";
 import { CountyTownsSection } from "./county-towns";
 import { CountyWaterSection } from "./county-water";
 import { CountyRiversSection } from "./county-rivers";
+import { CountyGroundwaterSection } from "./county-groundwater";
 import { CountyStormsSection } from "./county-storms";
 import { CountyFarmsSection } from "./county-farms";
 import { CountyEarthquakesSection } from "./county-earthquakes";
@@ -80,6 +81,7 @@ export function CountyPage({ slug }: { slug: string }) {
       <CountyTownsSection fips={county.fips} name={county.name} />
       <CountyWaterSection fips={county.fips} name={county.name} />
       <CountyRiversSection fips={county.fips} name={county.name} />
+      <CountyGroundwaterSection fips={county.fips} name={county.name} />
       <CountyClimateSection fips={county.fips} name={county.name} />
       <CountyStormsSection fips={county.fips} name={county.name} />
       <CountyFarmsSection fips={county.fips} name={county.name} />

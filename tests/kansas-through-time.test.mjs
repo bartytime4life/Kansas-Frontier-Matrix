@@ -13,9 +13,10 @@ const quakes = await compile('app/kansas-county-earthquakes.ts', { './kansas-cou
 const climate = await compile('app/kansas-county-climate.ts', { './kansas-county-climate.generated.json': await json('app/kansas-county-climate.generated.json') });
 const scales = await compile('app/climate-scales.ts');
 const rivers = await compile('app/kansas-river-flow.ts', { './kansas-river-flow.generated.json': await json('app/kansas-river-flow.generated.json') });
+const groundwater = await compile('app/kansas-groundwater.ts', { './kansas-groundwater.generated.json': await json('app/kansas-groundwater.generated.json') });
 const map = await compile('app/kansas-county-map.ts', { './kansas-county-map.generated.json': await json('app/kansas-county-map.generated.json') });
 const time = await compile('app/kansas-through-time.ts', {
-  './county-pages': pages, './county-history': history, './kansas-county-storms': storms, './kansas-county-earthquakes': quakes, './kansas-county-map': map, './kansas-county-climate': climate, './kansas-river-flow': rivers,
+  './county-pages': pages, './county-history': history, './kansas-county-storms': storms, './kansas-county-earthquakes': quakes, './kansas-county-map': map, './kansas-county-climate': climate, './kansas-river-flow': rivers, './kansas-groundwater': groundwater,
 });
 const data = JSON.parse(JSON.stringify(time.kansasThroughTime()));
 const css = { default: {} };
@@ -137,6 +138,36 @@ test('the rivers layer shows each county’s gauges against their own medians, a
   const strip = explorer.render(explorer.exports.TotalsStrip, { data, layer: 'rivers', year: 1951, onPick: () => {} });
   const inner = typeof strip.type === 'function' ? explorer.render(strip.type, strip.props) : strip;
   assert.match(text(inner), /ratio scale/);
+});
+
+test('the groundwater layer shows each county’s wells against their 1960s levels, and leaves counties without one gray', () => {
+  const { valueAt, LAYERS, shadeOf, format, NO_COUNT, isDiverging } = explorer.exports;
+  assert.deepEqual(data.groundwaterYears, [1961, 2015]);
+  assert.deepEqual(data.groundwaterReference, [1961, 1970]);
+  assert.equal(Object.keys(data.groundwater).length, data.counties.filter(county => groundwater.countyGroundwater(county.fips)?.change).length);
+  assert.deepEqual(data.groundwater['20187'], groundwater.countyGroundwater('20187').change);
+  assert.equal(valueAt(data, 'groundwater', '20187', 2015).period, 'winter 2015');
+  assert.equal(valueAt(data, 'groundwater', '20187', 1960), null);
+  assert.equal(valueAt(data, 'groundwater', '20187', 2016), null, 'no winter after statewide coverage ended');
+  const empty = data.counties.find(county => !data.groundwater[county.fips]);
+  assert.equal(valueAt(data, 'groundwater', empty.fips, 2015).value, null);
+  const layer = LAYERS.find(item => item.id === 'groundwater');
+  assert.equal(shadeOf(layer, null), NO_COUNT);
+  assert.equal(shadeOf(layer, -80), scales.GROUNDWATER_RAMP[0]);
+  assert.equal(shadeOf(layer, 0), '#383838');
+  assert.equal(format('groundwater', -154.2), 'fell 154 ft'); assert.equal(format('groundwater', 2), 'rose 2 ft'); assert.equal(format('groundwater', 0.4), 'within 1 ft');
+  assert.equal(format('groundwater', null), 'No reference well');
+  assert.ok(isDiverging('groundwater'));
+  assert.equal(data.groundwaterMedians.length, 55);
+  assert.ok(data.groundwaterMedians.at(-1) < data.groundwaterMedians[0], 'the median county’s water table is lower in 2015 than in 1961');
+  let tree = explorer.render(explorer.exports.TimeExplorer, { data, map: time.THROUGH_TIME_MAP });
+  findNode(tree, node => node.type === 'button' && /^Groundwater/.test(text(node))).props.onClick();
+  tree = explorer.render(explorer.exports.TimeExplorer, { data, map: time.THROUGH_TIME_MAP });
+  assert.match(text(tree), /winter \d{4} · median of the \d+ counties with a reference well: (fell|rose) \d+ ft from each well’s 1961–1970 level|within 1 ft/);
+  assert.match(text(tree), /No reference well/);
+  const strip = explorer.render(explorer.exports.TotalsStrip, { data, layer: 'groundwater', year: 2015, onPick: () => {} });
+  const inner = typeof strip.type === 'function' ? explorer.render(strip.type, strip.props) : strip;
+  assert.match(text(inner), /water-table change from each well’s 1961–1970 winter level/);
 });
 
 test('the 3D scene reads the same outlines and scales heights by square root', async () => {
