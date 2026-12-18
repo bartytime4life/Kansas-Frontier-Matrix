@@ -22,6 +22,7 @@ import { PHASE_DERIVATION, observedPhase, type PhaseFacility } from "./aviation-
 import { AIRCRAFT_TYPE_SOURCE, decodeAircraftType } from "./aircraft-types";
 import { ACTIVITY_BASIS, ACTIVITY_GROUP_TITLES, activityBoard, runwayLine, tfrsTouchingAirport, towerText, type ActivityGroup } from "./aviation-dossier";
 import { KansasSkyControl } from "./kansas-sky-control";
+import { IssAtlasControl } from "./iss-atlas-control";
 import { TFR_API_PATH, TFR_COLOR, TFR_HOME, UASFM_API_PATH, UAS_CEILING_COLORS, formatTfrLimit, tfrFeatures, tfrsAtPoint, uasCeilingAt, uasFeatures, type TfrEntry, type TfrShape, type UasCell } from "./aviation-drone-data";
 
 const PREFIX = "kfm-aviation";
@@ -595,6 +596,7 @@ export function AviationLayerControl({ mapRef, styleReady, onSelectionChange, on
       {contextState === "loading" && <p role="status">Loading the pinned FAA NASR airspace product…</p>}
       {contextState === "error" && <p role="status">Airspace context unavailable: {contextError} Nothing is drawn in its place. <button type="button" onClick={() => setContextRetry(current => current + 1)}>Retry airspace context</button></p>}
       {edition && <p role="status" data-edition={edition.state}><strong>{edition.state === "CURRENT" ? "Current edition" : edition.state === "PREVIEW" ? "Preview edition" : "Expired edition"}:</strong> {edition.text}</p>}
+      <IssAtlasControl />
       <fieldset><legend>Kansas Sky · aircraft journeys</legend>
           <label><input type="checkbox" checked={showTraffic} onChange={event => setShowTraffic(event.target.checked)} /> Kansas Sky · observed aircraft, trails and recorded replay</label>
           <ul className="aviation-legend">{TRAFFIC_ALTITUDE_COLORS.map(([value, color]) => <li key={value}><i style={{ background: color }} /> {value === 0 ? "Below 1,000 ft / reported surface / unknown height" : `${value.toLocaleString("en-US")} reported ft and above (approximate)`}</li>)}<li><i style={{ background: "#e0301e" }} /> Emergency squawk (7500/7600/7700)</li><li><i style={{ background: "#ffd66b" }} /> Selected aircraft and trail (overrides altitude color)</li></ul>
