@@ -41,6 +41,8 @@ export const LAYERS: Layer[] = [
   { id: "rain", label: "Rain and snow", unit: "of each county’s 1901–2000 average", edges: RAIN_EDGES, ramp: RAIN_RAMP, labels: RAIN_LABELS, from: 1895, to: data => data.climateYears[1], note: "The year’s precipitation as a share of the county’s own 1901–2000 average. NOAA nClimDiv county estimates." },
   { id: "drought", label: "Drought", unit: "Palmer Drought Severity Index, year average", edges: PDSI_EDGES, ramp: PDSI_RAMP, labels: PDSI_LABELS, classify: pdsiClass, from: 1895, to: data => data.climateYears[1], note: "The year’s average Palmer Drought Severity Index, NOAA’s measure of soil moisture against the county’s normal. NOAA nClimDiv county estimates." },
   { id: "rivers", label: "Rivers", unit: "of each gauge’s 1991–2020 median flow", edges: FLOW_EDGES, ramp: FLOW_RAMP, labels: RIVER_LABELS, from: 1896, to: data => data.flowYears[1], note: "The water year’s mean flow at the county’s USGS stream gauges, each as a share of that gauge’s own 1991–2020 median (the middle gauge where a county has several). Dark, unshaded counties had no gauge with a long enough record measuring that whole year. A river carries water from upstream, and dams, irrigation and groundwater pumping change it, so this is the rivers, not the rain." },
+  { id: "wheat", label: "Wheat", unit: "acres of winter wheat harvested", edges: [20000, 50000, 100000, 150000, 250000], from: 1926, to: data => data.cropYears[1], note: "USDA NASS county estimates of winter wheat harvested. Dark, unshaded counties are years NASS did not publish separately (it folds them into a combined district row), not zero; NASS has no county estimates for 2024." },
+  { id: "corn", label: "Corn", unit: "acres of corn harvested for grain", edges: [2000, 10000, 25000, 50000, 100000], from: 1958, to: data => data.cropYears[1], note: "USDA NASS county estimates of corn harvested for grain. Dark, unshaded counties are years NASS did not publish separately, not zero. Much of the corn in the west is irrigated from the High Plains aquifer; compare the Groundwater layer." },
   { id: "groundwater", label: "Groundwater", unit: "from each well’s 1961–1970 level", edges: GROUNDWATER_EDGES, ramp: GROUNDWATER_RAMP, labels: GROUNDWATER_LABELS, classify: groundwaterClass, from: 1961, to: data => data.groundwaterYears[1], note: "How far the water table in the county’s USGS wells stood below or above each well’s own 1961–1970 winter level (the middle well where a county has several), measured each winter before irrigation pumping starts. Dark, unshaded counties had no well with a 1961–1970 level measured that winter. Most western wells reach the High Plains (Ogallala) aquifer. The statewide network stopped reaching USGS after 2016, so the layer ends in 2015." },
 ];
 
@@ -63,6 +65,11 @@ export function valueAt(data: TimeData, layer: TimeLayerId, fips: string, year: 
     const index = year - data.groundwaterYears[0];
     if (index < 0 || year > data.groundwaterYears[1]) return null;
     return { value: data.groundwater[fips]?.[index] ?? null, period: `winter ${year}` };
+  }
+  if (layer === "wheat" || layer === "corn") {
+    const index = year - data.cropYears[0];
+    if (year < (layer === "corn" ? 1958 : data.cropYears[0]) || year > data.cropYears[1]) return null;
+    return { value: data[layer][fips]?.[index] ?? null, period: String(year) };
   }
   if (layer === "people" || layer === "density") {
     let index = -1;
@@ -96,7 +103,7 @@ export function legendLabels(layer: TimeLayerId, edges: readonly number[]) {
   ];
 }
 
-export const format = (layer: TimeLayerId, value: number | null) => value === null ? (layer === "rivers" ? "No gauge record" : layer === "groundwater" ? "No reference well" : "No count")
+export const format = (layer: TimeLayerId, value: number | null) => value === null ? (layer === "rivers" ? "No gauge record" : layer === "groundwater" ? "No reference well" : layer === "wheat" || layer === "corn" ? "Not published" : "No count")
   : layer === "groundwater" ? (Math.abs(value) < 1 ? "within 1 ft" : `${value < 0 ? "fell" : "rose"} ${whole.format(Math.abs(value))} ft`)
   : layer === "temp" ? degreesDelta(value) : layer === "rain" || layer === "rivers" ? `${whole.format(value)}%` : layer === "drought" ? pdsiText(value)
   : layer === "density" ? tenth.format(value) : whole.format(value);
@@ -206,7 +213,7 @@ export function TimeExplorer({ data, map }: { data: TimeData; map: TimeMap }) {
     <div className={styles.legendRow}>
       <ul className={styles.legend} aria-label={`${layer.label} classes`}>
         {(layer.ramp ?? RAMP).map((color, i) => <li key={color + i}><i style={{ background: color }} aria-hidden="true" />{legend[i]}</li>)}
-        <li><i style={{ background: NO_COUNT }} aria-hidden="true" />{layerId === "rivers" ? "No gauge record" : layerId === "groundwater" ? "No reference well" : "No count"}</li>
+        <li><i style={{ background: NO_COUNT }} aria-hidden="true" />{format(layerId, null)}</li>
         {lines.some(line => line.kind === "extinct" || line.kind === "territory") && <li><i className={styles.hatch} aria-hidden="true" />County later dissolved, or now in Colorado</li>}
         {lines.some(line => line.kind === "noncounty") && <li><i className={styles.noCountySwatch} aria-hidden="true" />Not part of any county</li>}
       </ul>
@@ -223,6 +230,9 @@ export function TotalsStrip({ data, layer, year, onPick }: { data: TimeData; lay
   const x = (value: number) => left + ((value - data.first) / (data.last - data.first + 1)) * (width - left - right);
   const series: { at: number; span: number; value: number; label: string }[] = layer === "storms"
     ? data.stormDecades.map((decade, i) => ({ at: decade, span: Math.min(10, data.last + 1 - decade), value: data.totals.storms[i], label: `${decade}s: ${whole.format(data.totals.storms[i])} storm records` }))
+    : layer === "wheat" || layer === "corn"
+      ? data.totals[layer].map((value, i) => ({ at: data.cropYears[0] + i, span: 1, value, label: value > 0 ? `${data.cropYears[0] + i}: ${whole.format(value)} ${LAYERS.find(item => item.id === layer)!.unit} in the counties NASS published` : `${data.cropYears[0] + i}: no county figures published` }))
+        .filter(item => item.at >= LAYERS.find(spec => spec.id === layer)!.from)
     : layer === "quakes"
       ? data.totals.quakes.map((value, i) => ({ at: data.quakeYears[0] + i, span: 1, value, label: `${data.quakeYears[0] + i}: ${whole.format(value)} earthquakes` }))
       : data.censusYears.map((census, i) => ({ at: census, span: 10, value: data.totals.people[i], label: `${census} census: ${whole.format(data.totals.people[i])} people in the counties with a count${census < 1900 ? " (counties later dissolved are not included, so this is below the statewide count)" : ""}` }));
@@ -230,7 +240,7 @@ export function TotalsStrip({ data, layer, year, onPick }: { data: TimeData; lay
   const max = Math.max(...series.map(item => item.value), 1);
   const ticks = [1860, 1880, 1900, 1920, 1940, 1960, 1980, 2000, 2020];
   return <figure className={styles.strip}>
-    <figcaption>{layer === "storms" ? "Storm records statewide, by decade" : layer === "quakes" ? "Earthquakes statewide, by year" : "People counted in today’s 105 counties, each census (early years leave out dissolved counties)"} · click to jump</figcaption>
+    <figcaption>{layer === "wheat" || layer === "corn" ? `Acres of ${layer === "wheat" ? "winter wheat" : "corn for grain"} harvested in the counties NASS published separately, each year (not a state total in years it combined counties)` : layer === "storms" ? "Storm records statewide, by decade" : layer === "quakes" ? "Earthquakes statewide, by year" : "People counted in today’s 105 counties, each census (early years leave out dissolved counties)"} · click to jump</figcaption>
     <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Statewide totals through time">
       {ticks.map(tick => <text key={tick} x={x(tick)} y={height - 6} textAnchor="middle" className={styles.axis}>{tick}</text>)}
       <line x1={left} x2={width - right} y1={height - bottom} y2={height - bottom} className={styles.baseline} />
