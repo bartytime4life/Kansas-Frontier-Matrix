@@ -1,0 +1,62 @@
+// "Kansas through time": the released county tables lined up on one time axis for the time-explorer page.
+// Built on the server; the page receives plain arrays, so no source table ships to the browser.
+// Every value here is a released figure. Nothing is interpolated between census years or modelled.
+import { COUNTY_PAGES, countyPath } from "./county-pages";
+import { countyHistory } from "./county-history";
+import { countyStorms, KANSAS_STORMS_SOURCE } from "./kansas-county-storms";
+import { countyQuakes, KANSAS_QUAKES_SOURCE } from "./kansas-county-earthquakes";
+import { KANSAS_MAP } from "./kansas-county-map";
+
+export type TimeLayerId = "people" | "density" | "storms" | "quakes";
+export type TimeCounty = { fips: string; name: string; href: string };
+export type TimeData = {
+  first: number; last: number;
+  censusYears: number[];
+  stormDecades: number[];
+  quakeYears: [number, number];
+  counties: TimeCounty[];
+  /** Census count per county, aligned with censusYears; null where the county had no count. */
+  people: Record<string, (number | null)[]>;
+  /** People per square mile on the boundary in force on census day; null where either is missing. */
+  density: Record<string, (number | null)[]>;
+  /** NOAA records per county per decade, aligned with stormDecades. */
+  storms: Record<string, number[]>;
+  /** USGS earthquakes per county per year, quakeYears[0] … quakeYears[1]. */
+  quakes: Record<string, number[]>;
+  totals: { people: number[]; storms: number[]; quakes: number[] };
+};
+
+// Census day: June 1 through 1900, April 15 in 1910, January 1 in 1920, then April 1. The boundary in force that day is the one the
+// census counted; a month either way only matters for a handful of 1870s and 1880s changes.
+const censusDay = (year: number) => year === 1910 ? "1910-04-15" : year === 1920 ? "1920-01-01" : year <= 1900 ? `${year}-06-01` : `${year}-04-01`;
+
+export function kansasThroughTime(): TimeData {
+  const counties = COUNTY_PAGES.map(county => ({ fips: county.fips, name: county.name, href: countyPath(county) }));
+  const censusYears = countyHistory(counties[0].fips)!.population.map(([year]) => year);
+  const people: TimeData["people"] = {}, density: TimeData["density"] = {}, storms: TimeData["storms"] = {}, quakes: TimeData["quakes"] = {};
+  const [stormFirst, stormLast] = KANSAS_STORMS_SOURCE.years as [number, number];
+  const stormDecades = Array.from({ length: Math.floor(stormLast / 10) - Math.floor(stormFirst / 10) + 1 }, (_, i) => Math.floor(stormFirst / 10) * 10 + i * 10);
+  const quakeYears = KANSAS_QUAKES_SOURCE.years as [number, number];
+  for (const { fips } of counties) {
+    const history = countyHistory(fips);
+    const counts = censusYears.map(year => history?.population.find(([census]) => census === year)?.[1] ?? null);
+    people[fips] = counts;
+    density[fips] = counts.map((count, i) => {
+      const day = censusDay(censusYears[i]);
+      const version = history?.versions.find(item => item.start <= day && item.end >= day) ?? (day > "2000-12-31" ? history?.versions.at(-1) : undefined);
+      return count === null || !version || !(version.areaSqMi > 0) ? null : Math.round((count / version.areaSqMi) * 10) / 10;
+    });
+    const decades = new Map((countyStorms(fips)?.decades ?? []).map(row => [row.decade, Object.values(row.counts).reduce((sum, value) => sum + value, 0)]));
+    storms[fips] = stormDecades.map(decade => decades.get(decade) ?? 0);
+    const years = new Map(countyQuakes(fips)?.years ?? []);
+    quakes[fips] = Array.from({ length: quakeYears[1] - quakeYears[0] + 1 }, (_, i) => years.get(quakeYears[0] + i) ?? 0);
+  }
+  const sum = (table: Record<string, (number | null)[]>, length: number) => Array.from({ length }, (_, i) => Object.values(table).reduce<number>((total, row) => total + (row[i] ?? 0), 0));
+  return {
+    first: 1855, last: quakeYears[1],
+    censusYears, stormDecades, quakeYears, counties, people, density, storms, quakes,
+    totals: { people: sum(people, censusYears.length), storms: sum(storms, stormDecades.length), quakes: sum(quakes, quakeYears[1] - quakeYears[0] + 1) },
+  };
+}
+
+export const THROUGH_TIME_MAP = { width: KANSAS_MAP.width, height: KANSAS_MAP.height, counties: KANSAS_MAP.counties, eras: KANSAS_MAP.eras, through: KANSAS_MAP.source.boundaries.through };

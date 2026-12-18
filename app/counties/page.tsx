@@ -21,7 +21,7 @@ export default function Page() {
     <header className={explore.header}><Link href="/">← Kansas map</Link><Link href="/explore">Map guides</Link></header>
     <article className={explore.article}>
       <h1>Kansas counties</h1>
-      <p>Pick a county on the map or from the list for its history, towns, water, storms, farms, earthquakes and Census Bureau estimates. Shade the map by any measure, or play the county lines from 1855.</p>
+      <p>Pick a county on the map or from the list for its history, towns, water, storms, farms, earthquakes and Census Bureau estimates. Shade the map by any measure, or play the county lines from 1855. <Link href="/kansas-through-time">Kansas through time</Link> puts every county table on one time slider, with a 3D view.</p>
     </article>
     <CountyAtlasMap counties={counties} metrics={metrics} map={map} eras={KANSAS_MAP.eras} through={KANSAS_MAP.source.boundaries.through} />
     <article className={explore.article}>

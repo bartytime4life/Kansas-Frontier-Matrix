@@ -1,0 +1,34 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { PUBLIC_SITE_ORIGIN } from "../crawler-discovery";
+import { kansasThroughTime, THROUGH_TIME_MAP } from "../kansas-through-time";
+import explore from "../explore/explore.module.css";
+import styles from "./through-time.module.css";
+import { TimeExplorer } from "./time-explorer";
+
+const title = "Kansas through time", description = "Play Kansas from 1855 to 2025: county lines as they were drawn, census population and density each decade, storm records since 1950 and earthquakes since 1973, on one time slider, as a map or a 3D county skyline.";
+export const metadata: Metadata = {
+  title: `${title} · Kansas Frontier Matrix`, description, alternates: { canonical: `${PUBLIC_SITE_ORIGIN}/kansas-through-time` },
+  openGraph: { title, description, url: `${PUBLIC_SITE_ORIGIN}/kansas-through-time`, type: "website", images: [{ url: `${PUBLIC_SITE_ORIGIN}/og-guided.png`, width: 1731, height: 909, alt: "Kansas Frontier Matrix map" }] },
+};
+
+export default function Page() {
+  const data = kansasThroughTime();
+  return <main className={explore.page}>
+    <header className={explore.header}><Link href="/">← Kansas map</Link><Link href="/counties">All 105 counties</Link></header>
+    <article className={explore.article}>
+      <p className={explore.kicker}>Time explorer</p>
+      <h1>Kansas through time</h1>
+      <p>Move the slider, or press play, to watch Kansas from the first territorial counties of 1855 to today. The county lines are the ones the law drew that year. Shade them by census population, by people per square mile, by storm records or by earthquakes, or raise them into a 3D skyline.</p>
+    </article>
+    <section className={styles.stage} aria-label="Time explorer">
+      <TimeExplorer data={data} map={THROUGH_TIME_MAP} />
+    </section>
+    <article className={explore.article}>
+      <h2>What you are seeing</h2>
+      <p className={styles.source}>Every shade and height is a released figure. A year between two censuses shows the latest census before it, and the line above the map says which. Nothing is interpolated, modelled or simulated beyond drawing: the 3D view is the same numbers raised as columns on today&rsquo;s county outlines, with a square-root scale so the largest counties do not flatten the rest.</p>
+      <p className={styles.source}>Census counts cover each county as it existed that year, so early numbers do not cover the same land as later ones. Counties that the legislature later dissolved or merged are hatched; this table has no counts for them. The boundary atlas ends in 2000; later years use today&rsquo;s lines.</p>
+      <p className={styles.source}>Sources: county boundaries from the Newberry Library&rsquo;s <a href="https://publications.newberry.org/ahcb/">Atlas of Historical County Boundaries</a> (CC BY-NC-SA 2.5) and census counts from the <a href="https://ksdata.ku.edu/ksdata/ksah/population/">Kansas Statistical Abstract</a>, both via Kansas county history v1; storms from NOAA Storm Events via Kansas county storm history v1; earthquakes from the USGS ComCat catalog via Kansas county earthquakes v1. Each county page has the details and downloads: <Link href="/counties">pick a county</Link>.</p>
+    </article>
+  </main>;
+}
