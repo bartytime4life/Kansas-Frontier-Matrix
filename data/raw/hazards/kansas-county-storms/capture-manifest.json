@@ -1,0 +1,790 @@
+{
+  "object_type": "SourceCaptureManifest",
+  "dataset_id": "kansas-county-storms",
+  "captured_on": "2026-12-18",
+  "capture_command": "python pipelines/domains/hazards/kansas_county_storms.py capture RAW_DIR",
+  "raw_bytes_committed": false,
+  "raw_bytes_note": "Raw downloads are not stored in git (about 340 MB). The capture command downloads each URL below and refuses any file whose sha256 differs. For each year the newest NCEI file vintage on the capture date was used. NCEI replaces files with newer vintages under new names, so an old URL can disappear, and OpenFEMA stamps each response with its run time, so a later capture needs a reviewed re-pin and a new version.",
+  "sources": [
+    {
+      "key": "storm_events_1950",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d1950_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d1950_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 1950",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 10508,
+      "sha256": "sha256:1e35567c59a1d71795a307409f0a104c0056a8337a071adf97ef0e0d84849c54"
+    },
+    {
+      "key": "storm_events_1951",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d1951_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d1951_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 1951",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 11920,
+      "sha256": "sha256:1f9df3d6b869fb74283979da2c2ba5c5493b62efe949613296885a5ddc1169ee"
+    },
+    {
+      "key": "storm_events_1952",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d1952_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d1952_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 1952",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 12528,
+      "sha256": "sha256:b4ebf3d4f08f567947328b9ab2304fed00db66bf569ac7e11680c925eb174c17"
+    },
+    {
+      "key": "storm_events_1953",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d1953_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d1953_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 1953",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 21622,
+      "sha256": "sha256:5a16c6cffe429c6de758061888aab7a9867971b67134f3cede591888e802ba14"
+    },
+    {
+      "key": "storm_events_1954",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d1954_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d1954_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 1954",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 26010,
+      "sha256": "sha256:3c12953da8a2c312fa88163ef1a581ba2a529b9d5adc51e3389f28fa72eff5b5"
+    },
+    {
+      "key": "storm_events_1955",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d1955_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d1955_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 1955",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 53389,
+      "sha256": "sha256:c503aadb9ca02fe8f9de0fa67e91218b02b4b8489af4f95c7cdc40d34c72c9cc"
+    },
+    {
+      "key": "storm_events_1956",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d1956_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d1956_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 1956",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 63155,
+      "sha256": "sha256:7e174ff83e01db4e4aa6f3173b868b88e01fe86c661aab8f38f0d9dc7e7edcde"
+    },
+    {
+      "key": "storm_events_1957",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d1957_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d1957_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 1957",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 81882,
+      "sha256": "sha256:f01af90a3036c5679bff848ff053018ba8dbec70b6a56dc3a7931816eedbb621"
+    },
+    {
+      "key": "storm_events_1958",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d1958_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d1958_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 1958",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 70166,
+      "sha256": "sha256:08e693f192ba7d87236782cfc50cb2dd945bed79b4865a97087050784b2c3c27"
+    },
+    {
+      "key": "storm_events_1959",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d1959_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d1959_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 1959",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 66920,
+      "sha256": "sha256:16bcd5c858e9564d7740515ea692acb38e9e1843eea93389d19bad9bcfb0e437"
+    },
+    {
+      "key": "storm_events_1960",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d1960_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d1960_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 1960",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 71128,
+      "sha256": "sha256:bcc63be071e44180af443c8aea6cc6c5878639153d31298c8e3ff177fc78d949"
+    },
+    {
+      "key": "storm_events_1961",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d1961_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d1961_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 1961",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 82841,
+      "sha256": "sha256:8564329d167cee630df4b2b0b515f47b2cbf75038d021c26fb7d992cfa80215f"
+    },
+    {
+      "key": "storm_events_1962",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d1962_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d1962_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 1962",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 84317,
+      "sha256": "sha256:0d425dd3a7e9bc1dfd175410ca05b1b2cf6c9da2bd09a68cba14b42038b74a30"
+    },
+    {
+      "key": "storm_events_1963",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d1963_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d1963_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 1963",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 71034,
+      "sha256": "sha256:6645fae7499ff345c82f731a0d2b4bd52769f57454051e25aeb01c5f77a2deb1"
+    },
+    {
+      "key": "storm_events_1964",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d1964_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d1964_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 1964",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 85631,
+      "sha256": "sha256:cdf48993d5943d3671b00b60aba888d8cf30cb958420b932c558d98b46e1946f"
+    },
+    {
+      "key": "storm_events_1965",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d1965_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d1965_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 1965",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 104153,
+      "sha256": "sha256:d661fa8ce1c797d8c0889d9ffc8996824b2c63134d6dc72d3f74cb0b33ecf4f7"
+    },
+    {
+      "key": "storm_events_1966",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d1966_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d1966_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 1966",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 82268,
+      "sha256": "sha256:fa0ac0cb7966500f211128a686cbfb467ae38744984a0d71f90c427837e0561e"
+    },
+    {
+      "key": "storm_events_1967",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d1967_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d1967_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 1967",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 97183,
+      "sha256": "sha256:ac380744c276c2ce1faebd5581bdb5259046c6c0285674aa8660f51069d2f098"
+    },
+    {
+      "key": "storm_events_1968",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d1968_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d1968_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 1968",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 114521,
+      "sha256": "sha256:b904803e325886c01b2bd10e691fc195621f80ab1d555511a126f58b2dda727c"
+    },
+    {
+      "key": "storm_events_1969",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d1969_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d1969_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 1969",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 101625,
+      "sha256": "sha256:678a98911e5186aa457b68837fef43110b3b7c50dc3cd2ac18d81fa10b0ff5cc"
+    },
+    {
+      "key": "storm_events_1970",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d1970_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d1970_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 1970",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 114008,
+      "sha256": "sha256:644e9d4cd5fd76d106563e249665844c5b34be0dcccfec0810163b6c0db4a664"
+    },
+    {
+      "key": "storm_events_1971",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d1971_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d1971_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 1971",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 125194,
+      "sha256": "sha256:2ff40430087c225efb1fbbcb6b33e3a56deb3ed5bd4ec83f9161f68e2befc457"
+    },
+    {
+      "key": "storm_events_1972",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d1972_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d1972_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 1972",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 81229,
+      "sha256": "sha256:701e402581b90cb3e51bce4cd678fbe4615a0f38360205b55a8f660f6a1e5440"
+    },
+    {
+      "key": "storm_events_1973",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d1973_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d1973_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 1973",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 159988,
+      "sha256": "sha256:8ca0e3ff1215904604a94b3b29436815b72d53eb28b1b4482c3a7ea6537864ae"
+    },
+    {
+      "key": "storm_events_1974",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d1974_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d1974_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 1974",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 186219,
+      "sha256": "sha256:1101840c628a3c2d9a9f6e586b9b07456d0b93365fdcbeb84503cf096004fb8d"
+    },
+    {
+      "key": "storm_events_1975",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d1975_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d1975_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 1975",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 174780,
+      "sha256": "sha256:1d7832faa12ca0590f07fdf788059ac6ac907cf21e98fcaed28a420ce8c16d4a"
+    },
+    {
+      "key": "storm_events_1976",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d1976_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d1976_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 1976",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 135074,
+      "sha256": "sha256:cd0d8d4228d81201494e42114c9308baa06fb8137e7c9b6c9073c09b4e30384b"
+    },
+    {
+      "key": "storm_events_1977",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d1977_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d1977_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 1977",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 139582,
+      "sha256": "sha256:cd027905d5b0405374080a247377b11ddd6999859fe840c0b871c26635e38f15"
+    },
+    {
+      "key": "storm_events_1978",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d1978_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d1978_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 1978",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 135565,
+      "sha256": "sha256:1b2694a5c29fbceec8b0554deba5ddd7f229f3c4ff46eb31cfbcb586460c642b"
+    },
+    {
+      "key": "storm_events_1979",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d1979_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d1979_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 1979",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 153309,
+      "sha256": "sha256:e004e7908a30d73dfbfa67dbd0ef5f433dfa9d91bc10db962dd23dbec58d7646"
+    },
+    {
+      "key": "storm_events_1980",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d1980_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d1980_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 1980",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 215197,
+      "sha256": "sha256:8136c0350426e261e967169687567aa029a3061d996e3bdfa28df4ac491b7cd0"
+    },
+    {
+      "key": "storm_events_1981",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d1981_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d1981_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 1981",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 161577,
+      "sha256": "sha256:8321772333a97a516eac12cf7af911e5c566a909f7813318ceaa99fb3a4a3bb0"
+    },
+    {
+      "key": "storm_events_1982",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d1982_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d1982_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 1982",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 243999,
+      "sha256": "sha256:6625a14f26a43d874c6e00331eb05e2d02014eec1f090e791344476a90ffeb3a"
+    },
+    {
+      "key": "storm_events_1983",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d1983_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d1983_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 1983",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 275265,
+      "sha256": "sha256:46e5be14bcf238fc67e33f25033db311a3a66bdfbc2b6117bc30291f0f1bbd59"
+    },
+    {
+      "key": "storm_events_1984",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d1984_c20260527.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d1984_c20260527.csv.gz",
+      "title": "NCEI Storm Events Database details file, 1984",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 252282,
+      "sha256": "sha256:869d89d2d56e01a173ce5d26234f04ec153130169ac7efdc5fe8f3de52453f26"
+    },
+    {
+      "key": "storm_events_1985",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d1985_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d1985_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 1985",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 268275,
+      "sha256": "sha256:f8018eb135893a43f1708eea6f8a068e9d98d73bfaded5aaa5aa6f43a9aee058"
+    },
+    {
+      "key": "storm_events_1986",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d1986_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d1986_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 1986",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 296456,
+      "sha256": "sha256:b3e227369ed8e1a0e6a7b6eeb1ac55ea65ea69e9679b8615baa31a416ac2bf22"
+    },
+    {
+      "key": "storm_events_1987",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d1987_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d1987_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 1987",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 253558,
+      "sha256": "sha256:75841d0819d3b9f09e89db079fd5d3cd81e9643c642ea07fed4c3a7466d1b4b8"
+    },
+    {
+      "key": "storm_events_1988",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d1988_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d1988_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 1988",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 254114,
+      "sha256": "sha256:6f92f85c3af4d17210a94095b8b353def4c0bf9280e68f78d6380e202c4371c1"
+    },
+    {
+      "key": "storm_events_1989",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d1989_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d1989_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 1989",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 354741,
+      "sha256": "sha256:c506ea393bb292824aa8f7925cc07582120f7e5b80313be549c3e5b0d1a29386"
+    },
+    {
+      "key": "storm_events_1990",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d1990_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d1990_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 1990",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 383561,
+      "sha256": "sha256:c43695d31ffa32ba79f52b4d0a6ec53e2d69076058c2d91d91de4775fa449f87"
+    },
+    {
+      "key": "storm_events_1991",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d1991_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d1991_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 1991",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 433364,
+      "sha256": "sha256:cb46d6324a7f3fd3c3d6039a1350a3df0e005d731656c0657e88b715ff5d8f35"
+    },
+    {
+      "key": "storm_events_1992",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d1992_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d1992_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 1992",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 477016,
+      "sha256": "sha256:6cb5752c32c02ef8919476502f96e6014171c81460e34174ad5c91902d4d79b4"
+    },
+    {
+      "key": "storm_events_1993",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d1993_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d1993_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 1993",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 555362,
+      "sha256": "sha256:e5923d6d09a563117498824c3ca193ee6a6468f0dda57b6778dcd3c6fda36373"
+    },
+    {
+      "key": "storm_events_1994",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d1994_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d1994_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 1994",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 1032765,
+      "sha256": "sha256:c20566eced304f6e5530ba945c7b91c152c0d83f349ebb3d0120b7e23be19b3d"
+    },
+    {
+      "key": "storm_events_1995",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d1995_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d1995_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 1995",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 1351488,
+      "sha256": "sha256:acf39bac8c4c0a9631bbdee46b47a95b434d35bb78b779238d3b45f4d40618d5"
+    },
+    {
+      "key": "storm_events_1996",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d1996_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d1996_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 1996",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 6297309,
+      "sha256": "sha256:518c43aadbffbf7509a2ab20cfa6b54f1d63f196b3d8aedb9ffd7d032968eb45"
+    },
+    {
+      "key": "storm_events_1997",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d1997_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d1997_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 1997",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 6632990,
+      "sha256": "sha256:3fdcaa0a839d8b619161188d7d01b8e24e2688fcfc227ea15a73d7da876b36bc"
+    },
+    {
+      "key": "storm_events_1998",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d1998_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d1998_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 1998",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 10295109,
+      "sha256": "sha256:21e4b8d8a88437a25f441ef453ab2ef96ef98f479f2d0f51d0f72b559176699b"
+    },
+    {
+      "key": "storm_events_1999",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d1999_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d1999_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 1999",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 10362659,
+      "sha256": "sha256:c407d09273bc91d645f0f119bfd7128c153f1acb62c239f34572f483b09aacfb"
+    },
+    {
+      "key": "storm_events_2000",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d2000_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d2000_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 2000",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 7914864,
+      "sha256": "sha256:a4ca5b02ad766bf50db2b192c127b625018f66bb9fb4d9746677d39ba2e392ab"
+    },
+    {
+      "key": "storm_events_2001",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d2001_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d2001_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 2001",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 6876091,
+      "sha256": "sha256:77a84aa66aaa9f7f95a15ecb2d18451bc05be801ea10f606d2e83fb44f737e51"
+    },
+    {
+      "key": "storm_events_2002",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d2002_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d2002_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 2002",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 7196867,
+      "sha256": "sha256:6f941b2ea120245e2e924093032c91c3377e7d1ea2c9163593456facb9ebe185"
+    },
+    {
+      "key": "storm_events_2003",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d2003_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d2003_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 2003",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 7213001,
+      "sha256": "sha256:f6d23ba4043394a517c8c6b0db8346f940a1de3fb8cac76eee773c5797243e3c"
+    },
+    {
+      "key": "storm_events_2004",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d2004_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d2004_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 2004",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 7335278,
+      "sha256": "sha256:b0827cd69b8d0ddc1446d8a322132502a05af19b1193c15eae118f13396844e3"
+    },
+    {
+      "key": "storm_events_2005",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d2005_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d2005_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 2005",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 7765419,
+      "sha256": "sha256:d68e3cbfbe5fb79f720eccea372c53585614bab618f3c2a4433e47767f54e55f"
+    },
+    {
+      "key": "storm_events_2006",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d2006_c20261119.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d2006_c20261119.csv.gz",
+      "title": "NCEI Storm Events Database details file, 2006",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 8218727,
+      "sha256": "sha256:54b52624b79bc29bc39888570f3cfdc7874f2f9d6fbe7740fe6cd34eea940827"
+    },
+    {
+      "key": "storm_events_2007",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d2007_c20261119.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d2007_c20261119.csv.gz",
+      "title": "NCEI Storm Events Database details file, 2007",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 11312416,
+      "sha256": "sha256:a0b3d8e793554ffd93cf75715c9b035dc5a3d7021f436cc3ac272f13a82e4e0d"
+    },
+    {
+      "key": "storm_events_2008",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d2008_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d2008_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 2008",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 12276398,
+      "sha256": "sha256:c97260e82760b17bc571d55e1ca1f5073ccc0558b774313d46dddc3e1ef39b37"
+    },
+    {
+      "key": "storm_events_2009",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d2009_c20261119.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d2009_c20261119.csv.gz",
+      "title": "NCEI Storm Events Database details file, 2009",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 11815699,
+      "sha256": "sha256:88b3cfe2abe118b357e1ccb1921ffa131459d9366b476b851212756893e453c2"
+    },
+    {
+      "key": "storm_events_2010",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d2010_c20261119.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d2010_c20261119.csv.gz",
+      "title": "NCEI Storm Events Database details file, 2010",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 13486492,
+      "sha256": "sha256:7877ae748a28b977d0a9c823417b617b5e2be4381d40973f7fa83650769c2fcd"
+    },
+    {
+      "key": "storm_events_2011",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d2011_c20261119.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d2011_c20261119.csv.gz",
+      "title": "NCEI Storm Events Database details file, 2011",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 18963058,
+      "sha256": "sha256:4d6802bd04e04a8dad0474e601ea4de311c09504ce461bfab41fcbfa50c2c873"
+    },
+    {
+      "key": "storm_events_2012",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d2012_c20261119.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d2012_c20261119.csv.gz",
+      "title": "NCEI Storm Events Database details file, 2012",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 14639048,
+      "sha256": "sha256:37758b9110746dac884c5c6a66353039874949ffd01f82de2f5b884b46164f5e"
+    },
+    {
+      "key": "storm_events_2013",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d2013_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d2013_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 2013",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 11725909,
+      "sha256": "sha256:4fa4036ed1c7ea9a779d5a5841d18de08596c423920189a9e6173488d1a98260"
+    },
+    {
+      "key": "storm_events_2014",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d2014_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d2014_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 2014",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 11084754,
+      "sha256": "sha256:410b457b1b9628cfd63292848a626482a88714c8bd8c45d56a0469f9de05d078"
+    },
+    {
+      "key": "storm_events_2015",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d2015_c20260323.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d2015_c20260323.csv.gz",
+      "title": "NCEI Storm Events Database details file, 2015",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 10041550,
+      "sha256": "sha256:c4a5a24b8c69ad2b6b867790ce298f5b642a60516c9fce5550a8d2f67cd7bf2e"
+    },
+    {
+      "key": "storm_events_2016",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d2016_c20261119.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d2016_c20261119.csv.gz",
+      "title": "NCEI Storm Events Database details file, 2016",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 11389112,
+      "sha256": "sha256:dfbc09a108a6b25e6bd70439521ad908337c6a93d8f0dd90f19bf9d233e38817"
+    },
+    {
+      "key": "storm_events_2017",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d2017_c20261119.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d2017_c20261119.csv.gz",
+      "title": "NCEI Storm Events Database details file, 2017",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 11838600,
+      "sha256": "sha256:d52889d1a7c2d7ed735b8cd9822ea5799b7de1b16e3c32b2afdc32ecc0e8ff74"
+    },
+    {
+      "key": "storm_events_2018",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d2018_c20261119.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d2018_c20261119.csv.gz",
+      "title": "NCEI Storm Events Database details file, 2018",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 12998862,
+      "sha256": "sha256:a78e6af4c2d1d611668ba91a184ada57bc0bd3198a85e7401ce483069105fca4"
+    },
+    {
+      "key": "storm_events_2019",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d2019_c20261119.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d2019_c20261119.csv.gz",
+      "title": "NCEI Storm Events Database details file, 2019",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 14633413,
+      "sha256": "sha256:35ae6ee519ff19e057ada1f55e42e3e86a7faaeebee3e48390c82a36f639f939"
+    },
+    {
+      "key": "storm_events_2020",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d2020_c20261119.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d2020_c20261119.csv.gz",
+      "title": "NCEI Storm Events Database details file, 2020",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 13501900,
+      "sha256": "sha256:7f154656d057a24e37fb4d67d1825b5ba6357387fa0b8057e0cc9e2335647738"
+    },
+    {
+      "key": "storm_events_2021",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d2021_c20261119.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d2021_c20261119.csv.gz",
+      "title": "NCEI Storm Events Database details file, 2021",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 13590067,
+      "sha256": "sha256:152e89ea4fae613ebe7a572451fc147da4f996d4956118f6d5b9f5044d6b06c8"
+    },
+    {
+      "key": "storm_events_2022",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d2022_c20261119.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d2022_c20261119.csv.gz",
+      "title": "NCEI Storm Events Database details file, 2022",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 15228337,
+      "sha256": "sha256:9dc456141499b46593c2598c05cf95bf4d4c19d24066368aacff61005bb2bdd1"
+    },
+    {
+      "key": "storm_events_2023",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d2023_c20261119.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d2023_c20261119.csv.gz",
+      "title": "NCEI Storm Events Database details file, 2023",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 16415689,
+      "sha256": "sha256:731b7c9e73900a815f0352f65c469903976f1c971614963eb5cd37196d0b47a4"
+    },
+    {
+      "key": "storm_events_2024",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d2024_c20261119.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d2024_c20261119.csv.gz",
+      "title": "NCEI Storm Events Database details file, 2024",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 15978220,
+      "sha256": "sha256:c8cd847ae2e0feaf6966b531e2d221cc0649f76393953ca3ba2d1443ff7a1cfb"
+    },
+    {
+      "key": "storm_events_2025",
+      "filename": "noaa/StormEvents_details-ftp_v1.0_d2025_c20261119.csv.gz",
+      "url": "https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/StormEvents_details-ftp_v1.0_d2025_c20261119.csv.gz",
+      "title": "NCEI Storm Events Database details file, 2025",
+      "publisher": "NOAA National Centers for Environmental Information",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 15571365,
+      "sha256": "sha256:dfa4627401446932774886035c4921f339ca74fe69d505bed319751553d739b9"
+    },
+    {
+      "key": "openfema_ks_declarations_1",
+      "filename": "fema/ks_declarations_skip0.json",
+      "url": "https://www.fema.gov/api/open/v2/DisasterDeclarationsSummaries?$filter=state%20eq%20'KS'&$orderby=id&$top=1000&$skip=0",
+      "title": "OpenFEMA Disaster Declarations Summaries v2, Kansas rows, page 1",
+      "publisher": "Federal Emergency Management Agency (OpenFEMA)",
+      "license": "Public domain (U.S. Government work); OpenFEMA terms ask users not to imply FEMA endorsement",
+      "bytes": 920252,
+      "sha256": "sha256:29121c00ddb4855f4c8d0d7eecbd853dd7966c4f5a4204fc44fd03c8d9882086"
+    },
+    {
+      "key": "openfema_ks_declarations_2",
+      "filename": "fema/ks_declarations_skip1000.json",
+      "url": "https://www.fema.gov/api/open/v2/DisasterDeclarationsSummaries?$filter=state%20eq%20'KS'&$orderby=id&$top=1000&$skip=1000",
+      "title": "OpenFEMA Disaster Declarations Summaries v2, Kansas rows, page 2",
+      "publisher": "Federal Emergency Management Agency (OpenFEMA)",
+      "license": "Public domain (U.S. Government work); OpenFEMA terms ask users not to imply FEMA endorsement",
+      "bytes": 903063,
+      "sha256": "sha256:c91a4b81cbc9cc347d92901c7ab07c629a0e3bf083209859d99f3d8fbb4ca6be"
+    }
+  ]
+}
