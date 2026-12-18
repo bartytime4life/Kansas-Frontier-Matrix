@@ -64,3 +64,31 @@ test("filtered histogram counts offscreen and occluded samples and retains actua
   assert.equal(empty.highest,null);
   assert.equal(empty.bins.some(Boolean),false);
 });
+
+test("a gate near the Linwood track end fits the Topeka view at default zoom", () => {
+  const draw = simulation();
+  const values = new Float32Array([113,9,2,40,1,1000]);
+  const view = {...initial, elevation:90, yaw:0};
+  assert.ok(draw(values,view,"KTWX").hits.includes(0));
+  assert.ok(!draw(values,view,"KICT").hits.includes(0));
+});
+
+test("height matrix uses actual altitude and counts each filtered gate exactly once", () => {
+  const draw = simulation();
+  const values = new Float32Array([
+    1,0,-.1,20,1,0, 1,0,0,24,1,0, 1,0,2.99,25,1,1, 1,0,3,30,1,2,
+    1,0,15,70,1,3, 1,0,19,75,1,4, 1,9,10,40,2,5
+  ]);
+  const view = {...initial,threshold:20,zoom:5,gain:8};
+  const {byHeight,bins} = draw(values,view);
+  assert.equal(byHeight[0],1);
+  assert.equal(byHeight[11],1);
+  assert.equal(byHeight[12],1);
+  assert.equal(byHeight[24],1);
+  assert.equal(byHeight[76],2);
+  assert.deepEqual(byHeight,draw(values,{...view,gain:1,zoom:1}).byHeight);
+  bins.forEach((count,i)=>assert.equal(byHeight.reduce((n,v,j)=>n+(j%11===i?v:0),0),count));
+  const cut = draw(values,{...view,threshold:30,clock:3,sweep:1,slice:true,north:0});
+  assert.equal(cut.byHeight.reduce((n,v)=>n+v,0),2);
+  assert.ok(!draw(values,{...view,slice:true,north:35}).byHeight.some(Boolean));
+});

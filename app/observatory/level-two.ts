@@ -75,8 +75,12 @@ export async function readCase(file: Blob, signal: AbortSignal) {
 export type Volume = Awaited<ReturnType<typeof readCase>> & { site?: string; start?: number; fingerprint?: string };
 export const initial = { yaw: 335, elevation: 24, gain: 3, zoom: 1, threshold: 35, sweep: 0, slice: false, north: 8, clock: 247143 };
 export type View = typeof initial;
+// Rows are relative to the radar or simulation base. Preserve negative heights.
+export const heightLabels = ["<0", "0–3", "3–6", "6–9", "9–12", "12–15", "15+"];
 export const palette = ["#486bae","#288dd7","#2ccfa1","#3ab954","#c5d942","#f9d14c","#ff8b39","#f54443","#dd467c","#fda0ed","#fff1f8"];
 const colors = palette.map(hex => parseInt(hex.slice(1), 16));
+
+export const radarRangeKm = (site?: string) => site === "KTWX" ? 120 : 80;
 
 /** Orthographic projection with a nearest-gate depth buffer shared by drawing and picking. */
 export function renderer(ctx: CanvasRenderingContext2D) {
@@ -86,12 +90,13 @@ export function renderer(ctx: CanvasRenderingContext2D) {
     const { yaw, elevation, gain, zoom, threshold, sweep, slice, north, clock } = view;
     const ca = Math.cos(yaw * rad), sa = Math.sin(yaw * rad);
     const cb = Math.cos(elevation * rad), sb = Math.sin(elevation * rad);
-    const scale = Math.min(w, h) * zoom / 176, x0 = w / 2, y0 = h / 2 + h * .12 * cb;
+    const radius = radarRangeKm(site);
+    const scale = Math.min(w, h) * zoom / (2.2 * radius), x0 = w / 2, y0 = h / 2 + h * .12 * cb;
     const project = (x: number, y: number) => [x0 + scale * (x * ca - y * sa), y0 - scale * (x * sa + y * ca) * sb] as const;
     ctx.fillStyle = "#06121e";
     ctx.fillRect(0, 0, w, h);
     ctx.strokeStyle = "#32516b";
-    for (let r = 20; r <= 80; r += 20) {
+    for (let r = 20; r <= radius; r += 20) {
       ctx.beginPath();
       ctx.ellipse(x0, y0, r * scale, Math.max(.01, r * scale * sb), 0, 0, Math.PI * 2);
       ctx.stroke();
@@ -99,8 +104,8 @@ export function renderer(ctx: CanvasRenderingContext2D) {
     if (slice) for (const edge of [north - 2, north + 2]) {
       ctx.strokeStyle = "#efbc71";
       ctx.beginPath();
-      ctx.moveTo(...project(-80, edge));
-      ctx.lineTo(...project(80, edge));
+      ctx.moveTo(...project(-radius, edge));
+      ctx.lineTo(...project(radius, edge));
       ctx.stroke();
     }
     const img = ctx.getImageData(0, 0, w, h);
@@ -108,6 +113,7 @@ export function renderer(ctx: CanvasRenderingContext2D) {
     depth.fill(-Infinity);
     // Count every retained gate once, before zoom, clipping or depth occlusion.
     const bins = new Uint32Array(colors.length);
+    const byHeight = new Uint32Array(colors.length * heightLabels.length);
     let total = 0, peak: number | null = null, highest: number | null = null;
     const size = Math.min(5, Math.max(2, Math.round(scale * .4)));
     for (let i = 0; i < gates.length; i += 6) {
@@ -118,6 +124,8 @@ export function renderer(ctx: CanvasRenderingContext2D) {
       total++;
       const bin = Math.min(colors.length - 1, Math.floor((signal - 20) / 5));
       bins[bin]++;
+      const row = Math.max(0, Math.min(heightLabels.length - 1, 1 + Math.floor(gates[i + 2] / 3)));
+      byHeight[row * colors.length + bin]++;
       if (peak === null || signal > peak) peak = signal;
       if (highest === null || gates[i + 2] > highest) highest = gates[i + 2];
       const along = x * sa + y * ca;
@@ -139,7 +147,7 @@ export function renderer(ctx: CanvasRenderingContext2D) {
     ctx.font = "18px system-ui";
     ctx.textAlign = "center";
     ctx.fillText(site, x0, y0 + 18);
-    ctx.fillText("N", ...project(0, 80));
+    ctx.fillText("N", ...project(0, radius));
     if (origin) {
       const [x,y] = project(...origin);
       ctx.save();
@@ -151,6 +159,6 @@ export function renderer(ctx: CanvasRenderingContext2D) {
       ctx.stroke();
       ctx.restore();
     }
-    return { total, hits, bins, peak, highest };
+    return { total, hits, bins, byHeight, peak, highest };
   };
 }

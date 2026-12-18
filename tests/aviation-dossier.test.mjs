@@ -176,6 +176,7 @@ test("choosing a public-use airport opens a dossier with runways, weather, forec
     }
   };
   const h = await componentHarness("app/aviation-layer-control.tsx", {
+    "./iss-atlas-control": { IssAtlasControl: () => null },
     "./bounded-json": { ...bounded, readBoundedJson }, "./aviation-airspace": airspace, "./aviation-weather": weather, "./aviation-drone-data": drone, "./aviation-traffic": traffic,
     "./kansas-sky-control": { KansasSkyControl: () => null }, "./aviation-chart": chart, "./aviation-profile": profile, "./aviation-research": research, "./map-runtime": { unexaggeratedTerrainElevation: () => null },
     "./aviation-phase": phase, "./aircraft-types": types, "./aviation-dossier": dossier,

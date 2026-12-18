@@ -1,4 +1,4 @@
-import { gatePosition } from "./level-two.ts";
+import { gatePosition, radarRangeKm } from "./level-two.ts";
 import { radarInflater } from "./radar-bzip.ts";
 
 // Review windows in UTC, deliberately wider than report times. They are not durations.
@@ -6,7 +6,7 @@ export const cases = [
   { site:"KICT", name:"Andover", from:"2022-04-30T01:00Z", to:"2022-04-30T01:45Z", source:"https://www.weather.gov/ict/event_20220430" },
   { site:"KDDC", name:"Dodge City outbreak", from:"2016-05-24T23:00Z", to:"2016-05-25T00:30Z", source:"https://www.weather.gov/ddc/24may2016severewx" },
   { site:"KGLD", name:"Sharon Springs", from:"2021-10-13T00:15Z", to:"2021-10-13T00:45Z", source:"https://www.weather.gov/gld/October122021SharonSpringsTornado" },
-  { site:"KTWX", name:"Lawrence–Linwood", from:"2019-05-28T22:45Z", to:"2019-05-28T23:45Z", source:"https://www.weather.gov/eax/28May2019_Tornadoes" },
+  { site:"KTWX", name:"Lawrence–Linwood", from:"2019-05-28T22:45Z", to:"2019-05-29T00:05Z", source:"https://www.weather.gov/eax/28May2019_Tornadoes" },
 ] as const;
 export type RadarSite = { site:string; name:string; lat:number; lon:number };
 export type WindowUTC = { site:string; from:string; to:string };
@@ -82,6 +82,7 @@ export async function readKansas(file:Blob, station:RadarSite, window:WindowUTC 
   const header = stamp(data.getUint32(12), data.getUint32(16));
   const angles = new Float64Array(33), counts = new Uint16Array(33);
   // Only exact known bytes get an adjusted allocation. Local unknown files keep the original cap.
+  const radius = radarRangeKm(station.site);
   const capacity = reviewed.find(s => s.sha === fingerprint)?.gates ?? 1500000;
   requireValid(Number.isSafeInteger(capacity) && capacity > 0 && capacity <= 1600000);
   const storage = new Float32Array(capacity * 6);
@@ -129,7 +130,7 @@ export async function readKansas(file:Blob, station:RadarSite, window:WindowUTC 
         data.getFloat32(block + 20) === 2 && data.getFloat32(block + 24) === 66);
       for (let k = 0; k < n; k++) {
         const range = (r0 + k * step) / 1000;
-        if (range > 80) break;
+        if (range > radius) break;
         const dbz = (bytes[block + 28 + k] - 66) / 2;
         if (range <= 0 || dbz < 20) continue;
         if (index >= storage.length) throw Error("Volume exceeds the local sample limit.");
@@ -144,7 +145,7 @@ export async function readKansas(file:Blob, station:RadarSite, window:WindowUTC 
   }
   requireValid(offset === bytes.length && location && finished && last > first && counts.slice(1,maxScan+1).every(n => n > 0));
   if (window && !overlaps(window, station.site, first,last)) throw Error("The scan falls outside the selected UTC review window.");
-  if (!index) throw Error("No samples meet the 20 dBZ and 80 km filters.");
+  if (!index) throw Error(`No samples meet the 20 dBZ and ${radius} km filters.`);
   return { gates:storage.subarray(0,index), elapsed:last-first, site:station.site, start:first, fingerprint,
     elevations:Array.from(angles.slice(1,maxScan+1),(sum,i) => sum / counts[i+1]) };
 }

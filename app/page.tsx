@@ -1,4 +1,5 @@
 "use client";
+import { AtlasDisclosure } from "./vertical-atlas";
 import { KansasLidarBadge, KansasLidarLayers, TerrainCellsSwitch, useKansasLidarView } from "./kansas-lidar-controls";
 import { TERRAIN_DETAIL_MAX_ZOOM } from "./terrain-camera";
 import { pickNativeLidarPoint } from "./native-lidar-layer";
@@ -13094,6 +13095,13 @@ export default function Home() {
 
               {mapUtilityView === "scene" && <section id="map-utility-view-scene" role="region" aria-labelledby="map-utility-title" className="map-utility-section scene-lab-section">
                 <div className="map-utility-section-heading"><span>APPEARANCE</span><h3>Make the map your own</h3><p>Choose a map style, then shape its perspective and light.</p></div>
+                <AtlasDisclosure lat={view.center[1]} lon={view.center[0]} at={sunAt}
+                  profile={terrainProfile} start={measureMode === "distance" ? undefined : startTerrainInvestigation}
+                  globe={() => chooseMapMenuRepresentation("globe")}
+                  wind={windArrowFrame} state={windArrowState} enabled={windLayerSelected}
+                  present={primaryWorkspace === "map" && buildYearCurrent && temporalQuery.frame === OFFICIAL_CONTEXT_PRESENT_FRAME}
+                  toggle={() => setOfficialContextVisible("nws-forecast-wind", !windLayerSelected)}
+                  retry={() => setWindArrowReloadToken(value => value + 1)} />
                 <div className="appearance-basemap"><label><span>Basemap</span><select aria-label="Appearance basemap" value={basemap} onChange={event => setBasemap(event.target.value as BasemapKey)}>{(Object.keys(BASEMAPS) as BasemapKey[]).map(key => <option key={key} value={key}>{BASEMAPS[key].title}</option>)}</select></label></div>
                 <NeonLidarMapControls controller={neonLidarMap} />
 
