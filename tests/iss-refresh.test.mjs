@@ -3,7 +3,7 @@ import test from "node:test";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { parseOrbit, refresh, watch } from "../scripts/iss-refresh.mjs";
+import { devState, parseOrbit, refresh, watch } from "../scripts/iss-refresh.mjs";
 
 const record = {
   EPOCH:"2026-01-01T00:00:00.000000", NORAD_CAT_ID:25544, OBJECT_ID:"1998-067A",
@@ -40,4 +40,12 @@ test("watch waits six hours after success and stops on error",async()=>{
   await assert.rejects(watch(async()=>{if (++calls===2) throw Error("offline");return "deferred"},
     async ms=>assert.equal(ms,21600000)),/offline/);
   assert.equal(calls,2);
+});
+
+test("Dev CLI requires the actual DATA14TB volume before any staging",async()=>{
+  const directory=process.cwd();
+  assert.equal(await devState(directory,()=>"DATA14TB"),directory);
+  await assert.rejects(devState(directory,()=>"SSD"),/DATA14TB/);
+  await assert.rejects(devState(directory,()=>""),/DATA14TB/);
+  await assert.rejects(devState("DATA14TB",()=>"DATA14TB"),/absolute/);
 });

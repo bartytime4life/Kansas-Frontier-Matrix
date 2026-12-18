@@ -1,4 +1,5 @@
 // Private workstation task. Never place the state directory in the web tree.
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 import { mkdir, readFile, writeFile, realpath, rename, rm } from "node:fs/promises";
@@ -111,6 +112,16 @@ export async function refresh(root, get=fetch, now=Date.now()) {
     throw e;
   } finally { await rm(file(".iss-lock"),{recursive:true}); }
 }
+// Re-check the mounted volume on every unattended attempt. A directory
+// left behind after an unmount must never become a fallback output root.
+export async function devState(root, label = path => execFileSync("findmnt",
+  ["--noheadings","--raw","--output","LABEL","--target",path],{encoding:"utf8"}).trim()) {
+  if (!root || !isAbsolute(root)) throw Error("Supply an absolute DATA14TB directory");
+  const resolved = await realpath(root);
+  if (resolved!==root || label(resolved)!=="DATA14TB") throw Error("Expected a real DATA14TB directory");
+  return resolved;
+}
+
 export async function watch(run, sleep) {
   for (;;) {
     console.log(await run());
@@ -119,7 +130,7 @@ export async function watch(run, sleep) {
 }
 
 if (process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
-  const run = () => refresh(process.argv[2]);
+  const run = async () => refresh(await devState(process.argv[2]));
   if (process.argv[3]==="--watch") await watch(run,ms=>new Promise(resolve=>setTimeout(resolve,ms)));
   else console.log(await run());
 }

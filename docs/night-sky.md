@@ -220,3 +220,11 @@ binding require independently verified release identity, EvidenceBundle,
 rights, provenance, freshness, review, signatures, correction and rollback.
 Revert this change and stop the watcher to withdraw the feature. No release,
 policy, catalog or storage migration is part of this change.
+
+The Linux CLI checks the resolved directory with findmnt before each run.
+Supply a canonical absolute directory without a trailing slash on a volume
+labeled DATA14TB. Missing or mismatched labels stop the run before staging.
+This check does not replace independent device identification. Use a fresh
+operator-owned directory without links. The existing Kansas Sky browser suite
+checks the production ISS HOLD dialog on 1440×900 and 390×844, including
+keyboard or touch dismissal without closing Layers. It does not load private data.
