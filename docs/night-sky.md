@@ -142,3 +142,20 @@ evidence, and is not part of any release or report.
 - Thin black horizontal lines across the dusk sky in Terrain 3D appear in the
   sandbox with the night sky switched **off** as well; they are not caused by
   this effect and were not investigated here.
+
+## Offline ISS pass calculations
+
+The standalone function in `app/iss-pass.ts` summarizes consecutive one-second
+samples for one observer and one orbital solution. It has no live input or UI
+binding. Validate the identity, epoch, source, observer, coverage and release
+status separately before considering any display. Pass unrounded geometric
+angles in degrees and UTC milliseconds. Missing samples are an error. An empty
+result means no sample reached 10° within the supplied interval. Passes can
+be clipped at the edges of that interval.
+
+For every pass, retain the first highest sample and every continuous span
+where the ISS is sunlit and the Sun is at or below −6°. Both thresholds are
+inclusive. A one-sample match has zero elapsed span. These are modeled
+lighting conditions only. Clouds, local terrain and actual visibility remain
+unknown. Never substitute the scene lighting controls for solar elevation.
+Run `node --test tests/iss-pass.test.mjs` after installing site dependencies.
