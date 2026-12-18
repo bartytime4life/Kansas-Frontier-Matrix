@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { mountStorm } from "./storm-effects";
+import { eligibleScans, retrieveScan, type Sample } from "./archive-replay";
 import samples from "./storm-samples.json";
 import { STORM_RADARS } from "../nexrad-storms";
 import type { Tornado } from "../tornado-record";
@@ -15,12 +16,16 @@ const wrap = (x: number) => ((x % 360) + 360) % 360;
 type Event = Pick<Tornado, "date" | "start" | "id">;
 const timestamp = (epoch:number) => new Date(epoch).toISOString().replace("T"," ").slice(0,23);
 
-function Scene({ volume, origin }: { volume: Volume; origin?: readonly [number, number] }) {
+function Scene({ volume, origin, resume, advance }: {
+  volume: Volume; origin?: readonly [number, number]; resume?: View; advance?: (camera: View) => void;
+}) {
   const sim = volume.site === "SIM";
   const utc = (ms:number) => timestamp((volume.start ?? start) + ms);
   const defaults = { ...initial, clock:volume.elapsed };
-  const [view, setView] = useState(defaults);
-  const [playing, setPlaying] = useState(false);
+  const [view, setView] = useState(resume
+    ? { ...resume, sweep: resume.sweep <= volume.elevations.length ? resume.sweep : 0, clock: 0 }
+    : defaults);
+  const [playing, setPlaying] = useState(Boolean(resume));
   const [pick, setPick] = useState("");
   const canvas = useRef<HTMLCanvasElement>(null);
   const amount = useRef<HTMLSpanElement>(null);
@@ -42,6 +47,9 @@ function Scene({ volume, origin }: { volume: Volume; origin?: readonly [number, 
     if (amount.current) amount.current.textContent = result ? result.total.toLocaleString("en-US") + " gates in filter" : "Canvas unavailable";
   }, [view, volume, origin]);
   const clock = useRef(0);
+  const finish = useEffectEvent(() => {
+    if (!document.hidden) advance?.(view);
+  });
   useEffect(() => {
     if (!playing) return;
     const begin = performance.now(), from = clock.current;
@@ -49,7 +57,11 @@ function Scene({ volume, origin }: { volume: Volume; origin?: readonly [number, 
     const timer = window.setInterval(() => {
       const next = Math.min(volume.elapsed, Math.round(from + (performance.now() - begin) * 16));
       setView(old => ({ ...old, clock: next }));
-      if (next === volume.elapsed) pause();
+      if (next === volume.elapsed) {
+        window.clearInterval(timer);
+        pause();
+        finish();
+      }
     }, 80);
     document.addEventListener("visibilitychange", pause);
     return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", pause); };
@@ -116,7 +128,7 @@ function Scene({ volume, origin }: { volume: Volume; origin?: readonly [number, 
         setPlaying(!playing);
       }}>{playing ? "Pause" : "Replay scan · 16×"}</button>{" "}
       <button type="button" onClick={() => { setPlaying(false); change(defaults); }}>Reset full scan</button>
-      <p>Replay accumulates measurements in scan order. It cannot show storm motion across successive volumes.</p></>}
+      <p>Each scan builds in acquisition order. Replay skips gaps between files. No measurements are interpolated.</p></>}
     </div>
     <div style={{display:"grid",gap:8,flex:"1 1 205px",alignContent:"start",minWidth:0}}>
       <div><button type="button" onClick={() => change({yaw:0,elevation:90,zoom:1,gain:1})}>Overhead</button>{" "}
@@ -156,6 +168,48 @@ function StudyDialog({ close, event }: { close: () => void; event?: Event }) {
   const origin: [number, number] | undefined = preset === "event" && vector && vector.km <= 80
     ? [vector.km * Math.sin(angle), vector.km * Math.cos(angle)] : undefined;
   const oklahoma = site === "KTLX";
+  const scans = eligibleScans(samples, site, review);
+  const [sequence, setSequence] = useState<{ index:number; camera:View } | null>(null);
+  const [remote, setRemote] = useState<Sample | null>(null);
+  const lastScan = scans.at(-1);
+  const totalMB = (scans.reduce((n,row) => n + row.bytes, 0) / 1e6).toFixed(1);
+  function cancel() {
+    pending.current?.abort();
+    pending.current = null;
+    setBusy(false);
+    setSequence(null);
+    setMessage("Retrieval stopped.");
+  }
+  async function retrieve(row:Sample, camera?:View) {
+    if (pending.current || !review || !scans.includes(row)) return;
+    const controller = new AbortController();
+    pending.current = controller;
+    const stopHidden = () => { if (document.hidden) cancel(); };
+    document.addEventListener("visibilitychange", stopHidden);
+    setBusy(true);
+    setVolume(null);
+    setRemote(null);
+    setSequence(null);
+    setMessage("Requesting " + site + " · " + row.start + "…");
+    try {
+      const result = await retrieveScan(row, station, review, controller.signal, value => {
+        if (!controller.signal.aborted) setMessage(value);
+      });
+      if (controller.signal.aborted) return;
+      setVolume(result);
+      setRemote(row);
+      if (camera) setSequence({ index:scans.indexOf(row), camera });
+      setMessage("");
+    } catch {
+      if (!controller.signal.aborted) setMessage("Archive unavailable or verification failed. Replay stopped. Retry or choose an original file below.");
+    } finally {
+      document.removeEventListener("visibilitychange", stopHidden);
+      if (pending.current === controller) {
+        pending.current = null;
+        setBusy(false);
+      }
+    }
+  }
   useEffect(() => {
     const node = dialog.current;
     node?.showModal();
@@ -166,10 +220,12 @@ function StudyDialog({ close, event }: { close: () => void; event?: Event }) {
     const controller = new AbortController();
     pending.current = controller;
     setBusy(true);
+    setRemote(null);
+    setSequence(null);
     setMessage("Checking the archive and decoding local radar samples…");
     try {
       const result = oklahoma ? await readCase(file, controller.signal)
-        : await readKansas(file, station, review, controller.signal);
+        : await readKansas(file, station, review, controller.signal, samples);
       if (!controller.signal.aborted) { setVolume(result); setMessage(""); }
     } catch (error) {
       if (!controller.signal.aborted) {
@@ -178,14 +234,14 @@ function StudyDialog({ close, event }: { close: () => void; event?: Event }) {
         setMessage(reason);
       }
     } finally {
-      pending.current = null;
+      if (pending.current === controller) pending.current = null;
       if (!controller.signal.aborted) setBusy(false);
     }
   }
   return <dialog ref={dialog} aria-label="Historical radar volume" onCancel={close}
     style={{width:"min(96vw,1080px)",maxHeight:"92dvh",overflow:"auto",margin:"auto",padding:18,background:"#0d2032",color:"#e1f1fc",border:"1px solid #50738b",borderRadius:16}}>
     <button type="button" style={{float:"right"}} onClick={close}>Close study</button>
-    <strong style={{color:"#f1c678"}}>{oklahoma ? "OKLAHOMA" : "KANSAS"} · LOCAL STUDY</strong>
+    <strong style={{color:"#f1c678"}}>{oklahoma ? "OKLAHOMA" : "KANSAS"} · HISTORICAL STUDY</strong>
     <h2>{site} · {oklahoma ? "May 20, 2013" : station.name}</h2>
     {!volume && <fieldset disabled={busy} style={{display:"grid",gap:10}}>
       <label>Radar station <select value={site} onChange={e => { setSite(e.target.value); setMessage(""); }}>
@@ -204,14 +260,31 @@ function StudyDialog({ close, event }: { close: () => void; event?: Event }) {
     {event && preset === "event" && <p>SPC {event.id} · {event.date} CST · {vector?.km.toFixed(1)} km from radar.
       {origin ? " The gold cross marks the reported start at the radar reference plane." : " Start outside the 80 km study or unavailable."}
       {" "}The full record date is used. No exact synchronization or inferred tornado path.</p>}
+    {lastScan && (!volume || remote) && <p>
+      Available scans · {timestamp(Date.parse(scans[0].start)).slice(0,19)} to {timestamp(Date.parse(lastScan.start) + lastScan.elapsed).slice(0,19)} UTC · gaps between sweeps and files.
+      {site === "KTWX" && <> Early Lawrence-area coverage only. The later <a href="https://www.ncei.noaa.gov/stormevents/eventdetails.jsp?id=830798" target="_blank" rel="noreferrer">Linwood segment</a> began after these scans, approximately 97 km from KTWX, outside the 80 km display.</>}
+    </p>}
+    {!volume && !busy && scans.length > 0 && <section aria-label="Reviewed radar archive">
+      <button type="button" onClick={() => void retrieve(scans[0], initial)}
+        style={{color:"#062332",background:"#9fe6d9",border:0,borderRadius:8,padding:12}}>
+        Replay {scans.length} archived scans · {totalMB} MB
+      </button>
+      <p>Fetch one verified scan at a time, or choose a single UTC scan.</p>
+      <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>{scans.map(row =>
+        <button key={row.sha} type="button" onClick={() => void retrieve(row)}>{row.start.slice(11,19)} UTC</button>)}</div>
+    </section>}
+    {!volume && !busy && review && !scans.length && <p>No reviewed scans for this station and window. Choose another station or load a local file.</p>}
+    {busy && <button type="button" onClick={cancel}>Cancel loading</button>}
     {volume ? <>
       <p>{timestamp(volume.start ?? start)} to {timestamp((volume.start ?? start)+volume.elapsed)} UTC · {volume.gates.length / 6} samples · {volume.elevations.length} sweeps</p>
-      {volume.fingerprint && <p>{samples.some(s=>s.sha===volume.fingerprint) ? "Matches a reviewed sample by SHA-256" : "No reviewed sample match"} · Local study · HOLD</p>}
-      <Scene volume={volume} origin={origin} />
-      <button type="button" onClick={() => setVolume(null)}>Choose another scan</button>
+      {volume.fingerprint && <p>{samples.some(s=>s.sha===volume.fingerprint) ? "Matches a reviewed sample by SHA-256" : "No reviewed sample match"} · {remote ? "Archive retrieval" : "Local file"} · HOLD</p>}
+      {remote && <p>Scan {scans.indexOf(remote)+1} of {scans.length} · <a href={remote.url} target="_blank" rel="noreferrer">Original volume ↗</a></p>}
+      <Scene key={volume.fingerprint} volume={volume} origin={origin} resume={sequence?.camera}
+        advance={sequence && sequence.index+1 < scans.length ? camera => void retrieve(scans[sequence.index+1], camera) : undefined} />
+      <button type="button" onClick={() => { setVolume(null); setSequence(null); setRemote(null); }}>Choose another scan</button>
     </> : <>
       {oklahoma ? <p>Use the original <a href={archive} target="_blank" rel="noreferrer">KTLX20130520_201643_V06.gz</a> without unzipping.</p>
-        : <p>Open the <a href="https://unidata-nexrad-level2.s3.amazonaws.com/index.html" target="_blank" rel="noreferrer">Level II archive ↗</a>.
+        : <p>For manual loading, open the <a href="https://unidata-nexrad-level2.s3.amazonaws.com/index.html" target="_blank" rel="noreferrer">Level II archive ↗</a>.
           {" "}Choose {review ? review.from.slice(0,10).replaceAll("-","/") : "the UTC date"} then {site}.
           {review && review.from.slice(0,10) !== review.to.slice(0,10) && " Check the following UTC day too."}
           {" "}Download one full AR2V message 31 volume (raw or gzip, up to 96 MiB). Skip metadata and partial scans.</p>}
@@ -224,7 +297,7 @@ function StudyDialog({ close, event }: { close: () => void; event?: Event }) {
     <p>Independent of the map clock. Reflectivity alone cannot locate a tornado or measure wind. Local files stay in this browser. Closing discards the view.</p>
     <details><summary>Methods and file identity</summary>
       <p>Message 31 · ≥20 dBZ within 80 km slant range. Nearest visible sample per pixel. Vertical gain affects display only.
-        {oklahoma ? " The Oklahoma file must match its pinned digest." : " Station and scan checks do not authenticate local files. The digest identifies the selected bytes only."}</p>
+        {oklahoma ? " The Oklahoma file must match its pinned digest." : " Remote files must match the reviewed SHA-256 and scan summary. A local digest identifies bytes only. Neither proves tornado attribution."}</p>
       {(oklahoma || volume) && <code style={{overflowWrap:"anywhere"}}>SHA-256 {oklahoma ? digest : volume?.fingerprint}</code>}
     </details>
   </dialog>;

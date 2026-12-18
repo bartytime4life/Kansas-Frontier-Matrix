@@ -16,7 +16,7 @@ export function mountStorm(root, palette, inspect) {
   const sky = $("sky"),
     c = sky.getContext("2d"),
     m = $("map").getContext("2d"),
-    { sin, cos, PI, exp, pow } = Math;
+    { sin, cos, PI, exp } = Math;
   let seed = 741,
     r = () =>
       (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;

@@ -15,8 +15,8 @@ test("simulation preserves layer and position and includes 20 dBZ at the boundar
 });
 test("historical review links cover four stations with unique identities", async () => {
   const rows = JSON.parse(await source("storm-samples.json"));
-  assert.equal(new Set(rows.map((r) => r.sha)).size, 6);
-  assert.equal(rows.length, 6);
+  assert.equal(new Set(rows.map((r) => r.sha)).size, 13);
+  assert.equal(rows.length, 13);
   assert.deepEqual(
     [...new Set(rows.map((r) => r.url.split("/").at(-2)))].sort(),
     ["KDDC", "KGLD", "KICT", "KTWX"],

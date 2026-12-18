@@ -66,12 +66,14 @@ async function expand(bytes: Uint8Array, signal: AbortSignal) {
 /** Local context only. Parse the station and scan times from bytes, never the filename.
  * NOAA Archive II ICD 2620010 and RDA/RPG ICD 2620002, message 31.
  */
-export async function readKansas(file:Blob, station:RadarSite, window:WindowUTC | undefined, signal:AbortSignal) {
+export async function readKansas(file:Blob, station:RadarSite, window:WindowUTC | undefined, signal:AbortSignal,
+  reviewed: readonly { sha:string; gates:number }[] = [], expectedSha?: string) {
   signal.throwIfAborted();
   requireValid(file.size >= 52 && file.size <= limit && cases.some(c => c.site === station.site));
   const input = new Uint8Array(await file.arrayBuffer());
   const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", input));
   const fingerprint = Array.from(hash, b => b.toString(16).padStart(2,"0")).join("");
+  if (expectedSha !== undefined && fingerprint !== expectedSha) throw Error("Archive digest mismatch.");
   signal.throwIfAborted();
   const bytes = await expand(input, signal);
   const data = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -79,7 +81,10 @@ export async function readKansas(file:Blob, station:RadarSite, window:WindowUTC 
   if (siteAt(bytes,20) !== station.site) throw Error("Archive station differs from the selected radar.");
   const header = stamp(data.getUint32(12), data.getUint32(16));
   const angles = new Float64Array(33), counts = new Uint16Array(33);
-  const storage = new Float32Array(1500000 * 6);
+  // Only exact known bytes get an adjusted allocation. Local unknown files keep the original cap.
+  const capacity = reviewed.find(s => s.sha === fingerprint)?.gates ?? 1500000;
+  requireValid(Number.isSafeInteger(capacity) && capacity > 0 && capacity <= 1600000);
+  const storage = new Float32Array(capacity * 6);
   let first = Infinity, last = -Infinity, offset = 24, index = 0, maxScan = 0, rays = 0;
   let finished = false, location = false;
   while (offset < bytes.length) {
