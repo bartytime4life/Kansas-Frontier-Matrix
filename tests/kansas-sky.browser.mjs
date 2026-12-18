@@ -288,6 +288,11 @@ for (const {repaint,tileErrorDelay} of [{repaint:false,tileErrorDelay:0},{repain
   await p.evaluate(`(()=>{const visible=e=>e&&e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0;for(const selector of ['.map-dock-actions > button:nth-child(2)','.map-mobile-actions button:first-child']){const button=document.querySelector(selector);if(visible(button)){button.click();return;}}const menu=document.querySelector('.map-dock-map-menu');if(menu)menu.open=true;document.querySelector('.map-dock-menu-quick button:nth-child(2)')?.click();})()`);
   await p.wait(`document.querySelector('.layer-panel').getAttribute('aria-hidden')==='false'`,'normal Layers panel open');
 
+  // A clean URL opens Start here. Mounted catalog controls are hidden until Browse.
+  await p.wait(`document.querySelector('[data-layer-view="official"]')?.getClientRects().length`, 'Browse available');
+  await p.activate('[data-layer-view="official"]');
+  await p.wait(`document.querySelector('[data-layer-view="official"]')?.getAttribute('aria-pressed')==='true' && !document.querySelector('[data-iss-launch]')?.closest('[hidden]')`, 'Browse exposes the aviation catalog');
+
   // Open real panel disclosures without changing app state, then activate the real visibility input.
   await p.evaluate(`(() => {for(const e of document.querySelectorAll('details')) if(e.querySelector('input[aria-label="Show airspace and aviation layers"]'))e.open=true; document.querySelector('input[aria-label="Show airspace and aviation layers"]').click();})()`);
   await p.wait(`document.querySelector('.kansas-sky')`,'sky control loaded from real NASR context');

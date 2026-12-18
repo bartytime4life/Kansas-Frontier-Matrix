@@ -100,8 +100,11 @@ export async function nativeScienceNotebookBrowser(t,{scienceFollowup,origin,wid
   assert.equal(document.format,'kfm-science-notebook-v2');assert.equal(document.entries.length,6);assert.equal(document.entries.find(e=>e.id===first.id).notes,'PRIVATE-UPDATED-NOTE');
   // Simulate a fresh browser destination, never an owner store. Use the native
   // file input and inspect the preview before the explicit additive commit.
+  // SSR exposes the file input before React attaches onChange. Wait for
+  // the hydrated empty destination after both reloads, not just the input.
+  const freshDestination=`[...document.querySelectorAll('main dt')].some(dt=>dt.textContent.trim()==='Saved / 12' && dt.nextElementSibling?.textContent==='0') && !!document.querySelector('input[aria-label="Choose science notebook JSON to preview"]')`;
   await p.evaluate(`localStorage.removeItem(${JSON.stringify(storageKey)})`);await p.call('Page.reload');
-  await p.wait(`!!document.querySelector('input[aria-label="Choose science notebook JSON to preview"]')`,'the fresh notebook exposes its import control');
+  await p.wait(freshDestination,'the fresh notebook exposes its import control');
   {
    const {root}=await p.call('DOM.getDocument'),{nodeId}=await p.call('DOM.querySelector',{nodeId:root.nodeId,selector:'input[aria-label="Choose science notebook JSON to preview"]'});
    await p.call('DOM.setFileInputFiles',{nodeId,files:[join(downloadPath,'kfm-investigation.json')]});
@@ -112,7 +115,7 @@ export async function nativeScienceNotebookBrowser(t,{scienceFollowup,origin,wid
    assert.deepEqual(await p.evaluate(`(${stored}).entries`),single.entries);
    await capture('native-notebook-single-import','#saved-title');
    await p.evaluate(`localStorage.removeItem(${JSON.stringify(storageKey)})`);await p.call('Page.reload');
-   await p.wait(`!!document.querySelector('input[aria-label="Choose science notebook JSON to preview"]')`,'a fresh disposable destination still accepts the original full-book backup');
+   await p.wait(freshDestination,'a fresh disposable destination still accepts the original full-book backup');
   }
   const {root}=await p.call('DOM.getDocument'),{nodeId}=await p.call('DOM.querySelector',{nodeId:root.nodeId,selector:'input[aria-label="Choose science notebook JSON to preview"]'});
   await p.call('DOM.setFileInputFiles',{nodeId,files:[join(downloadPath,'kfm-local-investigations.json')]});
