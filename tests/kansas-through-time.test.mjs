@@ -12,9 +12,10 @@ const storms = await compile('app/kansas-county-storms.ts', { './kansas-county-s
 const quakes = await compile('app/kansas-county-earthquakes.ts', { './kansas-county-earthquakes.generated.json': await json('app/kansas-county-earthquakes.generated.json') });
 const climate = await compile('app/kansas-county-climate.ts', { './kansas-county-climate.generated.json': await json('app/kansas-county-climate.generated.json') });
 const scales = await compile('app/climate-scales.ts');
+const rivers = await compile('app/kansas-river-flow.ts', { './kansas-river-flow.generated.json': await json('app/kansas-river-flow.generated.json') });
 const map = await compile('app/kansas-county-map.ts', { './kansas-county-map.generated.json': await json('app/kansas-county-map.generated.json') });
 const time = await compile('app/kansas-through-time.ts', {
-  './county-pages': pages, './county-history': history, './kansas-county-storms': storms, './kansas-county-earthquakes': quakes, './kansas-county-map': map, './kansas-county-climate': climate,
+  './county-pages': pages, './county-history': history, './kansas-county-storms': storms, './kansas-county-earthquakes': quakes, './kansas-county-map': map, './kansas-county-climate': climate, './kansas-river-flow': rivers,
 });
 const data = JSON.parse(JSON.stringify(time.kansasThroughTime()));
 const css = { default: {} };
@@ -107,6 +108,34 @@ test('a climate layer reports the mean of the counties, and has no 3D skyline', 
   const strip = explorer.render(explorer.exports.TotalsStrip, { data, layer: 'temp', year: 1934, onPick: () => {} });
   const inner = typeof strip.type === 'function' ? explorer.render(strip.type, strip.props) : strip;
   assert.match(text(inner), /Mean of the counties against their 1901–2000 averages/);
+});
+
+test('the rivers layer shows each county’s gauges against their own medians, and leaves counties without one gray', () => {
+  const { valueAt, LAYERS, shadeOf, format, NO_COUNT, isDiverging } = explorer.exports;
+  assert.deepEqual(data.flowYears, [1896, 2025]);
+  assert.deepEqual(data.flowNormals, [1991, 2020]);
+  assert.equal(Object.keys(data.rivers).length, data.counties.filter(county => rivers.countyFlowShares(county.fips)).length);
+  assert.deepEqual(data.rivers['20055'], rivers.countyFlowShares('20055'));
+  assert.equal(valueAt(data, 'rivers', '20055', 2025).period, 'water year 2025');
+  assert.equal(valueAt(data, 'rivers', '20055', 1895), null);
+  const empty = data.counties.find(county => !data.rivers[county.fips]);
+  assert.ok(empty, 'some counties have no gauge with a median');
+  assert.equal(valueAt(data, 'rivers', empty.fips, 1951).value, null);
+  const layer = LAYERS.find(item => item.id === 'rivers');
+  assert.equal(shadeOf(layer, null), NO_COUNT);
+  assert.equal(shadeOf(layer, 100), scales.FLOW_RAMP[3]);
+  assert.equal(format('rivers', 250), '250%'); assert.equal(format('rivers', null), 'No gauge record');
+  assert.ok(isDiverging('rivers'));
+  assert.equal(data.riverMedians.length, 130);
+  assert.ok(data.riverMedians[1951 - 1896] > 200, 'the 1951 flood year ran far above the median');
+  let tree = explorer.render(explorer.exports.TimeExplorer, { data, map: time.THROUGH_TIME_MAP });
+  findNode(tree, node => node.type === 'button' && /^Rivers/.test(text(node))).props.onClick();
+  tree = explorer.render(explorer.exports.TimeExplorer, { data, map: time.THROUGH_TIME_MAP });
+  assert.match(text(tree), /water year \d{4} · median of the \d+ counties with a gauge: \d+% of each gauge’s 1991–2020 median flow/);
+  assert.equal(findNode(tree, node => node.type === 'button' && text(node) === '3D skyline').props.disabled, true);
+  const strip = explorer.render(explorer.exports.TotalsStrip, { data, layer: 'rivers', year: 1951, onPick: () => {} });
+  const inner = typeof strip.type === 'function' ? explorer.render(strip.type, strip.props) : strip;
+  assert.match(text(inner), /ratio scale/);
 });
 
 test('the 3D scene reads the same outlines and scales heights by square root', async () => {

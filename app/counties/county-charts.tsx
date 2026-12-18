@@ -7,7 +7,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import styles from "./counties.module.css";
 
-export type ValueFormat = "count" | "percent" | "people" | "degrees" | "inches";
+export type ValueFormat = "count" | "percent" | "people" | "degrees" | "inches" | "cfs";
 export type ChartSeries = { key: string; label: string };
 export type ChartRow = { x: string; values: (number | null)[]; note?: string };
 export type ChartMarker = { at: string; text: string };
@@ -21,6 +21,7 @@ export function formatValue(value: number | null, format: ValueFormat) {
   if (format === "percent") return `${value.toFixed(1)}%`;
   if (format === "degrees") return `${value.toFixed(1)} °F`;
   if (format === "inches") return `${value.toFixed(2)} in`;
+  if (format === "cfs") return `${value < 10 ? value.toFixed(1) : NUMBER.format(Math.round(value))} cfs`;
   return NUMBER.format(value);
 }
 

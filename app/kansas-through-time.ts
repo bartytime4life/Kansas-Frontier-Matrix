@@ -2,14 +2,17 @@
 // Built on the server; the page receives plain arrays, so no source table ships to the browser.
 // Every value here is a released figure. Nothing is interpolated between census years. The climate layers are NOAA's
 // own gridded county estimates (nClimDiv), shown as departures from each county's 1901–2000 average and labelled so.
+// The rivers layer is USGS gauge flow, each gauge against its own 1991–2020 median; a county with no such gauge, or
+// none that measured the whole year, has no value and stays gray.
 import { COUNTY_PAGES, countyPath } from "./county-pages";
 import { countyHistory } from "./county-history";
 import { countyStorms, KANSAS_STORMS_SOURCE } from "./kansas-county-storms";
 import { countyQuakes, KANSAS_QUAKES_SOURCE } from "./kansas-county-earthquakes";
 import { KANSAS_MAP } from "./kansas-county-map";
 import { KANSAS_CLIMATE_SOURCE, climateAnomalies, countyClimate } from "./kansas-county-climate";
+import { RIVER_FLOW_SOURCE, countyFlowShares } from "./kansas-river-flow";
 
-export type TimeLayerId = "people" | "density" | "storms" | "quakes" | "temp" | "rain" | "drought";
+export type TimeLayerId = "people" | "density" | "storms" | "quakes" | "temp" | "rain" | "drought" | "rivers";
 export type TimeCounty = { fips: string; name: string; href: string };
 export type TimeData = {
   first: number; last: number;
@@ -34,9 +37,19 @@ export type TimeData = {
   rain: Record<string, number[]>;
   /** Annual mean Palmer Drought Severity Index, one per year. */
   drought: Record<string, number[]>;
+  /** USGS water years with river flow, first … last, and the period each gauge's median comes from. */
+  flowYears: [number, number];
+  flowNormals: [number, number];
+  /**
+   * Per county with a gauge that has a 1991–2020 median: the median across those gauges of each one's yearly flow as
+   * a percent of its own median, one per water year; null where none measured the whole year.
+   */
+  rivers: Record<string, (number | null)[]>;
   totals: { people: number[]; storms: number[]; quakes: number[] };
   /** Unweighted means across the 105 counties, one per climate year. */
   means: { temp: number[]; rain: number[]; drought: number[] };
+  /** Median across the counties with a value, one per water year; null where no county has one. */
+  riverMedians: (number | null)[];
 };
 
 // Census day: June 1 through 1900, April 15 in 1910, January 1 in 1920, then April 1. The boundary in force that day is the one the
@@ -47,6 +60,7 @@ export function kansasThroughTime(): TimeData {
   const counties = COUNTY_PAGES.map(county => ({ fips: county.fips, name: county.name, href: countyPath(county) }));
   const censusYears = countyHistory(counties[0].fips)!.population.map(([year]) => year);
   const temp: TimeData["temp"] = {}, rain: TimeData["rain"] = {}, drought: TimeData["drought"] = {};
+  const rivers: TimeData["rivers"] = {};
   const people: TimeData["people"] = {}, density: TimeData["density"] = {}, storms: TimeData["storms"] = {}, quakes: TimeData["quakes"] = {};
   const [stormFirst, stormLast] = KANSAS_STORMS_SOURCE.years as [number, number];
   const stormDecades = Array.from({ length: Math.floor(stormLast / 10) - Math.floor(stormFirst / 10) + 1 }, (_, i) => Math.floor(stormFirst / 10) * 10 + i * 10);
@@ -69,17 +83,27 @@ export function kansasThroughTime(): TimeData {
       const anomalies = climateAnomalies(climate);
       temp[fips] = anomalies.temp; rain[fips] = anomalies.precipShare; drought[fips] = climate.pdsi.map(value => Math.round(value * 10) / 10);
     }
+    const flow = countyFlowShares(fips);
+    if (flow) rivers[fips] = flow;
   }
   const climateYears = KANSAS_CLIMATE_SOURCE.years;
   const average = (table: Record<string, number[]>, digits: number) => Array.from({ length: climateYears[1] - climateYears[0] + 1 }, (_, i) => {
     const values = Object.values(table).map(row => row[i]);
     return Math.round((values.reduce((total, value) => total + value, 0) / values.length) * 10 ** digits) / 10 ** digits;
   });
+  const flowYears = RIVER_FLOW_SOURCE.years;
+  const riverMedians = Array.from({ length: flowYears[1] - flowYears[0] + 1 }, (_, i) => {
+    const values = Object.values(rivers).map(row => row[i]).filter((value): value is number => value !== null).sort((a, b) => a - b);
+    if (!values.length) return null;
+    const mid = values.length >> 1;
+    return values.length % 2 ? values[mid] : Math.round((values[mid - 1] + values[mid]) / 2);
+  });
   const sum = (table: Record<string, (number | null)[]>, length: number) => Array.from({ length }, (_, i) => Object.values(table).reduce<number>((total, row) => total + (row[i] ?? 0), 0));
   return {
     first: 1855, last: quakeYears[1],
     censusYears, stormDecades, quakeYears, counties, people, density, storms, quakes,
     climateYears, climateBaseline: KANSAS_CLIMATE_SOURCE.baseline, temp, rain, drought,
+    flowYears, flowNormals: RIVER_FLOW_SOURCE.normals, rivers, riverMedians,
     totals: { people: sum(people, censusYears.length), storms: sum(storms, stormDecades.length), quakes: sum(quakes, quakeYears[1] - quakeYears[0] + 1) },
     means: { temp: average(temp, 2), rain: average(rain, 1), drought: average(drought, 2) },
   };

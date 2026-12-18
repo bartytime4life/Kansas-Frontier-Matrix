@@ -26,3 +26,12 @@ export function divergingClass(edges: readonly number[], value: number) {
 const signed = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1, minimumFractionDigits: 1, signDisplay: "exceptZero" });
 export const degreesDelta = (value: number) => `${signed.format(value).replace("-", "−")} °F`;
 export const pdsiText = (value: number) => signed.format(value).replace("-", "−");
+
+/**
+ * River flow as a share of the gauge's own 1991–2020 median: the dry and wet arms of the drought scale. The edges are
+ * symmetric on a ratio scale (80% and 125% are the same step down and up), because a river at half its usual flow
+ * is as far from normal as one at double.
+ */
+export const FLOW_EDGES = [25, 50, 80, 125, 200, 400] as const;
+export const FLOW_RAMP = PDSI_RAMP;
+export const FLOW_LABELS = ["Under 25% of its 1991–2020 median", "25–50%", "50–80%", "80–125%", "125–200%", "200–400%", "400% or more"] as const;
