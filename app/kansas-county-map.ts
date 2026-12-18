@@ -4,9 +4,12 @@
 import map from "./kansas-county-map.generated.json";
 
 export type MapCounty = { fips: string; name: string; path: string; label: [number, number] };
-export type MapEra = { id: string; name: string; fips: string | null; start: string; end: string; path: string };
+export type { EraKind } from "./kansas-county-map-view";
+import type { EraKind } from "./kansas-county-map-view";
+export type MapEra = { id: string; name: string; kind: EraKind; fips: string | null; start: string; end: string; path: string; box: [number, number, number, number] };
 
-export const KANSAS_MAP = map as { source: typeof map.source; width: number; height: number; counties: MapCounty[]; eras: MapEra[] };
+
+export const KANSAS_MAP = map as unknown as { source: typeof map.source; width: number; height: number; counties: MapCounty[]; eras: MapEra[] };
 const BY_FIPS = new Map(KANSAS_MAP.counties.map(county => [county.fips, county]));
 export const mapCounty = (fips: string) => BY_FIPS.get(fips);
 

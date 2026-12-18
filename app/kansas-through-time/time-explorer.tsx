@@ -6,6 +6,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState, type PointerEvent } from "react";
 import type { TimeData, TimeLayerId } from "../kansas-through-time";
 import type { MapCounty, MapEra } from "../kansas-county-map";
+import { ERA_KIND_LABELS, eraViewBox } from "../kansas-county-map-view";
 import styles from "./through-time.module.css";
 
 const Skyline = lazy(() => import("./skyline-3d").then(module => ({ default: module.Skyline3D })));
@@ -64,7 +65,7 @@ export const format = (layer: TimeLayerId, value: number | null) => value === nu
 
 /** Boundary versions in force at the end of a year; after the atlas ends (2000), today's lines. */
 export function linesFor(map: TimeMap, year: number) {
-  if (year > Number(map.through.slice(0, 4))) return map.counties.map(county => ({ id: county.fips, name: county.name.replace(/ County$/, ""), fips: county.fips, path: county.path, start: "", end: "" }));
+  if (year > Number(map.through.slice(0, 4))) return map.counties.map((county): MapEra => ({ id: county.fips, name: county.name.replace(/ County$/, ""), kind: "county", fips: county.fips, path: county.path, start: "", end: "", box: [0, 0, 0, 0] }));
   const day = `${year}-12-31`;
   return map.eras.filter(era => era.start <= day && era.end >= day);
 }
@@ -131,7 +132,7 @@ export function TimeExplorer({ data, map }: { data: TimeData; map: TimeMap }) {
       : <>{layer.label}: no figures before {layer.from}. Showing the county lines as of the end of {year}.</>}</p>
 
     {view === "map" ? <div className={styles.mapWrap}>
-      <svg className={styles.map} viewBox={`0 0 ${map.width} ${map.height}`} role="img" aria-label={`Kansas counties at the end of ${year}, shaded by ${layer.label.toLowerCase()}`} onPointerLeave={() => setHover(null)}>
+      <svg className={styles.map} viewBox={eraViewBox(map.width, map.height, lines)} role="img" aria-label={`Kansas counties at the end of ${year}, shaded by ${layer.label.toLowerCase()}`} onPointerLeave={() => setHover(null)}>
         <defs>
           <pattern id="gone-hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
             <rect width="8" height="8" fill="#2a2420" /><line x1="0" y1="0" x2="0" y2="8" stroke="#e76624" strokeWidth="2" opacity="0.6" />
@@ -140,14 +141,14 @@ export function TimeExplorer({ data, map }: { data: TimeData; map: TimeMap }) {
         {map.counties.map(county => <path key={county.fips} d={county.path} className={styles.ghost} />)}
         {lines.map(line => {
           const county = line.fips ? names.get(line.fips) : undefined;
-          const shape = <path d={line.path} fill={line.fips ? shades.get(line.fips) : "url(#gone-hatch)"} className={hover?.id === line.id ? styles.countyActive : styles.county} onPointerMove={move(line.id)} />;
+          const shape = <path d={line.path} fill={line.fips ? shades.get(line.fips) : line.kind === "noncounty" ? "#26313d" : "url(#gone-hatch)"} className={`${hover?.id === line.id ? styles.countyActive : styles.county}${line.kind === "noncounty" ? ` ${styles.noCounty}` : ""}`} onPointerMove={move(line.id)} />;
           return county ? <a key={line.id} href={county.href} aria-label={`${county.name}: ${format(layerId, values.get(line.fips!)?.value ?? null)}`}>{shape}</a> : <g key={line.id}>{shape}</g>;
         })}
       </svg>
       {hovered && hover && <div className={styles.tip} style={{ left: hover.x, top: hover.y }}>
-        <strong>{hovered.fips ? names.get(hovered.fips)?.name ?? hovered.name : `${hovered.name} (dissolved)`}</strong>
+        <strong>{hovered.fips ? names.get(hovered.fips)?.name ?? hovered.name : hovered.kind === "noncounty" ? hovered.name : `${hovered.name} County`}</strong>
         {hovered.fips ? <b>{hoveredReading ? format(layerId, hoveredReading.value) : "–"}</b> : null}
-        <span>{hovered.fips ? hoveredReading ? `${layer.unit} · ${hoveredReading.period}` : `no ${layer.label.toLowerCase()} figures for ${year}` : "A county later dissolved or merged; this table has no counts for it."}</span>
+        <span>{hovered.fips ? hoveredReading ? `${layer.unit} · ${hoveredReading.period}` : `no ${layer.label.toLowerCase()} figures for ${year}` : `${ERA_KIND_LABELS[hovered.kind]}. The census table has no counts for it.`}</span>
       </div>}
     </div> : <Suspense fallback={<div className={styles.sceneFallback}>Loading the 3D scene…</div>}>
       <Skyline counties={map.counties} heights={Object.fromEntries(map.counties.map(county => {
@@ -163,7 +164,8 @@ export function TimeExplorer({ data, map }: { data: TimeData; map: TimeMap }) {
       <ul className={styles.legend} aria-label={`${layer.label} classes`}>
         {RAMP.map((color, i) => <li key={color}><i style={{ background: color }} aria-hidden="true" />{legend[i]}</li>)}
         <li><i style={{ background: NO_COUNT }} aria-hidden="true" />No count</li>
-        {year <= 2000 && <li><i className={styles.hatch} aria-hidden="true" />Later dissolved</li>}
+        {lines.some(line => line.kind === "extinct" || line.kind === "territory") && <li><i className={styles.hatch} aria-hidden="true" />County later dissolved, or now in Colorado</li>}
+        {lines.some(line => line.kind === "noncounty") && <li><i className={styles.noCountySwatch} aria-hidden="true" />Not part of any county</li>}
       </ul>
       <p className={styles.note}>{layer.note} {view === "3d" && "The 3D view stands each county on today's outline; height grows with the value (square-root scale)."}</p>
     </div>

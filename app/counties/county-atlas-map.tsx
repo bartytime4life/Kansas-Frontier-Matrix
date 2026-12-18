@@ -4,7 +4,8 @@
 // Every county is a link to its page. The ranked table under the map holds every value the tooltip shows.
 import { useEffect, useMemo, useState, type PointerEvent } from "react";
 import type { AtlasCounty, AtlasFormat, AtlasMetric } from "../county-atlas";
-import type { MapCounty, MapEra } from "../kansas-county-map";
+import type { EraKind, MapCounty, MapEra } from "../kansas-county-map";
+import { ERA_KIND_LABELS, eraViewBox, isCounty } from "../kansas-county-map-view";
 import styles from "./counties.module.css";
 
 type Props = { counties: AtlasCounty[]; metrics: AtlasMetric[]; map: { width: number; height: number; counties: MapCounty[] }; eras: MapEra[]; through: string };
@@ -152,6 +153,7 @@ export function CountyAtlasMap({ counties, metrics, map, eras, through }: Props)
 }
 
 const FIRST_YEAR = 1855, LAST_YEAR = 2000;
+const ERA_CLASS: Record<EraKind, string> = { county: styles.eraCounty, extinct: styles.eraGone, territory: styles.eraGone, noncounty: styles.eraNone };
 
 function BoundaryPlayer({ map, eras, byFips, through }: { map: Props["map"]; eras: MapEra[]; byFips: Map<string, AtlasCounty>; through: string }) {
   const [year, setYear] = useState(1855);
@@ -168,8 +170,9 @@ function BoundaryPlayer({ map, eras, byFips, through }: { map: Props["map"]; era
   }, [playing]);
   const day = `${year}-12-31`;
   const shown = eras.filter(era => era.start <= day && era.end >= day);
-  const born = eras.filter(era => era.start.startsWith(`${year}-`));
-  const today = shown.filter(era => era.fips).length;
+  const born = eras.filter(era => era.start.startsWith(`${year}-`) && isCounty(era));
+  const counties = shown.filter(isCounty), today = counties.filter(era => era.fips).length;
+  const gone = counties.length - today, unorganized = shown.length - counties.length;
   const hovered = hover ? shown.find(era => era.id === hover) : null;
   return <div className={styles.player}>
     <div className={styles.playerControls}>
@@ -179,22 +182,23 @@ function BoundaryPlayer({ map, eras, byFips, through }: { map: Props["map"]; era
         <input type="range" min={FIRST_YEAR} max={LAST_YEAR} value={year} onChange={event => { setPlaying(false); setYear(Number(event.target.value)); }} aria-label="Year" />
       </label>
     </div>
-    <p className={styles.playerStatus} role="status">{shown.length} {shown.length === 1 ? "county" : "counties"} at the end of {year}{shown.length !== today && `, ${shown.length - today} of them since dissolved or renamed`}.{born.length > 0 && ` Changes this year: ${[...new Set(born.map(era => era.name))].slice(0, 8).join(", ")}${born.length > 8 ? " and more" : ""}.`}</p>
+    <p className={styles.playerStatus} role="status">{counties.length} {counties.length === 1 ? "county" : "counties"} at the end of {year}{gone > 0 && `, ${gone} of them since dissolved or merged`}{unorganized > 0 && `, plus ${unorganized === 1 ? "an area" : `${unorganized} areas`} in no county`}.{born.length > 0 && ` Changes this year: ${[...new Set(born.map(era => era.name))].slice(0, 8).join(", ")}${born.length > 8 ? " and more" : ""}.`}</p>
     <div className={styles.atlasMapWrap}>
-      <svg className={styles.atlasMap} viewBox={`0 0 ${map.width} ${map.height}`} role="img" aria-label={`Kansas county boundaries at the end of ${year}`}>
+      <svg className={styles.atlasMap} viewBox={eraViewBox(map.width, map.height, shown)} role="img" aria-label={`Kansas county boundaries at the end of ${year}`}>
         {map.counties.map(shape => <path key={shape.fips} d={shape.path} className={styles.ghostCounty} />)}
         {shown.map(era => {
           const county = era.fips ? byFips.get(era.fips) : undefined;
-          const shapeEl = <path d={era.path} className={era.fips ? styles.eraCounty : styles.eraGone} data-active={hover === era.id || undefined}
-            onPointerEnter={() => setHover(era.id)} onPointerLeave={() => setHover(null)}><title>{`${era.name}, ${era.start.slice(0, 4)}–${era.end >= through ? "today" : era.end.slice(0, 4)}`}</title></path>;
+          const shapeEl = <path d={era.path} className={ERA_CLASS[era.kind]} data-active={hover === era.id || undefined}
+            onPointerEnter={() => setHover(era.id)} onPointerLeave={() => setHover(null)}><title>{`${era.name}, ${era.start.slice(0, 4)}–${era.end >= through ? "today" : era.end.slice(0, 4)}: ${ERA_KIND_LABELS[era.kind].toLowerCase()}`}</title></path>;
           return county ? <a key={era.id} href={county.href} aria-label={`${era.name} County`}>{shapeEl}</a> : <g key={era.id}>{shapeEl}</g>;
         })}
       </svg>
-      {hovered && <div className={styles.mapTip} style={{ left: 12, top: 12 }}><strong>{hovered.name}{hovered.fips ? " County" : ""}</strong><span>{hovered.start.slice(0, 4)} – {hovered.end >= through ? "today" : hovered.end.slice(0, 4)}{!hovered.fips && " · no longer a county"}</span></div>}
+      {hovered && <div className={styles.mapTip} style={{ left: 12, top: 12 }}><strong>{hovered.name}{isCounty(hovered) ? " County" : ""}</strong><span>{hovered.start.slice(0, 4)} – {hovered.end >= through ? "today" : hovered.end.slice(0, 4)}{hovered.kind !== "county" && ` · ${ERA_KIND_LABELS[hovered.kind].replace(/^A /, "a ").toLowerCase()}`}</span></div>}
     </div>
     <ul className={styles.mapLegend} aria-label="Legend">
-      <li><i className={styles.swatchEra} aria-hidden="true" />A county that still exists</li>
-      <li><i className={styles.swatchGone} aria-hidden="true" />A county later dissolved or renamed</li>
+      <li><i className={styles.swatchEra} aria-hidden="true" />{ERA_KIND_LABELS.county}</li>
+      <li><i className={styles.swatchGone} aria-hidden="true" />{ERA_KIND_LABELS.extinct}, or a Kansas Territory county now in Colorado</li>
+      <li><i className={styles.swatchNone} aria-hidden="true" />{ERA_KIND_LABELS.noncounty}</li>
       <li><i className={styles.swatchGhost} aria-hidden="true" />Today&rsquo;s lines</li>
     </ul>
     <p className={styles.source}>Boundaries from the Newberry Library&rsquo;s Atlas of Historical County Boundaries (CC BY-NC-SA 2.5), simplified for drawing. The atlas runs to 2000. Most of today&rsquo;s lines were in place by the 1890s; later changes were small adjustments along a few of them.</p>

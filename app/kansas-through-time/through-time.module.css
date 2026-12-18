@@ -50,3 +50,5 @@
 .sceneFallback { min-height: 320px; display: grid; place-items: center; color: #9caebf; border: 1px dashed #33475c; border-radius: 12px; }
 .source { font-size: 0.9rem; opacity: 0.85; }
 @media (prefers-reduced-motion: reduce) { .county, .countyActive { transition: none; } }
+.noCounty { stroke: #4b5d70; stroke-dasharray: 4 3; }
+.noCountySwatch { background: #26313d; border: 1px dashed #6b829a !important; }

@@ -16,7 +16,8 @@ const time = await compile('app/kansas-through-time.ts', {
 });
 const data = JSON.parse(JSON.stringify(time.kansasThroughTime()));
 const css = { default: {} };
-const explorer = await componentHarness('app/kansas-through-time/time-explorer.tsx', { './through-time.module.css': css });
+const mapView = await compile('app/kansas-county-map-view.ts');
+const explorer = await componentHarness('app/kansas-through-time/time-explorer.tsx', { './through-time.module.css': css, '../kansas-county-map-view': mapView });
 const text = node => node == null || typeof node === 'boolean' ? '' : typeof node === 'string' || typeof node === 'number' ? String(node)
   : Array.isArray(node) ? node.map(text).join('') : text(node.props?.children);
 

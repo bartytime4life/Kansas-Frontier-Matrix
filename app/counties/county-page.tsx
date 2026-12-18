@@ -42,7 +42,7 @@ export function CountyPage({ slug }: { slug: string }) {
   const before = COUNTY_PAGES[(position + COUNTY_PAGES.length - 1) % COUNTY_PAGES.length], after = COUNTY_PAGES[(position + 1) % COUNTY_PAGES.length];
   return <main className={explore.page}>
     <header className={explore.header}><Link href="/">← Kansas map</Link><Link href="/counties">All 105 counties</Link></header>
-    <article className={explore.article}>
+    <article className={`${explore.article} ${styles.countyArticle}`}>
       <p className={explore.kicker}>Kansas county · FIPS {county.fips}</p>
       <h1>{county.name}, Kansas</h1>
       <div className={styles.hero}>
