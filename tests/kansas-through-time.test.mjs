@@ -18,10 +18,11 @@ const cattle = await compile('app/kansas-county-cattle.ts', { './kansas-county-c
 const income = await compile('app/kansas-county-income.ts', { './kansas-county-income.generated.json': await json('app/kansas-county-income.generated.json') });
 const population = await compile('app/kansas-county-population.ts', { './kansas-county-population.generated.json': await json('app/kansas-county-population.generated.json') });
 const age = await compile('app/kansas-county-age.ts', { './kansas-county-age.generated.json': await json('app/kansas-county-age.generated.json') });
+const jobs = await compile('app/kansas-county-jobs.ts', { './kansas-county-jobs.generated.json': await json('app/kansas-county-jobs.generated.json') });
 const groundwater = await compile('app/kansas-groundwater.ts', { './kansas-groundwater.generated.json': await json('app/kansas-groundwater.generated.json') });
 const map = await compile('app/kansas-county-map.ts', { './kansas-county-map.generated.json': await json('app/kansas-county-map.generated.json') });
 const time = await compile('app/kansas-through-time.ts', {
-  './county-pages': pages, './county-history': history, './kansas-county-storms': storms, './kansas-county-earthquakes': quakes, './kansas-county-map': map, './kansas-county-climate': climate, './kansas-river-flow': rivers, './kansas-groundwater': groundwater, './kansas-county-crops': crops, './kansas-county-cattle': cattle, './kansas-county-income': income, './kansas-county-population': population, './kansas-county-age': age,
+  './county-pages': pages, './county-history': history, './kansas-county-storms': storms, './kansas-county-earthquakes': quakes, './kansas-county-map': map, './kansas-county-climate': climate, './kansas-river-flow': rivers, './kansas-groundwater': groundwater, './kansas-county-crops': crops, './kansas-county-cattle': cattle, './kansas-county-income': income, './kansas-county-population': population, './kansas-county-age': age, './kansas-county-jobs': jobs,
 });
 const data = JSON.parse(JSON.stringify(time.kansasThroughTime()));
 const css = { default: {} };
@@ -306,4 +307,23 @@ test('the growth layer compares each county with its own 1980 census on a diverg
   const strip = explorer.render(explorer.exports.TotalsStrip, { data, layer: 'growth', year: 2000, onPick: () => {} });
   assert.equal(strip.props.layer, 'growth', 'growth draws the diverging strip');
   assert.match(text(explorer.render(strip.type, strip.props)), /against its 1980 census count/);
+});
+
+test('the jobs layer shades County Business Patterns employees and leaves withheld counties unshaded', () => {
+  const { valueAt, LAYERS, format } = explorer.exports;
+  assert.deepEqual(data.jobsYears, [1998, 2023]);
+  assert.deepEqual({ ...valueAt(data, 'jobs', '20055', 2023) }, { value: 15181, period: 'March 2023' });
+  assert.deepEqual({ ...valueAt(data, 'jobs', '20025', 2007) }, { value: null, period: 'March 2007' });
+  assert.equal(valueAt(data, 'jobs', '20055', 1997), null);
+  assert.equal(format('jobs', null), 'Withheld');
+  assert.equal(data.kansasJobsCounties[9], 103);
+  assert.ok(LAYERS.find(item => item.id === 'jobs').note.includes('withheld'));
+  let tree = explorer.render(explorer.exports.TimeExplorer, { data, map: time.THROUGH_TIME_MAP });
+  findNode(tree, node => node.type === 'button' && /^Jobs/.test(text(node))).props.onClick();
+  tree = explorer.render(explorer.exports.TimeExplorer, { data, map: time.THROUGH_TIME_MAP });
+  assert.match(text(tree), /paid private employees in mid-March in the \d+ counties with a published total\. Jobs without a fixed county are excluded/);
+  const strip = explorer.render(explorer.exports.TotalsStrip, { data, layer: 'jobs', year: 2000, onPick: () => {} });
+  assert.match(text(strip), /March 2023: 1,194,585 paid private employees in the 105 counties with a published total/);
+  assert.match(text(strip), /March 2007: [\d,]+ paid private employees in the 103 counties with a published total/);
+  assert.match(text(findNode(strip, node => node.type === 'figcaption')), /Jobs without a fixed county are excluded even when all 105 counties report/);
 });

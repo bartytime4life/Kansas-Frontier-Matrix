@@ -12,6 +12,7 @@ import { countyCattle } from "../kansas-county-cattle";
 import { countyIncome } from "../kansas-county-income";
 import { countyPopulation } from "../kansas-county-population";
 import { countyAge } from "../kansas-county-age";
+import { countyJobs } from "../kansas-county-jobs";
 import { climateSummary, countyClimate } from "../kansas-county-climate";
 import styles from "./counties.module.css";
 
@@ -60,6 +61,7 @@ export function countyJumpLinks(fips: string): [id: string, label: string][] {
   if (countyAge(fips)) links.push(["county-age", "Ages"]);
   if (countyPlaces(fips).length) links.push(["county-towns", "Towns"]);
   if (countyIncome(fips)) links.push(["county-income", "Income"]);
+  if (countyJobs(fips)) links.push(["county-jobs", "Jobs"]);
   if (countyWater(fips)) links.push(["county-water", "Water"]);
   if (countyFlowGauges(fips).length) links.push(["county-rivers", "Rivers"]);
   if (countyGroundwater(fips)) links.push(["county-groundwater", "Groundwater"]);

@@ -1,0 +1,31 @@
+{
+  "dataset_id": "kansas-county-jobs",
+  "version": "v1",
+  "source_files": 26,
+  "years": [
+    1998,
+    2023
+  ],
+  "withheld_range_years": [
+    1998,
+    2017
+  ],
+  "all_sectors_through": 2016,
+  "rows": 49006,
+  "counties": 105,
+  "withheld_rows": 13982,
+  "withheld_county_totals": 20,
+  "employees_in_counties_with_a_published_total": {
+    "1998": 1080237,
+    "2008": 1167557,
+    "2019": 1176702,
+    "2023": 1194585
+  },
+  "notes": [
+    "Employees are those on the payroll in the pay period including March 12; annual payroll is in thousands of dollars, not adjusted for inflation.",
+    "County Business Patterns leaves out the self-employed, most government workers, private households, railroads and most farm workers.",
+    "1998-2017: withheld employees and payroll are blank, with the Census Bureau's letter range decoded in employees_withheld_range.",
+    "2017-2023: sectors too small to publish are left out, so a missing sector is not zero; from 2018 figures carry noise instead of being withheld.",
+    "Kansas rows for county 999 (statewide, no fixed county) are left out, so the counties do not add up to the state."
+  ]
+}
