@@ -216,11 +216,11 @@ def build(raw_dir: Path) -> None:
     expected = {(fips, year) for fips in counties for year in years}
     if set(counts) != expected:
         raise SystemExit(f"unexpected county-years: {sorted(set(counts) ^ expected)[:5]}")
-    sex_rows, summary_rows, state_rows = [], [], []
+    group_rows, summary_rows, state_rows = [], [], []
     for fips in sorted(counties):
         for year in years:
             groups = counts[(fips, year)]
-            sex_rows += [{"county_fips": fips, "county": counties[fips], "year": year, "age_group": label, "male": male, "female": female}
+            group_rows += [{"county_fips": fips, "county": counties[fips], "year": year, "age_group": label, "male": male, "female": female}
                          for label, (male, female) in zip(AGE_GROUPS, groups)]
             summary_rows.append({"county_fips": fips, "county": counties[fips], "year": year, **summarize(groups),
                                  "median_age": medians[(fips, year)] if year >= MEDIAN_FROM else ""})
@@ -231,7 +231,7 @@ def build(raw_dir: Path) -> None:
                                "female": sum(counts[(fips, year)][index][1] for fips in counties)})
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    _write("county_age_sex_years.csv", SEX_FIELDS, sex_rows)
+    _write("county_age_sex_years.csv", SEX_FIELDS, group_rows)
     _write("kansas_age_sex_years.csv", STATE_FIELDS, state_rows)
     _write("county_age_summary_years.csv", SUMMARY_FIELDS, summary_rows)
     state_65 = {year: sum(row["male"] + row["female"] for row in state_rows if row["year"] == year and row["age_group"] in AGE_GROUPS[13:])
@@ -243,7 +243,7 @@ def build(raw_dir: Path) -> None:
         "years": [FIRST, LAST],
         "median_age_years": [MEDIAN_FROM, LAST],
         "age_groups": list(AGE_GROUPS),
-        "county_age_rows": len(sex_rows),
+        "county_age_rows": len(group_rows),
         "summary_rows": len(summary_rows),
         "counties": len(counties),
         "kansas_65_plus": {str(year): value for year, value in state_65.items()},
@@ -257,7 +257,7 @@ def build(raw_dir: Path) -> None:
     (OUT_DIR / "validation_report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     sums = "".join(f"{sha256_file(OUT_DIR / name)}  {name}\n" for name in sorted(OUTPUT_FILES))
     (OUT_DIR / "sha256sums.txt").write_text(sums, encoding="utf-8")
-    print(f"built {len(sex_rows)} county age rows and {len(summary_rows)} county-years")
+    print(f"built {len(group_rows)} county age rows and {len(summary_rows)} county-years")
 
 
 def verify(out_dir: Path = OUT_DIR) -> list[str]:
@@ -281,13 +281,13 @@ def verify(out_dir: Path = OUT_DIR) -> list[str]:
         with path.open(encoding="utf-8", newline="") as handle:
             return list(csv.DictReader(handle))
 
-    sex_rows = read(out_dir / "county_age_sex_years.csv")
+    group_rows = read(out_dir / "county_age_sex_years.csv")
     state_rows = read(out_dir / "kansas_age_sex_years.csv")
     summary = read(out_dir / "county_age_summary_years.csv")
     totals = {(row["county_fips"], int(row["year"])): int(row["population"])
               for row in read(POPULATION_RELEASE / "county_population_years.csv")}
     years = list(range(FIRST, LAST + 1))
-    if [(row["county_fips"], int(row["year"]), row["age_group"]) for row in sex_rows] != [
+    if [(row["county_fips"], int(row["year"]), row["age_group"]) for row in group_rows] != [
             (fips, year, label) for fips in sorted(counties) for year in years for label in AGE_GROUPS]:
         problems.append("county_age_sex_years.csv must hold every county, year and age group once, sorted")
         return problems
@@ -295,7 +295,7 @@ def verify(out_dir: Path = OUT_DIR) -> list[str]:
         problems.append("kansas_age_sex_years.csv must hold every year and age group once, sorted")
     groups: dict[tuple[str, int], list[list[int]]] = defaultdict(list)
     state_sum: dict[tuple[int, str], list[int]] = defaultdict(lambda: [0, 0])
-    for row in sex_rows:
+    for row in group_rows:
         if counties[row["county_fips"]] != row["county"]:
             problems.append(f"{row['county_fips']}: county name does not match county history")
         if not (row["male"].isdigit() and row["female"].isdigit()):
