@@ -1,0 +1,99 @@
+{
+  "object_type": "BuildRunReceipt",
+  "dataset_id": "kansas-county-age",
+  "version": "v1",
+  "built_on": "2026-12-19",
+  "generator": "pipelines/domains/settlements-infrastructure/kansas_county_age.py",
+  "generator_sha256": "sha256:5dde8ef24e326eebea0797191f9a2a29f6cf77a6b46c2fe96d43f4bce6cb2202",
+  "build_command": "python pipelines/domains/settlements-infrastructure/kansas_county_age.py build RAW_DIR",
+  "verify_command": "python pipelines/domains/settlements-infrastructure/kansas_county_age.py verify",
+  "environment": {
+    "python": "3.13.18",
+    "dependencies": "standard library only"
+  },
+  "inputs": [
+    {
+      "key": "stch_icen1990",
+      "sha256": "sha256:e816b7281b77e22492756a746569b151afed61f609eff654d4ca917cf0338150"
+    },
+    {
+      "key": "stch_icen1991",
+      "sha256": "sha256:5d54c7790ee215d9727dea60eda9bf3166fa34ba6d153b635d08ad5b47f0880f"
+    },
+    {
+      "key": "stch_icen1992",
+      "sha256": "sha256:10b8d37056b4cffe6acaa86cb5dad0fa53d29d6511ddb04a3f1b17524650451a"
+    },
+    {
+      "key": "stch_icen1993",
+      "sha256": "sha256:908827c70e25d9ff795d4e197e3114499ac40c59142fb3d441d4df32961b75ed"
+    },
+    {
+      "key": "stch_icen1994",
+      "sha256": "sha256:7f96f867e6c3428af41c6ccb2e043111672bc22822f8e27188b86307fce640ba"
+    },
+    {
+      "key": "stch_icen1995",
+      "sha256": "sha256:747f630b388b429812d83abcea0963784d4ef9f408613f638664312a9ebb31c7"
+    },
+    {
+      "key": "stch_icen1996",
+      "sha256": "sha256:a5f0fd2e37e55ba888444738f1a865122b27c6b398c12d307a7b3335d7a7fdbe"
+    },
+    {
+      "key": "stch_icen1997",
+      "sha256": "sha256:dee74e42ecac307ba5442fbedeb2d3ac7e98738b74a17d5b4a7b6733cd0d36a4"
+    },
+    {
+      "key": "stch_icen1998",
+      "sha256": "sha256:7ccb805361381b6f3bbbe38e8c2ae15b8217a7a4440102ce341e7d475f7a6727"
+    },
+    {
+      "key": "stch_icen1999",
+      "sha256": "sha256:3779df9cf70b6582d3e8d1b8e628b465e0d18e5d1d5d10ca4d873191e7fcfd27"
+    },
+    {
+      "key": "co_est00int_agesex_5yr",
+      "sha256": "sha256:09077952bd388f1df05b139aa594e599e40095c85266550254a93d107501120d"
+    },
+    {
+      "key": "cc_est2020int_agesex_20",
+      "sha256": "sha256:e2bbfe74c09688d74f4d8a0d016ea0edc4e8d4093cf7387d5764ea28d05c4f3c"
+    },
+    {
+      "key": "cc_est2025_agesex_20",
+      "sha256": "sha256:0fc20448291e8d1ab98411282d3a4f21f8949699fdc4974d85672544807912ea"
+    },
+    {
+      "key": "kansas-county-history-v1 county_versions.csv",
+      "sha256": "sha256:4d34ca4740fed83244d780a7187a43e9111d3f2883050a37a0647a75409d9ae6"
+    },
+    {
+      "key": "kansas-county-population-estimates-v1 county_population_years.csv (verify only)",
+      "sha256": "sha256:16d31fef040bdc13872979728fc95cd9154a1a2ea8ffecd2c240f3a06ab639c5"
+    }
+  ],
+  "outputs": [
+    {
+      "path": "data/processed/settlements-infrastructure/kansas-county-age/v1/county_age_sex_years.csv",
+      "sha256": "sha256:a36a60e3113bff11d49933c3b754a600d2c3d3ade57da1b7b9c544945b2fe246"
+    },
+    {
+      "path": "data/processed/settlements-infrastructure/kansas-county-age/v1/county_age_summary_years.csv",
+      "sha256": "sha256:f70e2c2ce4766b62874aedd41470306a99945a08c31d81065692c2fac0b88d41"
+    },
+    {
+      "path": "data/processed/settlements-infrastructure/kansas-county-age/v1/kansas_age_sex_years.csv",
+      "sha256": "sha256:6740cc5fb2e6757f0f38482259b782de71cc964e484b70521a0156882fb57826"
+    },
+    {
+      "path": "data/processed/settlements-infrastructure/kansas-county-age/v1/sha256sums.txt",
+      "sha256": "sha256:d94a74071d0b62c75339dafb21f5652642ddd2c68acbdc11ef613b0005b33384"
+    },
+    {
+      "path": "data/processed/settlements-infrastructure/kansas-county-age/v1/validation_report.json",
+      "sha256": "sha256:312cc63291a10f576e6febc90634473aacc6393c99328282d00b104be6c2ecb7"
+    }
+  ],
+  "deterministic": "two builds from the same inputs gave identical checksums on 2026-12-19"
+}
