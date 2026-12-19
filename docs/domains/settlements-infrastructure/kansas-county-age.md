@@ -3,7 +3,7 @@ doc_id: kfm://doc/settlements-infrastructure/kansas-county-age
 title: Kansas county age profiles v1 — dataset card
 type: dataset-card
 version: v1.0
-status: promoted by the project owner on 2026-12-19; shown on the public county pages and the time explorer once the live-site change is deployed
+status: CANDIDATE (INTERNAL) with owner approval recorded on 2026-12-19
 owners: ["project-owner"]
 created: 2026-12-19
 updated: 2026-12-19
@@ -25,7 +25,7 @@ The age-and-sex companion to [county population estimates v1](kansas-county-popu
 U.S. Census Bureau's Population Estimates Program. Nothing is interpolated: every count is one the Census Bureau
 published, and the age groups add up to the population estimates release in every county and year.
 
-**Status:** promoted. The project owner approved the release on 2026-12-19. The county pages and the time explorer on the public site draw it from a checksummed copy of these files (see [Promotion](#promotion)).
+**HOLD.** The owner approved promotion on 2026-12-19. The [release manifest](../../../release/manifests/settlements-infrastructure/kansas-county-age-v1.json) still limits this candidate to internal use. The [owner decision](#promotion) does not establish permission to publish or confirm deployment.
 
 ## What is in it
 
@@ -91,8 +91,8 @@ The project owner approved promotion on 2026-12-19. The decision is recorded in
 `release/promotion_decisions/settlements-infrastructure/kansas-county-age-v1.json`. Census Bureau estimates are a U.S. Government work in the public domain, so no license limits reuse; cite the U.S.
 Census Bureau, Population Estimates Program.
 
-The manifest now has rights `APPROVED` and points to that decision. Like the earlier releases, it still says
-`CANDIDATE` with audience `INTERNAL`, because the release-manifest contract is fixture-only.
+The manifest records rights as `APPROVED` and references the owner decision. It remains in
+`FIXTURE_ONLY` mode. Policy evaluation and signature verification remain incomplete. Promotion, release, publication and public use remain unauthorized under this manifest.
 
 ## Rollback
 

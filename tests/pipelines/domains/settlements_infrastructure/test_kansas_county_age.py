@@ -49,12 +49,20 @@ def test_1990s_rows_join_infants_and_split_sexes(tmp_path):
     assert ("01001", 1995) not in counts
 
 
-def test_release_manifest_is_promoted_and_digests_match():
+def test_owner_approval_keeps_internal_candidate_and_digests_match():
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     module = load_module()
-    assert manifest["release_state"] == "CANDIDATE"
+    assert manifest["lifecycle_state"] == manifest["release_state"] == "CANDIDATE"
+    assert manifest["execution_mode"] == "FIXTURE_ONLY"
+    assert manifest["release_scope"]["audience"] == "INTERNAL"
     assert manifest["release_scope"]["rights_status"] == "APPROVED"
     assert manifest["promotion_decision_refs"] == ["release/promotion_decisions/settlements-infrastructure/kansas-county-age-v1.json"]
+    decision = json.loads((ROOT / manifest["promotion_decision_refs"][0]).read_text(encoding="utf-8"))
+    assert decision["decision"] == "APPROVE"
+    assert decision["evidence_ref"] == MANIFEST.relative_to(ROOT).as_posix()
+    for gate in ("policy_evaluated", "signatures_verified", "promotion_authorized",
+                 "release_authorized", "publication_authorized", "public_use_allowed"):
+        assert manifest["governance"][gate] is False
     assert all(value is False for value in manifest["governance"].values())
     for artifact in manifest["artifacts"]:
         path = ROOT / artifact["artifact_ref"]
