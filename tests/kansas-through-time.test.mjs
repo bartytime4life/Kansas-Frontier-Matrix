@@ -256,6 +256,10 @@ test('the poverty layer shows Census estimates, leaves 1994 and 1996 unshaded an
   findNode(tree, node => node.type === 'button' && /^Poverty/.test(text(node))).props.onClick();
   tree = explorer.render(explorer.exports.TimeExplorer, { data, map: time.THROUGH_TIME_MAP });
   assert.doesNotMatch(text(tree), /of people in poverty \(estimate\) across/, 'percents are never added up across counties');
+  findNode(tree, node => node.type === 'button' && /^3D skyline/.test(text(node))).props.onClick();
+  tree = explorer.render(explorer.exports.TimeExplorer, { data, map: time.THROUGH_TIME_MAP });
+  const skyline = findNode(tree, node => typeof node.props?.valueText === 'function');
+  assert.equal(skyline.props.valueText(18.1), '18.1%', 'the 3D tooltip keeps the percent sign');
   const strip = explorer.render(explorer.exports.TotalsStrip, { data, layer: 'poverty', year: 2000, onPick: () => {} });
   assert.match(text(strip), /no county estimates in 1994 or 1996/);
   assert.match(text(strip), /2024: 10\.9% of Kansans in poverty/);

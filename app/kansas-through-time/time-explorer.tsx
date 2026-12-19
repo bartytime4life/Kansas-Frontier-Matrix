@@ -217,7 +217,7 @@ export function TimeExplorer({ data, map }: { data: TimeData; map: TimeMap }) {
       }))} colors={Object.fromEntries(map.counties.map(county => {
         const reading = valueAt(data, layerId, county.fips, year);
         return [county.fips, shadeOf(layer, reading?.value)];
-      }))} scaleMax={layer.edges.at(-1)! * 4} names={Object.fromEntries(data.counties.map(county => [county.fips, county.name]))} unit={layer.unit} />
+      }))} scaleMax={layer.edges.at(-1)! * 4} valueText={layerId === "poverty" ? value => format(layerId, value) : undefined} names={Object.fromEntries(data.counties.map(county => [county.fips, county.name]))} unit={layer.unit} />
     </Suspense>}
 
     <div className={styles.legendRow}>
