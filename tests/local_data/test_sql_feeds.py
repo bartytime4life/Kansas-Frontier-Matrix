@@ -265,6 +265,25 @@ class CoreTests(FeedCase):
                 self.assertRaisesRegex(core.FeedError, "FETCH_FAILED https://x/file"):
             core.http_fetch("https://x/file", limit=10)
 
+    def test_memory_fetch_retries_clean_eof_and_rejects_exhausted_resets(self):
+        class Socket:
+            def __init__(self, body):
+                self.wire = io.BytesIO(b"HTTP/1.1 200 OK\r\nContent-Length: 6\r\n\r\n" + body)
+
+            def makefile(self, *_):
+                return self.wire
+
+        replies = [http.client.HTTPResponse(Socket(body)) for body in (b"{}", b"abcdef")]
+        for response in replies:
+            response.begin()
+        with patch("urllib.request.urlopen", side_effect=replies) as opened, patch("time.sleep"):
+            self.assertEqual(core.http_fetch("https://x/file", limit=10).body, b"abcdef")
+        self.assertEqual(opened.call_count, 2)
+        with patch("urllib.request.urlopen", side_effect=ConnectionResetError()) as opened, patch("time.sleep"), \
+                self.assertRaisesRegex(core.FeedError, "FETCH_FAILED"):
+            core.http_fetch("https://x/file", limit=10)
+        self.assertEqual(opened.call_count, 3)
+
     def test_streamed_download_retries_clean_eof_before_content_length(self):
         class Socket:
             def __init__(self, body):
