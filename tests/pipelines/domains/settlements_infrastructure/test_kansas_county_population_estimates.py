@@ -46,11 +46,12 @@ def test_1980s_rows_parse_with_dotted_names(tmp_path):
     assert dict(load_module().read_1980s(path)) == {"20001": {1980: 15654, 1981: 15616}}
 
 
-def test_release_manifest_is_candidate_and_digests_match():
+def test_release_manifest_is_promoted_and_digests_match():
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     module = load_module()
     assert manifest["release_state"] == "CANDIDATE"
-    assert manifest["release_scope"]["rights_status"] == "UNKNOWN"
+    assert manifest["release_scope"]["rights_status"] == "APPROVED"
+    assert manifest["promotion_decision_refs"] == ["release/promotion_decisions/settlements-infrastructure/kansas-county-population-estimates-v1.json"]
     assert all(value is False for value in manifest["governance"].values())
     for artifact in manifest["artifacts"]:
         path = ROOT / artifact["artifact_ref"]

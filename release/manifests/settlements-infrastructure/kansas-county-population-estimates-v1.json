@@ -3,8 +3,8 @@
   "schema_version": "1.0.0",
   "profile_status": "PROPOSED_INACTIVE",
   "execution_mode": "FIXTURE_ONLY",
-  "id": "release-manifest:a9130247f59683ab2c2468a9",
-  "spec_hash": "sha256:a9130247f59683ab2c2468a9a0a3f2a404b3e000973efe6ff7ce9e1c09678367",
+  "id": "release-manifest:dae71523ff4013789aff6542",
+  "spec_hash": "sha256:dae71523ff4013789aff6542e769c39ce2be77cb4138cfef84a41371f75dcf78",
   "release_id": "release:settlements-infrastructure:kansas-county-population-estimates:v1",
   "release_version": "v1",
   "title": "Kansas county population estimates v1: yearly county population 1980-2025 and components of change 2021-2025, Census Population Estimates Program",
@@ -57,7 +57,9 @@
     "data/raw/settlements-infrastructure/kansas-county-population-estimates/capture-manifest.json"
   ],
   "policy_decision_refs": [],
-  "promotion_decision_refs": [],
+  "promotion_decision_refs": [
+    "release/promotion_decisions/settlements-infrastructure/kansas-county-population-estimates-v1.json"
+  ],
   "review_record_refs": [],
   "catalog_refs": [],
   "proof_refs": [
@@ -69,7 +71,7 @@
   "attestation_refs": [],
   "release_scope": {
     "audience": "INTERNAL",
-    "rights_status": "UNKNOWN",
+    "rights_status": "APPROVED",
     "sensitivity_status": "PUBLIC_SAFE",
     "generalized": false,
     "transform_receipt_refs": []
