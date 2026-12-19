@@ -2,11 +2,11 @@
 doc_id: kfm://doc/runbooks/local-pc-data-store
 title: Prepare a local PC and maintain its data store
 type: runbook
-version: v0.5
+version: v0.6
 status: repository-integrated; private offline quarantine only
 owners: ["@bartytime4life"]
 created: 2026-09-17
-updated: 2026-12-14
+updated: 2026-12-19
 policy_label: public-documentation
 owning_root: docs/
 responsibility: Guide private local setup, offline quarantine capture, verification, backup, and update without granting downstream authority.
@@ -122,6 +122,9 @@ a verified deployment kit, private storage bindings, service definitions and
 site pairing. Keep a replacement offline from the production queue until the
 operator has verified it and planned cutover. Two machines polling the same
 queue can return different editions.
+
+Before the first test, [bind storage by role](#bind-storage-by-role). For
+private collection, scheduling and recovery, see [workstation operations](#7-run-private-history-and-backups-on-a-second-pc).
 
 ### 1. Prove a clean checkout
 
@@ -284,6 +287,138 @@ If acceptance fails, keep the previous worker authoritative, stop the
 replacement's timers, restore its last verified launcher and bindings and
 retain evidence for diagnosis. Recheck the affected hour and the relay
 before cutover. No step here authorizes data promotion or publication.
+
+### 7. Run private history and backups on a second PC
+
+Use the storage checks before step 1 and the operating checks after step 4.
+Local acceptance can proceed without website pairing. Keep **HOLD**
+and all signed release gates in place. Do not
+copy another machine's home directory, volume IDs, credentials or service
+environment into Git.
+
+**Evidence boundary, December 19, 2026.** The reference workstation showed
+a working private history timer and matching receipt and payload hashes for
+all three hourly feeds through the morning check. The bulk restore was still
+running. The intake guard, separate restore worker and second hourly retry
+were queued changes. Verify each on the target. The names below describe
+private deployment components and do not imply that a checkout installs them.
+
+#### Bind storage by role
+
+| Role | Target configuration | Check before enabling timers |
+| --- | --- | --- |
+| Primary data volume | Bind `KFM_DATA_ROOT` to a private directory on the large data disk. Keep raw captures, quarantine, working databases, archive objects and restore scratch there. | Match the expected mount, filesystem identity and marker. Reject a missing mount, path alias or fallback to the system disk. |
+| Independent backup | Use a separate physical device for file backups, SQLite snapshots, bulk chunks, manifests and check receipts. | Verify its identity and free space independently. A second directory or partition on the primary disk cannot protect against device loss. |
+| Runtime and scheduler | Pin the reviewed code, dependencies and unit definitions. Use one unprivileged service account, private permissions and a shared pipeline lock path for participating writers. | Check the effective launcher, working directory, temporary paths and drop-ins. Confirm both volumes are mounted before any linked units run. |
+
+For the reference disk policy, bind `TMPDIR` and `SQLITE_TMPDIR` to verified
+primary-volume scratch before running the disposable example in step 1 or
+starting a worker. Check each service separately. Reserve at least the size
+of a reconstructed database plus the configured free-space margin. Keep
+independent snapshot staging on the backup device where the native tool
+requires it. Stop on an identity mismatch. Never create a missing mount
+directory as a workaround.
+
+#### Keep collection independent of SQL and review
+
+The private collector uses `data/work/private-daily-history-v1/` relative to
+the data root. Its context snapshots stay in WORK. They do not enter SQL,
+the catalog or a release automatically. Configure the reviewed adapter set
+and verify the actual runtime versions before scheduling it. The reference
+history kit requires Python 3.11+ and Node 22+.
+
+| Schedule | Context feeds | Acceptance |
+| --- | --- | --- |
+| Hourly | USGS streamflow, NWS alerts, USGS earthquakes | One intact ready or explicitly empty capture per due UTC hour for each feed. |
+| Daily | Census counties, NOAA HMS smoke, NASA GIBS fire points, NIFC fire reports, Raspberry Shake stations, FEMA declarations | One intact ready or explicitly empty capture per feed per Central calendar day. Keep incomplete results visible. |
+
+- Schedule the first pass at minute 11 UTC. If the retry upgrade is present,
+  minute 41 is another opportunity for a failed or partial hour. Respect
+  rate limits and skip completed slots. Inspect the loaded timer calendar.
+- Group receipts under `days/<local-date>/<feed>/` using `America/Chicago`.
+  Compare hourly slots in UTC so the repeated fall hour stays distinct.
+  Expect 23, 24 or 25 hours on a completed local day. Exclude future slots
+  and identify gaps that predate installation.
+- Check the receipt digest in its filename and the payload SHA-256 under
+  `objects/<first-two-hex-digits>/<sha256>`. Compare feed, time, byte size,
+  feature count, truncation and state. For the original receipt shape only,
+  read a missing truncation flag from the verified payload in memory.
+  Preserve both original files.
+- Inspect `latest.json`, `history.html` and dated `reports/` locally. Check
+  report time and adapter identity. Keep attempt time distinct from source
+  date. Preserve partial responses, withheld FEMA rows and earlier satellite
+  editions with their limitations. Never substitute a later observation for
+  a missed hour. Use [hourly reconciliation](#6-recover-a-missed-hour) to
+  prove SQL coverage separately.
+
+#### Diagnose contention before retrying imports
+
+Run these read-only checks as the service user. Inspect the output locally
+and redact paths and identifiers before sharing. Optional units may be absent.
+
+```bash
+systemctl --user list-timers --all --no-pager 'kfm-*'
+systemctl --user show kfm-intake-analyze.service --no-pager \
+  -p ActiveState -p MainPID -p Before -p After -p ExecCondition -p TimeoutStartUSec
+systemctl --user list-units --state=activating,running --no-pager 'kfm-*'
+lslocks -o PID,COMMAND,TYPE,MODE,PATH
+journalctl --user --no-pager --since '6 hours ago' -n 60 \
+  -u kfm-intake-analyze.service -u kfm-bulk-snapshot.service \
+  -u kfm-files-backup.service -u kfm-private-daily-history.service
+```
+
+The reference launcher holds `pipeline.lock` around the entire analyzer.
+The analyzer also holds `.intake.lock`. It reuses eligible profiles and
+commits every 50 discoveries. Those commits do not release the outer lock.
+`--max-files` is a safety ceiling. Lowering it can fail discovery before the
+final reconciliation of missing items.
+
+1. For `PIPELINE_LOCK_BUSY`, match the owner PID to its unit and compare
+   successive progress messages. Distinguish time waiting in a start
+   condition from time scanning. Backup locks such as `.jobs.lock` and
+   `.snapshot.lock` have different owners and scope. Never remove a live lock.
+2. Keep existing SQL ordering and Qwen idle checks. On a replacement host,
+   stagger full scans away from backups and imports. If deploying the
+   proposed guard, check for busy jobs before and after those conditions.
+   Verify both a deferral and a later completed scan. Repeated deferrals
+   require a new maintenance window. A start check cannot yield a running scan.
+3. After contention clears, reconcile missed buckets and retry only eligible
+   imports one at a time through the reviewed launcher. Check for existing
+   source identities and digests before writing. Confirm transaction outcome,
+   row counts, observation times and receipts. Track provider errors and
+   unknown schedules separately. A successful archive does not prove a load.
+
+#### Accept a backup and a restore separately
+
+Follow the [native SQL backup procedure](sql-feeds.md#backup). The reference
+schedule starts observations at 02:30, files at 04:00 and bulk at 05:15
+Central. These are start times. Measure overlap, lock waits and completion
+before adopting them. Include the private history tree in the file backup
+scope and recover a sample receipt and object together.
+
+- **Snapshot evidence.** Record the completed job, latest retained manifest,
+  snapshot name, bytes and SHA-256. An active timer or an in-progress
+  oneshot with `Result=success` is insufficient.
+- **Restore evidence.** Rebuild an isolated copy, verify chunks and the whole
+  digest, run the prescribed SQLite checks, compare counts and recheck older
+  retained chunks. Match the check receipt to the exact manifest, validation
+  volume, check level, time and result. An older successful receipt covers
+  only its own snapshot. Require the full integrity check before adoption.
+- **Optional split worker.** If commissioned, verify the effective snapshot
+  command and separate restore timer. Retain the in-flight manifest through
+  rotation. Allow overlap only during isolated read-only verification.
+  Reacquire the store lock and revalidate identities before issuing a receipt.
+  Keep failed checks pending. Size the cache from available RAM and verify
+  memory limits locally. Treat elapsed time and I/O as activity, never as
+  a completion percentage.
+
+**Cutover and rollback.** Observe a full local day and an unattended backup
+and restore cycle. Record gaps, duplicate checks, a held Qwen review and
+successful recovery in private evidence. On failure, leave the previous
+worker authoritative. Let active writers and backups finish, disable only
+the replacement schedules, restore the saved unit bindings and pinned
+runtime, then recheck timers, pending checks and receipts. Preserve the
+archive and unresolved work. Publication still requires separate approval.
 
 ## Recorded Dev workstation, October 23, 2026
 
