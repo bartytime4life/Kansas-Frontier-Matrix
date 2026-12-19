@@ -3,8 +3,8 @@
   "schema_version": "1.0.0",
   "profile_status": "PROPOSED_INACTIVE",
   "execution_mode": "FIXTURE_ONLY",
-  "id": "release-manifest:aa82b7d014bf93742047d309",
-  "spec_hash": "sha256:aa82b7d014bf93742047d3096d9c593378f9fded749495a98c5e2e8a041edde6",
+  "id": "release-manifest:d106cb6e4d18bb98071ff050",
+  "spec_hash": "sha256:d106cb6e4d18bb98071ff05013ec0b8923b644c1b4526db8d7ed9213ca55fda5",
   "release_id": "release:settlements-infrastructure:kansas-county-age:v1",
   "release_version": "v1",
   "title": "Kansas county age profiles v1: county population by sex and five-year age group 1990-2025, Census Population Estimates Program",
@@ -57,7 +57,9 @@
     "data/raw/settlements-infrastructure/kansas-county-age/capture-manifest.json"
   ],
   "policy_decision_refs": [],
-  "promotion_decision_refs": [],
+  "promotion_decision_refs": [
+    "release/promotion_decisions/settlements-infrastructure/kansas-county-age-v1.json"
+  ],
   "review_record_refs": [],
   "catalog_refs": [],
   "proof_refs": [
@@ -69,7 +71,7 @@
   "attestation_refs": [],
   "release_scope": {
     "audience": "INTERNAL",
-    "rights_status": "UNKNOWN",
+    "rights_status": "APPROVED",
     "sensitivity_status": "PUBLIC_SAFE",
     "generalized": false,
     "transform_receipt_refs": []

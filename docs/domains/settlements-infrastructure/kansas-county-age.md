@@ -3,7 +3,7 @@ doc_id: kfm://doc/settlements-infrastructure/kansas-county-age
 title: Kansas county age profiles v1 — dataset card
 type: dataset-card
 version: v1.0
-status: candidate; not published until the project owner decides on promotion
+status: promoted by the project owner on 2026-12-19; shown on the public county pages and the time explorer once the live-site change is deployed
 owners: ["project-owner"]
 created: 2026-12-19
 updated: 2026-12-19
@@ -25,8 +25,7 @@ The age-and-sex companion to [county population estimates v1](kansas-county-popu
 U.S. Census Bureau's Population Estimates Program. Nothing is interpolated: every count is one the Census Bureau
 published, and the age groups add up to the population estimates release in every county and year.
 
-**Status:** candidate. Nothing here is published until the project owner decides on promotion (see
-[Promotion](#promotion)).
+**Status:** promoted. The project owner approved the release on 2026-12-19. The county pages and the time explorer on the public site draw it from a checksummed copy of these files (see [Promotion](#promotion)).
 
 ## What is in it
 
@@ -88,8 +87,12 @@ own total. Two builds from the same files gave identical checksums.
 
 ## Promotion
 
-Waiting for the project owner. Census Bureau estimates are a U.S. Government work in the public domain, so no
-license limits reuse; cite the U.S. Census Bureau, Population Estimates Program.
+The project owner approved promotion on 2026-12-19. The decision is recorded in
+`release/promotion_decisions/settlements-infrastructure/kansas-county-age-v1.json`. Census Bureau estimates are a U.S. Government work in the public domain, so no license limits reuse; cite the U.S.
+Census Bureau, Population Estimates Program.
+
+The manifest now has rights `APPROVED` and points to that decision. Like the earlier releases, it still says
+`CANDIDATE` with audience `INTERNAL`, because the release-manifest contract is fixture-only.
 
 ## Rollback
 
