@@ -13,7 +13,7 @@ owning_root: docs/
 responsibility: what the Kansas county jobs by industry release contains, where it came from, how it was checked, what it cannot tell you, and how to pull it back
 truth_posture: confirmed by the pipeline verify command for every number below
 related:
-  - docs/domains/settlements-infrastructure/kansas-county-population-estimates.md
+  - docs/domains/settlements-infrastructure/kansas-county-income.md
   - pipelines/domains/settlements-infrastructure/kansas_county_jobs.py
   - release/manifests/settlements-infrastructure/kansas-county-jobs-v1.json
 [/KFM_META_BLOCK_V2] -->
