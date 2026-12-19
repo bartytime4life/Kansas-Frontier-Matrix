@@ -19,6 +19,7 @@ import { CountyFarmsSection } from "./county-farms";
 import { CountyCropsSection } from "./county-crops";
 import { CountyCattleSection } from "./county-cattle";
 import { CountyIncomeSection } from "./county-income";
+import { CountyJobsSection } from "./county-jobs";
 import { CountyPopulationSection } from "./county-population";
 import { CountyAgeSection } from "./county-age";
 import { CountyEarthquakesSection } from "./county-earthquakes";
@@ -87,6 +88,7 @@ export function CountyPage({ slug }: { slug: string }) {
       <CountyAgeSection fips={county.fips} name={county.name} />
       <CountyTownsSection fips={county.fips} name={county.name} />
       <CountyIncomeSection fips={county.fips} name={county.name} />
+      <CountyJobsSection fips={county.fips} name={county.name} />
       <CountyWaterSection fips={county.fips} name={county.name} />
       <CountyRiversSection fips={county.fips} name={county.name} />
       <CountyGroundwaterSection fips={county.fips} name={county.name} />
