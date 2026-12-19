@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { type KeyboardEvent, useEffect, useEffectEvent, useRef, useState } from "react";
 import { mountStorm } from "./storm-effects";
 import { ArchiveMissing, eligibleScans, retrieveScan, type Sample } from "./archive-replay";
 import samples from "./storm-samples.json";
@@ -220,6 +220,11 @@ function Scene({ volume, origin, resume, advance }: {
   </div>;
 }
 
+// Let the browser dismiss the active dialog without closing the panel behind it.
+function keepEscapeInDialog(event: KeyboardEvent<HTMLDialogElement>) {
+  if (event.key === "Escape") event.stopPropagation();
+}
+
 function StudyDialog({ close, event }: { close: () => void; event?: Event }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const pending = useRef<AbortController | null>(null);
@@ -312,9 +317,10 @@ function StudyDialog({ close, event }: { close: () => void; event?: Event }) {
       if (!controller.signal.aborted) setBusy(false);
     }
   }
-  return <dialog ref={dialog} aria-label="Historical radar volume" onCancel={close}
+  return <dialog ref={dialog} data-native-selects="" aria-label="Historical radar volume" onKeyDown={keepEscapeInDialog}
+    onClose={event => { if (!event.currentTarget.open) close(); }}
     style={{width:"min(96vw,1080px)",maxHeight:"92dvh",overflow:"auto",margin:"auto",padding:18,background:"#0d2032",color:"#e1f1fc",border:"1px solid #50738b",borderRadius:16}}>
-    <button type="button" style={{float:"right"}} onClick={close}>Close study</button>
+    <button type="button" style={{float:"right"}} onClick={() => dialog.current?.close()}>Close study</button>
     <strong style={{color:"#f1c678"}}>{oklahoma ? "OKLAHOMA" : "KANSAS"} · HISTORICAL STUDY</strong>
     <h2>{site} · {oklahoma ? "May 20, 2013" : station.name}</h2>
     {!volume && <fieldset disabled={busy} style={{display:"grid",gap:10}}>
@@ -416,7 +422,8 @@ function StormDialog({close}:{close:()=>void}){
    return ()=>{release();node.close()};
  },[]);
  useEffect(()=>{if(snapshot)target.current?.scrollIntoView({block:"start"})},[snapshot]);
- return <dialog ref={dialog} aria-label="Storm Lab" className="kfm-storm-lab" onCancel={close}
+ return <dialog ref={dialog} data-native-selects="" aria-label="Storm Lab" className="kfm-storm-lab" onKeyDown={keepEscapeInDialog}
+    onClose={event => { if (!event.currentTarget.open) close(); }}
  style={{width:"min(96vw,1200px)",maxHeight:"94dvh",overflow:"hidden",margin:"auto",padding:14,background:"#081622",color:"#e1f1fc",border:"1px solid #50738b",borderRadius:16}}>
  <style>{`
  .kfm-storm-lab::backdrop{background:#031020bb}
@@ -433,7 +440,7 @@ function StormDialog({close}:{close:()=>void}){
  `}</style>
  <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,flexShrink:0,paddingBottom:8}}>
    <strong style={{color:"#ffd496"}}>STORM LAB · SIMULATION · HOLD</strong>
-   <button type="button" onClick={close} style={{whiteSpace:"nowrap"}}>Close lab</button>
+   <button type="button" onClick={() => dialog.current?.close()} style={{whiteSpace:"nowrap"}}>Close lab</button>
  </div>
  <div style={{overflow:"auto",overscrollBehavior:"contain",minHeight:0}}>
  <p>Fictional terrain and weather. For measured scans, close this lab and choose 3D Level II.</p>
