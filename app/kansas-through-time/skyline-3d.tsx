@@ -15,9 +15,11 @@ export function pathRings(path: string) {
 /** Square-root height so a county of 600,000 does not flatten the other 104; never zero, so the map stays readable. */
 export const heightFor = (value: number, scaleMax: number) => 2 + Math.sqrt(Math.max(0, value) / scaleMax) * 170;
 
-type Props = { counties: MapCounty[]; heights: Record<string, number | null>; colors: Record<string, string>; scaleMax: number; names: Record<string, string>; unit: string };
+type Props = { counties: MapCounty[]; heights: Record<string, number | null>; colors: Record<string, string>; scaleMax: number; names: Record<string, string>; unit: string;
+  /** How to write a value in the tooltip; default a plain number. Percent layers pass one that adds the % sign. */
+  valueText?: (value: number) => string };
 
-export function Skyline3D({ counties, heights, colors, scaleMax, names, unit }: Props) {
+export function Skyline3D({ counties, heights, colors, scaleMax, names, unit, valueText = value => new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 }).format(value) }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const api = useRef<{ update: (heights: Record<string, number | null>, colors: Record<string, string>, scaleMax: number) => void } | null>(null);
   const [failed, setFailed] = useState(false);
@@ -119,6 +121,6 @@ export function Skyline3D({ counties, heights, colors, scaleMax, names, unit }: 
   if (failed) return <p className={styles.sceneFallback}>This browser could not start the 3D view (WebGL). The map view shows the same values.</p>;
   return <div className={styles.scene}>
     <div ref={host} className={styles.sceneCanvas} />
-    <p className={styles.sceneTip} aria-live="polite">{picked ? <><strong>{names[picked] ?? picked}</strong> · {heights[picked] === null || heights[picked] === undefined ? "no count" : `${new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 }).format(heights[picked]!)} ${unit}`}</> : "Drag to orbit · scroll or pinch to zoom · point at a county to read it"}</p>
+    <p className={styles.sceneTip} aria-live="polite">{picked ? <><strong>{names[picked] ?? picked}</strong> · {heights[picked] === null || heights[picked] === undefined ? "no count" : `${valueText(heights[picked]!)} ${unit}`}</> : "Drag to orbit · scroll or pinch to zoom · point at a county to read it"}</p>
   </div>;
 }

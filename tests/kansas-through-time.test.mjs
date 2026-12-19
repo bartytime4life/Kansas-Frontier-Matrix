@@ -15,10 +15,11 @@ const scales = await compile('app/climate-scales.ts');
 const rivers = await compile('app/kansas-river-flow.ts', { './kansas-river-flow.generated.json': await json('app/kansas-river-flow.generated.json') });
 const crops = await compile('app/kansas-county-crops.ts', { './kansas-county-crops.generated.json': await json('app/kansas-county-crops.generated.json') });
 const cattle = await compile('app/kansas-county-cattle.ts', { './kansas-county-cattle.generated.json': await json('app/kansas-county-cattle.generated.json') });
+const income = await compile('app/kansas-county-income.ts', { './kansas-county-income.generated.json': await json('app/kansas-county-income.generated.json') });
 const groundwater = await compile('app/kansas-groundwater.ts', { './kansas-groundwater.generated.json': await json('app/kansas-groundwater.generated.json') });
 const map = await compile('app/kansas-county-map.ts', { './kansas-county-map.generated.json': await json('app/kansas-county-map.generated.json') });
 const time = await compile('app/kansas-through-time.ts', {
-  './county-pages': pages, './county-history': history, './kansas-county-storms': storms, './kansas-county-earthquakes': quakes, './kansas-county-map': map, './kansas-county-climate': climate, './kansas-river-flow': rivers, './kansas-groundwater': groundwater, './kansas-county-crops': crops, './kansas-county-cattle': cattle,
+  './county-pages': pages, './county-history': history, './kansas-county-storms': storms, './kansas-county-earthquakes': quakes, './kansas-county-map': map, './kansas-county-climate': climate, './kansas-river-flow': rivers, './kansas-groundwater': groundwater, './kansas-county-crops': crops, './kansas-county-cattle': cattle, './kansas-county-income': income,
 });
 const data = JSON.parse(JSON.stringify(time.kansasThroughTime()));
 const css = { default: {} };
@@ -232,4 +233,34 @@ test('the cattle layer shows NASS January 1 cattle, stops at the slider’s last
   assert.match(text(tree), /cattle and calves on hand January 1 across \d+ counties/);
   const strip = explorer.render(explorer.exports.TotalsStrip, { data, layer: 'cattle', year: 2000, onPick: () => {} });
   assert.match(text(strip), /counties NASS published separately/);
+});
+
+test('the poverty layer shows Census estimates, leaves 1994 and 1996 unshaded and says they are estimates', () => {
+  const { valueAt, LAYERS, shadeOf, format, legendLabels, NO_COUNT, isDiverging, RAMP } = explorer.exports;
+  assert.deepEqual(data.povertyYears, [1993, 2024]);
+  assert.deepEqual({ ...valueAt(data, 'poverty', '20161', 2024) }, { value: 18.1, period: '2024' });
+  assert.deepEqual({ ...valueAt(data, 'poverty', '20161', 1994) }, { value: null, period: '1994' }, 'no county estimates in 1994');
+  assert.equal(valueAt(data, 'poverty', '20161', 1992), null);
+  assert.equal(valueAt(data, 'poverty', '20161', 2025), null);
+  const layer = LAYERS.find(item => item.id === 'poverty');
+  assert.equal(layer.to(data), 2024);
+  assert.equal(shadeOf(layer, null), NO_COUNT);
+  assert.equal(shadeOf(layer, 6), RAMP[0]);
+  assert.equal(shadeOf(layer, 18.1), RAMP.at(-1));
+  assert.equal(format('poverty', 10.9), '10.9%');
+  assert.equal(format('poverty', null), 'No estimate');
+  assert.deepEqual([...legendLabels('poverty', layer.edges)], ['Under 8.0%', '8.0% – 10.0%', '10.0% – 12.0%', '12.0% – 14.0%', '14.0% – 17.0%', '17.0% or more']);
+  assert.ok(!isDiverging('poverty'));
+  assert.match(layer.note, /model estimates/);
+  let tree = explorer.render(explorer.exports.TimeExplorer, { data, map: time.THROUGH_TIME_MAP });
+  findNode(tree, node => node.type === 'button' && /^Poverty/.test(text(node))).props.onClick();
+  tree = explorer.render(explorer.exports.TimeExplorer, { data, map: time.THROUGH_TIME_MAP });
+  assert.doesNotMatch(text(tree), /of people in poverty \(estimate\) across/, 'percents are never added up across counties');
+  findNode(tree, node => node.type === 'button' && /^3D skyline/.test(text(node))).props.onClick();
+  tree = explorer.render(explorer.exports.TimeExplorer, { data, map: time.THROUGH_TIME_MAP });
+  const skyline = findNode(tree, node => typeof node.props?.valueText === 'function');
+  assert.equal(skyline.props.valueText(18.1), '18.1%', 'the 3D tooltip keeps the percent sign');
+  const strip = explorer.render(explorer.exports.TotalsStrip, { data, layer: 'poverty', year: 2000, onPick: () => {} });
+  assert.match(text(strip), /no county estimates in 1994 or 1996/);
+  assert.match(text(strip), /2024: 10\.9% of Kansans in poverty/);
 });
