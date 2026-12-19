@@ -16,10 +16,11 @@ const rivers = await compile('app/kansas-river-flow.ts', { './kansas-river-flow.
 const crops = await compile('app/kansas-county-crops.ts', { './kansas-county-crops.generated.json': await json('app/kansas-county-crops.generated.json') });
 const cattle = await compile('app/kansas-county-cattle.ts', { './kansas-county-cattle.generated.json': await json('app/kansas-county-cattle.generated.json') });
 const income = await compile('app/kansas-county-income.ts', { './kansas-county-income.generated.json': await json('app/kansas-county-income.generated.json') });
+const population = await compile('app/kansas-county-population.ts', { './kansas-county-population.generated.json': await json('app/kansas-county-population.generated.json') });
 const groundwater = await compile('app/kansas-groundwater.ts', { './kansas-groundwater.generated.json': await json('app/kansas-groundwater.generated.json') });
 const map = await compile('app/kansas-county-map.ts', { './kansas-county-map.generated.json': await json('app/kansas-county-map.generated.json') });
 const time = await compile('app/kansas-through-time.ts', {
-  './county-pages': pages, './county-history': history, './kansas-county-storms': storms, './kansas-county-earthquakes': quakes, './kansas-county-map': map, './kansas-county-climate': climate, './kansas-river-flow': rivers, './kansas-groundwater': groundwater, './kansas-county-crops': crops, './kansas-county-cattle': cattle, './kansas-county-income': income,
+  './county-pages': pages, './county-history': history, './kansas-county-storms': storms, './kansas-county-earthquakes': quakes, './kansas-county-map': map, './kansas-county-climate': climate, './kansas-river-flow': rivers, './kansas-groundwater': groundwater, './kansas-county-crops': crops, './kansas-county-cattle': cattle, './kansas-county-income': income, './kansas-county-population': population,
 });
 const data = JSON.parse(JSON.stringify(time.kansasThroughTime()));
 const css = { default: {} };
@@ -263,4 +264,25 @@ test('the poverty layer shows Census estimates, leaves 1994 and 1996 unshaded an
   const strip = explorer.render(explorer.exports.TotalsStrip, { data, layer: 'poverty', year: 2000, onPick: () => {} });
   assert.match(text(strip), /no county estimates in 1994 or 1996/);
   assert.match(text(strip), /2024: 10\.9% of Kansans in poverty/);
+});
+
+test('the growth layer compares each county with its own 1980 census on a diverging scale, labelled as estimates', () => {
+  const { valueAt, LAYERS, shadeOf, format, isDiverging } = explorer.exports;
+  assert.deepEqual(data.growthYears, [1980, 2025]);
+  assert.deepEqual({ ...valueAt(data, 'growth', '20089', 1980) }, { value: 0, period: '1980 census' });
+  assert.deepEqual({ ...valueAt(data, 'growth', '20089', 2025) }, { value: -46, period: 'July 1, 2025 estimate' });
+  assert.equal(valueAt(data, 'growth', '20089', 1979), null);
+  assert.equal(data.kansasGrowth[0], 0);
+  assert.equal(data.kansasGrowth.at(-1), 25.9);
+  const layer = LAYERS.find(item => item.id === 'growth');
+  assert.ok(isDiverging('growth'), 'losses and gains share one neutral middle; no 3D columns');
+  assert.equal(shadeOf(layer, -46), layer.ramp[0]);
+  assert.equal(shadeOf(layer, 0), layer.ramp[3]);
+  assert.equal(shadeOf(layer, 135.7), layer.ramp.at(-1));
+  assert.equal(format('growth', -46), '−46.0%');
+  assert.equal(format('growth', 25.9), '+25.9%');
+  assert.match(layer.note, /Estimates, not counts/);
+  const strip = explorer.render(explorer.exports.TotalsStrip, { data, layer: 'growth', year: 2000, onPick: () => {} });
+  assert.equal(strip.props.layer, 'growth', 'growth draws the diverging strip');
+  assert.match(text(explorer.render(strip.type, strip.props)), /against its 1980 census count/);
 });

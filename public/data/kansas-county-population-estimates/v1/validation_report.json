@@ -1,0 +1,30 @@
+{
+  "dataset_id": "kansas-county-population-estimates",
+  "version": "v1",
+  "source_files": 14,
+  "years": [
+    1980,
+    2025
+  ],
+  "component_years": [
+    2021,
+    2025
+  ],
+  "county_rows": 4830,
+  "component_rows": 525,
+  "counties": 105,
+  "kansas": {
+    "1980": 2364236,
+    "1990": 2481349,
+    "2000": 2693681,
+    "2010": 2858835,
+    "2020": 2938274,
+    "2025": 2977220
+  },
+  "notes": [
+    "1980 is the April 1 census count; every other year is a July 1 estimate.",
+    "1981-2019 are intercensal estimates, revised after the next census; 2020-2025 are Vintage 2025 postcensal estimates.",
+    "The 1990s county totals are sums of the Census Bureau's age, sex, race and Hispanic-origin rows.",
+    "Components of change run from July 1 of the year before to July 1 of the year named; the residual is the part of the change the Census Bureau does not assign to births, deaths or migration."
+  ]
+}
