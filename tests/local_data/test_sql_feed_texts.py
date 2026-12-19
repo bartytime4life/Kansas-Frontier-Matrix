@@ -1,5 +1,6 @@
 """SQL feeds for Kansas texts and registers: Internet Archive full text, the LOC newspaper directory and FCC towers."""
 from datetime import datetime, timedelta, timezone
+import fcntl
 import gzip
 import hashlib
 import io
@@ -118,6 +119,60 @@ class TowerTests(FeedCase):
         self.ctx.now = lambda: START + timedelta(days=14)
         self.web.routes = {FIRST_ROUTE: asr_zip([ra("11", "1000", height="150.0"), ra("22", "2000", state="NE")])}
         self.assertEqual(texts.towers(self.ctx)["state"], "unchanged")
+
+    def test_interrupted_edition_rolls_back_members_retirements_and_state(self):
+        self.web.routes = {FIRST_ROUTE: asr_zip()}
+        texts.towers(self.ctx)
+        previous = self.q("SELECT * FROM kfm_feed_state")
+        sources = self.q("SELECT file_id, state FROM kfm_sql_sources ORDER BY file_id")
+        self.ctx.now = lambda: START + timedelta(days=7)
+        self.web.routes = {FIRST_ROUTE: asr_zip([ra("11", "1000", height="150.0")], {"SC": []})}
+        with patch.object(core, "set_state", side_effect=core.FeedError("INTERRUPTED")), \
+                self.assertRaisesRegex(core.FeedError, "INTERRUPTED"):
+            texts.towers(self.ctx)
+        self.assertEqual(self.q("SELECT * FROM kfm_feed_state"), previous)
+        self.assertEqual(self.q("SELECT file_id, state FROM kfm_sql_sources ORDER BY file_id"), sources)
+        self.assertEqual(self.q("SELECT height_of_structure FROM kfm_asr_registrations"), [(122.2,)])
+        self.assertEqual(self.q("SELECT count(*) FROM kfm_asr_special_conditions"), [(1,)])
+        self.assertEqual(texts.towers(self.ctx)["state"], "loaded")
+        self.assertEqual(self.q("SELECT height_of_structure FROM kfm_asr_registrations"), [(150.0,)])
+        self.assertEqual(self.q("SELECT count(*) FROM kfm_asr_special_conditions"), [(0,)])
+
+    def test_contention_after_download_keeps_the_last_edition_and_allows_retry(self):
+        self.web.routes = {FIRST_ROUTE: asr_zip()}
+        texts.towers(self.ctx)
+        self.ctx.now = lambda: START + timedelta(days=7)
+        previous = self.q("SELECT state_json FROM kfm_feed_state WHERE feed='towers'")
+        updated = asr_zip([ra("11", "1000", height="150.0")])
+        with open(self.ctx.lock, "a") as other:
+            def download(_):
+                self.assertEqual(self.ctx.lock_depth, 0)
+                fcntl.flock(other, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                return updated
+            self.web.routes = {FIRST_ROUTE: download}
+            with patch.object(core, "PIPELINE_LOCK_WAIT", -1), self.assertRaisesRegex(core.FeedError, "PIPELINE_LOCK_BUSY"):
+                texts.towers(self.ctx)
+            self.assertEqual(self.q("SELECT height_of_structure FROM kfm_asr_registrations"), [(122.2,)])
+            self.assertEqual(self.q("SELECT state_json FROM kfm_feed_state WHERE feed='towers'"), previous)
+        self.web.routes = {FIRST_ROUTE: updated}
+        result = texts.towers(self.ctx)
+        self.assertEqual(result["state"], "loaded")
+        self.assertEqual(result["archive_sha256"], hashlib.sha256(updated).hexdigest())
+        self.assertEqual(self.q("SELECT height_of_structure FROM kfm_asr_registrations"), [(150.0,)])
+
+    def test_stale_download_cannot_overwrite_a_newer_run(self):
+        self.web.routes = {FIRST_ROUTE: asr_zip()}
+        with patch.object(core, "get_state", side_effect=[{}, {"checked": "2026-11-05"}]), \
+                self.assertRaisesRegex(core.FeedError, "TOWERS_STATE_CHANGED"):
+            texts.towers(self.ctx)
+        self.assertEqual(self.q("SELECT COUNT(*) FROM kfm_sql_sources"), [(0,)])
+
+    def test_empty_or_repeated_kansas_system_identifiers_are_refused(self):
+        for records in ([ra("", "1000")], [ra("11", "1000"), ra("11", "1000")]):
+            self.web.routes = {FIRST_ROUTE: asr_zip(records)}
+            with self.assertRaisesRegex(core.FeedError, "ASR_REGISTRATION_KEY"):
+                texts.towers(self.ctx)
+        self.assertEqual(self.q("SELECT COUNT(*) FROM kfm_sql_sources"), [(0,)])
 
     def test_every_route_refused_records_fcc_blocked_and_tries_nothing_clever(self):
         calls = []

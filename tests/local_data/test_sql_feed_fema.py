@@ -176,6 +176,46 @@ class FemaTests(FeedCase):
         self.assertEqual(self.temp_files(), [])
         self.assertEqual(self.run_feed((DDS,))["DisasterDeclarationsSummaries"], "loaded 4")
 
+    def test_state_write_failure_restores_previous_edition_and_retry_is_due(self):
+        self.run_feed((DDS,))
+        old = self.q("SELECT state_json FROM kfm_feed_state WHERE feed='fema'")
+        self.ctx.now = at(2026, 11, 5)
+        self.fake.listing[DDS.name]["lastDataSetRefresh"] = "2026-11-05T14:47:50Z"
+        self.fake.data[DDS.name].append(declaration("zz", "195"))
+        with patch.object(core, "set_state", side_effect=core.FeedError("INTERRUPTED")), \
+                self.assertRaisesRegex(core.FeedError, "INTERRUPTED"):
+            self.run_feed((DDS,))
+        self.assertEqual(self.q("SELECT state_json FROM kfm_feed_state WHERE feed='fema'"), old)
+        self.assertEqual(self.q("SELECT COUNT(*) FROM kfm_fema_disaster_declarations"), [(4,)])
+        self.assertEqual(self.q("SELECT COUNT(*) FROM kfm_sql_sources"), [(1,)])
+        self.assertEqual(self.run_feed((DDS,))[DDS.name], "loaded 5")
+
+    def test_missing_cursor_or_invalid_count_never_advances_state(self):
+        for value, count, reason in [(None, 1, "FEMA_KEY_INVALID"), ("", 1, "FEMA_KEY_INVALID"),
+                                     (UUIDS[0], True, "FEMA_COUNT_INVALID")]:
+            page = {"metadata": {"count": count}, DDS.name: [declaration(value, "195")]}
+            self.web.routes = {fe.page_url(DDS): json.dumps(page).encode(), fe.API: self.fake}
+            with self.assertRaisesRegex(core.FeedError, reason):
+                self.run_feed((DDS,))
+            self.assertEqual(self.q("SELECT COUNT(*) FROM kfm_feed_state WHERE feed='fema'"), [(0,)])
+            self.assertEqual(self.temp_files(), [])
+
+    def test_reset_during_pagination_leaves_previous_data_and_cursor(self):
+        self.run_feed((DDS,))
+        old = self.q("SELECT state_json FROM kfm_feed_state WHERE feed='fema'")
+        self.ctx.now = at(2026, 11, 5)
+        self.fake.listing[DDS.name]["lastDataSetRefresh"] = "2026-11-05T14:47:50Z"
+        def interrupt(url):
+            if "gt%20" in url:
+                raise core.FeedError("FETCH_FAILED connection reset")
+            return self.fake(url)
+        self.web.routes = {fe.API: interrupt}
+        with self.assertRaisesRegex(core.FeedError, "FETCH_FAILED"):
+            self.run_feed((DDS,))
+        self.assertEqual(self.q("SELECT state_json FROM kfm_feed_state WHERE feed='fema'"), old)
+        self.assertEqual(self.q("SELECT COUNT(*) FROM kfm_fema_disaster_declarations"), [(4,)])
+        self.assertEqual(self.temp_files(), [])
+
     def test_a_retired_dataset_stops_the_run_after_the_others_and_a_planned_one_is_reported(self):
         self.fake.listing["DisasterDeclarationsSummaries"]["depDate"] = "2027-03-01T00:00:00.000Z"
         self.fake.listing["NfipClaims"]["version"] = 4

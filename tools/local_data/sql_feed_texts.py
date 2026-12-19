@@ -105,7 +105,7 @@ import zipfile
 
 from tools.local_data import sql_feeds as core
 from tools.local_data.sql_feed_bulk import PUBLIC_DOMAIN, _jsonl, _jsonl_rows, _pause, _point, open_bulk_db
-from tools.local_data.sql_feed_hazards import age_days, keep_version, number, retire, save_state
+from tools.local_data.sql_feed_hazards import age_days, edition_transaction, keep_version, load_version, number, retire, save_state, stage_version
 from tools.local_data.sql_feeds import FeedError
 
 
@@ -836,7 +836,11 @@ def _asr_cut(zip_path: Path) -> tuple[dict, dict, str | None]:
             with z.open(f"{member}.dat") as handle:
                 for record in _asr_records(_count_lines(handle, physical), member):
                     fields = _asr_fields(record, member)
-                    if member == "RA" and fields[ASR_STATE] == "KS":
+                    if member == "RA":
+                        if fields[ASR_STATE] != "KS":
+                            continue
+                        if not fields[ASR_USI].strip() or fields[ASR_USI] in usis:
+                            raise FeedError("ASR_REGISTRATION_KEY")
                         usis.add(fields[ASR_USI])
                     if fields[ASR_USI] in usis:
                         kept.append(record)
@@ -910,7 +914,8 @@ def towers(ctx, recheck_days: int = ASR_RECHECK_DAYS) -> dict:
         if route is None:
             refused = any(r.startswith(("HTTP_4", "NOT_A_ZIP")) for r in reasons.values())
             code = "FCC_BLOCKED" if refused else "FCC_UNAVAILABLE"
-            save_state(ctx, db, "towers", {**state, "blocked": code, "routes": reasons, "checked": str(today)})
+            with edition_transaction(ctx, db, "towers", state):
+                core.set_state(db, ctx, "towers", {**state, "blocked": code, "routes": reasons, "checked": str(today)})
             raise FeedError(f"{code} no official FCC route served r_tower.zip to the pipeline's honest client: "
                             + "; ".join(f"{u} {r}" for u, r in reasons.items()))
         try:
@@ -919,24 +924,33 @@ def towers(ctx, recheck_days: int = ASR_RECHECK_DAYS) -> dict:
             raise FeedError("ASR_ZIP_UNREADABLE") from None
         if not kansas["RA"]:
             raise FeedError("ASR_KANSAS_EMPTY")
-        results, loaded = {}, 0
-        for member, (table, columns, _) in ASR_TABLES.items():
-            if not kansas[member]:
-                with core.pipeline_lock(ctx):
-                    retire(db, f"fcc-asr-{member.lower()}", member, table)
-                results[member] = "empty"
-                continue
-            width = len(columns) + (len(ASR_GEOMETRY) if member == "CO" else 0)
-            result = keep_version(ctx, db, feed="towers", source_id=f"fcc-asr-{member.lower()}", key=member, name=f"{member}-KS", ext=".dat.gz",
-                                  body=core.gz(b"".join(kansas[member])), url=route, fetched=fetched, original=archive, table=table, width=width,
-                                  rows=lambda path, member=member: _asr_rows(path, member),
-                                  extra={"citation": ASR_CITATION, "license": PUBLIC_DOMAIN, "terms": ASR_PAGE, "member": member, "file_creation_date": created,
-                                         "kansas_records": len(kansas[member]), "national_lines": lines[member]})
-            results[member], loaded = result["state"], loaded + result["rows"]
-        registrations = len(kansas["RA"])
-        save_state(ctx, db, "towers", {"checked": str(today), "fetched": str(today), "file_creation_date": created, "route": route, "registrations": registrations,
-                                       "blocked": None})
-        return {"state": "loaded" if loaded else "unchanged", "route": route, "file_creation_date": created, "registrations": registrations,
+        staged = {}
+        for member, records in kansas.items():
+            if records:
+                staged[member] = stage_version(
+                    ctx, feed="towers", key=member, name=f"{member}-KS", ext=".dat.gz",
+                    body=core.gz(b"".join(records)), url=route, fetched=fetched, original=archive,
+                    extra={"citation": ASR_CITATION, "license": PUBLIC_DOMAIN, "terms": ASR_PAGE, "member": member,
+                           "file_creation_date": created, "kansas_records": len(records), "national_lines": lines[member]})
+        edition = {"checked": str(today), "fetched": str(today), "file_creation_date": created, "route": route,
+                   "registrations": len(kansas["RA"]), "blocked": None, "archive_sha256": core.file_sha256(archive),
+                   "members": {m: staged[m][1] if m in staged else None for m in ASR_TABLES}}
+        results, loaded, retired = {}, 0, 0
+        with edition_transaction(ctx, db, "towers", state):
+            for member, (table, columns, _) in ASR_TABLES.items():
+                source_id = f"fcc-asr-{member.lower()}"
+                if member not in staged:
+                    retired += retire(db, source_id, member, table, manage_transaction=False)
+                    results[member] = "empty"
+                    continue
+                path, digest = staged[member]
+                result = load_version(db, ctx, source_id=source_id, key=member, path=path, digest=digest, url=route,
+                                      table=table, width=len(columns) + (len(ASR_GEOMETRY) if member == "CO" else 0),
+                                      rows=_asr_rows(path, member), manage_transaction=False)
+                results[member], loaded = result["state"], loaded + result["rows"]
+            core.set_state(db, ctx, "towers", edition)
+        return {"state": "loaded" if loaded or retired else "unchanged", "route": route,
+                "file_creation_date": created, "registrations": len(kansas["RA"]), "archive_sha256": edition["archive_sha256"],
                 "rows": loaded, "records": sum(len(v) for v in kansas.values()), "members": results}
     finally:
         archive.unlink(missing_ok=True)

@@ -211,9 +211,13 @@ def http_fetch(url: str, *, limit: int, timeout: int = 120, missing_ok: bool = F
                data: bytes | None = None) -> Fetched | None:
     """Fetch into memory with a byte ceiling; supplied data is a form POST."""
     def read(response):
+        expected = getattr(response, "length", None)
         body = response.read(limit + 1)
         if len(body) > limit:
             raise FeedError(f"RESPONSE_TOO_LARGE {url}")
+        # A sized read can end quietly on a dropped connection, even with parseable JSON.
+        if expected is not None and len(body) != expected:
+            raise http.client.HTTPException(f"Incomplete download: expected {expected} bytes, received {len(body)}")
         return Fetched(url, body, response.headers.get("Last-Modified"), response.headers.get("ETag"))
     return _get(url, read, timeout=timeout, missing_ok=missing_ok, attempts=attempts, data=data)
 
