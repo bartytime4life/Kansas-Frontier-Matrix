@@ -322,7 +322,7 @@ def verify(out_dir: Path = OUT_DIR) -> list[str]:
         if key[1] >= MEDIAN_FROM:
             try:
                 if not 15 <= float(row["median_age"]) <= 70:
-                    problems.append(f"{where}: median age {row['median_age']} is out of range")
+                    problems.append(f"{where}: median age is outside 15 to 70")
             except ValueError:
                 problems.append(f"{where}: published median age is missing")
         elif row["median_age"]:
