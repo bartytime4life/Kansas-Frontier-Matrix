@@ -50,6 +50,8 @@ Run `node --test tests/level-two.test.mjs tests/kansas-volume.test.mjs`. Kansas 
 
 ### Storm Lab and measured scans • HOLD
 
+Both dialogs use the browser’s native selectors. A menu attached to the page behind a modal cannot receive pointer input. In the built Observatory, open **Layers → Storm cells & rotation**. Check station and study in **3D Level II** and environment and camera in **Storm Lab** with a mouse, touch and keyboard. After loading a scan, check sweep, height and strength. Confirm the chosen value changes and the study stays open. With the picker closed, press Escape. The dialog should close, the source panel should stay open and focus should return to the launcher. Repeat with the Close button.
+
 Open Observatory storm details. **Storm Lab · simulation** runs a fictional prairie scene. Drag to change the viewing direction, adjust relief, or enable optional lightning in Night outbreak. Reduced motion starts paused. Inspect 3D echoes freezes the synthetic grid at that instant. Repeat to refresh. The base inset and inspector sample the same procedural field. The terrain is a perspective height field, not surveyed Kansas elevation. No simulation represents a report, historical reconstruction, forecast or warning.
 
 For observations, close the lab and choose **3D Level II · Kansas and Oklahoma**. Select a Kansas station and its report window. The direct source links remain available for manual verification. A matching digest means byte identity with the tested file only. Each scan accumulates over several minutes. Matching a review window does not associate any individual echo with a tornado.
