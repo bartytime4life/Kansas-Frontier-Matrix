@@ -54,6 +54,11 @@ test('median age is the published figure from 2010 and never made up before it',
   assert.equal(age.ageIn(jewell.median, 1989), null);
   assert.equal(age.ageIn(jewell.older, 2025), 32.2);
   assert.equal(age.countyAge('20049').oldestRank, 1, 'Elk has the highest median age');
+  assert.deepEqual([age.countyAge('20141').oldestRank, age.countyAge('20183').oldestRank], [4, 4], 'Osborne and Smith publish the same median, so they share a rank');
+  assert.equal(age.countyAge('20141').oldestTies, 2);
+  const cheyenne = age.countyAge('20023');
+  assert.equal(cheyenne.older[6], cheyenne.young[6], 'both shares round to the same tenth in 1996');
+  assert.equal(cheyenne.olderMore[6], true, 'but the counts say 65 and older is larger');
   const shares = age.pyramidShares([[1, 1], [2, 0]]);
   assert.deepEqual(shares, [[25, 25], [50, 0]]);
 });
@@ -82,5 +87,8 @@ test('a county’s age section shows shares, a pyramid with both years and the f
   assert.doesNotMatch(riley, /more people 65 and older than under 20/);
   assert.match(riley, /is 25\.6, the lowest of the 105 counties/);
   assert.match(riley, /youngest of 105/);
+  const osborne = text(h.render(h.exports.CountyAgeSection, { fips: '20141', name: 'Osborne County' }));
+  assert.match(osborne, /is 48\.6, the 4th highest, tied with one other county, of the 105 counties/);
+  assert.match(osborne, /4th oldest \(tied\) of 105/);
   assert.equal(h.render(h.exports.CountyAgeSection, { fips: '99999', name: 'Nowhere' }), null);
 });

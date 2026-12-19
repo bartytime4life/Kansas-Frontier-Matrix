@@ -180,7 +180,7 @@ export function TimeExplorer({ data, map }: { data: TimeData; map: TimeMap }) {
   const mean = climate && year >= data.climateYears[0] && year <= data.climateYears[1] ? data.means[layerId as "temp" | "rain" | "drought"][year - data.climateYears[0]]
     : layerId === "rivers" && year >= data.flowYears[0] && year <= data.flowYears[1] ? data.riverMedians[year - data.flowYears[0]]
     : layerId === "groundwater" && year >= data.groundwaterYears[0] && year <= data.groundwaterYears[1] ? data.groundwaterMedians[year - data.groundwaterYears[0]] : null;
-  const olderThanYoung = layerId === "older" && year >= data.olderYears[0] && year <= data.olderYears[1] ? Object.keys(data.older).filter(fips => data.older[fips][year - data.olderYears[0]] > data.young[fips][year - data.olderYears[0]]).length : 0;
+  const olderThanYoung = layerId === "older" && year >= data.olderYears[0] && year <= data.olderYears[1] ? Object.keys(data.olderMore).filter(fips => data.olderMore[fips][year - data.olderYears[0]]).length : 0;
   const shrinking = layerId === "growth" ? [...values.values()].filter(reading => reading && reading.value !== null && reading.value < 0).length : 0;
 
   return <div className={styles.explorer}>

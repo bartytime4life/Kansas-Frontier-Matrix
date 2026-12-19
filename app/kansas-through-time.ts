@@ -79,6 +79,8 @@ export type TimeData = {
   /** The same share for Kansas as a whole, and the percent under 20 per county, one per year. */
   kansasOlder: number[];
   young: Record<string, number[]>;
+  /** Whether a county had more people 65 and older than under 20, from the unrounded counts, one per year. */
+  olderMore: Record<string, boolean[]>;
   /** Totals over the counties with a figure; crop totals leave out NASS's combined-county rows, so they are not state totals. */
   totals: { people: number[]; storms: number[]; quakes: number[]; wheat: number[]; corn: number[]; cattle: number[] };
   /** Unweighted means across the 105 counties, one per climate year. */
@@ -97,7 +99,7 @@ export function kansasThroughTime(): TimeData {
   const counties = COUNTY_PAGES.map(county => ({ fips: county.fips, name: county.name, href: countyPath(county) }));
   const censusYears = countyHistory(counties[0].fips)!.population.map(([year]) => year);
   const temp: TimeData["temp"] = {}, rain: TimeData["rain"] = {}, drought: TimeData["drought"] = {};
-  const rivers: TimeData["rivers"] = {}, groundwater: TimeData["groundwater"] = {}, wheat: TimeData["wheat"] = {}, corn: TimeData["corn"] = {}, cattle: TimeData["cattle"] = {}, poverty: TimeData["poverty"] = {}, growth: TimeData["growth"] = {}, older: TimeData["older"] = {}, young: TimeData["young"] = {};
+  const rivers: TimeData["rivers"] = {}, groundwater: TimeData["groundwater"] = {}, wheat: TimeData["wheat"] = {}, corn: TimeData["corn"] = {}, cattle: TimeData["cattle"] = {}, poverty: TimeData["poverty"] = {}, growth: TimeData["growth"] = {}, older: TimeData["older"] = {}, young: TimeData["young"] = {}, olderMore: TimeData["olderMore"] = {};
   const people: TimeData["people"] = {}, density: TimeData["density"] = {}, storms: TimeData["storms"] = {}, quakes: TimeData["quakes"] = {};
   const [stormFirst, stormLast] = KANSAS_STORMS_SOURCE.years as [number, number];
   const stormDecades = Array.from({ length: Math.floor(stormLast / 10) - Math.floor(stormFirst / 10) + 1 }, (_, i) => Math.floor(stormFirst / 10) * 10 + i * 10);
@@ -134,7 +136,7 @@ export function kansasThroughTime(): TimeData {
     const yearly = countyPopulation(fips)?.people;
     if (yearly) growth[fips] = yearly.map((_, i) => changeSinceFirst(yearly, i));
     const ages = countyAge(fips);
-    if (ages) { older[fips] = ages.older; young[fips] = ages.young; }
+    if (ages) { older[fips] = ages.older; young[fips] = ages.young; olderMore[fips] = ages.olderMore; }
   }
   const climateYears = KANSAS_CLIMATE_SOURCE.years;
   const average = (table: Record<string, number[]>, digits: number) => Array.from({ length: climateYears[1] - climateYears[0] + 1 }, (_, i) => {
@@ -162,7 +164,7 @@ export function kansasThroughTime(): TimeData {
     cattleYears: [CATTLE_FIRST, CATTLE_LAST], cattle,
     povertyYears: [INCOME_FIRST, INCOME_LAST], poverty, kansasPoverty: KANSAS_INCOME.poverty,
     growthYears: [POPULATION_FIRST, POPULATION_LAST], growth, kansasGrowth: KANSAS_POPULATION.map((_, i) => changeSinceFirst(KANSAS_POPULATION, i)),
-    olderYears: [AGE_FIRST, AGE_LAST], older, young, kansasOlder: KANSAS_AGE.older,
+    olderYears: [AGE_FIRST, AGE_LAST], older, young, olderMore, kansasOlder: KANSAS_AGE.older,
     totals: { people: sum(people, censusYears.length), storms: sum(storms, stormDecades.length), quakes: sum(quakes, quakeYears[1] - quakeYears[0] + 1), wheat: sum(wheat, CROPS_LAST - CROPS_FIRST + 1), corn: sum(corn, CROPS_LAST - CROPS_FIRST + 1), cattle: sum(cattle, CATTLE_LAST - CATTLE_FIRST + 1) },
     means: { temp: average(temp, 2), rain: average(rain, 1), drought: average(drought, 2) },
   };

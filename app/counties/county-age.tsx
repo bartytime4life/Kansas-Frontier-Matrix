@@ -56,13 +56,14 @@ export function CountyAgeSection({ fips, name }: { fips: string; name: string })
   const last = years.length - 1;
   const groups = county.pyramid[AGE_LAST], before = county.pyramid[AGE_FIRST];
   const older = county.older[last], young = county.young[last];
+  const tied = county.oldestTies > 1, lowest = county.oldestRank + county.oldestTies - 1 === AGE_COUNTIES;
   const median = county.median[last], medianBase = county.median[MEDIAN_FIRST - AGE_FIRST];
   const kansasOlder = KANSAS_AGE.older[last];
   return <section aria-labelledby="county-age">
     <h2 id="county-age">Ages</h2>
-    <p>On July 1, {AGE_LAST}, {older.toFixed(1)}% of {name}&rsquo;s people were 65 or older (Kansas: {kansasOlder.toFixed(1)}%) and {young.toFixed(1)}% were under 20. In {AGE_FIRST} those shares were {county.older[0].toFixed(1)}% and {county.young[0].toFixed(1)}%.{older > young ? <> It now has more people 65 and older than under 20.</> : null}{median !== null ? <> Its median age, as the Census Bureau publishes it, is {median.toFixed(1)}, {county.oldestRank === 1 ? "the highest" : county.oldestRank === AGE_COUNTIES ? "the lowest" : `the ${ordinal(county.oldestRank)} highest`} of the {AGE_COUNTIES} counties.</> : null}</p>
+    <p>On July 1, {AGE_LAST}, {older.toFixed(1)}% of {name}&rsquo;s people were 65 or older (Kansas: {kansasOlder.toFixed(1)}%) and {young.toFixed(1)}% were under 20. In {AGE_FIRST} those shares were {county.older[0].toFixed(1)}% and {county.young[0].toFixed(1)}%.{county.olderMore[last] ? <> It now has more people 65 and older than under 20.</> : null}{median !== null ? <> Its median age, as the Census Bureau publishes it, is {median.toFixed(1)}, {lowest ? "the lowest" : county.oldestRank === 1 ? "the highest" : `the ${ordinal(county.oldestRank)} highest`}{tied ? `, tied with ${county.oldestTies - 1 === 1 ? "one other county" : `${county.oldestTies - 1} other counties`},` : ""} of the {AGE_COUNTIES} counties.</> : null}</p>
     <ul className={styles.climateFacts}>
-      {median !== null && <li><span>Median age, {AGE_LAST}</span><strong>{median.toFixed(1)}</strong><em>{medianBase !== null ? `${medianBase.toFixed(1)} in ${MEDIAN_FIRST}; ` : ""}{county.oldestRank === AGE_COUNTIES ? "youngest" : `${ordinal(county.oldestRank)} oldest`} of {AGE_COUNTIES}</em></li>}
+      {median !== null && <li><span>Median age, {AGE_LAST}</span><strong>{median.toFixed(1)}</strong><em>{medianBase !== null ? `${medianBase.toFixed(1)} in ${MEDIAN_FIRST}; ` : ""}{lowest ? "youngest" : `${ordinal(county.oldestRank)} oldest`}{tied ? " (tied)" : ""} of {AGE_COUNTIES}</em></li>}
       <li><span>65 and older, {AGE_LAST}</span><strong>{older.toFixed(1)}%</strong><em>{county.older[0].toFixed(1)}% in {AGE_FIRST}</em></li>
       <li><span>Under 20, {AGE_LAST}</span><strong>{young.toFixed(1)}%</strong><em>{county.young[0].toFixed(1)}% in {AGE_FIRST}</em></li>
       <li><span>85 and older, {AGE_LAST}</span><strong>{NUMBER.format(county.oldest[last])}</strong><em>{NUMBER.format(county.oldest[0])} in {AGE_FIRST}</em></li>
