@@ -3,8 +3,8 @@
   "schema_version": "1.0.0",
   "profile_status": "PROPOSED_INACTIVE",
   "execution_mode": "FIXTURE_ONLY",
-  "id": "release-manifest:c5d2f1aa349d32fa7998bc9c",
-  "spec_hash": "sha256:c5d2f1aa349d32fa7998bc9c183a58c3375cff03f98ae0cbe651a17eba2d17e6",
+  "id": "release-manifest:6b3ae223f391ac3cf768c4cf",
+  "spec_hash": "sha256:6b3ae223f391ac3cf768c4cf16894bc738660f0eaaebca80790d12f8d62f601a",
   "release_id": "release:settlements-infrastructure:kansas-county-jobs:v1",
   "release_version": "v1",
   "title": "Kansas county jobs by industry v1: establishments, employees and payroll by NAICS sector 1998-2023, Census County Business Patterns",
@@ -51,7 +51,9 @@
     "data/raw/settlements-infrastructure/kansas-county-jobs/capture-manifest.json"
   ],
   "policy_decision_refs": [],
-  "promotion_decision_refs": [],
+  "promotion_decision_refs": [
+    "release/promotion_decisions/settlements-infrastructure/kansas-county-jobs-v1.json"
+  ],
   "review_record_refs": [],
   "catalog_refs": [],
   "proof_refs": [
@@ -63,7 +65,7 @@
   "attestation_refs": [],
   "release_scope": {
     "audience": "INTERNAL",
-    "rights_status": "UNKNOWN",
+    "rights_status": "APPROVED",
     "sensitivity_status": "PUBLIC_SAFE",
     "generalized": false,
     "transform_receipt_refs": []
