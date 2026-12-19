@@ -321,8 +321,9 @@ test('the jobs layer shades County Business Patterns employees and leaves withhe
   let tree = explorer.render(explorer.exports.TimeExplorer, { data, map: time.THROUGH_TIME_MAP });
   findNode(tree, node => node.type === 'button' && /^Jobs/.test(text(node))).props.onClick();
   tree = explorer.render(explorer.exports.TimeExplorer, { data, map: time.THROUGH_TIME_MAP });
-  assert.match(text(tree), /paid private employees in mid-March in the \d+ counties with a published total/);
+  assert.match(text(tree), /paid private employees in mid-March in the \d+ counties with a published total\. Jobs without a fixed county are excluded/);
   const strip = explorer.render(explorer.exports.TotalsStrip, { data, layer: 'jobs', year: 2000, onPick: () => {} });
   assert.match(text(strip), /March 2023: 1,194,585 paid private employees in the 105 counties with a published total/);
-  assert.match(text(strip), /not a state total in years the Census Bureau withheld some/);
+  assert.match(text(strip), /March 2007: [\d,]+ paid private employees in the 103 counties with a published total/);
+  assert.match(text(findNode(strip, node => node.type === 'figcaption')), /Jobs without a fixed county are excluded even when all 105 counties report/);
 });
