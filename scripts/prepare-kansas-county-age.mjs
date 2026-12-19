@@ -69,17 +69,23 @@ export function buildKansasAge(inputs) {
   }
   const counties = {};
   for (const row of summary) {
-    const county = counties[row.county_fips] ??= { older: [], young: [], median: [], oldest: [] };
+    const county = counties[row.county_fips] ??= { older: [], young: [], olderMore: [], median: [], oldest: [] };
     const i = Number(row.year) - first, population = Number(row.population);
     county.older[i] = share(Number(row.age_65_plus), population);
     county.young[i] = share(Number(row.under_20), population);
+    county.olderMore[i] = Number(row.age_65_plus) > Number(row.under_20);
     county.oldest[i] = Number(row.age_85_plus);
     county.median[i] = row.median_age === '' ? null : Number(row.median_age);
   }
   for (const [fips, rows] of byCounty) counties[fips].pyramid = pyramid(rows);
   const lastIndex = last - first;
-  const order = Object.keys(counties).sort((a, b) => counties[b].median[lastIndex] - counties[a].median[lastIndex] || a.localeCompare(b));
-  order.forEach((fips, i) => { counties[fips].oldestRank = i + 1; });
+  // Equal published medians share a rank (1 + the counties with a higher median) and say how many share it.
+  const medians = Object.values(counties).map(county => county.median[lastIndex]);
+  for (const county of Object.values(counties)) {
+    const value = county.median[lastIndex];
+    county.oldestRank = 1 + medians.filter(other => other > value).length;
+    county.oldestTies = medians.filter(other => other === value).length;
+  }
   const statewide = year => {
     const rows = state.filter(row => Number(row.year) === year).map(row => Number(row.male) + Number(row.female));
     const total = rows.reduce((sum, value) => sum + value, 0);

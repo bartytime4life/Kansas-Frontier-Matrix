@@ -7,7 +7,8 @@
 import table from "./kansas-county-age.generated.json";
 
 export type Pyramid = Record<string, [number, number][]>;
-export type CountyAge = { older: number[]; young: number[]; oldest: number[]; median: (number | null)[]; pyramid: Pyramid; oldestRank: number };
+/** olderMore compares the unrounded counts (65 and older against under 20); oldestRank is shared by equal medians, oldestTies says how many share it. */
+export type CountyAge = { older: number[]; young: number[]; olderMore: boolean[]; oldest: number[]; median: (number | null)[]; pyramid: Pyramid; oldestRank: number; oldestTies: number };
 
 export const KANSAS_AGE_SOURCE = table.source as typeof table.source & { years: [number, number]; medianYears: [number, number] };
 export const KANSAS_AGE_DOWNLOADS = table.downloads;
