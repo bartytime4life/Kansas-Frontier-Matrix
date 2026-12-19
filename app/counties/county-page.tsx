@@ -20,6 +20,7 @@ import { CountyCropsSection } from "./county-crops";
 import { CountyCattleSection } from "./county-cattle";
 import { CountyIncomeSection } from "./county-income";
 import { CountyPopulationSection } from "./county-population";
+import { CountyAgeSection } from "./county-age";
 import { CountyEarthquakesSection } from "./county-earthquakes";
 import { CountyClimateSection } from "./county-climate";
 import { CountyLocator } from "./county-locator";
@@ -83,6 +84,7 @@ export function CountyPage({ slug }: { slug: string }) {
       <p className={styles.source}>Inventory as of {COUNTY_FACTS_SOURCES.bridges.inventoryAsOf}. These are inventory records, which are not always one physical bridge each. A recorded status is the inventory&rsquo;s own attribute, not a current safety assessment or permission to enter a structure.</p>
       <CountyHistorySection fips={county.fips} name={county.name} />
       <CountyPopulationSection fips={county.fips} name={county.name} />
+      <CountyAgeSection fips={county.fips} name={county.name} />
       <CountyTownsSection fips={county.fips} name={county.name} />
       <CountyIncomeSection fips={county.fips} name={county.name} />
       <CountyWaterSection fips={county.fips} name={county.name} />

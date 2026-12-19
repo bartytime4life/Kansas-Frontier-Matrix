@@ -48,6 +48,7 @@ export const LAYERS: Layer[] = [
   { id: "cattle", label: "Cattle", unit: "cattle and calves on hand January 1", edges: [10000, 25000, 50000, 100000, 200000], from: 1975, to: data => Math.min(data.cattleYears[1], data.last), note: "USDA NASS county estimates of all cattle and calves on hand each January 1, feedlot cattle included. Dark, unshaded counties are years NASS did not publish separately, not zero. The southwest's big numbers are its feedlots, which grew beside the irrigated corn and sorghum that feed them." },
   { id: "poverty", label: "Poverty", unit: "of people in poverty (estimate)", edges: [8, 10, 12, 14, 17], from: 1993, to: data => data.povertyYears[1], note: "The Census Bureau's Small Area Income and Poverty Estimates: the share of each county's people living below the poverty line. These are model estimates with a 90% range, not counts; small counties' ranges are wide. Dark, unshaded counties in 1994 and 1996 are years with no county estimates, not zero. Counties with a university read higher, because poverty counts students living off campus." },
   { id: "growth", label: "Growth since 1980", unit: "people since the 1980 census", edges: GROWTH_EDGES, ramp: PDSI_RAMP, labels: GROWTH_LABELS, from: 1980, to: data => Math.min(data.growthYears[1], data.last), note: "Each county's population against its own 1980 census count: the Census Bureau's July 1 estimate for each later year (intercensal to 2019, Vintage 2025 after). Estimates, not counts, and a small county's estimate can move by more than its real change in one year. Brown counties have fewer people than in 1980, teal more." },
+  { id: "older", label: "Age 65 and older", unit: "of people 65 or older (estimate)", edges: [12, 15, 18, 21, 25], from: 1990, to: data => Math.min(data.olderYears[1], data.last), note: "The share of each county's people who were 65 or older on July 1, from the Census Bureau's age estimates (intercensal to 2019, Vintage 2025 after). Estimates, not counts. A county shades lighter as its older share grows, which can mean more older people or fewer young ones; the county pages show both." },
   { id: "groundwater", label: "Groundwater", unit: "from each well’s 1961–1970 level", edges: GROUNDWATER_EDGES, ramp: GROUNDWATER_RAMP, labels: GROUNDWATER_LABELS, classify: groundwaterClass, from: 1961, to: data => data.groundwaterYears[1], note: "How far the water table in the county’s USGS wells stood below or above each well’s own 1961–1970 winter level (the middle well where a county has several), measured each winter before irrigation pumping starts. Dark, unshaded counties had no well with a 1961–1970 level measured that winter. Most western wells reach the High Plains (Ogallala) aquifer. The statewide network stopped reaching USGS after 2016, so the layer ends in 2015." },
 ];
 
@@ -84,6 +85,10 @@ export function valueAt(data: TimeData, layer: TimeLayerId, fips: string, year: 
     if (year < data.growthYears[0] || year > data.growthYears[1]) return null;
     return { value: data.growth[fips]?.[year - data.growthYears[0]] ?? null, period: year === data.growthYears[0] ? `${year} census` : `July 1, ${year} estimate` };
   }
+  if (layer === "older") {
+    if (year < data.olderYears[0] || year > data.olderYears[1]) return null;
+    return { value: data.older[fips]?.[year - data.olderYears[0]] ?? null, period: `July 1, ${year} estimate` };
+  }
   if (layer === "poverty") {
     if (year < data.povertyYears[0] || year > data.povertyYears[1]) return null;
     return { value: data.poverty[fips]?.[year - data.povertyYears[0]] ?? null, period: String(year) };
@@ -111,7 +116,7 @@ export const shadeOf = (layer: Layer, value: number | null | undefined) => value
 
 /** Class labels. Counts get closed ranges ("0", "1–2", "3–9"); density shares its edges. */
 export function legendLabels(layer: TimeLayerId, edges: readonly number[]) {
-  const counts = layer !== "density" && layer !== "poverty";
+  const counts = layer !== "density" && layer !== "poverty" && layer !== "older";
   const range = (from: number, to: number) => from === to ? format(layer, from) : `${format(layer, from)} – ${format(layer, to)}`;
   return [
     counts ? range(0, edges[0] - 1) : `Under ${format(layer, edges[0])}`,
@@ -120,10 +125,10 @@ export function legendLabels(layer: TimeLayerId, edges: readonly number[]) {
   ];
 }
 
-export const format = (layer: TimeLayerId, value: number | null) => value === null ? (layer === "rivers" ? "No gauge record" : layer === "groundwater" ? "No reference well" : layer === "wheat" || layer === "corn" || layer === "cattle" ? "Not published" : layer === "poverty" ? "No estimate" : "No count")
+export const format = (layer: TimeLayerId, value: number | null) => value === null ? (layer === "rivers" ? "No gauge record" : layer === "groundwater" ? "No reference well" : layer === "wheat" || layer === "corn" || layer === "cattle" ? "Not published" : layer === "poverty" || layer === "older" ? "No estimate" : "No count")
   : layer === "groundwater" ? (Math.abs(value) < 1 ? "within 1 ft" : `${value < 0 ? "fell" : "rose"} ${whole.format(Math.abs(value))} ft`)
   : layer === "temp" ? degreesDelta(value) : layer === "rain" || layer === "rivers" ? `${whole.format(value)}%` : layer === "drought" ? pdsiText(value)
-  : layer === "poverty" ? `${value.toFixed(1)}%` : layer === "growth" ? `${value > 0 ? "+" : value < 0 ? "−" : ""}${Math.abs(value).toFixed(1)}%` : layer === "density" ? tenth.format(value) : whole.format(value);
+  : layer === "poverty" || layer === "older" ? `${value.toFixed(1)}%` : layer === "growth" ? `${value > 0 ? "+" : value < 0 ? "−" : ""}${Math.abs(value).toFixed(1)}%` : layer === "density" ? tenth.format(value) : whole.format(value);
 
 /** Boundary versions in force at the end of a year; after the atlas ends (2000), today's lines. */
 export function linesFor(map: TimeMap, year: number) {
@@ -175,6 +180,7 @@ export function TimeExplorer({ data, map }: { data: TimeData; map: TimeMap }) {
   const mean = climate && year >= data.climateYears[0] && year <= data.climateYears[1] ? data.means[layerId as "temp" | "rain" | "drought"][year - data.climateYears[0]]
     : layerId === "rivers" && year >= data.flowYears[0] && year <= data.flowYears[1] ? data.riverMedians[year - data.flowYears[0]]
     : layerId === "groundwater" && year >= data.groundwaterYears[0] && year <= data.groundwaterYears[1] ? data.groundwaterMedians[year - data.groundwaterYears[0]] : null;
+  const olderThanYoung = layerId === "older" && year >= data.olderYears[0] && year <= data.olderYears[1] ? Object.keys(data.older).filter(fips => data.older[fips][year - data.olderYears[0]] > data.young[fips][year - data.olderYears[0]]).length : 0;
   const shrinking = layerId === "growth" ? [...values.values()].filter(reading => reading && reading.value !== null && reading.value < 0).length : 0;
 
   return <div className={styles.explorer}>
@@ -196,7 +202,7 @@ export function TimeExplorer({ data, map }: { data: TimeData; map: TimeMap }) {
       </div>
     </div>
     <p className={styles.status} role="status">{period
-      ? <><strong>{period}</strong> · {climate && mean !== null ? `mean of the ${counted} counties: ${format(layerId, mean)} ${layerId === "drought" ? "(drought index)" : layer.unit}` : layerId === "rivers" ? (mean !== null ? `median of the ${counted} counties with a gauge: ${format(layerId, mean)} ${layer.unit}` : "no gauge measured this whole year") : layerId === "groundwater" ? (mean !== null ? `median of the ${counted} counties with a reference well: ${format(layerId, mean)} ${layer.unit}` : "no reference well measured this winter") : layerId === "growth" ? `Kansas as a whole: ${format(layerId, data.kansasGrowth[year - data.growthYears[0]] ?? null)} since the 1980 census; ${shrinking} of ${counted} counties have fewer people than in 1980` : layerId === "poverty" ? (counted > 0 ? `Kansas as a whole: ${format(layerId, data.kansasPoverty[year - data.povertyYears[0]] ?? null)} ${layer.unit}; ${counted} counties with an estimate` : "no county estimates this year") : layerId === "density" ? `${counted} counties with a count` : `${whole.format(total)} ${layer.unit} across ${counted} counties`} · county lines as of {year > 2000 ? "today" : `the end of ${year}`}</>
+      ? <><strong>{period}</strong> · {climate && mean !== null ? `mean of the ${counted} counties: ${format(layerId, mean)} ${layerId === "drought" ? "(drought index)" : layer.unit}` : layerId === "rivers" ? (mean !== null ? `median of the ${counted} counties with a gauge: ${format(layerId, mean)} ${layer.unit}` : "no gauge measured this whole year") : layerId === "groundwater" ? (mean !== null ? `median of the ${counted} counties with a reference well: ${format(layerId, mean)} ${layer.unit}` : "no reference well measured this winter") : layerId === "growth" ? `Kansas as a whole: ${format(layerId, data.kansasGrowth[year - data.growthYears[0]] ?? null)} since the 1980 census; ${shrinking} of ${counted} counties have fewer people than in 1980` : layerId === "older" ? `Kansas as a whole: ${format(layerId, data.kansasOlder[year - data.olderYears[0]] ?? null)} ${layer.unit}; ${olderThanYoung} of ${counted} counties have more people 65 and older than under 20` : layerId === "poverty" ? (counted > 0 ? `Kansas as a whole: ${format(layerId, data.kansasPoverty[year - data.povertyYears[0]] ?? null)} ${layer.unit}; ${counted} counties with an estimate` : "no county estimates this year") : layerId === "density" ? `${counted} counties with a count` : `${whole.format(total)} ${layer.unit} across ${counted} counties`} · county lines as of {year > 2000 ? "today" : `the end of ${year}`}</>
       : <>{layer.label}: no figures before {layer.from}. Showing the county lines as of the end of {year}.</>}</p>
 
     {shownView === "map" ? <div className={styles.mapWrap}>
@@ -225,7 +231,7 @@ export function TimeExplorer({ data, map }: { data: TimeData; map: TimeMap }) {
       }))} colors={Object.fromEntries(map.counties.map(county => {
         const reading = valueAt(data, layerId, county.fips, year);
         return [county.fips, shadeOf(layer, reading?.value)];
-      }))} scaleMax={layer.edges.at(-1)! * 4} valueText={layerId === "poverty" ? value => format(layerId, value) : undefined} names={Object.fromEntries(data.counties.map(county => [county.fips, county.name]))} unit={layer.unit} />
+      }))} scaleMax={layer.edges.at(-1)! * 4} valueText={layerId === "poverty" || layerId === "older" ? value => format(layerId, value) : undefined} names={Object.fromEntries(data.counties.map(county => [county.fips, county.name]))} unit={layer.unit} />
     </Suspense>}
 
     <div className={styles.legendRow}>
@@ -256,6 +262,9 @@ export function TotalsStrip({ data, layer, year, onPick }: { data: TimeData; lay
         .filter(item => item.at <= data.last)
     : layer === "poverty"
       ? data.kansasPoverty.flatMap((value, i) => value === null ? [] : [{ at: data.povertyYears[0] + i, span: 1, value, label: `${data.povertyYears[0] + i}: ${value.toFixed(1)}% of Kansans in poverty (estimate)` }])
+    : layer === "older"
+      ? data.kansasOlder.map((value, i) => ({ at: data.olderYears[0] + i, span: 1, value, label: `July 1, ${data.olderYears[0] + i}: ${value.toFixed(1)}% of Kansans 65 or older (estimate)` }))
+        .filter(item => item.at <= data.last)
     : layer === "quakes"
       ? data.totals.quakes.map((value, i) => ({ at: data.quakeYears[0] + i, span: 1, value, label: `${data.quakeYears[0] + i}: ${whole.format(value)} earthquakes` }))
       : data.censusYears.map((census, i) => ({ at: census, span: 10, value: data.totals.people[i], label: `${census} census: ${whole.format(data.totals.people[i])} people in the counties with a count${census < 1900 ? " (counties later dissolved are not included, so this is below the statewide count)" : ""}` }));
@@ -263,7 +272,7 @@ export function TotalsStrip({ data, layer, year, onPick }: { data: TimeData; lay
   const max = Math.max(...series.map(item => item.value), 1);
   const ticks = [1860, 1880, 1900, 1920, 1940, 1960, 1980, 2000, 2020];
   return <figure className={styles.strip}>
-    <figcaption>{layer === "poverty" ? "Share of all Kansans in poverty each year, Census estimate (no county estimates in 1994 or 1996)" : layer === "cattle" ? "Cattle and calves on hand each January 1 in the counties NASS published separately (not a state total in years it combined counties)" : layer === "wheat" || layer === "corn" ? `Acres of ${layer === "wheat" ? "winter wheat" : "corn for grain"} harvested in the counties NASS published separately, each year (not a state total in years it combined counties)` : layer === "storms" ? "Storm records statewide, by decade" : layer === "quakes" ? "Earthquakes statewide, by year" : "People counted in today’s 105 counties, each census (early years leave out dissolved counties)"} · click to jump</figcaption>
+    <figcaption>{layer === "older" ? "Share of all Kansans 65 or older each July 1, Census estimate" : layer === "poverty" ? "Share of all Kansans in poverty each year, Census estimate (no county estimates in 1994 or 1996)" : layer === "cattle" ? "Cattle and calves on hand each January 1 in the counties NASS published separately (not a state total in years it combined counties)" : layer === "wheat" || layer === "corn" ? `Acres of ${layer === "wheat" ? "winter wheat" : "corn for grain"} harvested in the counties NASS published separately, each year (not a state total in years it combined counties)` : layer === "storms" ? "Storm records statewide, by decade" : layer === "quakes" ? "Earthquakes statewide, by year" : "People counted in today’s 105 counties, each census (early years leave out dissolved counties)"} · click to jump</figcaption>
     <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Statewide totals through time">
       {ticks.map(tick => <text key={tick} x={x(tick)} y={height - 6} textAnchor="middle" className={styles.axis}>{tick}</text>)}
       <line x1={left} x2={width - right} y1={height - bottom} y2={height - bottom} className={styles.baseline} />

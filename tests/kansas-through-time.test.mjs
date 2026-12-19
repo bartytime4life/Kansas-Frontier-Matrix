@@ -17,10 +17,11 @@ const crops = await compile('app/kansas-county-crops.ts', { './kansas-county-cro
 const cattle = await compile('app/kansas-county-cattle.ts', { './kansas-county-cattle.generated.json': await json('app/kansas-county-cattle.generated.json') });
 const income = await compile('app/kansas-county-income.ts', { './kansas-county-income.generated.json': await json('app/kansas-county-income.generated.json') });
 const population = await compile('app/kansas-county-population.ts', { './kansas-county-population.generated.json': await json('app/kansas-county-population.generated.json') });
+const age = await compile('app/kansas-county-age.ts', { './kansas-county-age.generated.json': await json('app/kansas-county-age.generated.json') });
 const groundwater = await compile('app/kansas-groundwater.ts', { './kansas-groundwater.generated.json': await json('app/kansas-groundwater.generated.json') });
 const map = await compile('app/kansas-county-map.ts', { './kansas-county-map.generated.json': await json('app/kansas-county-map.generated.json') });
 const time = await compile('app/kansas-through-time.ts', {
-  './county-pages': pages, './county-history': history, './kansas-county-storms': storms, './kansas-county-earthquakes': quakes, './kansas-county-map': map, './kansas-county-climate': climate, './kansas-river-flow': rivers, './kansas-groundwater': groundwater, './kansas-county-crops': crops, './kansas-county-cattle': cattle, './kansas-county-income': income, './kansas-county-population': population,
+  './county-pages': pages, './county-history': history, './kansas-county-storms': storms, './kansas-county-earthquakes': quakes, './kansas-county-map': map, './kansas-county-climate': climate, './kansas-river-flow': rivers, './kansas-groundwater': groundwater, './kansas-county-crops': crops, './kansas-county-cattle': cattle, './kansas-county-income': income, './kansas-county-population': population, './kansas-county-age': age,
 });
 const data = JSON.parse(JSON.stringify(time.kansasThroughTime()));
 const css = { default: {} };
@@ -264,6 +265,26 @@ test('the poverty layer shows Census estimates, leaves 1994 and 1996 unshaded an
   const strip = explorer.render(explorer.exports.TotalsStrip, { data, layer: 'poverty', year: 2000, onPick: () => {} });
   assert.match(text(strip), /no county estimates in 1994 or 1996/);
   assert.match(text(strip), /2024: 10\.9% of Kansans in poverty/);
+});
+
+test('the age layer shades the share 65 and older from the Census age estimates, never adding percents', () => {
+  const { valueAt, LAYERS, shadeOf, format, legendLabels } = explorer.exports;
+  assert.deepEqual(data.olderYears, [1990, 2025]);
+  assert.deepEqual({ ...valueAt(data, 'older', '20089', 2025) }, { value: 32.2, period: 'July 1, 2025 estimate' });
+  assert.equal(valueAt(data, 'older', '20089', 1989), null);
+  assert.equal(data.kansasOlder[0], 13.8);
+  assert.equal(data.kansasOlder.at(-1), 18.9);
+  const layer = LAYERS.find(item => item.id === 'older');
+  assert.equal(shadeOf(layer, 32.2), shadeOf(layer, 40), 'the oldest counties share the top class');
+  assert.equal(format('older', 18.9), '18.9%');
+  assert.equal(format('older', null), 'No estimate');
+  assert.equal(legendLabels('older', layer.edges)[0], 'Under 12.0%');
+  let tree = explorer.render(explorer.exports.TimeExplorer, { data, map: time.THROUGH_TIME_MAP });
+  findNode(tree, node => node.type === 'button' && /^Age 65 and older/.test(text(node))).props.onClick();
+  tree = explorer.render(explorer.exports.TimeExplorer, { data, map: time.THROUGH_TIME_MAP });
+  assert.match(text(tree), /Kansas as a whole: \d+\.\d% of people 65 or older \(estimate\); \d+ of 105 counties have more people 65 and older than under 20/);
+  const strip = explorer.render(explorer.exports.TotalsStrip, { data, layer: 'older', year: 2000, onPick: () => {} });
+  assert.match(text(strip), /July 1, 2025: 18\.9% of Kansans 65 or older/);
 });
 
 test('the growth layer compares each county with its own 1980 census on a diverging scale, labelled as estimates', () => {

@@ -193,3 +193,7 @@
 .climateFacts strong { display: block; font-size: 1.3rem; color: #e6edf5; font-variant-numeric: tabular-nums; }
 .climateFacts em { font-style: normal; font-size: 0.82rem; color: #9caebf; }
 .chartPair { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0 20px; }
+
+/* ---- Ages: population pyramid ---- */
+.pyramid { margin: 10px 0; max-width: 560px; }
+.pyramidThen { fill: none; stroke: #e6edf5; stroke-width: 1.5; stroke-linejoin: round; }
