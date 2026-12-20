@@ -1,0 +1,91 @@
+{
+  "object_type": "ReleaseManifest",
+  "schema_version": "1.0.0",
+  "profile_status": "PROPOSED_INACTIVE",
+  "execution_mode": "FIXTURE_ONLY",
+  "id": "release-manifest:e6d33339be4ccbf5ebbc5f33",
+  "spec_hash": "sha256:e6d33339be4ccbf5ebbc5f3330546b63406b304918488e4efd34b20462b59f5e",
+  "release_id": "release:settlements-infrastructure:kansas-county-housing-permits:v1",
+  "release_version": "v1",
+  "title": "Kansas county building permits v1: new housing units authorized by building size 1990-2025, Census Building Permits Survey",
+  "lifecycle_state": "CANDIDATE",
+  "release_state": "CANDIDATE",
+  "artifact_count": 4,
+  "artifacts": [
+    {
+      "artifact_ref": "data/processed/settlements-infrastructure/kansas-county-housing-permits/v1/county_permit_years.csv",
+      "digest": "sha256:6de5ced734cb08c4a41b6b195ef46a77dc379cc090ba69c5944e334e123daa45",
+      "media_type": "text/csv",
+      "role": "DATASET"
+    },
+    {
+      "artifact_ref": "data/processed/settlements-infrastructure/kansas-county-housing-permits/v1/sha256sums.txt",
+      "digest": "sha256:a6f0e96ac8cf658813391d07dabab81b9b1a8e35153043b0f68c10878486db2b",
+      "media_type": "text/plain",
+      "role": "PROOF"
+    },
+    {
+      "artifact_ref": "data/processed/settlements-infrastructure/kansas-county-housing-permits/v1/validation_report.json",
+      "digest": "sha256:6b31cfca4304e757d8df066e31a7fbd0a1bd6162074a98c4231b7c75f03a842d",
+      "media_type": "application/json",
+      "role": "REPORT"
+    },
+    {
+      "artifact_ref": "data/raw/settlements-infrastructure/kansas-county-housing-permits/capture-manifest.json",
+      "digest": "sha256:e08f9f048ca8e3978fd407fc497d01cf5069cd2cb56f6f8244c7aef24dfd154e",
+      "media_type": "application/json",
+      "role": "EVIDENCE_BUNDLE"
+    }
+  ],
+  "source_descriptor_refs": [
+    "https://www.census.gov/construction/bps/",
+    "https://www2.census.gov/econ/bps/County/"
+  ],
+  "evidence_bundle_refs": [
+    "data/raw/settlements-infrastructure/kansas-county-housing-permits/capture-manifest.json"
+  ],
+  "policy_decision_refs": [],
+  "promotion_decision_refs": [],
+  "review_record_refs": [],
+  "catalog_refs": [],
+  "proof_refs": [
+    "data/processed/settlements-infrastructure/kansas-county-housing-permits/v1/sha256sums.txt"
+  ],
+  "receipt_refs": [
+    "data/processed/settlements-infrastructure/kansas-county-housing-permits/build-receipt.json"
+  ],
+  "attestation_refs": [],
+  "release_scope": {
+    "audience": "INTERNAL",
+    "rights_status": "UNKNOWN",
+    "sensitivity_status": "PUBLIC_SAFE",
+    "generalized": false,
+    "transform_receipt_refs": []
+  },
+  "temporal": {
+    "assembled_at": "2026-12-20T00:00:00Z",
+    "effective_from": null,
+    "effective_to": null
+  },
+  "lineage": {
+    "previous_release_manifest_ref": null,
+    "correction_refs": [],
+    "withdrawal_ref": null,
+    "rollback_ref": "docs/domains/settlements-infrastructure/kansas-county-housing-permits.md#rollback"
+  },
+  "provenance": {
+    "run_receipt_ref": "data/processed/settlements-infrastructure/kansas-county-housing-permits/build-receipt.json",
+    "validator_implementation_ref": "tools/validators/release/validate_release_manifest.py"
+  },
+  "governance": {
+    "references_resolved": false,
+    "artifacts_verified": false,
+    "policy_evaluated": false,
+    "review_authenticated": false,
+    "signatures_verified": false,
+    "promotion_authorized": false,
+    "release_authorized": false,
+    "publication_authorized": false,
+    "public_use_allowed": false
+  }
+}
