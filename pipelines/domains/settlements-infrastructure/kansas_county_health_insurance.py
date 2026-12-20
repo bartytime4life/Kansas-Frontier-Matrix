@@ -224,9 +224,12 @@ def verify(out_dir: Path = OUT_DIR) -> list[str]:
     keys = [_order(row) for row in rows]
     if keys != sorted(keys) or len(set(keys)) != len(keys):
         problems.append("county_insurance_years.csv must be sorted with no repeated county, year and group")
-    expected = len(counties) * (LAST - FIRST + 1) * len(AGES) * len(INCOMES)
-    if len(rows) != expected:
-        problems.append(f"{len(rows)} rows, expected every county, year and group ({expected})")
+    expected = {(fips, str(year), age, income) for fips in counties for year in range(FIRST, LAST + 1)
+                for age in AGES.values() for income in INCOMES.values()}
+    actual = {(row["county_fips"], row["year"], row["age_group"], row["income_group"]) for row in rows}
+    if actual != expected:
+        problems.append(f"county, year and group rows differ from the expected set: {len(expected - actual)} missing, "
+                        f"{len(actual - expected)} unexpected")
     by_key = {}
     for row in rows:
         where = f"{row['county_fips']} {row['year']} {row['age_group']} {row['income_group']}"

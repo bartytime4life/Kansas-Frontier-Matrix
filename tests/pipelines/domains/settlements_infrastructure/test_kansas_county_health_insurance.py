@@ -2,6 +2,7 @@
 import csv
 import importlib.util
 import json
+import shutil
 import sys
 from pathlib import Path
 
@@ -25,6 +26,16 @@ def read(module):
 
 def test_committed_dataset_verifies():
     assert load_module().verify() == []
+
+
+def test_verify_catches_a_relabelled_year(tmp_path):
+    module = load_module()
+    shutil.copytree(module.OUT_DIR, tmp_path, dirs_exist_ok=True)
+    data = tmp_path / "county_insurance_years.csv"
+    data.write_text(data.read_text(encoding="utf-8").replace("\n20000,Kansas,2008,", "\n20000,Kansas,2007,"), encoding="utf-8")
+    sums = "".join(f"{module.sha256_file(tmp_path / name)}  {name}\n" for name in sorted(module.OUTPUT_FILES))
+    (tmp_path / "sha256sums.txt").write_text(sums, encoding="utf-8")
+    assert any("9 missing, 9 unexpected" in problem for problem in module.verify(tmp_path))
 
 
 def test_spot_values():

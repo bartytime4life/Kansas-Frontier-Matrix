@@ -4,7 +4,7 @@
   "version": "v1",
   "built_on": "2026-12-20",
   "generator": "pipelines/domains/settlements-infrastructure/kansas_county_health_insurance.py",
-  "generator_sha256": "sha256:fe4edeb54ebf6bdc413fe02713d3aa352bb7b64247e7c5ef873e071a32677df0",
+  "generator_sha256": "sha256:fa439463608562f131a24661077b2d8b4f06ed4a7e4f14e5541440e730ec5df3",
   "build_command": "python pipelines/domains/settlements-infrastructure/kansas_county_health_insurance.py build RAW_DIR",
   "verify_command": "python pipelines/domains/settlements-infrastructure/kansas_county_health_insurance.py verify",
   "environment": {
