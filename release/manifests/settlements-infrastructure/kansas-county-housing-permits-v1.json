@@ -3,8 +3,8 @@
   "schema_version": "1.0.0",
   "profile_status": "PROPOSED_INACTIVE",
   "execution_mode": "FIXTURE_ONLY",
-  "id": "release-manifest:e6d33339be4ccbf5ebbc5f33",
-  "spec_hash": "sha256:e6d33339be4ccbf5ebbc5f3330546b63406b304918488e4efd34b20462b59f5e",
+  "id": "release-manifest:b8820ab19888df38000565b2",
+  "spec_hash": "sha256:b8820ab19888df38000565b28d7950f530e2d8ff21ff58166dba8a27fbee6a47",
   "release_id": "release:settlements-infrastructure:kansas-county-housing-permits:v1",
   "release_version": "v1",
   "title": "Kansas county building permits v1: new housing units authorized by building size 1990-2025, Census Building Permits Survey",
@@ -45,7 +45,9 @@
     "data/raw/settlements-infrastructure/kansas-county-housing-permits/capture-manifest.json"
   ],
   "policy_decision_refs": [],
-  "promotion_decision_refs": [],
+  "promotion_decision_refs": [
+    "release/promotion_decisions/settlements-infrastructure/kansas-county-housing-permits-v1.json"
+  ],
   "review_record_refs": [],
   "catalog_refs": [],
   "proof_refs": [
@@ -57,7 +59,7 @@
   "attestation_refs": [],
   "release_scope": {
     "audience": "INTERNAL",
-    "rights_status": "UNKNOWN",
+    "rights_status": "APPROVED",
     "sensitivity_status": "PUBLIC_SAFE",
     "generalized": false,
     "transform_receipt_refs": []
