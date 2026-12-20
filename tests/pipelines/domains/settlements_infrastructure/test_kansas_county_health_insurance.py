@@ -63,11 +63,12 @@ def test_reads_kept_groups_and_skips_the_rest():
     assert {row["age_group"] for row in rows} == {"under_65", "under_19", "18_to_64"}
 
 
-def test_release_manifest_is_candidate_and_digests_match():
+def test_release_manifest_is_promoted_and_digests_match():
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     module = load_module()
     assert manifest["release_state"] == "CANDIDATE"
-    assert manifest["release_scope"]["rights_status"] == "UNKNOWN"
+    assert manifest["release_scope"]["rights_status"] == "APPROVED"
+    assert manifest["promotion_decision_refs"] == ["release/promotion_decisions/settlements-infrastructure/kansas-county-health-insurance-v1.json"]
     assert all(value is False for value in manifest["governance"].values())
     for artifact in manifest["artifacts"]:
         path = ROOT / artifact["artifact_ref"]

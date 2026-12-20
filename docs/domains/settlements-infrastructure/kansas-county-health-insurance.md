@@ -3,7 +3,7 @@ doc_id: kfm://doc/settlements-infrastructure/kansas-county-health-insurance
 title: Kansas county health insurance v1 — dataset card
 type: dataset-card
 version: v1.0
-status: candidate; not published until the project owner decides on promotion
+status: promoted by the project owner on 2026-12-20; shown on the public county pages and the time explorer once the live-site change is deployed
 owners: ["project-owner"]
 created: 2026-12-20
 updated: 2026-12-20
@@ -24,8 +24,7 @@ related:
 U.S. Census Bureau's Small Area Health Insurance Estimates (SAHIE). Every figure is one the Census Bureau published,
 with its 90% margin of error.
 
-**Status:** candidate. Nothing here is published until the project owner decides on promotion (see
-[Promotion](#promotion)).
+**Status:** promoted. The project owner approved the release on 2026-12-20. The county pages and the time explorer on the public site draw it from a checksummed copy of these files (see [Promotion](#promotion)).
 
 ## What is in it
 
@@ -82,8 +81,12 @@ at or below 200%. Two builds from the same files gave identical checksums.
 
 ## Promotion
 
-Waiting for the project owner. SAHIE are a U.S. Government work in the public domain, so no license limits reuse;
-cite the U.S. Census Bureau, Small Area Health Insurance Estimates.
+The project owner approved promotion on 2026-12-20. The decision is recorded in
+`release/promotion_decisions/settlements-infrastructure/kansas-county-health-insurance-v1.json`. SAHIE are a U.S. Government work in the public domain, so no license limits reuse; cite the U.S. Census Bureau, Small
+Area Health Insurance Estimates.
+
+The manifest now has rights `APPROVED` and points to that decision. Like the earlier releases, it still says
+`CANDIDATE` with audience `INTERNAL`, because the release-manifest contract is fixture-only.
 
 ## Rollback
 

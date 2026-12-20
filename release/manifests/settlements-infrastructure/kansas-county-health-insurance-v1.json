@@ -3,8 +3,8 @@
   "schema_version": "1.0.0",
   "profile_status": "PROPOSED_INACTIVE",
   "execution_mode": "FIXTURE_ONLY",
-  "id": "release-manifest:37b78f4ff643e825f7e6a006",
-  "spec_hash": "sha256:37b78f4ff643e825f7e6a0062b52156768bed709460ac64c31ca109047364209",
+  "id": "release-manifest:51b56efeb832df64619d342b",
+  "spec_hash": "sha256:51b56efeb832df64619d342b77dd73f5445a8b2474439847614f8150be491f32",
   "release_id": "release:settlements-infrastructure:kansas-county-health-insurance:v1",
   "release_version": "v1",
   "title": "Kansas county health insurance v1: people under 65 without health insurance by age and income 2008-2024, Census SAHIE",
@@ -45,7 +45,9 @@
     "data/raw/settlements-infrastructure/kansas-county-health-insurance/capture-manifest.json"
   ],
   "policy_decision_refs": [],
-  "promotion_decision_refs": [],
+  "promotion_decision_refs": [
+    "release/promotion_decisions/settlements-infrastructure/kansas-county-health-insurance-v1.json"
+  ],
   "review_record_refs": [],
   "catalog_refs": [],
   "proof_refs": [
@@ -57,7 +59,7 @@
   "attestation_refs": [],
   "release_scope": {
     "audience": "INTERNAL",
-    "rights_status": "UNKNOWN",
+    "rights_status": "APPROVED",
     "sensitivity_status": "PUBLIC_SAFE",
     "generalized": false,
     "transform_receipt_refs": []
