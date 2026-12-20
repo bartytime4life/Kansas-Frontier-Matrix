@@ -19,8 +19,9 @@ import { KANSAS_POPULATION, POPULATION_FIRST, POPULATION_LAST, changeSinceFirst,
 import { AGE_FIRST, AGE_LAST, KANSAS_AGE, countyAge } from "./kansas-county-age";
 import { JOBS_FIRST, JOBS_LAST, KANSAS_JOBS, countyJobs } from "./kansas-county-jobs";
 import { HOUSING_FIRST, HOUSING_LAST, KANSAS_HOUSING, countyHousing } from "./kansas-county-housing";
+import { INSURANCE_FIRST, INSURANCE_LAST, KANSAS_INSURANCE, countyInsurance } from "./kansas-county-insurance";
 
-export type TimeLayerId = "people" | "density" | "storms" | "quakes" | "temp" | "rain" | "drought" | "rivers" | "groundwater" | "wheat" | "corn" | "cattle" | "poverty" | "growth" | "older" | "jobs" | "homes";
+export type TimeLayerId = "people" | "density" | "storms" | "quakes" | "temp" | "rain" | "drought" | "rivers" | "groundwater" | "wheat" | "corn" | "cattle" | "poverty" | "growth" | "older" | "jobs" | "homes" | "uninsured";
 export type TimeCounty = { fips: string; name: string; href: string };
 export type TimeData = {
   first: number; last: number;
@@ -95,6 +96,10 @@ export type TimeData = {
   /** Units summed over the counties with a reporting permit place, and how many counties that is, one per year. */
   kansasHomes: number[];
   kansasHomesCounties: number[];
+  /** SAHIE years, and each county's estimated percent of people under 65 without health insurance. */
+  uninsuredYears: [number, number];
+  uninsured: Record<string, (number | null)[]>;
+  kansasUninsured: number[];
   /** Totals over the counties with a figure; crop totals leave out NASS's combined-county rows, so they are not state totals. */
   totals: { people: number[]; storms: number[]; quakes: number[]; wheat: number[]; corn: number[]; cattle: number[] };
   /** Unweighted means across the 105 counties, one per climate year. */
@@ -113,7 +118,7 @@ export function kansasThroughTime(): TimeData {
   const counties = COUNTY_PAGES.map(county => ({ fips: county.fips, name: county.name, href: countyPath(county) }));
   const censusYears = countyHistory(counties[0].fips)!.population.map(([year]) => year);
   const temp: TimeData["temp"] = {}, rain: TimeData["rain"] = {}, drought: TimeData["drought"] = {};
-  const rivers: TimeData["rivers"] = {}, groundwater: TimeData["groundwater"] = {}, wheat: TimeData["wheat"] = {}, corn: TimeData["corn"] = {}, cattle: TimeData["cattle"] = {}, poverty: TimeData["poverty"] = {}, growth: TimeData["growth"] = {}, older: TimeData["older"] = {}, young: TimeData["young"] = {}, olderMore: TimeData["olderMore"] = {}, jobs: TimeData["jobs"] = {}, homes: TimeData["homes"] = {};
+  const rivers: TimeData["rivers"] = {}, groundwater: TimeData["groundwater"] = {}, wheat: TimeData["wheat"] = {}, corn: TimeData["corn"] = {}, cattle: TimeData["cattle"] = {}, poverty: TimeData["poverty"] = {}, growth: TimeData["growth"] = {}, older: TimeData["older"] = {}, young: TimeData["young"] = {}, olderMore: TimeData["olderMore"] = {}, jobs: TimeData["jobs"] = {}, homes: TimeData["homes"] = {}, uninsured: TimeData["uninsured"] = {};
   const people: TimeData["people"] = {}, density: TimeData["density"] = {}, storms: TimeData["storms"] = {}, quakes: TimeData["quakes"] = {};
   const [stormFirst, stormLast] = KANSAS_STORMS_SOURCE.years as [number, number];
   const stormDecades = Array.from({ length: Math.floor(stormLast / 10) - Math.floor(stormFirst / 10) + 1 }, (_, i) => Math.floor(stormFirst / 10) * 10 + i * 10);
@@ -155,6 +160,8 @@ export function kansasThroughTime(): TimeData {
     if (work) jobs[fips] = work;
     const permits = countyHousing(fips)?.units;
     if (permits) homes[fips] = permits;
+    const insurance = countyInsurance(fips)?.all.percent;
+    if (insurance) uninsured[fips] = insurance;
   }
   const climateYears = KANSAS_CLIMATE_SOURCE.years;
   const average = (table: Record<string, number[]>, digits: number) => Array.from({ length: climateYears[1] - climateYears[0] + 1 }, (_, i) => {
@@ -185,6 +192,7 @@ export function kansasThroughTime(): TimeData {
     olderYears: [AGE_FIRST, AGE_LAST], older, young, olderMore, kansasOlder: KANSAS_AGE.older,
     jobsYears: [JOBS_FIRST, JOBS_LAST], jobs, kansasJobs: KANSAS_JOBS.emp, kansasJobsCounties: KANSAS_JOBS.counties,
     homesYears: [HOUSING_FIRST, HOUSING_LAST], homes, kansasHomes: KANSAS_HOUSING.units, kansasHomesCounties: KANSAS_HOUSING.counties,
+    uninsuredYears: [INSURANCE_FIRST, INSURANCE_LAST], uninsured, kansasUninsured: KANSAS_INSURANCE.all.percent,
     totals: { people: sum(people, censusYears.length), storms: sum(storms, stormDecades.length), quakes: sum(quakes, quakeYears[1] - quakeYears[0] + 1), wheat: sum(wheat, CROPS_LAST - CROPS_FIRST + 1), corn: sum(corn, CROPS_LAST - CROPS_FIRST + 1), cattle: sum(cattle, CATTLE_LAST - CATTLE_FIRST + 1) },
     means: { temp: average(temp, 2), rain: average(rain, 1), drought: average(drought, 2) },
   };
