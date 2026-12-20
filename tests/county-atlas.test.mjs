@@ -23,6 +23,7 @@ const income = await compile('app/kansas-county-income.ts', { './kansas-county-i
 const population = await compile('app/kansas-county-population.ts', { './kansas-county-population.generated.json': await json('app/kansas-county-population.generated.json') });
 const age = await compile('app/kansas-county-age.ts', { './kansas-county-age.generated.json': await json('app/kansas-county-age.generated.json') });
 const jobs = await compile('app/kansas-county-jobs.ts', { './kansas-county-jobs.generated.json': await json('app/kansas-county-jobs.generated.json') });
+const housing = await compile('app/kansas-county-housing.ts', { './kansas-county-housing.generated.json': await json('app/kansas-county-housing.generated.json') });
 const groundwater = await compile('app/kansas-groundwater.ts', { './kansas-groundwater.generated.json': await json('app/kansas-groundwater.generated.json') });
 const rivers = await compile('app/kansas-river-flow.ts', { './kansas-river-flow.generated.json': await json('app/kansas-river-flow.generated.json') });
 const mapView = await compile('app/kansas-county-map-view.ts');
@@ -162,7 +163,7 @@ test('chart helpers: rounded axis steps and baseline-anchored bars', async () =>
 test('the county page leads with a locator map, headline figures and section links', async () => {
   const highlights = await componentHarness('app/counties/county-highlights.tsx', {
     '../county-history': history, '../county-pages': pages, '../kansas-county-storms': storms, '../kansas-county-earthquakes': quakes,
-    '../kansas-county-farms': farms, '../kansas-places': places, '../kansas-watersheds': water, '../kansas-river-flow': rivers, '../kansas-groundwater': groundwater, '../kansas-county-crops': crops, '../kansas-county-cattle': cattle, '../kansas-county-income': income, '../kansas-county-population': population, '../kansas-county-age': age, '../kansas-county-jobs': jobs, '../kansas-county-climate': climate, './counties.module.css': css,
+    '../kansas-county-farms': farms, '../kansas-places': places, '../kansas-watersheds': water, '../kansas-river-flow': rivers, '../kansas-groundwater': groundwater, '../kansas-county-crops': crops, '../kansas-county-cattle': cattle, '../kansas-county-income': income, '../kansas-county-population': population, '../kansas-county-age': age, '../kansas-county-jobs': jobs, '../kansas-county-housing': housing, '../kansas-county-climate': climate, './counties.module.css': css,
   });
   const tiles = highlights.exports.countyHighlightTiles('20191');
   assert.deepEqual([...tiles.map(tile => tile.label)], ['Created', 'Census peak', 'Warmest year', 'Storm records', 'Earthquakes', 'Farms, 2022', 'Stream gauges']);
@@ -176,6 +177,7 @@ test('the county page leads with a locator map, headline figures and section lin
     assert.equal(links.some(([id]) => id === 'county-crops'), Boolean(crops.countyCrops(county.fips)), county.name);
     assert.ok(links.some(([id]) => id === 'county-income'), county.name);
     assert.equal(links[links.findIndex(([id]) => id === 'county-income') + 1][0], 'county-jobs', county.name);
+    assert.equal(links[links.findIndex(([id]) => id === 'county-jobs') + 1][0], 'county-housing', county.name);
     assert.equal(links[links.findIndex(([id]) => id === 'county-history') + 1][0], 'county-population', county.name);
     assert.equal(links[links.findIndex(([id]) => id === 'county-population') + 1][0], 'county-age', county.name);
     assert.equal(links.some(([id]) => id === 'county-cattle'), Boolean(cattle.countyCattle(county.fips)?.latest), county.name);
