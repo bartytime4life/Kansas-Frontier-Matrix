@@ -1,0 +1,46 @@
+{
+  "dataset_id": "kansas-county-health-insurance",
+  "version": "v1",
+  "source_files": 17,
+  "years": [
+    2008,
+    2024
+  ],
+  "rows": 16218,
+  "counties": 105,
+  "age_groups": [
+    "under_65",
+    "under_19",
+    "18_to_64"
+  ],
+  "income_groups": [
+    "all_incomes",
+    "at_or_below_200_pct_poverty",
+    "at_or_below_138_pct_poverty"
+  ],
+  "kansas_under_65_percent_uninsured": {
+    "2008": "12.8",
+    "2009": "14.6",
+    "2010": "15.8",
+    "2011": "14.4",
+    "2012": "14.4",
+    "2013": "14.1",
+    "2014": "11.7",
+    "2015": "10.5",
+    "2016": "9.9",
+    "2017": "10.1",
+    "2018": "10.1",
+    "2019": "10.7",
+    "2020": "10.3",
+    "2021": "10.9",
+    "2022": "10.2",
+    "2023": "9.8",
+    "2024": "10.1"
+  },
+  "notes": [
+    "SAHIE are model-based estimates from the American Community Survey, administrative records and population estimates; each figure has a 90% margin of error.",
+    "People 65 and older are not estimated. County 20000 is Kansas as a whole.",
+    "Insured means covered by any health insurance at the time of the survey; the Indian Health Service alone does not count as coverage.",
+    "For 2008-2012 the Census Bureau's published percent can differ from uninsured / people by up to about 0.7 points, because the files were made that way; both are kept as published. From 2013 they agree to rounding."
+  ]
+}
