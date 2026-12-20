@@ -160,7 +160,7 @@ export function CountyChart({ label, kind, series, rows, format = "count", max, 
       </svg>
       {row && <div className={styles.tooltip} style={tipStyle} role="status" aria-live="polite">
         <strong className={styles.tooltipTitle}>{row.x}</strong>
-        {kind === "stacked" && <div className={styles.tooltipTotal}><b>{formatValue(totals[active!], format)}</b> in all</div>}
+        {kind === "stacked" && row.values.some(value => value !== null) && <div className={styles.tooltipTotal}><b>{formatValue(totals[active!], format)}</b> in all</div>}
         {series.map((item, s) => (kind !== "stacked" || (row.values[s] ?? 0) > 0) && <div key={item.key} className={styles.tooltipRow}>
           {legend && <i style={{ background: SERIES_COLORS[s] }} aria-hidden="true" />}
           <b>{formatValue(row.values[s], format)}</b> <span>{item.label}</span>
