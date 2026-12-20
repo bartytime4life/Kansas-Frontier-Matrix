@@ -62,6 +62,7 @@ export function countyJumpLinks(fips: string): [id: string, label: string][] {
   if (countyPlaces(fips).length) links.push(["county-towns", "Towns"]);
   if (countyIncome(fips)) links.push(["county-income", "Income"]);
   if (countyJobs(fips)) links.push(["county-jobs", "Jobs"]);
+  links.push(["county-housing", "New homes"]);
   if (countyWater(fips)) links.push(["county-water", "Water"]);
   if (countyFlowGauges(fips).length) links.push(["county-rivers", "Rivers"]);
   if (countyGroundwater(fips)) links.push(["county-groundwater", "Groundwater"]);

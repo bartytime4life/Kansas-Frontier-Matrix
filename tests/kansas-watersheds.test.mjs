@@ -60,9 +60,9 @@ test('Shawnee County lists its gauges with records and links, and says what the 
   assert.equal(h.render(h.exports.CountyWaterSection, { fips: '99999', name: 'Nowhere' }), null);
 });
 
-test('the county page shows the water section after the towns, income and jobs sections', async () => {
+test('the county page shows the water section after the towns, income, jobs and new homes sections', async () => {
   const page = await readFile('app/counties/county-page.tsx', 'utf8');
-  assert.match(page, /<CountyTownsSection fips=\{county\.fips\} name=\{county\.name\} \/>\s*<CountyIncomeSection fips=\{county\.fips\} name=\{county\.name\} \/>\s*<CountyJobsSection fips=\{county\.fips\} name=\{county\.name\} \/>\s*<CountyWaterSection fips=\{county\.fips\} name=\{county\.name\} \/>/);
+  assert.match(page, /<CountyTownsSection fips=\{county\.fips\} name=\{county\.name\} \/>\s*<CountyIncomeSection fips=\{county\.fips\} name=\{county\.name\} \/>\s*<CountyJobsSection fips=\{county\.fips\} name=\{county\.name\} \/>\s*<CountyHousingSection fips=\{county\.fips\} name=\{county\.name\} \/>\s*<CountyWaterSection fips=\{county\.fips\} name=\{county\.name\} \/>/);
 });
 
 test('the public download files are the release files unchanged, and their checksums hold', async () => {
