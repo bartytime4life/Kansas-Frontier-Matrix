@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import { comparisonLabPath } from "./comparison-selection.mjs";
+import { comparisonChange } from "./comparison-change.mjs";
 import styles from "./comparison.module.css";
 
 type CoveredValue = { value: number | null; valid: number; expected: number };
@@ -33,23 +34,22 @@ const formatNumber = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }
 const formatDifference = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2, signDisplay: "exceptZero" });
 const formatValue = (value: number | null) => value === null ? "Unavailable" : formatNumber.format(value);
 
-const coverageLabels = { complete: "Full", partial: "Partial", missing: "Missing" };
+const coverageLabels = { complete: "Full", partial: "Partial", missing: "Missing", invalid: "Invalid" };
 
-function pairCoverage({ selected, comparison }: YearPair) {
-  if (selected.value === null || comparison.value === null) return "missing";
-  return selected.valid === selected.expected && comparison.valid === comparison.expected ? "complete" : "partial";
-}
+const pairCoverage = (pair: YearPair) => comparisonChange(pair, "").coverage;
 
 function Difference({ pair, unit }: { pair: YearPair; unit: string }) {
-  if (pair.selected.value === null || pair.comparison.value === null) return <span>Missing value</span>;
-  if (pairCoverage(pair) !== "complete") return <span>Partial coverage</span>;
-  return <strong>{formatDifference.format(pair.selected.value - pair.comparison.value)} {unit === "%" ? "percentage points" : unit}</strong>;
+  const change = comparisonChange(pair, unit);
+  if (change.coverage === "missing") return <span>Missing value</span>;
+  if (change.coverage === "invalid") return <span>Invalid coverage</span>;
+  if (change.value === null) return <span>Partial coverage</span>;
+  return <strong>{formatDifference.format(change.value)} {change.unit}</strong>;
 }
 
 function CoverageOverview({ series }: { series: ComparisonReport["series"] }) {
   return <section className={styles.coverage} aria-labelledby="comparison-coverage">
     <h3 id="comparison-coverage">Coverage across both years</h3>
-    <p>Full months have values on every expected provider date in both years. Partial months have gaps. Missing means at least one year has no value for the month.</p>
+    <p>Full months have values on every expected provider date in both years. Partial months have gaps. Missing means at least one year has no value for the month. Invalid means its coverage counts could not be verified.</p>
     <ul className={styles.coverageMetrics} role="list">
       {series.map(metric => {
         const completeCount = metric.monthly.filter(pair => pairCoverage(pair) === "complete").length;

@@ -5507,14 +5507,83 @@ for (const [width, height] of [[1440, 900], [393, 852]]) {
     assert.equal(requests.length, reads, 'changing years reuses verified content');
     assert.equal(await p.evaluate(`document.querySelector('article[aria-labelledby="comparison-air"] footer a').getAttribute('href')`), '/labs/daily-air-quality?county=20177&year=2025');
 
+    const comparisonYear = 'section[aria-label="Comparison settings"] > label:nth-of-type(2) select';
+    await visibleTargetPoint(p, comparisonYear);
+    await p.evaluate(`document.querySelector(${JSON.stringify(comparisonYear)}).focus()`);
+    await p.key('ArrowUp', 'ArrowUp', 38);
+    await p.key('ArrowUp', 'ArrowUp', 38);
+    await p.wait(`location.search==='?year=2025&compare=2024' && document.querySelector(${JSON.stringify(comparisonYear)}).value==='2024'`, 'native keys choose the comparison year');
+    const download = async format => {
+      const selector = `section[aria-label="Comparison settings"] button:nth-child(${format === 'JSON' ? 3 : 2})`;
+      assert.equal(await p.evaluate(`document.querySelector(${JSON.stringify(selector)}).textContent`), `Download ${format}`);
+      await droughtEnter(p, selector);
+    };
     const downloads = await mkdtemp(join(tmpdir(), 'kfm-comparison-download-'));
     t.after(() => rm(downloads, { recursive: true, force: true }));
     const nativeDownloads=await createCompletedDownloadReader(b,downloads);t.after(()=>nativeDownloads.dispose());
-    await p.evaluate(`[...document.querySelectorAll('main button')].find(button=>button.textContent==='Download JSON').click()`);
-    const report=JSON.parse(await nativeDownloads.read('kfm-science-comparison-2025-vs-2022.json'));
-    assert.deepEqual(report?.selection, { year: 2025, compareYear: 2022 });
+    await download('JSON');
+    const report=JSON.parse(await nativeDownloads.read('kfm-science-comparison-2025-vs-2024.json'));
+    assert.deepEqual(report?.selection, { year: 2025, compareYear: 2024 });
+    assert.deepEqual(report.changeDirection, { fromYear: 2024, toYear: 2025, method: 'selected-minus-comparison' });
     assert.equal(report.series.length, 4);
     assert.ok(report.series.every(metric => /^[a-f0-9]{64}$/.test(metric.display.sha256)));
+    assert.deepEqual(report.series.find(metric => metric.id === 'climate').annual.change,
+      { value: null, unit: 'mm', coverage: 'partial' });
+    const drought = report.series.find(metric => metric.id === 'drought');
+    assert.deepEqual(drought.annual.change, { value: -99.88, unit: 'percentage points', coverage: 'complete' });
+    assert.deepEqual(drought.monthly.find(pair => pair.month === 2).change,
+      { value: 0, unit: 'percentage points', coverage: 'complete' });
+    assert.deepEqual([drought.annual.selected.expected, drought.annual.comparison.expected], [52, 53]);
+
+    await download('CSV');
+    const csv = scienceFollowupCsv(await nativeDownloads.read('kfm-science-comparison-2025-vs-2024.csv'));
+    assert.equal(csv.length, 104, 'four indicators retain both year roles for thirteen periods');
+    for (const row of csv) {
+      const metric = report.series.find(metric => metric.id === row.metric_id);
+      const pair = row.period === 'annual' ? metric.annual : metric.monthly.find(pair => pair.month === Number(row.calendar_month));
+      assert.equal(row.change_from_year, '2024');
+      assert.equal(row.change_to_year, '2025');
+      assert.equal(row.change_method, 'selected-minus-comparison');
+      assert.equal(row.change_value, pair.change.value === null ? '' : String(pair.change.value));
+      assert.equal(row.change_unit, pair.change.unit);
+      assert.equal(row.change_coverage, pair.change.coverage);
+      assert.equal(row.snapshot_sha256, metric.display.sha256);
+      assert.deepEqual(JSON.parse(row.change_provider_sources_json), metric.sources);
+    }
+
+    const referenceSelector = 'section[aria-label="Comparison settings"] > label:first-of-type select';
+    await visibleTargetPoint(p, referenceSelector);
+    await p.evaluate(`document.querySelector(${JSON.stringify(referenceSelector)}).focus()`);
+    await p.key('ArrowDown', 'ArrowDown', 40);
+    await p.wait(`location.search==='?year=2024&compare=2025'`, 'choosing the other active year reverses the comparison');
+    await download('JSON');
+    const reversed = JSON.parse(await nativeDownloads.read('kfm-science-comparison-2024-vs-2025.json'));
+    assert.deepEqual(reversed.changeDirection, { fromYear: 2025, toYear: 2024, method: 'selected-minus-comparison' });
+    assert.deepEqual(reversed.series.find(metric => metric.id === 'drought').annual.change,
+      { value: 99.88, unit: 'percentage points', coverage: 'complete' });
+    await download('CSV');
+    const reversedCsv = scienceFollowupCsv(await nativeDownloads.read('kfm-science-comparison-2024-vs-2025.csv'));
+    assert.equal(reversedCsv.length, 104);
+    const reversedAnnualDrought = reversedCsv.filter(row => row.metric_id === 'drought' && row.period === 'annual');
+    assert.equal(reversedAnnualDrought.length, 2, 'both year roles carry the same reversed change');
+    for (const row of reversedAnnualDrought) {
+      assert.equal(row.change_from_year, '2025');
+      assert.equal(row.change_to_year, '2024');
+      assert.equal(row.change_value, '99.88');
+      assert.equal(row.change_unit, 'percentage points');
+    }
+    await visibleTargetPoint(p, referenceSelector);
+    await p.evaluate(`document.querySelector(${JSON.stringify(referenceSelector)}).focus()`);
+    await p.key('ArrowUp', 'ArrowUp', 38);
+    await p.wait(`location.search==='?year=2025&compare=2024'`, 'native keys restore the forward pair');
+    assert.equal(requests.length, reads, 'downloads and year reversal reuse the four verified snapshots');
+    await p.evaluate(`document.querySelector('#comparison-results').scrollIntoView({block:'start',behavior:'instant'})`);
+    await labsScrollEvidence(p, `science-comparison-downloads-${width}`, {
+      boundary: 'Local Chromium and checked-in provider-context snapshots; not provider, physical-device or deployed acceptance.',
+      width, height, selection: report.selection, changeDirection: report.changeDirection,
+      csvDataRows: csv.length, reversedCsvDataRows: reversedCsv.length,
+      displayIdentities: report.series.map(metric => ({ id: metric.id, ...metric.display })),
+    });
 
     const place = `[...document.querySelectorAll('section[aria-label="Comparison settings"] select')].find(select=>select.labels[0]?.textContent.startsWith('Comparison area'))`;
     await p.evaluate(`(() => {const field=${place};field.value='wichita';field.dispatchEvent(new Event('change',{bubbles:true}));})()`);

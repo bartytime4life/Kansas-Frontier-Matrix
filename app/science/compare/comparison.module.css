@@ -76,7 +76,7 @@
 .coverageMonths { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: .2rem; }
 .coverageMonths li { display: grid; text-align: center; font-size: .65rem; border-top: 2px solid var(--selected); border-radius: .2rem; padding: .18rem 0; background: var(--panel); }
 .coverageMonths li[data-coverage="partial"] { border-top-style: double; border-top-width: 3px; border-color: var(--comparison); }
-.coverageMonths li[data-coverage="missing"] { border-top-style: dashed; border-color: var(--muted); }
+.coverageMonths li[data-coverage="missing"], .coverageMonths li[data-coverage="invalid"] { border-top-style: dashed; border-color: var(--muted); }
 .coverageMonths abbr { text-decoration: none; font-weight: 650; }
 .coverageMonths span { color: var(--muted); }
 .metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 1rem; }
