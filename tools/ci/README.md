@@ -225,7 +225,7 @@ NetCDF4 time/packing/ID fixtures; no live NOAA requests run in CI. It does not
 change root runtime dependencies.
 
 Test profiles install `python-test.lock` with hash checking and require wheels
-on every supported interpreter. PyYAML 6.0.4 has matching wheels on the Linux
+on every supported interpreter. PyYAML 6.0.5 has matching wheels on the Linux
 x86-64 CPython 3.11–3.15 CI matrix.
 
 The shared test profile supplies Hatchling 1.33.0 for the existing offline

@@ -95,7 +95,7 @@ RUN set -eux; \
         --require-hashes \
         --requirement /tmp/governed-api-requirements.lock; \
     python -m pip uninstall --yes pip; \
-    python -c 'import importlib.util, pathlib, shutil, sysconfig; from importlib.metadata import version; shutil.rmtree(pathlib.Path(sysconfig.get_path("stdlib")) / "ensurepip"); assert all(importlib.util.find_spec(name) is None for name in ("pip", "ensurepip")); assert version("setuptools") == "82.0.1"; assert version("wheel") == "0.46.3"; assert version("packaging") == "26.3"'; \
+    python -c 'import importlib.util, pathlib, shutil, sysconfig; from importlib.metadata import version; shutil.rmtree(pathlib.Path(sysconfig.get_path("stdlib")) / "ensurepip"); assert all(importlib.util.find_spec(name) is None for name in ("pip", "ensurepip")); assert version("setuptools") == "84.2.1"; assert version("wheel") == "0.46.3"; assert version("packaging") == "26.3"'; \
     rm /tmp/governed-api-requirements.lock; \
     groupadd --gid 10001 kfm; \
     useradd \
