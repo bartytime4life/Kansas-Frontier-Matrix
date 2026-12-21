@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { comparisonCsv, comparisonExportFilename, comparisonJson } from '../app/science/compare/comparison-report.mjs';
+import { comparisonChange } from '../app/science/compare/comparison-change.mjs';
 
 const point = (value, valid, expected) => ({ value, valid, expected });
 const capture = (year, digit) => ({ year, url: `https://example.invalid/${year}.zip`, sha256: digit.repeat(64),
@@ -65,6 +66,12 @@ test('CSV binds each report row to year-specific provider and display identities
   assert.equal(missing.support_state, 'unavailable');
   assert.equal(missing.valid_count, '0');
   assert.equal(missing.expected_count, '31');
+  assert.equal(annual.change_value, '');
+  assert.equal(annual.change_coverage, 'partial');
+  assert.equal(february.change_value, '');
+  assert.equal(february.change_coverage, 'partial');
+  assert.equal(missing.change_value, '');
+  assert.equal(missing.change_coverage, 'missing');
 });
 
 test('text exports neutralize formula-like prefixes while leaving negative numbers numeric', () => {
@@ -85,14 +92,89 @@ test('text exports neutralize formula-like prefixes while leaving negative numbe
 
 test('JSON is deterministic and preserves unavailable values, limitations, and provider metadata', () => {
   const report = fixture();
+  const expected = structuredClone(report);
+  expected.changeDirection = { fromYear: 2024, toYear: 2025, method: 'selected-minus-comparison' };
+  expected.series[0].annual.change = { value: null, unit: 'mm', coverage: 'partial' };
+  expected.series[0].monthly[0].change = { value: null, unit: 'mm', coverage: 'missing' };
+  expected.series[0].monthly[1].change = { value: null, unit: 'mm', coverage: 'partial' };
   assert.equal(comparisonJson(report), comparisonJson(structuredClone(report)));
-  assert.deepEqual(JSON.parse(comparisonJson(report)), report);
+  assert.deepEqual(JSON.parse(comparisonJson(report)), expected);
+  assert.deepEqual(report, fixture());
   assert.equal(comparisonExportFilename(report, 'csv'), 'kfm-science-comparison-2025-vs-2024.csv');
   assert.equal(comparisonExportFilename(report, 'json'), 'kfm-science-comparison-2025-vs-2024.json');
   assert.throws(() => comparisonExportFilename(report, 'html'));
   assert.throws(() => comparisonJson({ ...report, selection: { year: 2025, compareYear: 2025 } }));
   assert.throws(() => comparisonJson({ ...report, series: [] }));
   assert.throws(() => comparisonCsv(null));
+});
+
+test('changes keep their explicit direction on both CSV roles, including an earlier selected year and real zero', () => {
+  const report = fixture();
+  report.selection = { year: 2024, compareYear: 2025 };
+  const [series] = report.series;
+  series.annual = { selected: point(0, 366, 366), comparison: point(5, 365, 365) };
+  series.monthly = [
+    { month: 1, selected: point(0, 31, 31), comparison: point(0, 31, 31) },
+    { month: 2, selected: point(20, 29, 29), comparison: point(15, 28, 28) },
+  ];
+  const before = structuredClone(report);
+  const [annual, january, february, previous] = readCsv(comparisonCsv(report));
+  for (const row of [annual, previous]) {
+    assert.equal(row.change_from_year, '2025');
+    assert.equal(row.change_to_year, '2024');
+    assert.equal(row.change_value, '-5');
+    assert.equal(row.change_unit, 'mm');
+    assert.equal(row.change_coverage, 'complete');
+    assert.equal(row.change_method, 'selected-minus-comparison');
+    assert.deepEqual(JSON.parse(row.change_provider_sources_json), [capture(2024, 'b'), capture(2025, 'c')]);
+  }
+  assert.equal(january.change_value, '0');
+  assert.equal(january.change_coverage, 'complete');
+  assert.equal(february.change_value, '5');
+  const exported = JSON.parse(comparisonJson(report));
+  assert.deepEqual(exported.changeDirection, { fromYear: 2025, toYear: 2024, method: 'selected-minus-comparison' });
+  assert.deepEqual(exported.series[0].annual.change, { value: -5, unit: 'mm', coverage: 'complete' });
+  assert.deepEqual(exported.series[0].monthly.map(pair => pair.change.value), [0, 5]);
+  assert.deepEqual(report, before);
+});
+
+test('a percentage measure exports percentage-point changes and withholds unusable periods in both formats', () => {
+  const report = fixture();
+  const [series] = report.series;
+  Object.assign(series, { id: 'drought', unit: '%', supportUnit: 'assessments' });
+  series.annual = { selected: point(20, 53, 53), comparison: point(35, 52, 52) };
+  series.monthly = [
+    { month: 1, selected: point(0, 5, 5), comparison: point(0, 4, 4) },
+    { month: 2, selected: point(20, 4, 4), comparison: point(15, 5, 5) },
+    { month: 3, selected: point(10, 4, 5), comparison: point(15, 5, 5) },
+    { month: 4, selected: point(10, 5, 5), comparison: point(null, 0, 5) },
+    { month: 5, selected: point(10, 0, 0), comparison: point(15, 5, 5) },
+  ];
+  const [annual, ...months] = readCsv(comparisonCsv(report));
+  assert.equal(annual.change_value, '-15');
+  assert.equal(annual.change_unit, 'percentage points');
+  assert.deepEqual(months.slice(0, 5).map(row => [row.change_value, row.change_coverage]),
+    [['0', 'complete'], ['5', 'complete'], ['', 'partial'], ['', 'missing'], ['', 'invalid']]);
+  const [exported] = JSON.parse(comparisonJson(report)).series;
+  assert.deepEqual(exported.annual.change, { value: -15, unit: 'percentage points', coverage: 'complete' });
+  assert.deepEqual(exported.monthly.map(pair => [pair.change.value, pair.change.coverage]),
+    [[0, 'complete'], [5, 'complete'], [null, 'partial'], [null, 'missing'], [null, 'invalid']]);
+});
+
+test('change calculation refuses false full coverage and non-finite arithmetic', () => {
+  const complete = point(3, 31, 31);
+  for (const bad of [point(4, 0, 0), point(4, 32, 31), point(4, -1, 31), point(4, 1.5, 31),
+    point(4, 31, 31.5), point(4, NaN, 31), point(4, 31, Infinity), point(4, undefined, 31)]) {
+    for (const pair of [{ selected: bad, comparison: complete }, { selected: complete, comparison: bad }]) {
+      assert.deepEqual(comparisonChange(pair, 'AQI'), { value: null, unit: 'AQI', coverage: 'invalid' });
+    }
+  }
+  for (const value of [null, undefined, NaN, Infinity, -Infinity, '4']) {
+    assert.deepEqual(comparisonChange({ selected: point(value, 31, 31), comparison: complete }, 'AQI'),
+      { value: null, unit: 'AQI', coverage: 'missing' });
+  }
+  assert.deepEqual(comparisonChange({ selected: point(Number.MAX_VALUE, 1, 1), comparison: point(-Number.MAX_VALUE, 1, 1) }, 'mm'),
+    { value: null, unit: 'mm', coverage: 'invalid' });
 });
 
 test('area identity survives exports and distinguishes the two new comparison filenames', () => {

@@ -17,6 +17,32 @@ three-area year comparison report. Its question and year controls open each tool
 native window. Locations, units, observation clocks and coverage remain
 specific to that tool. A soil station is not substituted for a Topeka reading.
 
+### Taking year-to-year changes into an analysis
+
+The comparison's CSV and JSON downloads include the same guarded change shown
+on the page: the selected reference year minus the comparison year. The direction
+is explicit even when the selected year is earlier. A percentage measure changes
+in **percentage points**; other measures retain their original units. A reported
+zero and a zero change remain numeric zero.
+
+A change requires a finite value and complete, valid provider coverage in both
+periods. Missing values, partial coverage and invalid counts produce a blank CSV
+change or JSON `null`, with `missing`, `partial` or `invalid` coverage respectively.
+`complete` describes provider-date support, not statistical significance or a
+causal relationship. Calendar years and months can have different expected day
+or assessment counts. No interpolation or common daily/spatial footprint is
+introduced.
+
+These are additive fields in the existing `kfm.science-comparison/v1` export.
+CSV retains its original columns and separate selected/comparison rows, appending
+`change_from_year`, `change_to_year`, `change_value`, `change_unit`,
+`change_coverage`, `change_method` and `change_provider_sources_json`. Both row
+roles repeat the same directed change; do not sum them. The last column retains
+the provider capture records for both selected years alongside the existing
+display snapshot identity. JSON adds `changeDirection` and a `change` object to
+each annual/monthly pair, retaining the original values, source identities,
+methods and limitations. Downloads leave the in-memory investigation unchanged.
+
 ### Directory navigation — November 29, 2026
 
 The directory keeps its search, topic and starting year in the public page URL
