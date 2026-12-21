@@ -1,0 +1,97 @@
+{
+  "receipt_id": "genrec-governed-api-setuptools-6081532dafb1",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "infra/docker/Dockerfile.governed-api",
+    "infra/docker/README.md"
+  ],
+  "artifact_hashes": {
+    "infra/docker/Dockerfile.governed-api": "sha256:6081532dafb181342a38e5b5c4bad8726d8020c82ada85e1c013fdecfd6d836a",
+    "infra/docker/README.md": "sha256:ba4467541857ebd86934fc3089d219ed982529559923abf47a6a7be3fab01d1f"
+  },
+  "model_identity": {
+    "provider": "Anthropic",
+    "model": "Claude Code",
+    "version": "Exact model version not recorded by emitter"
+  },
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null,
+    "max_tokens": null,
+    "tools_enabled": [
+      "repository inspection",
+      "pip-audit against hash-locked requirements",
+      "no-network focused validation"
+    ]
+  },
+  "inputs": {
+    "evidence_hashes": [],
+    "attached_docs": [
+      "CONTRIBUTING.md",
+      "docs/doctrine/directory-rules.md",
+      "docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md",
+      "docs/doctrine/ai-build-operating-contract.md"
+    ],
+    "evidence_refs": [
+      "repo:main@1e1dd86f05bbbd9dd33de33331ce57cf58df58db",
+      "data/receipts/generated/genrec-governed-api-shadow-e8ce10c66296.json",
+      "infra/docker/governed-api-requirements.lock",
+      "https://github.com/advisories/GHSA-xmj3-9gf7-h52w"
+    ]
+  },
+  "truth_labels": {
+    "infra/docker/Dockerfile.governed-api": "PROPOSED",
+    "infra/docker/README.md": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "fail-closed-package-floor",
+      "outcome": "PASS",
+      "reason": "The hash-locked build-tool floor moves setuptools from 82.0.1 to 84.2.1 (pip-audit: PYSEC-2026-3447 fixed in 83.0.0, GHSA-xmj3-9gf7-h52w fixed in 84.1.0). The Dockerfile's post-install assertion now requires setuptools 84.2.1, matching tools/ci/python-build.lock."
+    },
+    {
+      "gate": "disposable-container-build",
+      "outcome": "SKIPPED",
+      "reason": "No Docker daemon in the emitting sandbox. The hosted security workflow builds the image and is the build evidence for this change."
+    },
+    {
+      "gate": "local-trivy-scan",
+      "outcome": "SKIPPED",
+      "reason": "A local Trivy run was not available in the emitting sandbox. The hosted security workflow container-scan is the scan evidence for this change."
+    },
+    {
+      "gate": "hosted-candidate-checks",
+      "outcome": "SKIPPED",
+      "reason": "Hosted candidate execution begins after branch and draft PR publication."
+    },
+    {
+      "gate": "human-review",
+      "outcome": "SKIPPED",
+      "reason": "Formal PR review, merge, release and deployment remain separate and pending."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "ghsa-xmj3-9gf7-h52w",
+      "validated": false,
+      "evidence_ref": "https://github.com/advisories/GHSA-xmj3-9gf7-h52w"
+    }
+  ],
+  "human_review": {
+    "reviewer_ids": [],
+    "state": "pending",
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-12-21T17:30:00Z",
+  "emitter": "Claude Code",
+  "links": {
+    "pr_number": null,
+    "adr_link": "docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md",
+    "drift_register_entry": null
+  },
+  "notes": "Successor provenance for the setuptools build-tool floor raise (82.0.1 to 84.2.1). It does not edit earlier governed-api receipts, which bind earlier bytes. Contract hash binds the checked-in AI build operating contract, not prompt contents. No Trivy ignore entry, baseline, severity threshold or ignore-unfixed setting was changed. This receipt does not approve the change, is not a governed PolicyDecision or release authority, and does not prove application security."
+}
