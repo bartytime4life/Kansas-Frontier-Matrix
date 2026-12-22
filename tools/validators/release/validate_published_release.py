@@ -123,6 +123,9 @@ def _iter_local_refs(manifest: Mapping[str, Any]) -> Iterable[tuple[str, str]]:
     for name in REFERENCE_ARRAYS:
         for index, item in enumerate(manifest.get(name) or []):
             yield f"/{name}/{index}", item
+    scope = manifest.get("release_scope") or {}
+    for index, item in enumerate(scope.get("transform_receipt_refs") or []):
+        yield f"/release_scope/transform_receipt_refs/{index}", item
     lineage = manifest.get("lineage") or {}
     for key in ("previous_release_manifest_ref", "rollback_ref", "withdrawal_ref"):
         if isinstance(lineage.get(key), str):
@@ -301,6 +304,42 @@ def published_manifests(root: Path = ROOT) -> list[Path]:
     return sorted((root / "release/manifests").glob("*/*.published.json"))
 
 
+# Inventory placeholders kept by owner decision (docs/registers/removed-placeholders.md).
+# Pinned by digest, so any change to their bytes makes them undeclared files again.
+KNOWN_PLACEHOLDERS = {
+    "data/published/layers/settlements-infrastructure/mission_sites.layer.yaml": "sha256:cb6fbcaebf1591e76ba181b26b1e4de278f816ee56ee1989cf4f39ea48eade98",
+}
+
+
+def unreleased_published_files(root: Path = ROOT) -> list[str]:
+    """Files under data/published/ that no published manifest declares.
+
+    README.md and .gitkeep files are lane guidance, not released bytes. Every
+    other file must be an artifact of some ``*.published.json`` manifest, so
+    nothing can sit in data/published/ without checksums, rights, lineage and
+    an owner approval.
+    """
+    declared: set[str] = set()
+    for path in published_manifests(root):
+        manifest = _read_json(path) or {}
+        for item in manifest.get("artifacts") or []:
+            if isinstance(item, Mapping) and isinstance(item.get("artifact_ref"), str):
+                declared.add(item["artifact_ref"])
+    published = root / "data/published"
+    if not published.is_dir():
+        return []
+    found = []
+    for path in sorted(published.rglob("*")):
+        if path.is_dir() or path.name in {"README.md", ".gitkeep"}:
+            continue
+        ref = path.relative_to(root).as_posix()
+        if KNOWN_PLACEHOLDERS.get(ref) == sha256_file(path):
+            continue
+        if ref not in declared:
+            found.append(ref)
+    return found
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("files", nargs="*", type=Path)
@@ -319,6 +358,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         except ValueError:
             label = path.name
         print(serialize(label, result))
+        ok = ok and result.ok
+    if args.all:
+        orphans = unreleased_published_files()
+        findings = tuple(Finding("UNDECLARED_PUBLISHED_FILE", "/" + ref) for ref in orphans)
+        result = ValidationResult("FAIL" if findings else "PASS", findings)
+        print(serialize("data/published", result))
         ok = ok and result.ok
     return 0 if ok else 1
 
