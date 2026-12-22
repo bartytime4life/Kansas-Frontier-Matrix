@@ -194,10 +194,37 @@ class PublishedReleaseTests(unittest.TestCase):
         self.assertIn("SPEC_HASH_MISMATCH", self._codes(manifest))
         self.assertIn("REFERENCE_UNRESOLVED", self._codes(self._rehash(manifest)))
 
+    def test_validator_resolves_transform_receipt_refs(self) -> None:
+        manifest = self._release()
+        manifest["release_scope"]["transform_receipt_refs"] = ["data/receipts/demo/missing-transform.json"]
+        self.assertIn("REFERENCE_UNRESOLVED", self._codes(self._rehash(manifest)))
+
+    def test_release_refuses_missing_transform_receipt(self) -> None:
+        self.candidate["release_scope"]["transform_receipt_refs"] = ["data/receipts/demo/missing-transform.json"]
+        self._write_json(CANDIDATE_REF, self.candidate)
+        with self.assertRaises(TOOL.ReleaseError):
+            self._release()
+        self.assertFalse((self.root / "release/manifests/demo/demo-places-v1.published.json").exists())
+
     def test_validator_rejects_claims_of_unperformed_checks(self) -> None:
         manifest = self._release()
         manifest["governance"]["signatures_verified"] = True
         self.assertEqual(self._codes(self._rehash(manifest)), ["SCHEMA_INVALID"])
+
+    def test_undeclared_published_files_are_reported(self) -> None:
+        self._release()
+        published = self.root / "data/published"
+        (published / "README.md").write_text("# lane\n", encoding="utf-8")
+        (published / "demo/demo-places/v1/extra.csv").write_bytes(b"x\n")
+        (published / "demo/orphan").mkdir(parents=True)
+        (published / "demo/orphan/raw.csv").write_bytes(b"y\n")
+        self.assertEqual(
+            VALIDATOR.unreleased_published_files(self.root),
+            ["data/published/demo/demo-places/v1/extra.csv", "data/published/demo/orphan/raw.csv"],
+        )
+
+    def test_repository_has_no_undeclared_published_files(self) -> None:
+        self.assertEqual(VALIDATOR.unreleased_published_files(REPO_ROOT), [])
 
     def test_repository_published_manifests_pass(self) -> None:
         paths = VALIDATOR.published_manifests(REPO_ROOT)
