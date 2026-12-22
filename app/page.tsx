@@ -11766,7 +11766,7 @@ export default function Home() {
   return (
     <div className="site-root atlas-studio" data-startup={guideOpen === null ? "pending" : "ready"} data-welcome-sources={welcomeShowing && welcomeSourcesOpen ? "open" : undefined}>
       {guideOpen === null && <div className="explorer-startup-cover" role="status"><span>Opening the atlas…</span></div>}
-      <div ref={welcomeAttributionHostRef} className="welcome-map-attribution maplibregl-ctrl-bottom-right" role="group" aria-label="Welcome map sources" hidden={!welcomeShowing} />
+      <div ref={welcomeAttributionHostRef} className="welcome-map-attribution maplibregl-ctrl-bottom-right" role="region" aria-label="Welcome map sources" hidden={!welcomeShowing} />
       <a className="skip-link" href="#map-canvas" inert={guideOpen === null} onClick={(event) => { event.preventDefault(); returnToPrimaryMap(); }}>Skip to the map</a>
       <header ref={explorerHeaderRef} inert={guideOpen !== false} className="topbar">
         <div className="brand-lockup">
