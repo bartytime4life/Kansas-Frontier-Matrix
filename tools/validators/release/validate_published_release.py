@@ -123,6 +123,9 @@ def _iter_local_refs(manifest: Mapping[str, Any]) -> Iterable[tuple[str, str]]:
     for name in REFERENCE_ARRAYS:
         for index, item in enumerate(manifest.get(name) or []):
             yield f"/{name}/{index}", item
+    scope = manifest.get("release_scope") or {}
+    for index, item in enumerate(scope.get("transform_receipt_refs") or []):
+        yield f"/release_scope/transform_receipt_refs/{index}", item
     lineage = manifest.get("lineage") or {}
     for key in ("previous_release_manifest_ref", "rollback_ref", "withdrawal_ref"):
         if isinstance(lineage.get(key), str):

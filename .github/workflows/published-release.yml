@@ -16,6 +16,10 @@ name: published-release
       - "release/manifests/**"
       - "release/promotion_decisions/**"
       - "data/published/**"
+      - "data/raw/**"
+      - "data/receipts/**"
+      - "data/processed/**"
+      - "docs/domains/**"
       - "packages/hashing/**"
   push:
     branches: [main]
@@ -29,6 +33,10 @@ name: published-release
       - "release/manifests/**"
       - "release/promotion_decisions/**"
       - "data/published/**"
+      - "data/raw/**"
+      - "data/receipts/**"
+      - "data/processed/**"
+      - "docs/domains/**"
       - "packages/hashing/**"
   workflow_dispatch:
 
