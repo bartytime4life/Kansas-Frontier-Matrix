@@ -3,8 +3,8 @@
   "schema_version": "1.0.0",
   "profile_status": "ACTIVE",
   "execution_mode": "VERIFIED_BYTES",
-  "id": "release-manifest:a0b9ef3b22fe1660b7b2a562",
-  "spec_hash": "sha256:a0b9ef3b22fe1660b7b2a562bb35d90e3df24336a6c497113bc9306ecd9513f4",
+  "id": "release-manifest:e1d1920c1464628f3572698d",
+  "spec_hash": "sha256:e1d1920c1464628f3572698d85358b6f8e5bc10f2a210e531f31a91850c51597",
   "release_id": "release:hydrology:kansas-groundwater-levels:v1",
   "release_version": "v1",
   "title": "Kansas groundwater levels v1: winter depth to water at Kansas wells in USGS records, 1900-2026",
@@ -80,6 +80,7 @@
   },
   "lineage": {
     "previous_release_manifest_ref": "release/manifests/hydrology/kansas-groundwater-levels-v1.json",
+    "previous_release_manifest_spec_hash": "sha256:bcb573da181702f15b6b307646b6fc9e686ac09c5a3423890730bd7610d3916d",
     "correction_refs": [],
     "withdrawal_ref": null,
     "rollback_ref": "docs/domains/hydrology/kansas-groundwater-levels.md#rollback"

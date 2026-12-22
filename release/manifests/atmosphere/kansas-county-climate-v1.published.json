@@ -3,8 +3,8 @@
   "schema_version": "1.0.0",
   "profile_status": "ACTIVE",
   "execution_mode": "VERIFIED_BYTES",
-  "id": "release-manifest:ec9b5834c805c2f4144b0a39",
-  "spec_hash": "sha256:ec9b5834c805c2f4144b0a390695af77c763e93643ec73efe5fec0cfeacba6fc",
+  "id": "release-manifest:b066184c17660078187c2b64",
+  "spec_hash": "sha256:b066184c17660078187c2b645138eb41ac4a20ccf9e89d6a23df0c259ee5dbc4",
   "release_id": "release:atmosphere:kansas-county-climate:v1",
   "release_version": "v1",
   "title": "Kansas county climate history v1: NOAA nClimDiv county temperature, precipitation and drought index, 1895-2025",
@@ -82,6 +82,7 @@
   },
   "lineage": {
     "previous_release_manifest_ref": "release/manifests/atmosphere/kansas-county-climate-v1.json",
+    "previous_release_manifest_spec_hash": "sha256:16e651cd7fa88e1d73c2deb66bb08742ee392f08da62f2f852c49accf8497b8a",
     "correction_refs": [],
     "withdrawal_ref": null,
     "rollback_ref": "docs/domains/atmosphere/kansas-county-climate.md#rollback"

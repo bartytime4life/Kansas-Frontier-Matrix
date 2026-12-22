@@ -90,6 +90,9 @@
         "previous_release_manifest_ref": {
           "$ref": "#/$defs/ref"
         },
+        "previous_release_manifest_spec_hash": {
+          "$ref": "#/$defs/sha256"
+        },
         "rollback_ref": {
           "$ref": "#/$defs/ref"
         },
@@ -101,7 +104,8 @@
         "previous_release_manifest_ref",
         "correction_refs",
         "withdrawal_ref",
-        "rollback_ref"
+        "rollback_ref",
+        "previous_release_manifest_spec_hash"
       ],
       "type": "object"
     },

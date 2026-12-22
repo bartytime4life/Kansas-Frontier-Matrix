@@ -3,8 +3,8 @@
   "schema_version": "1.0.0",
   "profile_status": "ACTIVE",
   "execution_mode": "VERIFIED_BYTES",
-  "id": "release-manifest:a225f6251eb2110f767c40e2",
-  "spec_hash": "sha256:a225f6251eb2110f767c40e2b0a0224e6aff40ebd5e35f6a50977ca634d46473",
+  "id": "release-manifest:8baa7bbc6bd2757931320cf1",
+  "spec_hash": "sha256:8baa7bbc6bd2757931320cf105a89b512cb6b5932ba8c04adf4510bf26a43986",
   "release_id": "release:settlements-infrastructure:kansas-county-jobs:v1",
   "release_version": "v1",
   "title": "Kansas county jobs by industry v1: establishments, employees and payroll by NAICS sector 1998-2023, Census County Business Patterns",
@@ -80,6 +80,7 @@
   },
   "lineage": {
     "previous_release_manifest_ref": "release/manifests/settlements-infrastructure/kansas-county-jobs-v1.json",
+    "previous_release_manifest_spec_hash": "sha256:6b3ae223f391ac3cf768c4cf16894bc738660f0eaaebca80790d12f8d62f601a",
     "correction_refs": [],
     "withdrawal_ref": null,
     "rollback_ref": "docs/domains/settlements-infrastructure/kansas-county-jobs.md#rollback"

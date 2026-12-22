@@ -3,8 +3,8 @@
   "schema_version": "1.0.0",
   "profile_status": "ACTIVE",
   "execution_mode": "VERIFIED_BYTES",
-  "id": "release-manifest:78e2c48bb0b2eb63571f7e79",
-  "spec_hash": "sha256:78e2c48bb0b2eb63571f7e799a3fb608accdf0201ea0f0dff87a40fd41cc9972",
+  "id": "release-manifest:253440b2824a4fd9f62c46f4",
+  "spec_hash": "sha256:253440b2824a4fd9f62c46f4fb7b640da265ed75318282569dc38826f7783f1b",
   "release_id": "release:agriculture:kansas-county-farms:v1",
   "release_version": "v1",
   "title": "Kansas county farm profile v1: 2022 Census of Agriculture county figures and land in farms 2002-2022",
@@ -74,6 +74,7 @@
   },
   "lineage": {
     "previous_release_manifest_ref": "release/manifests/agriculture/kansas-county-farms-v1.json",
+    "previous_release_manifest_spec_hash": "sha256:a5b9438973351ab78decb17c9085f0ce52db0243c4abc068790dd570a624b5e8",
     "correction_refs": [],
     "withdrawal_ref": null,
     "rollback_ref": "docs/domains/agriculture/kansas-county-farms.md#rollback"

@@ -196,6 +196,7 @@ def build_release(
         },
         "lineage": {
             "previous_release_manifest_ref": candidate_ref,
+            "previous_release_manifest_spec_hash": candidate.get("spec_hash"),
             "correction_refs": [],
             "withdrawal_ref": None,
             "rollback_ref": lineage.get("rollback_ref"),

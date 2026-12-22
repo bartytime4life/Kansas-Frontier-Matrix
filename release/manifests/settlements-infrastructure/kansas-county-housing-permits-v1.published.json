@@ -3,8 +3,8 @@
   "schema_version": "1.0.0",
   "profile_status": "ACTIVE",
   "execution_mode": "VERIFIED_BYTES",
-  "id": "release-manifest:236edf3d911a052b0502d933",
-  "spec_hash": "sha256:236edf3d911a052b0502d933becd9cf2af5975079b538f8bc097fc36fa4614d8",
+  "id": "release-manifest:8f8b39a5b55202a8dd741a36",
+  "spec_hash": "sha256:8f8b39a5b55202a8dd741a36eafd5b271f528aa2057e661e3625200663fdb04a",
   "release_id": "release:settlements-infrastructure:kansas-county-housing-permits:v1",
   "release_version": "v1",
   "title": "Kansas county building permits v1: new housing units authorized by building size 1990-2025, Census Building Permits Survey",
@@ -74,6 +74,7 @@
   },
   "lineage": {
     "previous_release_manifest_ref": "release/manifests/settlements-infrastructure/kansas-county-housing-permits-v1.json",
+    "previous_release_manifest_spec_hash": "sha256:b8820ab19888df38000565b28d7950f530e2d8ff21ff58166dba8a27fbee6a47",
     "correction_refs": [],
     "withdrawal_ref": null,
     "rollback_ref": "docs/domains/settlements-infrastructure/kansas-county-housing-permits.md#rollback"
