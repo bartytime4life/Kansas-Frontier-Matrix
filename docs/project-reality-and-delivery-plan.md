@@ -6,7 +6,7 @@ version: v1.0
 status: draft for owner review
 owners: ["project-owner"]
 created: 2026-12-17
-updated: 2026-12-17
+updated: 2026-12-22
 policy_label: public
 current_path: docs/project-reality-and-delivery-plan.md
 owning_root: docs/
@@ -199,6 +199,11 @@ baseline mutation as a waiver change. The renames therefore need one owner-appro
 baseline refresh (likely an ADR) before they can land. Until then, the tracking issues
 and the README notice carry Phase 0, and the Phase 1 release replaces the agriculture
 and hazards placeholders with real files.
+
+**Correction on 2026-12-22.** The blocker above was stated too broadly. The ratchet rejects
+renaming in place, but accepts a change that only removes waivers.
+[Proposed ADR-0051](adr/ADR-0051-retire-inventory-generated-release-placeholders.md) lists
+the 25 files in `release/` and asks the owner to approve retiring them.
 
 ### Phase 1 — First governed release: Kansas county history (4 to 6 weeks)
 
