@@ -6,7 +6,7 @@ version: v2
 status: draft
 owners: <hydrology domain steward> + <docs steward>   # placeholders — resolve via CODEOWNERS / ownership register
 created: 2026-05-17
-updated: 2026-07-30
+updated: 2026-12-21
 policy_label: public
 contract_version: "3.0.0"   # pinned per ai-build-operating-contract.md v3.0
 related:

@@ -6,7 +6,7 @@ version: v2
 status: draft
 owners: <hydrology-steward> + <docs-steward>   # TODO confirm against CODEOWNERS
 created: 2026-05-18
-updated: 2026-06-07
+updated: 2026-12-21
 policy_label: public
 related:
   - ai-build-operating-contract.md
@@ -20,6 +20,9 @@ notes:
   - "This page indexes and links; it does not decide. Release authority lives in release/ and data/."
   - "release/ tree matches the CONFIRMED §9.2 layout; domain-segment and per-file existence remain PROPOSED."
   - "NFHL is regulatory context only; never an observed-flood or life-safety surface."
+owning_root: docs/
+responsibility: "Documentation for Hydrology — Release Index; not evidence, policy, release, or publication authority."
+truth_posture: NEEDS VERIFICATION — owning_root, responsibility, and truth_posture were added on 2026-12-22 with the USGS shutdown note; the document's other claims were not re-reviewed.
 [/KFM_META_BLOCK_V2] -->
 
 # Hydrology — Release Index

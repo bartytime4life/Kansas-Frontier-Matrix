@@ -6,7 +6,7 @@ version: v1
 status: draft
 owners: hydrology-lane-stewards <TODO: confirm owners>
 created: 2026-05-17
-updated: 2026-06-06
+updated: 2026-12-21
 policy_label: public
 related:
   - docs/doctrine/directory-rules.md
