@@ -5,24 +5,31 @@ The first hydrology dataset built with the county-history pipeline pattern. It j
 * every HUC12 watershed in the USGS Watershed Boundary Dataset (WBD) whose ``states``
   attribute includes Kansas, from the two regions that cover the state (HU2 10, Missouri,
   and HU2 11, Arkansas-White-Red);
-* every Kansas stream site in the USGS National Water Information System (NWIS) that has
-  ever reported daily mean discharge, with its period of record.
+* every Kansas stream site for which USGS holds daily mean discharge, with its period of
+  record, from the ``combined-metadata`` collection of the USGS Water Data API.
 
 Each gauge gets the HUC12 that contains its point, and each gauge and watershed gets a
 county by point-in-polygon against the current boundaries in the committed county-history
 release, so the releases agree by construction.
 
-Commands, as in ``kansas_county_history.py``:
+The committed v1 release took its gauges from the older NWIS site service
+(waterservices.usgs.gov/nwis/site), which USGS shuts down on February 22, 2027. v1 stays as it
+was released and ``verify`` still checks it. ``capture`` and ``build`` use the replacement API,
+so they prepare the next version in a directory of your choice and never touch v1.
 
-  capture  Download the pinned source files and check their SHA-256 digests.
+Commands:
+
+  capture  Download the source files. The WBD files must match their pinned SHA-256 digests; the
+           gauge list changes daily, so its digest is written to ``capture-manifest.json`` beside it.
+           Files already in the directory are reused.
   build    Turn the captured files into the processed dataset. Needs ``pyshp``.
-  verify   Re-check the committed dataset with the standard library only.
+  verify   Check a dataset, the committed v1 by default, with the standard library only.
 
 Usage::
 
     python pipelines/domains/hydrology/kansas_watersheds.py capture RAW_DIR
-    python pipelines/domains/hydrology/kansas_watersheds.py build RAW_DIR
-    python pipelines/domains/hydrology/kansas_watersheds.py verify
+    python pipelines/domains/hydrology/kansas_watersheds.py build RAW_DIR OUT_DIR
+    python pipelines/domains/hydrology/kansas_watersheds.py verify [OUT_DIR]
 """
 
 from __future__ import annotations
@@ -35,6 +42,9 @@ import json
 import re
 import sys
 import tempfile
+import time
+import urllib.error
+import urllib.parse
 import urllib.request
 import zipfile
 from dataclasses import dataclass
@@ -42,7 +52,8 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 DATASET_ID = "kansas-watersheds"
-VERSION = "v1"
+VERSION = "v1"  # the committed release
+NEXT_VERSION = "v2"  # what capture and build prepare
 OUT_DIR = REPO_ROOT / "data/processed/hydrology" / DATASET_ID / VERSION
 COUNTY_RELEASE = REPO_ROOT / "data/processed/settlements-infrastructure/kansas-county-history/v1"
 GENERATOR = "pipelines/domains/hydrology/kansas_watersheds.py"
@@ -62,10 +73,8 @@ class Source:
     title: str
     publisher: str
     license: str
-    republished: bool = False
 
 
-NWIS_SITE = "https://waterservices.usgs.gov/nwis/site/"
 SOURCES = (
     Source(
         key="wbd_hu2_10",
@@ -85,28 +94,16 @@ SOURCES = (
         publisher="U.S. Geological Survey and USDA Natural Resources Conservation Service",
         license="Public domain (U.S. Government work)",
     ),
-    Source(
-        key="nwis_ks_stream_sites",
-        url=NWIS_SITE + "?format=rdb&stateCd=ks&siteType=ST&siteStatus=all&hasDataTypeCd=dv&parameterCd=00060&siteOutput=expanded",
-        sha256="c71a8873840437894fc5726555715aebe640e3d2df36b9a635c66d5d761bbbcb",
-        filename="nwis_ks_stream_sites.rdb",
-        title="NWIS site inventory: Kansas stream sites with daily discharge (expanded)",
-        publisher="U.S. Geological Survey, National Water Information System",
-        license="Public domain (U.S. Government work)",
-        republished=True,
-    ),
-    Source(
-        key="nwis_ks_discharge_series",
-        url=NWIS_SITE + "?format=rdb&stateCd=ks&siteType=ST&seriesCatalogOutput=true&parameterCd=00060&outputDataTypeCd=dv&siteStatus=all",
-        sha256="3f79cd215c33e4a8c62fd21e0192e93667c75328c0ed5f3d49baafd48f6a81f2",
-        filename="nwis_ks_discharge_series.rdb",
-        title="NWIS series catalog: Kansas stream sites, daily discharge period of record",
-        publisher="U.S. Geological Survey, National Water Information System",
-        license="Public domain (U.S. Government work)",
-        republished=True,
-    ),
 )
 SOURCE_BY_KEY = {source.key: source for source in SOURCES}
+
+GAUGES_KEY = "usgs_ks_discharge_series"
+GAUGES_FILE = "usgs_ks_discharge_series.json"
+GAUGES_URL = "https://api.waterdata.usgs.gov/ogcapi/v1/collections/combined-metadata/items?" + urllib.parse.urlencode({
+    "f": "json", "state_name": "Kansas", "data_type": "Daily values", "parameter_code": "00060", "statistic_id": "00003",
+    "limit": "10000"})
+CAPTURE_MANIFEST = "capture-manifest.json"
+RELEASED_RAW_DIR = REPO_ROOT / "data/raw/hydrology" / DATASET_ID  # holds the capture manifest v1 was released with
 
 OUTPUT_FILES = ("watersheds.csv", "watersheds.geojson", "gauges.csv", "validation_report.json")
 WATERSHED_FIELDS = ["huc12", "name", "huc10", "huc8", "area_sqkm", "states", "to_huc12", "hu_type",
@@ -123,7 +120,32 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
+def _get(url: str) -> dict:
+    for attempt in range(6):
+        try:
+            with urllib.request.urlopen(url, timeout=300) as response:  # noqa: S310 - fixed USGS https URL
+                return json.load(response)
+        except urllib.error.HTTPError as error:
+            if error.code not in (429, 500, 502, 503, 504) or attempt == 5:
+                raise
+            time.sleep(10 * (attempt + 1))
+    raise AssertionError("unreachable")
+
+
+def _fetch_gauges() -> dict:
+    """The gauge list, with the date of the answer. Every page is read."""
+    features, retrieved, url = [], "", GAUGES_URL
+    while url:
+        page = _get(url)
+        features += page["features"]
+        retrieved = retrieved or page["timeStamp"][:10]
+        url = next((link["href"] for link in page["links"] if link["rel"] == "next"), None) if page["features"] else None
+    return {"retrieved": retrieved, "features": features}
+
+
 def capture(raw_dir: Path) -> None:
+    if raw_dir.resolve() == RELEASED_RAW_DIR.resolve():
+        raise SystemExit("that directory holds the released v1 capture manifest; capture into another directory")
     raw_dir.mkdir(parents=True, exist_ok=True)
     for source in SOURCES:
         target = raw_dir / source.filename
@@ -132,18 +154,38 @@ def capture(raw_dir: Path) -> None:
                 target.write_bytes(response.read())
         actual = sha256_file(target)
         if actual != source.sha256:
-            hint = ("NWIS stamps each response with its retrieval time, so a new capture never matches; "
-                    "review the new file and re-pin." if source.republished else
-                    "USGS republishes WBD; review the new edition before re-pinning.")
-            raise SystemExit(f"{target.name}: sha256 {actual} does not match pinned {source.sha256}. {hint}")
+            raise SystemExit(f"{target.name}: sha256 {actual} does not match pinned {source.sha256}. "
+                             "USGS republishes WBD; review the new edition before re-pinning.")
         print(f"ok {target.name} sha256:{actual}")
+    target = raw_dir / GAUGES_FILE
+    if not target.exists():
+        target.write_text(json.dumps(_fetch_gauges()) + "\n", encoding="utf-8")
+    entry = {"key": GAUGES_KEY, "filename": GAUGES_FILE, "url": GAUGES_URL,
+             "title": "USGS Water Data API combined metadata: Kansas daily mean discharge series and their sites",
+             "publisher": "U.S. Geological Survey", "license": "Public domain (U.S. Government work)",
+             "bytes": target.stat().st_size, "sha256": f"sha256:{sha256_file(target)}"}
+    wbd = [{"key": s.key, "filename": s.filename, "url": s.url, "title": s.title, "publisher": s.publisher,
+            "license": s.license, "sha256": f"sha256:{s.sha256}"} for s in SOURCES]
+    manifest = {"object_type": "SourceCaptureManifest", "dataset_id": DATASET_ID, "version": NEXT_VERSION, "sources": [*wbd, entry]}
+    (raw_dir / CAPTURE_MANIFEST).write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    print(f"ok {GAUGES_FILE} {entry['sha256']}")
 
 
-def _check_raw(raw_dir: Path) -> None:
-    for source in SOURCES:
-        path = raw_dir / source.filename
-        if not path.exists() or sha256_file(path) != source.sha256:
-            raise SystemExit(f"{path} is missing or differs from the pinned digest; run capture first")
+def _check_raw(raw_dir: Path) -> dict[str, str]:
+    """The digest of every captured file by key, after checking each file against the capture manifest."""
+    manifest = raw_dir / CAPTURE_MANIFEST
+    if not manifest.exists():
+        raise SystemExit(f"{manifest} is missing; run capture first")
+    digests = {entry["key"]: entry for entry in json.loads(manifest.read_text(encoding="utf-8"))["sources"]}
+    if set(digests) != {*SOURCE_BY_KEY, GAUGES_KEY}:
+        raise SystemExit("the capture manifest does not list the expected files; run capture again")
+    for key, entry in digests.items():
+        path = raw_dir / entry["filename"]
+        if not path.exists() or f"sha256:{sha256_file(path)}" != entry["sha256"]:
+            raise SystemExit(f"{path} is missing or differs from its digest; run capture again")
+        if key in SOURCE_BY_KEY and entry["sha256"] != f"sha256:{SOURCE_BY_KEY[key].sha256}":
+            raise SystemExit(f"{path} is not the pinned WBD edition")
+    return {key: entry["sha256"] for key, entry in digests.items()}
 
 
 # --- geometry helpers (standard library) ------------------------------------------------
@@ -234,13 +276,36 @@ def _county_at(counties, lon: float, lat: float) -> tuple[str, str]:
 
 # --- readers -----------------------------------------------------------------------------
 
-def _read_rdb(path: Path) -> tuple[str, list[dict]]:
-    text = path.read_text(encoding="utf-8")
-    retrieved = re.search(r"^# retrieved: (\d{4}-\d{2}-\d{2})", text, re.M)
-    lines = [line for line in text.splitlines() if line and not line.startswith("#")]
-    header = lines[0].split("\t")
-    rows = [dict(zip(header, line.split("\t"))) for line in lines[2:]]
-    return (retrieved.group(1) if retrieved else ""), rows
+def parse_gauges(answer: dict) -> tuple[list[dict], list[str]]:
+    """The USGS stream gauges of a captured gauge list, and the ones whose series has no dates.
+
+    USGS lists some series without a begin or end date: the API holds no daily values for them,
+    so they are reported and left out.
+    """
+    sites: dict[str, dict] = {}
+    undated = []
+    for feature in answer["features"]:
+        row = feature["properties"]
+        if row["agency_code"] != "USGS" or not row["site_type_code"].startswith("ST"):
+            continue
+        if (row["parameter_code"], row["statistic_id"], row["data_type"]) != ("00060", "00003", "Daily values"):
+            raise SystemExit(f"{row['monitoring_location_id']}: unexpected series {row['id']}")
+        site = row["monitoring_location_number"]
+        if not row["begin"] or not row["end"]:
+            undated.append(site)
+            continue
+        # Series dates are local midnight written in UTC, so the date part is the local day.
+        begin, end = row["begin"][:10], row["end"][:10]
+        if site in sites:
+            sites[site]["begin"] = min(sites[site]["begin"], begin)
+            sites[site]["end"] = max(sites[site]["end"], end)
+            continue
+        longitude, latitude = feature["geometry"]["coordinates"]
+        area = row["drainage_area"]
+        sites[site] = {"site_no": site, "name": " ".join(row["monitoring_location_name"].split()), "latitude": latitude,
+                       "longitude": longitude, "huc8": (row["hydrologic_unit_code"] or "")[:8],
+                       "drainage_area": "" if area is None else f"{area:.10g}", "begin": begin, "end": end}
+    return [sites[site] for site in sorted(sites)], sorted(set(undated) - set(sites))
 
 
 def _read_huc12(raw_dir: Path) -> list[dict]:
@@ -268,28 +333,29 @@ def _read_huc12(raw_dir: Path) -> list[dict]:
 
 # --- build ---------------------------------------------------------------------------------
 
-def build(raw_dir: Path) -> None:
-    _check_raw(raw_dir)
+def build(raw_dir: Path, out_dir: Path) -> None:
+    if out_dir.resolve() == OUT_DIR.resolve():
+        raise SystemExit("v1 is released and stays as it is; build into another directory")
+    digests = _check_raw(raw_dir)
     counties = _load_counties()
     watersheds = _read_huc12(raw_dir)
-    retrieved, sites = _read_rdb(raw_dir / SOURCE_BY_KEY["nwis_ks_stream_sites"].filename)
-    _, series = _read_rdb(raw_dir / SOURCE_BY_KEY["nwis_ks_discharge_series"].filename)
-    discharge = {row["site_no"]: row for row in series if row["parm_cd"] == "00060" and row["stat_cd"] == "00003"}
+    answer = json.loads((raw_dir / GAUGES_FILE).read_text(encoding="utf-8"))
+    retrieved = answer["retrieved"]
+    sites, undated = parse_gauges(answer)
     active_after = (dt.date.fromisoformat(retrieved) - dt.timedelta(days=ACTIVE_WINDOW_DAYS)).isoformat()
 
     gauges, huc8_mismatches, unmatched = [], [], []
-    for site in sorted(sites, key=lambda row: row["site_no"]):
-        lat, lon = float(site["dec_lat_va"]), float(site["dec_long_va"])
+    for site in sites:
+        lat, lon = site["latitude"], site["longitude"]
         huc12 = next((w["huc12"] for w in watersheds
                       if w["bbox"][0] <= lon <= w["bbox"][2] and w["bbox"][1] <= lat <= w["bbox"][3] and _in_rings(lon, lat, w["rings"])), "")
         fips, county = _county_at(counties, lon, lat)
-        record = discharge.get(site["site_no"], {})
-        gauge = {"site_no": site["site_no"], "name": " ".join(site["station_nm"].split()), "latitude": round(lat, 6),
+        gauge = {"site_no": site["site_no"], "name": site["name"], "latitude": round(lat, 6),
                  "longitude": round(lon, 6), "county_fips": fips, "county": county, "huc12": huc12,
-                 "nwis_huc8": site["huc_cd"][:8], "drainage_area_sqmi": site["drain_area_va"],
-                 "discharge_begin": record.get("begin_date", ""), "discharge_end": record.get("end_date", ""),
-                 "discharge_days": record.get("count_nu", ""),
-                 "reporting": "yes" if record.get("end_date", "") >= active_after else "no"}
+                 "nwis_huc8": site["huc8"], "drainage_area_sqmi": site["drainage_area"],
+                 "discharge_begin": site["begin"], "discharge_end": site["end"],
+                 "discharge_days": "",  # the replacement API gives no count of daily values
+                 "reporting": "yes" if site["end"] >= active_after else "no"}
         if not huc12:
             unmatched.append(site["site_no"])
         elif huc12[:8] != gauge["nwis_huc8"]:
@@ -317,43 +383,45 @@ def build(raw_dir: Path) -> None:
         features.append({"type": "Feature", "properties": {"huc12": w["huc12"], "name": w["name"]},
                          "geometry": {"type": "MultiPolygon", "coordinates": [[ring] for ring in rings]}})
 
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
-    _write_csv(OUT_DIR / "watersheds.csv", WATERSHED_FIELDS, rows)
-    _write_csv(OUT_DIR / "gauges.csv", GAUGE_FIELDS, gauges)
-    collection = {"type": "FeatureCollection", "name": "kansas_watersheds_v1",
+    out_dir.mkdir(parents=True, exist_ok=True)
+    _write_csv(out_dir / "watersheds.csv", WATERSHED_FIELDS, rows)
+    _write_csv(out_dir / "gauges.csv", GAUGE_FIELDS, gauges)
+    collection = {"type": "FeatureCollection", "name": f"kansas_watersheds_{NEXT_VERSION}",
                   "attribution": "Watershed Boundary Dataset, U.S. Geological Survey and USDA NRCS (public domain)",
                   "note": f"Polygons simplified with Douglas-Peucker at {SIMPLIFY_DEGREES} degrees and rounded to {COORD_DECIMALS} decimals; "
                           "each ring is written as its own polygon part, so holes are not marked. Use the WBD source for analysis.",
                   "features": features}
-    (OUT_DIR / "watersheds.geojson").write_text(json.dumps(collection, separators=(",", ":")) + "\n", encoding="utf-8")
+    (out_dir / "watersheds.geojson").write_text(json.dumps(collection, separators=(",", ":")) + "\n", encoding="utf-8")
     report = {
-        "dataset_id": DATASET_ID, "version": VERSION,
-        "sources": {source.key: f"sha256:{source.sha256}" for source in SOURCES},
-        "nwis_retrieved": retrieved,
+        "dataset_id": DATASET_ID, "version": NEXT_VERSION,
+        "sources": digests,
+        "gauges_retrieved": retrieved,
         "watersheds": len(rows),
         "watersheds_by_region": {hu2: sum(1 for r in rows if r["huc12"][:2] == hu2) for hu2 in ("10", "11")},
         "watersheds_shared_with_other_states": sum(1 for r in rows if r["states"] != "KS"),
         "watersheds_without_kansas_county": sum(1 for r in rows if not r["county_fips"]),
         "gauges": len(gauges),
         "gauges_reporting": sum(1 for g in gauges if g["reporting"] == "yes"),
+        "gauges_left_out_without_dates": undated,
         "gauges_without_huc12": unmatched,
         "gauge_huc8_disagreements": huc8_mismatches,
         "known_limits": [
             "Watershed polygons are simplified for display; use the Watershed Boundary Dataset itself for area or overlay analysis.",
             "A watershed's county is the county containing one interior label point. Most watersheds cross county lines; this is a pointer, not an area split.",
             "Watersheds whose label point falls outside Kansas have no county.",
-            f"A gauge is 'reporting' if NWIS lists daily mean discharge within {ACTIVE_WINDOW_DAYS} days of the retrieval date.",
+            f"A gauge is 'reporting' if USGS lists daily mean discharge within {ACTIVE_WINDOW_DAYS} days of the retrieval date.",
+            "discharge_days is empty: the USGS Water Data API does not give the number of daily values in a series.",
             "Only stream sites with daily mean discharge (parameter 00060) are included; stage-only and lake sites are not.",
-            "Gauge coordinates come from NWIS and can be rounded; a gauge on a watershed boundary may be assigned to the neighbouring HUC12, and a gauge on a river that forms a county line (for example the Kansas River at De Soto) may be assigned to the county across the river.",
+            "Gauge coordinates come from USGS and can be rounded; a gauge on a watershed boundary may be assigned to the neighbouring HUC12, and a gauge on a river that forms a county line (for example the Kansas River at De Soto) may be assigned to the county across the river.",
         ],
     }
-    (OUT_DIR / "validation_report.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    lines = [f"{sha256_file(OUT_DIR / name)}  {name}" for name in OUTPUT_FILES]
-    (OUT_DIR / "sha256sums.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    problems = verify()
+    (out_dir / "validation_report.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    lines = [f"{sha256_file(out_dir / name)}  {name}" for name in OUTPUT_FILES]
+    (out_dir / "sha256sums.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    problems = verify(out_dir)
     if problems:
         raise SystemExit("\n".join(problems))
-    print(f"built {OUT_DIR.relative_to(REPO_ROOT)}: {len(rows)} watersheds, {len(gauges)} gauges")
+    print(f"built {out_dir}: {len(rows)} watersheds, {len(gauges)} gauges")
 
 
 def _write_csv(path: Path, fields: list[str], rows: list[dict]) -> None:
@@ -443,22 +511,23 @@ def verify(out_dir: Path = OUT_DIR) -> list[str]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="command", required=True)
-    for name in ("capture", "build"):
-        cmd = sub.add_parser(name)
-        cmd.add_argument("raw_dir", type=Path)
-    sub.add_parser("verify")
+    sub.add_parser("capture").add_argument("raw_dir", type=Path)
+    bld = sub.add_parser("build")
+    bld.add_argument("raw_dir", type=Path)
+    bld.add_argument("out_dir", type=Path)
+    sub.add_parser("verify").add_argument("out_dir", type=Path, nargs="?", default=OUT_DIR)
     args = parser.parse_args(argv)
     if args.command == "capture":
         capture(args.raw_dir)
     elif args.command == "build":
-        build(args.raw_dir)
+        build(args.raw_dir, args.out_dir)
     else:
-        problems = verify()
+        problems = verify(args.out_dir)
         for problem in problems:
             print(problem, file=sys.stderr)
         if problems:
             return 1
-        print(f"verified {OUT_DIR.relative_to(REPO_ROOT)}")
+        print(f"verified {args.out_dir}")
     return 0
 
 

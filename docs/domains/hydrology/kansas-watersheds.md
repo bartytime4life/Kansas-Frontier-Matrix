@@ -6,7 +6,7 @@ version: v1.0
 status: promoted by the project owner on 2026-12-17; shown on the public county pages once the live-site change is deployed
 owners: ["project-owner"]
 created: 2026-12-17
-updated: 2026-12-17
+updated: 2026-12-21
 policy_label: public
 current_path: docs/domains/hydrology/kansas-watersheds.md
 owning_root: docs/
@@ -80,15 +80,30 @@ How the pieces were joined:
 ## How to rebuild and check it
 
 ```bash
-python pipelines/domains/hydrology/kansas_watersheds.py capture /tmp/kfm-raw-hydro   # about 760 MB
+python pipelines/domains/hydrology/kansas_watersheds.py verify                       # the committed v1
+python pipelines/domains/hydrology/kansas_watersheds.py capture /tmp/kfm-raw-hydro   # next version, about 760 MB
 pip install pyshp   # operator dependency, not needed by CI
-python pipelines/domains/hydrology/kansas_watersheds.py build /tmp/kfm-raw-hydro
-python pipelines/domains/hydrology/kansas_watersheds.py verify
+python pipelines/domains/hydrology/kansas_watersheds.py build /tmp/kfm-raw-hydro /tmp/kfm-watersheds-v2
 ```
 
-The WBD files will match their pins until USGS republishes them. The NWIS files never will: NWIS
-stamps every response with its retrieval time. A rebuild therefore needs a reviewed re-pin of the two
-NWIS files, and becomes `v2`.
+v1 took its gauges from the NWIS site service (`waterservices.usgs.gov/nwis/site`), which USGS shuts down on
+**February 22, 2027** ([USGS schedule](https://waterdata.usgs.gov/blog/wdfn-waterservices-degradation)). The v1
+files are committed and do not depend on it. Since 2026-12-21 `capture` and `build` read the gauges from the
+replacement, the `combined-metadata` collection of the
+[USGS Water Data API](https://api.waterdata.usgs.gov/docs/ogcapi/). They prepare the next version in a separate
+directory and refuse to overwrite v1.
+
+A build from the new API on 2026-12-21 gave the same 2,057 watersheds and 363 of the 367 gauges, with the same
+names, counties, HUC8s and drainage areas and points within 0.000001 degrees. Three differences matter
+before publishing a v2:
+
+- Four small gauges (06818494, 06818498, 06889992, 06892510) are listed without dates, because the new API holds no
+  daily values for them. The build leaves them out and names them in the report.
+- Vermillion Creek near Wamego (06888000) starts in June 2026 in the new API, and in 1936 in v1.
+- `discharge_days` is empty, because the new API gives no count of daily values.
+
+The WBD files match their pins until USGS republishes them. The gauge list changes every day, so `capture` writes
+its digest to `capture-manifest.json` beside the files; commit that manifest with a new version.
 
 `verify` uses only the standard library. CI runs it through
 `tests/pipelines/domains/hydrology/test_kansas_watersheds.py`. It checks:

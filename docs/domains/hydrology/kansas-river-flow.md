@@ -6,7 +6,7 @@ version: v1.0
 status: promoted by the project owner on 2026-12-18; shown on the public county pages and the time explorer once the live-site change is deployed
 owners: ["project-owner"]
 created: 2026-12-18
-updated: 2026-12-18
+updated: 2026-12-21
 policy_label: public
 current_path: docs/domains/hydrology/kansas-river-flow.md
 owning_root: docs/
@@ -66,7 +66,7 @@ lowest in 1956 (1,326 cfs).
 
 | Source | Publisher | Used for |
 |---|---|---|
-| [NWIS statistics service](https://waterservices.usgs.gov/docs/statistics/), annual statistics by water year, parameter 00060 (discharge), `missingData=off` | USGS | Yearly mean flow per gauge |
+| NWIS statistics service (`waterservices.usgs.gov/nwis/stat`, [retired by USGS](#the-usgs-service-behind-v1-is-closing) on 2027-02-22), annual statistics by water year, parameter 00060 (discharge), `missingData=off` | USGS | Yearly mean flow per gauge |
 | [Kansas watersheds v1](kansas-watersheds.md) `gauges.csv` | this project | The gauge list, counties and drainage areas |
 | [County history v1](../settlements-infrastructure/kansas-county-history.md) | this project | County names |
 
@@ -75,21 +75,55 @@ digests are in `data/raw/hydrology/kansas-river-flow/capture-manifest.json`. Eac
 `# retrieved:` line that holds the request time; the digest is taken without that line, so a later
 fetch of unchanged data matches its pin. Re-fetching one batch gave the same digest.
 
+## The USGS service behind v1 is closing
+
+USGS shuts down `waterservices.usgs.gov` on **February 22, 2027**, after slowdowns and trial outages from
+January ([USGS schedule](https://waterdata.usgs.gov/blog/wdfn-waterservices-degradation)). The v1 files do
+not depend on it: they are committed here and copied to the public site. What ends is the ability to fetch the
+v1 answers again.
+
+On 2026-12-21 the pipeline's `capture` and `build` moved to the replacement, the
+[USGS Water Data statistics API](https://api.waterdata.usgs.gov/statistics/v0/docs), which USGS labels beta. They
+prepare the next version in a separate directory and refuse to overwrite v1. A build from the new API that day,
+compared with v1:
+
+| | Gauge-years |
+|---|---|
+| In both | 12,108 |
+| Of those, further apart than rounding | 0 |
+| Only in the new API | 103 |
+| Only in v1 | 56 |
+
+- **The 103 new years** are mostly older records: 53 for the Verdigris River at Independence (1896–1967), 26 for
+  the Republican River near Hardy, Nebraska (1914–1957), and 10 for the South Fork Republican River near the state
+  line (1946–1955). For one new year at each of these three gauges, the mean of the published daily values matched the
+  statistic.
+- **The 56 missing years** are a gap in the new API. 48 are Vermillion Creek near Wamego (06888000), where the
+  new API has daily values only from June 2026 while the old service has them back to 1936. Six belong to three small
+  gauges (06818494, 06818498, 06889992) whose series have no dates in the new API. Two are water year 2026 at
+  06863500 and 06916600, which are no longer complete after USGS changed them.
+
+**Do not publish a v2 that drops those years without saying so.** Run `compare` first. If Vermillion Creek is
+still missing, either wait for USGS to load it or carry the v1 values forward and label them as v1.
+
 ## How to rebuild and check it
 
 ```bash
-python pipelines/domains/hydrology/kansas_river_flow.py capture /tmp/kfm-raw-flow
-python pipelines/domains/hydrology/kansas_river_flow.py build /tmp/kfm-raw-flow
-python pipelines/domains/hydrology/kansas_river_flow.py verify
+python pipelines/domains/hydrology/kansas_river_flow.py verify                                  # the committed v1
+python pipelines/domains/hydrology/kansas_river_flow.py capture /tmp/kfm-raw-flow               # next version, about 30 seconds
+python pipelines/domains/hydrology/kansas_river_flow.py build /tmp/kfm-raw-flow /tmp/kfm-flow-v2
+python pipelines/domains/hydrology/kansas_river_flow.py compare /tmp/kfm-flow-v2                # against v1
 ```
 
-The pins hold until USGS approves more data or revises a value. When a pin no longer matches, run
-`capture --repin`, review the change, and publish it as `v2`.
+`capture` writes the digest of each answer to `capture-manifest.json` beside the files. The digest covers the
+values, not the bytes, so a recomputation by USGS that changes no value keeps it. When a new version is
+published, commit that manifest with it. The new API gives more digits than the old one, which rounded to
+three or four figures.
 
 `verify` uses only the standard library. CI runs it through
 `tests/pipelines/domains/hydrology/test_kansas_river_flow.py`. It checks that the files match
 `sha256sums.txt`, that every row is a complete year with a non-negative flow, that every gauge is in
-watersheds v1, and that the gauge summaries agree with the yearly rows. Two builds from the same
+watersheds v1, and that the gauge summaries agree with the yearly rows. Two v1 builds from the same
 inputs gave identical checksums.
 
 ## What it cannot tell you

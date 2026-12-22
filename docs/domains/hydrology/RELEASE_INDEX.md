@@ -6,11 +6,11 @@ version: v2
 status: draft
 owners: <hydrology-steward> + <docs-steward>   # TODO confirm against CODEOWNERS
 created: 2026-05-18
-updated: 2026-06-07
+updated: 2026-12-21
 policy_label: public
 related:
-  - ai-build-operating-contract.md
-  - directory-rules.md
+  - docs/doctrine/ai-build-operating-contract.md
+  - docs/doctrine/directory-rules.md
   - docs/domains/hydrology/README.md
   - docs/domains/hydrology/PUBLICATION_POSTURE.md
   - docs/registers/DRIFT_REGISTER.md
@@ -20,6 +20,9 @@ notes:
   - "This page indexes and links; it does not decide. Release authority lives in release/ and data/."
   - "release/ tree matches the CONFIRMED §9.2 layout; domain-segment and per-file existence remain PROPOSED."
   - "NFHL is regulatory context only; never an observed-flood or life-safety surface."
+owning_root: docs/
+responsibility: "Documentation for Hydrology — Release Index; not evidence, policy, release, or publication authority."
+truth_posture: NEEDS VERIFICATION — owning_root, responsibility, and truth_posture were added on 2026-12-22 with the USGS shutdown note; the document's other claims were not re-reviewed.
 [/KFM_META_BLOCK_V2] -->
 
 # Hydrology — Release Index
@@ -474,11 +477,10 @@ Cross-domain releases are indexed by the domain whose `release_id` owns the arti
 > convenience. A regulatory layer is not an observation; an operational warning is not
 > life-safety authority inside KFM. [DOM-HYD]
 >
-> **NEEDS VERIFICATION:** the project notes that USGS APIs "occasionally restructure" and that
-> watchers must track API versions explicitly, but it does **not** state a specific
-> `waterservices.usgs.gov` phase-out date. Any specific deprecation timeline (e.g., a
-> particular year) is NEEDS VERIFICATION against current USGS documentation before being
-> asserted — pin clients to a recorded API version regardless.
+> **CONFIRMED 2026-12-21:** USGS shuts down `waterservices.usgs.gov` on 2027-02-22
+> ([schedule](https://waterdata.usgs.gov/blog/wdfn-waterservices-degradation)). The replacement is
+> `api.waterdata.usgs.gov`. USGS APIs "occasionally restructure", so watchers must track API versions
+> explicitly and pin clients to a recorded API version.
 
 [Back to top](#hydrology--release-index)
 
