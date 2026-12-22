@@ -6096,12 +6096,12 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
       await enter(button('Download analysis receipt'));
       const stem = 'kansas-river-flow-2026-06887000-06892350';
       const receipt = JSON.parse(await downloaded(stem + '-receipt.json'));
-      assert.deepEqual(receipt.selection, { first: '06887000', second: '06892350', period: '2026', frequency: 90, threshold: 37.5, scale: 'linear', from: '2026-01-01', to: '2026-11-15', unit: 'ft3/s' });
-      assert.equal(receipt.coverage.calendarDays, 319); assert.equal(receipt.coverage.matchedDays, 307);
+      assert.deepEqual(receipt.selection, { first: '06887000', second: '06892350', period: '2026', frequency: 90, threshold: 37.5, scale: 'linear', from: '2026-01-01', to: '2026-12-20', unit: 'ft3/s' });
+      assert.equal(receipt.coverage.calendarDays, 354); assert.equal(receipt.coverage.matchedDays, 351);
       assert.equal(receipt.publicSnapshot.sha256, manifest.sha256); assert.deepEqual(receipt.sourceSnapshot, bundle.data.sourceSnapshot);
       await enter(button('Download daily CSV'));
       const rows = scienceFollowupCsv(await downloaded(stem + '.csv'));
-      assert.equal(rows.length, 319); assert.equal(rows.filter(row => row.included_in_comparison === 'true').length, 307);
+      assert.equal(rows.length, 354); assert.equal(rows.filter(row => row.included_in_comparison === 'true').length, 351);
       assert.ok(rows.some(row => row['06887000_daily_mean_cfs'] === '' || row['06892350_daily_mean_cfs'] === ''));
       for (const [index, code] of ['06887000', '06892350'].entries()) {
         const raw = new Map(bundle.data.records.filter(row => row.siteCode === code).map(row => [row.date, row]));
