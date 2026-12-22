@@ -1,0 +1,17 @@
+{
+  "id": "promo:demo:demo-places:v1",
+  "version": "v1",
+  "domain": "demo",
+  "run_id": "data/receipts/demo/demo-places/build-receipt.json",
+  "decision": "APPROVE",
+  "evidence_ref": "release/manifests/demo/demo-places-v1.json",
+  "candidate_spec_hash": "sha256:786ab12dcc60587182c9210272c714276ec2fead3e2bbedd5b245011972e821g",
+  "evidence_bundle_uri": "data/raw/demo/demo-places/capture-manifest.json",
+  "rollback_card_uri": "docs/demo.md#rollback",
+  "policy_bundle": "policy:fixture:demo:v1",
+  "decided_at": "2026-12-21T12:00:00Z",
+  "review": {
+    "reviewer": "project-owner",
+    "ticket": "DEMO-1"
+  }
+}

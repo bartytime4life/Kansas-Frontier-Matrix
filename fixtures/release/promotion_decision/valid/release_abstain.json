@@ -1,0 +1,16 @@
+{
+  "id": "promo:demo:demo-places:v1",
+  "version": "v1",
+  "domain": "demo",
+  "run_id": "data/receipts/demo/demo-places/build-receipt.json",
+  "decision": "ABSTAIN",
+  "evidence_ref": "release/manifests/demo/demo-places-v1.json",
+  "evidence_bundle_uri": "data/raw/demo/demo-places/capture-manifest.json",
+  "rollback_card_uri": "docs/demo.md#rollback",
+  "policy_bundle": "policy:fixture:demo:v1",
+  "decided_at": "2026-12-21T12:00:00Z",
+  "review": {
+    "reviewer": "project-owner",
+    "ticket": "DEMO-1"
+  }
+}
