@@ -193,6 +193,7 @@ This index covers the 214 guides and records under `docs/` at `ccdf1e3d`. Dates 
 - [County search browser · 2026-10-18](county-search-browser-20261018.md)
 - [Deflock layer](deflock-layer.md)
 - [Frontier trails layer · 2026-11-14](frontier-trails-layer-20261114.md)
+- [Wind turbines by start year · 2026-12-22](wind-turbine-layer-20261222.md)
 - [History comparison](history-comparison.md)
 - [Kansas history library](kansas-history-library.md)
 - [KDOT bridge clusters · 2026-11-15](kdot-bridge-clusters-20261115.md)

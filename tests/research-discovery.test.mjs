@@ -146,7 +146,7 @@ async function researchHarness(t, search = '', catalogue = sources) {
 test('selecting a later result retains expanded catalogue and keyboard ownership', async t => {
   const view = await researchHarness(t);
   let tree = view.render();
-  button(tree, 'Show more sources (50 remaining)').props.onClick(); tree = view.render();
+  button(tree, 'Show more sources (51 remaining)').props.onClick(); tree = view.render();
   const label = `Compare ${sources[12].shortTitle}`;
   const control = button(tree, label);
   assert.ok(control, 'a later result is rendered after expansion');

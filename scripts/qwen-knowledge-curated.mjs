@@ -100,6 +100,10 @@ export const QWEN_KNOWLEDGE_DOMAIN_IDEAS = Object.freeze({
     "Relate abandoned rail lines to historic towns and present roads as a settlement-history question.",
     "Contrast historic, old, and closed bridge records along one river crossing.",
   ]),
+  "Energy & infrastructure": Object.freeze([
+    "Compare which counties gained wind turbines in different start years, remembering that turbines since taken down are not in the list.",
+    "Name how many turbines have no recorded start year before describing growth over time.",
+  ]),
   "Government & civic": Object.freeze([
     "Compare the 119th Congress district lines with county boundaries to see which counties a district splits, keeping the Census 1:500,000 generalization in mind.",
     "Relate each district's land area to 2020 Census county populations to discuss why western districts cover more ground, without inferring officeholders or election results.",

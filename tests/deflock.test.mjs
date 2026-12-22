@@ -120,7 +120,7 @@ test('redirects, failed status, declared oversize, streamed oversize and malform
 });
 
 async function compileLiveContext(readDeflock) {
-  return compile('app/api/live-context/route.ts', { './kdot-bridges': { isBridgeFeed: () => false, kdotBridges: {} }, '../../wiha-public-record': await compile('app/wiha-public-record.ts'), '../../trail-place-record': await compile('app/trail-place-record.ts'),
+  return compile('app/api/live-context/route.ts', { '../../wind-turbines': {}, './kdot-bridges': { isBridgeFeed: () => false, kdotBridges: {} }, '../../wiha-public-record': await compile('app/wiha-public-record.ts'), '../../trail-place-record': await compile('app/trail-place-record.ts'),
     './civic-history':{readCivicHistory:async()=>{throw new Error('No historical fixture');}},'../../civic-history':{civicCongressForDay:day=>day>='1861-01-29'&&day<'2027-01-03'?119:null},'./civic-districts': { readCivicDistricts: async () => { throw new Error('Unexpected civic read'); } },
     './deflock': { readDeflock },
     'cloudflare:workers': { env: {} }, 'next/server': { NextResponse: Response }, '../../bounded-json': bounded,

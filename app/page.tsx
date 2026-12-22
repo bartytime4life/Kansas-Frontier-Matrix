@@ -334,6 +334,7 @@ import { TopicSelect, TopicGuide } from "./topic-navigation";
 import { DISASTER_COVERAGE_HOLDS, OFFICIAL_SOURCE_CATEGORY, filterOfficialSources, sourceMinimumZoom, sourceNeedsCloserView, type LayerWorkspace, type TopicId } from "./layer-workspaces";
 import {
   applyOfficialContextState,
+  setWindTurbineYear,
   clearOfficialContextFeed,
   clearNoaaSatelliteFrame,
   defaultOfficialContextOpacity,
@@ -429,6 +430,8 @@ import {
 import { daylightPhaseReading } from "./daylight-shader-layer";
 import { formatMeasuredArea } from "./measurement-format";
 import { TRANSECT_LIMITS } from "./terrain-transect";
+import { WIND_TURBINE_ID } from "./wind-turbines";
+import { WindTurbineYearControl } from "./wind-turbine-year-control";
 
 /** How long each quarter-hour step of Play the day holds: 5:00 AM to 11:45 PM plays in about 15 seconds. */
 const SUN_PLAY_STEP_MS = 200;
@@ -1020,6 +1023,10 @@ const officialContextSummary = (source: OfficialContextId, title: string, proper
     const built = numberContextProperty(properties, "built"), length = numberContextProperty(properties, "lengthFt"), status = stringContextProperty(properties, "statusClass");
     return `Bridge at ${title}${built === null ? "" : `, built ${built}`}${length === null ? "" : `, ${Math.round(length).toLocaleString("en-US")} ft long`}${status === "closed" ? ", recorded closed to all traffic" : status === "posted" ? ", posted with a restriction" : ""}. A KDOT inventory point, not the deck footprint. Recorded values may lag; they are not a safety determination, a live closure notice or navigation advice.`;
   }
+  if (source === "uswtdb-wind-turbines") {
+    const started = numberContextProperty(properties, "startYear"), county = stringContextProperty(properties, "county");
+    return `${title}${county ? `, ${county}` : ""}. ${started === null ? "This turbine has no recorded start year" : `This turbine began providing power in ${started}`}. A point from the U.S. Wind Turbine Database, not a property line, permission to visit or live output.`;
+  }
   if (source === "nps-trail-places") {
     const trails = stringContextProperty(properties, "trails"), place = stringContextProperty(properties, "place");
     return `${title}${place ? ` · ${place}` : ""}${trails ? ` · ${trails} trail${trails.includes(",") ? "s" : ""}` : ""}. A public point of interest the National Park Service lists for the National Historic Trails. Hours and access change; check the NPS page before visiting. Not an access permission or KFM evidence.`;
@@ -1537,6 +1544,7 @@ export default function Home() {
   const [noaaRadarPlaybackSpeed, setNoaaRadarPlaybackSpeed] = useState<NoaaRadarPlaybackSpeed>(1);
   const [noaaRadarPlaying, setNoaaRadarPlaying] = useState(false);
   const [noaaRadarSmooth, setNoaaRadarSmooth] = useState(false);
+  const [windTurbineYear, setWindTurbineYearChoice] = useState<number | null>(null);
   const [fireVisualMode, setFireVisualMode] = useState<"exact" | "soft">("exact");
   const [noaaRadarFollowLatest, setNoaaRadarFollowLatest] = useState(true);
   const [noaaRadarFrameLoadState, setNoaaRadarFrameLoadState] = useState<NoaaRadarFrameLoadState>("idle");
@@ -8427,6 +8435,11 @@ export default function Home() {
 
   useEffect(() => {
     const map = mapRef.current;
+    if (map && styleReady && styleGenerationReadyRef.current) runMapMutation("Wind turbine start year", () => setWindTurbineYear(map, windTurbineYear));
+  }, [runMapMutation, styleReady, windTurbineYear]);
+
+  useEffect(() => {
+    const map = mapRef.current;
     if (!map || !styleGenerationReadyRef.current) return;
     runMapMutation("Scene-light update", () => {
       applySceneEnvironment(map, atmospherePreset, lightAzimuth);
@@ -12377,6 +12390,7 @@ export default function Home() {
                 </div>}
                 {isCountedLayer(source.id) && effectiveOfficialVisibility[source.id] && projection !== "globe" && styleReady && <ViewTallyLine contextId={source.id} data={officialPayloads[source.id as OfficialContextFeedId]?.data} mapRef={mapRef} reducedMotion={reducedMotion} onShowRecord={(center, opener) => showCountedRecord(source.id, center, opener)} />}
                 {officialVisibility[source.id] && source.kind !== "MODEL_CANVAS" && <label className="opacity-control"><span>Opacity <b>{Math.round(officialOpacity[source.id] * 100)}%</b></span><input aria-label={`${source.shortTitle} opacity`} type="range" min="0" max="100" value={Math.round(officialOpacity[source.id] * 100)} onChange={(event) => setOfficialContextOpacity(source.id, Number(event.target.value) / 100)} /></label>}
+                {source.id === WIND_TURBINE_ID && effectiveOfficialVisibility[source.id] && <WindTurbineYearControl data={officialPayloads[WIND_TURBINE_ID]?.data} year={windTurbineYear} onYear={setWindTurbineYearChoice} />}
                 {source.id === "noaa-goes-geocolor" && <SatelliteProductControl product={noaaSatelliteProduct} onChange={chooseNoaaSatelliteProduct} disabled={heldAtFrame}/>}
                 <details className="official-context-options"><summary>Details &amp; controls</summary><div className="official-context-option-body">                {source.id === "nws-radar" && <div className="noaa-radar-launch" aria-label="NOAA radar playback">
                   <strong>Watch radar over time</strong>

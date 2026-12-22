@@ -187,6 +187,16 @@ export const QWEN_KNOWLEDGE_PACK = deepFreeze({
       ]
     },
     {
+      "name": "Energy & infrastructure",
+      "sourceIds": [
+        "uswtdb-wind-turbines"
+      ],
+      "ideas": [
+        "Compare which counties gained wind turbines in different start years, remembering that turbines since taken down are not in the list.",
+        "Name how many turbines have no recorded start year before describing growth over time."
+      ]
+    },
+    {
       "name": "History & cultural heritage",
       "sourceIds": [
         "nps-nrhp-places",
@@ -697,6 +707,21 @@ export const QWEN_KNOWLEDGE_PACK = deepFreeze({
       "fallback": "At overview scale or on provider failure, outlines are absent; no soil class or property is inferred.",
       "attribution": "USDA NRCS Soil Survey Geographic Database (SSURGO)",
       "sourceUrl": "https://websoilsurvey.nrcs.usda.gov/",
+      "evidenceRole": "EXTERNAL_CONTEXT_ONLY"
+    },
+    {
+      "id": "uswtdb-wind-turbines",
+      "title": "Wind turbines · U.S. Wind Turbine Database",
+      "shortTitle": "Wind turbines · by start year",
+      "organization": "USGS · Berkeley Lab · American Clean Power",
+      "domain": "Energy & infrastructure",
+      "kind": "OPERATIONAL_GEOJSON",
+      "cadence": "The database is updated about four times a year; the site keeps one copy for about a day",
+      "freshness": "Provider-current turbine list; start years are recorded per turbine and new projects can lag",
+      "boundary": "The list holds turbines standing in the current edition. Turbines that were taken down are not in it, so earlier years can be missing some and this is not a full history. Points are not property lines, access permission, live output or aviation obstruction data. External context only.",
+      "fallback": "If the database cannot be read the layer stays empty. No turbine locations or absence are inferred.",
+      "attribution": "USGS, Berkeley Lab & American Clean Power · <a href=\"https://energy.usgs.gov/uswtdb/\">U.S. Wind Turbine Database</a>",
+      "sourceUrl": "https://energy.usgs.gov/uswtdb/",
       "evidenceRole": "EXTERNAL_CONTEXT_ONLY"
     },
     {

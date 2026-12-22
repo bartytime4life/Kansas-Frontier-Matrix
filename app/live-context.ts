@@ -6,6 +6,7 @@ import { KANSAS_REFERENCE_SOURCES, KANSAS_REFERENCE_BOUNDS } from "./kansas-refe
 import { KANSAS_DISCOVERY_SOURCES } from "./kansas-discovery-layers";
 import { ACCESS_OVERVIEW_CLUSTER_PROPERTIES, ACCESS_OVERVIEW_CLUSTER_RADIUS, ACCESS_OVERVIEW_MAX_ZOOM, ACCESS_OVERVIEW_SOURCE_ID, accessOverviewPoints, HISTORIC_PLACE_CLUSTER_MAX_ZOOM, HISTORIC_PLACE_CLUSTER_PROPERTIES, HISTORIC_PLACE_CLUSTER_RADIUS, TRAIL_PLACE_CLUSTER_MAX_ZOOM, TRAIL_PLACE_CLUSTER_PROPERTIES, TRAIL_PLACE_CLUSTER_RADIUS } from "./context-clusters";
 import { BRIDGE_CLOSED_COLOR, BRIDGE_CLUSTER_MAX_ZOOM, BRIDGE_CLUSTER_RADIUS, BRIDGE_ERA_STOPS, BRIDGE_FEED_IDS, BRIDGE_POSTED_COLOR, BRIDGE_UNKNOWN_ERA_COLOR } from "./kdot-bridges";
+import { turbineColor, turbineDatedFilter, TURBINE_LAYERS, TURBINE_UNDATED_COLOR, turbineUndatedFilter, WIND_TURBINE_ID, WIND_TURBINE_SOURCE } from "./wind-turbines";
 import type { FeatureCollection } from "geojson";
 import type { ExpressionSpecification, GeoJSONSource, GeoJSONSourceSpecification, LayerSpecification, Map as MapLibreMap, RasterTileSource } from "./maplibre-seam";
 import { noaaRadarTileUrl } from "./noaa-radar";
@@ -21,8 +22,8 @@ import { globeOverviewPaintSize } from "./globe-context";
 // Only exports the CI fire baseline (a pinned earlier renderer) also has, so its comparison build still links.
 import { FIRE_HIT_RADIUS, refreshFireFootprints, syncFireDetectionDisplay, syncFireReportDisplay } from "./fire-detection-style";
 
-export type OfficialContextId = "census-congress-119" | "deflock-alpr" | "kgs-aquifer-alluvial" | "kgs-aquifer-dakota" | "kgs-aquifer-glacial-drift" | "kgs-aquifer-high-plains" | "kgs-aquifer-ozark" | "kgs-aquifer-osage" | "kgs-aquifer-flint-hills" | "kgs-water-table" | "kgs-saturated-thickness" | "kgs-depth-to-water" | "kgs-monitoring-wells" | "census-counties" | "usgs-streamflow" | "noaa-nwps-gauges" | "usgs-3dhp-hydrography" | "usgs-wbd-watersheds" | "noaa-nwm-analysis" | "noaa-nwm-short-range" | "usgs-earthquakes" | "noaa-hms-smoke" | "nasa-firms-active-fire" | "nasa-gibs-fire-points" | "nifc-fire-reports" | "noaa-goes-geocolor" | "raspberry-shake-stations" | "usgs-3dep-hillshade" | "usgs-3dep-slope" | "nws-alerts" | "nws-radar" | "nws-forecast-wind" | "nasa-lightning-climatology" | "noaa-lightning-density" | "blm-plss-townships" | "blm-plss-sections" | "blm-plss-intersected" | "blm-mlrs-leases-authorized" | "blm-mlrs-leases-closed" | "fema-disaster-declarations" | "kdot-roads" | "kdot-rail-active" | "kdot-rail-abandoned" | "kdot-bridges-state" | "kdot-bridges-local" | "kdot-bridges-historic" | "kdot-bridges-old" | "kdot-bridges-closed" | "kdot-roads-1918" | "fema-flood-zones" | "noaa-spc-fire-weather" | "noaa-cpc-drought-outlook" | "usgs-padus-lands" | "nps-nrhp-places" | "nrcs-ssurgo-soils" | "kdwp-wildlife-areas" | "kdwp-wiha-access" | "nps-historic-trails" | "nps-trail-places";
-export type OfficialContextFeedId = "census-congress-119" | "deflock-alpr" | "census-counties" | "usgs-streamflow" | "noaa-nwps-gauges" | "usgs-earthquakes" | "nws-alerts" | "noaa-hms-smoke" | "nasa-gibs-fire-points" | "nifc-fire-reports" | "raspberry-shake-stations" | "fema-disaster-declarations" | "nps-nrhp-places" | "kdwp-wildlife-areas" | "kdwp-wiha-access" | "nps-historic-trails" | "nps-trail-places" | "kdot-bridges-state" | "kdot-bridges-local" | "kdot-bridges-historic" | "kdot-bridges-old" | "kdot-bridges-closed";
+export type OfficialContextId = "census-congress-119" | "uswtdb-wind-turbines" | "deflock-alpr" | "kgs-aquifer-alluvial" | "kgs-aquifer-dakota" | "kgs-aquifer-glacial-drift" | "kgs-aquifer-high-plains" | "kgs-aquifer-ozark" | "kgs-aquifer-osage" | "kgs-aquifer-flint-hills" | "kgs-water-table" | "kgs-saturated-thickness" | "kgs-depth-to-water" | "kgs-monitoring-wells" | "census-counties" | "usgs-streamflow" | "noaa-nwps-gauges" | "usgs-3dhp-hydrography" | "usgs-wbd-watersheds" | "noaa-nwm-analysis" | "noaa-nwm-short-range" | "usgs-earthquakes" | "noaa-hms-smoke" | "nasa-firms-active-fire" | "nasa-gibs-fire-points" | "nifc-fire-reports" | "noaa-goes-geocolor" | "raspberry-shake-stations" | "usgs-3dep-hillshade" | "usgs-3dep-slope" | "nws-alerts" | "nws-radar" | "nws-forecast-wind" | "nasa-lightning-climatology" | "noaa-lightning-density" | "blm-plss-townships" | "blm-plss-sections" | "blm-plss-intersected" | "blm-mlrs-leases-authorized" | "blm-mlrs-leases-closed" | "fema-disaster-declarations" | "kdot-roads" | "kdot-rail-active" | "kdot-rail-abandoned" | "kdot-bridges-state" | "kdot-bridges-local" | "kdot-bridges-historic" | "kdot-bridges-old" | "kdot-bridges-closed" | "kdot-roads-1918" | "fema-flood-zones" | "noaa-spc-fire-weather" | "noaa-cpc-drought-outlook" | "usgs-padus-lands" | "nps-nrhp-places" | "nrcs-ssurgo-soils" | "kdwp-wildlife-areas" | "kdwp-wiha-access" | "nps-historic-trails" | "nps-trail-places";
+export type OfficialContextFeedId = "census-congress-119" | "uswtdb-wind-turbines" | "deflock-alpr" | "census-counties" | "usgs-streamflow" | "noaa-nwps-gauges" | "usgs-earthquakes" | "nws-alerts" | "noaa-hms-smoke" | "nasa-gibs-fire-points" | "nifc-fire-reports" | "raspberry-shake-stations" | "fema-disaster-declarations" | "nps-nrhp-places" | "kdwp-wildlife-areas" | "kdwp-wiha-access" | "nps-historic-trails" | "nps-trail-places" | "kdot-bridges-state" | "kdot-bridges-local" | "kdot-bridges-historic" | "kdot-bridges-old" | "kdot-bridges-closed";
 export type OfficialContextState = "idle" | "loading" | "ready" | "empty" | "partial" | "error";
 
 export type OfficialContextPayload = Readonly<{
@@ -86,6 +87,7 @@ export const OFFICIAL_CONTEXT_SOURCES: readonly OfficialContextSource[] = Object
   ...KANSAS_REFERENCE_SOURCES,
   ...AQUIFER_RASTER_SOURCES, ...GROUNDWATER_SNAPSHOT_SOURCES,
   ...KANSAS_DISCOVERY_SOURCES,
+  WIND_TURBINE_SOURCE,
   Object.freeze({
     id: "nps-nrhp-places", title: "National Register of Historic Places · Kansas listings", shortTitle: "Historic places · National Register",
     organization: "National Park Service", domain: "History & cultural heritage", kind: "OPERATIONAL_GEOJSON",
@@ -779,6 +781,7 @@ export const OFFICIAL_CONTEXT_TEMPORAL_SUPPORT: Readonly<Record<OfficialContextI
   "nps-historic-trails": Object.freeze({ axis: "provider-current-mosaic", supportedFrames: Object.freeze([OFFICIAL_CONTEXT_PRESENT_FRAME]), limitation: "Current NPS mapped alignments of routes used mainly between the 1820s and 1880s; the map does not replay when each route was in use." }),
   "kdwp-wildlife-areas": Object.freeze({ axis: "provider-current-mosaic", supportedFrames: Object.freeze([OFFICIAL_CONTEXT_PRESENT_FRAME]), limitation: "Current KDWP public layer; past area boundaries and rules are not replayed." }),
   "kdwp-wiha-access": Object.freeze({ axis: "provider-current-mosaic", supportedFrames: Object.freeze([OFFICIAL_CONTEXT_PRESENT_FRAME]), limitation: "Current KDWP season layer; earlier seasons' enrollments are not replayed." }),
+  "uswtdb-wind-turbines": Object.freeze({ axis: "provider-current-mosaic", supportedFrames: Object.freeze([OFFICIAL_CONTEXT_PRESENT_FRAME]), limitation: "Current turbine list. The layer has its own start-year slider; turbines since taken down are not in the list, so it does not reconstruct a past year." }),
   "nps-nrhp-places": Object.freeze({ axis: "provider-current-mosaic", supportedFrames: Object.freeze([OFFICIAL_CONTEXT_PRESENT_FRAME]), limitation: "Current public NPS listing locations. Certification dates are attributes, not a reconstruction of the landscape at that date." }),
   "fema-disaster-declarations": Object.freeze({ axis: "provider-observation-history", supportedFrames: Object.freeze([OFFICIAL_CONTEXT_PRESENT_FRAME]), limitation: "Dated historical declaration records with 2020 county locator geometry. The current atlas frame does not turn their declaration dates into present hazard conditions." }),
   "blm-plss-townships": Object.freeze({ axis: "provider-current-mosaic", supportedFrames: Object.freeze([OFFICIAL_CONTEXT_PRESENT_FRAME]), limitation: "Provider-current Kansas township survey image. Feature-level survey dates are not a selectable historical series or a KFM release." }),
@@ -968,6 +971,14 @@ const ensureLayer = (map: MapLibreMap, specification: LayerSpecification, before
       map.setPaintProperty(specification.id, "circle-stroke-width", strokeSize as typeof stroke);
     }
   }
+};
+
+/** The start year chosen for each map; no entry shows every turbine. New layers start with it, so it survives a style change. */
+const turbineYear = new WeakMap<MapLibreMap, number>();
+export const setWindTurbineYear = (map: MapLibreMap, year: number | null): void => {
+  if (year === null) turbineYear.delete(map); else turbineYear.set(map, year);
+  if (map.getLayer(TURBINE_LAYERS.dated)) map.setFilter(TURBINE_LAYERS.dated, turbineDatedFilter(year));
+  if (map.getLayer(TURBINE_LAYERS.undated)) map.setFilter(TURBINE_LAYERS.undated, turbineUndatedFilter(year));
 };
 
 export const applyOfficialContextState = (
@@ -1212,6 +1223,20 @@ export const applyOfficialContextState = (
       "text-font": ["Noto Sans Regular"], "text-field": ["case", ["has", "built"], ["concat", ["get", "name"], "\n", ["to-string", ["get", "built"]]], ["get", "name"]],
       "text-size": 10.5, "text-offset": [0, 1.2], "text-anchor": "top", "text-optional": true, "text-max-width": 9,
     }, paint: { "text-color": "#f3f7f8", "text-halo-color": "#0f1a20", "text-halo-width": 1.5, "text-opacity": 0.92 } });
+  }
+
+  // Wind turbines: every turbine is its own dot, never a count, so wind farms keep their real shape.
+  if (visibility[WIND_TURBINE_ID] || map.getSource(WIND_TURBINE_SOURCE.sourceId)) {
+    const chosen = turbineYear.get(map) ?? null;
+    ensureGeoJsonSource(map, WIND_TURBINE_SOURCE, payloads[WIND_TURBINE_ID]?.data ?? emptyCollection());
+    ensureLayer(map, { id: TURBINE_LAYERS.undated, type: "circle", source: WIND_TURBINE_SOURCE.sourceId, filter: turbineUndatedFilter(chosen), paint: {
+      "circle-color": "rgba(0,0,0,0)", "circle-radius": ["interpolate", ["linear"], ["zoom"], 4, 1.4, 7, 2.6, 11, 5, 15, 9],
+      "circle-stroke-color": TURBINE_UNDATED_COLOR, "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 4, 0.7, 11, 1.8],
+    } });
+    ensureLayer(map, { id: TURBINE_LAYERS.dated, type: "circle", source: WIND_TURBINE_SOURCE.sourceId, filter: turbineDatedFilter(chosen), paint: {
+      "circle-color": turbineColor(), "circle-radius": ["interpolate", ["linear"], ["zoom"], 4, 1.4, 7, 2.6, 11, 5, 15, 9],
+      "circle-stroke-color": "#0f1a20", "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 4, 0.3, 11, 1.2], "circle-opacity": WIND_TURBINE_SOURCE.defaultOpacity,
+    } });
   }
 
   for (const raster of [...KANSAS_REFERENCE_SOURCES, ...AQUIFER_RASTER_SOURCES, ...KANSAS_DISCOVERY_SOURCES, OFFICIAL_CONTEXT_BY_ID["usgs-3dhp-hydrography"], OFFICIAL_CONTEXT_BY_ID["usgs-wbd-watersheds"], OFFICIAL_CONTEXT_BY_ID["noaa-nwm-analysis"], OFFICIAL_CONTEXT_BY_ID["noaa-nwm-short-range"], OFFICIAL_CONTEXT_BY_ID["nasa-firms-active-fire"], OFFICIAL_CONTEXT_BY_ID["usgs-3dep-hillshade"], OFFICIAL_CONTEXT_BY_ID["usgs-3dep-slope"], OFFICIAL_CONTEXT_BY_ID["nasa-lightning-climatology"], OFFICIAL_CONTEXT_BY_ID["blm-plss-townships"], OFFICIAL_CONTEXT_BY_ID["blm-plss-sections"], OFFICIAL_CONTEXT_BY_ID["blm-plss-intersected"]]) {

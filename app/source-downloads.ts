@@ -57,6 +57,7 @@ export const SOURCE_DOWNLOADS: Record<OfficialContextId, { href: string; label: 
   "noaa-spc-fire-weather": { href: "https://www.spc.noaa.gov/products/fire_wx/", label: "SPC fire-weather outlook products" },
   "noaa-cpc-drought-outlook": { href: "https://www.cpc.ncep.noaa.gov/products/GIS/GIS_DATA/droughtlook/", label: "CPC drought outlook shapefiles" },
   "usgs-padus-lands": { href: "https://www.sciencebase.gov/catalog/item/652ef930d34edd15305a9b03", label: "PAD-US 4.0 full inventory · ScienceBase" },
+  "uswtdb-wind-turbines": { href: "https://energy.usgs.gov/uswtdb/data/", label: "U.S. Wind Turbine Database files" },
   "nps-nrhp-places": { href: "/api/source-download?source=nps-nrhp-places", label: "Download Kansas listings · GeoJSON" },
   "nrcs-ssurgo-soils": { href: "https://websoilsurvey.nrcs.usda.gov/", label: "Web Soil Survey map-unit data" },
   "kdwp-wildlife-areas": { href: "/api/source-download?source=kdwp-wildlife-areas", label: "Download wildlife areas · GeoJSON" },

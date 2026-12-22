@@ -78,6 +78,7 @@ export const CONNECTION_CODE_PATHS: Partial<Record<OfficialContextId, readonly s
   "noaa-spc-fire-weather": ["app/kansas-discovery-layers.ts", "app/live-context.ts", "app/page.tsx"],
   "noaa-cpc-drought-outlook": ["app/kansas-discovery-layers.ts", "app/live-context.ts", "app/page.tsx"],
   "usgs-padus-lands": ["app/kansas-discovery-layers.ts", "app/live-context.ts", "app/page.tsx"],
+  "uswtdb-wind-turbines": ["app/wind-turbines.ts", "app/wind-turbine-year-control.tsx", "app/api/live-context/route.ts", "app/live-context.ts", "app/evidence-drawer-data.ts", "app/page.tsx"],
   "nps-nrhp-places": ["app/live-context.ts", "app/api/live-context/route.ts", "app/evidence-drawer-data.ts", "app/page.tsx"],
   "nrcs-ssurgo-soils": ["app/kansas-discovery-layers.ts", "app/live-context.ts", "app/page.tsx"],
   "kdwp-wildlife-areas": ["app/live-context.ts", "app/api/live-context/route.ts", "app/evidence-drawer-data.ts", "app/page.tsx"],
