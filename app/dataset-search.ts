@@ -150,7 +150,7 @@ function build(): Indexed[] {
     }
     const storms = countyStorms(county.fips);
     for (const event of storms?.notable ?? []) add({ id: `storm:${county.fips}:${event.eventId}`, kind: "storm", title: `${event.type}${event.magnitude ? ` (${event.magnitude})` : ""}, ${historyDate(event.date)}`, place: `${county.name}, Kansas`, years: event.date.slice(0, 4), href: link(county, "county-storms"),
-      summary: `One of the most harmful storms on record in ${county.name}: ${[casualties(event.deaths, event.injuries), event.damageProperty ? `${damage(event.damageProperty)} in property damage` : ""].filter(Boolean).join(", ") || "no casualties or damage listed"}.` }, stormFile("county_notable_events.csv"), "storm");
+      summary: `One of the most harmful storms on record in ${county.name}: ${[casualties(event.deaths, event.injuries), event.damageProperty ? `${damage(event.damageProperty)} in property damage` : "", event.damageCrops ? `${damage(event.damageCrops)} in crop damage` : ""].filter(Boolean).join(", ") || "no casualties or damage listed"}.` }, stormFile("county_notable_events.csv"), "storm");
   }
   // One watershed or disaster can touch many counties, so each is listed once with its counties.
   const watersheds = new Map<string, { name: string; counties: CountyPage[] }>(), disasters = new Map<string, { title: string; kind: string; date: string; counties: CountyPage[] }>();

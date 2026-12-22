@@ -99,6 +99,19 @@ test('the page keeps results while more load, and recovers from a failed read', 
   h.dispose();
 });
 
+test('a storm entry says "no damage listed" only when the record lists none', async () => {
+  const { countyStorms } = await load('app/kansas-county-storms');
+  const byId = new Map(everything.map(row => [row.id, row]));
+  let cropOnly = 0;
+  for (const county of pages.COUNTY_PAGES) for (const event of countyStorms(county.fips)?.notable ?? []) {
+    const { summary } = byId.get(`storm:${county.fips}:${event.eventId}`);
+    assert.equal(summary.includes('no casualties or damage listed'), !(event.deaths || event.injuries || event.damageProperty || event.damageCrops), summary);
+    assert.equal(summary.includes('in crop damage'), Boolean(event.damageCrops), summary);
+    if (event.damageCrops && !event.deaths && !event.injuries && !event.damageProperty) cropOnly++;
+  }
+  assert.ok(cropOnly > 0);
+});
+
 test('the browser reader accepts real results and refuses altered ones', async () => {
   let reply;
   cache.set('app/browser-json-request', { browserJsonRequest: async () => reply });
