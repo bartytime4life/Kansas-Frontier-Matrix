@@ -125,6 +125,25 @@ def test_paging_follows_tokens_and_stops_on_a_repeat(monkeypatch):
         module._fetch(["06892350"])
 
 
+def test_capture_refuses_the_released_manifest_directory():
+    module = load_module()
+    before = (module.RELEASED_RAW_DIR / module.CAPTURE_MANIFEST).read_bytes()
+    with pytest.raises(SystemExit, match="released v1 capture manifest"):
+        module.capture(module.RELEASED_RAW_DIR)
+    assert (module.RELEASED_RAW_DIR / module.CAPTURE_MANIFEST).read_bytes() == before
+
+
+def test_median_matches_the_written_means(tmp_path, monkeypatch):
+    module = load_module()
+    values = [interval(f"{year - 1}-10-01", f"{year}-09-30", "27.397260273972602" if year % 2 else "27.4", 366 if year % 4 == 0 else 365)
+              for year in range(1991, 2011)]
+    monkeypatch.setattr(module, "batches", lambda: [["06892350"]])
+    monkeypatch.setattr(module, "_fetch", lambda sites: answer(sites[0], values))
+    module.capture(tmp_path / "raw")
+    module.build(tmp_path / "raw", tmp_path / "out")
+    assert module.verify(tmp_path / "out") == []
+
+
 def test_release_manifest_is_promoted_and_digests_match():
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     module = load_module()

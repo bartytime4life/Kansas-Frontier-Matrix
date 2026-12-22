@@ -103,6 +103,7 @@ GAUGES_URL = "https://api.waterdata.usgs.gov/ogcapi/v1/collections/combined-meta
     "f": "json", "state_name": "Kansas", "data_type": "Daily values", "parameter_code": "00060", "statistic_id": "00003",
     "limit": "10000"})
 CAPTURE_MANIFEST = "capture-manifest.json"
+RELEASED_RAW_DIR = REPO_ROOT / "data/raw/hydrology" / DATASET_ID  # holds the capture manifest v1 was released with
 
 OUTPUT_FILES = ("watersheds.csv", "watersheds.geojson", "gauges.csv", "validation_report.json")
 WATERSHED_FIELDS = ["huc12", "name", "huc10", "huc8", "area_sqkm", "states", "to_huc12", "hu_type",
@@ -143,6 +144,8 @@ def _fetch_gauges() -> dict:
 
 
 def capture(raw_dir: Path) -> None:
+    if raw_dir.resolve() == RELEASED_RAW_DIR.resolve():
+        raise SystemExit("that directory holds the released v1 capture manifest; capture into another directory")
     raw_dir.mkdir(parents=True, exist_ok=True)
     for source in SOURCES:
         target = raw_dir / source.filename

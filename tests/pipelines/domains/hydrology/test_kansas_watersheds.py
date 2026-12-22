@@ -86,6 +86,14 @@ def test_gauge_list_uses_the_replacement_service_and_build_keeps_v1(tmp_path):
         module.build(tmp_path, tmp_path / "out")
 
 
+def test_capture_refuses_the_released_manifest_directory():
+    module = load_module()
+    before = (module.RELEASED_RAW_DIR / module.CAPTURE_MANIFEST).read_bytes()
+    with pytest.raises(SystemExit, match="released v1 capture manifest"):
+        module.capture(module.RELEASED_RAW_DIR)
+    assert (module.RELEASED_RAW_DIR / module.CAPTURE_MANIFEST).read_bytes() == before
+
+
 def test_release_manifest_is_promoted_and_digests_match():
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     module = load_module()

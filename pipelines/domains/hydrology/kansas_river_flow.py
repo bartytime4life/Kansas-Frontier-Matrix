@@ -60,6 +60,7 @@ WATERSHEDS = REPO_ROOT / "data/processed/hydrology/kansas-watersheds/v1"
 COUNTY_RELEASE = REPO_ROOT / "data/processed/settlements-infrastructure/kansas-county-history/v1"
 GENERATOR = "pipelines/domains/hydrology/kansas_river_flow.py"
 CAPTURE_MANIFEST = "capture-manifest.json"
+RELEASED_RAW_DIR = REPO_ROOT / "data/raw/hydrology" / DATASET_ID  # holds the capture manifest v1 was released with
 BATCH = 25
 NORMALS = (1991, 2020)
 NORMAL_MIN_YEARS = 20
@@ -153,6 +154,8 @@ def answer_digest(answer: dict) -> str:
 
 
 def capture(raw_dir: Path) -> None:
+    if raw_dir.resolve() == RELEASED_RAW_DIR.resolve():
+        raise SystemExit("that directory holds the released v1 capture manifest; capture into another directory")
     sources = []
     raw_dir.mkdir(parents=True, exist_ok=True)
     for index, sites in enumerate(batches()):
@@ -218,7 +221,7 @@ def build(raw_dir: Path, out_dir: Path) -> None:
                 raise SystemExit(f"{pin['filename']}: site {site} was not requested")
             if (row["start"], row["end"]) != (f"{year - 1}-10-01", f"{year}-09-30") or days not in _days(year):
                 continue  # not a complete water year
-            mean = float(row["mean"])
+            mean = float(f"{float(row['mean']):.10g}")  # as written, so verify gets the same median from the file
             if mean < 0:
                 raise SystemExit(f"{site} water year {year}: negative mean flow {mean}")
             if year in flows.setdefault(site, {}):
