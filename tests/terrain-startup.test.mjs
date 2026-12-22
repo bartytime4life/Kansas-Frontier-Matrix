@@ -27,7 +27,18 @@ function harness() {
     watcher, timers,
     setState(value) { state = value; watcher.observe(); },
     setUnobservedState(value) { state = value; },
+    // A responsive page: every timer runs when it is due.
     advance(time) {
+      assert.ok(time >= now);
+      for (;;) {
+        const due = [...timers].filter(([, timer]) => timer.at <= time).sort((a, b) => a[1].at - b[1].at)[0];
+        if (!due) break;
+        now = due[1].at; timers.delete(due[0]); due[1].fn();
+      }
+      now = time;
+    },
+    // A frozen page: nothing runs until `time`, then overdue timers run at once.
+    freeze(time) {
       assert.ok(time >= now);
       now = time;
       for (const [id, timer] of [...timers]) if (timer.at <= time && timers.delete(id)) timer.fn();
@@ -66,16 +77,50 @@ test('ongoing or repeated progress cannot renew the hard deadline', () => {
 
 test('a delayed browser timer rechecks present evidence before falling back', () => {
   const h = harness();
-  h.setUnobservedState('progress'); h.advance(12_000);
+  h.setUnobservedState('progress'); h.freeze(12_000);
   assert.equal(h.fallbackCount, 0);
   assert.equal([...h.timers.values()][0].at, 25_000);
-  h.setUnobservedState('ready'); h.advance(26_000);
+  h.setUnobservedState('ready'); h.freeze(26_000);
   assert.equal(h.fallbackCount, 0); assert.equal(h.timers.size, 0);
+});
+
+test('answers queued during a freeze are read before 3DEP is abandoned', () => {
+  // Hosted run 49191594114: five answers arrived at 2.2s, the page froze until
+  // 10.9s, and the overdue 10s timer ran before any answer could be decoded.
+  const h = harness();
+  h.advance(2_215); h.freeze(10_860);
+  assert.equal(h.fallbackCount, 0);
+  h.advance(11_085); h.setState('progress');
+  h.advance(16_000); h.setState('ready');
+  assert.equal(h.fallbackCount, 0); assert.equal(h.timers.size, 0);
+});
+
+test('a queued map event reaching the watcher before the overdue timer does not abandon 3DEP', () => {
+  const h = harness();
+  h.advance(2_215);
+  const [id, overdue] = [...h.timers][0];
+  h.timers.delete(id); h.freeze(10_860); h.timers.set(id, overdue);
+  h.watcher.observe();
+  assert.equal(h.fallbackCount, 0);
+});
+
+test('a provider that never answers still falls back after a freeze', () => {
+  const h = harness();
+  h.advance(2_000); h.freeze(10_000);
+  h.advance(17_999); assert.equal(h.fallbackCount, 0);
+  h.advance(18_000); assert.equal(h.fallbackCount, 1); assert.equal(h.timers.size, 0);
+});
+
+test('repeated freezes without data cannot pass the hard deadline', () => {
+  const h = harness();
+  for (let time = 3_000; time < 25_000; time += 3_000) h.freeze(time);
+  assert.equal(h.fallbackCount, 0);
+  h.freeze(25_000); assert.equal(h.fallbackCount, 1); assert.equal(h.timers.size, 0);
 });
 
 test('a long scheduling stall cannot give incomplete terrain additional time past the hard deadline', () => {
   const h = harness();
-  h.setUnobservedState('progress'); h.advance(26_000);
+  h.setUnobservedState('progress'); h.freeze(26_000);
   assert.equal(h.fallbackCount, 1); assert.equal(h.timers.size, 0);
 });
 

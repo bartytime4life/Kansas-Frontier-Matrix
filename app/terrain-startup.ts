@@ -13,11 +13,19 @@ type StartupOptions = {
   hardDeadlineMs: number;
 };
 
+// The no-progress allowance only counts time in which this page could have read
+// an answer. Rendering the first terrain frame can freeze the page for seconds;
+// decoded tiles then sit unread in its queue while an overdue timer runs first.
+const HEARTBEAT_MS = 1_000;
+const FROZEN_AFTER_MS = 250;
+
 export function watchTerrainStartup(options: StartupOptions) {
   const started = options.now();
   let active = true, progressed = false;
+  let frozenMs = 0;
   let timer: number | null = null;
   let scheduledDeadline: number | null = null;
+  let wakeDue = Infinity;
 
   const stop = () => {
     active = false;
@@ -31,7 +39,16 @@ export function watchTerrainStartup(options: StartupOptions) {
     const state = options.observeCurrent(!progressed);
     if (state === "retired" || state === "ready") { stop(); return; }
     if (state === "progress") progressed = true;
-    const deadline = started + (progressed ? options.hardDeadlineMs : options.noProgressMs);
+    // An overdue wake means the page was frozen, whether the timer or a queued
+    // map event got here first. Return the lost time plus one heartbeat so
+    // queued answers are handled first. The hard deadline never moves.
+    const late = options.now() - wakeDue;
+    if (late > FROZEN_AFTER_MS) {
+      frozenMs += late + HEARTBEAT_MS;
+      wakeDue = Infinity;
+    }
+    const deadline = started + (progressed ? options.hardDeadlineMs
+      : Math.min(options.hardDeadlineMs, options.noProgressMs + frozenMs));
     const remaining = deadline - options.now();
     // Recheck current evidence before fallback, even when the timer callback
     // was delayed by other browser tasks. Never slide the absolute deadline.
@@ -43,11 +60,14 @@ export function watchTerrainStartup(options: StartupOptions) {
     if (scheduledDeadline === deadline) return;
     if (timer !== null) options.cancel(timer);
     scheduledDeadline = deadline;
+    // Until a tile decodes, wake at least every heartbeat to notice a freeze.
+    const delay = progressed ? remaining : Math.min(remaining, HEARTBEAT_MS);
+    wakeDue = options.now() + delay;
     timer = options.schedule(() => {
       timer = null;
       scheduledDeadline = null;
       observe();
-    }, remaining);
+    }, delay);
   };
   observe();
   return { observe, stop };

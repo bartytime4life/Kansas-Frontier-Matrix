@@ -82,8 +82,9 @@ function terrainFixture({ loading = true, automatic = true, byHand = false, atta
     },
   })();
   return { cleanup, get delay(){return delay;}, detail, dem, scene, provider, count: () => fallbacks,
-    advance(now){clock=now;if(scheduled&&scheduled.at<=clock){const {callback}=scheduled;scheduled=null;callback();}},
-    expire(){if(scheduled)this.advance(scheduled.at);},
+    // A responsive page runs each timer when it is due.
+    advance(now){while(scheduled&&scheduled.at<=now){const {callback,at}=scheduled;clock=at;scheduled=null;callback();}clock=now;},
+    expire(){this.advance(Math.max(clock,USGS_DEM_STARTUP_WAIT_MS));},
     observe(sourceId='kfm-terrain-dem'){listeners.get('sourcedata')?.({sourceId});},
     idle(){listeners.get('idle')?.();},
     listeners };
@@ -91,9 +92,9 @@ function terrainFixture({ loading = true, automatic = true, byHand = false, atta
 
 test('a stalled automatic 3DEP startup falls back once before its tile service deadline', () => {
   const attempt = terrainFixture();
-  assert.equal(attempt.delay, USGS_DEM_STARTUP_WAIT_MS);
-  assert.equal(attempt.delay, 10_000);
-  assert.ok(attempt.delay < USGS_DEM_TILE_TIMEOUT_MS);
+  assert.equal(USGS_DEM_STARTUP_WAIT_MS, 10_000);
+  assert.ok(USGS_DEM_STARTUP_WAIT_MS < USGS_DEM_TILE_TIMEOUT_MS);
+  attempt.advance(USGS_DEM_STARTUP_WAIT_MS - 1);
   assert.equal(attempt.count(), 0);
   attempt.expire();
   attempt.expire();
@@ -125,7 +126,7 @@ test('a settled source, explicit provider or retired map selection keeps its own
 test('the page delegates decoded progress and cleanup to the current absolute deadline watcher',()=>{
  const a=terrainFixture();
  a.advance(7350); a.dem.decoded=true;
- a.observe('unrelated'); assert.equal(a.delay,USGS_DEM_STARTUP_WAIT_MS);
+ const waiting=a.delay; a.observe('unrelated'); assert.equal(a.delay,waiting,'an unrelated source grants no time');
  a.observe(); assert.equal(a.delay,USGS_DEM_STARTUP_HARD_DEADLINE_MS-7350);
  a.advance(10400); assert.equal(a.count(),0);
  a.advance(16860); a.dem.loaded=true; a.idle();

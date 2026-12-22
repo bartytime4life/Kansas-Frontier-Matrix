@@ -2345,6 +2345,49 @@ for (const width of [1280, 390]) {
   });
 }
 
+// The first terrain frame can freeze a slow device or software renderer for
+// seconds. Answers that arrive meanwhile must be read before 3DEP is abandoned.
+test('terrain detail frozen page keeps answered 3DEP (synthetic DEM transport)', { timeout: 150000 }, async t => {
+  const fixtures = await terrainBrowserFixtures(origin, { fail3dep: false, traceReadiness: true, stallPageMs: 10_500 });
+  const b = await browser(t), p = await pageSession(b, 390, 844, fixtures);
+  await p.open('/?base=midnight&scene=elevation-3d&c=-98,38.5&z=12&p=58&motion=off&panel=scene');
+  await p.wait(`/DEM ready/.test(document.querySelector('.terrain-mode-source')?.textContent) && !document.querySelector('.runtime-degraded-banner')`, 'terrain settles after the freeze');
+  const observed = await p.evaluate(`({status:document.querySelector('.terrain-mode-source').textContent,announcements:window.__terrainAcceptanceAnnouncements,transitions:window.__terrainAcceptanceTrace.transitions})`);
+  t.diagnostic(JSON.stringify({ phase: 'frozen-page-readiness', hits: fixtures.hits, observed }));
+  assert.ok(!observed.announcements.some(text => text.includes('USGS 3DEP elevation did not load')), 'a frozen page is not a provider outage');
+  assert.match(observed.status, /USGS 3DEP · DEM ready/);
+});
+
+// A relief tile that fails while the view changes is not requested again by
+// MapLibre once that view settles, so the gap and its warning would both stay.
+test('basemap relief recovers by itself after a brief outage and resize (synthetic DEM transport)', { timeout: 150000 }, async t => {
+  const fixtures = await terrainBrowserFixtures(origin);
+  const b = await browser(t), p = await pageSession(b, 375, 844, fixtures);
+  await p.open('/?base=midnight&c=-98,38.5&z=8&motion=off&panel=layers');
+  const relief = `(()=>{const tiles=window.__terrainAcceptanceMap?.style?.tileManagers?.['basemap-relief-dem']?._inViewTiles.getAllTiles()??[];return {total:tiles.length,decoded:tiles.filter(t=>t.state==='loaded'&&t.dem).length,errored:tiles.filter(t=>t.state==='errored').length};})()`;
+  const complete = `(r=>r.total>0&&r.decoded===r.total)(${relief})`;
+  await p.wait(complete, 'initial relief is complete');
+  fixtures.failMapzen(true);
+  await p.evaluate(`void window.__terrainAcceptanceMap.jumpTo({center:[-95.7,39.05],zoom:9})`);
+  await p.call('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+  await p.wait(`document.querySelector('.runtime-degraded-banner')?.textContent.includes('Some basemap tiles are unavailable') && ${relief}.errored>0`, 'a genuine gap in view is reported');
+  const failed = await p.evaluate(relief), camera = await p.evaluate(`JSON.stringify([window.__terrainAcceptanceMap.getCenter(),window.__terrainAcceptanceMap.getZoom()])`);
+  fixtures.failMapzen(false);
+  await p.wait(`${complete} && !document.querySelector('.runtime-degraded-banner')`, 'the relief gap fills and its warning clears without visitor input');
+  assert.equal(await p.evaluate(`JSON.stringify([window.__terrainAcceptanceMap.getCenter(),window.__terrainAcceptanceMap.getZoom()])`), camera, 'recovery does not move the map');
+  t.diagnostic(JSON.stringify({ phase: 'relief-recovery', failed, recovered: await p.evaluate(relief), hits: fixtures.hits }));
+
+  // A lasting outage stays visible and stops asking after two attempts.
+  fixtures.failMapzen(true);
+  await p.evaluate(`void window.__terrainAcceptanceMap.jumpTo({center:[-100.9,37.9],zoom:9})`);
+  await p.wait(`document.querySelector('.runtime-degraded-banner')?.textContent.includes('Some basemap tiles are unavailable') && ${relief}.errored>0`, 'a lasting outage is reported');
+  await pause(24_000);
+  const settled = fixtures.hits.mapzen;
+  await pause(10_000);
+  assert.equal(fixtures.hits.mapzen, settled, 'retries are bounded during a lasting outage');
+  assert.match(await p.evaluate(`document.querySelector('.runtime-degraded-banner')?.textContent ?? ''`), /Some basemap tiles are unavailable/, 'a real gap still warns after retries end');
+});
+
 // Synthetic native-source transport; real installed WebGL2 shaders, color/ID
 // rendering and pointer dispatcher. Native-provider delivery is a separate lane.
 for(const width of [1280,390])test(`native cloud GPU picking, display scale and cleanup at ${width}px (synthetic source)`,{timeout:150000},async t=>{
