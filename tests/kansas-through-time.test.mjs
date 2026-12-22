@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import ts from 'typescript';
 import { componentHarness, findNode } from './component-harness.mjs';
 
@@ -29,7 +29,8 @@ const time = await compile('app/kansas-through-time.ts', {
 const data = JSON.parse(JSON.stringify(time.kansasThroughTime()));
 const css = { default: {} };
 const mapView = await compile('app/kansas-county-map-view.ts');
-const explorer = await componentHarness('app/kansas-through-time/time-explorer.tsx', { './through-time.module.css': css, '../kansas-county-map-view': mapView, '../climate-scales': scales });
+const stories = await compile('app/kansas-stories.ts');
+const explorer = await componentHarness('app/kansas-through-time/time-explorer.tsx', { '../kansas-stories': stories, './stories': { KansasStories: 'kansas-stories' }, './through-time.module.css': css, '../kansas-county-map-view': mapView, '../climate-scales': scales });
 const text = node => node == null || typeof node === 'boolean' ? '' : typeof node === 'string' || typeof node === 'number' ? String(node)
   : Array.isArray(node) ? node.map(text).join('') : text(node.props?.children);
 
@@ -361,4 +362,38 @@ test('the uninsured layer shades the estimated share of people under 65 without 
   assert.match(text(tree), /Kansas as a whole: [\d.]+% of people under 65 uninsured \(estimate\); 105 counties with an estimate/);
   const strip = explorer.render(explorer.exports.TotalsStrip, { data, layer: 'uninsured', year: 2010, onPick: () => {} });
   assert.match(text(strip), /2010: 15\.8% of Kansans under 65 uninsured \(estimate\)/);
+});
+
+test('each story opens its own year, outlines its counties and quotes the released figure', async () => {
+  const { storyFigure, linesFor, LAYERS } = explorer.exports;
+  assert.equal(stories.KANSAS_STORIES.length, 6);
+  for (const story of stories.KANSAS_STORIES) {
+    const layer = LAYERS.find(item => item.id === story.layer);
+    assert.ok(story.year >= data.first && story.year <= layer.to(data), story.id);
+    const drawn = new Set(linesFor(time.THROUGH_TIME_MAP, story.year).map(line => line.fips));
+    for (const fips of story.counties) assert.ok(drawn.has(fips), `${story.id}: ${fips} was drawn as a county in ${story.year}`);
+    assert.ok((await stat(`public${story.image.src}`)).size > 10_000, story.image.src);
+    assert.ok(story.sources.length > 0 && story.sources.every(source => /^https:\/\/www\.(nps|kansashistory|weather|archives)\.gov\//.test(source.href)), `${story.id} cites a public agency`);
+    if (story.year < layer.from) assert.equal(storyFigure(data, story), null);
+    else assert.ok(storyFigure(data, story), `${story.id} has a figure`);
+  }
+  const byId = id => stories.KANSAS_STORIES.find(story => story.id === id);
+  assert.match(storyFigure(data, byId('lawrence')), /^Douglas County had [\d,]+ people in the 1860 census\.$/);
+  assert.match(storyFigure(data, byId('dust-bowl')), /^Morton County averaged .+ in 1935 \(NOAA estimate\)\.$/);
+});
+
+test('showing a story moves the map, and moving the slider drops the outline', async () => {
+  const h = await componentHarness('app/kansas-through-time/time-explorer.tsx', { '../kansas-stories': stories, './stories': { KansasStories: 'kansas-stories' }, './through-time.module.css': { default: { storyCounty: 'storyCounty' } }, '../kansas-county-map-view': mapView, '../climate-scales': scales });
+  const draw = () => h.render(h.exports.TimeExplorer, { data, map: time.THROUGH_TIME_MAP });
+  const outlined = tree => findNode(tree, node => node.props?.className === 'storyCounty');
+  let tree = draw();
+  assert.ok(!outlined(tree));
+  findNode(tree, node => node.type === 'kansas-stories').props.onShow(stories.KANSAS_STORIES.find(story => story.id === 'dust-bowl'));
+  tree = draw();
+  assert.ok(outlined(tree)); assert.match(text(tree), /Outlined in gold: Black Sunday in the Dust Bowl/);
+  assert.equal(findNode(tree, node => node.props?.['aria-label'] === 'Year').props.value, 1935);
+  findNode(tree, node => node.props?.['aria-label'] === 'Year').props.onChange({ target: { value: '1936' } });
+  tree = draw();
+  assert.ok(!outlined(tree));
+  assert.equal(findNode(tree, node => node.type === 'kansas-stories').props.activeId, null);
 });

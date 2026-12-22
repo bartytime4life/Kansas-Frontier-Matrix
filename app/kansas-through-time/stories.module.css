@@ -1,0 +1,18 @@
+.stories { margin-top: 28px; scroll-margin-top: 80px; }
+.stories h2 { color: #dbbd7b; font-size: 20px; margin: 0 0 6px; }
+.intro { margin: 0 0 16px; color: #c8d4df; }
+.list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 16px; }
+.list li { display: flex; flex-direction: column; border: 1px solid #344151; border-radius: 14px; background: #172330; padding: 16px; }
+.list .active { border-color: #e5c887; }
+.list figure { margin: 0 0 14px; }
+.list img { display: block; width: 100%; height: 220px; object-fit: contain; background: #0c141c; border-radius: 8px; }
+.list figcaption { margin-top: 6px; font-size: 0.8rem; line-height: 1.45; color: #9caebf; }
+.list h3 { margin: 2px 0; font-size: 1.15rem; color: #e6edf5; }
+.list p { margin: 0 0 10px; font-size: 0.94rem; line-height: 1.55; color: #c8d4df; }
+.list .when { margin: 0; color: #e5c887; font-weight: 700; font-size: 0.86rem; }
+.list .place, .list .sources { font-size: 0.82rem; color: #9caebf; }
+.list .sources { margin: 10px 0 0; }
+.list .data { font-size: 0.86rem; border-left: 2px solid #84b9f3; padding-left: 10px; }
+.list button { align-self: flex-start; margin-top: auto; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid #e5c887; background: transparent; color: #e5c887; font: inherit; font-size: 0.9rem; font-weight: 700; cursor: pointer; }
+.list button[aria-pressed="true"] { background: #e5c887; color: #101923; }
+.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

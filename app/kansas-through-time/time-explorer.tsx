@@ -3,11 +3,13 @@
 // One year slider for every released county table: the map redraws the county lines in force that year (Newberry
 // atlas, to 2000) and shades them by the chosen measure; the strip under it is the statewide total through time.
 // Nothing is interpolated: a year between censuses shows the latest census before it, and is labelled that way.
-import { lazy, Suspense, useEffect, useMemo, useState, type PointerEvent } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import type { TimeData, TimeLayerId } from "../kansas-through-time";
 import type { MapCounty, MapEra } from "../kansas-county-map";
 import { ERA_KIND_LABELS, eraViewBox } from "../kansas-county-map-view";
 import { FLOW_EDGES, FLOW_RAMP, GROUNDWATER_EDGES, GROUNDWATER_LABELS, GROUNDWATER_RAMP, PDSI_EDGES, PDSI_LABELS, PDSI_RAMP, RAIN_EDGES, RAIN_LABELS, RAIN_RAMP, TEMP_EDGES, TEMP_LABELS, TEMP_RAMP, degreesDelta, divergingClass, groundwaterClass, pdsiClass, pdsiText } from "../climate-scales";
+import { KANSAS_STORIES, type KansasStory } from "../kansas-stories";
+import { KansasStories } from "./stories";
 import styles from "./through-time.module.css";
 
 const Skyline = lazy(() => import("./skyline-3d").then(module => ({ default: module.Skyline3D })));
@@ -158,6 +160,8 @@ export function TimeExplorer({ data, map }: { data: TimeData; map: TimeMap }) {
   const [playing, setPlaying] = useState(false);
   const [view, setView] = useState<"map" | "3d">("map");
   const [hover, setHover] = useState<{ id: string; x: number; y: number } | null>(null);
+  const [storyId, setStoryId] = useState<string | null>(null);
+  const top = useRef<HTMLDivElement>(null);
   const layer = LAYERS.find(item => item.id === layerId)!;
   const names = useMemo(() => new Map(data.counties.map(county => [county.fips, county])), [data]);
 
@@ -170,6 +174,13 @@ export function TimeExplorer({ data, map }: { data: TimeData; map: TimeMap }) {
     }), 140);
     return () => clearInterval(timer);
   }, [playing, data.last]);
+
+  // A story stays marked only while the map still shows its year and layer; moving either one drops it.
+  const story = KANSAS_STORIES.find(item => item.id === storyId && item.year === year && item.layer === layerId && view === "map" && !playing) ?? null;
+  const showStory = (next: KansasStory) => {
+    setPlaying(false); setYear(next.year); setLayerId(next.layer); setView("map"); setStoryId(next.id);
+    top.current?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  };
 
   const lines = linesFor(map, year);
   const shades = new Map<string, string>(), values = new Map<string, ReturnType<typeof valueAt>>();
@@ -198,7 +209,7 @@ export function TimeExplorer({ data, map }: { data: TimeData; map: TimeMap }) {
   const olderThanYoung = layerId === "older" && year >= data.olderYears[0] && year <= data.olderYears[1] ? Object.keys(data.olderMore).filter(fips => data.olderMore[fips][year - data.olderYears[0]]).length : 0;
   const shrinking = layerId === "growth" ? [...values.values()].filter(reading => reading && reading.value !== null && reading.value < 0).length : 0;
 
-  return <div className={styles.explorer}>
+  return <><div className={styles.explorer} ref={top}>
     <div className={styles.controls}>
       <button type="button" className={styles.play} onClick={() => { if (year >= data.last) setYear(data.first); setPlaying(!playing); }} aria-label={playing ? "Pause" : "Play the years"}>{playing ? "❚❚" : "▶"}</button>
       <span className={styles.year} aria-live="polite">{year}</span>
@@ -218,7 +229,7 @@ export function TimeExplorer({ data, map }: { data: TimeData; map: TimeMap }) {
     </div>
     <p className={styles.status} role="status">{period
       ? <><strong>{period}</strong> · {climate && mean !== null ? `mean of the ${counted} counties: ${format(layerId, mean)} ${layerId === "drought" ? "(drought index)" : layer.unit}` : layerId === "rivers" ? (mean !== null ? `median of the ${counted} counties with a gauge: ${format(layerId, mean)} ${layer.unit}` : "no gauge measured this whole year") : layerId === "groundwater" ? (mean !== null ? `median of the ${counted} counties with a reference well: ${format(layerId, mean)} ${layer.unit}` : "no reference well measured this winter") : layerId === "growth" ? `Kansas as a whole: ${format(layerId, data.kansasGrowth[year - data.growthYears[0]] ?? null)} since the 1980 census; ${shrinking} of ${counted} counties have fewer people than in 1980` : layerId === "homes" ? `${whole.format(total)} ${layer.unit} in the ${counted} counties with a reporting permit place` : layerId === "jobs" ? `${whole.format(total)} ${layer.unit} in the ${counted} counties with a published total. Jobs without a fixed county are excluded.` : layerId === "older" ? `Kansas as a whole: ${format(layerId, data.kansasOlder[year - data.olderYears[0]] ?? null)} ${layer.unit}; ${olderThanYoung} of ${counted} counties have more people 65 and older than under 20` : layerId === "uninsured" ? `Kansas as a whole: ${format(layerId, data.kansasUninsured[year - data.uninsuredYears[0]] ?? null)} ${layer.unit}; ${counted} counties with an estimate` : layerId === "poverty" ? (counted > 0 ? `Kansas as a whole: ${format(layerId, data.kansasPoverty[year - data.povertyYears[0]] ?? null)} ${layer.unit}; ${counted} counties with an estimate` : "no county estimates this year") : layerId === "density" ? `${counted} counties with a count` : `${whole.format(total)} ${layer.unit} across ${counted} counties`} · county lines as of {year > 2000 ? "today" : `the end of ${year}`}</>
-      : <>{layer.label}: no figures before {layer.from}. Showing the county lines as of the end of {year}.</>}</p>
+      : <>{layer.label}: no figures before {layer.from}. Showing the county lines as of the end of {year}.</>}{story && <>{period ? "." : ""} Outlined in gold: {story.title}, {story.place}.</>}</p>
 
     {shownView === "map" ? <div className={styles.mapWrap}>
       <a className="skip-link" href="#after-time-map">Skip the county map</a>
@@ -234,6 +245,7 @@ export function TimeExplorer({ data, map }: { data: TimeData; map: TimeMap }) {
           const shape = <path d={line.path} fill={line.fips ? shades.get(line.fips) : line.kind === "noncounty" ? "#26313d" : "url(#gone-hatch)"} className={`${hover?.id === line.id ? styles.countyActive : styles.county}${line.kind === "noncounty" ? ` ${styles.noCounty}` : ""}`} onPointerMove={move(line.id)} />;
           return county ? <a key={line.id} href={county.href} aria-label={`${county.name}: ${format(layerId, values.get(line.fips!)?.value ?? null)}`}>{shape}</a> : <g key={line.id}>{shape}</g>;
         })}
+        {story && lines.filter(line => line.fips && story.counties.includes(line.fips)).map(line => <path key={`story-${line.id}`} d={line.path} className={styles.storyCounty} />)}
       </svg>
       <span id="after-time-map" tabIndex={-1} />
       {hovered && hover && <div className={styles.tip} style={{ left: hover.x, top: hover.y }}>
@@ -262,7 +274,19 @@ export function TimeExplorer({ data, map }: { data: TimeData; map: TimeMap }) {
     </div>
 
     <TotalsStrip data={data} layer={layerId} year={year} onPick={value => { setPlaying(false); setYear(value); }} />
-  </div>;
+  </div>
+  {/* Outside the explorer so its sticky year slider does not cover the cards. */}
+  <KansasStories activeId={story?.id ?? null} figure={item => storyFigure(data, item)} onShow={showStory} /></>;
+}
+
+/** The released figure for a story's first county in the story's map year, or null when the layer has none. */
+export function storyFigure(data: TimeData, story: KansasStory) {
+  const [fips] = story.counties, reading = valueAt(data, story.layer, fips, story.year);
+  if (!reading || reading.value === null) return null;
+  const name = data.counties.find(county => county.fips === fips)!.name;
+  return story.layer === "drought"
+    ? `${name} averaged ${format("drought", reading.value)} on the Palmer drought index in ${reading.period} (NOAA estimate).`
+    : `${name} had ${format(story.layer, reading.value)} people in the ${reading.period}.`;
 }
 
 /** The statewide total through time for the chosen measure; the gold line is the slider's year. Click to jump. */
