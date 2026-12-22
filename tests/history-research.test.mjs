@@ -140,10 +140,10 @@ test('entries expose source attribution and assertion context, safe external lin
   const input = catalog(); input.records[0].title = '<script>A & B?</script>';
   const p = await harness(async () => new Response(JSON.stringify(input))); p.render(); await settle(); const tree = p.render(); const entry = entries(tree)[0];
   assert.match(content(entry), /Source: Kansas source 0.*Publisher 0/); assert.match(content(entry), /1900 — collection date/); assert.match(content(entry), /Topeka — collection context/);
-  assert.match(content(entries(tree)[1]), /Not specified in this entry/); assert.match(content(tree), /matching released record may be absent/);
+  assert.match(content(entries(tree)[1]), /Not specified in this entry/); assert.match(content(tree), /There may be no match/);
   assert.equal(nodes(tree, node => ['script', 'iframe', 'img'].includes(node.type) || node.props?.dangerouslySetInnerHTML).length, 0);
   const links = nodes(entry, node => node.type === 'a');
-  assert.equal(links.find(link => content(link).startsWith('Search reviewed KFM')).props.href, `/knowledge?term=${encodeURIComponent(input.records[0].title)}`);
+  assert.equal(links.find(link => content(link).startsWith('Search KFM datasets')).props.href, `/knowledge?term=${encodeURIComponent(input.records[0].title)}`);
   for (const link of links.filter(link => link.props.href.startsWith('http'))) { assert.equal(link.props.target, '_blank'); assert.equal(link.props.rel, 'noopener noreferrer'); }
   assert.deepEqual(nodes(tree, node => node.type === 'a' && node.props.download).map(link => link.props.href), ['/history/people-events.json', '/history/people-events.csv']);
   assert.match(content(tree), /source admission: not admitted.*review: pending.*map activation: none/); p.dispose();

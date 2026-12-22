@@ -44,9 +44,9 @@ The selection summary keeps source, time, evidence posture, support and limits
 beside inspection actions. Provider context does not become admitted KFM
 evidence, an EvidenceBundle, or a claim of causal relationship.
 
-**Search reviewed knowledge** is a separate, editable place-name form. It opens
-the existing `/knowledge` search view and uses its existing reviewed-knowledge
-read endpoint. Knowledge records have no radius-compatible coordinates here
+**Search KFM datasets** is a separate, editable place-name form. It opens
+the `/knowledge` page, which searches the
+[approved datasets](knowledge-search-20261222.md). Its results have no radius-compatible coordinates here
 and never enter the distance-sorted dossier.
 
 ## Saving and exports

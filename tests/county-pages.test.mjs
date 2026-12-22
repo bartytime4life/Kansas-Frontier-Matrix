@@ -92,7 +92,7 @@ test('the sitemap lists every county and the public reading pages that were miss
     const found = await Promise.any([access(`app${path}/page.tsx`), access(`app${path}/page.jsx`)]).then(() => true, () => false);
     assert.ok(found, `${path} is a page in this application`);
   }
-  assert.ok(!discovery.PUBLIC_PAGES.includes('/knowledge'), 'the Knowledge search is left out while its store is not provisioned');
+  assert.ok(discovery.PUBLIC_PAGES.includes('/knowledge'), 'the Knowledge search answers from the datasets bundled with the site');
 });
 
 test('population is two Census estimates side by side, and every bridge inventory record is counted in one county', async () => {

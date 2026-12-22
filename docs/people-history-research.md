@@ -86,9 +86,9 @@ syntax and prefixes formula-like fields so spreadsheet programs treat them as te
 
 ## KFM linkage and lifecycle
 
-“Search reviewed KFM” opens `/knowledge?term=` with the entry title. Existing
-knowledge-release checks remain authoritative; the destination may have no matching
-released record. This search is not an identity or spatial join. No source assertions
+“Search KFM datasets” opens `/knowledge?term=` with the entry title. Since
+December 22, 2026 that page searches the [approved datasets](knowledge-search-20261222.md),
+which may have no matching entry. This search is not an identity or spatial join. No source assertions
 are inserted into the governed knowledge store, map layers, local acquisition operator,
 AI context, source registry or synthetic historical-resolution fixtures.
 

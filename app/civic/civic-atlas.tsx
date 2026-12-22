@@ -54,7 +54,7 @@ export default function CivicAtlas() {
 
   return <main className={styles.page}>
     <div className={styles.shell}>
-      <header className={styles.topbar}><Link href="/">← Kansas map</Link><nav aria-label="Related KFM pages"><Link href="/topics">Explore topics</Link><Link href="/knowledge">Released knowledge</Link></nav></header>
+      <header className={styles.topbar}><Link href="/">← Kansas map</Link><nav aria-label="Related KFM pages"><Link href="/topics">Explore topics</Link><Link href="/knowledge">Knowledge search</Link></nav></header>
       <div className={styles.hero}>
         <div><p className={styles.eyebrow}>KANSAS FRONTIER MATRIX · CIVIC ATLAS</p><h1>Understand the decisions<br />that shape your place.</h1>
           <p className={styles.lead}>Follow the public record from your community to the Capitol. Find the office, inspect the money, trace a decision, and ask better questions.</p>
