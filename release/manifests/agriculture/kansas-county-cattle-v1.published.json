@@ -3,8 +3,8 @@
   "schema_version": "1.0.0",
   "profile_status": "ACTIVE",
   "execution_mode": "VERIFIED_BYTES",
-  "id": "release-manifest:39abe5701398e3fbdc78b81b",
-  "spec_hash": "sha256:39abe5701398e3fbdc78b81bb22a4c0b05ffa59b2bb3b55d8e28d437d4ed2486",
+  "id": "release-manifest:e2988b708ec5681c0fb06a5c",
+  "spec_hash": "sha256:e2988b708ec5681c0fb06a5c6baa0706c887beb48ad93fbe44ea84a24474eb8d",
   "release_id": "release:agriculture:kansas-county-cattle:v1",
   "release_version": "v1",
   "title": "Kansas county cattle v1: January 1 inventory of all cattle, beef cows, milk cows and cattle on feed by county, NASS 1975-2026",
@@ -74,6 +74,7 @@
   },
   "lineage": {
     "previous_release_manifest_ref": "release/manifests/agriculture/kansas-county-cattle-v1.json",
+    "previous_release_manifest_spec_hash": "sha256:cdfce6ce765b2ed370a034ac6bd559acb27e89390dcab444c887e01d37622cad",
     "correction_refs": [],
     "withdrawal_ref": null,
     "rollback_ref": "docs/domains/agriculture/kansas-county-cattle.md#rollback"

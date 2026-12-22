@@ -3,8 +3,8 @@
   "schema_version": "1.0.0",
   "profile_status": "ACTIVE",
   "execution_mode": "VERIFIED_BYTES",
-  "id": "release-manifest:5e5bd27aa57e3a7746e09734",
-  "spec_hash": "sha256:5e5bd27aa57e3a7746e097340ffcbc56598de150acf387d8781f9fb44f76f18f",
+  "id": "release-manifest:105eceaae0349c10847f47cc",
+  "spec_hash": "sha256:105eceaae0349c10847f47cc8e46a51eec4bca4965c7dc79715270f35cd7bfe3",
   "release_id": "release:settlements-infrastructure:kansas-county-age:v1",
   "release_version": "v1",
   "title": "Kansas county age profiles v1: county population by sex and five-year age group 1990-2025, Census Population Estimates Program",
@@ -86,6 +86,7 @@
   },
   "lineage": {
     "previous_release_manifest_ref": "release/manifests/settlements-infrastructure/kansas-county-age-v1.json",
+    "previous_release_manifest_spec_hash": "sha256:d106cb6e4d18bb98071ff05013ec0b8923b644c1b4526db8d7ed9213ca55fda5",
     "correction_refs": [],
     "withdrawal_ref": null,
     "rollback_ref": "docs/domains/settlements-infrastructure/kansas-county-age.md#rollback"

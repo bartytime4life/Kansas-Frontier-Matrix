@@ -107,7 +107,16 @@ fixtures and generated receipts pin it as inactive.
    checks a published manifest against the repository: identity hash, every artifact's bytes,
    the checksum list, every local reference, the approving decision, and that the released
    DATASET digests are exactly the candidate's. CI runs it on every `*.published.json`.
-6. A release is never edited in place. A correction is a new version directory and a new
+6. A release is bound to the exact candidate that was approved. The published manifest
+   records the candidate's `spec_hash` in `lineage.previous_release_manifest_spec_hash`, and the
+   validator fails if the candidate changes. A promotion decision made after 2026-12-22 must
+   carry `candidate_spec_hash`. The 17 decisions made before that name only a path, so the
+   validator pins each one by file digest and by the candidate hash it pointed at on
+   2026-12-22. Those hashes were added then; they are not part of the original approvals.
+7. Every file under `data/published/` other than README files must be declared by a published
+   manifest. The one inventory placeholder the owner chose to keep is allowed only at its pinned
+   digest.
+8. A release is never edited in place. A correction is a new version directory and a new
    published manifest; a withdrawal follows the dataset's rollback section.
 
 ### 4.2 First release
