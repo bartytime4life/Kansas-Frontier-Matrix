@@ -38,7 +38,7 @@ export type CategoryWorkbench = Readonly<{ title: string; detail: string; href: 
 const lab = (title: string, detail: string, query = ""): CategoryWorkbench => ({ title, detail, href: `/observatory?panel=science${query ? `&q=${encodeURIComponent(query)}` : ""}` });
 const imagery: CategoryWorkbench = { title: "Imagery recipes & availability", detail: "Satellite, climate and crop recipes; display requires an eligible installed package.", href: "/earth-engine" };
 const sources: CategoryWorkbench = { title: "Source catalogue & methods", detail: "Check dates, units, coverage and limitations before combining products.", href: "/observatory/sources" };
-const knowledge: CategoryWorkbench = { title: "Released knowledge search", detail: "Search only what the existing knowledge service makes available.", href: "/knowledge" };
+const knowledge: CategoryWorkbench = { title: "Knowledge search", detail: "Search the public datasets approved for this site by county, town, river, storm or crop.", href: "/knowledge" };
 export const CATEGORY_WORKBENCHES: Readonly<Record<TopicId, readonly CategoryWorkbench[]>> = {
   engineering: [lab("Elevation methods", "Relief, distance and bearing; paired surveys are needed for measured change.", "elevation")],
   transport: [lab("Roads & historical routes", "Present roads and historical route references have different evidence.", "roads")],
