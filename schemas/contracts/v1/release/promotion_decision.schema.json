@@ -18,6 +18,7 @@
     "run_id": {"type": "string", "minLength": 1},
     "decision": {"type": "string", "enum": ["APPROVE", "DENY", "ABSTAIN"]},
     "evidence_ref": {"type": "string", "minLength": 1},
+    "candidate_spec_hash": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$", "description": "spec_hash of the candidate release manifest this decision approves (ADR-0052 rule 6); required for publication of decisions made after 2026-12-22."},
     "evidence_bundle_uri": {"type": "string", "minLength": 1},
     "rollback_card_uri": {"type": "string", "minLength": 1},
     "policy_bundle": {"type": "string", "minLength": 1},

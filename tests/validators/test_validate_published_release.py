@@ -270,5 +270,22 @@ class PublishedReleaseTests(unittest.TestCase):
                 self.assertEqual(result.outcome, "PASS", result.findings)
 
 
+class PromotionDecisionBindingSchemaTests(unittest.TestCase):
+    """New decisions must be able to carry candidate_spec_hash (ADR-0052 rule 6)."""
+
+    def setUp(self):
+        schema = json.loads((REPO_ROOT / "schemas/contracts/v1/release/promotion_decision.schema.json").read_text())
+        self.validator = Draft202012Validator(schema)
+        self.decision = json.loads((REPO_ROOT / "fixtures/release/promotion_decision/valid/hydrology_valid_1.json").read_text())
+
+    def test_decision_with_candidate_spec_hash_is_schema_valid(self):
+        decision = dict(self.decision, candidate_spec_hash="sha256:" + "0" * 64)
+        self.assertEqual(list(self.validator.iter_errors(decision)), [])
+
+    def test_malformed_candidate_spec_hash_is_rejected(self):
+        decision = dict(self.decision, candidate_spec_hash="abc")
+        self.assertNotEqual(list(self.validator.iter_errors(decision)), [])
+
+
 if __name__ == "__main__":
     unittest.main()
