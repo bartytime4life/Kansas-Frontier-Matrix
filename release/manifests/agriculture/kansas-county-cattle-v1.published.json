@@ -1,0 +1,97 @@
+{
+  "object_type": "ReleaseManifest",
+  "schema_version": "1.0.0",
+  "profile_status": "ACTIVE",
+  "execution_mode": "VERIFIED_BYTES",
+  "id": "release-manifest:39abe5701398e3fbdc78b81b",
+  "spec_hash": "sha256:39abe5701398e3fbdc78b81bb22a4c0b05ffa59b2bb3b55d8e28d437d4ed2486",
+  "release_id": "release:agriculture:kansas-county-cattle:v1",
+  "release_version": "v1",
+  "title": "Kansas county cattle v1: January 1 inventory of all cattle, beef cows, milk cows and cattle on feed by county, NASS 1975-2026",
+  "lifecycle_state": "PUBLISHED",
+  "release_state": "RELEASED",
+  "artifact_count": 4,
+  "artifacts": [
+    {
+      "artifact_ref": "data/published/agriculture/kansas-county-cattle/v1/county_cattle_years.csv",
+      "digest": "sha256:6f5c096c9597efb90935a3782b8214853861ea2c53d4681c9573934e216d1290",
+      "media_type": "text/csv",
+      "role": "DATASET"
+    },
+    {
+      "artifact_ref": "data/published/agriculture/kansas-county-cattle/v1/sha256sums.txt",
+      "digest": "sha256:3edef1f676b0bbbaf3ccd6c61a6cd5801379288a40b57c6016400c6f5c2088bd",
+      "media_type": "text/plain",
+      "role": "PROOF"
+    },
+    {
+      "artifact_ref": "data/published/agriculture/kansas-county-cattle/v1/validation_report.json",
+      "digest": "sha256:a3339747cf7314a0adb8a7af151033edc3c364a5ee8e25b405163a1bd79d65d4",
+      "media_type": "application/json",
+      "role": "REPORT"
+    },
+    {
+      "artifact_ref": "data/raw/agriculture/kansas-county-cattle/capture-manifest.json",
+      "digest": "sha256:1f63d1d3de5947b4078430ee33215ae008fe6f6b198a89de2614348dd67d8b89",
+      "media_type": "application/json",
+      "role": "EVIDENCE_BUNDLE"
+    }
+  ],
+  "source_descriptor_refs": [
+    "https://www.nass.usda.gov/datasets",
+    "https://www.nass.usda.gov/sites/default/files/datasets/qs.animals_products_20261218.txt.gz"
+  ],
+  "evidence_bundle_refs": [
+    "data/raw/agriculture/kansas-county-cattle/capture-manifest.json"
+  ],
+  "policy_decision_refs": [],
+  "promotion_decision_refs": [
+    "release/promotion_decisions/agriculture/kansas-county-cattle-v1.json"
+  ],
+  "review_record_refs": [],
+  "catalog_refs": [],
+  "proof_refs": [
+    "data/published/agriculture/kansas-county-cattle/v1/sha256sums.txt"
+  ],
+  "receipt_refs": [
+    "data/processed/agriculture/kansas-county-cattle/build-receipt.json"
+  ],
+  "attestation_refs": [],
+  "release_scope": {
+    "audience": "PUBLIC",
+    "rights_status": "APPROVED",
+    "sensitivity_status": "PUBLIC_SAFE",
+    "generalized": false,
+    "transform_receipt_refs": [],
+    "license": "Public domain (U.S. Government work); cite USDA NASS",
+    "published_root": "data/published/agriculture/kansas-county-cattle/v1"
+  },
+  "temporal": {
+    "assembled_at": "2026-12-18T00:00:00Z",
+    "released_at": "2026-12-22T17:45:00Z",
+    "effective_from": null,
+    "effective_to": null
+  },
+  "lineage": {
+    "previous_release_manifest_ref": "release/manifests/agriculture/kansas-county-cattle-v1.json",
+    "correction_refs": [],
+    "withdrawal_ref": null,
+    "rollback_ref": "docs/domains/agriculture/kansas-county-cattle.md#rollback"
+  },
+  "provenance": {
+    "run_receipt_ref": "data/processed/agriculture/kansas-county-cattle/build-receipt.json",
+    "release_tool_ref": "tools/release/publish_release.py",
+    "validator_implementation_ref": "tools/validators/release/validate_published_release.py"
+  },
+  "governance": {
+    "references_resolved": true,
+    "artifacts_verified": true,
+    "policy_evaluated": false,
+    "review_authenticated": false,
+    "signatures_verified": false,
+    "promotion_authorized": true,
+    "release_authorized": true,
+    "publication_authorized": true,
+    "public_use_allowed": true
+  }
+}

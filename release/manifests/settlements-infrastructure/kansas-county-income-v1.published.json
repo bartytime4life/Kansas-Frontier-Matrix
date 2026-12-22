@@ -1,0 +1,103 @@
+{
+  "object_type": "ReleaseManifest",
+  "schema_version": "1.0.0",
+  "profile_status": "ACTIVE",
+  "execution_mode": "VERIFIED_BYTES",
+  "id": "release-manifest:b6b5082de24b95454ddbfee0",
+  "spec_hash": "sha256:b6b5082de24b95454ddbfee0a472ad98e581d71977ec3204c6227730f12f71e7",
+  "release_id": "release:settlements-infrastructure:kansas-county-income:v1",
+  "release_version": "v1",
+  "title": "Kansas county income and poverty v1: median household income and poverty estimates by county, Census SAIPE 1993-2024",
+  "lifecycle_state": "PUBLISHED",
+  "release_state": "RELEASED",
+  "artifact_count": 5,
+  "artifacts": [
+    {
+      "artifact_ref": "data/published/settlements-infrastructure/kansas-county-income/v1/county_income_years.csv",
+      "digest": "sha256:f13f7edccd9573a3271b3f103548a10c1a9ddee4a0719c82c8df18c1fba6f745",
+      "media_type": "text/csv",
+      "role": "DATASET"
+    },
+    {
+      "artifact_ref": "data/published/settlements-infrastructure/kansas-county-income/v1/kansas_income_years.csv",
+      "digest": "sha256:e85394a84a5e8cc4cce48fb1af64b681dcf48b985bbf107fbf5cc639814e4462",
+      "media_type": "text/csv",
+      "role": "DATASET"
+    },
+    {
+      "artifact_ref": "data/published/settlements-infrastructure/kansas-county-income/v1/sha256sums.txt",
+      "digest": "sha256:1ba5a12a2ec285ccd80bb492871494cfa836da36f439a17d735bd415c6334540",
+      "media_type": "text/plain",
+      "role": "PROOF"
+    },
+    {
+      "artifact_ref": "data/published/settlements-infrastructure/kansas-county-income/v1/validation_report.json",
+      "digest": "sha256:9c290a5d0b2a1b89342a7f90ad8057896e4ab080676552e6633ec82cb37e0cb9",
+      "media_type": "application/json",
+      "role": "REPORT"
+    },
+    {
+      "artifact_ref": "data/raw/settlements-infrastructure/kansas-county-income/capture-manifest.json",
+      "digest": "sha256:81066676cacedb0ea26bf55a058134bb73790a8835ac5c9f4c3ae2f375993269",
+      "media_type": "application/json",
+      "role": "EVIDENCE_BUNDLE"
+    }
+  ],
+  "source_descriptor_refs": [
+    "https://www.census.gov/programs-surveys/saipe.html",
+    "https://www2.census.gov/programs-surveys/saipe/datasets/"
+  ],
+  "evidence_bundle_refs": [
+    "data/raw/settlements-infrastructure/kansas-county-income/capture-manifest.json"
+  ],
+  "policy_decision_refs": [],
+  "promotion_decision_refs": [
+    "release/promotion_decisions/settlements-infrastructure/kansas-county-income-v1.json"
+  ],
+  "review_record_refs": [],
+  "catalog_refs": [],
+  "proof_refs": [
+    "data/published/settlements-infrastructure/kansas-county-income/v1/sha256sums.txt"
+  ],
+  "receipt_refs": [
+    "data/processed/settlements-infrastructure/kansas-county-income/build-receipt.json"
+  ],
+  "attestation_refs": [],
+  "release_scope": {
+    "audience": "PUBLIC",
+    "rights_status": "APPROVED",
+    "sensitivity_status": "PUBLIC_SAFE",
+    "generalized": false,
+    "transform_receipt_refs": [],
+    "license": "Public domain (U.S. Government work); cite U.S. Census Bureau SAIPE",
+    "published_root": "data/published/settlements-infrastructure/kansas-county-income/v1"
+  },
+  "temporal": {
+    "assembled_at": "2026-12-18T00:00:00Z",
+    "released_at": "2026-12-22T17:45:00Z",
+    "effective_from": null,
+    "effective_to": null
+  },
+  "lineage": {
+    "previous_release_manifest_ref": "release/manifests/settlements-infrastructure/kansas-county-income-v1.json",
+    "correction_refs": [],
+    "withdrawal_ref": null,
+    "rollback_ref": "docs/domains/settlements-infrastructure/kansas-county-income.md#rollback"
+  },
+  "provenance": {
+    "run_receipt_ref": "data/processed/settlements-infrastructure/kansas-county-income/build-receipt.json",
+    "release_tool_ref": "tools/release/publish_release.py",
+    "validator_implementation_ref": "tools/validators/release/validate_published_release.py"
+  },
+  "governance": {
+    "references_resolved": true,
+    "artifacts_verified": true,
+    "policy_evaluated": false,
+    "review_authenticated": false,
+    "signatures_verified": false,
+    "promotion_authorized": true,
+    "release_authorized": true,
+    "publication_authorized": true,
+    "public_use_allowed": true
+  }
+}

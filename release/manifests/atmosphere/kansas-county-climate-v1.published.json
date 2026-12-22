@@ -1,0 +1,105 @@
+{
+  "object_type": "ReleaseManifest",
+  "schema_version": "1.0.0",
+  "profile_status": "ACTIVE",
+  "execution_mode": "VERIFIED_BYTES",
+  "id": "release-manifest:ec9b5834c805c2f4144b0a39",
+  "spec_hash": "sha256:ec9b5834c805c2f4144b0a390695af77c763e93643ec73efe5fec0cfeacba6fc",
+  "release_id": "release:atmosphere:kansas-county-climate:v1",
+  "release_version": "v1",
+  "title": "Kansas county climate history v1: NOAA nClimDiv county temperature, precipitation and drought index, 1895-2025",
+  "lifecycle_state": "PUBLISHED",
+  "release_state": "RELEASED",
+  "artifact_count": 5,
+  "artifacts": [
+    {
+      "artifact_ref": "data/published/atmosphere/kansas-county-climate/v1/county_climate_annual.csv",
+      "digest": "sha256:a5bbf6f5b572497e8425435942e1165398cd5723691c5da82c1fac78d1af14a6",
+      "media_type": "text/csv",
+      "role": "DATASET"
+    },
+    {
+      "artifact_ref": "data/published/atmosphere/kansas-county-climate/v1/county_climate_normals.csv",
+      "digest": "sha256:b02a6070b27889d9e88eba5647b32c16c9b4a8a637debfb36ceaa4384629675c",
+      "media_type": "text/csv",
+      "role": "DATASET"
+    },
+    {
+      "artifact_ref": "data/published/atmosphere/kansas-county-climate/v1/sha256sums.txt",
+      "digest": "sha256:c2f300e44cfc70fcd386b66ab0985eb321c846a1518efb6986c5d601788988b7",
+      "media_type": "text/plain",
+      "role": "PROOF"
+    },
+    {
+      "artifact_ref": "data/published/atmosphere/kansas-county-climate/v1/validation_report.json",
+      "digest": "sha256:f121efe23518cc8ff5ddfbc377b8cd16c3095f7b2fb4178f7ed6a65378f0798b",
+      "media_type": "application/json",
+      "role": "REPORT"
+    },
+    {
+      "artifact_ref": "data/raw/atmosphere/kansas-county-climate/capture-manifest.json",
+      "digest": "sha256:4bea6831d5868327bc859d0cb3c233c304da8c9407a8f9230f3bba1bb703f821",
+      "media_type": "application/json",
+      "role": "EVIDENCE_BUNDLE"
+    }
+  ],
+  "source_descriptor_refs": [
+    "https://www.ncei.noaa.gov/monitoring-content/data/us/climdiv/monthly/current/climdiv-pcpncy-v1.0.0-20261207",
+    "https://www.ncei.noaa.gov/monitoring-content/data/us/climdiv/monthly/current/climdiv-pdsicy-v1.0.0-20261207",
+    "https://www.ncei.noaa.gov/monitoring-content/data/us/climdiv/monthly/current/climdiv-tmaxcy-v1.0.0-20261207",
+    "https://www.ncei.noaa.gov/monitoring-content/data/us/climdiv/monthly/current/climdiv-tmpccy-v1.0.0-20261207"
+  ],
+  "evidence_bundle_refs": [
+    "data/raw/atmosphere/kansas-county-climate/capture-manifest.json"
+  ],
+  "policy_decision_refs": [],
+  "promotion_decision_refs": [
+    "release/promotion_decisions/atmosphere/kansas-county-climate-v1.json"
+  ],
+  "review_record_refs": [],
+  "catalog_refs": [],
+  "proof_refs": [
+    "data/published/atmosphere/kansas-county-climate/v1/sha256sums.txt"
+  ],
+  "receipt_refs": [
+    "data/processed/atmosphere/kansas-county-climate/build-receipt.json"
+  ],
+  "attestation_refs": [],
+  "release_scope": {
+    "audience": "PUBLIC",
+    "rights_status": "APPROVED",
+    "sensitivity_status": "PUBLIC_SAFE",
+    "generalized": false,
+    "transform_receipt_refs": [],
+    "license": "Public domain (U.S. Government work); cite NOAA NCEI",
+    "published_root": "data/published/atmosphere/kansas-county-climate/v1"
+  },
+  "temporal": {
+    "assembled_at": "2026-12-18T00:00:00Z",
+    "released_at": "2026-12-22T17:45:00Z",
+    "effective_from": null,
+    "effective_to": null
+  },
+  "lineage": {
+    "previous_release_manifest_ref": "release/manifests/atmosphere/kansas-county-climate-v1.json",
+    "correction_refs": [],
+    "withdrawal_ref": null,
+    "rollback_ref": "docs/domains/atmosphere/kansas-county-climate.md#rollback"
+  },
+  "provenance": {
+    "run_receipt_ref": "data/processed/atmosphere/kansas-county-climate/build-receipt.json",
+    "release_tool_ref": "tools/release/publish_release.py",
+    "validator_implementation_ref": "tools/validators/release/validate_published_release.py"
+  },
+  "governance": {
+    "references_resolved": true,
+    "artifacts_verified": true,
+    "policy_evaluated": false,
+    "review_authenticated": false,
+    "signatures_verified": false,
+    "promotion_authorized": true,
+    "release_authorized": true,
+    "publication_authorized": true,
+    "public_use_allowed": true
+  }
+}

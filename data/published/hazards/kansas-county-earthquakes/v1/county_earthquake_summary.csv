@@ -1,0 +1,106 @@
+fips,county,earthquakes,m2_5_plus,m3_plus,m4_plus,earthquakes_before_2014,earthquakes_2014_on,first_year,last_year,largest_magnitude,largest_magnitude_type,largest_date,largest_event_id,largest_place
+20001,Allen,0,0,0,0,0,0,,,,,,,
+20003,Anderson,0,0,0,0,0,0,,,,,,,
+20005,Atchison,1,1,1,0,1,0,2007,2007,3.1,mblg,2007-03-23,usp000f77j,"5 km N of Nortonville, Kansas"
+20007,Barber,11,7,2,1,2,9,1996,2022,4,mwr,2015-05-23,us10002bup,"6 km NNW of Sun City, Kansas"
+20009,Barton,0,0,0,0,0,0,,,,,,,
+20011,Bourbon,0,0,0,0,0,0,,,,,,,
+20013,Brown,0,0,0,0,0,0,,,,,,,
+20015,Butler,7,5,1,0,1,6,2001,2023,3,mblg,2001-07-24,usp000ak31,"2 km NW of Augusta, Kansas"
+20017,Chase,6,4,1,0,0,6,2019,2024,3.8,mb,2019-09-16,us70005gxf,"15 km NW of Elmdale, Kansas"
+20019,Chautauqua,1,1,0,0,0,1,2025,2025,2.5,mb_lg,2025-12-26,us7000rkux,"5 km SSW of Peru, Kansas"
+20021,Cherokee,0,0,0,0,0,0,,,,,,,
+20023,Cheyenne,0,0,0,0,0,0,,,,,,,
+20025,Clark,0,0,0,0,0,0,,,,,,,
+20027,Clay,0,0,0,0,0,0,,,,,,,
+20029,Cloud,0,0,0,0,0,0,,,,,,,
+20031,Coffey,0,0,0,0,0,0,,,,,,,
+20033,Comanche,4,4,0,0,0,4,2015,2017,2.7,mb_lg,2015-07-08,us20002w7b,"29 km NNW of Freedom, Oklahoma"
+20035,Cowley,0,0,0,0,0,0,,,,,,,
+20037,Crawford,0,0,0,0,0,0,,,,,,,
+20039,Decatur,2,2,1,0,2,0,2001,2002,3.3,mblg,2001-11-13,usp000assm,Kansas
+20041,Dickinson,34,24,11,0,0,34,2019,2025,3.5,mb_lg,2020-03-12,us60008e4s,"6 km NNE of Hope, Kansas"
+20043,Doniphan,0,0,0,0,0,0,,,,,,,
+20045,Douglas,0,0,0,0,0,0,,,,,,,
+20047,Edwards,1,1,0,0,0,1,2023,2023,2.6,mb_lg,2023-08-19,us7000kpez,Kansas
+20049,Elk,0,0,0,0,0,0,,,,,,,
+20051,Ellis,23,22,9,0,9,14,1988,2022,3.6,mblg,1988-04-14,usp0003f14,"15 km SW of Natoma, Kansas"
+20053,Ellsworth,2,2,0,0,0,2,2025,2025,2.8,mb_lg,2025-11-10,us6000rmpd,"4 km NNE of Wilson, Kansas"
+20055,Finney,0,0,0,0,0,0,,,,,,,
+20057,Ford,1,1,0,0,0,1,2018,2018,2.8,mb_lg,2018-10-30,us1000hj16,"16 km WSW of Bucklin, Kansas"
+20059,Franklin,0,0,0,0,0,0,,,,,,,
+20061,Geary,3,2,0,0,0,3,2015,2018,2.7,mb_lg,2018-09-06,us2000h9dk,"1 km N of Junction City, Kansas"
+20063,Gove,0,0,0,0,0,0,,,,,,,
+20065,Graham,21,13,2,0,1,20,1986,2025,3.5,mb_lg,2025-06-01,us6000qh8d,"9 km S of Hill City, Kansas"
+20067,Grant,0,0,0,0,0,0,,,,,,,
+20069,Gray,0,0,0,0,0,0,,,,,,,
+20071,Greeley,0,0,0,0,0,0,,,,,,,
+20073,Greenwood,0,0,0,0,0,0,,,,,,,
+20075,Hamilton,0,0,0,0,0,0,,,,,,,
+20077,Harper,2723,387,116,2,2,2721,2013,2025,4.3,mwr,2014-10-02,usb000si7g,"7 km SW of Danville, Kansas"
+20079,Harvey,0,0,0,0,0,0,,,,,,,
+20081,Haskell,0,0,0,0,0,0,,,,,,,
+20083,Hodgeman,0,0,0,0,0,0,,,,,,,
+20085,Jackson,0,0,0,0,0,0,,,,,,,
+20087,Jefferson,0,0,0,0,0,0,,,,,,,
+20089,Jewell,71,65,21,0,1,70,2013,2025,3.8,mwr,2022-07-17,us6000i38f,"8 km WSW of Superior, Nebraska"
+20091,Johnson,0,0,0,0,0,0,,,,,,,
+20093,Kearny,1,1,1,0,1,0,1986,1986,3,mblg,1986-10-20,usp0002z39,"10 km WSW of Lakin, Kansas"
+20095,Kingman,21,15,3,0,0,21,2015,2025,3.5,mb_lg,2016-08-19,us10006ezf,"7 km SSW of Cheney, Kansas"
+20097,Kiowa,0,0,0,0,0,0,,,,,,,
+20099,Labette,0,0,0,0,0,0,,,,,,,
+20101,Lane,0,0,0,0,0,0,,,,,,,
+20103,Leavenworth,0,0,0,0,0,0,,,,,,,
+20105,Lincoln,1,1,1,0,0,1,2025,2025,3.1,mb_lg,2025-10-30,us6000rkh4,"5 km NNE of Wilson, Kansas"
+20107,Linn,1,1,0,0,0,1,2014,2014,2.8,mb_lg,2014-11-13,usc000swvc,"5 km WNW of Prescott, Kansas"
+20109,Logan,0,0,0,0,0,0,,,,,,,
+20111,Lyon,0,0,0,0,0,0,,,,,,,
+20113,McPherson,2,2,0,0,1,1,1981,2014,2.8,mblg,1981-08-01,usp0001f20,"9 km SSE of Windom, Kansas"
+20115,Marion,26,17,4,0,0,26,2018,2025,3.2,mb_lg,2019-09-16,us70005h2d,"11 km E of Marion, Kansas"
+20117,Marshall,0,0,0,0,0,0,,,,,,,
+20119,Meade,1,0,0,0,0,1,2019,2019,2.2,mb_lg,2019-05-03,us70003g7x,"16 km NNW of Knowles, Oklahoma"
+20121,Miami,0,0,0,0,0,0,,,,,,,
+20123,Mitchell,10,9,1,0,0,10,2025,2025,3.2,mb_lg,2025-03-13,us6000pyii,"0 km SE of Glen Elder, Kansas"
+20125,Montgomery,0,0,0,0,0,0,,,,,,,
+20127,Morris,2,2,0,0,0,2,2020,2023,2.7,mb_lg,2020-08-15,us6000bf3k,"9 km NW of Wilsey, Kansas"
+20129,Morton,0,0,0,0,0,0,,,,,,,
+20131,Nemaha,0,0,0,0,0,0,,,,,,,
+20133,Neosho,1,1,1,0,0,1,2014,2014,3,mb_lg,2014-10-01,usb000shje,"9 km SSW of Galesburg, Kansas"
+20135,Ness,0,0,0,0,0,0,,,,,,,
+20137,Norton,1,1,0,0,1,0,2010,2010,2.6,mblg,2010-09-10,usp000hkhb,"8 km WNW of Norton, Kansas"
+20139,Osage,0,0,0,0,0,0,,,,,,,
+20141,Osborne,7,7,2,0,0,7,2018,2025,3.7,mwr,2018-08-22,us1000gfe0,"6 km NNW of Natoma, Kansas"
+20143,Ottawa,8,8,5,1,0,8,2023,2024,4,mwr,2023-11-11,us7000la9a,"4 km NW of Bennington, Kansas"
+20145,Pawnee,0,0,0,0,0,0,,,,,,,
+20147,Phillips,5,4,0,0,0,5,2020,2025,2.9,mb_lg,2025-11-29,us7000rekc,"5 km SW of Kirwin, Kansas"
+20149,Pottawatomie,0,0,0,0,0,0,,,,,,,
+20151,Pratt,1,1,1,0,0,1,2015,2015,3.4,mwr,2015-09-18,us20003l2d,"11 km NNW of Sun City, Kansas"
+20153,Rawlins,0,0,0,0,0,0,,,,,,,
+20155,Reno,57,25,12,3,0,57,2017,2023,4.5,mwr,2020-01-19,us60007att,"2 km W of South Hutchinson, Kansas"
+20157,Republic,2,2,0,0,0,2,2017,2017,2.6,mb_lg,2017-08-31,us2000adjp,"7 km S of Courtland, Kansas"
+20159,Rice,0,0,0,0,0,0,,,,,,,
+20161,Riley,0,0,0,0,0,0,,,,,,,
+20163,Rooks,39,38,14,2,8,31,1988,2025,4.6,mww,2019-06-22,us600044l0,"2 km SSE of Zurich, Kansas"
+20165,Rush,1,1,1,0,1,0,1999,1999,3,mblg,1999-01-07,usp00090qx,"5 km WNW of Liebenthal, Kansas"
+20167,Russell,9,9,4,0,0,9,2020,2025,3.4,mwr,2025-10-29,us6000rk3m,"7 km NE of Dorrance, Kansas"
+20169,Saline,88,71,23,2,0,88,2016,2025,4.3,mwr,2021-12-08,us6000gaga,"6 km SSW of Gypsum, Kansas"
+20171,Scott,0,0,0,0,0,0,,,,,,,
+20173,Sedgwick,80,37,13,0,0,80,2015,2024,3.7,mwr,2020-12-30,us6000d4be,"3 km NE of Eastborough, Kansas"
+20175,Seward,0,0,0,0,0,0,,,,,,,
+20177,Shawnee,0,0,0,0,0,0,,,,,,,
+20179,Sheridan,0,0,0,0,0,0,,,,,,,
+20181,Sherman,0,0,0,0,0,0,,,,,,,
+20183,Smith,8,8,0,0,0,8,2015,2025,2.9,mb_lg,2015-11-15,us10003yhw,"10 km ENE of Portis, Kansas"
+20185,Stafford,0,0,0,0,0,0,,,,,,,
+20187,Stanton,0,0,0,0,0,0,,,,,,,
+20189,Stevens,0,0,0,0,0,0,,,,,,,
+20191,Sumner,1316,178,48,2,2,1314,2008,2025,4.9,mww,2014-11-12,usc000swru,"4 km ENE of Milan, Kansas"
+20193,Thomas,0,0,0,0,0,0,,,,,,,
+20195,Trego,2,2,0,0,0,2,2016,2016,2.6,mb_lg,2016-09-18,us10006qpq,"12 km NW of Ellis, Kansas"
+20197,Wabaunsee,0,0,0,0,0,0,,,,,,,
+20199,Wallace,0,0,0,0,0,0,,,,,,,
+20201,Washington,0,0,0,0,0,0,,,,,,,
+20203,Wichita,0,0,0,0,0,0,,,,,,,
+20205,Wilson,0,0,0,0,0,0,,,,,,,
+20207,Woodson,0,0,0,0,0,0,,,,,,,
+20209,Wyandotte,1,1,1,0,1,0,1999,1999,3,mblg,1999-05-13,usp00097w4,"6 km WSW of Kansas City, Kansas"

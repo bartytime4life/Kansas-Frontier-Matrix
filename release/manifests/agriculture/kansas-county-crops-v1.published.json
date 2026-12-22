@@ -1,0 +1,97 @@
+{
+  "object_type": "ReleaseManifest",
+  "schema_version": "1.0.0",
+  "profile_status": "ACTIVE",
+  "execution_mode": "VERIFIED_BYTES",
+  "id": "release-manifest:d0c2d90d45eb872d80d8aa94",
+  "spec_hash": "sha256:d0c2d90d45eb872d80d8aa9466982e47d5fc47ebf6ee91eb591ad871dd10a938",
+  "release_id": "release:agriculture:kansas-county-crops:v1",
+  "release_version": "v1",
+  "title": "Kansas county crops v1: winter wheat, corn, sorghum and soybean acres, production and yield by county, NASS 1926-2025",
+  "lifecycle_state": "PUBLISHED",
+  "release_state": "RELEASED",
+  "artifact_count": 4,
+  "artifacts": [
+    {
+      "artifact_ref": "data/published/agriculture/kansas-county-crops/v1/county_crop_years.csv",
+      "digest": "sha256:15dcd1c90306b2292677930674d94b540c13b3431d61c7bacc5b0fcf82f5eb04",
+      "media_type": "text/csv",
+      "role": "DATASET"
+    },
+    {
+      "artifact_ref": "data/published/agriculture/kansas-county-crops/v1/sha256sums.txt",
+      "digest": "sha256:01d0504b4253e3490583ce4aa2f19d1e8bdebd63b7861fee3fcbe29500ba97c1",
+      "media_type": "text/plain",
+      "role": "PROOF"
+    },
+    {
+      "artifact_ref": "data/published/agriculture/kansas-county-crops/v1/validation_report.json",
+      "digest": "sha256:d945d5566b8f035e22ed44d5eec0dba755a799c72dabd8437e98d8166de7c85b",
+      "media_type": "application/json",
+      "role": "REPORT"
+    },
+    {
+      "artifact_ref": "data/raw/agriculture/kansas-county-crops/capture-manifest.json",
+      "digest": "sha256:56dd6aec22f01e51fdb537ed59961ee1dada7c81d78e3c52957da7e4722c9284",
+      "media_type": "application/json",
+      "role": "EVIDENCE_BUNDLE"
+    }
+  ],
+  "source_descriptor_refs": [
+    "https://www.nass.usda.gov/datasets",
+    "https://www.nass.usda.gov/sites/default/files/datasets/qs.crops_20261218.txt.gz"
+  ],
+  "evidence_bundle_refs": [
+    "data/raw/agriculture/kansas-county-crops/capture-manifest.json"
+  ],
+  "policy_decision_refs": [],
+  "promotion_decision_refs": [
+    "release/promotion_decisions/agriculture/kansas-county-crops-v1.json"
+  ],
+  "review_record_refs": [],
+  "catalog_refs": [],
+  "proof_refs": [
+    "data/published/agriculture/kansas-county-crops/v1/sha256sums.txt"
+  ],
+  "receipt_refs": [
+    "data/processed/agriculture/kansas-county-crops/build-receipt.json"
+  ],
+  "attestation_refs": [],
+  "release_scope": {
+    "audience": "PUBLIC",
+    "rights_status": "APPROVED",
+    "sensitivity_status": "PUBLIC_SAFE",
+    "generalized": false,
+    "transform_receipt_refs": [],
+    "license": "Public domain (U.S. Government work); cite USDA NASS",
+    "published_root": "data/published/agriculture/kansas-county-crops/v1"
+  },
+  "temporal": {
+    "assembled_at": "2026-12-18T00:00:00Z",
+    "released_at": "2026-12-22T17:45:00Z",
+    "effective_from": null,
+    "effective_to": null
+  },
+  "lineage": {
+    "previous_release_manifest_ref": "release/manifests/agriculture/kansas-county-crops-v1.json",
+    "correction_refs": [],
+    "withdrawal_ref": null,
+    "rollback_ref": "docs/domains/agriculture/kansas-county-crops.md#rollback"
+  },
+  "provenance": {
+    "run_receipt_ref": "data/processed/agriculture/kansas-county-crops/build-receipt.json",
+    "release_tool_ref": "tools/release/publish_release.py",
+    "validator_implementation_ref": "tools/validators/release/validate_published_release.py"
+  },
+  "governance": {
+    "references_resolved": true,
+    "artifacts_verified": true,
+    "policy_evaluated": false,
+    "review_authenticated": false,
+    "signatures_verified": false,
+    "promotion_authorized": true,
+    "release_authorized": true,
+    "publication_authorized": true,
+    "public_use_allowed": true
+  }
+}

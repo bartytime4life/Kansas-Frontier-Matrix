@@ -1,0 +1,104 @@
+{
+  "dataset_id": "kansas-county-crops",
+  "version": "v1",
+  "source_file": "qs.crops_20261218.txt.gz",
+  "rows": 31734,
+  "values_kept": 144553,
+  "values_withheld_or_missing": 0,
+  "combined_county_rows_left_out": 2474,
+  "counties": 105,
+  "crops": {
+    "winter_wheat": {
+      "rows": 10042,
+      "years": [
+        1926,
+        2025
+      ],
+      "counties": 105,
+      "county_years_with_harvest": 10032,
+      "irrigated_years": [
+        1970,
+        2019
+      ],
+      "nass_series": {
+        "planted_acres": "WHEAT, WINTER - ACRES PLANTED",
+        "harvested_acres": "WHEAT, WINTER - ACRES HARVESTED",
+        "production_bu": "WHEAT, WINTER - PRODUCTION, MEASURED IN BU",
+        "yield_bu_per_acre": "WHEAT, WINTER - YIELD, MEASURED IN BU / ACRE",
+        "irrigated_harvested_acres": "WHEAT, WINTER, IRRIGATED - ACRES HARVESTED",
+        "irrigated_yield_bu_per_acre": "WHEAT, WINTER, IRRIGATED - YIELD, MEASURED IN BU / ACRE"
+      }
+    },
+    "corn": {
+      "rows": 6498,
+      "years": [
+        1958,
+        2025
+      ],
+      "counties": 105,
+      "county_years_with_harvest": 6474,
+      "irrigated_years": [
+        1972,
+        2018
+      ],
+      "nass_series": {
+        "planted_acres": "CORN - ACRES PLANTED",
+        "harvested_acres": "CORN, GRAIN - ACRES HARVESTED",
+        "production_bu": "CORN, GRAIN - PRODUCTION, MEASURED IN BU",
+        "yield_bu_per_acre": "CORN, GRAIN - YIELD, MEASURED IN BU / ACRE",
+        "irrigated_harvested_acres": "CORN, GRAIN, IRRIGATED - ACRES HARVESTED",
+        "irrigated_yield_bu_per_acre": "CORN, GRAIN, IRRIGATED - YIELD, MEASURED IN BU / ACRE"
+      }
+    },
+    "sorghum": {
+      "rows": 8025,
+      "years": [
+        1940,
+        2025
+      ],
+      "counties": 105,
+      "county_years_with_harvest": 8023,
+      "irrigated_years": [
+        1970,
+        2009
+      ],
+      "nass_series": {
+        "planted_acres": "SORGHUM - ACRES PLANTED",
+        "harvested_acres": "SORGHUM, GRAIN - ACRES HARVESTED",
+        "production_bu": "SORGHUM, GRAIN - PRODUCTION, MEASURED IN BU",
+        "yield_bu_per_acre": "SORGHUM, GRAIN - YIELD, MEASURED IN BU / ACRE",
+        "irrigated_harvested_acres": "SORGHUM, GRAIN, IRRIGATED - ACRES HARVESTED",
+        "irrigated_yield_bu_per_acre": "SORGHUM, GRAIN, IRRIGATED - YIELD, MEASURED IN BU / ACRE"
+      }
+    },
+    "soybeans": {
+      "rows": 7169,
+      "years": [
+        1940,
+        2025
+      ],
+      "counties": 105,
+      "county_years_with_harvest": 7164,
+      "irrigated_years": [
+        1984,
+        2016
+      ],
+      "nass_series": {
+        "planted_acres": "SOYBEANS - ACRES PLANTED",
+        "harvested_acres": "SOYBEANS - ACRES HARVESTED",
+        "production_bu": "SOYBEANS - PRODUCTION, MEASURED IN BU",
+        "yield_bu_per_acre": "SOYBEANS - YIELD, MEASURED IN BU / ACRE",
+        "irrigated_harvested_acres": "SOYBEANS, IRRIGATED - ACRES HARVESTED",
+        "irrigated_yield_bu_per_acre": "SOYBEANS, IRRIGATED - YIELD, MEASURED IN BU / ACRE"
+      }
+    }
+  },
+  "notes": [
+    "NASS survey county estimates, annual, whole year, no domain breakdown; the five-yearly Census of Agriculture is not used.",
+    "Planted acres for corn and sorghum are all purposes (grain and silage); harvested acres, production and yield are for grain.",
+    "A blank cell is a figure NASS did not publish for that county and year, or withheld to avoid disclosing a single operation.",
+    "Rows NASS publishes for 'other (combined) counties' in a crop-reporting district are left out: they are not a county.",
+    "In recent years NASS publishes fewer counties separately, so later gaps grow; a gap is not a zero.",
+    "Irrigated figures stop when NASS stopped publishing county irrigated estimates (about 2009 to 2019, by crop)."
+  ]
+}

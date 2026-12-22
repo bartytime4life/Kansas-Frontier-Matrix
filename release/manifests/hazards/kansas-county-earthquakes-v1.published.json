@@ -1,0 +1,108 @@
+{
+  "object_type": "ReleaseManifest",
+  "schema_version": "1.0.0",
+  "profile_status": "ACTIVE",
+  "execution_mode": "VERIFIED_BYTES",
+  "id": "release-manifest:6b29887ad4bf49ceea882ef3",
+  "spec_hash": "sha256:6b29887ad4bf49ceea882ef3e2f8058124dd6b3179dd2141d0c43d11057a3b0d",
+  "release_id": "release:hazards:kansas-county-earthquakes:v1",
+  "release_version": "v1",
+  "title": "Kansas county earthquake catalog v1: USGS ComCat earthquakes 1973-2025 by county",
+  "lifecycle_state": "PUBLISHED",
+  "release_state": "RELEASED",
+  "artifact_count": 6,
+  "artifacts": [
+    {
+      "artifact_ref": "data/published/hazards/kansas-county-earthquakes/v1/county_earthquake_summary.csv",
+      "digest": "sha256:2596d2b5ee40c73aae1e15fcb23a15f168d78efbebf7b3ce185b94c5c9597a31",
+      "media_type": "text/csv",
+      "role": "DATASET"
+    },
+    {
+      "artifact_ref": "data/published/hazards/kansas-county-earthquakes/v1/county_earthquakes.csv",
+      "digest": "sha256:f3954bdb54db6e6a47109aa58c36fefe321fcb95fa99774e4c9f28e672e718a8",
+      "media_type": "text/csv",
+      "role": "DATASET"
+    },
+    {
+      "artifact_ref": "data/published/hazards/kansas-county-earthquakes/v1/county_earthquakes_by_year.csv",
+      "digest": "sha256:f344ebeb68f960c20bf179ee7a738646c50f6d890efdd5ea82d48c4158e4ce9d",
+      "media_type": "text/csv",
+      "role": "DATASET"
+    },
+    {
+      "artifact_ref": "data/published/hazards/kansas-county-earthquakes/v1/sha256sums.txt",
+      "digest": "sha256:a18ece6cb4cd00d5723924ee5cac13599cee9fd464349aaa073b6bc80a5ea7ab",
+      "media_type": "text/plain",
+      "role": "PROOF"
+    },
+    {
+      "artifact_ref": "data/published/hazards/kansas-county-earthquakes/v1/validation_report.json",
+      "digest": "sha256:2a650ae59e8d246551f9d9125003732efa7ef0adc65a5b325fd13dc4c53e5ae5",
+      "media_type": "application/json",
+      "role": "REPORT"
+    },
+    {
+      "artifact_ref": "data/raw/hazards/kansas-county-earthquakes/capture-manifest.json",
+      "digest": "sha256:f3250c94afa8fd56736942bbf2fdaad5a940c901c9f636d12e97a0f065e50b90",
+      "media_type": "application/json",
+      "role": "EVIDENCE_BUNDLE"
+    }
+  ],
+  "source_descriptor_refs": [
+    "https://earthquake.usgs.gov/fdsnws/event/1/"
+  ],
+  "evidence_bundle_refs": [
+    "data/raw/hazards/kansas-county-earthquakes/capture-manifest.json"
+  ],
+  "policy_decision_refs": [],
+  "promotion_decision_refs": [
+    "release/promotion_decisions/hazards/kansas-county-earthquakes-v1.json"
+  ],
+  "review_record_refs": [],
+  "catalog_refs": [],
+  "proof_refs": [
+    "data/published/hazards/kansas-county-earthquakes/v1/sha256sums.txt"
+  ],
+  "receipt_refs": [
+    "data/processed/hazards/kansas-county-earthquakes/build-receipt.json"
+  ],
+  "attestation_refs": [],
+  "release_scope": {
+    "audience": "PUBLIC",
+    "rights_status": "APPROVED",
+    "sensitivity_status": "PUBLIC_SAFE",
+    "generalized": false,
+    "transform_receipt_refs": [],
+    "license": "Public domain (U.S. Government work); cite USGS",
+    "published_root": "data/published/hazards/kansas-county-earthquakes/v1"
+  },
+  "temporal": {
+    "assembled_at": "2026-12-18T00:00:00Z",
+    "released_at": "2026-12-22T17:45:00Z",
+    "effective_from": null,
+    "effective_to": null
+  },
+  "lineage": {
+    "previous_release_manifest_ref": "release/manifests/hazards/kansas-county-earthquakes-v1.json",
+    "correction_refs": [],
+    "withdrawal_ref": null,
+    "rollback_ref": "docs/domains/hazards/kansas-county-earthquakes.md#rollback"
+  },
+  "provenance": {
+    "run_receipt_ref": "data/processed/hazards/kansas-county-earthquakes/build-receipt.json",
+    "release_tool_ref": "tools/release/publish_release.py",
+    "validator_implementation_ref": "tools/validators/release/validate_published_release.py"
+  },
+  "governance": {
+    "references_resolved": true,
+    "artifacts_verified": true,
+    "policy_evaluated": false,
+    "review_authenticated": false,
+    "signatures_verified": false,
+    "promotion_authorized": true,
+    "release_authorized": true,
+    "publication_authorized": true,
+    "public_use_allowed": true
+  }
+}

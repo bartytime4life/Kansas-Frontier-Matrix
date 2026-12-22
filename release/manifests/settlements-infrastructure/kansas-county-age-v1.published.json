@@ -1,0 +1,109 @@
+{
+  "object_type": "ReleaseManifest",
+  "schema_version": "1.0.0",
+  "profile_status": "ACTIVE",
+  "execution_mode": "VERIFIED_BYTES",
+  "id": "release-manifest:5e5bd27aa57e3a7746e09734",
+  "spec_hash": "sha256:5e5bd27aa57e3a7746e097340ffcbc56598de150acf387d8781f9fb44f76f18f",
+  "release_id": "release:settlements-infrastructure:kansas-county-age:v1",
+  "release_version": "v1",
+  "title": "Kansas county age profiles v1: county population by sex and five-year age group 1990-2025, Census Population Estimates Program",
+  "lifecycle_state": "PUBLISHED",
+  "release_state": "RELEASED",
+  "artifact_count": 6,
+  "artifacts": [
+    {
+      "artifact_ref": "data/published/settlements-infrastructure/kansas-county-age/v1/county_age_sex_years.csv",
+      "digest": "sha256:a36a60e3113bff11d49933c3b754a600d2c3d3ade57da1b7b9c544945b2fe246",
+      "media_type": "text/csv",
+      "role": "DATASET"
+    },
+    {
+      "artifact_ref": "data/published/settlements-infrastructure/kansas-county-age/v1/county_age_summary_years.csv",
+      "digest": "sha256:f70e2c2ce4766b62874aedd41470306a99945a08c31d81065692c2fac0b88d41",
+      "media_type": "text/csv",
+      "role": "DATASET"
+    },
+    {
+      "artifact_ref": "data/published/settlements-infrastructure/kansas-county-age/v1/kansas_age_sex_years.csv",
+      "digest": "sha256:6740cc5fb2e6757f0f38482259b782de71cc964e484b70521a0156882fb57826",
+      "media_type": "text/csv",
+      "role": "DATASET"
+    },
+    {
+      "artifact_ref": "data/published/settlements-infrastructure/kansas-county-age/v1/sha256sums.txt",
+      "digest": "sha256:d94a74071d0b62c75339dafb21f5652642ddd2c68acbdc11ef613b0005b33384",
+      "media_type": "text/plain",
+      "role": "PROOF"
+    },
+    {
+      "artifact_ref": "data/published/settlements-infrastructure/kansas-county-age/v1/validation_report.json",
+      "digest": "sha256:312cc63291a10f576e6febc90634473aacc6393c99328282d00b104be6c2ecb7",
+      "media_type": "application/json",
+      "role": "REPORT"
+    },
+    {
+      "artifact_ref": "data/raw/settlements-infrastructure/kansas-county-age/capture-manifest.json",
+      "digest": "sha256:5f336ee2273158d3bfe1730ebec206dec761fc6f814f5bb9ddc48a83307216f3",
+      "media_type": "application/json",
+      "role": "EVIDENCE_BUNDLE"
+    }
+  ],
+  "source_descriptor_refs": [
+    "https://www.census.gov/programs-surveys/popest.html",
+    "https://www2.census.gov/programs-surveys/popest/"
+  ],
+  "evidence_bundle_refs": [
+    "data/raw/settlements-infrastructure/kansas-county-age/capture-manifest.json"
+  ],
+  "policy_decision_refs": [],
+  "promotion_decision_refs": [
+    "release/promotion_decisions/settlements-infrastructure/kansas-county-age-v1.json"
+  ],
+  "review_record_refs": [],
+  "catalog_refs": [],
+  "proof_refs": [
+    "data/published/settlements-infrastructure/kansas-county-age/v1/sha256sums.txt"
+  ],
+  "receipt_refs": [
+    "data/processed/settlements-infrastructure/kansas-county-age/build-receipt.json"
+  ],
+  "attestation_refs": [],
+  "release_scope": {
+    "audience": "PUBLIC",
+    "rights_status": "APPROVED",
+    "sensitivity_status": "PUBLIC_SAFE",
+    "generalized": false,
+    "transform_receipt_refs": [],
+    "license": "Public domain (U.S. Government work); cite U.S. Census Bureau",
+    "published_root": "data/published/settlements-infrastructure/kansas-county-age/v1"
+  },
+  "temporal": {
+    "assembled_at": "2026-12-19T00:00:00Z",
+    "released_at": "2026-12-22T17:45:00Z",
+    "effective_from": null,
+    "effective_to": null
+  },
+  "lineage": {
+    "previous_release_manifest_ref": "release/manifests/settlements-infrastructure/kansas-county-age-v1.json",
+    "correction_refs": [],
+    "withdrawal_ref": null,
+    "rollback_ref": "docs/domains/settlements-infrastructure/kansas-county-age.md#rollback"
+  },
+  "provenance": {
+    "run_receipt_ref": "data/processed/settlements-infrastructure/kansas-county-age/build-receipt.json",
+    "release_tool_ref": "tools/release/publish_release.py",
+    "validator_implementation_ref": "tools/validators/release/validate_published_release.py"
+  },
+  "governance": {
+    "references_resolved": true,
+    "artifacts_verified": true,
+    "policy_evaluated": false,
+    "review_authenticated": false,
+    "signatures_verified": false,
+    "promotion_authorized": true,
+    "release_authorized": true,
+    "publication_authorized": true,
+    "public_use_allowed": true
+  }
+}
