@@ -1725,7 +1725,9 @@ input[type="range"] { accent-color: var(--gold); }
 .about-page { min-height: 100dvh; overflow: auto; background: radial-gradient(circle at 78% 0, rgba(115,199,210,.09), transparent 34%), linear-gradient(180deg,#07191b,#061416 55%); color: var(--ink); }
 .about-nav { position: sticky; z-index: 20; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 68px; border-bottom: 1px solid var(--line); background: rgba(7,25,27,.92); backdrop-filter: blur(14px); padding: 0 max(20px,calc((100vw - 1120px)/2)); }
 .about-nav .brand-lockup { min-width: 0; }
-.about-nav > a { border: 1px solid rgba(224,186,109,.42); border-radius: 10px; background: var(--gold); color: #102022; padding: 11px 15px; font-size: 12px; font-weight: 950; text-decoration: none; }
+.about-nav > a { border-radius: 10px; color: var(--gold); padding: 11px 6px; font-size: 13px; font-weight: 700; text-decoration: underline; text-decoration-color: rgba(224,186,109,.4); text-underline-offset: 4px; }
+.about-nav > a:hover { text-decoration-color: var(--gold); }
+.about-nav > a.about-nav-primary { border: 1px solid rgba(224,186,109,.42); background: var(--gold); color: #102022; padding: 11px 15px; font-size: 12px; font-weight: 950; text-decoration: none; }
 .about-content { width: min(1120px,calc(100% - 40px)); margin: 0 auto; padding: 58px 0 90px; }
 .about-hero { display: grid; grid-template-columns: minmax(0,1.25fr) minmax(300px,.75fr); gap: 54px; align-items: end; padding: 34px 0 56px; }
 .about-hero span, .about-section-heading span { color: var(--gold); font-size: 12px; font-weight: 950; letter-spacing: .13em; }
@@ -1864,7 +1866,9 @@ input[type="range"] { accent-color: var(--gold); }
   .report-preview { order: -1; }
   .import-path-grid { grid-template-columns: 1fr; }
   .about-content { width: min(100% - 28px,1120px); padding-top: 24px; }
-  .about-nav { padding: 0 14px; }
+  .about-nav { flex-wrap: wrap; justify-content: flex-start; gap: 2px 16px; padding: 8px 14px; }
+  .about-nav > a { white-space: nowrap; padding: 10px 2px; }
+  .about-nav > a.about-nav-primary { padding: 10px 14px; }
   .about-section-heading { grid-template-columns: 1fr; gap: 10px; }
   .about-state-table { grid-template-columns: 1fr 1fr; }
   .about-boundary { grid-template-columns: 1fr; }

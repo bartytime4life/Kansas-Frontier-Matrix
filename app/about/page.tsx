@@ -53,7 +53,7 @@ export default function AboutPage() {
         <span><strong>Kansas Frontier Matrix</strong><small>Explorer guide + boundaries</small></span>
       </div>
       <Link href="/research">Research Discovery</Link>
-      <Link href="/">Open the map</Link>
+      <Link className="about-nav-primary" href="/">Open the map</Link>
       <Link href="/privacy">Privacy + contact</Link>
       <Link href="/science/services">Custom science work</Link>
     </nav>
