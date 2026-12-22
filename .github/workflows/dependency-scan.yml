@@ -158,10 +158,25 @@ jobs:
           python -m pip check
           python tests/ci/audit_filecache_smoke.py
 
+      # GHSA-rr9w-vmjp-9cg9 (CVE-2026-137940) is an ImageMath divide/modulo
+      # crash in Pillow 13.0.0 with no fixed release yet (#3366). The crop-tile
+      # code only builds PNGs with Image.fromarray and never calls ImageMath, so
+      # that one advisory is ignored while that stays true. The next step fails
+      # if ImageMath appears in the pipeline. Remove the ignore when Pillow ships
+      # a fixed release and the lock is bumped.
+      - name: Confirm the crop-tile code does not use ImageMath
+        shell: bash
+        run: |
+          if grep -rnE 'ImageMath|lambda_eval|unsafe_eval' pipelines/domains/soil/crop_casma_tiles; then
+            echo "ImageMath is used; GHSA-rr9w-vmjp-9cg9 can no longer be ignored" >&2
+            exit 1
+          fi
+
       - name: Audit the hash-locked crop-tile dependency set
         run: >-
           python -m pip_audit
           --requirement pipelines/domains/soil/crop_casma_tiles/requirements-tiles.lock
+          --ignore-vuln GHSA-rr9w-vmjp-9cg9
           --require-hashes
           --disable-pip
           --strict
