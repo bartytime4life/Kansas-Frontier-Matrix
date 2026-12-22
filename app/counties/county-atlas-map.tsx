@@ -115,7 +115,7 @@ export function CountyAtlasMap({ counties, metrics, map, eras, through }: Props)
       </div>
       <div className={styles.atlasBody}>
         <div className={styles.atlasMapWrap}>
-          <svg className={styles.atlasMap} viewBox={`0 0 ${map.width} ${map.height}`} role="img" aria-label={`Map of Kansas counties shaded by ${metric.legend.toLowerCase()}`} onPointerLeave={() => setHover(null)}>
+          <svg className={styles.atlasMap} viewBox={`0 0 ${map.width} ${map.height}`} role="group" aria-label={`Map of Kansas counties shaded by ${metric.legend.toLowerCase()}`} onPointerLeave={() => setHover(null)}>
             {map.counties.map(shape => {
               const county = byFips.get(shape.fips), value = metric.values[shape.fips] ?? null;
               return <a key={shape.fips} href={county?.href} aria-label={`${county?.name}: ${atlasValue(value, metric.format)}`}
@@ -186,7 +186,7 @@ function BoundaryPlayer({ map, eras, byFips, through }: { map: Props["map"]; era
     </div>
     <p className={styles.playerStatus} role="status">{counties.length} {counties.length === 1 ? "county" : "counties"} at the end of {year}{gone > 0 && `, ${gone} of them since dissolved or merged`}{unorganized > 0 && `, plus ${unorganized === 1 ? "an area" : `${unorganized} areas`} in no county`}.{born.length > 0 && ` Changes this year: ${[...new Set(born.map(era => era.name))].slice(0, 8).join(", ")}${born.length > 8 ? " and more" : ""}.`}</p>
     <div className={styles.atlasMapWrap}>
-      <svg className={styles.atlasMap} viewBox={eraViewBox(map.width, map.height, shown)} role="img" aria-label={`Kansas county boundaries at the end of ${year}`}>
+      <svg className={styles.atlasMap} viewBox={eraViewBox(map.width, map.height, shown)} role="group" aria-label={`Kansas county boundaries at the end of ${year}`}>
         {map.counties.map(shape => <path key={shape.fips} d={shape.path} className={styles.ghostCounty} />)}
         {shown.map(era => {
           const county = era.fips ? byFips.get(era.fips) : undefined;
