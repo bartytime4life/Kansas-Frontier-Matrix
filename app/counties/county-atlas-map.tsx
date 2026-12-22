@@ -115,6 +115,7 @@ export function CountyAtlasMap({ counties, metrics, map, eras, through }: Props)
       </div>
       <div className={styles.atlasBody}>
         <div className={styles.atlasMapWrap}>
+          <a className="skip-link" href="#after-atlas-map">Skip the county map</a>
           <svg className={styles.atlasMap} viewBox={`0 0 ${map.width} ${map.height}`} role="group" aria-label={`Map of Kansas counties shaded by ${metric.legend.toLowerCase()}`} onPointerLeave={() => setHover(null)}>
             {map.counties.map(shape => {
               const county = byFips.get(shape.fips), value = metric.values[shape.fips] ?? null;
@@ -125,6 +126,7 @@ export function CountyAtlasMap({ counties, metrics, map, eras, through }: Props)
             })}
             {hover && <path d={map.counties.find(shape => shape.fips === hover.fips)?.path} className={styles.atlasOutline} aria-hidden="true" />}
           </svg>
+          <span id="after-atlas-map" tabIndex={-1} />
           {hovered && hover && <div className={styles.mapTip} style={hover.y < 0 ? { left: `${hover.x}%`, top: 8 } : { left: hover.x, top: hover.y }} role="status">
             <strong>{hovered.name}</strong>
             <b>{atlasValue(metric.values[hovered.fips], metric.format)}</b>
@@ -186,6 +188,7 @@ function BoundaryPlayer({ map, eras, byFips, through }: { map: Props["map"]; era
     </div>
     <p className={styles.playerStatus} role="status">{counties.length} {counties.length === 1 ? "county" : "counties"} at the end of {year}{gone > 0 && `, ${gone} of them since dissolved or merged`}{unorganized > 0 && `, plus ${unorganized === 1 ? "an area" : `${unorganized} areas`} in no county`}.{born.length > 0 && ` Changes this year: ${[...new Set(born.map(era => era.name))].slice(0, 8).join(", ")}${born.length > 8 ? " and more" : ""}.`}</p>
     <div className={styles.atlasMapWrap}>
+      <a className="skip-link" href="#after-era-map">Skip the county map</a>
       <svg className={styles.atlasMap} viewBox={eraViewBox(map.width, map.height, shown)} role="group" aria-label={`Kansas county boundaries at the end of ${year}`}>
         {map.counties.map(shape => <path key={shape.fips} d={shape.path} className={styles.ghostCounty} />)}
         {shown.map(era => {
@@ -195,6 +198,7 @@ function BoundaryPlayer({ map, eras, byFips, through }: { map: Props["map"]; era
           return county ? <a key={era.id} href={county.href} aria-label={`${era.name} County`}>{shapeEl}</a> : <g key={era.id}>{shapeEl}</g>;
         })}
       </svg>
+      <span id="after-era-map" tabIndex={-1} />
       {hovered && <div className={styles.mapTip} style={{ left: 12, top: 12 }}><strong>{hovered.name}{isCounty(hovered) ? " County" : ""}</strong><span>{hovered.start.slice(0, 4)} – {hovered.end >= through ? "today" : hovered.end.slice(0, 4)}{hovered.kind !== "county" && ` · ${ERA_KIND_LABELS[hovered.kind].replace(/^A /, "a ").toLowerCase()}`}</span></div>}
     </div>
     <ul className={styles.mapLegend} aria-label="Legend">

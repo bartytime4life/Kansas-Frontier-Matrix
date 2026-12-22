@@ -11,7 +11,7 @@ export function CountyLocator({ fips, name }: { fips: string; name: string }) {
   if (!county) return null;
   const { width, height } = KANSAS_MAP;
   return <svg className={styles.locator} viewBox={`0 0 ${width} ${height}`} role="group" aria-label={`Map of Kansas with ${name} highlighted`}>
-    {KANSAS_MAP.counties.map(other => other.fips === fips ? null : <Link key={other.fips} href={PATHS.get(other.fips) ?? "/counties"} prefetch={false} aria-label={other.name}>
+    {KANSAS_MAP.counties.map(other => other.fips === fips ? null : <Link key={other.fips} href={PATHS.get(other.fips) ?? "/counties"} prefetch={false} tabIndex={-1} aria-label={other.name}>
       <path d={other.path} className={styles.locatorCounty}><title>{other.name}</title></path>
     </Link>)}
     <path d={county.path} className={styles.locatorHere}><title>{name}</title></path>

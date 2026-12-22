@@ -221,6 +221,7 @@ export function TimeExplorer({ data, map }: { data: TimeData; map: TimeMap }) {
       : <>{layer.label}: no figures before {layer.from}. Showing the county lines as of the end of {year}.</>}</p>
 
     {shownView === "map" ? <div className={styles.mapWrap}>
+      <a className="skip-link" href="#after-time-map">Skip the county map</a>
       <svg className={styles.map} viewBox={eraViewBox(map.width, map.height, lines)} role="group" aria-label={`Kansas counties at the end of ${year}, shaded by ${layer.label.toLowerCase()}`} onPointerLeave={() => setHover(null)}>
         <defs>
           <pattern id="gone-hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
@@ -234,6 +235,7 @@ export function TimeExplorer({ data, map }: { data: TimeData; map: TimeMap }) {
           return county ? <a key={line.id} href={county.href} aria-label={`${county.name}: ${format(layerId, values.get(line.fips!)?.value ?? null)}`}>{shape}</a> : <g key={line.id}>{shape}</g>;
         })}
       </svg>
+      <span id="after-time-map" tabIndex={-1} />
       {hovered && hover && <div className={styles.tip} style={{ left: hover.x, top: hover.y }}>
         <strong>{hovered.fips ? names.get(hovered.fips)?.name ?? hovered.name : hovered.kind === "noncounty" ? hovered.name : `${hovered.name} County`}</strong>
         {hovered.fips ? <b>{hoveredReading ? format(layerId, hoveredReading.value) : "–"}</b> : null}
