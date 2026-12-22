@@ -388,7 +388,7 @@ The table below is the **template form** for the per-release register. Each row 
   "rollback": {
     "rollback_supported": true,
     "previous_release": null,
-    "rollback_plan_ref": "release/rollback_cards/rel-atmosphere-pm25-2026-001.card.json"
+    "rollback_plan_ref": "release/rollback_cards/atmosphere/<rollback_card_id>.json"
   }
 }
 ```

@@ -9,7 +9,7 @@ status: draft; repository-grounded; fixture-first; operational-release-hold; doc
 owners:
   - "@bartytime4life — verified GitHub review route only"
 owner_status: "Atmosphere, source, evidence, policy, rights, sensitivity, validation, review, release, correction, rollback, deployment, public-surface, and independent-review assignments remain NEEDS VERIFICATION; CODEOWNERS routing does not establish those authorities."
-created: NEEDS VERIFICATION — the prior scaffold carried no creation date
+created: 2026-05-19
 updated: 2026-08-24
 policy_label: public; atmosphere; release-readiness; no-public-write; fail-closed; non-release; not-for-life-safety
 current_path: docs/runbooks/atmosphere/RELEASE_RUNBOOK.md
@@ -89,7 +89,7 @@ related:
   - release/candidates/atmosphere/README.md
   - release/manifests/README.md
   - release/reviews/atmosphere/README.md
-  - release/rollback_cards/rel-atmosphere-pm25-2026-001.card.json
+  - release/signatures/agriculture/removed-placeholders.md
   - data/proofs/atmosphere/README.md
   - data/published/atmosphere/README.md
   - policy/domains/atmosphere/README.md
@@ -267,7 +267,7 @@ The observations below are pinned to `main@b2c6022cb0fa12269403aebe49698a141eeb8
 | Atmosphere manifest | No Atmosphere entry was found in the inspected `release/manifests/` inventory | No Atmosphere ReleaseManifest is established |
 | Published Atmosphere lane | `data/published/atmosphere/` contains only its README and `.gitkeep` | No published Atmosphere payload is established |
 | Atmosphere proof lane | One PM2.5 `evidence_bundle.json` is intentionally an exact `PROPOSED` placeholder | Placeholder recognition is not evidence or proof validation |
-| Atmosphere rollback record | `rel-atmosphere-pm25-2026-001.card.json` is a four-field `PROPOSED` inventory placeholder | No operational RollbackCard is established |
+| Atmosphere rollback record | None. The `rel-atmosphere-pm25-2026-001.card.json` placeholder was removed on 2026-12-22 | No operational RollbackCard is established |
 | ReleaseManifest contract | Draft v0.3 dual-profile contract | Semantic direction exists; production profile remains unaccepted |
 | ReleaseManifest schema | Legacy permissive branch plus closed strict candidate branch | An id-only object may validate; strict PASS remains fixture-only |
 | ReleaseManifest validator | Deterministic no-network validator with 21 reviewed fixture cases | Local shape/semantic proof only |

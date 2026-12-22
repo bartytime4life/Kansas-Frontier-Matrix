@@ -284,8 +284,6 @@ jobs:
               rollback_helper,
               rehearsal_test,
               Path("release/rollback_cards/README.md"),
-              Path("release/rollback_cards/agri-county-crop-progress-2026Q2-001.json"),
-              Path("release/rollback_cards/rel-atmosphere-pm25-2026-001.card.json"),
               fixture_root / "README.md",
               fixture_root / "valid/valid_prior_release_candidate.json",
               fixture_root / "valid/valid_withdrawal_candidate.json",
@@ -428,38 +426,18 @@ jobs:
           )
 
           root_cards = sorted(Path("release/rollback_cards").glob("*.json"))
-          assert [path.name for path in root_cards] == [
-              "agri-county-crop-progress-2026Q2-001.json",
-              "rel-atmosphere-pm25-2026-001.card.json",
-          ], (
+          assert root_cards == [], (
               "root rollback-card JSON inventory changed; validate every new record's target, "
-              "invalidation, correction, review, signature, and restoration posture"
+              "invalidation, correction, review, signature, and restoration posture: "
+              f"{[path.as_posix() for path in root_cards]}"
           )
-          for path in root_cards:
-              card = json.loads(path.read_text(encoding="utf-8"))
-              assert card == {
-                  "status": "PROPOSED",
-                  "path": path.as_posix(),
-                  "source_docs": [
-                      "docs/domains/agriculture/RELEASE_INDEX.md"
-                      if path.name.startswith("agri-")
-                      else "docs/domains/atmosphere/RELEASE_INDEX.md"
-                  ],
-                  "notes": [
-                      "Placeholder created from the current docs/domains markdown inventory."
-                  ],
-              }, f"rollback-card placeholder changed: {path}"
-              assert "id" not in card, (
-                  f"{path} unexpectedly looks schema-admissible; review whether it has crossed "
-                  "from documentation inventory into governed rollback authority"
-              )
 
           print("CONFIRMED: RollbackCard schema remains PROPOSED while pointing to a bounded local validator and fixture lane.")
           print("CONFIRMED: the root RollbackCard compatibility entrypoint delegates to the canonical validator with byte-identical fixture output.")
           print("CONFIRMED: rollback-card valid/invalid fixtures passed the implemented bounded validator profile.")
           print("CONFIRMED: rollback_apply.py and its synthetic rehearsal tests match their reviewed SHA-256 digests.")
           print("CONFIRMED: the non-vacuous synthetic rollback rehearsal test profile passed in isolated temporary roots.")
-          print("CONFIRMED: two root JSON cards remain PROPOSED documentation placeholders without id.")
+          print("CONFIRMED: no root rollback-card JSON file is present.")
           print("WORKFLOW_HOLD: no production rollback, release mutation, or publication authority was created.")
           PY
 
@@ -473,7 +451,7 @@ jobs:
             echo "- RollbackCard remains PROPOSED while declaring a bounded local validator and fixture lane; this job proves the implemented fixture profile still passes."
             echo "- The historical root validator entrypoint delegates to the schema-declared canonical validator and must produce byte-identical fixture output; rollback_apply.py remains a digest-pinned synthetic-only rehearsal whose pinned tests run in isolated temporary roots."
             echo "- The helper denies non-synthetic inputs, incomplete invalidation sets, missing targets, digest mismatches, and missing markers without touching production state."
-            echo "- The two root JSON cards remain PROPOSED documentation-inventory placeholders without the schema-required id; they are inventory evidence, not executable rollback authority."
+            echo "- No root rollback-card JSON file is present; the documentation placeholders were removed under ADR-0051."
             echo "- Result: ${{ job.status }}. No production rollback, mutation, release decision, or publication authority was created."
             echo "- **WORKFLOW_HOLD:** the rehearsal does not authenticate actors, signatures, policy decisions, live releases, or external invalidations."
           } >> "$GITHUB_STEP_SUMMARY"

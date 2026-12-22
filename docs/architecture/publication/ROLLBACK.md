@@ -435,7 +435,7 @@ Any contrary value fails with `GOVERNANCE_BOUNDARY_VIOLATION`.
 ### Current instance posture
 
 - Three valid fixture candidates and six invalid fixture families exercise the shared profile.
-- The two root JSON files currently under `release/rollback_cards/` are treated by the read-only workflow as nonconforming documentation placeholders, not schema-admissible authority.
+- No root JSON file exists under `release/rollback_cards/`. The two documentation placeholders were removed on 2026-12-22, and the read-only workflows fail if an unreviewed root card appears.
 - Domain-local `rollback_card.schema.json` files exist across several domain lanes with mixed maturity. Shared-object-family convergence remains unresolved; this page does not silently select, migrate, or delete those schemas.
 - A future accepted operational card profile may extend the candidate model, but it must not reuse candidate validation as proof of decision or execution.
 
