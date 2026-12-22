@@ -211,6 +211,21 @@ class PublishedReleaseTests(unittest.TestCase):
         manifest["governance"]["signatures_verified"] = True
         self.assertEqual(self._codes(self._rehash(manifest)), ["SCHEMA_INVALID"])
 
+    def test_undeclared_published_files_are_reported(self) -> None:
+        self._release()
+        published = self.root / "data/published"
+        (published / "README.md").write_text("# lane\n", encoding="utf-8")
+        (published / "demo/demo-places/v1/extra.csv").write_bytes(b"x\n")
+        (published / "demo/orphan").mkdir(parents=True)
+        (published / "demo/orphan/raw.csv").write_bytes(b"y\n")
+        self.assertEqual(
+            VALIDATOR.unreleased_published_files(self.root),
+            ["data/published/demo/demo-places/v1/extra.csv", "data/published/demo/orphan/raw.csv"],
+        )
+
+    def test_repository_has_no_undeclared_published_files(self) -> None:
+        self.assertEqual(VALIDATOR.unreleased_published_files(REPO_ROOT), [])
+
     def test_repository_published_manifests_pass(self) -> None:
         paths = VALIDATOR.published_manifests(REPO_ROOT)
         for path in paths:
