@@ -14,6 +14,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW = ROOT / ".github/workflows/dependency-scan.yml"
 LOCK = "pipelines/domains/soil/crop_casma_tiles/requirements-tiles.lock"
+IMAGEMATH_ADVISORY = "GHSA-rr9w-vmjp-9cg9"
 
 
 def assert_audit_shell_propagates_status(case: unittest.TestCase, audit: str) -> None:
@@ -110,10 +111,25 @@ class CropCasmaAuditWorkflowTest(unittest.TestCase):
         self.assertEqual(len(audit), 1)
         self.assertEqual(shlex.split(audit[0]), [
             "python", "-m", "pip_audit", "--requirement", LOCK,
+            "--ignore-vuln", IMAGEMATH_ADVISORY,
             "--require-hashes", "--disable-pip", "--strict",
             "--progress-spinner", "off", "--desc", "off", "--format", "columns",
         ])
-        self.assertIn("pillow==13.0.0", (ROOT / LOCK).read_text().lower())
+        # The ImageMath ignore is only valid for the unfixed Pillow 13.0.0 pin.
+        self.assertIn("pillow==13.0.0", (ROOT / LOCK).read_text().lower(),
+                      "Pillow moved: drop --ignore-vuln " + IMAGEMATH_ADVISORY)
+
+    def test_imagemath_ignore_is_guarded_by_a_usage_check(self):
+        names = [step.get("name", "") for step in self.job["steps"]]
+        guard = names.index("Confirm the crop-tile code does not use ImageMath")
+        audit = next(index for index, step in enumerate(self.job["steps"])
+                     if "-m pip_audit" in step.get("run", ""))
+        self.assertLess(guard, audit)
+        self.assertIn("ImageMath", self.job["steps"][guard]["run"])
+        self.assertIn("exit 1", self.job["steps"][guard]["run"])
+        code = "\n".join(path.read_text(encoding="utf-8")
+                         for path in (ROOT / "pipelines/domains/soil/crop_casma_tiles").rglob("*.py"))
+        self.assertNotIn("ImageMath", code)
 
     def test_actual_audit_shell_propagates_findings_and_scanner_errors(self):
         audit = next(step["run"] for step in self.job["steps"]
