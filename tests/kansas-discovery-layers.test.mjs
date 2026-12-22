@@ -812,7 +812,7 @@ test("the wind turbine layer reads its feed, draws undated turbines apart and ke
   const { response, body, seen } = await callFeed(id, [
     { case_id: 1, p_name: "Synthetic Wind", p_year: 2009, xlong: -99.9, ylat: 37.6 }, { case_id: 2, p_name: "Synthetic Wind", p_year: null, xlong: -99.8, ylat: 37.6 },
   ]);
-  assert.equal(response.status, 200); assert.equal(body.featureCount, 2); assert.equal(seen.length, 1); assert.match(seen[0], /^https:\/\/eersc\.usgs\.gov\/api\/uswtdb\//);
+  assert.equal(response.status, 200); assert.equal(body.featureCount, 2); assert.equal(seen.length, 1); assert.match(seen[0], /^https:\/\/energy\.usgs\.gov\/api\/uswtdb\//);
   const visibility = Object.fromEntries(context.OFFICIAL_CONTEXT_SOURCES.map(item => [item.id, item.id === id]));
   const opacity = Object.fromEntries(context.OFFICIAL_CONTEXT_SOURCES.map(item => [item.id, item.defaultOpacity]));
   const { map, sources, layers } = mapHarness();

@@ -17,6 +17,6 @@ export function WindTurbineYearControl({ data, year, onYear }: { data: FeatureCo
       <input type="range" min={first} max={last} step={1} value={shown} aria-label="Wind turbine start year" aria-valuetext={reading.headline} onChange={event => onYear(Number(event.target.value))} /></label>
     <div className="turbine-years-ends"><span>{first}</span><button type="button" aria-pressed={year === null} onClick={() => onYear(null)}>Show all</button><span>{last}</span></div>
     <p role="status"><strong>{reading.headline}</strong><span>{reading.note}</span></p>
-    <small>Turbines that have been taken down are not in this database, so earlier years can be missing some.</small>
+    <small>Utility-scale turbines only. Turbines found to be taken down are removed from the database, so earlier years can be missing some.</small>
   </div>;
 }

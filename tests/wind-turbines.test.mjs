@@ -10,9 +10,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 const require = createRequire(import.meta.url);
 async function load(file, stubs = {}) {
   const js = ts.transpileModule(await readFile(path.resolve(file), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText;
-  const module = { exports: {} };
-  new Function("module", "exports", "require", js)(module, module.exports, id => stubs[id] ?? require(id));
-  return module.exports;
+  const loaded = { exports: {} };
+  new Function("module", "exports", "require", js)(loaded, loaded.exports, id => stubs[id] ?? require(id));
+  return loaded.exports;
 }
 const turbines = await load("app/wind-turbines.ts");
 const { WindTurbineYearControl } = await load("app/wind-turbine-year-control.tsx", { "./wind-turbines": turbines });
@@ -20,11 +20,11 @@ const now = new Date("2026-12-22T12:00:00Z");
 
 // Synthetic rows in the provider's shape; none describes a real turbine.
 const row = (id, changes = {}) => ({ case_id: id, t_county: "Ford County", p_name: "Synthetic Wind", p_year: 2009, p_tnum: 2, p_cap: 4.6, t_manu: "Maker", t_model: "M-1", t_cap: 2300,
-  t_hh: 80, t_rd: 101, t_ttlh: 130.5, retrofit: 0, retrofit_year: null, t_conf_atr: 3, t_conf_loc: 3, t_img_date: "2022-05-01", xlong: -99.9 + id / 1000, ylat: 37.6, ...changes });
+  t_hh: 80, t_rd: 101, t_ttlh: 130.5, t_retrofit: 0, t_retro_yr: null, t_conf_atr: 3, t_conf_loc: 3, t_img_date: "5/1/2022", t_img_src: "Vantor", xlong: -99.9 + id / 1000, ylat: 37.6, ...changes });
 
 test("the read is one fixed Kansas query with no visitor input", () => {
   const url = new URL(turbines.windTurbineUrl());
-  assert.equal(url.origin + url.pathname, "https://eersc.usgs.gov/api/uswtdb/v1/turbines");
+  assert.equal(url.origin + url.pathname, "https://energy.usgs.gov/api/uswtdb/v1/turbines");
   assert.equal(url.searchParams.get("t_state"), "eq.KS"); assert.equal(url.searchParams.get("limit"), "10001");
 });
 
@@ -38,13 +38,19 @@ test("a missing start year stays missing and is never drawn as a year", () => {
 });
 
 test("records without a usable Kansas point are counted, and text is bounded and tag-free", () => {
-  const { data, state, limitation } = turbines.parseWindTurbines([row(1, { p_name: "<b>Farm</b>", t_model: "missing", t_cap: -9999, retrofit: 1, retrofit_year: 2021 }), row(1), row(2, { xlong: -90 }), row(3, { ylat: null }), null], now);
+  const { data, state, limitation } = turbines.parseWindTurbines([row(1, { p_name: "<b>Farm</b>", t_model: "missing", t_cap: -9999, t_retrofit: 1, t_retro_yr: 2021 }), row(1), row(2, { xlong: -90 }), row(3, { ylat: null }), null], now);
   assert.equal(state, "partial"); assert.equal(data.features.length, 1); assert.match(limitation, /4 records without a usable Kansas location/);
   const p = data.features[0].properties;
   assert.equal(/[<>]/.test(p.name), false); assert.equal(p.model, null); assert.equal(p.capacity, null); assert.equal(p.retrofit, "Yes, 2021");
   assert.equal(p.totalHeight, "131 m (428 ft)"); assert.equal(p.projectSize, "2 turbines · 4.6 MW");
   for (const bad of [null, {}, { message: "error" }]) assert.throws(() => turbines.parseWindTurbines(bad, now), /unexpected answer/);
   assert.equal(turbines.parseWindTurbines([], now).state, "empty");
+});
+
+test("an unnamed project reads as unnamed, and a NAIP image date keeps only its real year", () => {
+  const { data } = turbines.parseWindTurbines([row(1, { p_name: "unknown Harvey County", t_img_date: "1/1/2012", t_img_src: "NAIP" }), row(2)], now);
+  assert.equal(data.features[0].properties.name, "Unnamed project, Harvey County"); assert.equal(data.features[0].properties.imageDate, "2012");
+  assert.equal(data.features[1].properties.imageDate, "5/1/2022");
 });
 
 test("the slider counts turbines started by a year, keeps empty years at zero and says what is left off", () => {
@@ -60,7 +66,7 @@ test("the slider counts turbines started by a year, keeps empty years at zero an
   assert.equal(turbines.turbineYears({ type: "FeatureCollection", features: [] }), null);
   const markup = renderToStaticMarkup(createElement(WindTurbineYearControl, { data, year: 2002, onYear() {} }));
   assert.match(markup, /type="range" min="2001" max="2004" step="1"/); assert.equal(markup.match(/<i /g).length, 4);
-  assert.match(markup, /taken down are not in this database/);
+  assert.match(markup, /taken down are removed from the database/);
   assert.equal(renderToStaticMarkup(createElement(WindTurbineYearControl, { data: undefined, year: null, onYear() {} })), "");
 });
 

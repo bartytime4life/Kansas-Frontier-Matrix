@@ -23,8 +23,13 @@ release is created.
   earlier. Nothing is interpolated; a year with no new turbines keeps an empty bar.
 - A turbine without a recorded start year is a hollow ring. It shows only with
   **Show all**, because it cannot be placed in a past year.
-- The database lists turbines standing in its current edition. Turbines that were
-  taken down are missing from every year, and the control says so.
+- The database covers utility-scale turbines and removes the ones it finds were
+  taken down. Those are missing from every year, and the control says so. A few
+  that are gone may still be listed.
+- Checked against the provider on December 22, 2026 (edition 9.1, September 28,
+  2026): 4,415 Kansas turbines, start years 2001 to 2025, one without a start year,
+  none outside the state bounds. No turbine is recorded as starting in 2002, 2003,
+  2004, 2007, 2014, 2022 or 2024.
 - The slider is separate from the map calendar, which holds this layer at Present.
 
 **Rollback.** Revert the commit. No database, setting or stored data is involved.

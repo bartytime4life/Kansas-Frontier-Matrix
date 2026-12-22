@@ -22,7 +22,7 @@ export const WIND_TURBINE_SOURCE: OfficialContextSource = Object.freeze({
   sourceId: "external-uswtdb-wind-turbines", layerIds: Object.freeze([TURBINE_LAYERS.undated, TURBINE_LAYERS.dated]),
   interactiveLayerIds: Object.freeze([TURBINE_LAYERS.undated, TURBINE_LAYERS.dated]),
   apiPath: `/api/live-context?feed=${WIND_TURBINE_ID}`,
-  endpointLabel: "eersc.usgs.gov · uswtdb v1 · Kansas turbines",
+  endpointLabel: "energy.usgs.gov · uswtdb v1 · Kansas turbines",
   sourceUrl: "https://energy.usgs.gov/uswtdb/", serviceUrl: "https://energy.usgs.gov/uswtdb/api-doc/",
   cadence: "The database is updated about four times a year; the site keeps one copy for about a day",
   freshness: "Provider-current turbine list; start years are recorded per turbine and new projects can lag",
@@ -30,19 +30,19 @@ export const WIND_TURBINE_SOURCE: OfficialContextSource = Object.freeze({
   attribution: 'USGS, Berkeley Lab & American Clean Power · <a href="https://energy.usgs.gov/uswtdb/">U.S. Wind Turbine Database</a>',
   evidenceRole: "EXTERNAL_CONTEXT_ONLY",
   legend: "Each dot is one turbine at its recorded point. Colour is the year it began providing power; a hollow ring has no recorded year.",
-  boundary: "The list holds turbines standing in the current edition. Turbines that were taken down are not in it, so earlier years can be missing some and this is not a full history. Points are not property lines, access permission, live output or aviation obstruction data. External context only.",
+  boundary: "The list covers utility-scale turbines; small home and farm turbines are left out. The database removes turbines it finds were taken down, so earlier years can be missing some, and a few that are gone may still be listed. This is not a full history. Points are not property lines, access permission, live output or aviation obstruction data. External context only.",
   fallback: "If the database cannot be read the layer stays empty. No turbine locations or absence are inferred.",
 });
 
-const FIELDS = "case_id,t_county,p_name,p_year,p_tnum,p_cap,t_manu,t_model,t_cap,t_hh,t_rd,t_ttlh,retrofit,retrofit_year,t_conf_atr,t_conf_loc,t_img_date,xlong,ylat";
+const FIELDS = "case_id,t_county,p_name,p_year,p_tnum,p_cap,t_manu,t_model,t_cap,t_hh,t_rd,t_ttlh,t_retrofit,t_retro_yr,t_conf_atr,t_conf_loc,t_img_date,t_img_src,xlong,ylat";
 /** One fixed Kansas query. One row past the limit shows whether the list was cut short. */
 export function windTurbineUrl(): string {
-  const url = new URL("https://eersc.usgs.gov/api/uswtdb/v1/turbines");
+  const url = new URL("https://energy.usgs.gov/api/uswtdb/v1/turbines");
   url.search = new URLSearchParams({ t_state: "eq.KS", select: FIELDS, order: "case_id.asc", limit: String(WIND_TURBINE_LIMIT + 1) }).toString();
   return url.href;
 }
 
-// The database marks a missing value with null, "missing" or -9999, depending on the field and edition.
+// The API sends null for a missing value; the downloadable files use "missing" or -9999, so those are refused too.
 const text = (value: unknown, limit = 100): string | null => {
   const clean = typeof value === "string" ? value.replace(/[\u0000-\u001f\u007f<>]/g, " ").replace(/\s+/g, " ").trim() : "";
   return clean && !/^(missing|unknown|-9999|n\/a)$/i.test(clean) ? clean.slice(0, limit) : null;
@@ -53,7 +53,11 @@ const amount = (value: unknown, min: number, max: number): number | null => {
 };
 const year = (value: unknown, latest: number): number | null => { const parsed = amount(value, 1900, latest); return parsed !== null && Number.isInteger(parsed) ? parsed : null; };
 const CONFIDENCE: Readonly<Record<number, string>> = Object.freeze({ 1: "Low", 2: "Partial", 3: "High" });
-const LOCATION_CONFIDENCE: Readonly<Record<number, string>> = Object.freeze({ 1: "Not checked against imagery", 2: "Seen in imagery, partly confirmed", 3: "Confirmed in imagery" });
+const LOCATION_CONFIDENCE: Readonly<Record<number, string>> = Object.freeze({ 1: "Turbine not visible in imagery", 2: "Pad or parts visible in imagery", 3: "Turbine visible in imagery" });
+// A project the database could not name is recorded as "unknown Harvey County".
+const projectName = (value: unknown): string | null => { const name = text(value); return name?.replace(/^unknown (?=\S)/i, "Unnamed project, ") ?? null; };
+/** NAIP images carry a placeholder month and day, so only their year is kept. */
+const imageDate = (value: unknown, source: unknown): string | null => { const date = text(value, 20); return date && source === "NAIP" ? /\d{4}/.exec(date)?.[0] ?? null : date; };
 const meters = (value: number | null) => value === null ? null : `${Math.round(value).toLocaleString("en-US")} m (${Math.round(value * 3.28084).toLocaleString("en-US")} ft)`;
 const inKansas = (longitude: number, latitude: number) => longitude >= -102.06 && longitude <= -94.58 && latitude >= 36.99 && latitude <= 40.01;
 
@@ -66,7 +70,7 @@ export function parseWindTurbines(raw: unknown, now = new Date()): OfficialConte
     const id = amount(row.case_id, 1, Number.MAX_SAFE_INTEGER), longitude = amount(row.xlong, -180, 180), latitude = amount(row.ylat, -90, 90);
     if (id === null || !Number.isInteger(id) || seen.has(id) || longitude === null || latitude === null || !inKansas(longitude, latitude)) { skipped++; continue; }
     seen.add(id);
-    const startYear = year(row.p_year, latest), project = text(row.p_name), retrofitYear = year(row.retrofit_year, latest);
+    const startYear = year(row.p_year, latest), project = projectName(row.p_name), retrofitYear = year(row.t_retro_yr, latest);
     const capacity = amount(row.t_cap, 1, 50_000), projectMw = amount(row.p_cap, 0.001, 20_000), projectTurbines = amount(row.p_tnum, 1, 10_000);
     if (startYear === null) undated++;
     features.push({ type: "Feature", id: `uswtdb-${id}`, geometry: { type: "Point", coordinates: [longitude, latitude] }, properties: {
@@ -78,9 +82,9 @@ export function parseWindTurbines(raw: unknown, now = new Date()): OfficialConte
       totalHeight: meters(amount(row.t_ttlh, 1, 400)), hubHeight: meters(amount(row.t_hh, 1, 300)), rotorDiameter: meters(amount(row.t_rd, 1, 400)),
       projectSize: [projectTurbines === null ? null : `${projectTurbines.toLocaleString("en-US")} turbine${projectTurbines === 1 ? "" : "s"}`,
         projectMw === null ? null : `${projectMw.toLocaleString("en-US", { maximumFractionDigits: 1 })} MW`].filter(Boolean).join(" · ") || null,
-      retrofit: Number(row.retrofit) === 1 ? retrofitYear === null ? "Yes, year not recorded" : `Yes, ${retrofitYear}` : null,
+      retrofit: Number(row.t_retrofit) === 1 ? retrofitYear === null ? "Yes, year not recorded" : `Yes, ${retrofitYear}` : null,
       locationConfidence: LOCATION_CONFIDENCE[Number(row.t_conf_loc)] ?? null, attributeConfidence: CONFIDENCE[Number(row.t_conf_atr)] ?? null,
-      imageDate: text(row.t_img_date, 20), caseId: String(id), retrievedAt, evidenceRole: "EXTERNAL_CONTEXT_ONLY",
+      imageDate: imageDate(row.t_img_date, row.t_img_src), caseId: String(id), retrievedAt, evidenceRole: "EXTERNAL_CONTEXT_ONLY",
     } });
   }
   const partial = skipped > 0 || truncated;

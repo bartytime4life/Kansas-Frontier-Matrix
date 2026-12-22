@@ -718,7 +718,7 @@ export const QWEN_KNOWLEDGE_PACK = deepFreeze({
       "kind": "OPERATIONAL_GEOJSON",
       "cadence": "The database is updated about four times a year; the site keeps one copy for about a day",
       "freshness": "Provider-current turbine list; start years are recorded per turbine and new projects can lag",
-      "boundary": "The list holds turbines standing in the current edition. Turbines that were taken down are not in it, so earlier years can be missing some and this is not a full history. Points are not property lines, access permission, live output or aviation obstruction data. External context only.",
+      "boundary": "The list covers utility-scale turbines; small home and farm turbines are left out. The database removes turbines it finds were taken down, so earlier years can be missing some, and a few that are gone may still be listed. This is not a full history. Points are not property lines, access permission, live output or aviation obstruction data. External context only.",
       "fallback": "If the database cannot be read the layer stays empty. No turbine locations or absence are inferred.",
       "attribution": "USGS, Berkeley Lab & American Clean Power · <a href=\"https://energy.usgs.gov/uswtdb/\">U.S. Wind Turbine Database</a>",
       "sourceUrl": "https://energy.usgs.gov/uswtdb/",
