@@ -221,7 +221,7 @@ export function TimeExplorer({ data, map }: { data: TimeData; map: TimeMap }) {
       : <>{layer.label}: no figures before {layer.from}. Showing the county lines as of the end of {year}.</>}</p>
 
     {shownView === "map" ? <div className={styles.mapWrap}>
-      <svg className={styles.map} viewBox={eraViewBox(map.width, map.height, lines)} role="img" aria-label={`Kansas counties at the end of ${year}, shaded by ${layer.label.toLowerCase()}`} onPointerLeave={() => setHover(null)}>
+      <svg className={styles.map} viewBox={eraViewBox(map.width, map.height, lines)} role="group" aria-label={`Kansas counties at the end of ${year}, shaded by ${layer.label.toLowerCase()}`} onPointerLeave={() => setHover(null)}>
         <defs>
           <pattern id="gone-hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
             <rect width="8" height="8" fill="#2a2420" /><line x1="0" y1="0" x2="0" y2="8" stroke="#e76624" strokeWidth="2" opacity="0.6" />
