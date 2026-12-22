@@ -9,8 +9,8 @@ created: 2026-05-18
 updated: 2026-12-21
 policy_label: public
 related:
-  - ai-build-operating-contract.md
-  - directory-rules.md
+  - docs/doctrine/ai-build-operating-contract.md
+  - docs/doctrine/directory-rules.md
   - docs/domains/hydrology/README.md
   - docs/domains/hydrology/PUBLICATION_POSTURE.md
   - docs/registers/DRIFT_REGISTER.md
