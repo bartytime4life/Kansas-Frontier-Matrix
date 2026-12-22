@@ -1,7 +1,7 @@
 <!-- [KFM_META_BLOCK_V2]
 doc_id: kfm://doc/runbook/atmosphere/promotion
 title: Atmosphere Promotion Runbook
-type: runbook; operational-procedure; domain-lane; non-authoritative
+type: runbook
 version: v2.0.0
 prior_version: v1
 status: draft; repository-grounded; bounded-promotion-readiness-validator-present; no-atmosphere-candidate; source-authority-empty; atmosphere-policy-inactive; evidence-proof-release-hold; non-publisher; not-for-life-safety

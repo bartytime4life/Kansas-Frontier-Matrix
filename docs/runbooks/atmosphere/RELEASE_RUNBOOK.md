@@ -9,7 +9,7 @@ status: draft; repository-grounded; fixture-first; operational-release-hold; doc
 owners:
   - "@bartytime4life — verified GitHub review route only"
 owner_status: "Atmosphere, source, evidence, policy, rights, sensitivity, validation, review, release, correction, rollback, deployment, public-surface, and independent-review assignments remain NEEDS VERIFICATION; CODEOWNERS routing does not establish those authorities."
-created: NEEDS VERIFICATION — the prior scaffold carried no creation date
+created: 2026-05-19
 updated: 2026-08-24
 policy_label: public; atmosphere; release-readiness; no-public-write; fail-closed; non-release; not-for-life-safety
 current_path: docs/runbooks/atmosphere/RELEASE_RUNBOOK.md
