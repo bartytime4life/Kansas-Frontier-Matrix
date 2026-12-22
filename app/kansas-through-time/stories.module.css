@@ -1,7 +1,7 @@
 .stories { margin-top: 28px; scroll-margin-top: 80px; }
 .stories h2 { color: #dbbd7b; font-size: 20px; margin: 0 0 6px; }
 .intro { margin: 0 0 16px; color: #c8d4df; }
-.list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 16px; }
+.list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 16px; align-items: start; }
 .list li { display: flex; flex-direction: column; border: 1px solid #344151; border-radius: 14px; background: #172330; padding: 16px; }
 .list .active { border-color: #e5c887; }
 .list figure { margin: 0 0 14px; }

@@ -229,7 +229,7 @@ export function TimeExplorer({ data, map }: { data: TimeData; map: TimeMap }) {
     </div>
     <p className={styles.status} role="status">{period
       ? <><strong>{period}</strong> · {climate && mean !== null ? `mean of the ${counted} counties: ${format(layerId, mean)} ${layerId === "drought" ? "(drought index)" : layer.unit}` : layerId === "rivers" ? (mean !== null ? `median of the ${counted} counties with a gauge: ${format(layerId, mean)} ${layer.unit}` : "no gauge measured this whole year") : layerId === "groundwater" ? (mean !== null ? `median of the ${counted} counties with a reference well: ${format(layerId, mean)} ${layer.unit}` : "no reference well measured this winter") : layerId === "growth" ? `Kansas as a whole: ${format(layerId, data.kansasGrowth[year - data.growthYears[0]] ?? null)} since the 1980 census; ${shrinking} of ${counted} counties have fewer people than in 1980` : layerId === "homes" ? `${whole.format(total)} ${layer.unit} in the ${counted} counties with a reporting permit place` : layerId === "jobs" ? `${whole.format(total)} ${layer.unit} in the ${counted} counties with a published total. Jobs without a fixed county are excluded.` : layerId === "older" ? `Kansas as a whole: ${format(layerId, data.kansasOlder[year - data.olderYears[0]] ?? null)} ${layer.unit}; ${olderThanYoung} of ${counted} counties have more people 65 and older than under 20` : layerId === "uninsured" ? `Kansas as a whole: ${format(layerId, data.kansasUninsured[year - data.uninsuredYears[0]] ?? null)} ${layer.unit}; ${counted} counties with an estimate` : layerId === "poverty" ? (counted > 0 ? `Kansas as a whole: ${format(layerId, data.kansasPoverty[year - data.povertyYears[0]] ?? null)} ${layer.unit}; ${counted} counties with an estimate` : "no county estimates this year") : layerId === "density" ? `${counted} counties with a count` : `${whole.format(total)} ${layer.unit} across ${counted} counties`} · county lines as of {year > 2000 ? "today" : `the end of ${year}`}</>
-      : <>{layer.label}: no figures before {layer.from}. Showing the county lines as of the end of {year}.</>}{story && <>{period ? "." : ""} Outlined in gold: {story.title}, {story.place}.</>}</p>
+      : <>{layer.label}: no figures before {layer.from}. Showing the county lines as of the end of {year}.</>}{story && <>{period ? "." : ""} {story.counties.length ? "Outlined in gold" : "Story"}: {story.title}, {story.place}.</>}</p>
 
     {shownView === "map" ? <div className={styles.mapWrap}>
       <a className="skip-link" href="#after-time-map">Skip the county map</a>
@@ -281,9 +281,12 @@ export function TimeExplorer({ data, map }: { data: TimeData; map: TimeMap }) {
 
 /** The released figure for a story's first county in the story's map year, or null when the layer has none. */
 export function storyFigure(data: TimeData, story: KansasStory) {
-  const [fips] = story.counties, reading = valueAt(data, story.layer, fips, story.year);
+  const [fips] = story.counties;
+  if (!fips) return null;
+  const reading = valueAt(data, story.layer, fips, story.year);
   if (!reading || reading.value === null) return null;
   const name = data.counties.find(county => county.fips === fips)!.name;
+  if (story.layer === "rivers") return `At ${name}’s stream gauges, ${reading.period} ran at ${format("rivers", reading.value)} of the usual flow (each gauge’s 1991–2020 median).`;
   return story.layer === "drought"
     ? `${name} averaged ${format("drought", reading.value)} on the Palmer drought index in ${reading.period} (NOAA estimate).`
     : `${name} had ${format(story.layer, reading.value)} people in the ${reading.period}.`;
