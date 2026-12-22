@@ -366,19 +366,23 @@ test('the uninsured layer shades the estimated share of people under 65 without 
 
 test('each story opens its own year, outlines its counties and quotes the released figure', async () => {
   const { storyFigure, linesFor, LAYERS } = explorer.exports;
-  assert.equal(stories.KANSAS_STORIES.length, 6);
+  assert.equal(stories.KANSAS_STORIES.length, 12);
+  const mapYears = stories.KANSAS_STORIES.map(story => story.year);
+  assert.deepEqual(mapYears, [...mapYears].sort((a, b) => a - b), 'stories run in time order');
   for (const story of stories.KANSAS_STORIES) {
     const layer = LAYERS.find(item => item.id === story.layer);
     assert.ok(story.year >= data.first && story.year <= layer.to(data), story.id);
     const drawn = new Set(linesFor(time.THROUGH_TIME_MAP, story.year).map(line => line.fips));
     for (const fips of story.counties) assert.ok(drawn.has(fips), `${story.id}: ${fips} was drawn as a county in ${story.year}`);
-    assert.ok((await stat(`public${story.image.src}`)).size > 10_000, story.image.src);
+    if (story.image) assert.ok((await stat(`public${story.image.src}`)).size > 10_000, story.image.src);
     assert.ok(story.sources.length > 0 && story.sources.every(source => /^https:\/\/www\.(nps|kansashistory|weather|archives)\.gov\//.test(source.href)), `${story.id} cites a public agency`);
     if (story.year < layer.from) assert.equal(storyFigure(data, story), null);
-    else assert.ok(storyFigure(data, story), `${story.id} has a figure`);
+    else assert.ok(storyFigure(data, story) || story.mapNote, `${story.id} has a figure, or says why not`);
   }
   const byId = id => stories.KANSAS_STORIES.find(story => story.id === id);
   assert.match(storyFigure(data, byId('lawrence')), /^Douglas County had [\d,]+ people in the 1860 census\.$/);
+  assert.equal(storyFigure(data, byId('medicine-lodge')), null, 'no count is shown as no count');
+  assert.match(storyFigure(data, byId('flood-1951')), /^At Shawnee County’s stream gauges, water year 1951 ran at \d+% of the usual flow/);
   assert.match(storyFigure(data, byId('dust-bowl')), /^Morton County averaged .+ in 1935 \(NOAA estimate\)\.$/);
 });
 

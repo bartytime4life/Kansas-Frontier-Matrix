@@ -3,20 +3,20 @@
 import { KANSAS_STORIES, type KansasStory } from "../kansas-stories";
 import styles from "./stories.module.css";
 
-/** Six sourced stories. "Show on the map" hands the story back to the explorer, which moves the slider and outlines the counties. */
+/** Sourced stories. "Show on the map" hands the story back to the explorer, which moves the slider and outlines the counties. */
 export function KansasStories({ activeId, figure, onShow }: { activeId: string | null; figure: (story: KansasStory) => string | null; onShow: (story: KansasStory) => void }) {
   return <section id="stories" className={styles.stories} aria-labelledby="stories-title">
-    <h2 id="stories-title">Six Kansas stories</h2>
-    <p className={styles.intro}>Each story moves the map above to its year and outlines its county in gold.</p>
+    <h2 id="stories-title">Kansas stories</h2>
+    <p className={styles.intro}>Each story moves the map above to its year and outlines its county in gold, where it has one.</p>
     <ol className={styles.list}>
       {KANSAS_STORIES.map(story => {
         const reading = figure(story), active = story.id === activeId;
         return <li key={story.id} id={`story-${story.id}`} className={active ? styles.active : undefined}>
-          <figure>
+          {story.image && <figure>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={story.image.src} width={story.image.width} height={story.image.height} alt={story.image.alt} loading="lazy" decoding="async" />
             <figcaption>{story.image.caption} <a href={story.image.href}>{story.image.credit}</a>{story.image.license ? <>, <a href={story.image.license.href}>{story.image.license.name}</a></> : null}</figcaption>
-          </figure>
+          </figure>}
           <p className={styles.when}>{story.when}</p>
           <h3>{story.title}</h3>
           <p className={styles.place}>{story.place}</p>

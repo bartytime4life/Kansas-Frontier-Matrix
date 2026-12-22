@@ -1,4 +1,4 @@
-// The six Kansas history stories on /kansas-through-time. Each one moves the time explorer to its year and outlines its
+// The Kansas history stories on /kansas-through-time. Each one moves the time explorer to its year and outlines its
 // counties, so the map beside the story is the released data for that year, not an illustration.
 // Every statement was checked against the linked pages on 2026-12-22; docs/kansas-stories.md records what changed from
 // the earlier version of these stories. Figures from the county tables are read from the data, never typed here.
@@ -8,9 +8,9 @@ export type KansasStory = {
   id: string; when: string; title: string; place: string; text: string;
   /** The year and layer the map shows. mapNote says why when it is not the year of the event. */
   year: number; layer: TimeLayerId; mapNote?: string;
-  /** Counties outlined on the map; the first one's figure is quoted. */
+  /** Counties outlined on the map; the first one's figure is quoted. Empty when the story belongs to no single county. */
   counties: readonly string[];
-  image: { src: string; width: number; height: number; alt: string; caption: string; credit: string; href: string; license?: { name: string; href: string } };
+  image?: { src: string; width: number; height: number; alt: string; caption: string; credit: string; href: string; license?: { name: string; href: string } };
   sources: readonly { label: string; href: string }[];
 };
 
@@ -37,11 +37,29 @@ export const KANSAS_STORIES: readonly KansasStory[] = [
     sources: [{ label: "Kansas Historical Society: Mine Creek Battle", href: "https://www.kansashistory.gov/kansapedia/mine-creek-battle-october-25-1864/18168" }, { label: "National Park Service: battle summary", href: "https://www.nps.gov/civilwar/search-battles-detail.htm?battleCode=KS003" }],
   },
   {
+    id: "medicine-lodge", when: "October 1867", title: "The Medicine Lodge treaties", place: "Medicine Lodge Creek · Barber County",
+    text: "Thousands of people gathered as the Kiowa, Comanche, Plains Apache, Cheyenne and Arapaho met a United States peace commission. The treaties signed that month moved the tribes onto reservations, with hunting rights south of the Arkansas River while the buffalo lasted. Peace did not hold: fighting resumed in August 1868.",
+    year: 1867, layer: "people", mapNote: "Barber County had been drawn that February and had no census count yet.", counties: ["20007"],
+    sources: [{ label: "National Park Service: Medicine Lodge Treaty", href: "https://www.nps.gov/fols/learn/historyculture/medicine-lodge-treaty.htm" }, { label: "Kansas Historical Society: Medicine Lodge Peace Treaty", href: "https://www.kansashistory.gov/kansapedia/medicine-lodge-peace-treaty/16709" }],
+  },
+  {
+    id: "grasshoppers", when: "Summer 1874", title: "The grasshopper plague", place: "Across Kansas, worst in the new western counties",
+    text: "In late July, swarms thick enough to block the sun settled on Kansas crops already dried by drought. They ate the fields, then clothing, tree bark and wooden tool handles, and left the rails too slippery for locomotives. The legislature met in a special session and approved $73,000 in bonds for aid, and other states sent food by rail.",
+    year: 1874, layer: "people", mapNote: "The swarms crossed the whole state, so no single county is outlined. The map shades the 1870 census: the dark western counties had no count yet.", counties: [],
+    sources: [{ label: "Kansas Historical Society: Grasshopper Plague of 1874", href: "https://www.kansashistory.gov/kansapedia/grasshopper-plague-of-1874/12070" }],
+  },
+  {
     id: "nicodemus", when: "1877", title: "Building Nicodemus", place: "Nicodemus · Graham County",
     text: "Six Black men from Topeka and a white developer formed a town company in 1877 to build an all-Black community on the High Plains. Most of the settlers came from Kentucky, Tennessee and Mississippi. When the railroad they had hoped for did not come, many left. Descendants still live there, and the town is a National Historic Site.",
     year: 1880, layer: "people", mapNote: "The map moves to 1880, the first census after the town was founded.", counties: ["20065"],
     image: { src: "/history/stories/nicodemus-1885.jpg", width: 960, height: 766, alt: "A crowd with horses and wagons in front of a stone church and the Williams general store", caption: "Washington Street, about 1885, with the first stone church and the Williams general store.", credit: "Historic American Buildings Survey, Library of Congress", href: "https://www.loc.gov/pictures/item/ks0077.photos.069504p" },
     sources: [{ label: "National Park Service: Nicodemus, Kansas", href: "https://www.nps.gov/places/nicodemus-kansas.htm" }, { label: "National Park Service: Nicodemus National Historic Site", href: "https://www.nps.gov/articles/nicodemus.htm" }],
+  },
+  {
+    id: "salter", when: "April 4, 1887", title: "The first woman mayor", place: "Argonia · Sumner County",
+    text: "About 20 men put Susanna Salter’s name on the Argonia ballot as a prank, without telling her. She agreed to serve if elected, won two-thirds of the vote, and became the first woman mayor in the United States. She served one year for one dollar and did not run again.",
+    year: 1887, layer: "people", counties: ["20191"],
+    sources: [{ label: "Kansas Historical Society: Susanna Madora Salter", href: "https://www.kansashistory.gov/p/susanna-madora-salter-first-woman-mayor/13106" }, { label: "National Park Service: Susanna Salter House", href: "https://www.nps.gov/places/susanna-salter-house.htm" }],
   },
   {
     id: "dust-bowl", when: "April 14, 1935", title: "Black Sunday in the Dust Bowl", place: "Rolla · Morton County",
@@ -51,10 +69,28 @@ export const KANSAS_STORIES: readonly KansasStory[] = [
     sources: [{ label: "National Weather Service Dodge City: Black Sunday", href: "https://www.weather.gov/ddc/BlackSunday1935" }],
   },
   {
+    id: "flood-1951", when: "July 1951", title: "The great flood of 1951", place: "Topeka, Manhattan and Lawrence · Shawnee, Riley and Douglas counties",
+    text: "Between July 9 and 13, 8 to 16 inches of rain fell on ground already soaked since June. On July 13 the Kansas River crested at Topeka at 40.8 feet, nearly 15 feet above flood stage. About 85,000 people left their homes, and more than a million acres went under water. The Weather Service counts 24 deaths; the Kansas Historical Society counts 28.",
+    year: 1951, layer: "rivers", counties: ["20177", "20161", "20045"],
+    sources: [{ label: "National Weather Service Topeka: the flood of 1951", href: "https://www.weather.gov/top/1951_flood" }, { label: "Kansas Historical Society: Flood of 1951", href: "https://www.kansashistory.gov/kansapedia/flood-of-1951/17163" }],
+  },
+  {
     id: "brown", when: "May 17, 1954", title: "Brown v. Board of Education", place: "Topeka · Shawnee County",
     text: "In February 1951, thirteen Topeka families recruited by the NAACP sued over the city’s segregated elementary schools. A federal court ruled against them. On May 17, 1954, the Supreme Court decided their case with others from South Carolina, Virginia and Delaware, and ruled unanimously that separate schools are “inherently unequal.”",
     year: 1954, layer: "people", counties: ["20177"],
     image: { src: "/history/stories/monroe-school-2022.jpg", width: 960, height: 720, alt: "A two-story brick school building with a National Park Service sign", caption: "Monroe School in 2022, now part of Brown v. Board of Education National Historical Park. Resized from the original.", credit: "Ser Amantio di Nicolao, Wikimedia Commons", href: "https://commons.wikimedia.org/wiki/File:Brown_v._Board_of_Education_NHP,_Topeka_unit_-_corner_view_of_Monroe_School.jpg", license: { name: "CC BY-SA 4.0", href: "https://creativecommons.org/licenses/by-sa/4.0/" } },
     sources: [{ label: "National Park Service: the Kansas case", href: "https://www.nps.gov/brvb/learn/historyculture/kansas.htm" }, { label: "National Archives: the decision", href: "https://www.archives.gov/milestone-documents/brown-v-board-of-education" }],
+  },
+  {
+    id: "dockum", when: "July 19 – August 11, 1958", title: "The Dockum sit-in", place: "Wichita · Sedgwick County",
+    text: "Students from the local NAACP Youth Council, led by Carol Parks Hahn and Ron Walters, filled the stools at the Dockum Drug Store lunch counter each day and asked to be served. After about a month the owner gave in and ended the store’s segregated policy. That was a year and a half before the better-known sit-ins in Greensboro, North Carolina.",
+    year: 1958, layer: "people", counties: ["20173"],
+    sources: [{ label: "Kansas Historical Society: Dockum Drug Store Sit-In", href: "https://www.kansashistory.gov/kansapedia/dockum-drug-store-sit-in/17048" }],
+  },
+  {
+    id: "greensburg", when: "May 4, 2007", title: "The Greensburg tornado", place: "Greensburg · Kiowa County",
+    text: "A tornado up to 1.7 miles wide reached the south side of Greensburg at 9:45 p.m. It killed 11 people and destroyed 961 homes and businesses. The first warning had gone out at 8:55 p.m.",
+    year: 2010, layer: "people", mapNote: "The map moves to 2010, the first census after the tornado.", counties: ["20097"],
+    sources: [{ label: "National Weather Service Dodge City: the rebuilding of Greensburg", href: "https://www.weather.gov/media/ddc/Greensburg_1year_later.pdf" }],
   },
 ];

@@ -1,10 +1,11 @@
 # Kansas history stories
 
-Six sourced stories sit under the map on `/kansas-through-time` (`app/kansas-stories.ts`, `app/kansas-through-time/stories.tsx`).
+Twelve sourced stories sit under the map on `/kansas-through-time` (`app/kansas-stories.ts`, `app/kansas-through-time/stories.tsx`).
 Choosing one moves the slider and layer to its year and outlines its counties. County figures are read from the released tables.
 
-They return the stories removed as unused files in `32f2ca3e` (December 6, 2026). The welcome screen had already replaced
-them with live maps, so nothing displayed them. The old video clips are not restored. They were large, and these errors
+Six of them return the stories removed as unused files in `32f2ca3e` (December 6, 2026). The welcome screen had already replaced
+them with live maps, so nothing displayed them. The other six (Medicine Lodge, the grasshopper plague, Susanna Salter, the 1951 flood, the Dockum
+sit-in and Greensburg) are new. The old video clips are not restored. They were large, and these errors
 were drawn into them. Checked on 2026-12-22:
 
 | Earlier version | Now |
@@ -15,7 +16,8 @@ were drawn into them. Checked on 2026-12-22:
 | Summaries without figures | Figures added from the linked National Park Service, Kansas Historical Society, National Weather Service and National Archives pages |
 
 National Park Service pages differ on the size of Quantrill's force (about 400 or about 450) and one gives May 14 as well as
-May 17, 1954 for the Brown decision. The stories use the Quantrill page's 450, and May 17, which the National Archives gives.
+May 17, 1954 for the Brown decision. For the 1951 flood the Weather Service counts 24 deaths and the Kansas Historical
+Society 28; the card gives both. The stories use the Quantrill page's 450, and May 17, which the National Archives gives.
 
 Pictures are in `public/history/stories/`, resized to at most 960 pixels from the files kept at
 `32f2ca3e^:scripts/welcome-history/source-images/`. Five are public domain. The Monroe School photograph is CC BY-SA 4.0 and
