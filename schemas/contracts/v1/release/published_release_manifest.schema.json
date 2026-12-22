@@ -1,0 +1,413 @@
+{
+  "$defs": {
+    "artifact": {
+      "additionalProperties": false,
+      "properties": {
+        "artifact_ref": {
+          "$ref": "#/$defs/ref"
+        },
+        "digest": {
+          "$ref": "#/$defs/sha256"
+        },
+        "media_type": {
+          "maxLength": 240,
+          "minLength": 3,
+          "pattern": "^[^\\s/]+/[^\\s/]+$",
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "DATASET",
+            "EVIDENCE_BUNDLE",
+            "LAYER_MANIFEST",
+            "TILE_ARCHIVE",
+            "CATALOG",
+            "REPORT",
+            "API_PAYLOAD",
+            "PROOF",
+            "OTHER"
+          ]
+        }
+      },
+      "required": [
+        "artifact_ref",
+        "digest",
+        "media_type",
+        "role"
+      ],
+      "type": "object"
+    },
+    "governance": {
+      "additionalProperties": false,
+      "properties": {
+        "artifacts_verified": {
+          "const": true
+        },
+        "policy_evaluated": {
+          "const": false
+        },
+        "promotion_authorized": {
+          "const": true
+        },
+        "public_use_allowed": {
+          "const": true
+        },
+        "publication_authorized": {
+          "const": true
+        },
+        "references_resolved": {
+          "const": true
+        },
+        "release_authorized": {
+          "const": true
+        },
+        "review_authenticated": {
+          "const": false
+        },
+        "signatures_verified": {
+          "const": false
+        }
+      },
+      "required": [
+        "references_resolved",
+        "artifacts_verified",
+        "policy_evaluated",
+        "review_authenticated",
+        "signatures_verified",
+        "promotion_authorized",
+        "release_authorized",
+        "publication_authorized",
+        "public_use_allowed"
+      ],
+      "type": "object"
+    },
+    "lineage": {
+      "additionalProperties": false,
+      "properties": {
+        "correction_refs": {
+          "$ref": "#/$defs/optional_ref_array"
+        },
+        "previous_release_manifest_ref": {
+          "$ref": "#/$defs/ref"
+        },
+        "rollback_ref": {
+          "$ref": "#/$defs/ref"
+        },
+        "withdrawal_ref": {
+          "$ref": "#/$defs/nullable_ref"
+        }
+      },
+      "required": [
+        "previous_release_manifest_ref",
+        "correction_refs",
+        "withdrawal_ref",
+        "rollback_ref"
+      ],
+      "type": "object"
+    },
+    "nullable_datetime": {
+      "oneOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "nullable_ref": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/ref"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "optional_ref_array": {
+      "items": {
+        "$ref": "#/$defs/ref"
+      },
+      "maxItems": 256,
+      "type": "array",
+      "uniqueItems": true
+    },
+    "provenance": {
+      "additionalProperties": false,
+      "properties": {
+        "release_tool_ref": {
+          "const": "tools/release/publish_release.py"
+        },
+        "run_receipt_ref": {
+          "$ref": "#/$defs/ref"
+        },
+        "validator_implementation_ref": {
+          "const": "tools/validators/release/validate_published_release.py"
+        }
+      },
+      "required": [
+        "run_receipt_ref",
+        "release_tool_ref",
+        "validator_implementation_ref"
+      ],
+      "type": "object"
+    },
+    "published_ref": {
+      "not": {
+        "pattern": "(^|/)\\.\\.(/|$)"
+      },
+      "pattern": "^data/published/[a-z0-9][a-z0-9._/-]{3,600}$",
+      "type": "string"
+    },
+    "ref": {
+      "maxLength": 640,
+      "minLength": 3,
+      "pattern": "^\\S+$",
+      "type": "string"
+    },
+    "ref_array": {
+      "items": {
+        "$ref": "#/$defs/ref"
+      },
+      "maxItems": 256,
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+    },
+    "release_scope": {
+      "additionalProperties": false,
+      "properties": {
+        "audience": {
+          "const": "PUBLIC"
+        },
+        "generalized": {
+          "type": "boolean"
+        },
+        "license": {
+          "maxLength": 240,
+          "minLength": 2,
+          "type": "string"
+        },
+        "published_root": {
+          "$ref": "#/$defs/published_ref"
+        },
+        "rights_status": {
+          "const": "APPROVED"
+        },
+        "sensitivity_status": {
+          "const": "PUBLIC_SAFE"
+        },
+        "transform_receipt_refs": {
+          "$ref": "#/$defs/optional_ref_array"
+        }
+      },
+      "required": [
+        "audience",
+        "rights_status",
+        "sensitivity_status",
+        "generalized",
+        "transform_receipt_refs",
+        "license",
+        "published_root"
+      ],
+      "type": "object"
+    },
+    "sha256": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "temporal": {
+      "additionalProperties": false,
+      "properties": {
+        "assembled_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "effective_from": {
+          "$ref": "#/$defs/nullable_datetime"
+        },
+        "effective_to": {
+          "$ref": "#/$defs/nullable_datetime"
+        }
+      },
+      "required": [
+        "assembled_at",
+        "effective_from",
+        "effective_to"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://schemas.kfm.local/contracts/v1/release/published_release_manifest.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Closed profile for a ReleaseManifest that records a real release into data/published/ (ADR-0052). The validator checks every artifact's bytes against its digest, resolves every local reference, and checks the owner promotion decision and the candidate manifest it supersedes. It does not evaluate policy, authenticate review, or verify signatures; those governance flags stay false.",
+  "properties": {
+    "artifact_count": {
+      "maximum": 10000,
+      "minimum": 1,
+      "type": "integer"
+    },
+    "artifacts": {
+      "items": {
+        "$ref": "#/$defs/artifact"
+      },
+      "maxItems": 10000,
+      "minItems": 1,
+      "type": "array"
+    },
+    "attestation_refs": {
+      "$ref": "#/$defs/optional_ref_array"
+    },
+    "catalog_refs": {
+      "$ref": "#/$defs/optional_ref_array"
+    },
+    "evidence_bundle_refs": {
+      "$ref": "#/$defs/ref_array"
+    },
+    "execution_mode": {
+      "const": "VERIFIED_BYTES"
+    },
+    "governance": {
+      "$ref": "#/$defs/governance"
+    },
+    "id": {
+      "pattern": "^release-manifest:[0-9a-f]{24}$",
+      "type": "string"
+    },
+    "lifecycle_state": {
+      "const": "PUBLISHED"
+    },
+    "lineage": {
+      "$ref": "#/$defs/lineage"
+    },
+    "object_type": {
+      "const": "ReleaseManifest"
+    },
+    "policy_decision_refs": {
+      "$ref": "#/$defs/optional_ref_array"
+    },
+    "profile_status": {
+      "const": "ACTIVE"
+    },
+    "promotion_decision_refs": {
+      "$ref": "#/$defs/ref_array"
+    },
+    "proof_refs": {
+      "$ref": "#/$defs/ref_array"
+    },
+    "provenance": {
+      "$ref": "#/$defs/provenance"
+    },
+    "receipt_refs": {
+      "$ref": "#/$defs/ref_array"
+    },
+    "release_id": {
+      "pattern": "^release:[a-z0-9][a-z0-9_.:-]{3,240}$",
+      "type": "string"
+    },
+    "release_scope": {
+      "$ref": "#/$defs/release_scope"
+    },
+    "release_state": {
+      "const": "RELEASED"
+    },
+    "release_version": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$",
+      "type": "string"
+    },
+    "review_record_refs": {
+      "$ref": "#/$defs/optional_ref_array"
+    },
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "source_descriptor_refs": {
+      "$ref": "#/$defs/ref_array"
+    },
+    "spec_hash": {
+      "$ref": "#/$defs/sha256"
+    },
+    "temporal": {
+      "additionalProperties": false,
+      "properties": {
+        "assembled_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "effective_from": {
+          "$ref": "#/$defs/nullable_datetime"
+        },
+        "effective_to": {
+          "$ref": "#/$defs/nullable_datetime"
+        },
+        "released_at": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "assembled_at",
+        "released_at",
+        "effective_from",
+        "effective_to"
+      ],
+      "type": "object"
+    },
+    "title": {
+      "maxLength": 240,
+      "minLength": 1,
+      "type": "string"
+    }
+  },
+  "required": [
+    "object_type",
+    "schema_version",
+    "profile_status",
+    "execution_mode",
+    "id",
+    "spec_hash",
+    "release_id",
+    "release_version",
+    "title",
+    "lifecycle_state",
+    "release_state",
+    "artifact_count",
+    "artifacts",
+    "source_descriptor_refs",
+    "evidence_bundle_refs",
+    "policy_decision_refs",
+    "promotion_decision_refs",
+    "review_record_refs",
+    "catalog_refs",
+    "proof_refs",
+    "receipt_refs",
+    "attestation_refs",
+    "release_scope",
+    "temporal",
+    "lineage",
+    "provenance",
+    "governance"
+  ],
+  "title": "Published ReleaseManifest",
+  "type": "object",
+  "x-kfm": {
+    "adr": "docs/adr/ADR-0052-verified-byte-release-into-data-published.md",
+    "authority": "verified_byte_release",
+    "execution_mode": "VERIFIED_BYTES",
+    "hash_profile": "RFC8785-JCS+SHA-256",
+    "non_effects": [
+      "does_not_evaluate_policy",
+      "does_not_authenticate_review",
+      "does_not_verify_signatures",
+      "does_not_write_a_release_store_or_activate_runtime_serving"
+    ],
+    "profile": "RELEASE_MANIFEST_PUBLISHED_V1",
+    "status": "ACTIVE",
+    "tests": "tests/validators/test_validate_published_release.py",
+    "tool": "tools/release/publish_release.py",
+    "validator": "tools/validators/release/validate_published_release.py"
+  }
+}
