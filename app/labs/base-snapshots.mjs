@@ -23,15 +23,15 @@ export const BASE_LAB_SNAPSHOTS = Object.freeze({
     "records": 630
   },
   "river-memory": {
-    "path": "/labs-data/river-memory-3d47cda637d3d60f.json",
-    "sha256": "3d47cda637d3d60f2e13b9f69127e6b332dcb40703fd63244b2c542e6d8b736f",
-    "bytes": 2289772,
+    "path": "/labs-data/river-memory-62dc90d74ff6a574.json",
+    "sha256": "62dc90d74ff6a5746fa0f1b257a9d452cfd6e5679bfc11c861e720dc60408057",
+    "bytes": 2420395,
     "observed": {
       "from": "2020",
       "to": "2026"
     },
-    "retrievedAt": "2026-11-16T21:49:47+00:00",
-    "records": 7526
+    "retrievedAt": "2026-12-21T23:57:50+00:00",
+    "records": 7637
   },
   "tornado-tracks": {
     "path": "/labs-data/tornado-tracks-5ecb6c60d8652940.json",

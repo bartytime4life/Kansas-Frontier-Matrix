@@ -35,11 +35,11 @@ test('the published snapshot exposes actual matched coverage and empirical thres
   const periods = flowPeriods(records);
   const recent = periods.find(period => period.id === '2026');
   assert.equal(recent.label, '2026 (partial year)');
-  assert.equal(recent.to, '2026-11-15');
+  assert.equal(recent.to, '2026-12-20');
   const comparison = buildFlowComparison(records, recent, third.id, first.id);
-  assert.equal(comparison.days.length, 319);
-  assert.equal(comparison.count, 307);
-  assert.deepEqual(comparison.missing, [5, 7]);
+  assert.equal(comparison.days.length, 354);
+  assert.equal(comparison.count, 351);
+  assert.deepEqual(comparison.missing, [3, 0]);
 
   const baseline = buildFlowComparison(records, periods[0], first.id, second.id);
   assert.equal(baseline.count, 2192);
