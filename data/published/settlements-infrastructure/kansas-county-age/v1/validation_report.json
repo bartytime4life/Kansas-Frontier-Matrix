@@ -1,0 +1,46 @@
+{
+  "dataset_id": "kansas-county-age",
+  "version": "v1",
+  "source_files": 13,
+  "years": [
+    1990,
+    2025
+  ],
+  "median_age_years": [
+    2010,
+    2025
+  ],
+  "age_groups": [
+    "0-4",
+    "5-9",
+    "10-14",
+    "15-19",
+    "20-24",
+    "25-29",
+    "30-34",
+    "35-39",
+    "40-44",
+    "45-49",
+    "50-54",
+    "55-59",
+    "60-64",
+    "65-69",
+    "70-74",
+    "75-79",
+    "80-84",
+    "85+"
+  ],
+  "county_age_rows": 68040,
+  "summary_rows": 3780,
+  "counties": 105,
+  "kansas_65_plus": {
+    "1990": 343035,
+    "2025": 561319
+  },
+  "notes": [
+    "Every year is a July 1 estimate: 1990-2019 intercensal, 2020-2025 Vintage 2025 postcensal.",
+    "The 1990s counts are sums of the Census Bureau's race and Hispanic-origin rows; its '<1' and '1-4' groups are joined into '0-4'.",
+    "Median age is the Census Bureau's published figure for 2010-2025 and is blank for 1990-2009; it is never computed here.",
+    "Under 20, 20-64, 65 and older, and 85 and older are exact sums of five-year groups."
+  ]
+}

@@ -3,8 +3,8 @@
   "schema_version": "1.0.0",
   "profile_status": "ACTIVE",
   "execution_mode": "VERIFIED_BYTES",
-  "id": "release-manifest:899f004eb7757bd1a98facc8",
-  "spec_hash": "sha256:899f004eb7757bd1a98facc8d88af3385366efa5a81831d1f1de3adf1931b6fc",
+  "id": "release-manifest:5303219b5343431df2dc5224",
+  "spec_hash": "sha256:5303219b5343431df2dc5224a4b7f404f5393457e63428f2e853620e7d7fd44b",
   "release_id": "release:settlements-infrastructure:kansas-county-history:v1",
   "release_version": "v1",
   "title": "Kansas county history v1: county boundaries 1855-2000 and census population 1860-2020",
@@ -89,6 +89,7 @@
   },
   "lineage": {
     "previous_release_manifest_ref": "release/manifests/settlements-infrastructure/kansas-county-history-v1.json",
+    "previous_release_manifest_spec_hash": "sha256:376ccb3998de4348333a1b55bab0e434a2929bd1465225462b716e4ccdd8d237",
     "correction_refs": [],
     "withdrawal_ref": null,
     "rollback_ref": "docs/domains/settlements-infrastructure/kansas-county-history.md#rollback"

@@ -668,7 +668,10 @@ def wqp(day, characteristic, val, *, org="USGS-KS", site="USGS-07144100", detect
 def zipped(name, header, rows) -> bytes:
     out = io.BytesIO()
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as archive:
-        archive.writestr(name, table(header, rows))
+        # A fixed timestamp keeps the bytes identical when the test zips the
+        # same rows twice across a two-second boundary.
+        archive.writestr(zipfile.ZipInfo(name, date_time=(2026, 1, 1, 0, 0, 0)), table(header, rows),
+                         compress_type=zipfile.ZIP_DEFLATED)
     return out.getvalue()
 
 

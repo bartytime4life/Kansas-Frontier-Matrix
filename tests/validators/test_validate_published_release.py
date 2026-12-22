@@ -86,7 +86,13 @@ class PublishedReleaseTests(unittest.TestCase):
             "lineage": {"rollback_ref": "docs/demo.md#rollback"},
             "provenance": {"run_receipt_ref": "data/receipts/demo/demo-places/build-receipt.json"},
         }
-        self.decision = {"decision": "APPROVE", "evidence_ref": CANDIDATE_REF}
+        self.candidate["spec_hash"] = VALIDATOR._CANDIDATE.compute_manifest_spec_hash(self.candidate)
+        self.candidate["id"] = VALIDATOR._CANDIDATE.compute_manifest_id(self.candidate)
+        self.decision = {
+            "decision": "APPROVE",
+            "evidence_ref": CANDIDATE_REF,
+            "candidate_spec_hash": self.candidate["spec_hash"],
+        }
         self._write_json(CANDIDATE_REF, self.candidate)
         self._write_json(DECISION_REF, self.decision)
         # The validator resolves its own tool/validator refs inside the root it checks.
@@ -97,6 +103,14 @@ class PublishedReleaseTests(unittest.TestCase):
 
     def tearDown(self) -> None:
         self._tmp.cleanup()
+
+    def _write_candidate(self, keep_decision_hash: bool = False) -> None:
+        self.candidate["spec_hash"] = VALIDATOR._CANDIDATE.compute_manifest_spec_hash(self.candidate)
+        self.candidate["id"] = VALIDATOR._CANDIDATE.compute_manifest_id(self.candidate)
+        self._write_json(CANDIDATE_REF, self.candidate)
+        if not keep_decision_hash:
+            self.decision["candidate_spec_hash"] = self.candidate["spec_hash"]
+            self._write_json(DECISION_REF, self.decision)
 
     def _write_json(self, ref: str, value: object) -> None:
         path = self.root / ref
@@ -157,7 +171,7 @@ class PublishedReleaseTests(unittest.TestCase):
 
     def test_refuses_when_rights_are_not_approved(self) -> None:
         self.candidate["release_scope"]["rights_status"] = "UNKNOWN"
-        self._write_json(CANDIDATE_REF, self.candidate)
+        self._write_candidate()
         with self.assertRaises(TOOL.ReleaseError):
             self._release()
 
@@ -201,7 +215,7 @@ class PublishedReleaseTests(unittest.TestCase):
 
     def test_release_refuses_missing_transform_receipt(self) -> None:
         self.candidate["release_scope"]["transform_receipt_refs"] = ["data/receipts/demo/missing-transform.json"]
-        self._write_json(CANDIDATE_REF, self.candidate)
+        self._write_candidate()
         with self.assertRaises(TOOL.ReleaseError):
             self._release()
         self.assertFalse((self.root / "release/manifests/demo/demo-places-v1.published.json").exists())
@@ -226,12 +240,51 @@ class PublishedReleaseTests(unittest.TestCase):
     def test_repository_has_no_undeclared_published_files(self) -> None:
         self.assertEqual(VALIDATOR.unreleased_published_files(REPO_ROOT), [])
 
+    def test_refuses_a_replaced_candidate_under_an_old_approval(self) -> None:
+        other = b"name,county\nSomewhere,Else\n"
+        (self.root / "data/processed/demo/demo-places/v1/places.csv").write_bytes(other)
+        for item in self.candidate["artifacts"]:
+            if item["artifact_ref"].endswith("places.csv"):
+                item["digest"] = _digest(other)
+        self._write_candidate(keep_decision_hash=True)
+        with self.assertRaises(TOOL.ReleaseError):
+            self._release()
+
+    def test_validator_catches_candidate_swapped_after_release(self) -> None:
+        manifest = self._release()
+        self.candidate["title"] = "Swapped"
+        self._write_candidate(keep_decision_hash=True)
+        self.assertEqual(self._codes(manifest), ["CANDIDATE_REPLACED"])
+
+    def test_decision_without_candidate_hash_is_not_enough(self) -> None:
+        del self.decision["candidate_spec_hash"]
+        self._write_json(DECISION_REF, self.decision)
+        with self.assertRaises(TOOL.ReleaseError):
+            self._release()
+
     def test_repository_published_manifests_pass(self) -> None:
         paths = VALIDATOR.published_manifests(REPO_ROOT)
         for path in paths:
             with self.subTest(path=path.name):
                 result = VALIDATOR.validate_record(path)
                 self.assertEqual(result.outcome, "PASS", result.findings)
+
+
+class PromotionDecisionBindingSchemaTests(unittest.TestCase):
+    """New decisions must be able to carry candidate_spec_hash (ADR-0052 rule 6)."""
+
+    def setUp(self):
+        schema = json.loads((REPO_ROOT / "schemas/contracts/v1/release/promotion_decision.schema.json").read_text())
+        self.validator = Draft202012Validator(schema)
+        self.decision = json.loads((REPO_ROOT / "fixtures/release/promotion_decision/valid/hydrology_valid_1.json").read_text())
+
+    def test_decision_with_candidate_spec_hash_is_schema_valid(self):
+        decision = dict(self.decision, candidate_spec_hash="sha256:" + "0" * 64)
+        self.assertEqual(list(self.validator.iter_errors(decision)), [])
+
+    def test_malformed_candidate_spec_hash_is_rejected(self):
+        decision = dict(self.decision, candidate_spec_hash="abc")
+        self.assertNotEqual(list(self.validator.iter_errors(decision)), [])
 
 
 if __name__ == "__main__":
