@@ -20,6 +20,7 @@
 .ghost { fill: none; stroke: rgba(230, 237, 245, 0.1); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .county, .countyActive { stroke: #101923; stroke-width: 1; vector-effect: non-scaling-stroke; cursor: pointer; transition: fill 300ms ease; }
 .countyActive { stroke: #fff3d4; stroke-width: 2; }
+.storyCounty { fill: none; stroke: #e5c887; stroke-width: 3; vector-effect: non-scaling-stroke; pointer-events: none; }
 .map a:focus-visible path { stroke: #e5c887; stroke-width: 2.5; }
 .map a { outline: none; }
 .tip { position: absolute; transform: translate(12px, -110%); pointer-events: none; z-index: 3; display: grid; gap: 1px; padding: 8px 10px; border-radius: 8px; background: rgba(23, 35, 48, 0.96); border: 1px solid #3a4b5e; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); font-size: 0.82rem; color: #9caebf; max-width: 260px; }
