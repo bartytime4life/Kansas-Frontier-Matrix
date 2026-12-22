@@ -3,8 +3,8 @@
   "schema_version": "1.0.0",
   "profile_status": "ACTIVE",
   "execution_mode": "VERIFIED_BYTES",
-  "id": "release-manifest:18ac3488c65f59fc4ab098d2",
-  "spec_hash": "sha256:18ac3488c65f59fc4ab098d2ef2359faffa5bd9ae06169c53cf94f63b20c1030",
+  "id": "release-manifest:b69c7cb238c249c0169c1407",
+  "spec_hash": "sha256:b69c7cb238c249c0169c1407b6d27cc8620a41d2522e7101c01d9af641500f61",
   "release_id": "release:settlements-infrastructure:kansas-county-population-estimates:v1",
   "release_version": "v1",
   "title": "Kansas county population estimates v1: yearly county population 1980-2025 and components of change 2021-2025, Census Population Estimates Program",
@@ -86,6 +86,7 @@
   },
   "lineage": {
     "previous_release_manifest_ref": "release/manifests/settlements-infrastructure/kansas-county-population-estimates-v1.json",
+    "previous_release_manifest_spec_hash": "sha256:dae71523ff4013789aff6542e769c39ce2be77cb4138cfef84a41371f75dcf78",
     "correction_refs": [],
     "withdrawal_ref": null,
     "rollback_ref": "docs/domains/settlements-infrastructure/kansas-county-population-estimates.md#rollback"

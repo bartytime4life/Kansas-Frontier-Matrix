@@ -254,15 +254,38 @@ def _semantic(manifest: Mapping[str, Any], root: Path) -> list[Finding]:
         path = _local_path(root, ref)
         decision = _read_json(path) if _regular_file(path) else None
         if decision is not None:
-            decisions.append(decision)
-    approving = [
-        decision
-        for decision in decisions
+            decisions.append((ref, decision))
+    approving_refs = [
+        (ref, decision)
+        for ref, decision in decisions
         if decision.get("decision") == "APPROVE"
         and decision.get("evidence_ref") == previous_ref
     ]
+    approving = [decision for _, decision in approving_refs]
     if not approving:
         findings.add(Finding("PROMOTION_APPROVAL_MISSING", "/promotion_decision_refs"))
+
+    recorded = lineage.get("previous_release_manifest_spec_hash")
+    if previous is not None:
+        try:
+            candidate_hash_ok = previous.get("spec_hash") == _CANDIDATE.compute_manifest_spec_hash(previous)
+        except (TypeError, ValueError, RuntimeError, RecursionError):
+            candidate_hash_ok = False
+        if not candidate_hash_ok:
+            findings.add(Finding("CANDIDATE_SPEC_HASH_INVALID", "/lineage/previous_release_manifest_ref"))
+        if recorded != previous.get("spec_hash"):
+            findings.add(Finding("CANDIDATE_REPLACED", "/lineage/previous_release_manifest_spec_hash"))
+    bound = False
+    for ref, decision in approving_refs:
+        if "candidate_spec_hash" in decision:
+            bound = bound or decision.get("candidate_spec_hash") == recorded
+            continue
+        legacy = LEGACY_DECISION_BINDINGS.get(ref)
+        path = _local_path(root, ref)
+        if legacy and _regular_file(path) and sha256_file(path) == legacy[0] and legacy[1] == recorded:
+            bound = True
+    if approving and not bound:
+        findings.add(Finding("PROMOTION_NOT_BOUND_TO_CANDIDATE", "/promotion_decision_refs"))
     return sorted(findings)
 
 
@@ -302,6 +325,83 @@ def serialize(label: str, result: ValidationResult) -> str:
 def published_manifests(root: Path = ROOT) -> list[Path]:
     """Every published manifest kept in release/manifests (``*.published.json``)."""
     return sorted((root / "release/manifests").glob("*/*.published.json"))
+
+
+# Owner promotion decisions recorded before ADR-0052 name their candidate only by
+# path. Each is pinned here by the decision file's digest and the spec_hash of the
+# candidate manifest it pointed at on 2026-12-22, when these bindings were added
+# (they were not part of the original approvals). Any later decision must carry
+# ``candidate_spec_hash`` itself.
+LEGACY_DECISION_BINDINGS = {
+    "release/promotion_decisions/agriculture/kansas-county-cattle-v1.json": (
+        "sha256:11435a644c5cfd12c10b5dd577bb29eed02ce4da65fd094b22ab0470cd53cb5b",
+        "sha256:cdfce6ce765b2ed370a034ac6bd559acb27e89390dcab444c887e01d37622cad",
+    ),
+    "release/promotion_decisions/agriculture/kansas-county-crops-v1.json": (
+        "sha256:eb87c8f5c2ef59985dcf8e87a84dfc1da73d04801633833a5c465a3a822981d8",
+        "sha256:0aa405f63969108667da5e98e40e5142a43522647948ac0b5e0401ced5d96b6b",
+    ),
+    "release/promotion_decisions/agriculture/kansas-county-farms-v1.json": (
+        "sha256:e6890376a50e1a8da6f4641a874e3748294dc77e7f3732ff73a3de59c6dc0459",
+        "sha256:a5b9438973351ab78decb17c9085f0ce52db0243c4abc068790dd570a624b5e8",
+    ),
+    "release/promotion_decisions/atmosphere/kansas-county-climate-v1.json": (
+        "sha256:d560f1d3813a3350cd05648899f271565ec5ff5fc8626b70053f06cde6f814dc",
+        "sha256:16e651cd7fa88e1d73c2deb66bb08742ee392f08da62f2f852c49accf8497b8a",
+    ),
+    "release/promotion_decisions/hazards/kansas-county-earthquakes-v1.json": (
+        "sha256:abe49545919bed10eaeb083e06d378e8647eb90059ce418b42e5d05f9110298f",
+        "sha256:13cc7bdfe34229cd8f73a6a52309a93dc1e3ae664f6207f9a066a8c7920a90db",
+    ),
+    "release/promotion_decisions/hazards/kansas-county-storms-v1.json": (
+        "sha256:2f933f2a9ccc6a58eb1bee36138f9b87a0f58d3c9231f48a3c11acad3097c3ee",
+        "sha256:2570df1f7b8379611d5e714f882f911baeb7e9a20461eb62a3415c5a9a30fd6a",
+    ),
+    "release/promotion_decisions/hydrology/kansas-groundwater-levels-v1.json": (
+        "sha256:a209b1059ce51441d14145102ec1d460045f75f2dd71410740931850c024a977",
+        "sha256:bcb573da181702f15b6b307646b6fc9e686ac09c5a3423890730bd7610d3916d",
+    ),
+    "release/promotion_decisions/hydrology/kansas-river-flow-v1.json": (
+        "sha256:40a1f057f2fc2fdde5c6d42325595c1fb640837776650b638a91fa7d7ae991ce",
+        "sha256:3d72bd34a064a968f6838bfb98e4b4716bf663a08913ece1c392ba2e154de6aa",
+    ),
+    "release/promotion_decisions/hydrology/kansas-watersheds-v1.json": (
+        "sha256:8150d69e7febc85fcf5eadfaa4ebc6dc4a8887f5de989baafd1aa2eaa1a9dda2",
+        "sha256:997a4e53ec1a468e953dcf99119f78d8b0ad95177765fa5c38ace099551a2dc3",
+    ),
+    "release/promotion_decisions/settlements-infrastructure/kansas-county-age-v1.json": (
+        "sha256:c284d30113f07cf15f2c0c3c2ffe67284cf86b13893815803490676246fed2b7",
+        "sha256:d106cb6e4d18bb98071ff05013ec0b8923b644c1b4526db8d7ed9213ca55fda5",
+    ),
+    "release/promotion_decisions/settlements-infrastructure/kansas-county-health-insurance-v1.json": (
+        "sha256:62ef0a7c7d38b1f5221bd050a5c6aa4cd41dc2b8d7e75fefa276c1a8720e031b",
+        "sha256:51b56efeb832df64619d342b77dd73f5445a8b2474439847614f8150be491f32",
+    ),
+    "release/promotion_decisions/settlements-infrastructure/kansas-county-history-v1.json": (
+        "sha256:af20f31e935cd5727bdbeaa1e46f9df35dc2a6211db9a57a49f0881beb33e812",
+        "sha256:376ccb3998de4348333a1b55bab0e434a2929bd1465225462b716e4ccdd8d237",
+    ),
+    "release/promotion_decisions/settlements-infrastructure/kansas-county-housing-permits-v1.json": (
+        "sha256:2d27a2298750e97c5be6b453b700d3121cc8bc0119d25ad95a57d9a85db103d0",
+        "sha256:b8820ab19888df38000565b28d7950f530e2d8ff21ff58166dba8a27fbee6a47",
+    ),
+    "release/promotion_decisions/settlements-infrastructure/kansas-county-income-v1.json": (
+        "sha256:1f6c091f4128f378f1b919a70d4d2f05012ff1a9c12d18f3843b3346dd0aa291",
+        "sha256:6682049a433c9dc620d47371d0737a5d08239c5466a1e349bac85984a4434465",
+    ),
+    "release/promotion_decisions/settlements-infrastructure/kansas-county-jobs-v1.json": (
+        "sha256:a48ce9dc66c43f98fcf57a97fc51876ffc2888d2a023d0697eef7a33735c287c",
+        "sha256:6b3ae223f391ac3cf768c4cf16894bc738660f0eaaebca80790d12f8d62f601a",
+    ),
+    "release/promotion_decisions/settlements-infrastructure/kansas-county-population-estimates-v1.json": (
+        "sha256:532f2e242cd2d935769e4db4d9df6a3dc1b8e94d81fc1f344827a2b57286fff8",
+        "sha256:dae71523ff4013789aff6542e769c39ce2be77cb4138cfef84a41371f75dcf78",
+    ),
+    "release/promotion_decisions/settlements-infrastructure/kansas-places-v1.json": (
+        "sha256:a3358e475c5a65e5eb85e9eb6b2fce4ff3e5b9b8352ecaccbdcf3066d6f12bec",
+        "sha256:51621ca8ec450d92116dd5ec3427d48be0aa39c1dafd19226964630bb7d8825b",
+    ),
+}
 
 
 # Inventory placeholders kept by owner decision (docs/registers/removed-placeholders.md).

@@ -3,8 +3,8 @@
   "schema_version": "1.0.0",
   "profile_status": "ACTIVE",
   "execution_mode": "VERIFIED_BYTES",
-  "id": "release-manifest:302e4b32b879a932aa25450e",
-  "spec_hash": "sha256:302e4b32b879a932aa25450e7127894eac3085b634d52065c7e37eb5817aa522",
+  "id": "release-manifest:f634e19b0ec435c7625df263",
+  "spec_hash": "sha256:f634e19b0ec435c7625df263f4dc5280384c7e0f70442e5fb471aa3b51d16d60",
   "release_id": "release:hydrology:kansas-watersheds:v1",
   "release_version": "v1",
   "title": "Kansas watersheds v1: HUC12 watersheds and USGS stream gauges with discharge records",
@@ -88,6 +88,7 @@
   },
   "lineage": {
     "previous_release_manifest_ref": "release/manifests/hydrology/kansas-watersheds-v1.json",
+    "previous_release_manifest_spec_hash": "sha256:997a4e53ec1a468e953dcf99119f78d8b0ad95177765fa5c38ace099551a2dc3",
     "correction_refs": [],
     "withdrawal_ref": null,
     "rollback_ref": "docs/domains/hydrology/kansas-watersheds.md#rollback"

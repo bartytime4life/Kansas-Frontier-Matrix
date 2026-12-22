@@ -3,8 +3,8 @@
   "schema_version": "1.0.0",
   "profile_status": "ACTIVE",
   "execution_mode": "VERIFIED_BYTES",
-  "id": "release-manifest:b6b5082de24b95454ddbfee0",
-  "spec_hash": "sha256:b6b5082de24b95454ddbfee0a472ad98e581d71977ec3204c6227730f12f71e7",
+  "id": "release-manifest:883b72a1d223c777e0948011",
+  "spec_hash": "sha256:883b72a1d223c777e09480114ef99b7659e4706234d7a2e4eba3d5b4a03b389d",
   "release_id": "release:settlements-infrastructure:kansas-county-income:v1",
   "release_version": "v1",
   "title": "Kansas county income and poverty v1: median household income and poverty estimates by county, Census SAIPE 1993-2024",
@@ -80,6 +80,7 @@
   },
   "lineage": {
     "previous_release_manifest_ref": "release/manifests/settlements-infrastructure/kansas-county-income-v1.json",
+    "previous_release_manifest_spec_hash": "sha256:6682049a433c9dc620d47371d0737a5d08239c5466a1e349bac85984a4434465",
     "correction_refs": [],
     "withdrawal_ref": null,
     "rollback_ref": "docs/domains/settlements-infrastructure/kansas-county-income.md#rollback"

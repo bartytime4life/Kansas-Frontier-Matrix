@@ -3,8 +3,8 @@
   "schema_version": "1.0.0",
   "profile_status": "ACTIVE",
   "execution_mode": "VERIFIED_BYTES",
-  "id": "release-manifest:344832e110498e509c42a9ca",
-  "spec_hash": "sha256:344832e110498e509c42a9ca0125662ff7b4f86ce99af2c1dfd4779b19089405",
+  "id": "release-manifest:3c493d9a03dd76eab3d74093",
+  "spec_hash": "sha256:3c493d9a03dd76eab3d740935083e654355294e29849d926a963108961183fc6",
   "release_id": "release:hydrology:kansas-river-flow:v1",
   "release_version": "v1",
   "title": "Kansas river flow v1: yearly mean streamflow at Kansas USGS stream gauges, complete water years 1896-2026",
@@ -79,6 +79,7 @@
   },
   "lineage": {
     "previous_release_manifest_ref": "release/manifests/hydrology/kansas-river-flow-v1.json",
+    "previous_release_manifest_spec_hash": "sha256:3d72bd34a064a968f6838bfb98e4b4716bf663a08913ece1c392ba2e154de6aa",
     "correction_refs": [],
     "withdrawal_ref": null,
     "rollback_ref": "docs/domains/hydrology/kansas-river-flow.md#rollback"
