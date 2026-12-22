@@ -14,7 +14,7 @@ related:
   - docs/domains/fauna/README.md
   - docs/doctrine/ai-build-operating-contract.md
   - data/registry/sources/fauna/
-  - schemas/contracts/v1/source/source-descriptor.json
+  - schemas/contracts/v1/source/source_descriptor.schema.json
   - policy/sensitivity/fauna/
   - docs/runbooks/fauna/SOURCE_REFRESH_RUNBOOK.md
 tags: [kfm, domain, fauna, sources, source-families, reference, rights]
@@ -409,7 +409,7 @@ This document is done enough to enter the repository when:
 - [`docs/domains/fauna/README.md`](./README.md) — Fauna domain landing page
 - [`docs/doctrine/ai-build-operating-contract.md`](../../doctrine/ai-build-operating-contract.md) — `CONTRACT_VERSION = "3.0.0"`
 - [`data/registry/sources/fauna/`](../../../data/registry/sources/fauna/) — Fauna SourceDescriptors *(PROPOSED — authoritative)*
-- [`schemas/contracts/v1/source/source-descriptor.json`](../../../schemas/contracts/v1/source/source-descriptor.json) — SourceDescriptor schema *(PROPOSED home)*
+- [`schemas/contracts/v1/source/source_descriptor.schema.json`](../../../schemas/contracts/v1/source/source_descriptor.schema.json) — SourceDescriptor schema *(PROPOSED home)*
 - [`policy/sensitivity/fauna/`](../../../policy/sensitivity/fauna/) — sensitivity gating *(PROPOSED)*
 - [`docs/runbooks/fauna/SOURCE_REFRESH_RUNBOOK.md`](../../runbooks/fauna/SOURCE_REFRESH_RUNBOOK.md) — refresh procedure *(PROPOSED)*
 - **Atlas references:** Atlas v1.1 §7.D (Fauna source families), §24.1 (Source-Role Anti-Collapse); Pass-10 C6 (sensitivity / grid generalization), C7 (ITIS/GBIF anchoring), C10-06 (biodiversity stack: GBIF, iNaturalist, eBird EBD, NatureServe, USFWS, iDigBio, Symbiota, KU NHM, Sternberg); KFM-P2 (eBird connector/QA), KFM-P24-PROG-0001/0002/0003 (eBird EBD / IPaC / KDWP T&E descriptor sketches)

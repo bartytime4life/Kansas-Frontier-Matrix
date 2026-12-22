@@ -8,6 +8,9 @@ owners: [NEEDS VERIFICATION — fauna domain steward; source steward; docs stewa
 created: 2026-06-02
 updated: 2026-06-02
 policy_label: public
+owning_root: docs/
+responsibility: "Describe the fauna source families and their roles; not source admission."
+truth_posture: PROPOSED
 related:
   - docs/domains/fauna/README.md
   - docs/domains/fauna/SENSITIVITY.md
@@ -15,7 +18,7 @@ related:
   - docs/doctrine/directory-rules.md
   - docs/doctrine/ai-build-operating-contract.md
   - data/registry/sources/fauna/
-  - schemas/contracts/v1/source/source-descriptor.json
+  - schemas/contracts/v1/source/source_descriptor.schema.json
   - contracts/source/source_descriptor.md
   - policy/sensitivity/fauna/
   - docs/runbooks/fauna/SOURCE_REFRESH_RUNBOOK.md
@@ -345,7 +348,7 @@ This document is done enough to enter the repository when:
 - [`docs/doctrine/directory-rules.md`](../../doctrine/directory-rules.md) — §7.4 (source-descriptor home), §4 (placement), §13.5 (watcher/connector anti-patterns)
 - [`docs/doctrine/ai-build-operating-contract.md`](../../doctrine/ai-build-operating-contract.md) — `CONTRACT_VERSION = "3.0.0"`
 - [`data/registry/sources/fauna/`](../../../data/registry/sources/fauna/) — Fauna SourceDescriptors *(PROPOSED — authoritative)*
-- [`schemas/contracts/v1/source/source-descriptor.json`](../../../schemas/contracts/v1/source/source-descriptor.json) — SourceDescriptor schema *(PROPOSED home)*
+- [`schemas/contracts/v1/source/source_descriptor.schema.json`](../../../schemas/contracts/v1/source/source_descriptor.schema.json) — SourceDescriptor schema *(PROPOSED home)*
 - [`contracts/source/source_descriptor.md`](../../../contracts/source/source_descriptor.md) — SourceDescriptor meaning *(PROPOSED)*
 - [`policy/sensitivity/fauna/`](../../../policy/sensitivity/fauna/) — sensitivity gating *(PROPOSED)*
 - [`docs/runbooks/fauna/SOURCE_REFRESH_RUNBOOK.md`](../../runbooks/fauna/SOURCE_REFRESH_RUNBOOK.md) — refresh procedure *(PROPOSED)*

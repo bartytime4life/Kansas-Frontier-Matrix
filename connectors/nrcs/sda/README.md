@@ -185,7 +185,7 @@ It must not become:
 | `connectors/nrcs/tests/test_sda_parser.py` | **NOT FOUND in bounded check** | No SDA parser test is established. |
 | [`connectors/nrcs/tests/README.md`](../tests/README.md) | **CONFIRMED draft** | No-network product-test expectations exist; concrete SDA coverage is absent. |
 | [`docs/sources/catalog/nrcs/soil-data-access.md`](../../../docs/sources/catalog/nrcs/soil-data-access.md) | **CONFIRMED draft scaffold** | Reader-oriented product doctrine exists; live details and proposed cadence/role remain unverified. |
-| [`data/registry/sources/soil/nrcs-sda.yaml`](../../../data/registry/sources/soil/nrcs-sda.yaml) | **CONFIRMED minimal `PROPOSED` placeholder** | Source activation, rights, roles, endpoints, and obligations are not established. |
+| `data/registry/sources/soil/nrcs-sda.yaml` (empty placeholder, removed 2026-12-22) | **CONFIRMED minimal `PROPOSED` placeholder** | Source activation, rights, roles, endpoints, and obligations are not established. |
 | [`control_plane/source_authority_register.yaml`](../../../control_plane/source_authority_register.yaml) | **CONFIRMED `PROPOSED`, empty entries** | No SDA authority entry is established. |
 | SDA-specific pipeline README | **NOT FOUND at `pipelines/domains/soil/sda_ingest/README.md`** | No SDA-specific downstream executable lane is established at that path. |
 | SDA-specific pipeline spec | **NOT FOUND at `pipeline_specs/soil/sda_ingest.yaml`** | No declarative SDA run profile is established at that path. |

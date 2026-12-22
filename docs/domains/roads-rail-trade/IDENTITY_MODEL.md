@@ -16,7 +16,7 @@ related:
   - docs/domains/roads-rail-trade/HISTORIC_ROUTES.md
   - docs/standards/PROV.md
   - docs/standards/CANONICALIZATION.md
-  - schemas/contracts/v1/source/source-descriptor.json
+  - schemas/contracts/v1/source/source_descriptor.schema.json
   - docs/registers/DRIFT_REGISTER.md
 tags: [kfm, domain, roads-rail-trade, identity, spec_hash, source-role, governance]
 notes:
@@ -413,7 +413,7 @@ This document is done enough to enter the repository when:
 - [`docs/domains/roads-rail-trade/HISTORIC_ROUTES.md`](./HISTORIC_ROUTES.md) — *historic-route sensitivity; `Historic RouteClaim` naming (OQ-RRT-HR-04)*
 - [`docs/standards/PROV.md`](../../standards/PROV.md) — *provenance standard profile; run-receipt vocabulary (OQ-02)*
 - [`docs/standards/CANONICALIZATION.md`](../../standards/CANONICALIZATION.md) — *JCS vs URDNA2015 decision matrix (Pass-10 C8-05)*
-- [`schemas/contracts/v1/source/source-descriptor.json`](../../../schemas/contracts/v1/source/source-descriptor.json) — *CONFIRMED default SourceDescriptor home (DR §7.4 / ADR-0001); NEEDS VERIFICATION*
+- [`schemas/contracts/v1/source/source_descriptor.schema.json`](../../../schemas/contracts/v1/source/source_descriptor.schema.json) — *CONFIRMED default SourceDescriptor home (DR §7.4 / ADR-0001); NEEDS VERIFICATION*
 - [`docs/registers/DRIFT_REGISTER.md`](../../registers/DRIFT_REGISTER.md) — *where to file the schema-home naming conflict (OQ-01)*
 - `ai-build-operating-contract.md` (held: DOC-DOC-002) — *operating contract; `CONTRACT_VERSION = "3.0.0"`*
 

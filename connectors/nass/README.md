@@ -233,7 +233,7 @@ data/raw/
 
 | Path | Blob at pinned base | Inspected content | Safe interpretation |
 |---|---|---|---|
-| `data/registry/sources/agriculture/nass_quickstats.yaml` | `7e2d31a23f5a…` | `status: PROPOSED`, path, one source-doc pointer, placeholder note. | Not a complete SourceDescriptor and not an activation decision. |
+| `data/registry/sources/agriculture/nass_quickstats.yaml` | `7e2d31a23f5a…` | `status: PROPOSED`, path, one source-doc pointer, placeholder note. Replaced on 2026-12-22 by a SourceDescriptor for the crops and animals bulk files. | Covers the county crops and cattle datasets only; not an activation decision for this connector. |
 | `data/registry/sources/agriculture/nass_crop_progress.yaml` | `5d611852b91f…` | Same minimal placeholder structure. | Not a complete SourceDescriptor and not an activation decision. |
 | `pipeline_specs/agriculture/nass_quickstats.yaml` | `cbff8002dced…` | `status: PROPOSED`, path, source-doc pointer, placeholder note. | Not a runnable or sufficiently declarative pipeline spec. |
 | `tests/domains/agriculture/test_nass_aggregate_only.py` | `97939b939122…` | Documentation-only module docstring. | Provides no assertion or enforceability proof. |

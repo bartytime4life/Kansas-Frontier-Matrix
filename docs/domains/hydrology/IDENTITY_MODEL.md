@@ -25,7 +25,7 @@ related:
   - docs/architecture/contract-schema-policy-split.md
   - docs/adr/ADR-0001-schema-home--schemas-contracts-v1-is-canonical.md
   - schemas/contracts/v1/domains/hydrology/
-  - schemas/contracts/v1/source/source-descriptor.json
+  - schemas/contracts/v1/source/source_descriptor.schema.json
   - contracts/domains/hydrology/
   - policy/domains/hydrology/
 tags: [kfm, domain, hydrology, identity, evidence, governance]
@@ -636,7 +636,7 @@ independent approval.
 - [`docs/architecture/contract-schema-policy-split.md`](../../architecture/contract-schema-policy-split.md) — `contracts/` vs `schemas/` vs `policy/`
 - `docs/adr/ADR-0001-schema-home.md` — proposed canonical schema-home ADR; file is not present on the frozen base
 - [`schemas/contracts/v1/domains/hydrology/`](../../../schemas/contracts/v1/domains/hydrology/) — PROPOSED machine-schema home
-- [`schemas/contracts/v1/source/source-descriptor.json`](../../../schemas/contracts/v1/source/source-descriptor.json) — one conflicting `SourceDescriptor` scaffold (`source/` vs `sources/` remains unresolved)
+- [`schemas/contracts/v1/source/source_descriptor.schema.json`](../../../schemas/contracts/v1/source/source_descriptor.schema.json) — the detailed `SourceDescriptor` schema (`source/` vs `sources/` remains unresolved)
 - [`contracts/domains/hydrology/`](../../../contracts/domains/hydrology/) — PROPOSED object-meaning home
 - [`policy/domains/hydrology/`](../../../policy/domains/hydrology/) — PROPOSED admissibility / release home
 - `tools/validators/<topic>/` — PROPOSED cross-cutting crosswalk validator (home CONFLICTED, ADR-S-CWV-01)

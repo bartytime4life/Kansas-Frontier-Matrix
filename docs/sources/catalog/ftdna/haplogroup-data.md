@@ -423,7 +423,7 @@ Catalog closure is the final discoverability and accountability gate before publ
 
 - [`contracts/source/`](../../../../contracts/source/) — semantic meaning for source-class objects (NEEDS VERIFICATION; Directory Rules §6.3, CONFIRMED authority).
 - [`contracts/people-dna-land/`](../../../../contracts/people-dna-land/) — domain contracts including the existing People/DNA/Land glossary (Person Assertion, NameAssertion, etc.); PROPOSED addition: `HaplogroupAssertion`. CONFIRMED authority of `contracts/`; file presence and HaplogroupAssertion entry NEEDS VERIFICATION.
-- [`schemas/contracts/v1/source/source-descriptor.json`](../../../../schemas/contracts/v1/source/source-descriptor.json) — machine shape per ADR-0001 (NEEDS VERIFICATION).
+- [`schemas/contracts/v1/source/source_descriptor.schema.json`](../../../../schemas/contracts/v1/source/source_descriptor.schema.json) — machine shape per ADR-0001 (NEEDS VERIFICATION).
 - `schemas/contracts/v1/people-dna-land/haplogroup-assertion.schema.json` (not present) — **PROPOSED new schema**; presence NEEDS VERIFICATION; ADR required to add the object family.
 - [`schemas/contracts/v1/receipts/`](../../../../schemas/contracts/v1/receipts/) — receipt schemas (RawCaptureReceipt, TransformReceipt, RedactionReceipt, AggregationReceipt, ReleaseManifest, ModelRunReceipt) — PROPOSED per Atlas §24.2.1.
 - [`schemas/contracts/v1/evidence/evidence_bundle.schema.json`](../../../../schemas/contracts/v1/evidence/evidence_bundle.schema.json) — PROPOSED per `KFM-P26-PROG-0004`.

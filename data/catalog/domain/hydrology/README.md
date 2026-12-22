@@ -276,7 +276,7 @@ The requirements below are normative for lane admission but remain **PROPOSED** 
 | [`HUCUnit` schema](../../../../schemas/contracts/v1/domains/hydrology/huc_unit.schema.json) | `PROPOSED`; empty `properties`; permissive `additionalProperties` | Cannot establish shape or catalog closure. |
 | [WBD HUC12 fixture](../../../../fixtures/domains/hydrology/valid/huc12_kansas_sample.json) | Explicit proposed placeholder | Cannot serve as accepted evidence or a representative production record. |
 | [WBD HUC12 pipeline specification](../../../../pipeline_specs/hydrology/wbd_huc12_ingest.yaml) | Explicit proposed placeholder | Does not establish executable ingestion. |
-| [Canonical-home WBD descriptor](../../../../data/registry/sources/hydrology/wbd.source.yaml) | Proposed placeholder | Intended home is visible; acceptance and completeness remain unverified. |
+| Canonical-home WBD descriptor `data/registry/sources/hydrology/wbd.source.yaml` (empty placeholder, removed 2026-12-22) | Proposed placeholder | Intended home is visible; acceptance and completeness remain unverified. |
 | [Legacy-home WBD descriptor](../../../../data/registry/hydrology/sources/wbd_huc12.yaml) | Richer proposed descriptor in conflicting topology | Must not become a second authority; reconciliation remains open. |
 
 No WBD HUC12 catalog record should be admitted as accepted until one authoritative SourceDescriptor, a constraining schema, deterministic fixtures/tests/validators, evidence closure, catalog closure, and steward acceptance agree.
