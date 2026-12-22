@@ -202,8 +202,10 @@ and hazards placeholders with real files.
 
 **Correction on 2026-12-22.** The blocker above was stated too broadly. The ratchet rejects
 renaming in place, but accepts a change that only removes waivers.
-[Proposed ADR-0051](adr/ADR-0051-retire-inventory-generated-release-placeholders.md) lists
-the 25 files in `release/` and asks the owner to approve retiring them.
+The owner accepted [ADR-0051](adr/ADR-0051-retire-inventory-generated-release-placeholders.md)
+the same day, and the 25 placeholders in `release/` were removed. The
+[removal list](../release/signatures/agriculture/removed-placeholders.md) names each one.
+The other 54 placeholders are still open.
 
 ### Phase 1 — First governed release: Kansas county history (4 to 6 weeks)
 

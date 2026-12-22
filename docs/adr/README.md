@@ -2,7 +2,7 @@
 doc_id: kfm://doc/adr-readme
 title: docs/adr — Architecture Decision Records
 type: standard
-version: v2.12
+version: v2.13
 status: draft; repository-grounded
 owners:
   - Architecture steward
@@ -27,6 +27,7 @@ related:
   - .github/workflows/docs-control-plane.yml
 tags: [kfm, governance, adr, decisions, audit, control-plane]
 notes:
+  - "v2.13 records ADR-0051 as accepted by the project owner on 2026-12-22 and refreshes the counters."
   - "v2.12 registers ADR-0051 (retire inventory-generated placeholder release records) as proposed and refreshes the counters. No existing decision status changes."
   - "v2.11 separates the historical 2026-11-19 review from the later ADR-0003 acceptance and verifies the 50-record inventory against main@40761caa66. No additional ADR lifecycle transition is introduced."
   - "v2.10 records ADR-0003 (policy/ singular is canonical; policies/ is compatibility) as accepted by the repository owner on 2026-11-20 and refreshes the decision counters and badge (source metadata 27 proposed, 11 draft, 12 accepted; 12 accepted and 38 proposed effective)."
@@ -42,7 +43,7 @@ notes:
   - "ADR-0039 is newly registered as proposed and selects no LayerManifest/LayerFrame migration or implementation."
   - "ADR-0040 accepts only seven exact catalog redirect-document target blobs; it does not bind or consume corrections or authorize a topology-baseline transition."
   - "ADR-0037, ADR-0036, and ADR-0035 remain proposed; their registration does not accept their candidate decisions."
-  - "File presence does not accept a decision. ADR-0003, ADR-0006, ADR-0007, ADR-0029, ADR-0038, ADR-0040, ADR-0044, ADR-0045, ADR-0046, ADR-0047, ADR-0048, and ADR-0049 are accepted in their stated scopes; the other 39 numbered ADRs remain proposed."
+  - "File presence does not accept a decision. ADR-0003, ADR-0006, ADR-0007, ADR-0029, ADR-0038, ADR-0040, ADR-0044, ADR-0045, ADR-0046, ADR-0047, ADR-0048, ADR-0049, and ADR-0051 are accepted in their stated scopes; the other 38 numbered ADRs remain proposed."
   - "This README is the operating contract; docs/adr/INDEX.md is the canonical human inventory."
 [/KFM_META_BLOCK_V2] -->
 
@@ -50,14 +51,14 @@ notes:
 
 [![authority](https://img.shields.io/badge/authority-canonical-1f6feb)](../doctrine/directory-rules.md)
 [![inventory](https://img.shields.io/badge/numbered_ADRs-51-0969da)](./INDEX.md)
-[![decision status](https://img.shields.io/badge/decisions-12_accepted_%7C_39_proposed-1a7f37)](./INDEX.md)
+[![decision status](https://img.shields.io/badge/decisions-13_accepted_%7C_38_proposed-1a7f37)](./INDEX.md)
 [![validation](https://img.shields.io/badge/index_coherence-enforced-1a7f37)](../../tools/validators/validate_adr_index.py)
 [![review route](https://img.shields.io/badge/CODEOWNERS-%40bartytime4life-8250df)](../../.github/CODEOWNERS)
 
 Architecture Decision Records preserve why KFM made—or is considering—a consequential architectural choice. They are append-only governance memory: one decision per record, explicit status, evidence, consequences, alternatives, migration impact, validation, correction, and rollback.
 
 > [!IMPORTANT]
-> A tracked ADR is not automatically accepted. ADR-0003, ADR-0006, ADR-0007, ADR-0029, ADR-0038, ADR-0040, ADR-0044, ADR-0045, ADR-0046, ADR-0047, ADR-0048, and ADR-0049 carry matching accepted source/index status in their stated scopes; the other 39 numbered records remain proposed. This summary does not independently promote any decision.
+> A tracked ADR is not automatically accepted. ADR-0003, ADR-0006, ADR-0007, ADR-0029, ADR-0038, ADR-0040, ADR-0044, ADR-0045, ADR-0046, ADR-0047, ADR-0048, ADR-0049, and ADR-0051 carry matching accepted source/index status in their stated scopes; the other 38 numbered records remain proposed. This summary does not independently promote any decision.
 
 **Quick links:** [Verified snapshot](#verified-snapshot) · [Authority](#authority-and-boundaries) · [Inventory](#inventory-contract) · [Lifecycle](#decision-lifecycle) · [ADR triggers](#when-an-adr-is-required) · [Naming](#naming-and-numbering) · [Authoring](#authoring-workflow) · [Validation](#validation) · [Review](#review-and-supersession) · [Open work](#open-governance-work)
 
@@ -65,14 +66,14 @@ Architecture Decision Records preserve why KFM made—or is considering—a cons
 
 ## Verified snapshot
 
-The inventory is recounted against `main@40761caa66f9f455aabd78565e99b186e9ad1fe6` plus the ADR-0003 acceptance (2026-11-20) and the ADR-0051 proposal (2026-12-22). The [ADR review](../reports/adr-review-2026-11-19.md) separates existing decisions, implementation observations and proposed changes.
+The inventory is recounted against `main@40761caa66f9f455aabd78565e99b186e9ad1fe6` plus the ADR-0003 acceptance (2026-11-20) and ADR-0051 (2026-12-22). The [ADR review](../reports/adr-review-2026-11-19.md) separates existing decisions, implementation observations and proposed changes.
 
 | Surface | Verified state | Meaning |
 |---|---:|---|
 | Direct Markdown files | 67 | Complete direct-child inventory in the proposed tree |
 | Numbered records | 51 | Unique, contiguous IDs `ADR-0001` through `ADR-0051` |
-| Numbered source metadata | 28 `proposed`; 11 `draft`; 12 `accepted` | `draft` normalizes to `proposed`; accepted source and index status agree for twelve records |
-| Verified accepted decisions | 12 | ADR-0003, ADR-0006, ADR-0007, ADR-0029, ADR-0038, ADR-0040, ADR-0044, ADR-0045, ADR-0046, ADR-0047, ADR-0048, and ADR-0049 carry matching source/index `accepted` status in their stated scopes |
+| Numbered source metadata | 27 `proposed`; 11 `draft`; 13 `accepted` | `draft` normalizes to `proposed`; accepted source and index status agree for thirteen records |
+| Verified accepted decisions | 13 | ADR-0003, ADR-0006, ADR-0007, ADR-0029, ADR-0038, ADR-0040, ADR-0044, ADR-0045, ADR-0046, ADR-0047, ADR-0048, ADR-0049, and ADR-0051 carry matching source/index `accepted` status in their stated scopes |
 | Explicit `NNNN` / `XXXX` placeholders | 4 | Unassigned scaffolds; not ADR numbers |
 | Slug-only ADR scaffolds | 8 | Unassigned scaffolds; not accepted decision records |
 | Template | 1 | [`ADR-template.md`](./ADR-template.md) |
@@ -195,7 +196,7 @@ Rules:
 
 Proposed [ADR-0050](./ADR-0050-bounded-site-subsurface-three-scenes.md) isolates the existing Site Three.js scenes as a decision requiring a scoped exception to ADR-0007. Source presence and this registration do not accept the exception.
 
-Proposed [ADR-0051](./ADR-0051-retire-inventory-generated-release-placeholders.md) would delete 25 placeholder files under `release/` that only look like release records. It remains under review and authorizes no deletion or baseline change.
+Accepted [ADR-0051](./ADR-0051-retire-inventory-generated-release-placeholders.md) deletes 25 placeholder files under `release/` that only looked like release records. It changes no real release record and no validator rule.
 
 Two numbered records use legacy filenames containing spaces and an em dash (`ADR-0007` and `ADR-0028`). Renaming them remains deferred pending inbound-link and history analysis.
 
@@ -248,7 +249,7 @@ The read-only [`docs-control-plane` workflow](../../.github/workflows/docs-contr
 
 - Record acceptance, narrowing or rejection of ADR-0050 before treating the existing Three.js scenes as a conforming renderer exception.
 - Review the revised ADR-0005 Site composition proposal; the retired shell is not a current implementation target.
-- Human acceptance review for the remaining 39 proposed numbered ADRs; accepted records retain any explicit later-review triggers in their own scopes.
+- Human acceptance review for the remaining 38 proposed numbered ADRs; accepted records retain any explicit later-review triggers in their own scopes.
 - Metadata normalization for 11 `draft` records without changing conservative `proposed` status.
 - Migration analysis for the two legacy space/em-dash filenames.
 - Disposition of 12 unassigned placeholder or slug-only scaffolds.

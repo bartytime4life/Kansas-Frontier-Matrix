@@ -6,7 +6,7 @@ version: v1.1-draft
 status: draft
 owners: TODO Roads/Rail/Trade domain steward + Docs steward + Release authority
 created: 2026-05-19
-updated: 2026-06-07
+updated: 2026-12-22
 policy_label: public
 related:
   - "docs/domains/roads-rail-trade/README.md"
@@ -372,11 +372,11 @@ Where:
 
 | `release_id` *(template)* | Title | State *(PROPOSED enum)* | Created | Spec hash | Manifest | Evidence bundle | Rollback target | Notes |
 |---|---|---|---|---|---|---|---|---|
-| `rel-roads-modern-network-v1-template` | *(template)* Kansas modern roads network — public layer | `DRAFT` | `YYYY-MM-DDTHH:MM:SSZ` | `jcs:sha256:…` | `release/manifests/rel-roads-modern-network-v1-template.json` | `data/proofs/evidence_bundle/<bundle_id>.json` | `null` *(initial)* | NEEDS VERIFICATION — rights confirmation for TIGER/Line + KDOT |
-| `rel-roads-rail-alignment-v1-template` | *(template)* Rail alignment & depot layer | `DRAFT` | `YYYY-MM-DDTHH:MM:SSZ` | `jcs:sha256:…` | `release/manifests/rel-roads-rail-alignment-v1-template.json` | `data/proofs/evidence_bundle/<bundle_id>.json` | `null` *(initial)* | NEEDS VERIFICATION — operator sensitivity review |
-| `rel-roads-historic-claim-v1-template` | *(template)* Historic route claims — generalized public view | `DRAFT` | `YYYY-MM-DDTHH:MM:SSZ` | `jcs:sha256:…` | `release/manifests/rel-roads-historic-claim-v1-template.json` | `data/proofs/evidence_bundle/<bundle_id>.json` | `null` *(initial)* | NEEDS VERIFICATION — overprecision denial test + uncertainty labels |
-| `rel-roads-corridor-trade-v1-template` | *(template)* Indigenous trade & mobility corridors — generalized polygons | `DRAFT` | `YYYY-MM-DDTHH:MM:SSZ` | `jcs:sha256:…` | `release/manifests/rel-roads-corridor-trade-v1-template.json` | `data/proofs/evidence_bundle/<bundle_id>.json` | `null` *(initial)* | NEEDS VERIFICATION — **rights-holder representative review required**; `RedactionReceipt` required |
-| `rel-roads-graph-connectivity-v1-template` | *(template)* Transport graph — derived connectivity projection | `DRAFT` | `YYYY-MM-DDTHH:MM:SSZ` | `jcs:sha256:…` | `release/manifests/rel-roads-graph-connectivity-v1-template.json` | `data/proofs/evidence_bundle/<bundle_id>.json` | `null` *(initial)* | NEEDS VERIFICATION — graph-projection rollback test (Atlas §13.K) required; **graph is derivative, not canonical** |
+| `rel-roads-modern-network-v1-template` | *(template)* Kansas modern roads network — public layer | `DRAFT` | `YYYY-MM-DDTHH:MM:SSZ` | `jcs:sha256:…` | none | `data/proofs/evidence_bundle/<bundle_id>.json` | `null` *(initial)* | NEEDS VERIFICATION — rights confirmation for TIGER/Line + KDOT |
+| `rel-roads-rail-alignment-v1-template` | *(template)* Rail alignment & depot layer | `DRAFT` | `YYYY-MM-DDTHH:MM:SSZ` | `jcs:sha256:…` | none | `data/proofs/evidence_bundle/<bundle_id>.json` | `null` *(initial)* | NEEDS VERIFICATION — operator sensitivity review |
+| `rel-roads-historic-claim-v1-template` | *(template)* Historic route claims — generalized public view | `DRAFT` | `YYYY-MM-DDTHH:MM:SSZ` | `jcs:sha256:…` | none | `data/proofs/evidence_bundle/<bundle_id>.json` | `null` *(initial)* | NEEDS VERIFICATION — overprecision denial test + uncertainty labels |
+| `rel-roads-corridor-trade-v1-template` | *(template)* Indigenous trade & mobility corridors — generalized polygons | `DRAFT` | `YYYY-MM-DDTHH:MM:SSZ` | `jcs:sha256:…` | none | `data/proofs/evidence_bundle/<bundle_id>.json` | `null` *(initial)* | NEEDS VERIFICATION — **rights-holder representative review required**; `RedactionReceipt` required |
+| `rel-roads-graph-connectivity-v1-template` | *(template)* Transport graph — derived connectivity projection | `DRAFT` | `YYYY-MM-DDTHH:MM:SSZ` | `jcs:sha256:…` | none | `data/proofs/evidence_bundle/<bundle_id>.json` | `null` *(initial)* | NEEDS VERIFICATION — graph-projection rollback test (Atlas §13.K) required; **graph is derivative, not canonical** |
 
 > **Append-only invariant.** The register MUST be **append-only** with respect to `release_id`. Corrections create a **new** `release_id` and append a row, then mark the prior row `SUPERSEDED` (or `REVOKED`) with a forward link. **Never silently edit** a prior released row.
 

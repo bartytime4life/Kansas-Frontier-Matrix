@@ -11,7 +11,7 @@ owners:
   - <data-steward>
   - <docs-steward>
   - <domain-stewards>
-updated: 2026-07-03
+updated: 2026-12-22
 tags: [kfm, release, signatures, signoff, evidence, validation, review]
 [/KFM_META_BLOCK_V2] -->
 
@@ -45,14 +45,14 @@ A signature packet is not the released artifact, not a manifest by itself, and n
 
 Current-session evidence confirms this README was a greenfield stub before this update.
 
-Current-session evidence also confirms one child signature packet already exists: `agri-county-crop-progress-2026Q2-001/`.
+No signature packet exists. The one placeholder packet was removed on 2026-12-22; see [removed placeholders](agriculture/removed-placeholders.md).
 
 ## Repo fit
 
 ```text
 release/
 ├── signatures/       # you are here
-│   └── agri-county-crop-progress-2026Q2-001/
+│   └── agriculture/removed-placeholders.md
 ├── agriculture/
 ├── candidates/
 ├── manifests/
@@ -69,7 +69,7 @@ This path belongs under the `release/` responsibility root because it records re
 
 | Packet | Scope | Status |
 |---|---|---|
-| `agri-county-crop-progress-2026Q2-001/` | Agriculture county crop progress, 2026 Q2, sequence 001. | Draft packet README exists. |
+| None | — | No release item has been signed. |
 
 Add new signature-packet directories only when a release-facing item needs its own reviewer signoff trail, stable packet ID, support-pointer index, and handoff record.
 
@@ -222,7 +222,7 @@ Recommended signature-record pattern:
 Examples:
 
 ```text
-agri-county-crop-progress-2026Q2-001/
+<packet-id>/
 2026-07-03_release-steward_signature.md
 2026-07-03_data-steward_signature.md
 ```

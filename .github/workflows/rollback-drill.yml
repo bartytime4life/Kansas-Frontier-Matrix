@@ -138,8 +138,6 @@ jobs:
               agriculture_schema_path,
               agriculture_drill_root / "README.md",
               Path("release/rollback_cards/README.md"),
-              Path("release/rollback_cards/agri-county-crop-progress-2026Q2-001.json"),
-              Path("release/rollback_cards/rel-atmosphere-pm25-2026-001.card.json"),
               release_fixture_root / "README.md",
               release_fixture_root / "valid/valid_prior_release_candidate.json",
               release_fixture_root / "valid/valid_withdrawal_candidate.json",
@@ -417,24 +415,10 @@ jobs:
 
           card_root = Path("release/rollback_cards")
           card_paths = sorted(card_root.glob("*.json"))
-          expected_cards = [
-              "agri-county-crop-progress-2026Q2-001.json",
-              "rel-atmosphere-pm25-2026-001.card.json",
-          ]
-          assert [path.name for path in card_paths] == expected_cards, (
-              "rollback-card root inventory changed; validate new records deliberately"
+          assert card_paths == [], (
+              "rollback-card root inventory changed; validate new records deliberately: "
+              f"{[path.as_posix() for path in card_paths]}"
           )
-          for path in card_paths:
-              card = json.loads(path.read_text(encoding="utf-8"))
-              assert card.get("status") == "PROPOSED"
-              assert card.get("path") == path.as_posix()
-              assert "id" not in card, (
-                  f"{path} unexpectedly looks schema-admissible; review whether it has "
-                  "crossed from documentation inventory into governed rollback authority"
-              )
-              assert card.get("notes") == [
-                  "Placeholder created from the current docs/domains markdown inventory."
-              ]
 
           print("CONFIRMED: the production rollback pipeline remains a placeholder while the generic RollbackCard entrypoint delegates to the canonical release validator.")
           print("CONFIRMED: generic and canonical RollbackCard fixture execution is byte-identical.")
@@ -443,7 +427,7 @@ jobs:
           print("CONFIRMED: the release RollbackCard schema is closed and its bounded local fixture profile passes.")
           print("CONFIRMED: the Agriculture RollbackCard schema remains a permissive id-only scaffold without its declared contract, fixtures, or validator.")
           print("CONFIRMED: direct Agriculture drill inventory contains guidance only.")
-          print(f"CONFIRMED: {len(card_paths)} root rollback-card JSON files remain non-conforming documentation placeholders.")
+          print("CONFIRMED: no root rollback-card JSON file is present.")
           print("WORKFLOW_SKIPPED_EXPLICIT: no production rollback was simulated.")
           print("WORKFLOW_HOLD: no accepted production rollback engine, target selection, signature/review verification, policy decision, receipt flow, external invalidation execution, or published-alias mutation exists.")
           print("No rollback card, receipt, proof, signature, release transition, or publication authority was created.")
@@ -462,7 +446,7 @@ jobs:
             echo
             echo "- The release RollbackCard profile remains closed and fixture-validated; the historical generic entrypoint delegates to the canonical validator with byte-identical fixture output, while the production pipeline remains a placeholder and rollback_apply.py is a digest-pinned synthetic-only rehearsal whose pinned generic and Hazards behavioral test bytes ran 29 cases directly in an isolated interpreter and temporary roots, bypassing import-path resolution."
             echo "- **WORKFLOW_SKIPPED_EXPLICIT / WORKFLOW_HOLD:** no production rollback engine, live target selection, signature/review verification, policy decision, receipt flow, external invalidation execution, or published-alias mutation is accepted."
-            echo "- The Agriculture RollbackCard profile and direct drill lane remain scaffolds, and the two root JSON cards remain documentation-inventory placeholders rather than schema-admissible rollback authority."
+            echo "- The Agriculture RollbackCard profile and direct drill lane remain scaffolds, and no root rollback-card JSON file is present."
             echo "- Result: ${{ job.status }}. No production rollback target was selected or mutated, and no card, receipt, proof, signature, release transition, or publication authority was created."
           } >> "$GITHUB_STEP_SUMMARY"
 

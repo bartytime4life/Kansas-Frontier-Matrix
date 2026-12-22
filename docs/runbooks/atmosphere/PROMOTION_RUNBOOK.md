@@ -91,7 +91,7 @@ related:
   - ../../../release/promotion_decisions/README.md
   - ../../../release/reviews/atmosphere/README.md
   - ../../../release/manifests/README.md
-  - ../../../release/rollback_cards/rel-atmosphere-pm25-2026-001.card.json
+  - ../../../release/signatures/agriculture/removed-placeholders.md
   - ../../../tools/validators/promotion_gate/README.md
   - ../../../tools/validators/release/validate_promotion_receipt.py
   - ../../../tests/release/test_promotion_gate.py

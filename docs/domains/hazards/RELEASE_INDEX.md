@@ -6,7 +6,7 @@ version: v2
 status: draft
 owners: <docs-steward> · <hazards-domain-steward> · <release-manager>
 created: 2026-05-17
-updated: 2026-06-05
+updated: 2026-12-22
 policy_label: public
 related:
   - docs/domains/hazards/README.md
@@ -345,13 +345,13 @@ Sources: KFM Domains Culmination Atlas §24.6.1; Encyclopedia §7.10.H; Idea Ind
 ## 7. Active releases registry
 
 > [!NOTE]
-> **PROPOSED template.** No live Hazards releases are CONFIRMED in this session. The rows below are illustrative placeholders showing the schema each row should follow when populated. **NEEDS VERIFICATION** against the mounted repo before any row is treated as fact.
+> **PROPOSED template.** No live Hazards releases are CONFIRMED in this session. The rows below are plans, not releases; their placeholder files were [removed on 2026-12-22](../../../release/signatures/agriculture/removed-placeholders.md). They show the schema each row should follow when populated. Promoted Hazards datasets are recorded in `release/manifests/hazards/`. **NEEDS VERIFICATION** against the mounted repo before any row is treated as fact.
 
 | Release ID | Layer / artifact | Vintage | `release_state` | Source role (§24.1.1) | Sensitivity | `ReleaseManifest` | `PromotionDecision` | Rollback target | Last reviewed |
 |---|---|---|---|---|---|---|---|---|---|
-| `hazards-r0001` *(PROPOSED)* | `hazards-historical-events-ks` | 1950–2024 | `released` *(PROPOSED)* | `observed` / `administrative` | T0 public-safe | `release/manifests/hazards-r0001.yaml` *(PROPOSED)* | `release/promotion_decisions/hazards-r0001.yaml` *(PROPOSED)* | — *(first release)* | `<YYYY-MM-DD>` |
-| `hazards-r0002` *(PROPOSED)* | `hazards-nfhl-context-ks` | NFHL `<vintage>` | `released` *(PROPOSED)* | `regulatory` | public-safe + *"verify with authority"* | `release/manifests/hazards-r0002.yaml` *(PROPOSED)* | `release/promotion_decisions/hazards-r0002.yaml` *(PROPOSED)* | — | `<YYYY-MM-DD>` |
-| `hazards-r0003` *(PROPOSED)* | `hazards-firms-detections-ks` | `<rolling cadence>` | `released` *(PROPOSED)* | `observed` (detection) | public-safe + provisional badging | `release/manifests/hazards-r0003.yaml` *(PROPOSED)* | `release/promotion_decisions/hazards-r0003.yaml` *(PROPOSED)* | — | `<YYYY-MM-DD>` |
+| `hazards-r0001` *(PROPOSED)* | `hazards-historical-events-ks` | 1950–2024 | planned; never released | `observed` / `administrative` | T0 public-safe | none | none | — *(first release)* | `<YYYY-MM-DD>` |
+| `hazards-r0002` *(PROPOSED)* | `hazards-nfhl-context-ks` | NFHL `<vintage>` | planned; never released | `regulatory` | public-safe + *"verify with authority"* | none | none | — | `<YYYY-MM-DD>` |
+| `hazards-r0003` *(PROPOSED)* | `hazards-firms-detections-ks` | `<rolling cadence>` | planned; never released | `observed` (detection) | public-safe + provisional badging | none | none | — | `<YYYY-MM-DD>` |
 
 > [!TIP]
 > **First credible thin slice** for Hazards (CONFIRMED, KFM Encyclopedia §7.10 / Atlas §12): a historical flood/severe-weather event fixture plus NFHL context and an exposure summary, **with warning feeds disabled or contextual-only**. Use this as the seed pattern for `hazards-r0001`.
@@ -412,7 +412,7 @@ A candidate dossier under `release/candidates/hazards/<candidate-id>/` SHOULD co
 
 | Release | State | Vintage | Manifest | Promotion | Notes |
 |---|---|---|---|---|---|
-| `hazards-r0001-v1` | `released` | 1950–2024 | `release/manifests/hazards-r0001-v1.yaml` | `release/promotion_decisions/hazards-r0001-v1.yaml` | initial thin slice; NCEI Storm Events archive |
+| `hazards-r0001-v1` | planned; never released | 1950–2024 | none | none | initial thin slice; NCEI Storm Events archive |
 
 </details>
 
@@ -421,7 +421,7 @@ A candidate dossier under `release/candidates/hazards/<candidate-id>/` SHOULD co
 
 | Release | State | Vintage | Manifest | Promotion | Notes |
 |---|---|---|---|---|---|
-| `hazards-r0002-v1` | `released` | NFHL `<vintage>` | `release/manifests/hazards-r0002-v1.yaml` | `release/promotion_decisions/hazards-r0002-v1.yaml` | regulatory **context**, not determination |
+| `hazards-r0002-v1` | planned; never released | NFHL `<vintage>` | none | none | regulatory **context**, not determination |
 
 </details>
 
@@ -430,7 +430,7 @@ A candidate dossier under `release/candidates/hazards/<candidate-id>/` SHOULD co
 
 | Release | State | Vintage | Manifest | Promotion | Notes |
 |---|---|---|---|---|---|
-| `hazards-r0003-v1` | `released` | rolling | `release/manifests/hazards-r0003-v1.yaml` | `release/promotion_decisions/hazards-r0003-v1.yaml` | provisional badge required |
+| `hazards-r0003-v1` | planned; never released | rolling | none | none | provisional badge required |
 
 </details>
 

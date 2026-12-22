@@ -3,20 +3,21 @@ doc_id: kfm://adr/ADR-0051
 adr_id: ADR-0051
 title: "ADR-0051 — Retire inventory-generated placeholder release records"
 type: adr
-version: v1.0
-status: proposed
-effective_decision_status: proposed
+version: v1.1
+status: accepted
+effective_decision_status: accepted
 owners: ["project-owner"]
 owner_status: "Repository owner decides; CODEOWNERS routing is not acceptance."
 reviewers_required:
   - Repository owner
 created: 2026-12-22
 updated: 2026-12-22
+accepted_on: 2026-12-22
 policy_label: public
-truth_posture: "PROPOSED retirement; the current files and the topology-check results are observed"
+truth_posture: "ACCEPTED retirement; section 2 describes the files before removal"
 responsibility_root: docs/
 owning_root: docs/
-responsibility: "Propose retiring 25 inventory-generated placeholder files from release/ and record how the topology baseline would shrink."
+responsibility: "Record the decision to retire 25 inventory-generated placeholder files from release/ and how the topology baseline shrinks."
 current_path: docs/adr/ADR-0051-retire-inventory-generated-release-placeholders.md
 supersedes: []
 superseded_by: []
@@ -36,13 +37,13 @@ related:
   - tools/validators/directory_governance/repository_topology_baseline.json
 tags: [kfm, adr, proposed, release, placeholder, topology]
 notes:
-  - "This record begins proposed. A merge or an index row does not accept it."
-  - "No file is deleted, renamed or relabelled and no baseline entry changes in the change that adds this record."
+  - "Accepted by the project owner on 2026-12-22 by choosing 'Delete them and keep a list' on a decision card. The merge of the proposal in PR #6596 was not the acceptance."
+  - "Acceptance and removal land in the same change."
 [/KFM_META_BLOCK_V2] -->
 
 # ADR-0051 — Retire inventory-generated placeholder release records
 
-> **Proposed decision:** delete the 25 placeholder files under `release/` that only look
+> **Decision:** delete the 25 placeholder files under `release/` that only look
 > like release records, keep one plain list of what was removed, and let the topology
 > baseline shrink to match.
 
@@ -50,10 +51,10 @@ notes:
 
 | Field | Current value |
 |---|---|
-| Source/effective status | `proposed` / `proposed`; not binding |
+| Source/effective status | `accepted` / `accepted`, 2026-12-22 |
 | Scope | The 25 files listed in section 4.2, one packet README, and the references to them |
 | Decision owner | Repository owner |
-| Implementation maturity | None. Results below come from a scratch copy |
+| Implementation maturity | Implemented in the change that accepts this record. Section 3 results come from a scratch copy |
 | Governing authority | ADR-0029 and Directory Rules v2, unchanged |
 | Supersedes / superseded by | None |
 
@@ -180,8 +181,8 @@ hosted check run on the implementing pull request before merge.
 
 ## 7. Implementation, migration, and compatibility
 
-1. Accept this record, or choose another option, by an explicit owner decision.
-2. In one later pull request: delete the files, add the removal list, repair references,
+1. The owner accepted this record on 2026-12-22.
+2. In one pull request: delete the files, add the removal list, repair references,
    update the two workflows and regenerate the baseline.
 3. Update the Phase 0 entry in the delivery plan and issue #6508.
 
@@ -196,10 +197,9 @@ two are `artifacts/release/people-dna-land/release_manifest.json` and
 |---|---|
 | Baseline transition for the proposed end state, run through `validate_baseline_transition` on a scratch copy | PASS |
 | ADR index validator and its tests, for this record | See the pull request |
-| `make repository-topology`, both workflows and link checks on the real deletion | NOT RUN; required before the implementing change merges |
+| `make repository-topology`, both workflows and link checks on the real deletion | See the implementing pull request |
 
-Acceptance needs an explicit owner decision naming this record. Merging the proposal is
-not acceptance.
+The owner accepted this record explicitly. No independent review took place.
 
 ## 9. Rollback, correction, and supersession
 
@@ -230,3 +230,4 @@ for a signature.
 | Date | Change |
 |---|---|
 | 2026-12-22 | Proposed |
+| 2026-12-22 | Accepted by the project owner and implemented |

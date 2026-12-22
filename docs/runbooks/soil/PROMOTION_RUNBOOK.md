@@ -71,7 +71,7 @@ related:
   - ../../../data/published/layers/soil/README.md
   - ../../../release/candidates/soil/README.md
   - ../../../release/manifests/README.md
-  - ../../../release/manifests/agri-soil-crop-suitability-v1-001.json
+  - ../../../release/signatures/agriculture/removed-placeholders.md
   - ../../../tests/domains/soil/README.md
   - ../../../tools/validators/domains/soil/README.md
 notes:
@@ -102,10 +102,9 @@ execute promotion, release, deployment, or publication.
 > is available for promotion review.
 
 > [!CAUTION]
-> `release/manifests/agri-soil-crop-suitability-v1-001.json` is explicitly
-> `PROPOSED` and says it was created from documentation inventory. Its filename
-> is not release evidence, and it must not be used as a substitute Soil
-> candidate or release manifest.
+> `agri-soil-crop-suitability-v1-001.json` was an empty placeholder and was
+> [removed on 2026-12-22](../../../release/signatures/agriculture/removed-placeholders.md).
+> Do not restore it or use it as a substitute Soil candidate or release manifest.
 
 > [!IMPORTANT]
 > KFM Soil material is not agronomic, engineering,
@@ -165,7 +164,7 @@ The preflight is intentionally fail-closed. At the pinned repository snapshot:
 |---|---|---|
 | Candidate inventory | `release/candidates/soil/` contains only `README.md` | `HOLD`: there is no immutable candidate identity to review |
 | Soil release index | `docs/domains/soil/RELEASE_INDEX.md` says `Greenfield placeholder.` | `HOLD`: no authoritative Soil release inventory is established |
-| Manifest-like Soil file | `release/manifests/agri-soil-crop-suitability-v1-001.json` is `PROPOSED` and inventory-derived | Do not treat it as a candidate-bound release record |
+| Manifest-like Soil file | `agri-soil-crop-suitability-v1-001.json` was an inventory placeholder, removed on 2026-12-22 | Do not treat it as a candidate-bound release record |
 | Proof inventory | `data/proofs/soil/` contains only `README.md` and `.gitkeep` | `HOLD`: no Soil proof artifact or ProofPack is available |
 | Published inventory | `data/published/soil/` contains only `README.md` and `.gitkeep` | No public Soil payload is established by the repository lane |
 | Source registry | The canonical subtype-first Soil registry and source-family YAML files exist; the inspected `nrcs-ssurgo.yaml` is a `PROPOSED` placeholder | File presence does not prove admission, rights, currentness, or candidate use |
