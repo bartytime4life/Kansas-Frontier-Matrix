@@ -138,7 +138,9 @@ The passive observer now also retains `transitions`, an independent 64-record fi
 The automatic 3DEP watchdog is now scoped to the currently attached DEM source
 instance, independent of the overall map runtime state:
 
-- No current decoded mesh tile after 10 seconds: recover to Mapzen, once.
+- No current decoded mesh tile after 10 seconds in which the page could respond:
+  recover to Mapzen, once. Time lost while the page was frozen is returned, plus
+  one second to read queued answers (see below).
 - A current in-view mesh tile with native decoder data: permit the rest of
   that same startup to settle, with a single absolute 25-second ceiling.
 - Current source is fully loaded: cancel the watchdog. Do not change the
@@ -148,6 +150,7 @@ instance, independent of the overall map runtime state:
   old watchdog. A delayed event may only trigger a fresh current-state read.
 - HTTP response status, decorative shade tiles and a stale detached source
   never extend the deadline or establish readiness.
+- The 25-second ceiling is wall-clock time. A freeze never moves it.
 - The 40-second individual server export timeout remains unchanged. No new
   polling, network requests, cache changes or modified test wait allowances.
 
@@ -167,3 +170,19 @@ Desktop and mobile assertions require the attached mesh to settle after the
 original 10-second deadline without a false fallback. The original successful and outage
 journeys are retained. This is a candidate pending actual browser runs; neither
 the 25-second bound nor synthetic proof qualifies a live provider.
+
+## Frozen page before the first decoded tile (2026-12-22)
+
+Hosted run 49191594114 failed the initial readiness case after the
+progress-aware watchdog had merged. Its trace shows five successful 3DEP
+answers about 2.2 s after the observer attached, then no page activity at all
+until 10.9 s. The overdue 10-second timer ran before the page could decode the
+answers waiting in its queue, so working terrain was replaced by the fallback.
+
+Until a tile decodes, the watchdog now wakes every second. A wake more than
+250 ms overdue shows that the page was frozen. This is a local timer; it sends
+no requests. `terrain detail frozen page keeps answered 3DEP` freezes the real
+page for 10.5 s with the answers in flight and requires 3DEP to stay selected.
+
+A renderer that needs more than 25 seconds to settle still falls back, by
+design. This does not explain that freeze or qualify a live provider.

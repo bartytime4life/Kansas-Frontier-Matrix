@@ -112,6 +112,14 @@ export function createBasemapHealth(maxFailures = 128) {
         if (f.kind === "tile" && f.tile && !basemapTileInView(f.tile, view)) failures.splice(i, 1);
       }
     },
+    /** Tiles of this exact source instance that are still missing. */
+    failedTiles(sourceId: string, sourceInstance: object): { z: number; x: number; y: number }[] {
+      return failures.flatMap(f => {
+        if (f.kind !== "tile" || !f.tile || f.sourceId !== sourceId || f.sourceInstance !== sourceInstance) return [];
+        const [z, x, y] = f.tile.split("/").map(Number);
+        return [{ z, x, y }];
+      });
+    },
     warning(): string | null {
       if (overflowed) return "Basemap failures exceeded the health tracking bound. Coverage remains unknown; choose another basemap or retry. Map controls and records remain available.";
       return failures.some(f => f.kind === "tile") ? BASEMAP_TILE_WARNING : failures.length ? BASEMAP_SOURCE_WARNING : null;

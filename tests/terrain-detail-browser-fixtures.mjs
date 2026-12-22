@@ -85,7 +85,7 @@ function observeTerrainReadiness(map, on, transitionRecorder) {
   record('attached'); surface();
 }
 
-export async function terrainBrowserFixtures(origin, { fail3dep = true, flatHeight = null, traceReadiness = false, delay3dep = null } = {}) {
+export async function terrainBrowserFixtures(origin, { fail3dep = true, flatHeight = null, traceReadiness = false, delay3dep = null, stallPageMs = 0 } = {}) {
   const compiled = { exports: {} };
   const source = await readFile('app/3dep-dem-tiles.ts', 'utf8');
   new Function('exports', 'require', ts.transpileModule(source, {
@@ -97,7 +97,7 @@ export async function terrainBrowserFixtures(origin, { fail3dep = true, flatHeig
   const hits = { mapzen: 0, usgs: 0, instrumented: 0 };
   const transport = { responses: [], dropped: 0 };
   let failure = fail3dep, first3depRequestAt = null, delayedReleaseAt = null;
-  let mapzenFailure = false;
+  let mapzenFailure = false, pendingStallMs = stallPageMs;
   const mapzen = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/';
   return {
     hits, transport, fail3dep: value => { failure = value; }, failMapzen: value => { mapzenFailure = value; }, waitTimeoutMs: 45000,
@@ -133,6 +133,15 @@ export async function terrainBrowserFixtures(origin, { fail3dep = true, flatHeig
         if (traceReadiness) {
           if (transport.responses.length === 256) { transport.responses.splice(128, 1); transport.dropped++; }
           transport.responses.push(response);
+        }
+        // Freeze the real page before its first 3DEP answer is delivered, as a
+        // long software-rendered frame does. The answers then wait, unread, in
+        // the page's queue. Nothing about the application's clock is changed.
+        if (usgs && pendingStallMs > 0) {
+          const until = pendingStallMs;
+          pendingStallMs = 0;
+          void call('Runtime.evaluate', { expression: `(()=>{const end=performance.now()+${until};while(performance.now()<end);})()` });
+          await new Promise(resolve => setTimeout(resolve, 100));
         }
         // A bounded shared release time allows early real DEM progress while
         // delaying the remaining successful synthetic responses past 10 s.

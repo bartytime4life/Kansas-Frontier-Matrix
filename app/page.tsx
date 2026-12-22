@@ -160,6 +160,7 @@ import { useEarthEngineContext } from "./earth-engine-context-client";
 import { EARTH_ENGINE_CONTEXT_LAYERS } from "./earth-engine-context";
 import { applyProjectionNavigationLimits, approachProjectionChange, earthFrameZoom, scaleTravelEase, scaleTravelMs, GLOBE_VIEWPOINTS, REGIONAL_NAVIGATION_BOUNDS } from "./globe-context";
 import { classifyBasemapError, createBasemapHealth, isMapRequestCancelled } from "./basemap-health";
+import { createBasemapTileRetry } from "./basemap-retry";
 import { installBasemapDiagnostics } from "./basemap-diagnostics";
 import { browserRenderBudget, controlOwnsMapSourceErrors, createMapStyleReadyCheck, mapRuntimeErrorCode, readRenderQuality, sampleMapRuntimeHealth, QUALITY_STORAGE_KEY, type MapRuntimeCheckFailure, type RenderQuality } from "./map-performance";
 import { webgl2Available } from "./webgl-support";
@@ -6928,6 +6929,7 @@ export default function Home() {
     let cancelSettledViewCommit = () => {};
     let stopStormDeskProbe = () => {};
     let stopBasemapDiagnostics = () => {};
+    let stopBasemapRetry = () => {};
     let stopStyleReadyCheck = () => {};
     const rasterRetryTimers = new Map<OfficialContextId, number>();
     const rasterRetryCounts = new Map<OfficialContextId, number>();
@@ -6952,6 +6954,19 @@ export default function Home() {
       setMaplibreProbe((current) => ({ ...current, version, workerConfigured: true, runtimeAssetsReady: true, webgl2: true, error: null }));
       try {
         const basemapHealth = createBasemapHealth();
+        const basemapRetry = createBasemapTileRetry({
+          failedTiles: () => {
+            const source = map.getSource(BASEMAP_RELIEF_DEM_SOURCE_ID);
+            // Live 3DEP relief keeps its explicit Retry; only the display DEM recovers by itself.
+            const tiles = (source?.serialize() as { tiles?: string[] } | undefined)?.tiles?.[0];
+            return source && tiles === ACTIVE_TERRAIN_SOURCE.tileTemplate ? basemapHealth.failedTiles(BASEMAP_RELIEF_DEM_SOURCE_ID, source) : [];
+          },
+          refresh: tiles => map.refreshTiles(BASEMAP_RELIEF_DEM_SOURCE_ID, tiles),
+          paused: () => document.hidden || !styleGenerationReadyRef.current,
+          schedule: (callback, delay) => window.setTimeout(callback, delay),
+          cancel: timer => window.clearTimeout(timer),
+        });
+        stopBasemapRetry = basemapRetry.stop;
         basemapHealth.beginStyle();
         basemapHealthRef.current = basemapHealth;
         retireTerrainFailureRef.current = () => {
@@ -7902,6 +7917,7 @@ export default function Home() {
             const mutationError = mapMutationErrorRef.current;
             const settledBounds = map.getBounds();
             basemapHealth.retainInView({ west: settledBounds.getWest(), east: settledBounds.getEast(), south: settledBounds.getSouth(), north: settledBounds.getNorth(), zoom: map.getZoom() });
+            basemapRetry.settled();
             const basemapWarning = basemapHealth.warning();
             const ready = probe.styleLoaded
               && probe.canvasReady
@@ -7961,6 +7977,7 @@ export default function Home() {
       terrainDrawingRef.current = null;
       stopStormDeskProbe();
       stopBasemapDiagnostics();
+      stopBasemapRetry();
       basemapHealthRef.current = null;
       retireTerrainFailureRef.current = null;
       stopStyleReadyCheck();

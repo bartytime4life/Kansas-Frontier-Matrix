@@ -36,7 +36,7 @@ function harness(basemap='aviation-chart') {
   const states = [], exports = {}, basemapHealth = health.createBasemapHealth(); basemapHealth.beginStyle();
   const specs = {'basemap-relief-dem':dem,openmaptiles:{type:'vector',url:'https://example.invalid/planet'},'orientation-kansas':{type:'geojson',data:{type:'FeatureCollection',features:[]}}};
   const sources = Object.fromEntries(Object.entries(specs).map(([id,spec])=>[id,{serialize:()=>spec}]));
-  const ctx = {...perf,...health,exports,states,basemapHealth,basemapHealthRef:{current:basemapHealth},
+  const ctx = {...perf,...health,exports,states,basemapHealth,basemapRetry:{settled(){ctx.retryChecks=(ctx.retryChecks??0)+1;}},basemapHealthRef:{current:basemapHealth},
     basemapRef:{current:basemap},basemap,
     BASEMAPS:{'aviation-chart':{title:'Aviation chart',style:{sources:specs}},midnight:{title:'Midnight navy',style:{sources:{'basemap-relief-dem':dem,'orientation-kansas':specs['orientation-kansas']}}}},
     VECTOR_BASEMAPS:new Set(['standard','aviation-chart']),LAYER_REGISTRY:[],OFFICIAL_CONTEXT_BY_SOURCE_ID:{},OFFICIAL_CONTEXT_SOURCES:[],
@@ -73,6 +73,9 @@ test('a current failed tile remains warned after idle and source settlement',()=
   const h=harness();h.error(event());h.data({...event(),isSourceLoaded:true});h.idle();
   assert.equal(h.states.at(-1).message,health.BASEMAP_TILE_WARNING);
   assert.doesNotMatch(JSON.stringify(h.states),/private|secret/);
+});
+test('a settled view offers its remaining failed tiles for bounded recovery',()=>{
+  const h=harness();h.error(event());assert.equal(h.ctx.retryChecks,undefined);h.idle();assert.equal(h.ctx.retryChecks,1);
 });
 test('successful reload of the actual failed tile clears its warning',()=>{
   const h=harness();h.error(event());h.data(event('basemap-relief-dem','loaded'));h.idle();

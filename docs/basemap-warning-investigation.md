@@ -205,3 +205,21 @@ Repository placement uses the existing Node composition's `app/`, `tests/`
 and `docs/` responsibilities. Merge, installation and deployment require
 separate owner authorization. No geographic dataset, provider endpoint,
 dependency, DNS, runtime setting or source-activation change is included.
+
+## Automatic relief recovery (2026-12-22)
+
+MapLibre 6.9.0 does not request an errored tile again while it stays in view.
+One brief failure during Follow, Orbit or resizing could therefore leave a relief
+gap and its warning in the settled view until the visitor moved away or changed
+the basemap, even after the provider had recovered.
+
+When the map settles, `basemap-retry.ts` now asks again for the relief tiles
+that `basemap-health.ts` still reports as missing: after 6 seconds, then after
+12 more. It requests only those tiles, so relief already on screen is not at
+risk. A lasting outage stops after the second attempt and keeps its warning.
+A hidden page waits without using an attempt. Only the Mapzen display DEM is
+covered; live 3DEP keeps its explicit Retry.
+
+The browser case `basemap relief recovers by itself after a brief outage and
+resize` uses synthetic tiles. It shows recovery from a transient failure. It does
+not identify what made the live relief requests fail in November.
