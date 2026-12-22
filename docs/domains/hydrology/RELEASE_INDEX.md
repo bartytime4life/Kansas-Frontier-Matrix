@@ -474,11 +474,10 @@ Cross-domain releases are indexed by the domain whose `release_id` owns the arti
 > convenience. A regulatory layer is not an observation; an operational warning is not
 > life-safety authority inside KFM. [DOM-HYD]
 >
-> **NEEDS VERIFICATION:** the project notes that USGS APIs "occasionally restructure" and that
-> watchers must track API versions explicitly, but it does **not** state a specific
-> `waterservices.usgs.gov` phase-out date. Any specific deprecation timeline (e.g., a
-> particular year) is NEEDS VERIFICATION against current USGS documentation before being
-> asserted — pin clients to a recorded API version regardless.
+> **CONFIRMED 2026-12-21:** USGS shuts down `waterservices.usgs.gov` on 2027-02-22
+> ([schedule](https://waterdata.usgs.gov/blog/wdfn-waterservices-degradation)). The replacement is
+> `api.waterdata.usgs.gov`. USGS APIs "occasionally restructure", so watchers must track API versions
+> explicitly and pin clients to a recorded API version.
 
 [Back to top](#hydrology--release-index)
 
