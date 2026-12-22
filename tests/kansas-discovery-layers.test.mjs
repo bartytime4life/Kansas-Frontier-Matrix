@@ -806,3 +806,28 @@ test("the hunting-access overview carries one point per tract with only acres an
   assert.equal(clusters.officialClusterSummary("kdwp-wildlife-areas", cluster), null, "wildlife areas have no overview");
 });
 
+
+test("the wind turbine layer reads its feed, draws undated turbines apart and keeps the chosen year when layers are rebuilt", async () => {
+  const id = "uswtdb-wind-turbines", source = context.OFFICIAL_CONTEXT_BY_ID[id];
+  const { response, body, seen } = await callFeed(id, [
+    { case_id: 1, p_name: "Synthetic Wind", p_year: 2009, xlong: -99.9, ylat: 37.6 }, { case_id: 2, p_name: "Synthetic Wind", p_year: null, xlong: -99.8, ylat: 37.6 },
+  ]);
+  assert.equal(response.status, 200); assert.equal(body.featureCount, 2); assert.equal(seen.length, 1); assert.match(seen[0], /^https:\/\/energy\.usgs\.gov\/api\/uswtdb\//);
+  const visibility = Object.fromEntries(context.OFFICIAL_CONTEXT_SOURCES.map(item => [item.id, item.id === id]));
+  const opacity = Object.fromEntries(context.OFFICIAL_CONTEXT_SOURCES.map(item => [item.id, item.defaultOpacity]));
+  const { map, sources, layers } = mapHarness();
+  map.setFilter = (layer, filter) => { layers.get(layer).filter = filter; };
+  context.applyOfficialContextState(map, { ...visibility, [id]: false }, opacity, {});
+  assert.equal(sources.has(source.sourceId), false, "off by default and no source until it is shown");
+  context.applyOfficialContextState(map, visibility, opacity, { [id]: body });
+  assert.equal(sources.get(source.sourceId).cluster, undefined, "every turbine is its own dot");
+  assert.deepEqual(layers.get(source.layerIds[0]).filter, ["!", ["has", "startYear"]]);
+  context.setWindTurbineYear(map, 2012);
+  assert.deepEqual(layers.get(source.layerIds[0]).filter, ["boolean", false]);
+  // A new map style drops the layers; they come back on the year the visitor chose.
+  sources.clear(); layers.clear();
+  context.applyOfficialContextState(map, visibility, opacity, { [id]: body });
+  assert.deepEqual(layers.get(source.layerIds[1]).filter, ["all", ["has", "startYear"], ["<=", ["get", "startYear"], 2012]]);
+  context.setWindTurbineYear(map, null);
+  assert.deepEqual(layers.get(source.layerIds[1]).filter, ["has", "startYear"]);
+});

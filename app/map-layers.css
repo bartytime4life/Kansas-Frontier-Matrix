@@ -309,3 +309,19 @@
 .aviation-profile figcaption { font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
 .aviation-profile figcaption ol { padding-left: 22px; }
 .aviation-profile figcaption li { margin: 8px 0; }
+/* Wind turbines: one bar for each start year, lined up with the slider beneath it. */
+.turbine-years { display: grid; gap: 4px; margin: 6px 16px 10px 67px; color: #c4d4dc; font-size: 12px; line-height: 1.4; }
+.turbine-years-bars { display: flex; align-items: flex-end; gap: 1px; height: 44px; padding: 0 4px; border-bottom: 1px solid rgba(210, 225, 216, .28); }
+.turbine-years-bars i { flex: 1; min-width: 0; border-radius: 1px 1px 0 0; }
+.turbine-years-bars i[data-later="true"] { opacity: .22; }
+.turbine-years label span { color: #c4d4dc; font-size: 12px; }
+.turbine-years b { color: var(--gold); font-variant-numeric: tabular-nums; }
+.turbine-years input { display: block; width: 100%; min-height: 32px; margin: 0; cursor: pointer; }
+.turbine-years-ends { display: flex; align-items: center; justify-content: space-between; font-variant-numeric: tabular-nums; }
+.turbine-years button { min-height: 32px; border: 1px solid #547873; border-radius: 6px; background: #183a3e; color: #a8e3db; padding: 4px 10px; font-size: 12px; cursor: pointer; }
+.turbine-years button[aria-pressed="true"] { background: #a8e3db; color: #0f2a2c; }
+.turbine-years button:focus-visible { outline: 2px solid #8cddd7; outline-offset: 2px; }
+.official-context-row .turbine-years p { font-size: 12px; line-height: 1.4; display: grid; gap: 2px; margin: 0; }
+.turbine-years strong { color: #eef7f2; font-weight: 600; font-variant-numeric: tabular-nums; }
+.turbine-years-ends { font-size: 12px; }
+@media (max-width: 980px) { .turbine-years { margin-left: 16px; } .turbine-years input, .turbine-years button { min-height: 44px; } }

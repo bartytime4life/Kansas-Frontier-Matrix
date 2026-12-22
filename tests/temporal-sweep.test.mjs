@@ -28,7 +28,8 @@ const mapKeysModuleUrl = await compileModuleUrl("map-keys");
 const hdModuleUrl = await compileModuleUrl("hd-rasters");
 const referenceModuleUrl = await compileModuleUrl("kansas-reference-layers", source => source.replace('from "./kansas-bridge-records";', `from "${bridgeModuleUrl}";`).replace('from "./map-keys";', `from "${mapKeysModuleUrl}";`));
 const kdotBridgesModuleUrl = await compileModuleUrl("kdot-bridges");
-const discoveryModuleUrl = await compileModuleUrl("kansas-discovery-layers", source => source.replace('from "./kdot-bridges";', `from "${kdotBridgesModuleUrl}";`));
+const turbinesModuleUrl = await compileModuleUrl("wind-turbines");
+const discoveryModuleUrl = await compileModuleUrl("kansas-discovery-layers", source => source.replace('from "./kdot-bridges";', `from "${kdotBridgesModuleUrl}";`).replace('from "./wind-turbines";', `from "${turbinesModuleUrl}";`));
 const contextClustersModuleUrl = await compileModuleUrl("context-clusters", source => source.replace('from "./kdot-bridges";', `from "${kdotBridgesModuleUrl}";`));
 const radarModuleUrl = await compileModuleUrl("noaa-radar");
 const satelliteModuleUrl = await compileModuleUrl("noaa-satellite");
@@ -42,7 +43,7 @@ const compositionModuleUrl = `data:text/javascript;base64,${Buffer.from("export 
 const civicModuleUrl = await compileModuleUrl("civic-districts");
 const deflockModuleUrl = await compileModuleUrl("deflock");
 const official = await import(await compileModuleUrl("live-context", (source) => source.replace('from "./civic-districts";', `from "${civicModuleUrl}";`).replace('from "./deflock";', `from "${deflockModuleUrl}";`).replace('from "./aquifer-layers";', `from "${aquiferModuleUrl}";`).replace('from "./kansas-reference-layers";', `from "${referenceModuleUrl}";`)
-  .replace('from "./kansas-discovery-layers";', `from "${discoveryModuleUrl}";`).replace('from "./kdot-bridges";', `from "${kdotBridgesModuleUrl}";`).replace('from "./context-clusters";', `from "${contextClustersModuleUrl}";`)
+  .replace('from "./kansas-discovery-layers";', `from "${discoveryModuleUrl}";`).replace('from "./kdot-bridges";', `from "${kdotBridgesModuleUrl}";`).replace('from "./wind-turbines";', `from "${turbinesModuleUrl}";`).replace('from "./context-clusters";', `from "${contextClustersModuleUrl}";`)
   .replace('from "./noaa-radar";', `from "${radarModuleUrl}";`)
   .replace('from "./noaa-satellite";', `from "${satelliteModuleUrl}";`)
   .replace('from "./lightning-data";', `from "${lightningModuleUrl}";`)
