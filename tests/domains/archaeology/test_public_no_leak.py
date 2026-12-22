@@ -7,9 +7,9 @@ fields. data/published/archaeology and pipelines/domains/archaeology/publish
 hold only README files. Each check fails with PUBLIC_NO_LEAK_NOT_IMPLEMENTED
 when its subject gains content, so the real tests must land in the same change.
 
-Two more checks cover the rest of data/published/: no archaeology
-directory there may hold anything but READMEs and the PROPOSED
-layers/archaeology/layer_registry.yaml, which registers no layer.
+One more check covers the rest of data/published/: no archaeology
+directory there may hold anything but READMEs. That includes a layer
+registry; the empty placeholder was removed on 2026-12-22.
 """
 from __future__ import annotations
 
@@ -28,7 +28,6 @@ DIRECTORIES = (
     "data/published/archaeology",
     "pipelines/domains/archaeology/publish",
 )
-LAYER_REGISTRY = "data/published/layers/archaeology/layer_registry.yaml"
 
 
 class HeldTests(unittest.TestCase):
@@ -60,18 +59,9 @@ class HeldTests(unittest.TestCase):
             if path.is_file() and "archaeology" in path.relative_to(REPO_ROOT / "data/published").parts[:-1]
             and path.suffix != ".md" and path.name != ".gitkeep"
         )
-        self.assertEqual(published, [LAYER_REGISTRY],
+        self.assertEqual(published, [],
                          f"{REASON}: archaeology content is published. Replace this hold with no-leak "
                          "tests that scan it for exact geometry, sensitive attributes and PII.")
-
-    def test_layer_registry_is_still_a_placeholder(self) -> None:
-        relative = LAYER_REGISTRY
-        lines = (REPO_ROOT / relative).read_text(encoding="utf-8").splitlines()
-        keys = sorted(line.split(":", 1)[0] for line in lines if line and not line[0].isspace() and ":" in line)
-        self.assertEqual(keys, ["notes", "path", "source_docs", "status"],
-                         f"{REASON}: {relative} now registers layers. Replace this hold with tests that "
-                         "scan every registered public layer, manifest and export for exact geometry.")
-        self.assertIn("status: PROPOSED", lines)
 
 
 if __name__ == "__main__":

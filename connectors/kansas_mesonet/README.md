@@ -283,8 +283,8 @@ Passing CI or merging a PR does not substitute for written source consent, polic
 | [`../../schemas/contracts/v1/sources/source_descriptor.schema.json`](../../schemas/contracts/v1/sources/source_descriptor.schema.json) | Nominal plural-path SourceDescriptor schema. | **CONFIRMED empty permissive PROPOSED scaffold** |
 | `../../schemas/contracts/v1/sensors/station_health.schema.json` | Referenced station-health schema. | **NOT FOUND AT EXACT PATH** |
 | [`../../data/registry/sources/`](../../data/registry/sources/README.md) | Source descriptor and activation responsibility. | **CONFIRMED registry contract** |
-| [`../../data/registry/sources/soil/ks-mesonet.yaml`](../../data/registry/sources/soil/ks-mesonet.yaml) | Soil-slug registry placeholder. | **CONFIRMED PROPOSED / incomplete** |
-| [`../../data/registry/sources/agriculture/ks_mesonet.yaml`](../../data/registry/sources/agriculture/ks_mesonet.yaml) | Agriculture underscore registry placeholder. | **CONFIRMED PROPOSED / incomplete** |
+| `../../data/registry/sources/soil/ks-mesonet.yaml` (empty placeholder, removed 2026-12-22) | Soil-slug registry placeholder. | **CONFIRMED PROPOSED / incomplete** |
+| `../../data/registry/sources/agriculture/ks_mesonet.yaml` (empty placeholder, removed 2026-12-22) | Agriculture underscore registry placeholder. | **CONFIRMED PROPOSED / incomplete** |
 | [`../../data/registry/sources/agriculture/kansas-mesonet.yaml`](../../data/registry/sources/agriculture/kansas-mesonet.yaml) | Agriculture hyphen registry placeholder. | **CONFIRMED PROPOSED / incomplete** |
 | [`../../control_plane/source_authority_register.yaml`](../../control_plane/source_authority_register.yaml) | Machine source-authority register. | **CONFIRMED PROPOSED / entries empty** |
 | [`../../tests/domains/soil/`](../../tests/domains/soil/README.md) | Soil domain test documentation. | **CONFIRMED v0.1 / executable depth unverified** |

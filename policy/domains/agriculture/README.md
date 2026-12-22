@@ -630,7 +630,7 @@ Downstream systems must reject obligations they cannot enforce. Silently droppin
 
 | Path | Package / form | Current default | Current maturity | Conflict |
 |---|---|---:|---|---|
-| [`../../sensitivity/agriculture/aggregation_thresholds.yaml`](../../sensitivity/agriculture/aggregation_thresholds.yaml) | Placeholder YAML | none | No threshold values | Overlaps child sublane |
+| `../../sensitivity/agriculture/aggregation_thresholds.yaml` (empty placeholder, removed 2026-12-22) | Placeholder YAML | none | No threshold values | Overlaps child sublane |
 | [`../../sensitivity/agriculture/farm_operator_join.rego`](../../sensitivity/agriculture/farm_operator_join.rego) | generated sensitivity package | `allow := false` | Scaffold only | Separate namespace/root |
 
 ### Activation preconditions

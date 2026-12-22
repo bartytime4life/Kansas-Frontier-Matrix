@@ -32,14 +32,14 @@ historical registry issues remain in [SOURCE_REGISTRY.md](SOURCE_REGISTRY.md).
 | Family | Repository record | Intended contribution | Important limit |
 |---|---|---|---|
 | NRCS SSURGO | [Descriptor](../../../data/registry/sources/soil/nrcs-ssurgo.yaml) | Survey map units, components and horizons | Survey support is not field-uniform truth |
-| USDA NRCS SDA | [Descriptor](../../../data/registry/sources/soil/nrcs-sda.yaml) | Source query/access surface | An access mechanism is not a new soil product |
-| gSSURGO | [Descriptor](../../../data/registry/sources/soil/nrcs-gssurgo.yaml) | Gridded survey-derived context | Retain derivation and grid support |
+| USDA NRCS SDA | No record yet | Source query/access surface | An access mechanism is not a new soil product |
+| gSSURGO | No record yet | Gridded survey-derived context | Retain derivation and grid support |
 | gNATSGO | [Descriptor](../../../data/registry/sources/soil/nrcs-gnatsgo.yaml) | Integrated gridded soil context | Preserve product composition and edition |
-| Kansas Mesonet | [Descriptor](../../../data/registry/sources/soil/ks-mesonet.yaml) | Station soil moisture | Preserve station, depth, unit, time and QC |
-| NRCS SCAN | [Descriptor](../../../data/registry/sources/soil/nrcs-scan.yaml) | Reference station soil climate | Reference-site support is spatially bounded |
+| Kansas Mesonet | No record yet | Station soil moisture | Preserve station, depth, unit, time and QC |
+| NRCS SCAN | No record yet | Reference station soil climate | Reference-site support is spatially bounded |
 | NOAA USCRN | [Descriptor](../../../data/registry/sources/soil/noaa-uscrn.yaml) | Reference soil/climate context | Keep observed quantities and station meaning distinct |
-| NASA SMAP | [Descriptor](../../../data/registry/sources/soil/nasa-smap.yaml) | Satellite/model-assimilation moisture grids | Not an in-situ field measurement |
-| ISRIC SoilGrids | [Descriptor](../../../data/registry/sources/soil/isric-soilgrids.yaml) | Modeled gridded soil properties | Model prediction, depth and uncertainty stay explicit |
+| NASA SMAP | No record yet | Satellite/model-assimilation moisture grids | Not an in-situ field measurement |
+| ISRIC SoilGrids | No record yet | Modeled gridded soil properties | Model prediction, depth and uncertainty stay explicit |
 
 Some records remain short proposed declarations. An existing YAML file is not a
 completed SourceDescriptor or activation decision. Source families can also have

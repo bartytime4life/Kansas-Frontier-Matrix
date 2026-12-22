@@ -92,8 +92,8 @@
       "path": "fixtures/contracts/v1/governance/trust_spine_fixture_slice/artifacts/source_activation_decision.json",
       "schema_path": "schemas/contracts/v1/source/source_activation_decision.schema.json",
       "sha256": "sha256:6e03ff8c92f767dd17e344a260449e5c8266069b1d2676304520390e352605d8",
-      "registry_identity_status": "CONFLICTED",
-      "candidate_binding": "CONFLICTED_CANDIDATE_PIN"
+      "registry_identity_status": "PARTIAL",
+      "candidate_binding": "SINGLE_SURFACE_FIXTURE_PIN"
     },
     {
       "family_id": "source_descriptor",

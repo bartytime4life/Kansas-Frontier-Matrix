@@ -122,7 +122,6 @@ schemas/
             ├── evidence_bundle.schema.json            # EvidenceBundle shape; PROPOSED
             ├── verification_state_history.schema.json # bounded bitemporal replay profile; PROPOSED
             ├── evidence-bundle.schema.json            # duplicate/legacy-style scaffold; NEEDS VERIFICATION
-            ├── evidence-bundle.json                   # naming/status NEEDS VERIFICATION
             ├── citation_validation_report.schema.json
             ├── redaction_receipt.schema.json
             ├── evidence_drawer_payload.schema.json
@@ -156,7 +155,7 @@ Current GitHub search surfaced the following files under `schemas/contracts/v1/e
 | `evidence_bundle.schema.json` | EvidenceBundle shape with bundle ID, claim scope, evidence refs, source records, citations, rights, sensitivity, transforms, checksums, and spec hash. | **PROPOSED / meaningful draft shape** |
 | `verification_state_history.schema.json` | Closed profile for one append-ordered bitemporal verification-state chain. | **PROPOSED / executable synthetic fixture and replay coverage** |
 | `evidence-bundle.schema.json` | Hyphenated Evidence Bundle scaffold. | **PROPOSED scaffold / duplicate-name risk** |
-| `evidence-bundle.json` | Evidence bundle adjacent JSON file. | **NEEDS VERIFICATION** |
+| `evidence-bundle.json` | Removed 2026-12-22; it was an empty placeholder | — |
 | `citation_validation_report.schema.json` | Citation validation report shape. | **NEEDS VERIFICATION** |
 | `redaction_receipt.schema.json` | Redaction receipt shape. | **NEEDS VERIFICATION** |
 | `evidence_drawer_payload.schema.json` | Evidence Drawer payload shape for UI/API evidence display. | **NEEDS VERIFICATION** |
@@ -175,7 +174,6 @@ The current folder contains both underscore and hyphen variants for EvidenceBund
 ```text
 evidence_bundle.schema.json
 evidence-bundle.schema.json
-evidence-bundle.json
 ```
 
 Opened evidence shows `evidence_bundle.schema.json` has meaningful required fields and strict `additionalProperties: false`, while `evidence-bundle.schema.json` is a permissive scaffold with empty `properties` and `additionalProperties: true`.
@@ -318,7 +316,7 @@ Rollback for evidence schemas requires checking every downstream reference:
 | Question | Status | Owner |
 |---|---|---|
 | Which EvidenceBundle filename is canonical: `evidence_bundle.schema.json`, `evidence-bundle.schema.json`, or another ADR-selected form? | **NEEDS VERIFICATION / drift-sensitive** | Evidence steward + schema steward |
-| Is `evidence-bundle.json` a fixture, schema-adjacent artifact, legacy file, or drift? | **NEEDS VERIFICATION** | Schema steward |
+| Is `evidence-bundle.json` a fixture, schema-adjacent artifact, legacy file, or drift? | **Closed 2026-12-22:** it was an empty placeholder and was removed. | Schema steward |
 | Where are the accepted evidence contracts under `contracts/evidence/`? | **NEEDS VERIFICATION** | Contract steward |
 | Which fixtures prove valid and invalid EvidenceRef, EvidenceBundle, citation validation, redaction receipt, and Evidence Drawer payload behavior? | **NEEDS VERIFICATION** | Validation steward |
 | Which validators currently enforce these schemas? | **NEEDS VERIFICATION** | Validation steward |

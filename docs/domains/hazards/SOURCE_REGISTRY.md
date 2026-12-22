@@ -8,8 +8,11 @@ owners: TODO — hazards domain steward; source-registry steward; release safety
 created: 2026-05-17
 updated: 2026-06-05
 policy_label: public
+owning_root: docs/
+responsibility: "Describe the hazards source registry for readers; not source admission."
+truth_posture: PROPOSED
 related:
-  - ai-build-operating-contract.md
+  - docs/doctrine/ai-build-operating-contract.md
   - docs/domains/hazards/README.md
   - docs/domains/hazards/SOURCES.md
   - docs/domains/hazards/PUBLICATION_AND_BOUNDARY.md
@@ -17,8 +20,8 @@ related:
   - docs/sources/SOURCE_DESCRIPTOR_STANDARD.md
   - docs/domains/hydrology/SOURCE_REGISTRY.md
   - docs/domains/atmosphere/SOURCE_REGISTRY.md
-  - directory-rules.md
-  - schemas/contracts/v1/source/source-descriptor.json
+  - docs/doctrine/directory-rules.md
+  - schemas/contracts/v1/source/source_descriptor.schema.json
   - data/registry/sources/hazards/
   - policy/domains/hazards/
   - policy/sensitivity/
@@ -551,7 +554,7 @@ The registry is the **anchor** for every downstream gate. A descriptor that fail
 - [`docs/domains/atmosphere/SOURCE_REGISTRY.md`](../atmosphere/SOURCE_REGISTRY.md) — Atmosphere/Air registry; cross-references for smoke, AOD, AQ, heat/cold. **TODO — verify presence.**
 - [`docs/sources/SOURCE_DESCRIPTOR_STANDARD.md`](../../sources/SOURCE_DESCRIPTOR_STANDARD.md) — Cross-domain source-descriptor standard. **TODO — verify presence.**
 - [`docs/doctrine/directory-rules.md`](../../doctrine/directory-rules.md) — Directory Rules (§6.5 policy, §7.2 renderer, §7.3 connectors, §7.4 schema home, §9.1 lifecycle, §12 domain placement, §13.5 anti-patterns). **TODO — verify presence.**
-- [`schemas/contracts/v1/source/source-descriptor.json`](../../../schemas/contracts/v1/source/source-descriptor.json) — Descriptor schema. **TODO — verify presence.**
+- [`schemas/contracts/v1/source/source_descriptor.schema.json`](../../../schemas/contracts/v1/source/source_descriptor.schema.json) — Descriptor schema. **TODO — verify presence.**
 - [`policy/domains/hazards/`](../../../policy/domains/hazards/) — Hazards policy bundles. **TODO — verify presence.**
 
 ---

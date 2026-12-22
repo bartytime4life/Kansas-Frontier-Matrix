@@ -431,7 +431,7 @@ Catalog closure is the final discoverability and accountability gate before publ
 - [`contracts/source/`](../../../../contracts/source/) — semantic meaning for source-class objects (NEEDS VERIFICATION; Directory Rules §6.3, CONFIRMED authority).
 - [`contracts/fauna/`](../../../../contracts/fauna/) — Fauna domain contracts including `Taxon` and `TaxonCrosswalk` (CONFIRMED terms per Atlas Part 1 Fauna §E; file presence NEEDS VERIFICATION).
 - [`contracts/flora/`](../../../../contracts/flora/) — Flora domain contracts including `Plant Taxon` and `FloraTaxon Crosswalk` (CONFIRMED terms per Atlas Part 1 Flora §E; file presence NEEDS VERIFICATION).
-- [`schemas/contracts/v1/source/source-descriptor.json`](../../../../schemas/contracts/v1/source/source-descriptor.json) — machine shape per ADR-0001 (NEEDS VERIFICATION).
+- [`schemas/contracts/v1/source/source_descriptor.schema.json`](../../../../schemas/contracts/v1/source/source_descriptor.schema.json) — machine shape per ADR-0001 (NEEDS VERIFICATION).
 - `schemas/contracts/v1/fauna/taxon-crosswalk.schema.json` (not present) — PROPOSED schema for CONFIRMED Fauna object family; presence NEEDS VERIFICATION.
 - `schemas/contracts/v1/flora/flora-taxon-crosswalk.schema.json` (not present) — PROPOSED schema for CONFIRMED Flora object family; presence NEEDS VERIFICATION.
 - [`schemas/contracts/v1/receipts/`](../../../../schemas/contracts/v1/receipts/) — receipt schemas including a PROPOSED `BackboneRotationReceipt` for adoption events; PROPOSED per Atlas §24.2.1.

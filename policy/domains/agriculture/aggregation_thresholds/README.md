@@ -825,7 +825,7 @@ The generator or threshold author must not be treated as the sole approver for a
 | [`../../../../docs/domains/agriculture/SENSITIVITY.md`](../../../../docs/domains/agriculture/SENSITIVITY.md) | Sensitivity tiers, private joins, transforms, and receipt requirements. |
 | [`../../../../docs/domains/agriculture/PIPELINE.md`](../../../../docs/domains/agriculture/PIPELINE.md) | Lifecycle and promotion-gate placement. |
 | [`../../../../docs/domains/agriculture/CROSS_LANE.md`](../../../../docs/domains/agriculture/CROSS_LANE.md) | Cross-lane ownership and anti-collapse constraints. |
-| [`../../../sensitivity/agriculture/aggregation_thresholds.yaml`](../../../sensitivity/agriculture/aggregation_thresholds.yaml) | Existing `PROPOSED` placeholder; placement and content authority unresolved. |
+| `../../../sensitivity/agriculture/aggregation_thresholds.yaml` (empty placeholder, removed 2026-12-22) | Existing `PROPOSED` placeholder; placement and content authority unresolved. |
 | [`../../../../contracts/domains/agriculture/aggregation-receipt.md`](../../../../contracts/domains/agriculture/aggregation-receipt.md) | Draft semantic contract for aggregation process memory. |
 | [`../../../../schemas/contracts/v1/domains/agriculture/aggregation_receipt.schema.json`](../../../../schemas/contracts/v1/domains/agriculture/aggregation_receipt.schema.json) | Permissive empty scaffold schema. |
 | [`../../../../tests/domains/agriculture/aggregate_only/README.md`](../../../../tests/domains/agriculture/aggregate_only/README.md) | Aggregate-only test contract and current maturity assessment. |

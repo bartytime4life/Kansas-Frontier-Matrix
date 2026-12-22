@@ -85,7 +85,6 @@ related:
   - schemas/contracts/v1/domains/hydrology/wbd_huc12_material_change_assessment.schema.json
   - schemas/contracts/v1/domains/hydrology/wbd_huc12_source_package.schema.json
   - schemas/contracts/v1/domains/hydrology/wbd_huc12_ingest_candidate.schema.json
-  - data/registry/sources/hydrology/wbd.source.yaml
   - data/registry/hydrology/sources/wbd_huc12.yaml
   - fixtures/domains/hydrology/valid/huc12_kansas_sample.json
   - fixtures/domains/hydrology/wbd_huc12_material_change/
@@ -234,7 +233,7 @@ This revision distinguishes tracked governance, configured surfaces, bounded exe
 
 | Surface | Verified state | Consequence |
 |---|---|---|
-| [`data/registry/sources/hydrology/wbd.source.yaml`](../../data/registry/sources/hydrology/wbd.source.yaml) | Explicit `PROPOSED` placeholder in the Directory-Rules-aligned source-registry family | Confirms the intended responsibility and domain lane, but does not supply an operational WBD HUC12 descriptor |
+| `data/registry/sources/hydrology/wbd.source.yaml` (empty placeholder, removed 2026-12-22) | Explicit `PROPOSED` placeholder in the Directory-Rules-aligned source-registry family | Confirms the intended responsibility and domain lane, but does not supply an operational WBD HUC12 descriptor |
 | [`data/registry/hydrology/sources/wbd_huc12.yaml`](../../data/registry/hydrology/sources/wbd_huc12.yaml) | Richer proposed descriptor with authority, rights, cadence, access, citation, and receipt-template fields | Useful lineage exists, but the path conflicts with the canonical family; its `role: primary` and rights fields remain proposed rather than accepted policy |
 | [`docs/domains/hydrology/SOURCE_REGISTRY.md`](../domains/hydrology/SOURCE_REGISTRY.md) | Human source-role guidance points toward `data/registry/sources/hydrology/` | Supports a convergence target; does not migrate bytes or validate the richer descriptor |
 
@@ -827,7 +826,7 @@ The current repair backlog must additionally validate both generated receipts ag
 - [Hydrology source registry guidance](../domains/hydrology/SOURCE_REGISTRY.md)
 - [HUCUnit semantic contract](../../contracts/domains/hydrology/huc_unit.md)
 - [HUCUnit schema scaffold](../../schemas/contracts/v1/domains/hydrology/huc_unit.schema.json)
-- [Canonical-home WBD placeholder](../../data/registry/sources/hydrology/wbd.source.yaml)
+- Canonical-home WBD placeholder `data/registry/sources/hydrology/wbd.source.yaml` (empty placeholder, removed 2026-12-22)
 - [Legacy-home richer WBD HUC12 descriptor](../../data/registry/hydrology/sources/wbd_huc12.yaml)
 - [Historical HUC12 anchor fixture](../../fixtures/domains/hydrology/valid/huc12_kansas_sample.json)
 

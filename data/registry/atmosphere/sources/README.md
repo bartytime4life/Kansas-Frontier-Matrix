@@ -187,7 +187,7 @@ This inventory is grounded in the pinned repository search and exact file reads 
 |---|---|---|
 | `data/registry/atmosphere/sources/README.md` | This compatibility README | No local descriptor, activation, payload, proof, release, or public-serving state |
 | [`data/registry/sources/atmosphere/README.md`](../../sources/atmosphere/README.md) | Draft subtype-first source-lane README | Does not prove accepted schema, active admission, complete inventory, or runtime readers |
-| [`aqs.source.json`](../../sources/atmosphere/aqs.source.json) | `PROPOSED` placeholder linked to an Atmosphere verification backlog | Not a conformant or active AQS SourceDescriptor |
+| `aqs.source.json` (empty placeholder, removed 2026-12-22) | `PROPOSED` placeholder linked to an Atmosphere verification backlog | Not a conformant or active AQS SourceDescriptor |
 | [`knowledge_character.json`](../../sources/atmosphere/knowledge_character.json) | `PROPOSED` placeholder created from documentation inventory | Not accepted vocabulary, source-role, or admission authority |
 | [`source_authority_register.yaml`](../../../../control_plane/source_authority_register.yaml) | `PROPOSED` metadata with an empty `entries` list | No active source, steward assignment, rights clearance, or activation decision |
 | [Atmosphere registry schema index](../../../../schemas/contracts/v1/domains/atmosphere/registry/README.md) | Draft documentation index | No concrete registry-schema inventory or accepted schema home |
@@ -357,7 +357,7 @@ Before merge, rollback is closing the draft pull request and leaving the branch 
 | [`data/registry/`](../../README.md) | Parent registry responsibility boundary |
 | [Atmosphere registry parent](../README.md) | Domain-first compatibility parent |
 | [Subtype-first Atmosphere source lane](../../sources/atmosphere/README.md) | Canonical placement surface for Atmosphere source records; implementation remains draft |
-| [`aqs.source.json`](../../sources/atmosphere/aqs.source.json) | Confirmed `PROPOSED` placeholder; not active admission evidence |
+| `aqs.source.json` (empty placeholder, removed 2026-12-22) | Confirmed `PROPOSED` placeholder; not active admission evidence |
 | [`knowledge_character.json`](../../sources/atmosphere/knowledge_character.json) | Confirmed `PROPOSED` placeholder; not accepted vocabulary or authority |
 | [Source Descriptor Standard](../../../../docs/sources/SOURCE_DESCRIPTOR_STANDARD.md) | Draft semantic and admission guidance |
 | [SourceDescriptor contract](../../../../contracts/source/source_descriptor.md) | Draft semantic contract; paired schema and path migration remain proposed |

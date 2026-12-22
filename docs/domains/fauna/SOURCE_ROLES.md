@@ -8,12 +8,15 @@ owners: [NEEDS VERIFICATION — fauna domain steward; source steward; docs stewa
 created: 2026-06-02
 updated: 2026-06-02
 policy_label: public
+owning_root: docs/
+responsibility: "Describe fauna source roles and their limits; not source admission."
+truth_posture: PROPOSED
 related:
   - docs/domains/fauna/SOURCES.md
   - docs/domains/fauna/SOURCE_FAMILIES.md
   - docs/domains/fauna/README.md
   - docs/doctrine/ai-build-operating-contract.md
-  - schemas/contracts/v1/source/source-descriptor.json
+  - schemas/contracts/v1/source/source_descriptor.schema.json
   - data/registry/sources/fauna/
 tags: [kfm, domain, fauna, source-role, crosswalk, anti-collapse]
 notes:
@@ -336,7 +339,7 @@ This document is done enough to enter the repository when:
 - [`docs/domains/fauna/SOURCE_FAMILIES.md`](./SOURCE_FAMILIES.md) — per-family detail; dedupe / UI-weight discipline (§7)
 - [`docs/domains/fauna/README.md`](./README.md) — Fauna domain landing page
 - [`docs/doctrine/ai-build-operating-contract.md`](../../doctrine/ai-build-operating-contract.md) — `CONTRACT_VERSION = "3.0.0"`
-- [`schemas/contracts/v1/source/source-descriptor.json`](../../../schemas/contracts/v1/source/source-descriptor.json) — `source_role` field home *(PROPOSED)*
+- [`schemas/contracts/v1/source/source_descriptor.schema.json`](../../../schemas/contracts/v1/source/source_descriptor.schema.json) — `source_role` field home *(PROPOSED)*
 - [`data/registry/sources/fauna/`](../../../data/registry/sources/fauna/) — Fauna SourceDescriptors *(PROPOSED — authoritative role assignment)*
 - **Atlas references:** Atlas v1.1 §7.D (Fauna source families / shorthand), §24.1 (Source-Role Anti-Collapse Register), §24.1.1 (canonical seven-class enum), §24.1.3 (roles → descriptor fields); ADR-S-04 (source-role vocabulary)
 

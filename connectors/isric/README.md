@@ -64,7 +64,7 @@ notes:
 > **Inspected state:** at base commit `a642470327f32b5b76d81ef4ed996d65de4f6ba0`, this family contains this parent README and the v0.2 [`soilgrids/`](./soilgrids/README.md) product contract. Direct probes found no parent `pyproject.toml`, `src/README.md`, or `tests/README.md`. No executable connector, package build, import proof, accepted SourceDescriptor, activation decision, fixture corpus, connector-local test collection, source payload, run receipt, or runtime result was verified.
 
 > [!CAUTION]
-> **Do not activate from repository placeholders.** [`data/registry/sources/soil/isric-soilgrids.yaml`](../../data/registry/sources/soil/isric-soilgrids.yaml) is a short `PROPOSED` inventory placeholder, not a complete SourceDescriptor or SourceActivationDecision. Directory presence, a product README, or a reachable public service cannot authorize source access.
+> **Do not activate from repository placeholders.** No SoilGrids source record exists. `data/registry/sources/soil/isric-soilgrids.yaml` was an empty placeholder and was removed on 2026-12-22. Directory presence, a product README, or a reachable public service cannot authorize source access.
 
 > [!WARNING]
 > **Path-ratification claims are conflicted.** The source-catalog family page says an ADR is required because `isric/` is absent from the illustrative Directory Rules connector list. Directory Rules §2.4 does not identify an ordinary child beneath an existing canonical root as an automatic ADR trigger. Treat the family path as repository-present with a draft contract; do not claim either canonical promotion or mandatory ADR closure until the governing interpretation is accepted.
