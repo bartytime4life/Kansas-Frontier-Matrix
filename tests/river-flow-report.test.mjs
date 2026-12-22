@@ -15,20 +15,20 @@ const settings = flowSettings({ first: '06887000', second: '06892350', period: '
 
 test('real USGS receipt independently reproduces partial-year coverage, empirical ranks, ties and threshold counts', () => {
   const before = JSON.stringify(bundle), report = createFlowReport(bundle, settings), r = report.receipt;
-  assert.deepEqual(r.selection, { ...settings, from: '2026-01-01', to: '2026-11-15', unit: 'ft3/s' });
+  assert.deepEqual(r.selection, { ...settings, from: '2026-01-01', to: '2026-12-20', unit: 'ft3/s' });
   const bySite = [settings.first, settings.second].map(id => new Map(bundle.data.records.filter(row => row.siteCode === id && row.date >= r.selection.from && row.date <= r.selection.to).map(row => [row.date, row])));
-  const calendar = Array.from({ length: 319 }, (_, index) => new Date(Date.UTC(2026, 0, index + 1)).toISOString().slice(0, 10));
+  const calendar = Array.from({ length: 354 }, (_, index) => new Date(Date.UTC(2026, 0, index + 1)).toISOString().slice(0, 10));
   const valid = value => typeof value === 'number' && Number.isFinite(value) && value >= 0;
   const matched = calendar.filter(date => bySite.every(rows => valid(rows.get(date)?.discharge)));
-  assert.equal(r.coverage.calendarDays, 319); assert.equal(r.coverage.matchedDays, matched.length); assert.equal(matched.length, 307);
-  assert.equal(r.coverage.excludedDays, 12);
+  assert.equal(r.coverage.calendarDays, 354); assert.equal(r.coverage.matchedDays, matched.length); assert.equal(matched.length, 351);
+  assert.equal(r.coverage.excludedDays, 3);
   for (const [index, result] of r.results.entries()) {
     const values = matched.map(date => bySite[index].get(date).discharge).sort((a, b) => b - a);
     const rank = Math.ceil(90 * values.length / 100), flow = values[rank - 1];
     const reached = values.filter(value => value >= flow).length, above = values.filter(value => value >= 37.5).length;
     assert.equal(result.frequency.requestedRank, rank); assert.equal(result.frequency.dischargeCfs, flow);
-    assert.equal(result.frequency.reachedDays, reached); assert.equal(result.frequency.reachedShare, reached / 307);
-    assert.equal(result.threshold.atOrAboveDays, above); assert.equal(result.threshold.atOrAboveShare, above / 307);
+    assert.equal(result.frequency.reachedDays, reached); assert.equal(result.frequency.reachedShare, reached / 351);
+    assert.equal(result.threshold.atOrAboveDays, above); assert.equal(result.threshold.atOrAboveShare, above / 351);
     assert.equal(r.coverage.missingDaysByGauge[result.siteCode], calendar.filter(date => !valid(bySite[index].get(date)?.discharge)).length);
   }
   assert.equal(r.publicSnapshot.sha256, manifest.sha256); assert.equal(r.publicSnapshot.bytes, bytes.length);
@@ -37,19 +37,19 @@ test('real USGS receipt independently reproduces partial-year coverage, empirica
   assert.match(r.method.frequency, /ceil.*ties/); assert.match(r.method.missing, /Do not interpolate/);
   assert.ok(r.limits.some(text => /not a flood stage/.test(text)));
   assert.equal(JSON.stringify(bundle), before, 'export never mutates public data');
-  assert.equal(report.days.length, 319);
+  assert.equal(report.days.length, 354);
 });
 
 test('daily CSV keeps calendar rows, missing values and qualifiers plus identical applied settings/results/provenance', () => {
   const report = createFlowReport(bundle, settings), csv = flowReportCsv(report), header = csv[0];
   assert.deepEqual(header.slice(0, 6), ['date', '06887000_daily_mean_cfs', '06887000_USGS_qualifiers', '06892350_daily_mean_cfs', '06892350_USGS_qualifiers', 'included_in_comparison']);
-  assert.equal(csv.length, 320);
+  assert.equal(csv.length, 355);
   const value = (row, key) => row[header.indexOf(key)];
   for (const [index, row] of csv.slice(1).entries()) {
     const day = report.days[index];
     assert.equal(row[0], day.date); assert.equal(row[1], day.readings[0].value ?? ''); assert.equal(row[2], day.readings[0].qualifiers);
     assert.equal(row[3], day.readings[1].value ?? ''); assert.equal(row[4], day.readings[1].qualifiers); assert.equal(row[5], day.included);
-    assert.equal(value(row, 'matched_days'), 307); assert.equal(value(row, 'frequency_percent'), 90); assert.equal(value(row, 'threshold_cfs'), 37.5);
+    assert.equal(value(row, 'matched_days'), 351); assert.equal(value(row, 'frequency_percent'), 90); assert.equal(value(row, 'threshold_cfs'), 37.5);
     assert.equal(value(row, 'first_frequency_flow_cfs'), report.receipt.results[0].frequency.dischargeCfs);
     assert.equal(value(row, 'second_threshold_days'), report.receipt.results[1].threshold.atOrAboveDays);
     assert.equal(value(row, 'public_snapshot_sha256'), manifest.sha256); assert.equal(value(row, 'raw_source_sha256'), bundle.data.sourceSnapshot.rawSha256);
@@ -57,7 +57,7 @@ test('daily CSV keeps calendar rows, missing values and qualifiers plus identica
   }
   assert.ok(csv.slice(1).some(row => row[1] === '' || row[3] === ''), 'gaps remain blank instead of becoming zero');
   const zero = createFlowReport(bundle, { ...settings, threshold: 0 });
-  assert.ok(zero.receipt.results.every(row => row.threshold.atOrAboveDays === 307));
+  assert.ok(zero.receipt.results.every(row => row.threshold.atOrAboveDays === 351));
 });
 
 test('report rejects missing source metadata, malformed settings and periods outside the snapshot', () => {
@@ -95,10 +95,10 @@ test('real export actions use the applied threshold, preserve source identity an
   tree = view.render(); button(tree, 'Download analysis receipt').props.onClick();
   const receipt = JSON.parse(await view.downloads[0].blob.text());
   assert.equal(receipt.selection.threshold, 37.5, 'an unapplied draft must not replace the result shown on screen');
-  assert.equal(receipt.publicSnapshot.sha256, manifest.sha256); assert.equal(receipt.coverage.matchedDays, 307);
+  assert.equal(receipt.publicSnapshot.sha256, manifest.sha256); assert.equal(receipt.coverage.matchedDays, 351);
   assert.match(view.downloads[0].filename, /2026-06887000-06892350-receipt.json$/);
   button(tree, 'Download daily CSV').props.onClick();
-  assert.equal(view.csv[0].rows.length, 320);
+  assert.equal(view.csv[0].rows.length, 355);
   view.fail(true); button(tree, 'Download analysis receipt').props.onClick();
   assert.match(findNode(view.render(), node => node.props?.role === 'alert').props.children, /Try again/);
   view.fail(false); button(view.render(), 'Download analysis receipt').props.onClick();

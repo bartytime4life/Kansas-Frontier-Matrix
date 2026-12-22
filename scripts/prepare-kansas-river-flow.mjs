@@ -19,7 +19,7 @@ export const FLOW_SOURCE = {
   usgs: {
     title: 'USGS National Water Information System, annual statistics of daily mean discharge',
     publisher: 'U.S. Geological Survey',
-    url: 'https://waterservices.usgs.gov/docs/statistics/',
+    url: 'https://api.waterdata.usgs.gov/statistics/v0/docs',
   },
 };
 /**

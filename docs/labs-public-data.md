@@ -148,7 +148,7 @@ retain the 3 MB / 10,000-record bound. No generic request can enlarge these limi
 - [Census public open-data policy](https://www.census.gov/topics/research/research-transparency-public-access/open-data.html)
 - [USGS public-domain data and credit policy](https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits)
 - [SPC source descriptions and actual-track downloads](https://www.spc.noaa.gov/wcm/)
-- [USGS daily values service](https://waterservices.usgs.gov/docs/dv-service/)
+- [USGS Water Data API, daily values](https://api.waterdata.usgs.gov/ogcapi/v1/collections/daily)
 - [USGS ComCat API documentation](https://earthquake.usgs.gov/fdsnws/event/1/)
 - [KDOT state bridge inventory](https://kanplan.ksdot.gov/arcgis_web_adaptor/rest/services/Structures/State_Bridges/MapServer/0)
 - [KDOT local bridge inventory](https://kanplan.ksdot.gov/arcgis_web_adaptor/rest/services/Structures/Non_State_Bridges/MapServer/0)
@@ -325,7 +325,7 @@ not grant governed KFM evidence admission.
 Run from this standalone application's root:
 
 ```sh
-python3 scripts/prepare-labs-data.py --through YYYY-MM-DD
+python3 scripts/prepare-labs-data.py --through YYYY-MM-DD   # add --story river-memory to refresh one snapshot
 python3 scripts/prepare-labs-science-data.py
 python3 scripts/prepare-labs-bridges.py --through YYYY-MM-DD
 python3 scripts/prepare-labs-county-data.py

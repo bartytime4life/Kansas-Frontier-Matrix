@@ -2,6 +2,7 @@
 """Fetch public federal records and build the five offline-capable Labs snapshots.
 
 Run from the application root: python3 scripts/prepare-labs-data.py
+Rebuild one snapshot and leave the others alone: add --story river-memory
 Raw responses stay in ignored work/labs-raw; only bounded Kansas derivatives ship.
 No local database, pending relay dataset, credential or private preview is read.
 """
@@ -164,30 +165,50 @@ def census(fetch):
                    temporalMode="snapshot", categoryField="name", valueField="population")
 
 
+USGS_API = "https://api.waterdata.usgs.gov/ogcapi/v1/collections/"
+RIVER_GAUGES = "USGS-06892350,USGS-07144300,USGS-06887000"
+APPROVAL = {"Approved": "A", "Provisional": "P"}
+
+
+def usgs_page(raw):
+    """The features of one USGS Water Data API answer, refusing an answer that continues on another page."""
+    page = json.loads(raw)
+    assert page["features"] and not any(link["rel"] == "next" for link in page["links"]), "USGS answer is empty or needs paging"
+    return page["features"]
+
+
+def river_rows(places, days):
+    """One row per gauge and day, oldest first. A day without a value stays a day without a value."""
+    sites = {f["properties"]["monitoring_location_number"]: (f["properties"]["monitoring_location_name"], *f["geometry"]["coordinates"]) for f in places}
+    rows = []
+    for feature in days:
+        day = feature["properties"]
+        code, date, value = day["monitoring_location_id"].removeprefix("USGS-"), day["time"], day["value"]
+        assert (day["parameter_code"], day["statistic_id"], day["unit_of_measure"]) == ("00060", "00003", "ft^3/s")
+        name, longitude, latitude = sites[code]
+        rows.append({"id": f"{code}-{date}", "name": name, "site": name, "siteCode": code, "date": date, "year": int(date[:4]),
+                     "discharge": None if value is None else float(value),
+                     "qualifiers": ", ".join([APPROVAL[day["approval_status"]], *(day["qualifier"] or [])]), "longitude": longitude, "latitude": latitude,
+                     "url": f"https://waterdata.usgs.gov/monitoring-location/USGS-{code}/"})
+    return sorted(rows, key=lambda row: (row["siteCode"], row["date"]))
+
+
 def rivers(fetch, end):
-    url = "https://waterservices.usgs.gov/nwis/dv/?" + urlencode({"format": "json", "sites": "06892350,07144300,06887000", "startDT": "2020-01-01", "endDT": end, "parameterCd": "00060", "statCd": "00003", "siteStatus": "all"})
+    # The older waterservices.usgs.gov/nwis/dv service that this used closes on 2027-02-22.
+    url = USGS_API + "daily/items?" + urlencode({"f": "json", "monitoring_location_id": RIVER_GAUGES, "parameter_code": "00060", "statistic_id": "00003",
+                                               "datetime": f"2020-01-01/{end}", "skipGeometry": "true", "limit": "10000"}, safe=",/")
+    places_url = USGS_API + "monitoring-locations/items?" + urlencode({"f": "json", "id": RIVER_GAUGES}, safe=",")
     raw, meta = fetch.get(url)
-    rows, sites = [], set()
-    for series in json.loads(raw)["value"]["timeSeries"]:
-        site = series["sourceInfo"]
-        code, name = site["siteCode"][0]["value"], site["siteName"]
-        sites.add(code)
-        assert series["variable"]["unit"]["unitCode"] == "ft3/s"
-        location = site["geoLocation"]["geogLocation"]
-        for group in series["values"]:
-            for value in group["value"]:
-                date = value["dateTime"][:10]
-                number = float(value["value"])
-                rows.append({"id": f"{code}-{date}", "name": name, "site": name, "siteCode": code, "date": date, "year": int(date[:4]),
-                             "discharge": None if number == float(series["variable"]["noDataValue"]) else number,
-                             "qualifiers": ", ".join(value.get("qualifiers", [])), "longitude": location["longitude"], "latitude": location["latitude"],
-                             "url": f"https://waterdata.usgs.gov/monitoring-location/USGS-{code}/"})
+    places_raw, places_meta = fetch.get(places_url)
+    rows = river_rows(usgs_page(places_raw), usgs_page(raw))
+    sites = {row["siteCode"] for row in rows}
     assert len(sites) == 3
     return records("river-memory", rows, [column("name", "Gauge", "string"), column("siteCode", "USGS site", "string"), column("date", "Date", "string"), column("year", "Year", "year"),
                    column("discharge", "Daily mean discharge", unit="ft³/s"), column("qualifiers", "Source qualifiers", "string"), column("url", "Source record", "string")],
-                   [source("USGS daily mean discharge", url, "U.S. Geological Survey, daily mean discharge (00060, statistic 00003), Kansas River at De Soto, Arkansas River at Wichita, and Big Blue River near Manhattan.")], [meta], f"Three selected Kansas gauges, 2020-01-01 through {end}",
+                   [source("USGS daily mean discharge", url, "U.S. Geological Survey, daily mean discharge (00060, statistic 00003), Kansas River at De Soto, Arkansas River at Wichita, and Big Blue River near Manhattan."),
+                    source("USGS monitoring locations", places_url, "U.S. Geological Survey, gauge names and coordinates.")], [meta, places_meta], f"Three selected Kansas gauges, 2020-01-01 through {end}",
                    ["Three gauges are a selected comparison, not statewide coverage. Flow is daily mean discharge in cubic feet per second, not stage or a flood forecast.",
-                    "A means approved and P means provisional. Other source qualifier codes are retained. Missing observations remain missing; no interpolation is applied.",
+                    "A means approved and P means provisional. Other source qualifier codes, such as ESTIMATED, are retained. Missing observations remain missing; no interpolation is applied.",
                     "Monthly trend values are means of available daily observations; differing missing days affect comparisons."],
                    categoryField="name", valueField="discharge", dateField="date", preferredView="chart")
 
@@ -247,13 +268,18 @@ def main():
     parser.add_argument("--cache", type=Path, default=ROOT / "work/labs-raw")
     parser.add_argument("--offline", action="store_true", help="Rebuild using hash-verified raw responses without fetching")
     parser.add_argument("--through", default=datetime.now(timezone.utc).date().isoformat())
+    parser.add_argument("--story", choices=["climate-stripes", "census-mosaic", "river-memory", "tornado-tracks", "shaking-ground"],
+                        help="Rebuild only this snapshot; the others keep their bytes and manifest entries")
     args = parser.parse_args()
     fetch = Fetcher(args.cache, args.offline)
-    builders = [lambda: climate(fetch), lambda: census(fetch), lambda: rivers(fetch, args.through), lambda: tornadoes(fetch), lambda: earthquakes(fetch, args.through)]
+    builders = {"climate-stripes": lambda: climate(fetch), "census-mosaic": lambda: census(fetch), "river-memory": lambda: rivers(fetch, args.through),
+                "tornado-tracks": lambda: tornadoes(fetch), "shaking-ground": lambda: earthquakes(fetch, args.through)}
     # Finish every acquisition before replacing any shipping snapshot or manifest.
     with ThreadPoolExecutor(max_workers=3) as pool:
-        bundles = list(pool.map(lambda build: build(), builders))
-    manifest, outputs = {}, {}
+        bundles = list(pool.map(lambda build: build(), [builders[args.story]] if args.story else builders.values()))
+    module_path = ROOT / "app/labs/base-snapshots.mjs"
+    manifest = json.loads(re.search(r"Object\.freeze\((.*)\);", module_path.read_text(), re.S)[1]) if args.story else {}
+    outputs = {}
     for result in bundles:
         raw = encoded(result)
         assert 0 < len(raw) <= MAX_BUNDLE
@@ -268,9 +294,10 @@ def main():
         (target / filename).write_bytes(raw)
     module = "// Generated by scripts/prepare-labs-data.py from public federal responses.\nexport const BASE_LAB_SNAPSHOTS = Object.freeze(" + json.dumps(manifest, indent=2) + ");\n"
     # JavaScript's null is also JSON null; this is a literal object, never executable source input.
-    (ROOT / "app/labs/base-snapshots.mjs").write_text(module)
+    module_path.write_text(module)
+    kept = {Path(entry["path"]).name for entry in manifest.values()}
     for old in target.glob("*.json"):
-        if old.name not in outputs:
+        if old.name not in kept:
             old.unlink()
     print(json.dumps(manifest, indent=2))
 
