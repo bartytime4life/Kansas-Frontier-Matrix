@@ -12,8 +12,8 @@ this validator does real checks against the repository:
 * the ``sha256sums.txt`` proof lists exactly the released files, with matching
   digests;
 * every local reference resolves to a file (URLs are left unresolved);
-* the owner promotion decision says APPROVE and points at the candidate
-  manifest that this release supersedes;
+* all candidate decisions satisfy the promotion schema, declare owner approval
+  for this run and bind the candidate by hash or exact archived pins;
 * the candidate manifest has the same release id and version, approved rights,
   a public-safe sensitivity, and its DATASET digests are exactly the released
   DATASET digests, so the released bytes are the bytes that were promoted.
@@ -27,17 +27,19 @@ import argparse
 import hashlib
 import importlib.util
 import json
+import re
 import sys
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
-from jsonschema import Draft202012Validator, FormatChecker
+from jsonschema import Draft202012Validator, FormatChecker, SchemaError
 
 ROOT = Path(__file__).resolve().parents[3]
 SCHEMA = ROOT / "schemas/contracts/v1/release/published_release_manifest.schema.json"
+DECISION_SCHEMA = SCHEMA.with_name("promotion_decision.schema.json")
 SCOPE = "release-manifest-published-v1"
 PROOF_NAME = "sha256sums.txt"
+RELEASE_ID = re.compile(r"release:([a-z0-9-]+):([a-z0-9][a-z0-9-]*):([A-Za-z0-9._-]+)")
 RELEASED_ROLES = {"DATASET", "PROOF", "REPORT", "CATALOG", "API_PAYLOAD", "LAYER_MANIFEST", "TILE_ARCHIVE"}
 REFERENCE_ARRAYS = (
     "source_descriptor_refs", "evidence_bundle_refs", "policy_decision_refs",
@@ -48,6 +50,7 @@ ERROR_CODES = {
     "FILE_NOT_FOUND", "FILE_READ_ERROR", "FILE_TOO_LARGE", "INPUT_SYMLINK_DENIED",
     "JSON_INVALID", "JSON_DUPLICATE_KEY", "JSON_NONFINITE_NUMBER", "ROOT_NOT_OBJECT",
     "SCHEMA_UNAVAILABLE", "HASHING_UNAVAILABLE",
+    "CANDIDATE_SCHEMA_UNAVAILABLE", "CANDIDATE_HASHING_UNAVAILABLE",
 }
 
 
@@ -81,7 +84,7 @@ def _local_path(root: Path, ref: str) -> Path | None:
         resolved_root = root.resolve()
         resolved = candidate.resolve()
         resolved.relative_to(resolved_root)
-    except (OSError, ValueError):
+    except (OSError, RuntimeError, ValueError):
         return None
     return candidate
 
@@ -111,7 +114,7 @@ def _schema_findings(candidate: Mapping[str, Any]) -> list[Finding]:
         Draft202012Validator.check_schema(schema)
         validator = Draft202012Validator(schema, format_checker=FormatChecker())
         errors = list(validator.iter_errors(candidate))[:100]
-    except (OSError, UnicodeError, json.JSONDecodeError, ValueError, RecursionError):
+    except (OSError, ValueError, SchemaError, RecursionError):
         return [Finding("SCHEMA_UNAVAILABLE", "/")]
     return [
         Finding("SCHEMA_INVALID", _CANDIDATE._pointer(error.absolute_path))
@@ -162,6 +165,112 @@ def _parse_sums(path: Path) -> dict[str, str] | None:
     return entries
 
 
+def _record_path(root: Path, ref: str, lane: str) -> Path | None:
+    """Require the exact repo-relative name used in the candidate and pin table."""
+    if not ref.startswith(lane + "/") or not ref.endswith(".json") or "#" in ref:
+        return None
+    if any(part in {"", ".", ".."} for part in ref.split("/")):
+        return None
+    path = _local_path(root, ref)
+    return path if _regular_file(path) else None
+
+
+def approval_findings(
+    candidate: Mapping[str, Any], candidate_ref: str, released_at: str, root: Path
+) -> list[Finding]:
+    """Same non-authorizing preflight for the byte writer and the independent reader."""
+    pointer = "/lineage/previous_release_manifest_ref"
+    if candidate.get("object_type") != "ReleaseManifest":
+        return [Finding("CANDIDATE_PROFILE_REQUIRED", pointer)]
+    check = _CANDIDATE.validate_candidate(candidate)
+    if not check.ok:
+        # Preserve the candidate validator's strict profile, identity and canonical ordering.
+        return [
+            Finding("CANDIDATE_" + item.code, pointer + item.path)
+            for item in check.findings
+        ]
+    if candidate["release_state"] != "CANDIDATE":
+        return [Finding("CANDIDATE_ON_HOLD", pointer)]
+    identity = RELEASE_ID.fullmatch(candidate["release_id"])
+    if not identity or identity.group(3) != candidate["release_version"]:
+        return [Finding("CANDIDATE_IDENTITY_MISMATCH", "/release_id")]
+    domain = identity.group(1)
+    if _record_path(root, candidate_ref, f"release/manifests/{domain}") is None:
+        return [Finding("CANDIDATE_MANIFEST_UNREADABLE", pointer)]
+    refs = candidate["promotion_decision_refs"]
+    if not refs:
+        return [Finding("PROMOTION_APPROVAL_MISSING", "/promotion_decision_refs")]
+
+    try:
+        schema = json.loads(DECISION_SCHEMA.read_text(encoding="utf-8"))
+        Draft202012Validator.check_schema(schema)
+        archived_ids = set(schema["$defs"]["archivedDecisionId"]["enum"])
+        checker = FormatChecker()
+        if "date-time" not in checker.checkers:
+            return [Finding("SCHEMA_UNAVAILABLE", "/promotion_decision_refs")]
+        validator = Draft202012Validator(schema, format_checker=checker)
+    except (OSError, ValueError, TypeError, KeyError, SchemaError, RecursionError):
+        return [Finding("SCHEMA_UNAVAILABLE", "/promotion_decision_refs")]
+
+    assembled = _CANDIDATE._dt(candidate["temporal"]["assembled_at"].upper())
+    released = _CANDIDATE._dt(released_at.upper()) if isinstance(released_at, str) else None
+    if not released or not released.tzinfo or not checker.conforms(released_at, "date-time"):
+        return [Finding("RELEASE_TIME_INVALID", "/temporal/released_at")]
+
+    findings = []
+    seen_ids = set()
+    for index, ref in enumerate(refs):
+        loc = f"/promotion_decision_refs/{index}"
+        path = _record_path(root, ref, f"release/promotion_decisions/{domain}")
+        decision = _read_json(path) if path else None
+        if path is None or decision is None:
+            findings.append(Finding("PROMOTION_DECISION_UNREADABLE", loc))
+            continue
+        if not validator.is_valid(decision):
+            findings.append(Finding("PROMOTION_DECISION_INVALID", loc))
+            continue
+        if decision["decision"] != "APPROVE":
+            findings.append(Finding("PROMOTION_APPROVAL_MISSING", loc))
+            continue
+        if decision["id"] in seen_ids:
+            findings.append(Finding("PROMOTION_DECISION_DUPLICATE", loc))
+        seen_ids.add(decision["id"])
+        if (
+            decision["domain"] != domain
+            or decision["evidence_ref"] != candidate_ref
+            or decision["run_id"] != candidate["provenance"]["run_receipt_ref"]
+            or decision["run_id"] not in candidate["receipt_refs"]
+            or decision["evidence_bundle_uri"] not in candidate["evidence_bundle_refs"]
+            or decision["rollback_card_uri"] != candidate["lineage"]["rollback_ref"]
+            or decision["review"]["reviewer"] != "project-owner"
+        ):
+            findings.append(Finding("PROMOTION_CONTEXT_MISMATCH", loc))
+        decided = _CANDIDATE._dt(decision["decided_at"].upper())
+        if not (assembled and assembled.tzinfo and decided and decided.tzinfo
+                and assembled <= decided <= released):
+            findings.append(Finding("PROMOTION_TIME_INVALID", loc))
+
+        # A binding added to a historical file cannot convert it to a new approval.
+        legacy = LEGACY_DECISION_BINDINGS.get(ref)
+        if legacy is not None:
+            try:
+                matches = (
+                    decision["id"] in archived_ids
+                    and "candidate_spec_hash" not in decision
+                    and legacy == (sha256_file(path), candidate["spec_hash"])
+                )
+            except OSError:
+                matches = False
+        else:
+            matches = (
+                decision["id"] not in archived_ids
+                and decision.get("candidate_spec_hash") == candidate["spec_hash"]
+            )
+        if not matches:
+            findings.append(Finding("PROMOTION_NOT_BOUND_TO_CANDIDATE", loc))
+    return findings
+
+
 def _semantic(manifest: Mapping[str, Any], root: Path) -> list[Finding]:
     findings: set[Finding] = set()
     try:
@@ -204,7 +313,7 @@ def _semantic(manifest: Mapping[str, Any], root: Path) -> list[Finding]:
             findings.add(Finding("EVIDENCE_INSIDE_PUBLISHED_ROOT", f"/artifacts/{index}"))
 
     proof_ref = published_root + PROOF_NAME
-    if proof_ref not in (manifest.get("proof_refs") or []) or PROOF_NAME not in released:
+    if manifest.get("proof_refs") != [proof_ref] or PROOF_NAME not in released:
         findings.add(Finding("PUBLISHED_PROOF_REQUIRED", "/proof_refs"))
     else:
         sums = _parse_sums(root / proof_ref)
@@ -227,6 +336,12 @@ def _semantic(manifest: Mapping[str, Any], root: Path) -> list[Finding]:
     if previous is None:
         findings.add(Finding("CANDIDATE_MANIFEST_UNREADABLE", "/lineage/previous_release_manifest_ref"))
     else:
+        if lineage["previous_release_manifest_spec_hash"] != previous.get("spec_hash"):
+            findings.add(Finding("CANDIDATE_REPLACED", "/lineage/previous_release_manifest_spec_hash"))
+        errors = approval_findings(previous, previous_ref, manifest["temporal"]["released_at"], root)
+        findings.update(errors)
+        if errors:
+            return sorted(findings)
         if previous.get("release_id") != manifest.get("release_id") or previous.get(
             "release_version"
         ) != manifest.get("release_version"):
@@ -238,54 +353,40 @@ def _semantic(manifest: Mapping[str, Any], root: Path) -> list[Finding]:
             findings.add(Finding("CANDIDATE_RIGHTS_NOT_APPROVED", "/release_scope/rights_status"))
         if previous_scope.get("sensitivity_status") != "PUBLIC_SAFE":
             findings.add(Finding("CANDIDATE_NOT_PUBLIC_SAFE", "/release_scope/sensitivity_status"))
-        promoted = sorted(
-            item.get("digest")
-            for item in previous.get("artifacts") or []
-            if isinstance(item, Mapping) and item.get("role") == "DATASET"
-        )
-        published = sorted(
-            item.get("digest") for item in artifacts if item.get("role") == "DATASET"
-        )
-        if not promoted or promoted != published:
+        # Match the projection made by publish_release, including the approved
+        # evidence bytes. The checksum list is regenerated and checked separately.
+        expected_root = "data/published/" + previous["release_id"].split(":", 1)[1].replace(":", "/")
+        if scope["published_root"] != expected_root:
+            findings.add(Finding("PUBLISHED_ROOT_MISMATCH", "/release_scope/published_root"))
+        expected_artifacts = []
+        for item in previous["artifacts"]:
+            if item["role"] in {"DATASET", "REPORT"}:
+                expected_artifacts.append(dict(item, artifact_ref=published_root + Path(item["artifact_ref"]).name))
+            elif item["role"] == "EVIDENCE_BUNDLE":
+                expected_artifacts.append(item)
+        expected_artifacts.sort(key=lambda item: item["artifact_ref"])
+        actual = [item for item in artifacts if item["role"] != "PROOF"]
+        if not any(item["role"] == "DATASET" for item in actual) or actual != expected_artifacts:
             findings.add(Finding("RELEASED_BYTES_NOT_PROMOTED_BYTES", "/artifacts"))
+        if [item["artifact_ref"] for item in artifacts if item["role"] == "PROOF"] != [proof_ref]:
+            findings.add(Finding("PUBLISHED_PROOF_REQUIRED", "/proof_refs"))
 
-    decisions = []
-    for ref in manifest.get("promotion_decision_refs") or []:
-        path = _local_path(root, ref)
-        decision = _read_json(path) if _regular_file(path) else None
-        if decision is not None:
-            decisions.append((ref, decision))
-    approving_refs = [
-        (ref, decision)
-        for ref, decision in decisions
-        if decision.get("decision") == "APPROVE"
-        and decision.get("evidence_ref") == previous_ref
-    ]
-    approving = [decision for _, decision in approving_refs]
-    if not approving:
-        findings.add(Finding("PROMOTION_APPROVAL_MISSING", "/promotion_decision_refs"))
-
-    recorded = lineage.get("previous_release_manifest_spec_hash")
-    if previous is not None:
-        try:
-            candidate_hash_ok = previous.get("spec_hash") == _CANDIDATE.compute_manifest_spec_hash(previous)
-        except (TypeError, ValueError, RuntimeError, RecursionError):
-            candidate_hash_ok = False
-        if not candidate_hash_ok:
-            findings.add(Finding("CANDIDATE_SPEC_HASH_INVALID", "/lineage/previous_release_manifest_ref"))
-        if recorded != previous.get("spec_hash"):
-            findings.add(Finding("CANDIDATE_REPLACED", "/lineage/previous_release_manifest_spec_hash"))
-    bound = False
-    for ref, decision in approving_refs:
-        if "candidate_spec_hash" in decision:
-            bound = bound or decision.get("candidate_spec_hash") == recorded
-            continue
-        legacy = LEGACY_DECISION_BINDINGS.get(ref)
-        path = _local_path(root, ref)
-        if legacy and _regular_file(path) and sha256_file(path) == legacy[0] and legacy[1] == recorded:
-            bound = True
-    if approving and not bound:
-        findings.add(Finding("PROMOTION_NOT_BOUND_TO_CANDIDATE", "/promotion_decision_refs"))
+        if manifest["promotion_decision_refs"] != previous["promotion_decision_refs"]:
+            findings.add(Finding("PROMOTION_REFS_MISMATCH", "/promotion_decision_refs"))
+        for name in ("title", "source_descriptor_refs", "evidence_bundle_refs", "receipt_refs",
+                     "policy_decision_refs", "review_record_refs", "catalog_refs", "attestation_refs"):
+            if manifest[name] != previous[name]:
+                findings.add(Finding("PROMOTION_CONTEXT_MISMATCH", f"/{name}"))
+        for name in ("generalized", "transform_receipt_refs"):
+            if scope[name] != previous_scope[name]:
+                findings.add(Finding("PROMOTION_CONTEXT_MISMATCH", f"/release_scope/{name}"))
+        for name in ("assembled_at", "effective_from", "effective_to"):
+            if manifest["temporal"][name] != previous["temporal"][name]:
+                findings.add(Finding("PROMOTION_CONTEXT_MISMATCH", f"/temporal/{name}"))
+        if manifest["provenance"]["run_receipt_ref"] != previous["provenance"]["run_receipt_ref"]:
+            findings.add(Finding("PROMOTION_CONTEXT_MISMATCH", "/provenance/run_receipt_ref"))
+        if lineage["rollback_ref"] != previous["lineage"]["rollback_ref"]:
+            findings.add(Finding("PROMOTION_CONTEXT_MISMATCH", "/lineage/rollback_ref"))
     return sorted(findings)
 
 

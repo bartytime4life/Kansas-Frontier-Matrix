@@ -7,6 +7,7 @@ import json
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 from jsonschema import Draft202012Validator
@@ -30,6 +31,7 @@ TOOL = _load("publish_release", "tools/release/publish_release.py")
 CANDIDATE_REF = "release/manifests/demo/demo-places-v1.json"
 DECISION_REF = "release/promotion_decisions/demo/demo-places-v1.json"
 LICENSE = "CC0-1.0"
+DECISIONS = REPO_ROOT / "fixtures/release/promotion_decision"
 
 
 def _digest(data: bytes) -> str:
@@ -58,6 +60,12 @@ class PublishedReleaseTests(unittest.TestCase):
         }
         self.candidate = {
             "object_type": "ReleaseManifest",
+            "schema_version": "1.0.0",
+            "profile_status": "PROPOSED_INACTIVE",
+            "execution_mode": "FIXTURE_ONLY",
+            "governance": dict.fromkeys(TOOL.GOVERNANCE, False),
+            "artifact_count": len(roles),
+            "proof_refs": [],
             "release_id": "release:demo:demo-places:v1",
             "release_version": "v1",
             "title": "Demo places v1",
@@ -83,18 +91,19 @@ class PublishedReleaseTests(unittest.TestCase):
                 "transform_receipt_refs": [],
             },
             "temporal": {"assembled_at": "2026-12-17T00:00:00Z", "effective_from": None, "effective_to": None},
-            "lineage": {"rollback_ref": "docs/demo.md#rollback"},
-            "provenance": {"run_receipt_ref": "data/receipts/demo/demo-places/build-receipt.json"},
+            "lineage": {
+                "rollback_ref": "docs/demo.md#rollback",
+                "previous_release_manifest_ref": None,
+                "correction_refs": [],
+                "withdrawal_ref": None,
+            },
+            "provenance": {
+                "run_receipt_ref": "data/receipts/demo/demo-places/build-receipt.json",
+                "validator_implementation_ref": "tools/validators/release/validate_release_manifest.py",
+            },
         }
-        self.candidate["spec_hash"] = VALIDATOR._CANDIDATE.compute_manifest_spec_hash(self.candidate)
-        self.candidate["id"] = VALIDATOR._CANDIDATE.compute_manifest_id(self.candidate)
-        self.decision = {
-            "decision": "APPROVE",
-            "evidence_ref": CANDIDATE_REF,
-            "candidate_spec_hash": self.candidate["spec_hash"],
-        }
-        self._write_json(CANDIDATE_REF, self.candidate)
-        self._write_json(DECISION_REF, self.decision)
+        self.decision = json.loads((DECISIONS / "valid/release_approve.json").read_bytes())
+        self._write_candidate()
         # The validator resolves its own tool/validator refs inside the root it checks.
         for ref in ("tools/release/publish_release.py", "tools/validators/release/validate_published_release.py"):
             target = self.root / ref
@@ -164,7 +173,7 @@ class PublishedReleaseTests(unittest.TestCase):
             self._release()
 
     def test_refuses_without_an_approving_decision(self) -> None:
-        self._write_json(DECISION_REF, {"decision": "DENY", "evidence_ref": CANDIDATE_REF})
+        self._write_json(DECISION_REF, dict(self.decision, decision="DENY"))
         with self.assertRaises(TOOL.ReleaseError):
             self._release()
         self.assertFalse((self.root / "data/published").exists())
@@ -254,7 +263,7 @@ class PublishedReleaseTests(unittest.TestCase):
         manifest = self._release()
         self.candidate["title"] = "Swapped"
         self._write_candidate(keep_decision_hash=True)
-        self.assertEqual(self._codes(manifest), ["CANDIDATE_REPLACED"])
+        self.assertEqual(self._codes(manifest), ["CANDIDATE_REPLACED", "PROMOTION_NOT_BOUND_TO_CANDIDATE"])
 
     def test_decision_without_candidate_hash_is_not_enough(self) -> None:
         del self.decision["candidate_spec_hash"]
@@ -262,8 +271,198 @@ class PublishedReleaseTests(unittest.TestCase):
         with self.assertRaises(TOOL.ReleaseError):
             self._release()
 
+    def _refuse_before_write(self, code):
+        with mock.patch.object(TOOL.tempfile, "NamedTemporaryFile", side_effect=AssertionError("write")):
+            with self.assertRaisesRegex(TOOL.ReleaseError, code):
+                self._release()
+        self.assertFalse((self.root / "data/published").exists())
+        self.assertEqual(list((self.root / "release").rglob("*.published.json")), [])
+
+    def test_complete_candidate_decision_lineage_round_trip(self):
+        self.assertTrue(VALIDATOR._CANDIDATE.validate_candidate(self.candidate).ok)
+        self.assertEqual(self.decision, json.loads((DECISIONS / "valid/release_approve.json").read_bytes()))
+        manifest = self._release()
+        self.assertEqual(self.decision["candidate_spec_hash"], manifest["lineage"]["previous_release_manifest_spec_hash"])
+        self.assertEqual(manifest["promotion_decision_refs"], [DECISION_REF])
+        for flag in ("policy_evaluated", "review_authenticated", "signatures_verified"):
+            self.assertIs(manifest["governance"][flag], False)
+        self.assertEqual(self._codes(manifest), [])
+
+    def test_rejects_invalid_decisions_before_writing(self):
+        short = {k: self.decision[k] for k in ("decision", "candidate_spec_hash", "evidence_ref")}
+        for bad in [short, dict(self.decision, review={"reviewer": "project-owner", "ticket": " "}),
+                    dict(self.decision, review={"reviewer": "project-owner"}),
+                    dict(self.decision, review=dict(self.decision["review"], signature="unverified")),
+                    dict(self.decision, candidate_spec_hash="sha256:" + "F"*64),
+                    dict(self.decision, decided_at="2026-02-30T12:00:00Z"), dict(self.decision, extra=True)]:
+            with self.subTest(fields=sorted(bad)):
+                self._write_json(DECISION_REF, bad)
+                self._refuse_before_write("PROMOTION_DECISION_INVALID")
+
+    def test_decision_context_must_match_candidate(self):
+        for key, wrong in [
+            ("domain", "other"), ("evidence_ref", CANDIDATE_REF + ".old"),
+            ("evidence_bundle_uri", "other.json"), ("run_id", "different-run"),
+            ("rollback_card_uri", "docs/demo.md#other"),
+            ("review", dict(self.decision["review"], reviewer="automation-smoke")),
+        ]:
+            with self.subTest(key=key):
+                self._write_json(DECISION_REF, dict(self.decision, **{key: wrong}))
+                self._refuse_before_write("PROMOTION_CONTEXT_MISMATCH")
+
+    def test_no_date_based_exception_and_no_postdated_approval(self):
+        for stamp in ("2026-12-21T00:00:00Z", "2026-12-22T00:00:00Z", "2026-12-23T00:00:00Z"):
+            decision = dict(self.decision, decided_at=stamp)
+            del decision["candidate_spec_hash"]
+            self._write_json(DECISION_REF, decision)
+            self._refuse_before_write("PROMOTION_DECISION_INVALID")
+        for stamp in ("2026-12-16T23:59:59Z", "2026-12-21T23:30:00-01:00"):
+            self._write_json(DECISION_REF, dict(self.decision, decided_at=stamp))
+            self._refuse_before_write("PROMOTION_TIME_INVALID")
+
+    def test_nonapprovals_never_release_with_or_without_hash(self):
+        for outcome in ("deny", "abstain"):
+            d = json.loads((DECISIONS / f"valid/release_{outcome}.json").read_bytes())
+            for record in (d, dict(d, candidate_spec_hash=self.candidate["spec_hash"])):
+                self._write_json(DECISION_REF, record)
+                self._refuse_before_write("PROMOTION_APPROVAL_MISSING")
+
+    def test_no_cherry_picking_from_mixed_decisions(self):
+        second = "release/promotion_decisions/demo/second.json"
+        self.candidate["promotion_decision_refs"].append(second)
+        self._write_candidate()
+        approving = dict(self.decision, id="promo:demo:second")
+        for outcome in ("DENY", "ABSTAIN"):
+            self._write_json(second, dict(approving, decision=outcome))
+            self._refuse_before_write("PROMOTION_APPROVAL_MISSING")
+        self._write_json(second, dict(approving, candidate_spec_hash="sha256:" + "a" * 64))
+        self._refuse_before_write("PROMOTION_NOT_BOUND_TO_CANDIDATE")
+        self._write_json(second, self.decision)
+        self._refuse_before_write("PROMOTION_DECISION_DUPLICATE")
+        self._write_json(second, approving)
+        manifest = self._release()
+        manifest["promotion_decision_refs"] = [DECISION_REF]
+        self.assertIn("PROMOTION_REFS_MISMATCH", self._codes(self._rehash(manifest)))
+        self._write_json(second, dict(approving, decision="DENY"))
+        self.assertIn("PROMOTION_APPROVAL_MISSING", self._codes(self._rehash(manifest)))
+
+    def test_recheck_cannot_substitute_decision_or_context(self):
+        manifest = self._release()
+        other = "release/promotion_decisions/demo/other.json"
+        self._write_json(other, self.decision)
+        replaced = dict(manifest, promotion_decision_refs=[other])
+        self.assertIn("PROMOTION_REFS_MISMATCH", self._codes(self._rehash(replaced)))
+        changed = dict(manifest, lineage=dict(manifest["lineage"], rollback_ref="docs/demo.md#other"))
+        self.assertIn("PROMOTION_CONTEXT_MISMATCH", self._codes(self._rehash(changed)))
+        self._write_json(DECISION_REF, dict(self.decision, review={}))
+        self.assertIn("PROMOTION_DECISION_INVALID", self._codes(manifest))
+
+    def test_recheck_preserves_evidence_bytes_even_after_rehash(self):
+        manifest = self._release()
+        evidence = next(a for a in manifest["artifacts"] if a["role"] == "EVIDENCE_BUNDLE")
+        path = self.root / evidence["artifact_ref"]
+        path.write_bytes(b'{"files":["changed"]}')
+        evidence["digest"] = _digest(path.read_bytes())
+        self.assertEqual(self._codes(self._rehash(manifest)), ["RELEASED_BYTES_NOT_PROMOTED_BYTES"])
+
+    def test_recheck_preserves_reviewed_context_and_report(self):
+        manifest = self._release()
+        for parent, key, value in (
+            (None, "source_descriptor_refs", ["https://example.invalid/other"]),
+            (None, "attestation_refs", ["https://example.invalid/unverified"]),
+            ("release_scope", "generalized", True),
+            ("temporal", "effective_from", "2028-02-01T12:00:00Z"),
+        ):
+            changed = copy.deepcopy(manifest)
+            (changed[parent] if parent else changed)[key] = value
+            self.assertIn("PROMOTION_CONTEXT_MISMATCH", self._codes(self._rehash(changed)))
+        report = next(a for a in manifest["artifacts"] if a["role"] == "REPORT")
+        report["media_type"] = "text/plain"
+        self.assertIn("RELEASED_BYTES_NOT_PROMOTED_BYTES", self._codes(self._rehash(manifest)))
+
+    def test_approval_time_uses_instants(self):
+        self._write_json(DECISION_REF, dict(self.decision, decided_at="2026-12-22t00:00:00z"))
+        self.assertEqual(self._codes(self._release()), [])
+
+    def test_no_legacy_bypass_by_id_or_date(self):
+        legacy_id = next(iter(self._archived_ids()))
+        for with_hash in (False, True):
+            d = dict(self.decision, id=legacy_id)
+            if not with_hash:
+                del d["candidate_spec_hash"]
+            self._write_json(DECISION_REF, d)
+            self._refuse_before_write("PROMOTION_NOT_BOUND_TO_CANDIDATE")
+
+    @staticmethod
+    def _archived_ids():
+        schema = json.loads(VALIDATOR.DECISION_SCHEMA.read_bytes())
+        return schema["$defs"]["archivedDecisionId"]["enum"]
+
+    def test_frozen_legacy_set_matches_schema_and_original_bytes(self):
+        bindings = VALIDATOR.LEGACY_DECISION_BINDINGS
+        self.assertEqual(len(bindings), 17)
+        archived = []
+        for ref, (file_hash, candidate_hash) in bindings.items():
+            d = json.loads((REPO_ROOT / ref).read_bytes())
+            c = json.loads((REPO_ROOT / d["evidence_ref"]).read_bytes())
+            self.assertNotIn("candidate_spec_hash", d)
+            self.assertEqual(VALIDATOR.sha256_file(REPO_ROOT / ref), file_hash)
+            self.assertEqual(VALIDATOR._CANDIDATE.compute_manifest_spec_hash(c), candidate_hash)
+            archived.append(d["id"])
+        self.assertEqual(sorted(archived), self._archived_ids())
+
+    def test_synthetic_legacy_exact_match_only(self):
+        # Model one frozen record in memory. Production pins and original files are untouched.
+        archived = dict(self.decision, id=self._archived_ids()[0])
+        archived.pop("candidate_spec_hash")
+        self._write_json(DECISION_REF, archived)
+        path = self.root / DECISION_REF
+        original = path.read_bytes()
+        pin = (_digest(original), self.candidate["spec_hash"])
+        with mock.patch.dict(VALIDATOR.LEGACY_DECISION_BINDINGS, {DECISION_REF: pin}), \
+                mock.patch.object(TOOL, "_load_validator", return_value=VALIDATOR):
+            manifest = self._release()
+            self.assertEqual(self._codes(manifest), [])
+            path.write_bytes(original + b" ")
+            self.assertIn("PROMOTION_NOT_BOUND_TO_CANDIDATE", self._codes(manifest))
+            self._write_json(DECISION_REF, dict(archived, candidate_spec_hash=pin[1]))
+            self.assertIn("PROMOTION_NOT_BOUND_TO_CANDIDATE", self._codes(manifest))
+            path.write_bytes(original)
+            self.candidate["title"] = "Changed after binding"
+            self._write_candidate(keep_decision_hash=True)
+            self.assertIn("PROMOTION_NOT_BOUND_TO_CANDIDATE", self._codes(manifest))
+
+    def test_held_and_degraded_are_ineligible_even_when_bound(self):
+        for state in ("HELD", "DEGRADED"):
+            self.candidate["release_state"] = state
+            self._write_candidate()
+            self._refuse_before_write("CANDIDATE_ON_HOLD")
+
+    def test_rejects_duplicate_json_members_before_write(self):
+        for ref in (DECISION_REF, CANDIDATE_REF):
+            path = self.root / ref
+            original = path.read_bytes()
+            path.write_bytes(b'{"id":"other",' + original[1:])
+            self._refuse_before_write("unreadable|PROMOTION_DECISION_UNREADABLE")
+            path.write_bytes(original)
+
+    def test_rejects_noncanonical_decision_path(self):
+        for ref in (DECISION_REF + "#alias", DECISION_REF.replace("/demo/", "/demo/../demo/"),
+                    "https://example.invalid/decision.json"):
+            self.candidate["promotion_decision_refs"] = [ref]
+            self._write_candidate()
+            self._refuse_before_write("PROMOTION_DECISION_UNREADABLE")
+
+    def test_missing_decision_schema_fails_closed(self):
+        manifest = self._release()
+        with mock.patch.object(VALIDATOR, "DECISION_SCHEMA", self.root / "absent.json"):
+            result = VALIDATOR.validate_manifest(manifest, self.root)
+            self.assertEqual(result.outcome, "ERROR")
+            self.assertIn("SCHEMA_UNAVAILABLE", [finding.code for finding in result.findings])
+
     def test_repository_published_manifests_pass(self) -> None:
         paths = VALIDATOR.published_manifests(REPO_ROOT)
+        self.assertTrue(paths)
         for path in paths:
             with self.subTest(path=path.name):
                 result = VALIDATOR.validate_record(path)
@@ -285,6 +484,19 @@ class PromotionDecisionBindingSchemaTests(unittest.TestCase):
     def test_malformed_candidate_spec_hash_is_rejected(self):
         decision = dict(self.decision, candidate_spec_hash="abc")
         self.assertNotEqual(list(self.validator.iter_errors(decision)), [])
+
+
+    def test_new_release_approvals_require_a_strict_digest(self):
+        d = json.loads((DECISIONS / "valid/release_approve.json").read_bytes())
+        good = d.pop("candidate_spec_hash")
+        self.assertFalse(self.validator.is_valid(d))
+        for bad in (None, 0, "", good.upper(), good[:-1], good + "a", good + "\n", good[7:], " " + good):
+            with self.subTest(bad=bad):
+                self.assertFalse(self.validator.is_valid(dict(d, candidate_spec_hash=bad)))
+        for outcome in ("DENY", "ABSTAIN"):
+            self.assertTrue(self.validator.is_valid(dict(d, decision=outcome)))
+            self.assertFalse(self.validator.is_valid(dict(d, decision=outcome, candidate_spec_hash="bad")))
+        self.assertTrue(self.validator.is_valid(self.decision))
 
 
 if __name__ == "__main__":

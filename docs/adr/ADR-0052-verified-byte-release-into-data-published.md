@@ -102,22 +102,32 @@ fixtures and generated receipts pin it as inactive.
    into `data/published/`. It copies the candidate's DATASET and REPORT files byte for byte,
    writes `sha256sums.txt` beside them, and writes the published manifest. It refuses if a
    candidate file no longer matches its digest, if rights or sensitivity are not approved, or
-   if no APPROVE decision points at the candidate. It never rewrites a published file.
+   if any referenced decision fails the approval contract. At least one approval is required.
+   It never rewrites a published file.
 5. [`validate_published_release.py`](../../tools/validators/release/validate_published_release.py)
    checks a published manifest against the repository: identity hash, every artifact's bytes,
-   the checksum list, every local reference, the approving decision, and that the released
-   DATASET digests are exactly the candidate's. CI runs it on every `*.published.json`.
-6. A release is bound to the exact candidate that was approved. The published manifest
-   records the candidate's `spec_hash` in `lineage.previous_release_manifest_spec_hash`, and the
-   validator fails if the candidate changes. A promotion decision made after 2026-12-22 must
-   carry `candidate_spec_hash`. The 17 decisions made before that name only a path, so the
-   validator pins each one by file digest and by the candidate hash it pointed at on
-   2026-12-22. Those hashes were added then; they are not part of the original approvals.
+   the checksum list, local references, all approving decisions and the candidate's DATASET,
+   REPORT and EVIDENCE_BUNDLE entries. CI runs it on every `*.published.json`.
+6. A new [promotion decision](../../contracts/release/promotion_decision.md) approving
+   a dataset carries the candidate's `spec_hash` in `candidate_spec_hash`. It must match
+   the recomputed candidate identity and `lineage.previous_release_manifest_spec_hash`.
+   The 17 original decisions named candidates by path. On 2026-12-22 the project retrospectively
+   paired the exact decision file digests with the candidate hashes at those paths.
+   This preserves a repository snapshot. It cannot establish which bytes the owner reviewed.
+   The exception requires all three values in `LEGACY_DECISION_BINDINGS`. Backdating a new
+   decision or adding a field to an old decision fails to reproduce those pins.
 7. Every file under `data/published/` other than README files must be declared by a published
    manifest. The one inventory placeholder the owner chose to keep is allowed only at its pinned
    digest.
 8. A release is never edited in place. A correction is a new version directory and a new
    published manifest; a withdrawal follows the dataset's rollback section.
+
+**Implementation boundary.** The schema recognizes archived IDs for compatibility.
+The release tool and validator check the full binding, decision set, review label,
+run, evidence, rollback and time ordering. Both reject `HELD` and `DEGRADED` candidates.
+Repository authorization fields express declarations in this profile. Keep operational
+publication on **HOLD** until separate signed release requirements are satisfied.
+A passing byte check neither verifies a signature nor establishes a hosted deployment.
 
 ### 4.2 First release
 
@@ -129,7 +139,7 @@ successor (59 entries before and after).
 ## 5. Consequences
 
 - Promise 1 can close: `data/published/` holds released bytes with checksums.
-- The other 16 promoted datasets can be released the same way, one owner decision each.
+- [#6611](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6611) carried the other 16 releases to main and updated county history lineage.
 - `data/published/` is git-ignored, as `data/processed/` is; released files are force-added.
 - The live site still serves its own checksummed copies; this record does not change the site.
 
@@ -144,6 +154,7 @@ successor (59 entries before and after).
 ## 7. Validation
 
 ```bash
+python tools/validators/release/validate_promotion_decision.py --fixtures
 python -m unittest tests.validators.test_validate_published_release -v
 python tools/validators/release/validate_published_release.py --all
 python tools/validators/directory_governance/validate_repository_topology.py --trusted-baseline-ref origin/main
@@ -151,6 +162,10 @@ python tools/validators/directory_governance/validate_repository_topology.py --t
 
 ## 8. Rollback
 
-Revert the change that adds this record. That removes the profile, tool, validator, the
+For an approval-contract regression, revert only the corresponding contract patch as a unit.
+Keep HOLD, the archived bindings and released v1 files intact. Never regenerate an approval
+to satisfy a test.
+
+The original ADR rollback was broader. Revert the change that adds this record. That removes the profile, tool, validator, the
 published files and the published manifest, and restores the baseline entry. The CANDIDATE
 manifests and promotion decisions are untouched by this record, so nothing else moves.

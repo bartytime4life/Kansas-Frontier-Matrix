@@ -11,8 +11,8 @@ supersedes the candidate. The published manifest is then checked with
 fails, nothing is left behind.
 
 The tool refuses to run if any candidate file no longer matches its digest, if
-the candidate is not approved for rights and public-safe, or if no APPROVE
-promotion decision points at the candidate. Files already published are never
+the candidate is not approved for rights and public-safe, or any referenced
+decision fails the approval contract. Files already published are never
 rewritten: a second run must produce identical bytes, otherwise it stops.
 Nothing here fetches data, evaluates policy, signs anything, or activates a
 serving store.
@@ -30,7 +30,6 @@ import argparse
 import hashlib
 import importlib.util
 import json
-import re
 import shutil
 import sys
 import tempfile
@@ -40,7 +39,6 @@ from typing import Any, Mapping, Sequence
 ROOT = Path(__file__).resolve().parents[2]
 COPIED_ROLES = ("DATASET", "REPORT")
 PROOF_NAME = "sha256sums.txt"
-RELEASE_ID = re.compile(r"^release:([a-z0-9-]+):([a-z0-9][a-z0-9-]*):([A-Za-z0-9._-]+)$")
 GOVERNANCE = {
     "references_resolved": True,
     "artifacts_verified": True,
@@ -83,30 +81,24 @@ def build_release(
     """Copy the promoted bytes and write the published manifest. Returns the manifest."""
     validator = _load_validator()
     candidate_path = candidate_path if candidate_path.is_absolute() else root / candidate_path
-    candidate_ref = _rel(root, candidate_path)
-    candidate = json.loads(candidate_path.read_text(encoding="utf-8"))
+    try:
+        candidate_ref = _rel(root, candidate_path)
+    except (OSError, RuntimeError, ValueError) as exc:
+        raise ReleaseError("candidate path is outside the repository or unreadable") from exc
+    candidate = validator._read_json(candidate_path) if validator._regular_file(candidate_path) else None
+    if candidate is None:
+        raise ReleaseError("candidate manifest is unreadable or ambiguous")
+    findings = validator.approval_findings(candidate, candidate_ref, released_at, root)
+    if findings:
+        codes = ", ".join(f"{item.code} {item.path}" for item in findings)
+        raise ReleaseError(f"approval preflight failed: {codes}")
 
-    match = RELEASE_ID.match(str(candidate.get("release_id", "")))
-    if not match:
-        raise ReleaseError(f"unexpected release_id {candidate.get('release_id')!r}")
-    domain, dataset, version = match.groups()
-    if candidate.get("lifecycle_state") != "CANDIDATE":
-        raise ReleaseError("the input manifest is not a CANDIDATE")
+    _, domain, dataset, version = candidate["release_id"].split(":")
     scope = candidate.get("release_scope") or {}
     if scope.get("rights_status") != "APPROVED":
         raise ReleaseError("rights are not APPROVED in the candidate manifest")
     if scope.get("sensitivity_status") != "PUBLIC_SAFE":
         raise ReleaseError("the candidate is not PUBLIC_SAFE")
-
-    approvals = []
-    for ref in candidate.get("promotion_decision_refs") or []:
-        decision_path = root / ref
-        if decision_path.is_file():
-            decision = json.loads(decision_path.read_text(encoding="utf-8"))
-            if decision.get("decision") == "APPROVE" and decision.get("evidence_ref") == candidate_ref:
-                approvals.append(ref)
-    if not approvals:
-        raise ReleaseError("no APPROVE promotion decision points at this candidate")
 
     published_root = f"data/published/{domain}/{dataset}/{version}"
     out_dir = root / published_root
@@ -115,8 +107,8 @@ def build_release(
     copies: list[tuple[Path, Path, Mapping[str, Any]]] = []
     evidence: list[Mapping[str, Any]] = []
     for item in candidate.get("artifacts") or []:
-        source = root / item["artifact_ref"]
-        if not source.is_file() or validator.sha256_file(source) != item["digest"]:
+        source = validator._local_path(root, item["artifact_ref"])
+        if source is None or not validator._regular_file(source) or validator.sha256_file(source) != item["digest"]:
             raise ReleaseError(f"{item['artifact_ref']} does not match its candidate digest")
         if item["role"] in COPIED_ROLES:
             copies.append((source, out_dir / source.name, item))
@@ -173,7 +165,7 @@ def build_release(
         "source_descriptor_refs": sorted(set(candidate.get("source_descriptor_refs") or [])),
         "evidence_bundle_refs": sorted(set(candidate.get("evidence_bundle_refs") or [])),
         "policy_decision_refs": sorted(set(candidate.get("policy_decision_refs") or [])),
-        "promotion_decision_refs": sorted(set(approvals)),
+        "promotion_decision_refs": list(candidate["promotion_decision_refs"]),
         "review_record_refs": sorted(set(candidate.get("review_record_refs") or [])),
         "catalog_refs": sorted(set(candidate.get("catalog_refs") or [])),
         "proof_refs": [f"{published_root}/{PROOF_NAME}"],
