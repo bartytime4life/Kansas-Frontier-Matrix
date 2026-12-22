@@ -1,0 +1,111 @@
+{
+  "object_type": "ReleaseManifest",
+  "schema_version": "1.0.0",
+  "profile_status": "ACTIVE",
+  "execution_mode": "VERIFIED_BYTES",
+  "id": "release-manifest:302e4b32b879a932aa25450e",
+  "spec_hash": "sha256:302e4b32b879a932aa25450e7127894eac3085b634d52065c7e37eb5817aa522",
+  "release_id": "release:hydrology:kansas-watersheds:v1",
+  "release_version": "v1",
+  "title": "Kansas watersheds v1: HUC12 watersheds and USGS stream gauges with discharge records",
+  "lifecycle_state": "PUBLISHED",
+  "release_state": "RELEASED",
+  "artifact_count": 6,
+  "artifacts": [
+    {
+      "artifact_ref": "data/published/hydrology/kansas-watersheds/v1/gauges.csv",
+      "digest": "sha256:aec977f7e4c8e08d770925680e9286a277ca905ccc25390839bcd457e53d1aef",
+      "media_type": "text/csv",
+      "role": "DATASET"
+    },
+    {
+      "artifact_ref": "data/published/hydrology/kansas-watersheds/v1/sha256sums.txt",
+      "digest": "sha256:533a99e682836ea214235301d47e20a04df19a4ec40810d63071e839d922eec9",
+      "media_type": "text/plain",
+      "role": "PROOF"
+    },
+    {
+      "artifact_ref": "data/published/hydrology/kansas-watersheds/v1/validation_report.json",
+      "digest": "sha256:411d6733446fe81f60c00b917dabb63f7ed7b9c3220749fd1d1147324a0a0724",
+      "media_type": "application/json",
+      "role": "REPORT"
+    },
+    {
+      "artifact_ref": "data/published/hydrology/kansas-watersheds/v1/watersheds.csv",
+      "digest": "sha256:1380cebeae51e02f9d7524dadc2d53e02eb27c2d80d187d0c52b6fb3671931ee",
+      "media_type": "text/csv",
+      "role": "DATASET"
+    },
+    {
+      "artifact_ref": "data/published/hydrology/kansas-watersheds/v1/watersheds.geojson",
+      "digest": "sha256:4ac2ce9d5ecd60942eea03efc57f2b5b216fc7a771e26dc995a185c9b34b37ab",
+      "media_type": "application/geo+json",
+      "role": "DATASET"
+    },
+    {
+      "artifact_ref": "data/raw/hydrology/kansas-watersheds/capture-manifest.json",
+      "digest": "sha256:4cddbcc6e01a6503117536741ed16869f3527cd6ccc937475a680be09b776218",
+      "media_type": "application/json",
+      "role": "EVIDENCE_BUNDLE"
+    }
+  ],
+  "source_descriptor_refs": [
+    "https://prd-tnm.s3.amazonaws.com/StagedProducts/Hydrography/WBD/HU2/Shape/WBD_10_HU2_Shape.zip",
+    "https://prd-tnm.s3.amazonaws.com/StagedProducts/Hydrography/WBD/HU2/Shape/WBD_11_HU2_Shape.zip",
+    "https://waterservices.usgs.gov/nwis/site/?format=rdb&stateCd=ks&siteType=ST&seriesCatalogOutput=true&parameterCd=00060&outputDataTypeCd=dv&siteStatus=all",
+    "https://waterservices.usgs.gov/nwis/site/?format=rdb&stateCd=ks&siteType=ST&siteStatus=all&hasDataTypeCd=dv&parameterCd=00060&siteOutput=expanded"
+  ],
+  "evidence_bundle_refs": [
+    "data/raw/hydrology/kansas-watersheds/capture-manifest.json"
+  ],
+  "policy_decision_refs": [],
+  "promotion_decision_refs": [
+    "release/promotion_decisions/hydrology/kansas-watersheds-v1.json"
+  ],
+  "review_record_refs": [],
+  "catalog_refs": [],
+  "proof_refs": [
+    "data/published/hydrology/kansas-watersheds/v1/sha256sums.txt"
+  ],
+  "receipt_refs": [
+    "data/processed/hydrology/kansas-watersheds/build-receipt.json"
+  ],
+  "attestation_refs": [],
+  "release_scope": {
+    "audience": "PUBLIC",
+    "rights_status": "APPROVED",
+    "sensitivity_status": "PUBLIC_SAFE",
+    "generalized": false,
+    "transform_receipt_refs": [],
+    "license": "Public domain (U.S. Government work); cite USGS and NRCS",
+    "published_root": "data/published/hydrology/kansas-watersheds/v1"
+  },
+  "temporal": {
+    "assembled_at": "2026-12-17T00:00:00Z",
+    "released_at": "2026-12-22T17:45:00Z",
+    "effective_from": null,
+    "effective_to": null
+  },
+  "lineage": {
+    "previous_release_manifest_ref": "release/manifests/hydrology/kansas-watersheds-v1.json",
+    "correction_refs": [],
+    "withdrawal_ref": null,
+    "rollback_ref": "docs/domains/hydrology/kansas-watersheds.md#rollback"
+  },
+  "provenance": {
+    "run_receipt_ref": "data/processed/hydrology/kansas-watersheds/build-receipt.json",
+    "release_tool_ref": "tools/release/publish_release.py",
+    "validator_implementation_ref": "tools/validators/release/validate_published_release.py"
+  },
+  "governance": {
+    "references_resolved": true,
+    "artifacts_verified": true,
+    "policy_evaluated": false,
+    "review_authenticated": false,
+    "signatures_verified": false,
+    "promotion_authorized": true,
+    "release_authorized": true,
+    "publication_authorized": true,
+    "public_use_allowed": true
+  }
+}

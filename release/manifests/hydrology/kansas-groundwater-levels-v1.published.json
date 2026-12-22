@@ -1,0 +1,103 @@
+{
+  "object_type": "ReleaseManifest",
+  "schema_version": "1.0.0",
+  "profile_status": "ACTIVE",
+  "execution_mode": "VERIFIED_BYTES",
+  "id": "release-manifest:a0b9ef3b22fe1660b7b2a562",
+  "spec_hash": "sha256:a0b9ef3b22fe1660b7b2a562bb35d90e3df24336a6c497113bc9306ecd9513f4",
+  "release_id": "release:hydrology:kansas-groundwater-levels:v1",
+  "release_version": "v1",
+  "title": "Kansas groundwater levels v1: winter depth to water at Kansas wells in USGS records, 1900-2026",
+  "lifecycle_state": "PUBLISHED",
+  "release_state": "RELEASED",
+  "artifact_count": 5,
+  "artifacts": [
+    {
+      "artifact_ref": "data/published/hydrology/kansas-groundwater-levels/v1/sha256sums.txt",
+      "digest": "sha256:79ec681d3a8aab7f6f7d0126d4ac4e8d61c5ffb8731f9515d4f3d1f037fd30cb",
+      "media_type": "text/plain",
+      "role": "PROOF"
+    },
+    {
+      "artifact_ref": "data/published/hydrology/kansas-groundwater-levels/v1/validation_report.json",
+      "digest": "sha256:5d497e47011cf3c81f8b9c7fa6bd767e4ec786581c477f461a102ebd8fe124f1",
+      "media_type": "application/json",
+      "role": "REPORT"
+    },
+    {
+      "artifact_ref": "data/published/hydrology/kansas-groundwater-levels/v1/wells.csv",
+      "digest": "sha256:892e33e1c957afb74772dfeec07e9bf3c875486bb19c09719d5878be164ab677",
+      "media_type": "text/csv",
+      "role": "DATASET"
+    },
+    {
+      "artifact_ref": "data/published/hydrology/kansas-groundwater-levels/v1/winter_levels.csv",
+      "digest": "sha256:145eb2f829657c76e5362554cd60018a2140f2341aa9973c08525a2562e3bbc7",
+      "media_type": "text/csv",
+      "role": "DATASET"
+    },
+    {
+      "artifact_ref": "data/raw/hydrology/kansas-groundwater-levels/capture-manifest.json",
+      "digest": "sha256:709b2318078f80a826dc984baa5225c97090a68842468a88ebe1d571e6784047",
+      "media_type": "application/json",
+      "role": "EVIDENCE_BUNDLE"
+    }
+  ],
+  "source_descriptor_refs": [
+    "https://api.waterdata.usgs.gov/ogcapi/v0/collections/field-measurements",
+    "https://api.waterdata.usgs.gov/ogcapi/v0/collections/monitoring-locations"
+  ],
+  "evidence_bundle_refs": [
+    "data/raw/hydrology/kansas-groundwater-levels/capture-manifest.json"
+  ],
+  "policy_decision_refs": [],
+  "promotion_decision_refs": [
+    "release/promotion_decisions/hydrology/kansas-groundwater-levels-v1.json"
+  ],
+  "review_record_refs": [],
+  "catalog_refs": [],
+  "proof_refs": [
+    "data/published/hydrology/kansas-groundwater-levels/v1/sha256sums.txt"
+  ],
+  "receipt_refs": [
+    "data/processed/hydrology/kansas-groundwater-levels/build-receipt.json"
+  ],
+  "attestation_refs": [],
+  "release_scope": {
+    "audience": "PUBLIC",
+    "rights_status": "APPROVED",
+    "sensitivity_status": "PUBLIC_SAFE",
+    "generalized": false,
+    "transform_receipt_refs": [],
+    "license": "Public domain (U.S. Government work); cite USGS",
+    "published_root": "data/published/hydrology/kansas-groundwater-levels/v1"
+  },
+  "temporal": {
+    "assembled_at": "2026-12-18T00:00:00Z",
+    "released_at": "2026-12-22T17:45:00Z",
+    "effective_from": null,
+    "effective_to": null
+  },
+  "lineage": {
+    "previous_release_manifest_ref": "release/manifests/hydrology/kansas-groundwater-levels-v1.json",
+    "correction_refs": [],
+    "withdrawal_ref": null,
+    "rollback_ref": "docs/domains/hydrology/kansas-groundwater-levels.md#rollback"
+  },
+  "provenance": {
+    "run_receipt_ref": "data/processed/hydrology/kansas-groundwater-levels/build-receipt.json",
+    "release_tool_ref": "tools/release/publish_release.py",
+    "validator_implementation_ref": "tools/validators/release/validate_published_release.py"
+  },
+  "governance": {
+    "references_resolved": true,
+    "artifacts_verified": true,
+    "policy_evaluated": false,
+    "review_authenticated": false,
+    "signatures_verified": false,
+    "promotion_authorized": true,
+    "release_authorized": true,
+    "publication_authorized": true,
+    "public_use_allowed": true
+  }
+}

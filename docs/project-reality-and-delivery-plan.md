@@ -269,6 +269,10 @@ Its published manifest,
 `PUBLISHED`/`RELEASED` and keeps the checks no code performs yet (policy, review
 authentication, signatures) at `false`. Step 4 is still open.
 
+The other 16 promoted datasets were released the same day with the same tool, so
+`data/published/` now holds 17 released datasets, each with a published manifest in
+`release/manifests/` and a checksum list.
+
 ### Phase 2 — Downloads and the first real ANSWER (about 4 weeks)
 
 - [ ] Add "Download CSV" and "Download GeoJSON" to every county page and to the records
@@ -344,7 +348,7 @@ Track these six numbers monthly. Each can be produced by a one-line command on `
 
 | Measure | 2026-12-17 | Target after Phase 2 |
 |---|---|---|
-| Released datasets with a real manifest (1 on 2026-12-22) | 0 | 1 |
+| Released datasets with a real manifest (17 on 2026-12-22) | 0 | 1 |
 | Placeholder files not named as placeholders | 79 | 0 |
 | Connector folders with no code | 78 | under 20 |
 | README-only directories | 1,519 | under 800 |

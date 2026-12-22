@@ -1,0 +1,51 @@
+{
+  "dataset_id": "kansas-watersheds",
+  "gauge_huc8_disagreements": [
+    {
+      "nwis_huc8": "10260015",
+      "site_no": "06877000",
+      "wbd_huc12": "102600080403"
+    },
+    {
+      "nwis_huc8": "11030006",
+      "site_no": "07140850",
+      "wbd_huc12": "110300050504"
+    },
+    {
+      "nwis_huc8": "11030004",
+      "site_no": "07141300",
+      "wbd_huc12": "110300080306"
+    },
+    {
+      "nwis_huc8": "11030008",
+      "site_no": "07142019",
+      "wbd_huc12": "110300110104"
+    }
+  ],
+  "gauges": 367,
+  "gauges_reporting": 184,
+  "gauges_without_huc12": [],
+  "known_limits": [
+    "Watershed polygons are simplified for display; use the Watershed Boundary Dataset itself for area or overlay analysis.",
+    "A watershed's county is the county containing one interior label point. Most watersheds cross county lines; this is a pointer, not an area split.",
+    "Watersheds whose label point falls outside Kansas have no county.",
+    "A gauge is 'reporting' if NWIS lists daily mean discharge within 30 days of the retrieval date.",
+    "Only stream sites with daily mean discharge (parameter 00060) are included; stage-only and lake sites are not.",
+    "Gauge coordinates come from NWIS and can be rounded; a gauge on a watershed boundary may be assigned to the neighbouring HUC12, and a gauge on a river that forms a county line (for example the Kansas River at De Soto) may be assigned to the county across the river."
+  ],
+  "nwis_retrieved": "2026-12-17",
+  "sources": {
+    "nwis_ks_discharge_series": "sha256:3f79cd215c33e4a8c62fd21e0192e93667c75328c0ed5f3d49baafd48f6a81f2",
+    "nwis_ks_stream_sites": "sha256:c71a8873840437894fc5726555715aebe640e3d2df36b9a635c66d5d761bbbcb",
+    "wbd_hu2_10": "sha256:986b4902698e1561208743ca15b8ac3e24b06df510cebc32c7203fc9a89471d0",
+    "wbd_hu2_11": "sha256:49047c89ca440425a1251a253ced0e4e8c458aa8d1d7088bf09b2f077babd2ea"
+  },
+  "version": "v1",
+  "watersheds": 2057,
+  "watersheds_by_region": {
+    "10": 1039,
+    "11": 1018
+  },
+  "watersheds_shared_with_other_states": 311,
+  "watersheds_without_kansas_county": 164
+}
