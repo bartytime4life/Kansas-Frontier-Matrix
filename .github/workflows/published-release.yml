@@ -1,0 +1,82 @@
+name: published-release
+
+# ADR-0052: check every released dataset in data/published/ against its
+# published ReleaseManifest (bytes, checksum list, references, promotion
+# decision and candidate lineage). No network, no writes.
+
+"on":
+  pull_request:
+    paths:
+      - ".github/workflows/published-release.yml"
+      - "schemas/contracts/v1/release/published_release_manifest.schema.json"
+      - "tools/validators/release/validate_published_release.py"
+      - "tools/validators/release/validate_release_manifest.py"
+      - "tools/release/publish_release.py"
+      - "tests/validators/test_validate_published_release.py"
+      - "release/manifests/**"
+      - "release/promotion_decisions/**"
+      - "data/published/**"
+      - "packages/hashing/**"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/published-release.yml"
+      - "schemas/contracts/v1/release/published_release_manifest.schema.json"
+      - "tools/validators/release/validate_published_release.py"
+      - "tools/validators/release/validate_release_manifest.py"
+      - "tools/release/publish_release.py"
+      - "tests/validators/test_validate_published_release.py"
+      - "release/manifests/**"
+      - "release/promotion_decisions/**"
+      - "data/published/**"
+      - "packages/hashing/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: published-release-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  KFM_NO_NETWORK: "1"
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  PIP_NO_INPUT: "1"
+  PYTHONDONTWRITEBYTECODE: "1"
+  PYTHONHASHSEED: "0"
+  PYTHONUNBUFFERED: "1"
+  TZ: UTC
+
+jobs:
+  validate:
+    name: validate-published-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out tested revision without persisted credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up repository Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Install declared test dependencies
+        run: |
+          set -euo pipefail
+          python tools/ci/install_python_ci.py project-test
+
+      - name: Run release tool and validator tests
+        run: |
+          set -euo pipefail
+          python -m unittest tests.validators.test_validate_published_release -v
+
+      - name: Validate every published release
+        run: |
+          set -euo pipefail
+          python tools/validators/release/validate_published_release.py --all

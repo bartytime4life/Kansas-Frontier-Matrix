@@ -260,6 +260,15 @@ files.
 - Step 4 is still open. Loading the knowledge store needs the hosted database, which is not
   provisioned.
 
+**Progress on 2026-12-22.** The release itself is done. The owner accepted
+[ADR-0052](adr/ADR-0052-verified-byte-release-into-data-published.md), which adds a published
+manifest profile and a release tool that checks every byte. County history v1 is released in
+`data/published/settlements-infrastructure/kansas-county-history/v1/` with a checksum list.
+Its published manifest,
+`release/manifests/settlements-infrastructure/kansas-county-history-v1.published.json`, says
+`PUBLISHED`/`RELEASED` and keeps the checks no code performs yet (policy, review
+authentication, signatures) at `false`. Step 4 is still open.
+
 ### Phase 2 — Downloads and the first real ANSWER (about 4 weeks)
 
 - [ ] Add "Download CSV" and "Download GeoJSON" to every county page and to the records
@@ -335,7 +344,7 @@ Track these six numbers monthly. Each can be produced by a one-line command on `
 
 | Measure | 2026-12-17 | Target after Phase 2 |
 |---|---|---|
-| Released datasets with a real manifest | 0 | 1 |
+| Released datasets with a real manifest (1 on 2026-12-22) | 0 | 1 |
 | Placeholder files not named as placeholders | 79 | 0 |
 | Connector folders with no code | 78 | under 20 |
 | README-only directories | 1,519 | under 800 |

@@ -6,7 +6,7 @@ version: v1.0
 status: promoted by the project owner on 2026-12-17; shown on the public county pages once the live-site change is deployed
 owners: ["project-owner"]
 created: 2026-12-17
-updated: 2026-12-17
+updated: 2026-12-22
 policy_label: public
 current_path: docs/domains/settlements-infrastructure/kansas-county-history.md
 owning_root: docs/
@@ -106,14 +106,20 @@ contract cannot yet record a public release:
   `false`;
 - audience `PUBLIC` requires a policy decision, and no policy engine evaluates releases yet.
 
-That is a gap in the release machinery, not in this dataset. Until it is closed, the owner's
-recorded decision is the authority for showing the data on the public site.
+That gap was closed on 2026-12-22 by [ADR-0052](../../adr/ADR-0052-verified-byte-release-into-data-published.md).
+The candidate manifest above stays as it is. v1 is now released into
+`data/published/settlements-infrastructure/kansas-county-history/v1/` (the three data files, the
+validation report and `sha256sums.txt`), recorded in
+`release/manifests/settlements-infrastructure/kansas-county-history-v1.published.json` with
+audience `PUBLIC` and state `RELEASED`. The released bytes are identical to the promoted ones;
+`tools/validators/release/validate_published_release.py` checks that. Policy evaluation, review
+authentication and signing are not set up, so the manifest records those as not done.
 
 ## Rollback
 
-Nothing is published, so there is nothing to roll back today. A `RollbackCard` is only written
-when a real trigger happens (the schema requires the trigger and the time it was detected), so
-none is filed in advance. If this dataset is later promoted and has to be pulled:
+v1 was released on 2026-12-22. A `RollbackCard` is only written when a real trigger happens
+(the schema requires the trigger and the time it was detected), so none is filed in advance. If
+v1 has to be pulled:
 
 1. File a `RollbackCard` in `release/rollback_cards/settlements-infrastructure/` with
    disposition `WITHDRAWAL_CANDIDATE` and the reason (for example `RIGHTS_CHANGE`).
