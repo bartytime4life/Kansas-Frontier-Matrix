@@ -3,8 +3,8 @@
   "schema_version": "1.0.0",
   "profile_status": "ACTIVE",
   "execution_mode": "VERIFIED_BYTES",
-  "id": "release-manifest:8df0f37223182219d5768569",
-  "spec_hash": "sha256:8df0f37223182219d57685691f308140dc551835bc179c7ca7e3f88e7e547086",
+  "id": "release-manifest:603d8c9851b37c613f631fef",
+  "spec_hash": "sha256:603d8c9851b37c613f631fef95fbe6c7ef1a64171854e6745ecc44b8d5ba2deb",
   "release_id": "release:settlements-infrastructure:kansas-places:v1",
   "release_version": "v1",
   "title": "Kansas places v1: counted towns 1900-2020, historical towns and military posts",
@@ -77,7 +77,7 @@
     "sensitivity_status": "PUBLIC_SAFE",
     "generalized": false,
     "transform_receipt_refs": [],
-    "license": "Public domain (U.S. Government work); cite U.S. Census Bureau, USGS GNIS and KU IPSR",
+    "license": "U.S. Census Bureau Gazetteer and USGS GNIS (public domain), plus census counts as compiled in KU IPSR Kansas Statistical Abstract table 2pop33; KU IPSR permits reproduction on condition that sources are cited; cite each source",
     "published_root": "data/published/settlements-infrastructure/kansas-places/v1"
   },
   "temporal": {
