@@ -40,6 +40,7 @@ export const KANSAS_STORIES: readonly KansasStory[] = [
     id: "medicine-lodge", when: "October 1867", title: "The Medicine Lodge treaties", place: "Medicine Lodge Creek · Barber County",
     text: "Thousands of people gathered as the Kiowa, Comanche, Plains Apache, Cheyenne and Arapaho met a United States peace commission. The treaties signed that month moved the tribes onto reservations, with hunting rights south of the Arkansas River while the buffalo lasted. Peace did not hold: fighting resumed in August 1868.",
     year: 1867, layer: "people", mapNote: "Barber County had been drawn that February and had no census count yet.", counties: ["20007"],
+    image: { src: "/history/stories/medicine-lodge-1867.jpg", width: 594, height: 366, alt: "Two engravings: a wide camp of tipis and wagons, and a speaker standing before seated commissioners and tribal leaders under trees", caption: "The camp and the council with the Kiowa and Comanche, sketched by J. Howland for Harper’s Weekly, November 16, 1867. Cropped from the page.", credit: "Library of Congress", href: "https://www.loc.gov/item/96503277/" },
     sources: [{ label: "National Park Service: Medicine Lodge Treaty", href: "https://www.nps.gov/fols/learn/historyculture/medicine-lodge-treaty.htm" }, { label: "Kansas Historical Society: Medicine Lodge Peace Treaty", href: "https://www.kansashistory.gov/kansapedia/medicine-lodge-peace-treaty/16709" }],
   },
   {
@@ -91,6 +92,7 @@ export const KANSAS_STORIES: readonly KansasStory[] = [
     id: "greensburg", when: "May 4, 2007", title: "The Greensburg tornado", place: "Greensburg · Kiowa County",
     text: "A tornado up to 1.7 miles wide reached the south side of Greensburg at 9:45 p.m. It killed 11 people and destroyed 961 homes and businesses. The first warning had gone out at 8:55 p.m.",
     year: 2010, layer: "people", mapNote: "The map moves to 2010, the first census after the tornado.", counties: ["20097"],
+    image: { src: "/history/stories/greensburg-2007.jpg", width: 768, height: 512, alt: "A green and silver water tower lying crumpled among debris and stripped trees", caption: "What was left of Greensburg’s water tower.", credit: "National Weather Service Dodge City", href: "https://www.weather.gov/ddc/greensburgfiveyear" },
     sources: [{ label: "National Weather Service Dodge City: the rebuilding of Greensburg", href: "https://www.weather.gov/media/ddc/Greensburg_1year_later.pdf" }],
   },
 ];

@@ -20,5 +20,10 @@ May 17, 1954 for the Brown decision. For the 1951 flood the Weather Service coun
 Society 28; the card gives both. The stories use the Quantrill page's 450, and May 17, which the National Archives gives.
 
 Pictures are in `public/history/stories/`, resized to at most 960 pixels from the files kept at
-`32f2ca3e^:scripts/welcome-history/source-images/`. Five are public domain. The Monroe School photograph is CC BY-SA 4.0 and
+`32f2ca3e^:scripts/welcome-history/source-images/`. Five of those six are public domain. The Monroe School photograph is CC BY-SA 4.0 and
 is credited on its card.
+
+Two of the new stories have pictures: a Library of Congress scan with no known restrictions (Medicine Lodge, reproduction
+number LC-USZ62-92503) and a National Weather Service photograph (Greensburg). The other four have none, because no picture
+with rights that could be confirmed was found on 2026-12-22. The 1951 flood photographs on government sites are credited
+to a private photographer and newspapers.
