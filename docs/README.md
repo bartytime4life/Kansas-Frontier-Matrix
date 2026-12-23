@@ -181,6 +181,7 @@ This index covers the 214 guides and records under `docs/` at `ccdf1e3d`. Dates 
 - [Aviation ideas from aeroapi · 2026-11-06](aviation-ideas-from-aeroapi-20261106.md)
 - [Aviation layers](aviation-layers.md)
 - [County family tree](county-family-tree.md)
+- [County posters and postcards](county-poster.md)
 - [My places](my-places.md)
 - [Field-note transcription](field-notes.md)
 - [Sanborn map comparison](sanborn.md)

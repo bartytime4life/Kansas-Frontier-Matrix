@@ -23,6 +23,7 @@ export const SITE_SECTIONS: readonly SiteSection[] = [
     page("/today", "Today in my county", "Current warnings, weather, rivers and drought."),
     page("/my-places", "My places", "Counties and rivers you keep, on this device only."),
     page("/county-family-tree", "County family tree", "Which older counties each county was made from."),
+    page("/county-poster", "County posters and postcards", "Print or save a picture of any county, with its source."),
     page("/records", "Kansas records", "The highest, lowest, oldest and largest in the data."),
     page("/labs/observatory", "County Observatory", "Compare all 105 counties side by side."),
     page("/labs/county-coverage", "County data coverage", "Which records exist for a county, and for which years."),
