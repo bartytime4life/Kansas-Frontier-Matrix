@@ -60,6 +60,7 @@ export const SITE_SECTIONS: readonly SiteSection[] = [
     page("/labs/earthquakes", "Earthquakes", "Kansas earthquakes by place, depth and size."),
     page("/labs/terrain", "Terrain and vegetation", "Ground, surface and plant height."),
     page("/labs/pollen-core", "Cheyenne Bottoms pollen", "Ancient plants, read from mud."),
+    page("/labs/flint-hills-fires", "Flint Hills fires", "Where the prairie burned each spring, and how often."),
     page("/labs/harvest-since-1866", "Crops since 1866", "Wheat, corn, sorghum and soybeans over 160 years."),
     page("/labs/harvest-history", "Harvest ledger", "Why one harvest differed from another."),
     page("/farm-season", "Farm season planner", "Irrigation power and forage estimates."),
