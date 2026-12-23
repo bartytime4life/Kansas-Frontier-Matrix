@@ -2,9 +2,9 @@ import Link from "next/link";
 
 const ROUTES = [
   ["/", "Explorer map", "Layers, time, Underground and the Evidence Drawer."],
-  ["/observatory", "Event Observatory", "Dated radar, smoke, streamflow and weather archives."],
+  ["/counties", "Kansas counties", "History, people, water and weather for all 105 counties."],
   ["/topics", "Browse by topic", "Water, weather, history, land and every other map topic."],
-  ["/about", "About the Explorer", "How evidence states, sources and limits work."],
+  ["/all-pages", "All pages", "Everything on the site in one list."],
 ] as const;
 
 /** Shared recovery page for unknown or retired destinations. */

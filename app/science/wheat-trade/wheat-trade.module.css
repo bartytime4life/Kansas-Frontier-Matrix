@@ -71,3 +71,5 @@
 .market :global(.grain-region-map) li > * { display: grid; align-content: center; width: 100%; min-height: 4.55rem; padding: .35rem .2rem; text-align: center; overflow-wrap: anywhere; font-size: clamp(.76rem, 2.5vw, .98rem); }
 .market :global(.grain-region-map) li > div { background: #14252c; border: 1px dashed #66818a; color: var(--body); }
 .market :global(.grain-region-map) button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #081d25; }
+/* Links inside sentences are underlined, so they do not rely on colour alone. */
+.page :is(p, dd, figcaption) > a { text-decoration: underline; text-underline-offset: 3px; }

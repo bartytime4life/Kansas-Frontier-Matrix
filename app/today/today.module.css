@@ -43,3 +43,4 @@
 .dates dt { color: #c8d4df; }
 .dates dd { margin: 0; color: #e6edf5; font-weight: 600; text-align: right; }
 @media (max-width: 720px) { .top { grid-template-columns: 1fr; } }
+.note a { text-decoration: underline; }

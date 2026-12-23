@@ -43,6 +43,7 @@
 .picker path.self { fill: #c98500; } .picker path.older { fill: #3987e5; } .picker path.younger { fill: #199e70; }
 .numbered { margin: 12px 0 0; padding-left: 24px; list-style: decimal; }
 .families { margin: 0 0 16px; padding-left: 22px; list-style: disc; }
+.families a { text-decoration: underline; }
 .wide .law { margin: 12px 0 0; font-size: 14px; }
 @media (max-width: 760px) {
   .maps { grid-template-columns: minmax(0, 1fr); }

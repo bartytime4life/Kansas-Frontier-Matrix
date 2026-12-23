@@ -344,7 +344,8 @@ export default function LivingWelcome({onClose,onAction,onMore,onSearch,onTopic,
           {selection&&<button type="button" className="welcome-primary selection-open" aria-label={`Open my map with ${selectedTopics.length} selected ${selectedTopics.length===1?'topic':'topics'}`} onClick={openSelection}>Open my map <span className="selection-count" aria-hidden="true">{selectedTopics.length}</span><span aria-hidden="true">→</span></button>}
           <span className="sr-only" role="status">{selectedTopics.length?`${selectedTopics.length} ${selectedTopics.length===1?'topic':'topics'} selected for your combined map.`:'No topics selected for your combined map.'}</span>
           {!(carousel&&selection)&&<button type="button" className="welcome-primary" onClick={()=>onClose(remember)}>Explore freely <span aria-hidden="true">→</span></button>}
-          <details className="welcome-preferences"><summary>Options</summary><div>
+          <details className="welcome-preferences"><summary>Menu</summary><div>
+            <a href="/all-pages">All pages</a><a href="/counties">Kansas counties</a><a href="/today">Today in my county</a>
             {selectedTopics.length>0&&<button type="button" aria-label="Clear selected maps" onClick={event=>{event?.currentTarget?.closest?.('details')?.querySelector('summary')?.focus({preventScroll:true});setSelectedTopics([]);}}>Clear selected maps ({selectedTopics.length})</button>}
             <button type="button" className="welcome-tool" aria-label={reduced?'Animations off: reduced motion preference':paused?'Play animation':'Pause animation'} disabled={reduced} onClick={()=>{const next=!motion;setMotion(next);onMotionChange?.(next);}}>{reduced?'Reduced motion':paused?'Play animation':'Pause animation'}</button>
             <label className="welcome-tool"><input type="checkbox" checked={remember} onChange={e=>setRemember(e.target.checked)}/> Don’t show on start</label>

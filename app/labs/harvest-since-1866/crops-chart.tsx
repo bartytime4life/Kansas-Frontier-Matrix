@@ -46,7 +46,7 @@ function Lines({ crops, measure, year, onYear, onHover }: { crops: Crop[]; measu
 function Reading({ crop, measure, year }: { crop: (typeof CROPS)[number]; measure: Measure; year: number }) {
   const spec = MEASURES.find(item => item.id === measure)!, value = cropValue(crop.id, measure, year), rank = cropRank(crop.id, measure, year);
   return <li className={timeline.card} style={{ borderTop: `3px solid ${crop.color}` }}>
-    <h3>{crop.label}</h3>
+    <h2 className={styles.crop}>{crop.label}</h2>
     {value === null ? <p>No figure. These records start in {startYear(crop.id, measure)}.</p>
       : <><p className={styles.value}><strong>{whole.format(value)}</strong> {spec.unit}</p><p>{rank!.place === 1 ? `The ${spec.high}` : `${ordinal(rank!.place)} ${spec.high}`} of {rank!.of} years</p></>}
   </li>;

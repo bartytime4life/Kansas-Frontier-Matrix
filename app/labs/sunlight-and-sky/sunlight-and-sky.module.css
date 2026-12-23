@@ -1,16 +1,17 @@
 /* A reading instrument scrolls independently of the Explorer's fixed map shell. */
 :global(body):has(.page) { min-width: 0; overflow: auto; }
 
-.page { --paper: #f5f1e7; --ink: #263a3b; --body: #465957; --muted: #5c6d66; --line: #c6cec0; --amber: #a66012; --blue: #255f83; --olive: #67754e; min-height: 100vh; padding: .85rem clamp(1rem, 4vw, 3rem) 0; background: var(--paper); color: var(--ink); color-scheme: light; font: 1rem/1.6 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.page { --paper: #f5f1e7; --ink: #263a3b; --body: #465957; --muted: #5c6d66; --line: #c6cec0; --amber: #955510; --blue: #255f83; --olive: #67754e; min-height: 100vh; padding: .85rem clamp(1rem, 4vw, 3rem) 0; background: var(--paper); color: var(--ink); color-scheme: light; font: 1rem/1.6 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
 .frame { max-width: 78rem; min-width: 0; margin-inline: auto; }
-.page a { color: #265f65; text-underline-offset: .22em; }
+:where(.page) a { color: #265f65; text-underline-offset: .22em; }
 .page a:hover { color: #804814; }
 .page :is(a, button, select, input, summary, [tabindex]):focus-visible { outline: 3px solid #276781; outline-offset: 4px; }
 .page h1, .page h2 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; }
 .page h2 { font-size: clamp(1.4rem, 2.7vw, 1.95rem); line-height: 1.25; margin: .35rem 0 0; letter-spacing: -.025em; }
 .page h3 { font-size: 1.03rem; margin: 0; line-height: 1.4; font-weight: 600; }
 .page h4 { font-size: .9rem; margin: 0; font-weight: 600; }
-.page p { color: var(--body); margin: .5rem 0 0; }
+/* Low specificity: the dark report and notebook panels on this light page keep their own text colours. */
+:where(.page) p { color: var(--body); margin: .5rem 0 0; }
 .page code { font: .86em/1.5 ui-monospace, monospace; overflow-wrap: anywhere; }
 .page :is(button, select, input) { min-width: 0; min-height: 2.75rem; border: 1px solid #7e9187; border-radius: .15rem; padding: .5rem .65rem; background: #fbf9f3; color: var(--ink); font: inherit; }
 .page button { cursor: pointer; }
@@ -62,6 +63,7 @@
 .metrics dd strong { font: 400 2.6rem/1.25 Georgia, serif; letter-spacing: -.035em; }
 .metrics dd > span { color: var(--muted); font-size: .73rem; }
 .metrics small { display: block; color: var(--muted); font-size: .67rem; line-height: 1.6; }
+.metrics dd[data-note] { display: block; margin: 0; line-height: inherit; }
 .primaryMetric dd strong { color: var(--amber); }
 .comparisonMetric dd strong { color: var(--blue); }
 .emptyState { margin-top: 1.2rem; border-left: 3px solid #ab7d31; background: #ece9da; padding: 1rem; }
@@ -205,7 +207,7 @@
   .metrics > div:last-child { border-bottom: 0; }
   .metrics dd { grid-column: 2; grid-row: 1 / span 2; margin: 0; justify-content: end; gap: .25rem .5rem; }
   .metrics dd strong { font-size: 2.2rem; }
-  .metrics small { grid-column: 1; grid-row: 2; }
+  .metrics dd[data-note] { grid-column: 1; grid-row: 2; }
   .plot figcaption, .inspectorHeader { align-items: start; flex-direction: column; gap: .6rem; }
   .plotUnit { text-align: left; }
   .plotCanvas { height: 16rem; margin-left: 1.2rem; }

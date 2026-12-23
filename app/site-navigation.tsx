@@ -1,0 +1,37 @@
+"use client";
+
+import { useEffect, useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import { FRAMED_PAGES, FULL_SCREEN_PAGES } from "./site-pages";
+
+const here = (pathname: string | null) => (pathname ?? "").replace(/\/$/, "") || "/";
+
+/** Shows the shared footer except where the page is full-screen or places the footer itself. */
+export function FooterSlot({ children }: { children: ReactNode }) {
+  const path = here(usePathname());
+  return FULL_SCREEN_PAGES.includes(path) || FRAMED_PAGES.includes(path) ? null : children;
+}
+
+// The map, About and Research Discovery already have their own skip link or starting point.
+const OWN_SKIP = ["/about", "/research", ...FULL_SCREEN_PAGES];
+
+/** First Tab stop: jumps past the page's header links to its main content. */
+export function SkipLink() {
+  const path = here(usePathname());
+  const [target, setTarget] = useState("");
+  useEffect(() => {
+    const main = document.querySelector<HTMLElement>("main");
+    if (main && !main.id) main.id = "main-content";
+    setTarget(main?.id ?? "");
+  }, [path]);
+  if (OWN_SKIP.includes(path) || !target) return null;
+  return <a className="skip-link" href={`#${target}`} onClick={event => {
+    const main = document.getElementById(target);
+    if (!main) return;
+    event.preventDefault();
+    // Most pages keep their header links inside main, so aim for the page heading when there is one.
+    const goal = main.querySelector<HTMLElement>("h1") ?? main;
+    if (!goal.hasAttribute("tabindex")) goal.setAttribute("tabindex", "-1");
+    goal.focus();
+  }}>Skip to content</a>;
+}

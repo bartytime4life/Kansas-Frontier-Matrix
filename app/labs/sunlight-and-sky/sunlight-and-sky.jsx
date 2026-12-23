@@ -74,9 +74,9 @@ function downloadText(value, type, filename) {
 export function SunlightSummary({ analysis }) {
   const { summary } = analysis;
   return <dl className={styles.metrics}>
-    <div className={styles.primaryMetric}><dt>{analysis.point.name} · mean daily all-sky</dt><dd><strong>{number(summary.primary.mean)}</strong><span>{UNIT}</span></dd><small>{count(summary.primary.validDays)}/{count(summary.expected)} valid modeled days · {count(summary.primary.missingDays)} unavailable</small></div>
-    <div className={styles.comparisonMetric}><dt>{analysis.comparisonPoint.name} · mean daily all-sky</dt><dd><strong>{number(summary.comparison.mean)}</strong><span>{UNIT}</span></dd><small>{count(summary.comparison.validDays)}/{count(summary.expected)} valid modeled days · {count(summary.comparison.missingDays)} unavailable</small></div>
-    <div><dt>Mean place difference · common dates only</dt><dd><strong>{signed(summary.paired.meanDifference)}</strong><span>{UNIT}</span></dd><small>Primary − comparison · {count(summary.paired.days)}/{count(summary.expected)} common dates</small></div>
+    <div className={styles.primaryMetric}><dt>{analysis.point.name} · mean daily all-sky</dt><dd><strong>{number(summary.primary.mean)}</strong><span>{UNIT}</span></dd><dd data-note><small>{count(summary.primary.validDays)}/{count(summary.expected)} valid modeled days · {count(summary.primary.missingDays)} unavailable</small></dd></div>
+    <div className={styles.comparisonMetric}><dt>{analysis.comparisonPoint.name} · mean daily all-sky</dt><dd><strong>{number(summary.comparison.mean)}</strong><span>{UNIT}</span></dd><dd data-note><small>{count(summary.comparison.validDays)}/{count(summary.expected)} valid modeled days · {count(summary.comparison.missingDays)} unavailable</small></dd></div>
+    <div><dt>Mean place difference · common dates only</dt><dd><strong>{signed(summary.paired.meanDifference)}</strong><span>{UNIT}</span></dd><dd data-note><small>Primary − comparison · {count(summary.paired.days)}/{count(summary.expected)} common dates</small></dd></div>
   </dl>;
 }
 

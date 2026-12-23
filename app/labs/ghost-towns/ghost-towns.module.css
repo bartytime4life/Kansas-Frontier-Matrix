@@ -208,3 +208,5 @@
   .legend { column-gap: 7px; }
   .nav { gap: 4px 17px; }
 }
+/* Links inside sentences are underlined, so they do not rely on colour alone. */
+.page :is(p, dd, figcaption) > a { text-decoration: underline; text-underline-offset: 3px; }

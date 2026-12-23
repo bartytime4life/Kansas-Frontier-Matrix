@@ -216,8 +216,8 @@ export function ClimateMetrics({ analysis, units }) {
     {metrics.map((metric) => <div key={metric.label} data-tone={metric.tone}>
       <dt>{metric.label}</dt>
       <dd><strong>{metric.value}</strong>{metric.unit && <span className={styles.metricUnit}>{metric.unit}</span>}</dd>
-      <span className={styles.metricRule}>{metric.rule}</span>
-      <small>{metric.support}</small>
+      <dd data-note><span className={styles.metricRule}>{metric.rule}</span></dd>
+      <dd data-note><small>{metric.support}</small></dd>
     </div>)}
   </dl>;
 }

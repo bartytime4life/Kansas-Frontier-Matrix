@@ -859,7 +859,7 @@ export default function EventObservatory() {
   };
 
   return <main className="event-workspace">
-    <header className="event-header"><div><Link href="/">← Explorer</Link><span>KANSAS FRONTIER MATRIX</span><h1>Event Observatory</h1></div><nav className="event-source-actions"><Link href="/?layers=sources">Source status in Layers</Link><Link href="/observatory/sources" className="event-source-link">Sources & coverage ↗</Link></nav></header>
+    <header className="event-header"><div><Link href="/">← Explorer</Link><span>KANSAS FRONTIER MATRIX</span><h1>Event Observatory</h1></div><nav className="event-source-actions" aria-label="Event Observatory"><Link href="/all-pages">All pages</Link><Link href="/?layers=sources">Source status in Layers</Link><Link href="/observatory/sources" className="event-source-link">Sources & coverage ↗</Link></nav></header>
     <section className="event-calendar-sweep" id="archive-calendar" hidden={!calendarOpen} aria-labelledby="event-calendar-title">
       <div className="event-panel-heading"><strong id="event-calendar-title">Archive calendar · UTC</strong><button type="button" onClick={() => setCalendarOpen(false)} aria-label="Close calendar">×</button></div>
       <label className="event-calendar-date">Jump to a date<input type="date" min={EVENT_EARLIEST_DAY} max={calendarToday} value={calendarAnchor} onChange={(event) => { if (eventDayHours(event.target.value).length) setCalendarAnchor(event.target.value); }} /></label>

@@ -40,7 +40,7 @@
 .scopeNote { border-left: 3px solid #6d9387; background: #e5e9df; padding: 1rem 1.2rem; font-size: .8rem; color: var(--body); margin-top: .5rem; }
 .process { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem; padding-block: 2.5rem 3rem; }
 .process strong { display: block; font-size: .84rem; }
-.process strong span { color: #557f76; margin-right: .6rem; }
+.process strong span { color: #44695f; margin-right: .6rem; }
 .process p { font-size: .78rem; color: var(--body); margin: .4rem 0 0; }
 .builder { scroll-margin-top: 1rem; border-top: 1px solid var(--line); padding-block: clamp(2rem, 5vw, 4rem); }
 .builder:focus-visible { outline: 3px solid #a65d16; outline-offset: 4px; }
@@ -81,3 +81,5 @@
 @media (max-width: 54rem) { .hero { grid-template-columns: minmax(0, 1fr) minmax(15rem, .7fr); gap: 2rem; } .hero h1 { font-size: 3.3rem; } .service { grid-template-columns: 2.7rem minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; } .inquiry { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.2rem; } }
 @media (max-width: 42rem) { .hero { grid-template-columns: minmax(0, 1fr); gap: 2rem; } .hero h1 { font-size: clamp(2.5rem, 9vw, 3.5rem); } .example { box-shadow: .4rem .4rem 0 #d9dfd5; } .example h2 { font-size: 1.9rem; } .freeNote { display: block; } .freeNote p { margin-top: .4rem; } .service { grid-template-columns: 2rem minmax(0, 1fr); } .service > div:last-child { grid-column: 2; } .serviceIndex { font-size: 1.7rem; } .process { grid-template-columns: minmax(0, 1fr); gap: 1rem; } .inquiry { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; } .draft { min-height: 20rem; } }
 @media (prefers-reduced-motion: no-preference) { .primaryLink, .actions :is(button, a) { transition: background-color 140ms ease; } }
+/* Links inside sentences are underlined, so they do not rely on colour alone. */
+.page :is(p, dd, figcaption) > a { text-decoration: underline; text-underline-offset: 3px; }

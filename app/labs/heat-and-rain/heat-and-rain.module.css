@@ -89,6 +89,7 @@
 .metricUnit { color: var(--body); font-size: .93rem; }
 .metricRule { display: block; color: var(--ink); font-size: .75rem; }
 .metrics small { display: block; margin-top: .3rem; font-size: .7rem; color: var(--muted); }
+.metrics dd[data-note] { display: block; margin: 0; line-height: inherit; }
 .page .coverageNote { font-size: .8rem; color: var(--muted); margin-top: .7rem; max-width: 60rem; }
 .plotIntro { display: flex; align-items: end; justify-content: space-between; gap: 1.4rem; margin-top: 2.1rem; margin-bottom: 1.1rem; }
 .plotIntro h3 { font-family: Georgia, serif; font-size: clamp(1.4rem, 3vw, 1.8rem); font-weight: 400; }

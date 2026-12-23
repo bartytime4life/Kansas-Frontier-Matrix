@@ -50,3 +50,5 @@
   .sidebar { position: static; }
   .plan { max-width: 28rem; }
 }
+/* Links inside sentences are underlined, so they do not rely on colour alone. */
+.page :is(p, dd, figcaption) > a { text-decoration: underline; text-underline-offset: 3px; }

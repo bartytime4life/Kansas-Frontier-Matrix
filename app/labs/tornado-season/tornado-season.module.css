@@ -89,3 +89,5 @@
   .monthTable :is(th, td) { padding-inline: .32rem; }
   .monthTable button { padding-inline: .32rem; }
 }
+/* Links inside sentences are underlined, so they do not rely on colour alone. */
+.page :is(p, dd, figcaption) > a { text-decoration: underline; text-underline-offset: 3px; }

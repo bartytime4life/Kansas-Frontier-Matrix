@@ -7,6 +7,7 @@ import { loadPublicLabSnapshot } from '../snapshot-loader.mjs';
 import { signalCatalog, analyzeSignals, SIGNAL_PRESETS } from '../signal-model.mjs';
 import { encodeWorkbenchView, decodeWorkbenchView } from '../workbench-view.mjs';
 import NotebookPanel from '../NotebookPanel.jsx';
+import SiteFooter from '../../site-footer';
 import styles from './signals.module.css';
 
 const SOURCE_IDS = ['climate-stripes', 'energy-shift', 'river-memory', 'tornado-tracks', 'shaking-ground'];
@@ -194,5 +195,6 @@ export default function SignalStudio() {
         <section className={styles.sourceGrid} aria-label="Source coverage and snapshot bindings"><Coverage axis="X" entry={analysis.x} coverage={analysis.coverage?.x} bundle={bundles[analysis.x?.story]}/><Coverage axis="Y" entry={analysis.y} coverage={analysis.coverage?.y} bundle={bundles[analysis.y?.story]}/></section>
         <details className={styles.details}><summary>Read the interpretation and reproduction notes</summary><ul><li>Climate, energy, gauges and event catalogues observe different things at different geographic supports. A statewide aggregate and a single river gauge are not interchangeable samples of Kansas.</li><li>Some signals overlap by construction: M≥3 earthquakes are part of the M≥1 catalogue, and energy accounting categories can overlap. Their association does not represent independent evidence.</li><li>Recorded events reflect source definitions, thresholds and changes in detection or reporting. Counts do not measure individual exposure or harm; unknown impact values are not zero.</li><li>Raw mode compares annual measurements. Detrended mode compares residuals from separate linear trends on the complete paired period. Difference mode compares consecutive-year changes. Standardization is for the overlay; correlation and fit use the transformed values in their original units.</li><li>Neighboring years can be autocorrelated. Shared trends and serial dependence can inflate raw associations. Scanning 11 lags is exploratory; no lag is identified as statistically significant or the best causal lag.</li><li>All displayed statistics and exports use the full eligible pair set. Each receipt records source hashes, years, lag, transformations, coverage and paired values so another visitor can examine the same result.</li></ul></details>
       </div></main><footer className={styles.footer}><span>KANSAS FRONTIER MATRIX / SOURCE-BOUND EXPLORATION</span><Link prefetch={false} href="/labs">Return to the research atlas ↑</Link></footer>
+    <SiteFooter />
   </div>;
 }
