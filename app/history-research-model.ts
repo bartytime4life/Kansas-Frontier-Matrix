@@ -108,6 +108,28 @@ export const HISTORY_HIDDEN_BY_DEFAULT = { sources: ["ranker"], kinds: ["fiction
 export const hiddenByDefault = (record: HistoryResearchRecord) =>
   (HISTORY_HIDDEN_BY_DEFAULT.sources as readonly string[]).includes(record.sourceId) || (HISTORY_HIDDEN_BY_DEFAULT.kinds as readonly string[]).includes(record.kind);
 
+/**
+ * Perspective facets describe how a source was written; they never hide or reorder an entry.
+ * Rules mirror data/registry/heritage/source_perspectives.yaml in the governance repository.
+ */
+export const HISTORY_PERSPECTIVES = {
+  settler_booster: {
+    label: "Settler or booster account",
+    note: "Written by or for settlers in the period of settlement, often to promote a town, county or the state. It usually leaves out or misrepresents Native nations, and counts and claims can be inflated. Check facts against other records before relying on them.",
+  },
+} as const;
+export type HistoryPerspective = keyof typeof HISTORY_PERSPECTIVES;
+const BOOSTER_URL_PREFIXES = ["kancoll.org/books/cutler/", "kancoll.org/books/blackmar/", "kancoll.org/books/connelley/"];
+const BOOSTER_TITLES = ["history of the state of kansas", "andreas' history of the state of kansas", "kansas: a cyclopedia of state history",
+  "standard history of kansas and kansans", "portrait and biographical record", "portrait and biographical album", "biographical history of", "biographical and historical"];
+const urlKey = (value: string) => { try { const url = new URL(value); return url.hostname.toLowerCase().replace(/^www\./, "") + (url.pathname.endsWith("/") ? url.pathname : `${url.pathname}/`); } catch { return ""; } };
+export function historyPerspective(record: Pick<HistoryResearchRecord, "title" | "sourceUrl" | "targetUrl">): HistoryPerspective | null {
+  const keys = [record.targetUrl, record.sourceUrl].map(urlKey);
+  const title = record.title.toLowerCase();
+  if (keys.some(key => BOOSTER_URL_PREFIXES.some(prefix => key.startsWith(prefix))) || BOOSTER_TITLES.some(text => title.includes(text))) return "settler_booster";
+  return null;
+}
+
 /** Sort sources by tier, keeping the catalogue's order within a tier. */
 export function sourcesByTier(catalog: HistoryResearchCatalog): HistoryResearchSource[] {
   const rank = (source: HistoryResearchSource) => HISTORY_SOURCE_TIERS.indexOf(historySourceTier(source.id));

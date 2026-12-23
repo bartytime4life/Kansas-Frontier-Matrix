@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  filterHistoryResearch, historyResearchKnowledgeLink, loadHistoryResearchCatalog, historySourceTier, sourcesByTier,
+  filterHistoryResearch, historyPerspective, historyResearchKnowledgeLink, HISTORY_PERSPECTIVES, loadHistoryResearchCatalog, historySourceTier, sourcesByTier,
   HISTORY_RESEARCH_KINDS, HISTORY_SOURCE_TIER_LABELS, hiddenByDefault, HISTORY_RESEARCH_PAGE_SIZE, type HistoryResearchCatalog, type HistoryResearchRecord,
 } from "../../history-research-model";
 import { SCIENTIFIC_REPORT_CSS, historyReportMarkup, downloadScientificReport } from "../../scientific-report";
@@ -76,12 +76,14 @@ export default function PeopleEventsResearch() {
         {records.length > 0 && <><nav className={h.pagination} aria-label="Research entry pages"><button type="button" disabled={current === 0} onClick={() => setPage(value => Math.max(0, value - 1))}>Previous entries</button><span>Page {current + 1} of {pages}</span><button type="button" disabled={current + 1 >= pages} onClick={() => setPage(value => Math.min(pages - 1, value + 1))}>Next entries</button></nav>
           <ul className={h.records} aria-label="Source research entries">{records.slice(first, first + HISTORY_RESEARCH_PAGE_SIZE).map(record => {
             const source = sources.get(record.sourceId)!;
+            const perspective = historyPerspective(record);
             return <li key={record.id}><article className={h.record}>
               <p className={s.eyebrow}>{kindLabels[record.kind]} · {record.category}</p><h3>{record.title}</h3>
               <p className={h.attribution}>{HISTORY_SOURCE_TIER_LABELS[historySourceTier(source.id)]} · Source: <a href={`#research-source-${source.id}`}>{source.title}</a> · {source.publisher}</p>
               <p>{record.relation}</p>
               <dl className={h.context}><div><dt>Date stated by source</dt><dd>{record.date ?? "Not specified in this entry"}</dd></div><div><dt>Place context stated by source</dt><dd>{record.place ?? "Not specified in this entry"}</dd></div></dl>
               <p className={h.review}>{record.reviewNote}</p>
+              {perspective && <p className={h.perspective} data-perspective={perspective}><strong>{HISTORY_PERSPECTIVES[perspective].label}.</strong> {HISTORY_PERSPECTIVES[perspective].note}</p>}
               {record.themes.length > 0 && <p className={h.themes}>Topics: {record.themes.join(" · ")}</p>}
               <div className={h.actions}><button type="button" onClick={() => setReport({ records: [record], scope: `Single source entry: ${record.title}. Source: ${source.title}.` })}>Build entry report</button><a href={record.sourceUrl} target="_blank" rel="noopener noreferrer">Source page ↗</a>{record.targetUrl !== record.sourceUrl && <a href={record.targetUrl} target="_blank" rel="noopener noreferrer">Linked source entry ↗</a>}<a href={historyResearchKnowledgeLink(record.title)}>Search KFM datasets →</a></div>
             </article></li>;
