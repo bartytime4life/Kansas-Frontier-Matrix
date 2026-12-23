@@ -37,8 +37,9 @@ def verify_selected(store, record, transfer, item, budget, scope):
                 record, transfer, item, reader.read(folder / "review.json", handoff.MAX_REVIEW_BYTES),
                 reader.read(folder / "capture-manifest.json", manage.MAX_MANIFEST_BYTES),
                 reader.read(folder / "receipt.json", 16 << 10))
-            args = SimpleNamespace(max_file_bytes=handoff.MAX_BYTES)
-            manage.verify_capture(root, manifest, args, read_file=reader.read, hash_file=reader.hash)
+            args = SimpleNamespace(max_items=1, max_file_bytes=handoff.MAX_BYTES,
+                                   max_total_bytes=handoff.MAX_BYTES)
+            manage.verify_capture(root, manifest, args, reader=reader.read, hasher=reader.hash)
             checks.update(capture="BYTE_MATCHED", native_snapshots="MATCHED")
     budget.check()
     return {"checks": checks, "consumption": dict(budget.used), "scope": scope,

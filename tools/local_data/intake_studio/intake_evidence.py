@@ -190,6 +190,30 @@ def inspect_transfer(store, record, transfer, *, indexed_item=None, index_alread
     return result
 
 
+def integrity_plan(record, selected, *, sha, revision, review):
+    """Metadata estimate only, with no original or manifest payload reads."""
+    size = record["size"]
+    exact_original = sha == record["sha256"] and revision == record["version"]
+    exact_capture = (sha == record["sha256"] and review is not None
+                     and review == selected.get("reviewSha256")
+                     and selected.get("state") == "matched")
+    supported = 1 <= size <= handoff.MAX_BYTES
+    return {
+        "schema": "kfm.integrity-plan-preview/v1",
+        "mode": "metadata-only", "executionEnabled": False,
+        "defaultPayloadBudget": 512 << 20, "release": "HOLD",
+        "scopes": [
+            {"scope": name, "payloadBytes": count,
+             "selectionMatched": bool(bound and supported),
+             "withinDefaultBudget": count <= 512 << 20}
+            for name, count, bound in (
+                ("original", size, exact_original),
+                ("capture", size, exact_capture),
+                ("complete-chain", size * 2, exact_original and exact_capture))
+        ],
+    }
+
+
 def record_view(store, identity, sha=None, revision=None, review=None):
     if (not valid(ID, identity) or sha is not None and not valid(DIGEST, sha)
             or review is not None and (sha is None or not valid(DIGEST, review))
@@ -239,7 +263,8 @@ def record_view(store, identity, sha=None, revision=None, review=None):
             "handoffs": [{**summary(record, value), "conflicting": value["reviewSha256"] in conflicts}
                          for value in ordered[:MAX_HANDOFF_ROWS]],
             "omittedHandoffs": max(0, len(ordered) - MAX_HANDOFF_ROWS),
-            "invalidHandoffRecords": invalid, "selectedHandoff": selected}
+            "invalidHandoffRecords": invalid, "selectedHandoff": selected,
+             "integrityPlan": integrity_plan(record, selected, sha=sha, revision=revision, review=review)}
 
 
 def origin_for_dataset(store, item):
