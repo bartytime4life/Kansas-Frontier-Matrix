@@ -201,3 +201,20 @@ test('archives lead, popular lists are labelled, and Ranker and fictional entrie
   assert.ok(model.filterHistoryResearch(parsed, '', 'wikipedia-kansas-people', 'all').every(record => record.kind !== 'fictional'), 'choosing a source does not bring fiction back');
   assert.deepEqual(model.sourcesByTier(parsed).slice(0, 2).map(source => source.id).sort(), ['kshistory', 'ksohp']);
 });
+
+test('settler and booster texts carry a perspective note and stay listed', async () => {
+  assert.equal(model.historyPerspective({ title: 'Kansas Collection', sourceUrl: 'https://www.history.com/articles/kansas', targetUrl: 'https://www.kancoll.org/books/cutler/deschist/earlyexp-p2.html' }), 'settler_booster');
+  assert.equal(model.historyPerspective({ title: 'Cutler, William G. "History of the State of Kansas" (1883)', sourceUrl: 'http://www.kansashistory.us/', targetUrl: 'http://www.kancoll.org/books/cutler' }), 'settler_booster');
+  assert.equal(model.historyPerspective({ title: 'Portrait and Biographical Record of Dickinson County', sourceUrl: 'https://history.org/a', targetUrl: 'https://history.org/b' }), 'settler_booster');
+  assert.equal(model.historyPerspective({ title: 'Buffalo Bill', sourceUrl: 'http://www.kancoll.org/books/cody/', targetUrl: 'http://www.kancoll.org/books/cody/' }), null);
+  const input = catalog();
+  input.records[0] = { ...input.records[0], title: 'History of the State of Kansas', targetUrl: 'https://www.kancoll.org/books/cutler/' };
+  const { h, render, dispose } = await harness(async () => new Response(JSON.stringify(input)));
+  try {
+    render(); await settle(h); const tree = render();
+    const notes = nodes(tree, node => node.props?.['data-perspective'] === 'settler_booster');
+    assert.equal(notes.length, 1);
+    assert.match(content(notes[0]), /Settler or booster account ?\. .*Check facts against other records/);
+    assert.equal(entries(tree).length, 30);
+  } finally { dispose(); }
+});

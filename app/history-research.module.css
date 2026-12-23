@@ -29,6 +29,7 @@
 .context dt { color:#b5c5ab; font-size:11px; }
 .context dd { margin:5px 0 0; font-size:13px; line-height:1.6; color:#eee2c6; }
 .record .review { color:#e1c89e; font-size:12px; }
+.record .perspective { color:#f0d9b5; font-size:12px; border-left:3px solid #d9b77c; padding-left:10px; }
 .record .themes { color:#b6cabd; font-size:11px; }
 .actions { gap:4px 18px; font-size:12px; }
 .sourceSection { margin-top:44px; padding-top:28px; border-top:1px solid #527269; }
