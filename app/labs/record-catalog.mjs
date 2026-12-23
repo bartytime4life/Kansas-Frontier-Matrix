@@ -47,6 +47,7 @@ export const RECORD_SUPPORTING_TOOLS=Object.freeze({
  'harvest':Object.freeze([
   Object.freeze({id:'harvest-since-1866',href:'/labs/harvest-since-1866',label:'Kansas crops since 1866',detail:'Wheat, corn, sorghum, soybeans · 1866–2025',keywords:'wheat corn sorghum milo soybeans harvest acres planted yield bushels history dust bowl drought 1866 timeline crops agriculture'}),
   Object.freeze({id:'harvest-history',href:HARVEST_ROUTE,label:'Kansas harvest ledger',detail:harvestCoverage(harvestHistory),keywords:'wheat corn sorghum soybeans harvest acreage production yield agriculture crops',scope:'Retained statewide annual crop estimates; the plate shows reported winter wheat production only.',preview:Object.freeze({kind:'bars',label:'Winter wheat production',unit:'bushels',values:harvestSeries(harvestHistory,'wheat','production').map(r=>({label:String(r.year),value:r.value}))})}),
+  Object.freeze({id:'flint-hills-fires',href:'/labs/flint-hills-fires',label:'Flint Hills fires',detail:'Areas burned each spring · 1986–2025',keywords:'fire fires burn burned burning prescribed wildfire flint hills prairie tallgrass grassland grazing rangeland ranch chase county satellite map'}),
   ...soilPairPreviews.map(supportingPreview),
  ]),
 });
