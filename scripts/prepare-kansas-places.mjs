@@ -1,5 +1,6 @@
 // Builds app/kansas-places.generated.json, the table behind the Towns section of the county pages, and the public
-// download copies in public/data/kansas-places/v1/.
+// download copies in public/data/kansas-places/v1/. Also builds app/kansas-place-search.generated.json, the towns the
+// map's search box can find.
 // Input: data/kansas-places-v1/, a copy of Kansas Frontier Matrix's places release (monorepo
 // data/processed/settlements-infrastructure/kansas-places/v1, built by
 // pipelines/domains/settlements-infrastructure/kansas_places.py). Its checksums are checked first.
@@ -81,10 +82,23 @@ export function buildKansasPlaces(inputs) {
   };
 }
 
+/** One short row per place with a location: name, kind, county, longitude, latitude and newest census count. */
+export function buildPlaceSearch({ places, population }) {
+  const newest = new Map();
+  for (const row of population) {
+    const held = newest.get(row.place_id);
+    if (!held || Number(row.year) > held[0]) newest.set(row.place_id, [Number(row.year), Number(row.population)]);
+  }
+  return places.filter(place => place.latitude && place.longitude)
+    .map(place => [place.name, place.kind, place.county, Number(Number(place.longitude).toFixed(4)), Number(Number(place.latitude).toFixed(4)), newest.get(place.place_id)?.[1] ?? 0])
+    .sort((a, b) => a[0].localeCompare(b[0], 'en-US') || b[5] - a[5] || a[2].localeCompare(b[2], 'en-US'));
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const inputs = await readPlacesInputs();
   const table = buildKansasPlaces(inputs);
   await writeFile('app/kansas-places.generated.json', `${JSON.stringify(table)}\n`);
+  await writeFile('app/kansas-place-search.generated.json', `${JSON.stringify(buildPlaceSearch(inputs))}\n`);
   await rm(DOWNLOAD_DIR, { recursive: true, force: true }); await mkdir(DOWNLOAD_DIR, { recursive: true });
   const downloads = buildPlacesDownloads(inputs);
   for (const [name, text] of downloads) await writeFile(resolve(DOWNLOAD_DIR, name), text);

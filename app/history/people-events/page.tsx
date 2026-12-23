@@ -11,6 +11,8 @@ import SiteFooter from '../../site-footer';
 const kindLabels = { person: "Person", event: "Event", topic: "Topic", organization: "Organization", fictional: "Fictional character" };
 const accessLabels = { readable: "Readable", partial: "Partially accessible", blocked: "Blocked — not acquired" };
 
+// Hold a screen of room while the text loads, so the page below it does not jump.
+const LOADING_SPACE = { minHeight: "100vh" };
 export default function PeopleEventsResearch() {
   const [catalog, setCatalog] = useState<HistoryResearchCatalog | null>(null);
   const [error, setError] = useState("");
@@ -43,7 +45,7 @@ export default function PeopleEventsResearch() {
   const filtered = !!query || sourceId !== "all" || kind !== "all" || includeHidden;
   const reportMarkup = useMemo(() => catalog && report ? historyReportMarkup(catalog, report.records, report.scope) : "", [catalog, report]);
   const reportScope = `Entries ${first + 1}–${Math.min(first + HISTORY_RESEARCH_PAGE_SIZE, records.length)} of ${records.length} matches · page ${current + 1} of ${pages}. Search: ${query || "all entries"}. Source: ${sources.get(sourceId)?.title ?? "all sources"}. Kind: ${kindLabels[kind as keyof typeof kindLabels] ?? "all kinds"}.`;
-  return <main className={s.page}><div className={`${s.wrap} ${h.wrap}`}>
+  return <main className={s.page}><div className={`${s.wrap} ${h.wrap}`} style={catalog || error ? undefined : LOADING_SPACE}>
     <nav className={h.navigation} aria-label="History navigation"><a href="/topics#history">← History sources &amp; tools</a><a href="/knowledge">Search KFM datasets</a><a href="#research-sources">Source catalogue</a></nav>
     <header className={h.intro}><p className={s.eyebrow}>KANSAS HISTORY · SOURCE RESEARCH</p><h1>People, events &amp; historical context</h1>
       <p>Explore entries from the supplied history and biography pages. Each entry preserves source metadata and context; repeated names remain separate source assertions.</p>

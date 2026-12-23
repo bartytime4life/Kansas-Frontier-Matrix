@@ -15,6 +15,9 @@ kfm.2, which contains every kfm.1 change. Recover it from Git history if needed.
 
 ## Standalone compressed data-file repair candidate
 
+The kfm.2 tarball was removed on 2026-12-23 because kfm.3 contains every kfm.2
+change. Recover it from Git history if needed.
+
 `vinext-0.0.50-kfm.2.tgz` retains kfm.1 and adds a bounded static-cache distinction:
 `.gz`, `.br` and `.zst` files are transport variants only when their uncompressed
 sibling exists. Standalone compressed files retain their own URL and bytes; gzip
@@ -33,3 +36,15 @@ terms were checked for this candidate; see
 This clarification does not authorize private assets, source admission or
 publication. The monorepo's separate PR #5110 containment is not changed here.
 Tests use synthetic data, and the real-record journey runs on loopback.
+
+## Compressed page-to-page navigation data
+
+`vinext-0.0.50-kfm.3.tgz` retains kfm.2 and adds one entry, `text/x-component`,
+to the list of response types `prod-server.js` compresses. Following a link or
+prefetching a page downloads its React data in that type. Upstream compresses the
+same page as HTML but sent this copy in full: 684 KB instead of 193 KB for
+`/kansas-through-time`.
+
+Changed archive members: package metadata, prod-server.js and its embedded source
+map. All other members are byte-identical to kfm.2.
+SHA-256: `837226f3b5c65874b8e2a55b7dc4cf89b7be37dd7bac9d534167cfd52effa45b`.

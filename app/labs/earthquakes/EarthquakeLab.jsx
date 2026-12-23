@@ -204,7 +204,7 @@ export default function EarthquakeLab({ initial }) {
         </div>
         {ready ? <div className={styles.summaries} aria-live="polite" aria-atomic="true">
           {comparison.map((result, index) => <PeriodSummary key={result.period.id} result={result} index={index}/>)}
-        </div> : <p className={styles.notice} role="status">{bundle ? 'The snapshot does not cover both complete comparison periods.' :
+        </div> : <p className={styles.notice} data-loading={(!bundle && state === 'loading') || undefined} role="status">{bundle ? 'The snapshot does not cover both complete comparison periods.' :
           state === 'waiting' || state === 'offline' ? 'The USGS snapshot could not be loaded. Retry here or open the USGS catalog below.' : 'Loading the USGS catalog snapshot…'}
           {!bundle && <button type="button" disabled={state === 'loading'} onClick={retry}>Retry snapshot</button>}</p>}
       </section>

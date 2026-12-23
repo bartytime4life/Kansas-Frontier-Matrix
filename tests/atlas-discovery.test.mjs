@@ -168,3 +168,15 @@ test('discovery preserves text for renderer escaping and does not infer cities o
   assert.deepEqual(ids(atlasDiscoveryResults('Wichita', 'Wichita', [], [], undefined, 'ready')), []);
   assert.deepEqual(ids(atlasDiscoveryResults('Ellsworth', 'Ellsworth', [], [], undefined, 'ready')), []);
 });
+
+test('towns are found by the start of their name, with the exact and larger ones first', async () => {
+  const rows = JSON.parse(await readFile(new URL('../app/kansas-place-search.generated.json', import.meta.url), 'utf8'));
+  const find = (query, state = 'ready') => normalize(atlasDiscoveryResults(query, query, [layer], [sourceItem], payload, state, rows));
+  assert.deepEqual(find('Dodge City')[0], { id: 'place:Dodge City:Ford:-100.0184,37.7607', kind: 'place', title: 'Dodge City', subtitle: 'Ford County · city', center: [-100.0184, 37.7607] });
+  for (const query of ['dodge city, ks', 'dodge city kansas', 'dodge']) assert.equal(find(query)[0].title, 'Dodge City', query);
+  assert.equal(find('topeka', 'error')[0].title, 'Topeka', 'towns do not depend on the county feed');
+  assert.deepEqual(find('ellsworth').slice(0, 2).map(item => item.kind), ['county', 'place']);
+  assert.ok(find('w').every(item => item.kind !== 'place'), 'one letter is too little to list towns');
+  const water = find('water'); assert.ok(water.some(item => item.kind === 'source') && water.some(item => item.kind === 'layer'), 'towns leave room for layers');
+  assert.equal(atlasDiscoveryResults('dodge', 'dodge', [], [], undefined, 'idle').length, 0, 'nothing is listed before the names load');
+});

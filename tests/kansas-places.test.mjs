@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFile, readdir } from 'node:fs/promises';
 import ts from 'typescript';
 import { componentHarness } from './component-harness.mjs';
-import { DOWNLOAD_DIR, buildKansasPlaces, buildPlacesDownloads, readPlacesInputs } from '../scripts/prepare-kansas-places.mjs';
+import { DOWNLOAD_DIR, buildKansasPlaces, buildPlaceSearch, buildPlacesDownloads, readPlacesInputs } from '../scripts/prepare-kansas-places.mjs';
 
 const compile = async (path, modules = {}) => { const exports = {}; new Function('exports', 'require', ts.transpileModule(await readFile(path, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText)(exports, name => { if (name in modules) return modules[name]; throw new Error(`Unexpected import: ${name}`); }); return exports; };
 const table = JSON.parse(await readFile('app/kansas-places.generated.json', 'utf8'));
@@ -80,4 +80,11 @@ test('the public download files are the release files unchanged, and their check
   for (const file of table.downloads.dataset) assert.equal(createHash('sha256').update(await readFile(`public${file.href}`)).digest('hex'), file.sha256, file.href);
   const lpf = JSON.parse(expected.get('places.lpf.geojson'));
   assert.ok(lpf.features.every(feature => feature.properties.fclasses?.length > 0), 'Linked Places features carry fclasses');
+});
+
+test('the map search list is what the generator makes, and every town is in or beside Kansas', async () => {
+  const rows = JSON.parse(await readFile('app/kansas-place-search.generated.json', 'utf8'));
+  assert.deepEqual(rows, buildPlaceSearch(await readPlacesInputs()), 'run node scripts/prepare-kansas-places.mjs after the dataset changes');
+  assert.equal(rows.length, 797);
+  for (const [name, , , longitude, latitude] of rows) assert.ok(name && longitude > -102.2 && longitude < -94.5 && latitude > 36.9 && latitude < 40.1, name);
 });

@@ -771,13 +771,15 @@ export default function EventObservatory() {
     finally { if (radarDownloadRef.current === controller) radarDownloadRef.current = null; setRadarDownloadBusy(false); }
   };
   useEffect(() => () => radarDownloadRef.current?.abort(), []);
+  const [shareNotice, setShareNotice] = useState("");
   const share = async () => {
     if (!manifest) return;
+    setShareNotice("");
     const loadedHours = Math.ceil((Date.parse(manifest.end) - Date.parse(manifest.start)) / 3_600_000);
     const params = new URLSearchParams({ start: manifest.start.slice(0,16), hours: String(loadedHours <= 1 ? 1 : loadedHours <= 6 ? 6 : 24), station: river?.stations[0]?.stationId ?? "", resolution: loadedRiverResolution, county: countyEdition, base, edition: resourceEdition, order: order.join(","), opacity: TRACKS.map((t) => opacity[t.id]).join(","), layers: order.filter((id) => visible[id]).join(","), ...(radarReplayMode ? { replay: "radar" } : {}), ...(committed ? { cursor: committed } : {}) });
     const link = `${window.location.origin}/observatory?${params}`;
     const historyUpdated = replaceExplorerHistory(`/observatory?${params}`);
-    try { await navigator.clipboard.writeText(link); setCopied(true); } catch { setCopied(false); setError(historyUpdated ? "The address bar now contains the replay link. Copy it to share this view." : "Clipboard access is unavailable here. Open the Site directly, then use Share again."); }
+    try { await navigator.clipboard.writeText(link); setCopied(true); } catch { setCopied(false); if (historyUpdated) setShareNotice("The address bar now contains the replay link. Copy it to share this view."); else setError("Clipboard access is unavailable here. Open the Site directly, then use Share again."); }
   };
   const trackStatus = (id: TrackId) => {
     if (!manifest) return "Not loaded";
@@ -918,6 +920,7 @@ export default function EventObservatory() {
         <div className="event-map-caption"><span>{base === "satellite" ? baseDay ? `NASA MODIS · acquisition day ${baseDay}${sourceErrors["ea-satellite"] ? " · tiles partial / failed" : ""}` : "No confirmed imagery for this date" : mapMessage}</span><strong>{committed ? timestamp(committed) : "Choose an interval to begin"}</strong><small>{localTimestamp(committed)}</small></div>
         {visible.storms && manifest && committed && committed.slice(0, 10) >= NEXRAD_EARLIEST_DAY && <StormMapKey frame={stormFrame} onDetails={() => { setSelectedTrack("storms"); setDetailsOpen(true); setLayersOpen(false); }} />}
         {(loading || buffering) && <div className="event-buffer" role="status">{loading ? "Reading dated source records…" : `Buffering ${requested?.slice(11,19)} UTC · temporal pixels withheld`}</div>}
+        {shareNotice && <div className="event-error event-notice" role="status">{shareNotice}<button type="button" onClick={() => setShareNotice("")}>Close</button></div>}
         {error && <div className="event-error" role="alert">{error}{manifest && <button type="button" onClick={() => { setVisible((current) => ({ ...current, radar: false })); setError(""); }}>Continue without radar</button>}</div>}
         {radarReplayMode && manifest && !loading && frames.length === 0 && <div className="event-error" role="status">No archived radar mosaics were verified for this interval. Choose another date; no image was substituted.</div>}
         {!manifest && !loading && <div className="event-intro"><span>THE PAST, IN MOTION</span><h2>Layer an event.<br />See what changed.</h2><p>Choose a date or start with a Kansas archive window. Every layer states the time it actually represents.</p>{PRESETS.map((preset) => <button key={preset.start} type="button" disabled={!mapReady} onClick={() => { updateStart(preset.start); setHours(preset.hours); void load(preset.start,preset.hours); }}>{preset.label} <span>↗</span></button>)}</div>}
