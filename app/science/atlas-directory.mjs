@@ -9,6 +9,7 @@ import { atlasCoverage } from '../labs/atlas-model.mjs';
 // even when a visitor selects a different generic starting year in Science.
 const supportingMetadata = {
   'treaty-map': {topic:'Frontier & settlement',question:'Which nations and which parts of Kansas were named in each treaty, law or order?',source:'USDA Forest Service · Royce compilation'},
+  'county-family-tree': {topic:'Frontier & settlement',question:'Which older counties was each Kansas county created from, and how much land did each give?',source:'Newberry Atlas of Historical County Boundaries'},
   'oil-gas-map': {topic:'Living record',question:'Which counties produced Kansas oil and natural gas each year?',source:'Kansas Geological Survey · Kansas Statistical Abstract'},
   'congress-timeline': {topic:'People',question:'Who held each Kansas seat in Congress, and when?',source:'unitedstates · congress-legislators'},
   'pollen-core': {topic:'Deep time',question:'Inspect measured pollen composition against sediment depth and the archived dating controls, preserving the sediment break.',coverage:'100 Cheyenne Bottoms levels · six reported radiocarbon controls · retained historical archive',source:'NOAA NCEI · North American Pollen Database'},

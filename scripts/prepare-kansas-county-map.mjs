@@ -19,7 +19,8 @@ const MARGIN = 6, TOLERANCE = 0.9;
 export function eraKind(row) {
   if (row.fips) return 'county';
   if (/_nca\d+$/.test(row.county_id) || row.county_id === 'kss_disputed' || row.county_id === 'kst') return 'noncounty';
-  if (row.county_id.startsWith('kst_')) return 'territory';
+  // Madison was a Kansas Territory county too, but it lay in present Kansas, between Lyon and Greenwood counties.
+  if (row.county_id.startsWith('kst_') && row.county_id !== 'kst_madison') return 'territory';
   return 'extinct';
 }
 
@@ -31,7 +32,7 @@ export function eraName(row) {
   return titleCase(row.name.replace(/\s*\((?:ext|orig\.,? ext|Ks\. Terr)\)\s*$/i, ''));
 }
 
-const titleCase = name => name.toLowerCase().replace(/(^|[\s-])([a-z])/g, (_, gap, letter) => gap + letter.toUpperCase()).replace(/^Mcpherson$/, 'McPherson');
+const titleCase = name => name.toLowerCase().replace(/(^|[\s-])([a-z])/g, (_, gap, letter) => gap + letter.toUpperCase()).replace(/^Mc([a-z])/, (_, letter) => `Mc${letter.toUpperCase()}`);
 
 export function projector(geometries) {
   let west = Infinity, south = Infinity, east = -Infinity, north = -Infinity;
@@ -51,7 +52,7 @@ function drawRing(ring, project) {
 }
 
 // Area-weighted centroid of the largest ring: where the county's label and marker go.
-function labelPoint(points) {
+export function labelPoint(points) {
   let area = 0, x = 0, y = 0;
   for (let i = 0; i < points.length; i++) {
     const [x0, y0] = points[i], [x1, y1] = points[(i + 1) % points.length], cross = x0 * y1 - x1 * y0;
