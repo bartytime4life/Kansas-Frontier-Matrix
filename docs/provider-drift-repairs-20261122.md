@@ -18,6 +18,13 @@ sheets.
 `app/historical-topo.ts` names the new address and `energy.usgs.gov` joins the bounded fetch
 allowlist. Links to the topoView viewer are unchanged; it is still at ngmdb.usgs.gov.
 
+**December 23, 2026:** that address stopped answering too (`User couldn't access this resource 'ustoverlay.mapserver'`), and the
+`topoview` folder on the same server asks for a token. The search now reads a copy of the Kansas rows from the
+[USGS list of historical maps](https://prd-tnm.s3.amazonaws.com/StagedProducts/Maps/Metadata/historicaltopo.zip), stored in
+`app/historical-topo-sheets.generated.json`. It holds 2,933 Kansas maps dated 1885 to 1992, with their names, scales and outlines.
+USGS reissues the list from time to time, so download it again and run
+`scripts/prepare-historical-topo-sheets.py` to refresh it. A sheet's id is now its USGS scan number.
+
 ## Storm outlooks: an outlook with no risk area lost its issue time
 
 When the Storm Prediction Center draws no risk area (for example the day 1 tornado outlook on a
