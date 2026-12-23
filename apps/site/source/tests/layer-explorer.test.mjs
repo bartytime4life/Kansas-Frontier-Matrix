@@ -1,3 +1,4 @@
+import { compileFixture, runFixture } from "./helpers/trusted-fixture.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
@@ -11,11 +12,11 @@ const ast = ts.createSourceFile("page.tsx", page, ts.ScriptTarget.ES2022, true, 
 const declarations = new Map();
 function walk(node) { if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) declarations.set(node.name.text, node.initializer.getText(ast)); ts.forEachChild(node, walk); }
 walk(ast);
-const project = new Function("bindings", compile(`function project(bindings: any) { const { OFFICIAL_CONTEXT_SOURCES, LAYER_WORKSPACES, filterOfficialSources, officialSourceTopics, specialtyLayerTopics, registryLayerTopics, officialVisibility, daylightEnabled, soilMapState, cropSelected, reviewedWaterSelected, reviewedWeatherSelected, reviewedSoilSelected, reviewedStormEventsSelected, reviewedEarthquakesSelected, aviationSelected, EARTH_ENGINE_CONTEXT_LAYERS, imageryTopics, earthEngineDisplay, LAYER_REGISTRY, visibility, selectedCatalogCount, layerEntryMatches, layerCatalogView, officialWorkspace, officialSourceQuery } = bindings;
+const project = compileFixture(compile(`function project(bindings: any) { const { OFFICIAL_CONTEXT_SOURCES, LAYER_WORKSPACES, filterOfficialSources, officialSourceTopics, specialtyLayerTopics, registryLayerTopics, officialVisibility, daylightEnabled, soilMapState, cropSelected, reviewedWaterSelected, reviewedWeatherSelected, reviewedSoilSelected, reviewedStormEventsSelected, reviewedEarthquakesSelected, aviationSelected, EARTH_ENGINE_CONTEXT_LAYERS, imageryTopics, earthEngineDisplay, LAYER_REGISTRY, visibility, selectedCatalogCount, layerEntryMatches, layerCatalogView, officialWorkspace, officialSourceQuery } = bindings;
 const catalogEntries = ${declarations.get("catalogEntries")};
 const selectedMapLayerCount = ${declarations.get("selectedMapLayerCount")};
 const matchingCatalogEntries = ${declarations.get("matchingCatalogEntries")};
-return { catalogEntries, selectedMapLayerCount, matchingCatalogEntries }; }`) + "return project(bindings);");
+return { catalogEntries, selectedMapLayerCount, matchingCatalogEntries }; }`) + "return project(bindings);", ["bindings"]);
 
 test("actual page catalog includes every selected family; all tab/topic/search projections preserve state", () => {
   const state = {
@@ -30,10 +31,10 @@ test("actual page catalog includes every selected family; all tab/topic/search p
   assert.equal(result.matchingCatalogEntries.length, result.selectedMapLayerCount);
   for (const [query, topic, expected] of [["USGS river", "water", ["usgs-streamflow"]], ["moisture", "water", ["soil", "crop", "reviewed-soil"]], ["solar", "terrain", ["daylight"]], ["nass", "land", ["crop", "ee-cdl"]], ["USCRN", "agriculture", ["reviewed-soil"]], ["NCEI", "history", ["reviewed-storm-events"]], ["ComCat", "geology", ["reviewed-earthquakes"]], ["GHCN", "weather", ["reviewed-weather"]], ["LAANC", "transport", ["aviation"]], ["METAR", "weather", ["aviation"]], ["not present", "all", []]]) {
     const filtered = project({ ...state, officialWorkspace: topic, officialSourceQuery: query });
-    assert.deepEqual(filtered.matchingCatalogEntries.map(entry => entry.id), expected);
+    assert.deepEqual(Array.from(filtered.matchingCatalogEntries.map(entry => entry.id)), expected);
     assert.equal(filtered.selectedMapLayerCount, 13, "count remains total selection, independent of search");
   }
-  assert.deepEqual(project({ ...state, layerCatalogView: "local" }).matchingCatalogEntries.map(entry => entry.id), ["ee-cdl"]);
+  assert.deepEqual(Array.from(project({ ...state, layerCatalogView: "local" }).matchingCatalogEntries.map(entry => entry.id)), ["ee-cdl"]);
   assert.equal(project({ ...state, layerCatalogView: "official" }).matchingCatalogEntries.length, 12);
   assert.equal(JSON.stringify(state), before, "filter projections cannot mutate any owner selection, date or opacity");
 });
@@ -90,12 +91,12 @@ test("focus boundaries ignore closed disclosure contents even when the browser r
   nested.summary = element(nested);
   const nestedButton = element(nested), hidden = element(container, true), negative = element(container, false, -1), unrendered = element(container, false, 0, 0);
   container.querySelectorAll = () => [close, disclosure.summary, closedButton, nested.summary, nestedButton, hidden, negative, unrendered];
-  const list = new Function("HTMLDetailsElement", compile(`const FOCUSABLE_SELECTOR = ${declarations.get("FOCUSABLE_SELECTOR")}; const list = ${declarations.get("visibleFocusableElements")}; return list;`))(Details);
-  assert.deepEqual(list(container), [close, disclosure.summary], "closed bodies cannot become the final focus target");
+  const list = runFixture(compile(`const FOCUSABLE_SELECTOR = ${declarations.get("FOCUSABLE_SELECTOR")}; const list = ${declarations.get("visibleFocusableElements")}; return list;`), { HTMLDetailsElement: Details });
+  assert.deepEqual(Array.from(list(container)), [close, disclosure.summary], "closed bodies cannot become the final focus target");
   disclosure.open = true;
-  assert.deepEqual(list(container), [close, disclosure.summary, closedButton, nested.summary, nestedButton], "opening the disclosure restores its controls");
+  assert.deepEqual(Array.from(list(container)), [close, disclosure.summary, closedButton, nested.summary, nestedButton], "opening the disclosure restores its controls");
   nested.open = false;
-  assert.deepEqual(list(container), [close, disclosure.summary, closedButton, nested.summary], "a nested closed summary remains reachable but its body does not");
+  assert.deepEqual(Array.from(list(container)), [close, disclosure.summary, closedButton, nested.summary], "a nested closed summary remains reachable but its body does not");
 });
 
 test("reviewed water remains selected and hideable when a refresh withholds its package", async () => {

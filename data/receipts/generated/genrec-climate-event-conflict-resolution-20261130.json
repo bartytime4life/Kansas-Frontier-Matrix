@@ -1,0 +1,122 @@
+{
+  "receipt_id": "genrec-climate-event-conflict-resolution-20261130",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "tools/qa/site_mirror.py",
+    "data/receipts/generated/site-v268-climate-events-daily-archive-overlay-20261130.json"
+  ],
+  "artifact_hashes": {
+    "tools/qa/site_mirror.py": "sha256:c592704eead80cb7c3fd5462c4b0f74e10442c8785d2c15d60fbe7ce87c0ea7b",
+    "data/receipts/generated/site-v268-climate-events-daily-archive-overlay-20261130.json": "sha256:3ebd3a092d3eedf3623b6c57920cbed7707c0fdbc5361a1e6f01ee5e8ae892c9"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "Codex (GPT-6)",
+    "version": "Exact backend revision not exposed in this session"
+  },
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null,
+    "max_tokens": null,
+    "tools_enabled": [
+      "repository inspection",
+      "normal merge into existing PR branch",
+      "local build and regression checks",
+      "GitHub PR readback"
+    ]
+  },
+  "inputs": {
+    "evidence_hashes": [
+      "sha256:c86a2b0162399fbbfd97a623128e6f7354d6b73e93005966eb0612a8ed7e96dd",
+      "sha256:28cebf6870654255e2f3cd3f6281eaa45e31c654df9afc6488c20bb070979c56",
+      "sha256:36dfba3157d3d6efde3fa5c7bff868f0d6e1813a98c97d77e4a517d954670742",
+      "sha256:66269addb1d5c7075ae45cce9ea1ea544b8da674843c74a0b22becdec191cf82",
+      "sha256:7ddcc32632aa2fad1dd8900ab32a0dbc891806e55dd7e5ba4018c042f89e0e9b",
+      "sha256:4fc2d0472707467ed813bcd098cf30d7430581243ae03af742eaf40cd9997ca9"
+    ],
+    "attached_docs": [],
+    "evidence_refs": [
+      "github://bartytime4life/Kansas-Frontier-Matrix/blob/9e5a8d1415b3620598d69e47cb39f7441262d79b/tools/qa/site_mirror.py",
+      "github://bartytime4life/Kansas-Frontier-Matrix/blob/9e5a8d1415b3620598d69e47cb39f7441262d79b/data/receipts/generated/site-v268-daily-archive-read-contract-overlay-20261129.json",
+      "github://bartytime4life/Kansas-Frontier-Matrix/blob/151d80310f4bd1a11bd674e1cfeb2c494bbfd9dc/data/receipts/generated/site-v268-climate-events-overlay-20261129.json",
+      "github://bartytime4life/Kansas-Frontier-Matrix/blob/9e5a8d1415b3620598d69e47cb39f7441262d79b/tests/qa/test_site_mirror.py",
+      "github://bartytime4life/Kansas-Frontier-Matrix/blob/9e5a8d1415b3620598d69e47cb39f7441262d79b/CONTRIBUTING.md",
+      "github://bartytime4life/Kansas-Frontier-Matrix/blob/9e5a8d1415b3620598d69e47cb39f7441262d79b/docs/adr/ADR-0048-external-mirror-names-are-externally-fixed.md"
+    ]
+  },
+  "truth_labels": {
+    "tools/qa/site_mirror.py": "CONFIRMED",
+    "data/receipts/generated/site-v268-climate-events-daily-archive-overlay-20261130.json": "CONFIRMED"
+  },
+  "validation_gates": [
+    {
+      "gate": "parent-preservation-and-conflict-resolution",
+      "outcome": "PASS",
+      "reason": "Only tools/qa/site_mirror.py conflicted. All six climate feature files match feature parent 151d80310f; all five Daily Archive files match main parent 9e5a8d1415; both historical receipts are byte-identical. No unresolved index entries."
+    },
+    {
+      "gate": "merged-site-production-build",
+      "outcome": "PASS",
+      "reason": "npm run build completed, including public containment checks, before the full test suite."
+    },
+    {
+      "gate": "merged-site-regressions",
+      "outcome": "PASS",
+      "reason": "node --test tests/*.test.mjs: 2265 individual tests passed; zero failed, cancelled or skipped. Includes climate events and current-main Daily Archive regression coverage."
+    },
+    {
+      "gate": "mirror-regressions",
+      "outcome": "PASS",
+      "reason": "147 pytest cases passed using the established Python 3.12 environment."
+    },
+    {
+      "gate": "combined-receipt-parity-and-diagnosis",
+      "outcome": "PASS",
+      "reason": "1111 tracked mirror files match; 262 withheld paths remain absent; no changed, unrecorded or missing paths. Main receipt entries are unchanged except the six climate paths. Parity does not evaluate review or hosted equivalence."
+    },
+    {
+      "gate": "directory-topology",
+      "outcome": "PASS",
+      "reason": "Zero invariant failures, zero new drift, 83 baselined warnings and zero stale baseline entries."
+    },
+    {
+      "gate": "gap-scaffold-and-whitespace",
+      "outcome": "PASS",
+      "reason": "Zero structured parse errors, package shadows and broken local links; unchanged 700 scaffold findings in 625 files; git diff --cached --check clean."
+    },
+    {
+      "gate": "browser-and-broad-root-validation",
+      "outcome": "SKIPPED",
+      "reason": "No application source authored or changed by conflict resolution. Existing source tests/build rerun; browser acceptance, broad root make validate and pre-commit --all-files not rerun for this selector/receipt repair."
+    },
+    {
+      "gate": "remote-ci-human-review-publication",
+      "outcome": "SKIPPED",
+      "reason": "Exact merge-head remote CI and human review are separate pending gates. No ready transition, approval, PR merge, Site save, deployment, source admission or publication performed."
+    }
+  ],
+  "policy_decisions": [
+    "docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md",
+    "docs/adr/ADR-0048-external-mirror-names-are-externally-fixed.md"
+  ],
+  "citations": [
+    {
+      "id": "current-main-receipt",
+      "validated": true,
+      "evidence_ref": "github://bartytime4life/Kansas-Frontier-Matrix/blob/9e5a8d1415b3620598d69e47cb39f7441262d79b/data/receipts/generated/site-v268-daily-archive-read-contract-overlay-20261129.json"
+    }
+  ],
+  "human_review": {
+    "state": "pending"
+  },
+  "created_at": "2026-11-30T06:43:28.035690Z",
+  "emitter": "Codex; PR #6213 conflict resolution preserving main and feature bytes",
+  "links": {
+    "pr_number": 6213,
+    "adr_link": "docs/adr/ADR-0048-external-mirror-names-are-externally-fixed.md",
+    "drift_register_entry": null
+  },
+  "notes": "User requested fixing PR #6213 conflicts. A normal merge of current main into the feature branch preserves shared history; no force push or PR merge to main. New mirror receipt follows current-main Daily Archive receipt and references the retained climate receipt with exact hash. Only six feature inventory entries are added/updated; all main entries, historical receipts, withheld paths, source identity declarations, audience and storage bindings remain unchanged. Historical Site v268 identity is predecessor declaration only. Ownership/review remains pending. No hidden reasoning, credentials, prompts or private payloads recorded."
+}

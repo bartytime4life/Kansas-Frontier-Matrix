@@ -115,7 +115,6 @@ related:
   - schemas/contracts/v1/source/source_descriptor.schema.json
   - schemas/contracts/v1/source/source_role_use_request.schema.json
   - schemas/contracts/v1/source/source_role_transition_assessment.schema.json
-  - data/registry/sources/archaeology/source_roles.yaml
   - fixtures/domains/archaeology/synthetic_source_descriptor/README.md
   - tools/validators/source_role/IMPLEMENTATION.md
   - tools/validators/source_role/source_role_core.py
@@ -1255,7 +1254,7 @@ Every implementation phase must identify:
 - [Archaeology synthetic fixture lane](../../fixtures/domains/archaeology/synthetic_source_descriptor/README.md)
 - [Archaeology domain validator placeholder](../../tools/validators/domains/archaeology/validate_source_descriptor.py)
 - [Archaeology domain test placeholder](../../tests/domains/archaeology/test_source_descriptor.py)
-- [Archaeology source-role registry placeholder](../../data/registry/sources/archaeology/source_roles.yaml)
+- Archaeology source-role registry placeholder `data/registry/sources/archaeology/source_roles.yaml` (empty placeholder, removed 2026-12-22)
 
 [Back to top](#top)
 

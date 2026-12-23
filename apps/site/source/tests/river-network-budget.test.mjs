@@ -1,4 +1,6 @@
+import { runFixture } from "./helpers/trusted-fixture.mjs";
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
@@ -10,6 +12,7 @@ const boundedJs = ts.transpileModule(await readFile('app/bounded-json.ts', 'utf8
 const boundedUrl = `data:text/javascript;base64,${Buffer.from(boundedJs).toString('base64')}`;
 const bounded = await import(boundedUrl);
 
+const fixtureEnv = { USGS_WATER_API_KEY: `fixture-${randomUUID()}` };
 const time = new Date(Date.now() - 600_000).toISOString();
 const ids = ['USGS-06800001', 'USGS-06800002', 'USGS-06800003'];
 const observation = (id) => ({ type: 'Feature', id, geometry: { type: 'Point', coordinates: [-98, 38] }, properties: {
@@ -30,7 +33,7 @@ async function routeWithLimits(byteCap, observationCap = 100_000, deadlineMs = 6
     .replace('const NETWORK_OBSERVATION_CAP = 100_000;', `const NETWORK_OBSERVATION_CAP = ${observationCap};`)
     .replace('const NETWORK_DEADLINE_MS = 60_000;', `const NETWORK_DEADLINE_MS = ${deadlineMs};`);
   assert.match(source, new RegExp(`NETWORK_RESPONSE_BYTES_CAP = ${byteCap}`));
-  const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText.replace('import { env } from "cloudflare:workers";', 'const env = { USGS_WATER_API_KEY: "test-key-only-not-a-real-key" };')
+  const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText.replace('import { env } from "cloudflare:workers";', `const env = ${JSON.stringify(fixtureEnv)};`)
     .replace('from "../../../streamflow-transport"', `from ${JSON.stringify(transportUrl)}`).replace('from "../../../bounded-json"', `from ${JSON.stringify(boundedUrl)}`).replace('from "next/server"', `from ${JSON.stringify(pathToFileURL(path.resolve('node_modules/next/server.js')).href)}`);
   return (await import(`data:text/javascript;base64,${Buffer.from(js).toString('base64')}`)).GET;
 }
@@ -127,13 +130,13 @@ const bodyJavaScript = ts.transpileModule((await readFile('app/api/hydrology/str
 const wire = await import(transportUrl);
 function transportFixture(fetcher = async () => { throw new Error('Unexpected fixture transport'); }, timers = { setTimeout, clearTimeout }) {
   const mod = { exports: {} };
-  new Function('require', 'module', 'exports', 'fetch', 'setTimeout', 'clearTimeout', 'console', bodyJavaScript)(name => {
+  runFixture(bodyJavaScript, { Date, require: name => {
     if (name === '../../../bounded-json') return bounded;
     if (name === '../../../streamflow-transport') return wire;
-    if (name === 'cloudflare:workers') return { env: { USGS_WATER_API_KEY: 'test-key-only-not-a-real-key' } };
+    if (name === 'cloudflare:workers') return { env: fixtureEnv };
     if (name === 'next/server') return { NextResponse: Response };
     throw new Error(`Unexpected streamflow fixture import: ${name}`);
-  }, mod, mod.exports, fetcher, timers.setTimeout, timers.clearTimeout, { error() {} });
+  }, module: mod, exports: mod.exports, fetch: fetcher, setTimeout: timers.setTimeout, clearTimeout: timers.clearTimeout, console: { error() {} } });
   return mod.exports;
 }
 const responseLimit = 12 * 1024 * 1024;

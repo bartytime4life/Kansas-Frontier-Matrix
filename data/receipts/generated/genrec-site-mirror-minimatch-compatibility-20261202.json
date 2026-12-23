@@ -1,0 +1,112 @@
+{
+  "receipt_id": "genrec-site-mirror-minimatch-compatibility-20261202",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "apps/site/README.md",
+    "apps/site/source/tests/minimatch-security.test.mjs",
+    "tests/qa/test_site_mirror.py",
+    "tools/qa/site_mirror.py",
+    "data/receipts/generated/site-v268-npm-security-tests-overlay-20261202.json"
+  ],
+  "artifact_hashes": {
+    "apps/site/README.md": "sha256:5c101781d346e00ddd7239792187306a11ae2e5517d275b8f487683a4add72af",
+    "apps/site/source/tests/minimatch-security.test.mjs": "sha256:2344af54653570da095545339c72db7374c9af81ff67e795fe097db5638658ec",
+    "tests/qa/test_site_mirror.py": "sha256:b67b136fe0aaf024c777f80df80fc21ad0743aa469f07c6eb4be67220718dc11",
+    "tools/qa/site_mirror.py": "sha256:0f14fc34ee65e33de24d593d0ecf36d1bbb24911112f479349d32e29954f4767",
+    "data/receipts/generated/site-v268-npm-security-tests-overlay-20261202.json": "sha256:14d8016d103b5696e87d80616a2aa118766b297a34e1c6a97f4a7fdecd1baf2b"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "Codex",
+    "version": "Exact model build identifier not exposed to emitter"
+  },
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null,
+    "max_tokens": null,
+    "tools_enabled": [
+      "GitHub Actions readback",
+      "installed dependency inspection",
+      "local focused validation"
+    ]
+  },
+  "inputs": {
+    "evidence_hashes": [
+      "sha256:ad797413cd16b8e50dd1b7d1f91a0e271a23e6587ebd957c752df77255d5de6a",
+      "sha256:e1d5947ffa227b15891f8f2eb5784b41fdd0f718cb15643adab0d9e172d646b8",
+      "sha256:2344af54653570da095545339c72db7374c9af81ff67e795fe097db5638658ec"
+    ],
+    "attached_docs": [
+      "docs/doctrine/directory-rules.md",
+      "docs/adr/ADR-0048-external-mirror-names-are-externally-fixed.md"
+    ],
+    "evidence_refs": [
+      "repo:commit@84b954d10b56b093175419ad96219e9e9711e8e7",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/actions/runs/46825367665/job/143268990950",
+      "https://www.npmjs.com/package/minimatch/v/11.0.8"
+    ]
+  },
+  "truth_labels": {
+    "apps/site/README.md": "PROPOSED",
+    "apps/site/source/tests/minimatch-security.test.mjs": "PROPOSED",
+    "tests/qa/test_site_mirror.py": "PROPOSED",
+    "tools/qa/site_mirror.py": "PROPOSED",
+    "data/receipts/generated/site-v268-npm-security-tests-overlay-20261202.json": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "native-failure-attribution",
+      "outcome": "PASS",
+      "reason": "The earlier native Explorer job built the app successfully and failed two assertions tied to the previous minimatch implementation."
+    },
+    {
+      "gate": "matcher-compatibility",
+      "outcome": "PASS",
+      "reason": "Four local Node tests pass with pinned minimatch. A small finite configuration check observes RangeError at the budget and verifies valid semantics at an allowed budget. Legacy ESLint consumer checks pass."
+    },
+    {
+      "gate": "mirror-parity",
+      "outcome": "PASS",
+      "reason": "Corrected test bytes and dependency hashes validate alongside all 1111 tracked files and 262 withheld paths. The complete mirror module passes 156 tests."
+    },
+    {
+      "gate": "topology",
+      "outcome": "PASS",
+      "reason": "The topology regression module previously passed on the composed overlay changes. Final native checks remain separate."
+    },
+    {
+      "gate": "native-acceptance",
+      "outcome": "SKIPPED",
+      "reason": "Exact successor GitHub workflows and independent review are pending."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "native-explorer-base-failure",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/actions/runs/46825367665/job/143268990950"
+    },
+    {
+      "id": "installed-minimatch-version",
+      "validated": true,
+      "evidence_ref": "https://www.npmjs.com/package/minimatch/v/11.0.8"
+    }
+  ],
+  "human_review": {
+    "reviewer_ids": [],
+    "state": "pending",
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-12-02T06:43:07Z",
+  "emitter": "OpenAI Codex repository-authoring session",
+  "links": {
+    "pr_number": null,
+    "adr_link": "docs/adr/ADR-0048-external-mirror-names-are-externally-fixed.md",
+    "drift_register_entry": null
+  },
+  "notes": "The existing dependency versions and native validation commands are retained. The small companion artifact adds the digest of one existing repository-only regression. The full mirror receipt and preceding companion are immutable."
+}

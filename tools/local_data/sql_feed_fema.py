@@ -40,7 +40,7 @@ from typing import Callable
 import urllib.parse
 
 from tools.local_data import sql_feeds as core
-from tools.local_data.sql_feed_hazards import age_days, ddl, keep_version, save_state, snake
+from tools.local_data.sql_feed_hazards import age_days, ddl, edition_transaction, load_version, snake, stage_version
 from tools.local_data.sql_feeds import FeedError
 
 API = "https://www.fema.gov/api/open/"
@@ -148,13 +148,20 @@ def extract(ctx, ds: Dataset, temp: Path) -> tuple[int, str, int]:
             if not isinstance(records, list):
                 raise FeedError(f"FEMA_RESPONSE_SHAPE {ds.name}")
             if last is None:
-                first, total = url, (payload.get("metadata") or {}).get("count")
+                metadata = payload.get("metadata")
+                total = metadata.get("count") if isinstance(metadata, dict) else None
+                if type(total) is not int or total < 0:
+                    raise FeedError(f"FEMA_COUNT_INVALID {ds.name}")
+                first = url
             for record in records:
                 if not isinstance(record, dict) or not needed <= record.keys():
                     raise FeedError(f"FEMA_COLUMNS_CHANGED {ds.name} {sorted(needed - set(record))[:5] if isinstance(record, dict) else ''}")
                 if not ds.is_kansas(record):
                     raise FeedError(f"FEMA_NOT_KANSAS {ds.name} {record[ds.key]}")
-                if record[ds.key] in keys:
+                key = record[ds.key]
+                if type(key) not in (int, str) or (isinstance(key, str) and not key.strip()):
+                    raise FeedError(f"FEMA_KEY_INVALID {ds.name}")
+                if key in keys:
                     raise FeedError(f"FEMA_EXTRACT_SHIFTED {ds.name} {ds.key} {record[ds.key]} twice")
                 keys.add(record[ds.key])
                 out.write((core.canonical(record) + "\n").encode())
@@ -202,14 +209,22 @@ def fema(ctx, datasets=DATASETS) -> dict:
                 if not count and seen.get("records"):
                     problems.append(f"FEMA_KANSAS_EMPTY {ds.name}")
                     continue
-                result = {"state": "empty", "rows": 0} if not count else keep_version(
-                    ctx, db, feed="fema", source_id=f"openfema-{ds.name}", key=ds.name, name=f"{ds.name}/{ds.name}-{ds.version}-KS",
-                    ext=".jsonl.gz", body=temp, url=url, table=ds.table, width=len(ds.columns), rows=lambda path, ds=ds: rows(path, ds),
-                    extra={"dataset": ds.name, "version": ds.version, "filter": ds.kansas, "records": count, "downloaded_bytes": downloaded,
-                           "dataset_refresh": refresh})
+                if count:
+                    path, digest = stage_version(
+                        ctx, feed="fema", key=ds.name, name=f"{ds.name}/{ds.name}-{ds.version}-KS",
+                        ext=".jsonl.gz", body=temp, url=url,
+                        extra={"dataset": ds.name, "version": ds.version, "filter": ds.kansas, "records": count,
+                               "downloaded_bytes": downloaded, "dataset_refresh": refresh})
             finally:
                 temp.unlink(missing_ok=True)
-            state = save_state(ctx, db, "fema", {**state, ds.name: {"refresh": refresh, "fetched": str(today), "records": count}})
+            # Each dataset has its own cadence. Commit completed datasets independently.
+            updated = {**state, ds.name: {"refresh": refresh, "fetched": str(today), "records": count}}
+            with edition_transaction(ctx, db, "fema", state):
+                result = {"state": "empty", "rows": 0} if not count else load_version(
+                    db, ctx, source_id=f"openfema-{ds.name}", key=ds.name, path=path, digest=digest, url=url,
+                    table=ds.table, width=len(ds.columns), rows=rows(path, ds), manage_transaction=False)
+                core.set_state(db, ctx, "fema", updated)
+            state = updated
             summary[ds.name] = f"{result['state']} {count}"
             summary["rows"] += result["rows"]
         if problems:

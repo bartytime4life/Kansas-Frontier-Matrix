@@ -12,14 +12,18 @@ import sys
 import tempfile
 import unittest
 import urllib.request
+from decimal import Inexact, Rounded, localcontext
 from pathlib import Path
 from unittest import mock
+
+from jsonschema import FormatChecker
 
 from tools.validators.validate_temporal_window import (
     MAX_FILE_BYTES,
     FIXTURE_ROOT,
     main,
     run_fixture_profile,
+    validate_candidate,
     validate_file,
 )
 
@@ -27,6 +31,7 @@ from tools.validators.validate_temporal_window import (
 ROOT = Path(__file__).resolve().parents[2]
 VALID_UTC = FIXTURE_ROOT / "valid/valid_1.json"
 VALID_EQUAL_OFFSETS = FIXTURE_ROOT / "valid/valid_2.json"
+TIME_KINDS = ("observed", "published", "ingested", "effective", "corrected", "superseded")
 REVERSED = (
     FIXTURE_ROOT
     / "semantic_invalid/invalid_1_reversed_interval.json"
@@ -80,6 +85,145 @@ class TemporalWindowValidatorTests(unittest.TestCase):
     def test_equal_instants_with_different_offsets_pass(self) -> None:
         result = validate_file(VALID_EQUAL_OFFSETS)
         self.assertTrue(result.ok, result.findings)
+
+    def _assert_interval(self, start, end, kind="observed", *, invalid=False):
+        payload = self._fixture(VALID_UTC)
+        payload.update(start=start, end=end, time_kind=kind)
+        original = json.dumps(payload, sort_keys=True)
+        path = self._write(payload)
+        before = path.read_bytes()
+        direct = validate_candidate(payload)
+        result = validate_file(path)
+        expected = [("TEMPORAL_ORDER_INVALID", "/end")] if invalid else []
+        self.assertEqual([(f.code, f.field) for f in result.findings], expected)
+        self.assertEqual(direct, result)
+        self.assertEqual(path.read_bytes(), before)
+        self.assertEqual(json.dumps(payload, sort_keys=True), original)
+
+    def test_every_time_kind_preserves_all_fractional_digits(self) -> None:
+        for kind in TIME_KINDS:
+            for digits in (6, 7, 9, 40):
+                prefix = "2026-08-03T12:00:00." + "0" * (digits - 1)
+                low, high = prefix + "1Z", prefix + "2Z"
+                for start, end, invalid in (
+                    (low, high, False), (high, high, False), (high, low, True)
+                ):
+                    with self.subTest(kind=kind, digits=digits, start=start, end=end):
+                        self._assert_interval(start, end, kind, invalid=invalid)
+
+    def test_lowercase_z_does_not_skip_interval_ordering(self) -> None:
+        for kind in TIME_KINDS:
+            for start_zone, end_zone in (("z", "z"), ("z", "Z"), ("Z", "z")):
+                for left, right in ((1, 2), (1, 1), (2, 1)):
+                    start = f"2026-08-03t12:00:00.00000{left}{start_zone}"
+                    end = f"2026-08-03T12:00:00.00000{right}{end_zone}"
+                    with self.subTest(kind=kind, start=start, end=end):
+                        self._assert_interval(start, end, kind, invalid=left > right)
+
+    def test_offsets_trailing_zeros_and_future_intervals_remain_valid(self) -> None:
+        pairs = (
+            ("2026-08-03T12:00:00.0000001Z", "2026-08-03T07:00:00.00000010-05:00"),
+            ("2026-08-03T12:00:00.0000001Z", "2026-08-04T00:00:00.0000002+12:00"),
+            ("2030-08-03t12:00:00.123456789z", "2030-08-03T11:00:00.1234567890-01:00"),
+        )
+        for kind in TIME_KINDS:
+            for start, end in pairs:
+                with self.subTest(kind=kind, start=start, end=end):
+                    self._assert_interval(start, end, kind)
+
+    def test_utc_year_boundaries_and_calendar_rollover_remain_finite(self) -> None:
+        for clock, zone in (
+            ("0001-01-01T00:00:00", "+23:59"),
+            ("9999-12-31T23:59:59", "-23:59"),
+        ):
+            low, high = clock + ".0000001" + zone, clock + ".0000002" + zone
+            for start, end, invalid in (
+                (low, high, False), (high, high, False), (high, low, True)
+            ):
+                with self.subTest(start=start, end=end):
+                    self._assert_interval(start, end, invalid=invalid)
+        for start, end in (
+            ("2024-02-29T23:59:59.9999999Z", "2024-03-01T00:00:00Z"),
+            ("2026-08-03T23:59:59.9999999Z", "2026-08-04T00:00:00Z"),
+        ):
+            with self.subTest(start=start, end=end):
+                self._assert_interval(start, end)
+
+    def test_ordering_is_independent_of_decimal_context(self) -> None:
+        low = "2026-08-03T12:00:00.1234567890123456789012345678901234567891Z"
+        high = "2026-08-03T12:00:00.1234567890123456789012345678901234567892Z"
+        with localcontext() as context:
+            context.prec = 2
+            context.traps[Inexact] = context.traps[Rounded] = True
+            for kind in TIME_KINDS:
+                with self.subTest(kind=kind):
+                    self._assert_interval(high, low, kind, invalid=True)
+
+    def test_malformed_endpoints_fail_without_optional_format_packages(self) -> None:
+        malformed = (
+            "2026-08-03 12:00:00Z", "20260803T120000Z",
+            "2026-08-03T12:00:00,1Z", "2026-08-03T12:00:00+0000",
+            "2026-08-03T12:00:00+00:00:30", "2026-08-03T12:00:00+00:60",
+            "2026-02-30T12:00:00Z", "2026-08-03T24:00:00Z",
+            "2026-08-03T12:00:60Z", "synthetic-invalidZ",
+            "2026-W32-1T12:00:00Z", "2026-08-03T12:00:00Z\n",
+        )
+        with mock.patch.dict(FormatChecker.checkers, {}, clear=True):
+            for field in ("start", "end"):
+                for value in malformed:
+                    with self.subTest(field=field, value=value):
+                        payload = self._fixture(VALID_UTC)
+                        payload[field] = value
+                        result = validate_file(self._write(payload))
+                        self.assertIn(
+                            ("SCHEMA_INVALID", "/" + field),
+                            [(f.code, f.field) for f in result.findings],
+                        )
+
+    def test_naive_and_nonstring_endpoints_keep_existing_diagnostics(self) -> None:
+        with mock.patch.dict(FormatChecker.checkers, {}, clear=True):
+            for field in ("start", "end"):
+                for value in ("2026-08-03T12:00:00", "2026-08-03T12:00:00.0000001"):
+                    with self.subTest(field=field, value=value):
+                        payload = self._fixture(VALID_UTC)
+                        payload[field] = value
+                        result = validate_file(self._write(payload))
+                        self.assertEqual(
+                            {f.code for f in result.findings},
+                            {"SCHEMA_INVALID", "TEMPORAL_TIMEZONE_REQUIRED"},
+                        )
+                for value in (None, 3):
+                    with self.subTest(field=field, value=value):
+                        payload = self._fixture(VALID_UTC)
+                        payload[field] = value
+                        self.assertEqual(self._finding_codes(self._write(payload)), {"SCHEMA_INVALID"})
+
+    def test_cli_returns_finite_structured_results_for_exact_boundaries(self) -> None:
+        cases = (
+            ("0001-01-01T00:00:00.0000001+23:59", "0001-01-01T00:00:00.0000001+23:59", []),
+            ("9999-12-31T23:59:59.9999999-23:59", "9999-12-31T23:59:59.9999999-23:59", []),
+            ("2026-08-03T12:00:00.0000002Z", "2026-08-03T12:00:00.0000001Z", ["TEMPORAL_ORDER_INVALID"]),
+            ("2026-08-03T12:00:00.000002z", "2026-08-03T12:00:00.000001Z", ["TEMPORAL_ORDER_INVALID"]),
+            ("2026-08-03t12:00:00.0000001z", "2026-08-03T07:00:00.00000010-05:00", []),
+            ("synthetic-invalidZ", "2026-08-03T13:00:00Z", ["SCHEMA_INVALID"]),
+        )
+        for start, end, expected in cases:
+            with self.subTest(start=start, end=end):
+                payload = self._fixture(VALID_UTC)
+                payload.update(start=start, end=end)
+                path = self._write(payload)
+                before = path.read_bytes()
+                completed = subprocess.run(
+                    [sys.executable, str(ROOT / "tools/validators/validate_temporal_window.py"), str(path)],
+                    cwd=ROOT, capture_output=True, text=True, check=False, timeout=10,
+                )
+                self.assertEqual(completed.returncode, 1 if expected else 0, completed.stderr)
+                report = json.loads(completed.stdout)
+                self.assertEqual(report["outcome"], "FAIL" if expected else "PASS")
+                self.assertEqual([f["code"] for f in report["findings"]], expected)
+                self.assertNotIn(start, completed.stdout)
+                self.assertNotIn("Traceback", completed.stderr)
+                self.assertEqual(path.read_bytes(), before)
 
     def test_duplicate_json_member_is_rejected(self) -> None:
         self.candidate_path.write_text(

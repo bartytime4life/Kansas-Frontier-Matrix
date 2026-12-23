@@ -458,6 +458,41 @@ The inactive `GeoParquet 2.0 RC Compatibility Assessment` records whether an exa
 | SedonaDB | `0.4.0` | Separate single-node read/write probes | Declaration only |
 | PyArrow producer/inspector | `25.0.0` | Synthetic carrier generation plus footer logical-type, metadata, identity, WKB, null, digest, and row-group-shape inspection | **PARTIAL / FIXTURE_ONLY** for the retained two-carrier pair |
 
+The additive [GDAL producer observation profile](../../contracts/release/geoparquet_gdal_producer_observation.md)
+checks both carriers through `USE_PARQUET_GEO_TYPES=NO`, `YES` and `ONLY` and
+retains the actual outputs. The pinned writer declares GeoParquet 1.1 metadata
+or no `geo` metadata; neither alone establishes a 2.0 RC writer. Native geometry,
+format-version preservation and custom provenance are checked separately.
+Its workflow validates observations, including compatibility failures; a green
+observation job is not an interoperability or migration approval. Exact native
+execution packets remain separate from this profile declaration.
+
+The companion [CRS and spherical Geography reader profile](../../contracts/release/geoparquet_gdal_crs_observation.md)
+measures native authority/PROJJSON projection, conflicting inline declarations,
+unknown-CRS transformation refusal and spherical edge metadata. It keeps numeric
+correctness, conflict rejection and evidence validation separate; it does not
+claim geodesic operations or the full malformed-carrier matrix.
+
+The [spatial filtering and row-group pruning profile](../../contracts/release/geoparquet_gdal_pruning_observation.md)
+compares twenty-four native spatial queries with a full scan of decoded points,
+using geographic/projected Geometry carriers with and without actual spatial
+statistics. It separates observed selection counts from predicted group IDs;
+missing diagnostics remain explicit and cannot be replaced by correct results.
+
+The [false spatial bounds profile](../../contracts/release/geoparquet_gdal_false_bounds_observation.md)
+preserves every data-page byte while substituting a footer whose first-group
+bounds exclude the actual Points. Its v2 profile compares twenty native reads
+over correct, missing-statistics, false-bounds and rebuilt-bounds carriers with
+an independent full scan.
+Its fixture preflight rejects the inconsistent bounds; native observation
+distinguishes correct fallback, unexplained refusal and silently missing
+features. The repair arm reads all four fixture rows and writes a new file with
+PyArrow 25.0.0, recomputing bounds while preserving the exact data pages, metadata
+and correct-control bytes. The original malformed input and its failures remain
+retained. All five rebuilt-file queries must pass separately for a green workflow.
+This is a bounded synthetic repair experiment, not a generic admission gate,
+repair service, GDAL writer correction or selected migration route.
+
 Version recognition is not support evidence. A source tag is not package-integrity proof. The declared packet keeps tool artifacts, transitive dependencies, probe results, and evidence identities distinct.
 
 ### 7.2 Finite outcomes

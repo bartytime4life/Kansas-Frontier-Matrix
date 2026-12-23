@@ -33,7 +33,7 @@ truth_posture: NEEDS VERIFICATION — owning_root, responsibility, and truth_pos
 [![Truth: receipt ≠ proof ≠ catalog ≠ publication](https://img.shields.io/badge/truth-receipt%20%E2%89%A0%20proof%20%E2%89%A0%20catalog%20%E2%89%A0%20publication-blue)](../../../doctrine/directory-rules.md)
 [![Source role: modeled (correction)](https://img.shields.io/badge/source--role-modeled%20(correction)-informational)](../IDENTITY.md)
 [![Domain: DOM-AIR](https://img.shields.io/badge/domain-DOM--AIR-lightgrey)](../../../domains/atmosphere/)
-[![Applied to: PurpleAir](https://img.shields.io/badge/applied--to-PurpleAir-purple)](../purpleair/README.md)
+**Applies to PurpleAir.** The proposed family guide is absent.
 [![Version pin: REQUIRED](https://img.shields.io/badge/version--pin-REQUIRED%20in%20policy%20bundle-critical)](#version-discipline)
 [![Last reviewed: 2026-05-21](https://img.shields.io/badge/last--reviewed-2026--05--21-success)](#last-reviewed)
 

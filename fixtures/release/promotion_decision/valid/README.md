@@ -2,11 +2,11 @@
 doc_id: kfm://doc/fixtures-release-promotion-decision-valid-readme
 title: fixtures/release/promotion_decision/valid/README.md — PromotionDecision Valid Fixtures
 type: README
-version: v0.2
+version: v0.3
 status: draft; repository-grounded; nested-fixture-lane; schema-positive; synthetic; no-network; non-authoritative
 owner: NEEDS VERIFICATION — no path-specific CODEOWNERS or accepted fixture steward was inspected for this update
 created: NEEDS VERIFICATION — file predates this versioned documentation contract
-updated: 2026-07-24
+updated: 2026-12-22
 supersedes: prior documentation at the same path; no fixture payload, contract, schema, policy, validator, release object, or runtime behavior is superseded
 policy_label: repository-facing; fixtures; release; promotion-decision; valid; synthetic; public-safe; no-network; non-publisher
 owning_root: fixtures/
@@ -37,7 +37,7 @@ related:
   - ../../../../tools/validators/_common/jsonschema_runner.py
   - ../../../../docs/architecture/directory-rules.md
 notes:
-  - "This is a same-path Markdown modernization. It creates no sibling README, fixture payload, schema, contract, policy, validator, release object, or publication state."
+  - "The July evidence snapshot describes the prior revision. The December cases use synthetic data. HOLD remains in force."
   - "The current validator treats every direct-child valid/*.json file as a positive JSON Schema fixture that must produce zero schema errors."
   - "The current --fixtures implementation is non-recursive and does not fail merely because the valid/ and invalid/ directories contain no JSON files."
   - "Schema acceptance does not prove that evidence resolves, a policy bundle is current, a reviewer is authorized, a rollback target works, a release is ready, or publication occurred."
@@ -95,7 +95,7 @@ It does **not** exist to store actual promotion decisions, authorize lifecycle t
 | Paired schema | **CONFIRMED** at [`promotion_decision.schema.json`](../../../../schemas/contracts/v1/release/promotion_decision.schema.json) | Required fields, finite decision enum, closed properties, review shape, and hydrology ID condition are machine-declared |
 | Validator entry point | **CONFIRMED** at [`validate_promotion_decision.py`](../../../../tools/validators/release/validate_promotion_decision.py) | The validator binds the schema to `fixtures/release/promotion_decision/` |
 | Shared runner | **CONFIRMED** at [`jsonschema_runner.py`](../../../../tools/validators/_common/jsonschema_runner.py) | `--fixtures` reads direct-child `valid/*.json` and `invalid/*.json`, then enforces positive/negative schema expectations |
-| Fixture payload inventory | **UNKNOWN** | No exhaustive directory listing or payload-by-payload review was available in this update |
+| December additions | `release_approve.json`, `release_deny.json`, `release_abstain.json` | Only the approval carries a synthetic candidate hash |
 | Evidence, policy, review, rollback, and release-readiness enforcement | **NEEDS VERIFICATION / not established by the schema runner** | Current evidence supports JSON Schema validation only |
 | CI and branch-protection enforcement | **NEEDS VERIFICATION** | File and workflow presence do not prove required-check enforcement |
 | Release or publication state | **DENIED as inference** | Fixtures and validator results cannot establish KFM publication |
@@ -105,7 +105,7 @@ It does **not** exist to store actual promotion decisions, authorize lifecycle t
 - Replaces the stale claim that `fixtures/release/README.md` was absent.
 - Replaces conditional “if present” wording for the paired schema and validator with pinned repository evidence.
 - Narrows the lane from broad “positive release cases” to the positive JSON Schema cases the current runner actually enforces.
-- Documents the runner’s non-recursive file discovery and empty-inventory limitation.
+- Documents non-recursive discovery and the requirement for both fixture lanes.
 - Separates machine-shape validity from evidence resolution, policy validity, review authority, rollback usability, and release readiness.
 - Adds a repository-grounded command, expected exit behavior, illustrative object, and explicit proof limits.
 
@@ -162,8 +162,8 @@ Important implementation properties:
 - README, YAML, JSONL, nested directories, and differently named extensions are ignored by this command;
 - every `valid/*.json` file must produce zero schema errors;
 - every `invalid/*.json` file must produce at least one schema error;
-- an empty `valid/` and `invalid/` inventory can currently return exit code `0`, so zero exit alone does not prove coverage exists;
-- the runner constructs `Draft202012Validator` without an explicit format checker, so this README does not claim that `format: date-time` is enforced.
+- each lane requires at least one JSON fixture.
+- the promotion CLI enables RFC 3339 format checking for `decided_at`.
 
 ### Classification rule
 
@@ -179,7 +179,7 @@ Important implementation properties:
 | Reviewer fields are present but the actor lacks authority | Not as a claimed review-positive example | Requires review/separation-of-duties logic |
 | Rollback URI is present but unusable | Not as a claimed rollback-ready example | Requires rollback-readiness logic |
 | Release candidate is unsafe despite schema validity | Not as a claimed release-ready example | Requires policy/release-readiness logic |
-| `decided_at` appears malformed but all other fields are valid | **NEEDS VERIFICATION** | Schema declares `format`, but the current runner does not pass an explicit format checker |
+| Malformed `decided_at` | No | The CLI checks RFC 3339 format |
 
 > [!NOTE]
 > A schema-positive fixture may use clearly synthetic, non-resolving URI-like strings because the current schema checks only non-empty strings. The fixture name and documentation must not relabel that result as evidence closure, rollback readiness, policy approval, or review authorization.
@@ -194,7 +194,7 @@ The paired schema supports these directly testable positive families.
 
 | Scenario | Expected schema result | Relevant schema surface |
 |---|---|---|
-| Complete synthetic `APPROVE` object | Accept | Required fields, `decision` enum, closed object |
+| New `APPROVE` for a release manifest | Accept with `candidate_spec_hash` | Schema checks hash shape. Release validation checks the candidate. |
 | Complete synthetic `DENY` object | Accept | `decision` enum includes `DENY` |
 | Complete synthetic `ABSTAIN` object | Accept | `decision` enum includes `ABSTAIN` |
 | `version` is exactly `v1` | Accept | `const: "v1"` |
@@ -203,7 +203,7 @@ The paired schema supports these directly testable positive families.
 | Root contains no undeclared property | Accept | Root `additionalProperties: false` |
 | Hydrology ID matches `promo:hydrology:<suffix>` | Accept | Conditional `allOf` rule |
 | Non-hydrology domain has any non-empty ID | Accept | Hydrology condition does not apply |
-| Clear RFC 3339 timestamp string | Expected to accept | Schema declares `format: date-time`; enforcement details remain bounded by runner configuration |
+| Clear RFC 3339 timestamp string | Accept | CLI checks `format: date-time` |
 
 A positive fixture should focus on one useful shape or decision posture while preserving the complete required object. Avoid stuffing unrelated semantic claims into filenames such as `policy-approved`, `evidence-resolved`, or `release-ready` unless a verified consumer beyond JSON Schema actually checks those properties.
 
@@ -335,7 +335,7 @@ Expected command-level posture:
 | Exit `0` for a named file | The file parsed and produced zero errors under the current JSON Schema validator |
 | Exit `1` for a named file | Parsing, file access, or schema validation failed for at least one named file |
 | Exit `2` with no named file and without `--fixtures` | The runner was invoked without an input target |
-| Exit `0` for `--fixtures` with no discovered JSON files | Current empty-inventory limitation; **not** proof of coverage |
+| Exit `1` for `--fixtures` with an empty lane | Both lanes require fixtures |
 
 > [!WARNING]
 > Do not label a successful schema run as `policy pass`, `evidence resolved`, `review approved`, `rollback ready`, `release ready`, `published`, or `production parity`. Those claims require separate evidence and consumers.
@@ -349,7 +349,7 @@ Expected command-level posture:
 | `version` and `decision` enum are accepted | Yes |
 | Closed root/review object shape is satisfied | Yes |
 | Hydrology conditional ID rule is satisfied | Yes, when applicable |
-| Date-time format is actively enforced | **NEEDS VERIFICATION** |
+| Date-time format is actively enforced | Yes, by the promotion CLI |
 | Evidence reference resolves | No |
 | EvidenceBundle supports the decision | No |
 | Policy bundle exists or is current | No |
@@ -472,6 +472,8 @@ A future change that creates a new fixture authority, parallel schema/policy/rel
 
 ## Verification status
 
+The following notes preserve the July 24, 2026 review. Re-run the validation command above for the current fixtures.
+
 ### CONFIRMED in this update
 
 - Repository and base: `bartytime4life/Kansas-Frontier-Matrix` at `main@00caf13517214f487f8e05465782bcf5d01d613d`.
@@ -484,8 +486,6 @@ A future change that creates a new fixture authority, parallel schema/policy/rel
 - Validator entry point exists at `tools/validators/release/validate_promotion_decision.py`.
 - Shared runner reads direct-child `.json` files from `valid/` and `invalid/`.
 - Current schema requires the declared fields, finite enum, closed object shapes, and hydrology ID condition.
-- Current runner can return success when no fixture JSON files are discovered.
-- Current runner does not pass an explicit JSON Schema format checker.
 
 ### UNKNOWN or NEEDS VERIFICATION
 
@@ -512,6 +512,8 @@ No executable repository checkout was mounted for this update. Remote file reads
 ---
 
 ## Rollback
+
+Revert the December fixtures with the matching contract and validator changes. The instructions below apply only to the July documentation revision.
 
 This is a documentation-only, same-path update.
 

@@ -39,6 +39,8 @@ notes:
 
 # `tests/api/` — Governed API Test Lane
 
+> **2026-11-30 update:** [`test_water_browser.py`](test_water_browser.py) adds an opt-in native-browser check of the Python API and disposable synthetic release stores. It belongs in this cross-package test lane because it stages, withdraws and restores private fixtures as well as exercising HTTP reads. The [run and inspection guide](../../docs/runbooks/water-browser-boundary.md) defines its scope. Earlier inventory statements below retain their historical scope; this check does not establish Explorer/Worker, real-source, review or operational acceptance.
+
 Governed API envelope, route, trust-boundary, and negative-behavior test boundary for KFM. The current executable companion proves five bounded route, method, manifest, internal-store-literal, and forbidden-import assertions; this lane does not claim complete policy, release, lifecycle, privacy, correction, rollback, or production enforcement.
 
 <p>

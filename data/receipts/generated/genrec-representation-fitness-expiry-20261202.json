@@ -1,0 +1,111 @@
+{
+  "receipt_id": "genrec:representation-fitness-expiry:20261202",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "tools/validators/evidence/validate_representation_fitness_assessment.py",
+    "tests/evidence/test_representation_fitness_assessment.py",
+    "contracts/evidence/representation_fitness_assessment.md"
+  ],
+  "artifact_hashes": {
+    "tools/validators/evidence/validate_representation_fitness_assessment.py": "sha256:bcffd8620af1eabcf18152aa733e4b738c08f78a5054e4787b1f32759611b510",
+    "tests/evidence/test_representation_fitness_assessment.py": "sha256:842320eebd5c12cc1024deb356afc7d4a0b1168ee9e000d7466bd2fee820170b",
+    "contracts/evidence/representation_fitness_assessment.md": "sha256:3161b77006c33a80911a08870b929969ed19d94760b0fb2b481166ff3f0d283b"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "GPT-6 (Codex)",
+    "version": "exact served build not exposed"
+  },
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null
+  },
+  "inputs": {
+    "attached_docs": [
+      "docs/doctrine/directory-rules.md",
+      "docs/doctrine/ai-build-operating-contract.md"
+    ],
+    "evidence_hashes": [
+      "sha256:44f7e94344cb42b630008eb0bc03a13fcb97dbdfba6f3e56579693a272571e6e",
+      "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+      "sha256:6b580ff95f74be6560130f6a2a4dca7ca71cd8f5701ef0d7eb3cbda883a6f3b3",
+      "sha256:cebeeb37920d18496a7fdefcf0116ad3e913da9459d5d311a5a58198bf98fcd6"
+    ],
+    "evidence_refs": [
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/3381",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/4416",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/commit/8a26d9de54bc7a70504e1cc8544350774e3471b1"
+    ]
+  },
+  "truth_labels": {
+    "tools/validators/evidence/validate_representation_fitness_assessment.py": "PROPOSED",
+    "tests/evidence/test_representation_fitness_assessment.py": "PROPOSED",
+    "contracts/evidence/representation_fitness_assessment.md": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "baseline discrimination",
+      "outcome": "PASS",
+      "reason": "The final 97-case focused module produces 63 failures and 34 passing controls against unchanged original helper bytes. Five retained actual CLI before/after comparisons include expired numeric offsets, equal lowercase expiry, a positive submicrosecond lifetime, numeric-offset evaluation and an unchanged ordinary control."
+    },
+    {
+      "gate": "focused and evidence lane",
+      "outcome": "PASS",
+      "reason": "Python 3.12.14: 97 focused tests pass within the evidence lane, which passes 266 tests and 812 subtests. Coverage includes all four fitness outcomes, exact long fractions under reduced Decimal precision, equivalent offsets, lowercase spelling, calendar boundaries, null expiry, absent optional format checks, actual CLI results and input preservation."
+    },
+    {
+      "gate": "original fixture and historical preservation",
+      "outcome": "PASS",
+      "reason": "All seven original fixture byte strings and finding lists match base; schema, workflow and historical receipt retain their bytes. Historical receipt at 28ad833dde3e0b4ce0a1f561e787bce6442f4279 validates eleven artifacts after two missing local Git objects were recovered and checked against exact Git blob IDs and SHA-256. Initial unavailable-object findings are retained separately."
+    },
+    {
+      "gate": "repository validation",
+      "outcome": "PASS",
+      "reason": "make validate passes all 29 aggregate validators and 516 schema/contract tests with 53 subtests."
+    },
+    {
+      "gate": "documentation quality",
+      "outcome": "PASS",
+      "reason": "The contract passes metadata validation with zero errors or warnings and local link checking with zero link targets. A table and Mermaid flow distinguish unknown, valid and invalid expiry. Patch whitespace passes."
+    },
+    {
+      "gate": "native candidate CI",
+      "outcome": "SKIPPED",
+      "reason": "Native runs are pending draft creation at authoring time. Later observations belong in the PR and a separate audit record."
+    },
+    {
+      "gate": "independent and operational acceptance",
+      "outcome": "SKIPPED",
+      "reason": "Independent review, authenticated source clocks, useful-lifetime decisions, real consumers and operational acceptance remain unverified. The profile remains proposed, fixture-only and non-authoritative."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "representation-fitness-contract",
+      "validated": true,
+      "evidence_ref": "repo:contracts/evidence/representation_fitness_assessment.md"
+    },
+    {
+      "id": "representation-fitness-regressions",
+      "validated": true,
+      "evidence_ref": "repo:tests/evidence/test_representation_fitness_assessment.py"
+    }
+  ],
+  "human_review": {
+    "state": "pending",
+    "reviewer_ids": [],
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-12-02T21:48:42.324527Z",
+  "emitter": "Codex",
+  "links": {
+    "pr_number": null,
+    "adr_link": null,
+    "drift_register_entry": null
+  },
+  "notes": "Bounded expiry chronology repair. Whole UTC seconds and exact fractions are compared separately; a non-null unparseable expiry cannot disappear as unknown. Existing field names, diagnostics, canonical hashing, seven fixture bytes and false authority flags remain unchanged. No schema, workflow, dependency, source admission, lifecycle, deployment, scheduler or publication transition. Revert this four-file contribution as a unit."
+}

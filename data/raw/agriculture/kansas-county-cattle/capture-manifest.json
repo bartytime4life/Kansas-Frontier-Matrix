@@ -1,0 +1,14 @@
+{
+  "sources": [
+    {
+      "key": "qs_animals_products",
+      "filename": "qs.animals_products_20261218.txt.gz",
+      "url": "https://www.nass.usda.gov/sites/default/files/datasets/qs.animals_products_20261218.txt.gz",
+      "title": "USDA NASS Quick Stats bulk file, animals and products sector",
+      "publisher": "USDA National Agricultural Statistics Service",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 465373443,
+      "sha256": "sha256:e4bac41f4830bc6fe171a5a25bbae87fed2e2613a8e7493ee4c0a271d4308c85"
+    }
+  ]
+}

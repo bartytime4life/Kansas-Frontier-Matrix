@@ -1,0 +1,239 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kansasfrontiermatrix.org/schemas/contracts/v1/release/geoparquet_gdal_producer_observation.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "profile",
+    "declared_default",
+    "candidate_version",
+    "scope",
+    "revision",
+    "execution",
+    "source_manifest_sha256",
+    "consumer_manifest_sha256",
+    "toolchain",
+    "cases",
+    "qualification",
+    "governance"
+  ],
+  "properties": {
+    "profile": {
+      "const": "kfm.geoparquet-gdal-producer-observation.v1"
+    },
+    "declared_default": {
+      "const": "1.1.0"
+    },
+    "candidate_version": {
+      "const": "2.0.0-rc.1"
+    },
+    "scope": {
+      "const": "six-synthetic-gdal-writes-pyarrow-footer-inspection-and-gdal-readback"
+    },
+    "revision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "commit",
+        "tree",
+        "clean",
+        "inputs"
+      ],
+      "properties": {
+        "commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "tree": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "clean": {
+          "const": true
+        },
+        "inputs": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          },
+          "minProperties": 13
+        }
+      }
+    },
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_root",
+        "output_root",
+        "uid",
+        "gid",
+        "python"
+      ],
+      "properties": {
+        "source_root": {
+          "type": "string"
+        },
+        "output_root": {
+          "type": "string"
+        },
+        "uid": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "gid": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "python": {
+          "type": "string"
+        }
+      }
+    },
+    "source_manifest_sha256": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "consumer_manifest_sha256": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "toolchain": {
+      "type": "object"
+    },
+    "cases": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "geoparquet_1_1-NO",
+        "geoparquet_1_1-YES",
+        "geoparquet_1_1-ONLY",
+        "geoparquet_2_rc_geometry-NO",
+        "geoparquet_2_rc_geometry-YES",
+        "geoparquet_2_rc_geometry-ONLY"
+      ],
+      "properties": {
+        "geoparquet_1_1-NO": {
+          "$ref": "#/$defs/case"
+        },
+        "geoparquet_1_1-YES": {
+          "$ref": "#/$defs/case"
+        },
+        "geoparquet_1_1-ONLY": {
+          "$ref": "#/$defs/case"
+        },
+        "geoparquet_2_rc_geometry-NO": {
+          "$ref": "#/$defs/case"
+        },
+        "geoparquet_2_rc_geometry-YES": {
+          "$ref": "#/$defs/case"
+        },
+        "geoparquet_2_rc_geometry-ONLY": {
+          "$ref": "#/$defs/case"
+        }
+      }
+    },
+    "qualification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "outcome",
+        "failed_checks",
+        "reason_codes"
+      ],
+      "properties": {
+        "outcome": {
+          "enum": [
+            "FAIL",
+            "HOLD"
+          ]
+        },
+        "failed_checks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "reason_codes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true,
+          "minItems": 1
+        }
+      }
+    },
+    "governance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "default_changed",
+        "adoption_authorized",
+        "migration_authorized",
+        "release_authorized",
+        "deployment_authorized",
+        "publication_authorized"
+      ],
+      "properties": {
+        "default_changed": {
+          "const": false
+        },
+        "adoption_authorized": {
+          "const": false
+        },
+        "migration_authorized": {
+          "const": false
+        },
+        "release_authorized": {
+          "const": false
+        },
+        "deployment_authorized": {
+          "const": false
+        },
+        "publication_authorized": {
+          "const": false
+        }
+      }
+    }
+  },
+  "$defs": {
+    "case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_key",
+        "mode",
+        "writer",
+        "inspection",
+        "readback"
+      ],
+      "properties": {
+        "source_key": {
+          "enum": [
+            "geoparquet_1_1",
+            "geoparquet_2_rc_geometry"
+          ]
+        },
+        "mode": {
+          "enum": [
+            "NO",
+            "YES",
+            "ONLY"
+          ]
+        },
+        "writer": {
+          "type": "object"
+        },
+        "inspection": {
+          "type": "object"
+        },
+        "readback": {
+          "type": "object"
+        }
+      }
+    }
+  }
+}

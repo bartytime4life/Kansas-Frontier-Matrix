@@ -1,0 +1,102 @@
+{
+  "receipt_id": "genrec-geoparquet-gdal-bounds-registration-20261130",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    ".github/workflows/geoparquet-gdal-producer-probe.yml",
+    "contracts/release/geoparquet_gdal_false_bounds_observation.md",
+    "tests/release/test_geoparquet_gdal_false_bounds_observation.py",
+    "tools/experiments/geoparquet/run_gdal_false_bounds_probe.py"
+  ],
+  "artifact_hashes": {
+    ".github/workflows/geoparquet-gdal-producer-probe.yml": "sha256:5bdaef01ed3c794ae29487796d08c6f6290762b205318737bd65ad82b626dff3",
+    "contracts/release/geoparquet_gdal_false_bounds_observation.md": "sha256:cbea1a5709d0467207237d3b22b4897cc12f037a129d06a33ab56fa0740d344d",
+    "tests/release/test_geoparquet_gdal_false_bounds_observation.py": "sha256:f455f2230fb2bcd22140a30b65a817b0b227b90a48ce53d65fb13c5d1614443c",
+    "tools/experiments/geoparquet/run_gdal_false_bounds_probe.py": "sha256:9dc180cd63b694178d646871a6670d7c4d1295129c10868f2a8531a42f272bbc"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "GPT-6 / Codex",
+    "version": "Exact runtime revision not exposed"
+  },
+  "prompt_or_contract": "sha256:cbea1a5709d0467207237d3b22b4897cc12f037a129d06a33ab56fa0740d344d",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null,
+    "max_tokens": null,
+    "tools_enabled": [
+      "fresh-interpreter local Python regression",
+      "hash-locked PyArrow 25.0.0 byte/metadata inspection",
+      "independent checksum-bound native log replay"
+    ]
+  },
+  "inputs": {
+    "evidence_hashes": [
+      "sha256:44f7e94344cb42b630008eb0bc03a13fcb97dbdfba6f3e56579693a272571e6e",
+      "sha256:db79f12338c0ed643b9234705a97225c265a29192ddc6620c60c089606b187ef",
+      "sha256:9208b70a3ccd441966fe80ed07934ae10ca8e1ec2b51a516b37d6a72571cb8c8"
+    ],
+    "attached_docs": [
+      "docs/doctrine/directory-rules.md",
+      "docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md",
+      "contracts/release/geoparquet_gdal_false_bounds_observation.md"
+    ],
+    "evidence_refs": [
+      "repo:main@9e5a8d1415b3620598d69e47cb39f7441262d79b",
+      "repo:bounded-rebuild@72d5fea07bed8853ed2cdcd6b77e52e6d9020142",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/actions/runs/46432902686"
+    ]
+  },
+  "truth_labels": {
+    ".github/workflows/geoparquet-gdal-producer-probe.yml": "PROPOSED",
+    "contracts/release/geoparquet_gdal_false_bounds_observation.md": "PROPOSED",
+    "tests/release/test_geoparquet_gdal_false_bounds_observation.py": "PROPOSED",
+    "tools/experiments/geoparquet/run_gdal_false_bounds_probe.py": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "fresh-interpreter-regression",
+      "outcome": "PASS",
+      "reason": "New test fails at 72d5fea before the fix: without prior extension registration, the full read rewrites Geometry as plain binary (5932 bytes instead of 5817). Explicit registration in the rewrite preserves exact control bytes in a fresh subprocess."
+    },
+    {
+      "gate": "focused-rebuild-and-prior-profiles",
+      "outcome": "PASS",
+      "reason": "124 tests and 198 subtests pass under the existing Python 3.12.14 / PyArrow 25.0.0 lock; syntax, workflow parse and whitespace checks pass."
+    },
+    {
+      "gate": "preceding-native-replay",
+      "outcome": "PASS",
+      "reason": "All four packets from native run 46432902686 independently verify at 72d5fea. The v2 packet retains 85 files and 28 source bindings; all five rebuilt queries pass, while the original two omissions remain FAIL. Independent rewrite replay explicitly registers an independently defined extension that preserves the retained serialization."
+    },
+    {
+      "gate": "native-successor-execution",
+      "outcome": "SKIPPED",
+      "reason": "This authoring receipt precedes execution of the registration fix in GitHub CI. The preceding native workflow already generated fixtures before rebuilding; fresh-process independence is the additional regression fixed here."
+    }
+  ],
+  "policy_decisions": [
+    "docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md"
+  ],
+  "citations": [
+    {
+      "id": "bounded-rebuild-native-predecessor",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/actions/runs/46432902686"
+    }
+  ],
+  "human_review": {
+    "state": "pending",
+    "reviewer_ids": [],
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-11-30T13:58:25.235757+00:00",
+  "emitter": "Codex interactive existing-work follow-up",
+  "links": {
+    "pr_number": 6226,
+    "adr_link": "docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md",
+    "drift_register_entry": null
+  },
+  "notes": "Successor authoring receipt for explicit GeoArrow extension registration in the existing fixed-fixture rewrite. Preserve all preceding receipts and bind the bounds-rebuild receipt to 72d5fea. This resolves fresh-interpreter native-type loss discovered by separate evidence replay; it does not repair GDAL producer provenance/version loss, CRS-conflict acceptance, or arbitrary files. GeoParquet 1.1 remains the default and independent human review remains pending."
+}

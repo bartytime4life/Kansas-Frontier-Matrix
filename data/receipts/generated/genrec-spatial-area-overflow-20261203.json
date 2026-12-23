@@ -1,0 +1,122 @@
+{
+  "receipt_id": "genrec:spatial-area-overflow:20261203",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "tools/validators/validate_spatial_geometry.py",
+    "tests/validators/test_validate_spatial_geometry.py"
+  ],
+  "artifact_hashes": {
+    "tools/validators/validate_spatial_geometry.py": "sha256:c26d8b23acb9cb7407a0bdeaf7310e11a053bec250469607da0d85f448c0d654",
+    "tests/validators/test_validate_spatial_geometry.py": "sha256:fd3cd3a5e881b84062d4415f94d62a4b26719115d78ccd77a518e924fc91abe6"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "GPT-6 (Codex)",
+    "version": "exact served build not exposed"
+  },
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null
+  },
+  "inputs": {
+    "attached_docs": [
+      "CONTRIBUTING.md",
+      "docs/doctrine/directory-rules.md",
+      "docs/doctrine/ai-build-operating-contract.md",
+      "tools/validators/README.md",
+      "tests/validators/README.md",
+      "contracts/common/spatial_geometry.md",
+      "schemas/contracts/v1/common/spatial_geometry.schema.json",
+      ".github/workflows/spatial-geometry-validator.yml",
+      "fixtures/contracts/v1/common/spatial_geometry/cases.json",
+      "data/receipts/generated/genrec-spatial-finite-diagnostics-20261203.json"
+    ],
+    "evidence_hashes": [
+      "sha256:7ddcc32632aa2fad1dd8900ab32a0dbc891806e55dd7e5ba4018c042f89e0e9b",
+      "sha256:44f7e94344cb42b630008eb0bc03a13fcb97dbdfba6f3e56579693a272571e6e",
+      "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+      "sha256:ba278afa855e588767ef0002609687a9cb4cd55e9a998e2d6ece25989bd34347",
+      "sha256:b7072fd09c7f7ba9b20fa4cd8b31584ad5df2dc5b760728759be9d6129ea774e",
+      "sha256:18bb447b05cccd6ff3b7facab5ca154e97bac70f5d2637da238735f8b5302658",
+      "sha256:527bdce781ddf13d24dbb16901b4517924f427b84acc34cbcb3c3ec199137521",
+      "sha256:c1086b08d74201b1212d2306c090f4e691d7f19d2ac8395bdc3b369cf3d166c5",
+      "sha256:a6958b88f06028d2354d6952641fac4902b1b62ba5099374f065b5422ae43c43",
+      "sha256:6acba24b0ea34880ef3de5ab385a70835b147995d9746edfcb9468f2909dca67"
+    ],
+    "evidence_refs": [
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/commit/8655d7c42a11206e1f6217f29210bdd94aa8bcb4",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6340",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/4416"
+    ]
+  },
+  "truth_labels": {
+    "tools/validators/validate_spatial_geometry.py": "PROPOSED",
+    "tests/validators/test_validate_spatial_geometry.py": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "baseline reproduction",
+      "outcome": "PASS",
+      "reason": "An actual-process projected collinear triangle with finite 1e200-scale coordinates incorrectly passes. Its ordinary-scale equivalent fails and ordinary/large non-degenerate triangles pass. Fifty new negative subcases fail against original main production source; 15 pre-existing methods are deselected and 14 positive subcases pass. Three aggregate parent passes are not passing negative subcases."
+    },
+    {
+      "gate": "focused conformance",
+      "outcome": "PASS",
+      "reason": "All 18 geometry tests and 115 subtests pass on Python 3.12.14. Native unittest discovery passes all 18 methods. New direct and CLI coverage checks Polygon/MultiPolygon, three overflow scales, both ring directions, four collinear orientations, valid large triangles, finite finding codes and unchanged inputs."
+    },
+    {
+      "gate": "behavior and input preservation",
+      "outcome": "PASS",
+      "reason": "The reproduced false acceptance now yields GEOMETRY_DEGENERATE and exit 1. The three ordinary process stdout/stderr/status triples and all 14 retained fixture outputs remain byte-identical. Input bytes remain unchanged. Existing finite-area and orientation/intersection paths are retained; AST changes are confined to _ring_findings plus the standard-library Fraction import. Schemas, fixtures, contracts and workflows are unchanged."
+    },
+    {
+      "gate": "repository validation",
+      "outcome": "PASS",
+      "reason": "Canonical make validate passes all 29 registered validators and 516 schema/contract tests with 53 subtests."
+    },
+    {
+      "gate": "upstream provenance",
+      "outcome": "PASS",
+      "reason": "The unchanged two-artifact receipt from PR 6340 replays at its exact authoring commit 2d6429b6902bc354029412179ef91e896de2b2e1, with human review pending. Historical source/receipt bytes and sealed audit packets remain unchanged."
+    },
+    {
+      "gate": "native successor CI",
+      "outcome": "SKIPPED",
+      "reason": "Pending new draft creation at receipt emission. Prior native runs validate earlier source revisions and do not substitute for this change."
+    },
+    {
+      "gate": "independent and operational acceptance",
+      "outcome": "SKIPPED",
+      "reason": "Human review, retained real-source recovery evidence and operational acceptance remain outstanding. This correction provides no full computational-geometry, source-precision, orientation, resource-limit, CRS, policy, release or public-use guarantee."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "spatial-overflow-degeneracy-regressions",
+      "validated": true,
+      "evidence_ref": "repo:tests/validators/test_validate_spatial_geometry.py"
+    },
+    {
+      "id": "existing-nondegenerate-ring-contract",
+      "validated": true,
+      "evidence_ref": "repo:contracts/common/spatial_geometry.md"
+    }
+  ],
+  "human_review": {
+    "state": "pending",
+    "reviewer_ids": [],
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-12-03T01:55:08.882690+00:00",
+  "emitter": "Codex",
+  "links": {
+    "pr_number": null,
+    "adr_link": null,
+    "drift_register_entry": null
+  },
+  "notes": "Three-path correction based on main 8655d7c42a11206e1f6217f29210bdd94aa8bcb4. Exact Fraction arithmetic checks zero area only when the existing floating shoelace result is nonfinite, using the same already-parsed finite float positions. It neither changes the finite arithmetic path nor repairs topology, changes schemas or adds a dependency. Other finite-arithmetic precision, orientation and resource-limit concerns remain outside this fix. Local main identity was verified from connector metadata and exact Git object hashes; shell Git authentication was unavailable. No Ready, approval, merge, issue closure, held publication, source activation, scheduler/settings change or deployment. Revert these three paths together while preserving prior input-selection and malformed-input guards."
+}

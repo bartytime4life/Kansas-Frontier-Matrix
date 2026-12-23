@@ -1,3 +1,24 @@
+<!-- [KFM_META_BLOCK_V2]
+doc_id: kfm://doc/apps-site-source/heat-and-rain-lab
+title: Heat and Rain Lab methods and reproduction
+type: guide
+version: v0.2
+status: implemented; repository-only overlay; deployment unverified
+owner: "@bartytime4life"
+created: 2026-11-26
+updated: 2026-11-29
+policy_label: public; provider-context; non-authoritative
+owning_root: apps/
+responsibility: Explain the station-day methods, qualified event runs, source limitations and local reproduction of the Heat and Rain Lab.
+truth_posture: CONFIRMED repository implementation and local tests / NEEDS VERIFICATION hosted publication
+related:
+  - ../app/labs/heat-and-rain/climate-model.mjs
+  - ../app/labs/heat-and-rain/climate-events.mjs
+  - ../tests/climate-events.test.mjs
+notes:
+  - "Document identity is path-derived and not yet registered; named owner is the verified repository review route, not an approval claim."
+[/KFM_META_BLOCK_V2] -->
+
 # Heat & Rain Lab
 
 Open `/labs/heat-and-rain` from the Observatory source guide. Choose Dodge City,
@@ -60,6 +81,28 @@ The original-source link reads NOAA's current file; NOAA may subsequently
 revise that file. Local capture SHA256 records byte identity and is not a
 provider-issued checksum.
 
+## Consecutive-day event finder
+
+The event finder groups qualified observations into maximal runs of consecutive
+calendar dates: TMAX at or above the chosen heat threshold, TMIN at or below
+0 °C, or quantified daily PRCP at or above the chosen wet threshold. Choose a
+minimum duration, inspect a run's first day in the existing observation inspector,
+or download its CSV and JSON evidence. Runs rank by duration, then earliest start.
+
+A missing, withheld, unqualified, inconsistent or nonmatching reading ends the
+run. Trace and partial-period precipitation cannot extend a wet run. Unavailable
+neighbors and selection edges are labeled because the event may continue beyond
+the confirmed dates. Month selections never borrow dates from adjacent months.
+The model rejects missing, duplicate or out-of-order calendar dates instead of
+bridging them. Coverage counts stay independent of the minimum event duration.
+
+These are descriptive threshold runs, not formal heatwave, frost damage, storm,
+drought or hazard classifications. They do not establish hours of exposure.
+Event CSV uses °C and mm regardless of display units, identifies both boundary
+states, and retains source and snapshot hashes. With no qualifying run it emits
+a support-only row, distinguishing no eligible data from observed non-events.
+JSON includes the complete selection, method, coverage, events and limitations.
+
 ## Reproduce and update
 
 From `apps/site/source`, use a **new private directory outside Git**:
@@ -67,7 +110,7 @@ From `apps/site/source`, use a **new private directory outside Git**:
 ```bash
 python3 scripts/prepare-daily-climate.py --capture-dir /absolute/private/new-capture
 python3 scripts/prepare-daily-climate.py --source-dir /absolute/private/new-capture
-node --test tests/heat-and-rain.test.mjs
+node --test tests/heat-and-rain.test.mjs tests/climate-events.test.mjs tests/heat-and-rain-ui.test.mjs
 ```
 
 The capture downloads six fixed official NOAA objects: station inventory,

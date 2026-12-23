@@ -401,6 +401,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("candidate", nargs="?", type=Path)
     parser.add_argument("--fixtures", action="store_true")
     args = parser.parse_args(argv)
+    if args.fixtures and args.candidate is not None:
+        parser.error("--fixtures cannot be combined with input files")
     if args.fixtures:
         results = validate_fixture_manifest()
         print(json.dumps(results, indent=2, sort_keys=True))

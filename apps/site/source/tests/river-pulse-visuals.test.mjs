@@ -1,3 +1,4 @@
+import { compileFixture } from "./helpers/trusted-fixture.mjs";
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
@@ -90,7 +91,7 @@ test('the wired dismiss action hides controls, pauses all live playback and retu
   assert.ok(callback);
   const mutations = [], frames = [];
   const names = ['setInstrumentOpen', 'setStreamflowPlaying', 'setNoaaRadarPlaying', 'setLightningPlaying'];
-  const run = new Function(...names, 'window', 'mapContainerRef', `return (${ts.transpileModule(callback, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText.trim().replace(/;$/, '')})`)(
+  const run = compileFixture(`return (${ts.transpileModule(callback, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText.trim().replace(/;$/, '')})`, [...names, 'window', 'mapContainerRef'])(
     ...names.map(name => value => mutations.push([name, value])),
     { requestAnimationFrame: fn => frames.push(fn) },
     { current: { focus: options => mutations.push(['focus', options.preventScroll]) } },

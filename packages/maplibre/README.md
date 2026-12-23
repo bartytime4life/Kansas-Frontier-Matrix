@@ -2,11 +2,11 @@
 doc_id: kfm://doc/packages-maplibre-readme
 title: packages/maplibre/ — MapLibre Package, Adapter, Distribution, and Compatibility Boundary
 type: readme
-version: v1.15
+version: v1.18
 status: draft
 owners: OWNER_TBD — Package steward · MapLibre adapter steward · Map-runtime steward · UI steward · Governed API steward · Contract steward · Schema steward · Policy steward · Security steward · Privacy/sensitivity reviewer · Dependency steward · Supply-chain steward · Validation steward · Release steward · Migration steward · CI steward · Docs steward
 created: 2026-08-23
-updated: 2026-11-30
+updated: 2026-12-22
 policy_label: "public-doctrine; package-boundary; maplibre; renderer-adapter; exact-dependency-admitted; concrete-adapter-initial-slice; vite-worker-configured; bounded-browser-fixture-implemented; legacy-cdn-harness-retired; null-runtime-implemented; browser-readiness-hold; private-npm-package; workspace-enrolled; distribution-not-authorized; accepted-single-importer; accepted-renderer-family; renderer-downstream; fail-closed; no-truth-authority; no-publication-authority; rollback-aware"
 current_path: packages/maplibre/README.md
 owning_root: packages/
@@ -55,6 +55,8 @@ related:
   - ../../release/
 tags: [kfm, packages, maplibre, typescript, npm-workspace, renderer-adapter, map-runtime-port, source-descriptor, layer-descriptor, style-manifest, release-manifest, evidence-ref, negative-state, protocol-admission, plugin-admission, pmtiles, cog, performance, import-boundary, supply-chain, privacy, distribution, compatibility, migration, rollback]
 notes:
+  - "v1.18 aligns Vite 8.4.4 across the manifest, workspace override, lock and exact governance pin after Dependabot had moved only the manifest; Vitest stays at 5.1.2 and the readiness hold is unchanged."
+  - "v1.17 aligns the proposed Vite 8.3.8 / Vitest 5.1.2 development update across the manifest, workspace override, lock and exact governance pins; runtime readiness and release authority remain held."
   - "This v1.7 checkpoint records the smallest dependency-closed Sites repair: direct acquisition is removed, the renderer-neutral shell uses NullMapRuntime, and full renderer capability migration remains held."
   - "The exact maplibre-gl 6.9.0 acquisition remains package-owned; profile v14 reports structural HOLD because renderer acquisition exists only in the accepted seam and no runtime authority is created."
   - "Repository implementation remains separate from accountable review and #2906 broader browser readiness; it does not admit plugins, protocols, sources, release, deployment, or publication."
@@ -71,7 +73,7 @@ notes:
 > Private npm workspace package at KFM's accepted renderer-adapter seam. Exact `maplibre-gl@6.9.0` with a pinned DEM retry patch, the first package-owned lifecycle/camera adapter, the Vite worker seam, and a bounded real-browser fixture are implemented while Explorer production activation, broader browser readiness, source/layer admission, distribution, release, deployment, and publication remain on hold.
 
 ![status](https://img.shields.io/badge/status-draft-yellow)
-![version](https://img.shields.io/badge/version-v1.15-informational)
+![version](https://img.shields.io/badge/version-v1.17-informational)
 ![maturity](https://img.shields.io/badge/maturity-initial__adapter-blue)
 ![package](https://img.shields.io/badge/package-%40kfm%2Fmaplibre-blue)
 ![distribution](https://img.shields.io/badge/distribution-private__not__authorized-critical)
@@ -1185,20 +1187,50 @@ The package README records these remaining boundaries without treating the workf
 
 ## Testing, build, and CI
 
+### Development tools agree on the installed version
+
+The December 1 dependency proposal selected Vite 8.3.8 and Vitest 5.1.2 in the
+package manifest, but the workspace override still forced Vite 8.3.3. A frozen
+install succeeded with that override; the browser suite then rejected the
+installed-versus-declared mismatch in its setup hook, before running any of its
+eleven scenarios. The governance lane independently rejected the changed tool
+pins. The repair aligned all four controls.
+
+The same mismatch returned in December: Dependabot moved only the manifest, in steps
+up to Vite 8.4.4, while the override, lock and governance pin stayed at 8.3.8. The
+December 22 change moves those three to match. Current values:
+
+| Control | Vite | Vitest | Purpose |
+| --- | --- | --- | --- |
+| Package manifest | 8.4.4 | 5.1.2 | Declares the exact development tools. |
+| Workspace override | 8.4.4 | No override | Keeps Vite's direct and transitive selection consistent. |
+| Frozen lock importer | 8.4.4 | 5.1.2 | Records the resolved dependency graph and peer identities. |
+| Performance-governance gate | 8.4.4 | 5.1.2 | Requires these exact pins and retains the renderer-patch and readiness checks. |
+
+For a later tool update, reconcile the manifest, applicable override, lock,
+governance pins and this table together. Qualify the candidate with the existing
+fresh/offline install tests, production exclusion, patched-picomatch regressions
+and real-browser workflow. A successful frozen install alone does not prove
+that an override selected the version declared by the package. The browser
+setup assertion remains in force; exact-candidate CI is the execution evidence.
+This development-tool update does not change the selected renderer or its
+readiness hold.
+
 ### Bounded real-browser probes — 2026-11-30
 
 The [browser workflow](../../.github/workflows/maplibre-browser-runtime.yml) runs
-ten real-browser scenarios across nine of #2906's required probe families. It
+eleven real-browser scenarios across ten of #2906's required probe families. It
 builds the package-owned Vite adapter plus direct-renderer data/query/style,
-query-churn, image-source and synthetic terrain fixtures and serves their assets over loopback. Most
+query-churn, image-source, synthetic terrain and PMTiles vector fixtures and serves their assets over loopback. Most
 cases use headless Chrome; the parity case also runs headed Chrome under Xvfb,
 with ANGLE SwiftShader in both modes. Startup, data and churn fixtures load the real emitted worker;
 the image fixture generates decoded synthetic images in the browser.
 Chrome's sandbox remains enabled. A missing or unusable browser fails the run.
-Vite 8.3.3 is an exact development dependency drawn from the existing workspace
-lock graph. The governance lane checks that pin alongside Vitest; the package
-compatibility lane verifies fresh offline installs and excludes both tools from
-a production install.
+Vite 8.4.4 is the exact development dependency selected by the aligned workspace
+lock graph above. PMTiles 4.5.0 (BSD-3-Clause) is an exact test-only dependency with
+fflate 0.8.3 locked transitively. The governance lane checks these direct pins
+alongside Vitest; the package compatibility lane verifies fresh offline installs
+and excludes Vite, Vitest and PMTiles from a production install.
 
 ```mermaid
 flowchart TD
@@ -1225,6 +1257,7 @@ flowchart TD
 | Multi-tile query churn | Thirty concurrent source-replacement and pan/zoom phases record native frames and source/tile events; transition queries contain only declared previous/current generations and settled queries contain exactly the independently expected new identities. |
 | Headed/headless canvas parity | Two actual Chrome modes produce identical complete RGBA canvas frames and rendered-query identities at eight controlled checkpoints; native launch flags and user agents verify that the modes differ. |
 | Terrain/DEM lifecycle | Two fixed synthetic Terrarium PNGs drive elevation/exaggeration, camera/source/style changes, an actual tile-load error, recovery, disable/re-enable and disposal. |
+| PMTiles vector loading | Local byte ranges load real MVT features; camera changes, archive replacement/empty results, malformed/503 failures and same-source recovery preserve declared identities, geometry and pixels. |
 
 Every scenario checks for uncaught page exceptions and verifies disposal removes
 the renderer canvas. Startup cases import the adapter seam. Direct-renderer
@@ -1417,6 +1450,50 @@ check, not physical GPU memory reclamation or a frame-rate threshold. Broader
 encodings, nodata/void behavior, terrain shapes, long sessions and device
 coverage remain separate qualification work.
 
+The **PMTiles vector lifecycle** case uses four committed archives, described in
+[pmtiles-archives.json](./tests/browser-fixture/pmtiles-archives.json). The
+[standard-library generator](./tests/browser-fixture/generate-pmtiles.py) creates
+PMTiles v3 headers/directories and uncompressed MVT point geometry; it downloads
+no data. Package tests decode those bytes independently with the pinned PMTiles
+reader and the renderer's actual protobuf/vector-tile parsers.
+
+```mermaid
+flowchart LR
+    A["Header + root<br/>bytes 0–16383"] --> B["Metadata range<br/>markers source layer"]
+    B --> C["Tile range<br/>starts at byte 32768"]
+    C --> D["Native worker decode<br/>known IDs + geometry"]
+    D --> E["Rendered circles<br/>query + canvas checks"]
+    E --> F["Replace / empty / fail<br/>recover same source"]
+```
+
+Tile bytes start beyond the reader's initial 16 KiB request, so a whole-file
+shortcut cannot satisfy the test. The loopback server records request ranges,
+HTTP 206 responses, strong ETags and SHA-256 digests for both the archive and
+each served range. Metadata and tile ranges must match the declared offsets
+and bytes. The helper rejects unsupported or unsatisfiable ranges with 416;
+package tests cover partial reads, EOF clamping and rejected range forms.
+
+| Archive state | Required result |
+| --- | --- |
+| Base | Rendered/source IDs `101, 202`; blue markers appear. The distant sentinel `909` is outside the loaded overzoomed tiles. |
+| Replacement | Rendered/source IDs `202, 303`; new geometry/properties and orange markers replace the prior archive. Sentinel `919` is outside the loaded tiles. |
+| Empty directory | No tile-byte request, no features, no renderer error and a completely background-colored canvas. |
+| Malformed magic / HTTP 503 | Exact finite source error; any retained features are diagnostic and cannot represent successful loading. |
+| Recovery | The same `VectorTileSource` returns the original features and identical base canvas after each error. |
+
+MapLibre 6.9 slices the z0 vector archive into the four z3 tiles covering these
+camera views. Native tile events must identify that exact coverage; a source
+query describes loaded tiles, not every feature in the archive. The independent
+parser tests verify all three features in each nonempty archive, including the
+distant sentinels. Native rendered/source queries must agree with the declared IDs, properties and
+quantized MVT coordinates within `1e-9` degrees. Eight full canvas frames, bounded
+native source/tile/frame observations and exact range responses are retained.
+The case uses public `setUrl`, then removes the map and calls `removeProtocol`
+on disposal. The package runtime gains no protocol registration or source API.
+This advances the bounded loading slice of #2906/#3374; compressed archives,
+leaf directories, multi-zoom/large archives, changing ETags, cache eviction,
+range failures mid-tile and real-source/cross-engine acceptance remain open.
+
 From the repository root, using the supported Node 22 toolchain and the pinned
 pnpm version, run the browser suite under Xvfb on Linux:
 
@@ -1432,7 +1509,7 @@ Set `KFM_MAPLIBRE_BROWSER_ARTIFACTS` to a directory outside the checkout to reta
 `browser-observations.json` and screenshots. The workflow does this automatically,
 including failure observations when available, with a 14-day artifact retention.
 The JSON records the Git commit/tree and clean-checkout flag, source and lock
-hashes, built asset hashes, actual Node/browser versions, installed renderer/Vite
+hashes, built asset hashes, actual Node/browser versions, installed renderer/Vite/PMTiles
 versions (including the resolved style-spec), runner details and per-scenario
 outcomes. Logs also contain a `KFM_MAPLIBRE_OBSERVATIONS` diagnostic with the
 report and its SHA-256. Node's TAP reporter escapes backslashes/hash characters
@@ -1452,9 +1529,9 @@ A dirty local run remains
 labelled dirty. Record artifact identities with the exact tested commit when
 reviewing a candidate; an expired CI artifact is not retained evidence.
 
-These observations cover **software-rendered startup, synthetic data/query/style behavior, bounded multi-tile query churn, image-source texture API lifetime, controlled headed/headless canvas parity and a synthetic DEM lifecycle**. They do not
+These observations cover **software-rendered startup, synthetic data/query/style behavior, bounded multi-tile query churn, image-source texture API lifetime, controlled headed/headless canvas parity, a synthetic DEM lifecycle and synthetic PMTiles vector loading**. They do not
 qualify physical devices, all worker/CSP combinations, approved visual baselines or application UI parity, long-session
-resource reclamation, physical GPU memory, PMTiles, the full terrain/device matrix or the Evidence Drawer. The harness writes
+resource reclamation, physical GPU memory, broad PMTiles archive/device compatibility, the full terrain/device matrix or the Evidence Drawer. The harness writes
 no `configs/maplibre/v6-probe-results.json` and does not turn declared readiness
 flags into authenticated acceptance. Keep the broader matrix and its review in
 #2906. This fixture also does not restore the retired performance/proof builders.

@@ -1,3 +1,4 @@
+import { runFixture } from "./helpers/trusted-fixture.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
@@ -8,7 +9,7 @@ async function compile(path, imports = {}) {
   const source = await readFile(new URL(`../app/${path}.ts`, import.meta.url), "utf8");
   const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
   const compiled = { exports: {} };
-  new Function("require", "module", "exports", code)(id => imports[id], compiled, compiled.exports);
+  runFixture(code, { require: id => imports[id], module: compiled, exports: compiled.exports });
   return compiled.exports;
 }
 const schema = await compile("acquisition-inventory");
@@ -215,7 +216,7 @@ test("terrain requires owner and same-origin writes, has an independent pointer,
   const saved = await h.terrainRoutes.POST(request(discovery())); assert.equal(saved.status, 201);
   const body = await saved.json(); await terrain.verifyAcquisitionTerrainSave(body, terrain.parseAcquisitionTerrain(discovery()));
   const read = await h.terrainRoutes.GET(); assert.match(read.headers.get("cache-control"), /private, no-store/);
-  assert.deepEqual((await read.json()).discovery, terrain.parseAcquisitionTerrain(discovery()));
+  assert.deepEqual((await read.json()).discovery, structuredClone(terrain.parseAcquisitionTerrain(discovery())));
   const pointerKey = "acquisition/terrain/v1/latest.json", pointer = JSON.parse(new TextDecoder().decode(h.objects.get(pointerKey)));
   const inventoryPointer = JSON.parse(new TextDecoder().decode(h.objects.get("acquisition/v1/latest.json")));
   h.objects.set(pointerKey, encode({ ...pointer, key: inventoryPointer.key, sha256: inventoryPointer.sha256 }));
@@ -235,7 +236,7 @@ test("local readback capture remains protected and cannot become provider-verifi
   assert.equal(projected.checksum_basis, "capture-readback"); assert.equal(projected.intended_destination, "local-pc");
   assert.equal(projected.storage, "local-protected-candidate");
   assert.equal(JSON.stringify(schema.parseAcquisitionInventory(parsed)), JSON.stringify(parsed), "projection remains stable for receipt readback hashes");
-  assert.deepEqual(schema.acquisitionJobLabels(projected), { status: "Captured locally · not reviewed or admitted", checksum: "Stored-file hash checked; provider checksum unavailable", digest: "Stored-file SHA-256", storage: "Protected local candidate · outside replaceable cache" });
+  assert.deepEqual(structuredClone(schema.acquisitionJobLabels(projected)), { status: "Captured locally · not reviewed or admitted", checksum: "Stored-file hash checked; provider checksum unavailable", digest: "Stored-file SHA-256", storage: "Protected local candidate · outside replaceable cache" });
   for (const mutation of [
     { state: "complete" }, { state: "planned" }, { checksum_basis: undefined }, { checksum_basis: "provider-expected" },
     { provider_digest: undefined }, { provider_digest: "a".repeat(64) }, { checksum_verified: true },
@@ -252,7 +253,7 @@ test("local readback capture remains protected and cannot become provider-verifi
   assert.equal(schema.acquisitionJobLabels(complete).digest, "Expected SHA-256");
   const h = await harness(), saved = await h.routes.POST(request(value)); assert.equal(saved.status, 201);
   const receipt = await saved.json(); await client.verifyAcquisitionSave(receipt, parsed);
-  assert.deepEqual((await (await h.routes.GET()).json()).inventory, parsed);
+  assert.deepEqual((await (await h.routes.GET()).json()).inventory, structuredClone(parsed));
   const prior = h.objects.get("acquisition/v1/latest.json");
   assert.equal((await h.routes.POST(request({ ...value, jobs: [{ ...captured, state: "complete" }] }))).status, 400);
   assert.deepEqual(h.objects.get("acquisition/v1/latest.json"), prior, "a forged complete claim cannot replace the valid snapshot");

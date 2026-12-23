@@ -34,7 +34,7 @@ truth_posture: NEEDS VERIFICATION — owning_root, responsibility, and truth_pos
 [![Status: draft](https://img.shields.io/badge/status-draft-orange)](#)
 [![Truth: CONFIRMED doctrine / PROPOSED paths](https://img.shields.io/badge/truth-CONFIRMED%20doctrine%20%2F%20PROPOSED%20paths-yellow)](#-doctrinal-anchors)
 [![Category: C9.b Genealogical APIs](https://img.shields.io/badge/category-C9.b%20Genealogical%20APIs-blueviolet)](#-doctrinal-anchors)
-[![Domain: DOM-PEOPLE](https://img.shields.io/badge/domain-DOM--PEOPLE-informational)](../domains/people-genealogy-dna-land/README.md)
+[![Domain: DOM-PEOPLE](https://img.shields.io/badge/domain-DOM--PEOPLE-informational)](../../../domains/people-dna-land/README.md)
 [![source_role: candidate + observation (scoped)](https://img.shields.io/badge/source__role-candidate%20%2B%20observation%20(scoped)-blue)](#3-what-this-source-is-what-it-is-not)
 [![Sensitivity: living-person DENY-by-default](https://img.shields.io/badge/sensitivity-living--person%20DENY--by--default-critical)](#6-sensitivity-rights-and-the-deny-by-default-posture)
 [![Consent: OAuth2 + GA4GH Passport](https://img.shields.io/badge/consent-OAuth2%20%2B%20GA4GH%20Passport-success)](#5-access-oauth2-and-the-ga4gh-overlay)

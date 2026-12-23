@@ -1,3 +1,4 @@
+import { runFixture } from "./helpers/trusted-fixture.mjs";
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFile } from 'node:fs/promises';
@@ -75,7 +76,7 @@ test('both header menus use outside dismissal while retaining Escape and their n
   for (const attrs of menus) {
     assert.equal(attrs.some(a => a.name?.getText(ast) === 'onBlur'), false);
     const escape = attrs.find(a => a.name?.getText(ast) === 'onKeyDown').initializer.expression.getText(ast);
-    const fn = new Function('return ' + ts.transpileModule(escape, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText)();
+    const fn = runFixture('return ' + ts.transpileModule(escape, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText);
     let focused = false, stopped = false;
     const menu = { open: true, querySelector: () => ({ focus: () => focused = true }) };
     fn({ key: 'Escape', currentTarget: menu, stopPropagation: () => stopped = true });

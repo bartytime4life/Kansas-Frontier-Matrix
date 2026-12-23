@@ -5,8 +5,10 @@ from __future__ import annotations
 import argparse
 import copy
 import json
+import re
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from decimal import Decimal
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
@@ -17,6 +19,12 @@ SCHEMA_PATH = REPO_ROOT / "schemas/contracts/v1/domains/hydrology/western_kansas
 CASES_PATH = REPO_ROOT / "fixtures/domains/hydrology/western_kansas_observation_assessment/cases.json"
 PROFILE = "kfm.western-kansas-observation-assessment.v1"
 SCOPE = "synthetic-no-network-observation-join-claim-assessment"
+INSTANT_PATTERN = re.compile(
+    r"(?P<date>[0-9]{4}-[0-9]{2}-[0-9]{2})[Tt]"
+    r"(?P<time>[0-9]{2}:[0-9]{2}:[0-9]{2})"
+    r"(?:\.(?P<fraction>[0-9]+))?"
+    r"(?P<offset>[Zz]|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])"
+)
 
 DIRECT_SUPPORT = {
     "DROUGHT_CLASSIFICATION": {"USDM"},
@@ -41,6 +49,7 @@ ERROR_CODES = frozenset(
         "GOVERNANCE_BOUNDARY_VIOLATION",
         "TUPLE_EVIDENCE_INCOMPLETE",
         "DERIVATION_REFERENCE_REQUIRED",
+        "CROSS_SOURCE_INPUTS_REQUIRED",
         "DECLARED_OUTCOME_MISMATCH",
     }
 )
@@ -88,20 +97,29 @@ def _schema_valid(candidate: Any) -> bool:
         return False
 
 
-def _instant(value: str) -> datetime:
-    parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
-    if parsed.tzinfo is None:
-        raise ValueError("timezone required")
-    return parsed.astimezone(timezone.utc)
+def _instant(value: str) -> tuple[datetime, Decimal]:
+    """Keep whole UTC seconds and the exact fraction separate for comparison."""
+    match = INSTANT_PATTERN.fullmatch(value)
+    if match is None:
+        raise ValueError("RFC 3339 date-time with an offset required")
+    offset = match["offset"].upper().replace("Z", "+00:00")
+    parsed = datetime.fromisoformat(f'{match["date"]}T{match["time"]}{offset}')
+    fraction = Decimal("0." + match["fraction"]) if match["fraction"] else Decimal(0)
+    return parsed.astimezone(timezone.utc), fraction
 
 
-def _try_instant(value: Any) -> datetime | None:
+def _try_instant(value: Any) -> tuple[datetime, Decimal] | None:
     if not isinstance(value, str):
         return None
     try:
         return _instant(value)
     except (TypeError, ValueError, OverflowError):
         return None
+
+
+def _has_reference(value: Any) -> bool:
+    """Check presence without normalizing an opaque reference's identity."""
+    return isinstance(value, str) and bool(value.strip())
 
 
 def _deep_update(target: dict[str, Any], overrides: Mapping[str, Any]) -> None:
@@ -165,10 +183,11 @@ def _source_semantic_reasons(candidate: Mapping[str, Any]) -> list[str]:
 
         revision = source["revision_status"]
         if revision == "CORRECTED" and (
-            source.get("correction_ref") is None or source.get("supersedes_ref") is None
+            not _has_reference(source.get("correction_ref"))
+            or not _has_reference(source.get("supersedes_ref"))
         ):
             reasons.append("CORRECTION_LINK_REQUIRED")
-        if revision == "SUPERSEDED" and source.get("supersedes_ref") is None:
+        if revision == "SUPERSEDED" and not _has_reference(source.get("supersedes_ref")):
             reasons.append("SUPERSESSION_LINK_REQUIRED")
 
         if source["observation_status"] == "MISSING":
@@ -176,11 +195,17 @@ def _source_semantic_reasons(candidate: Mapping[str, Any]) -> list[str]:
         if revision == "SUPERSEDED":
             reasons.append("SOURCE_SUPERSEDED")
         if source["observation_status"] == "PRESENT":
-            age_days = (analysis_time - observed_end).total_seconds() / 86400
-            if age_days > max_age_days:
+            whole_age = analysis_time[0] - observed_end[0]
+            age_seconds = whole_age.days * 86400 + whole_age.seconds
+            # Keep fractions separate: neither binary floats nor Decimal
+            # arithmetic may round an instant across the freshness boundary.
+            if (age_seconds, analysis_time[1]) > (max_age_days * 86400, observed_end[1]):
                 reasons.append("OBSERVATION_STALE")
 
-    if not source_refs.issubset(evidence_refs):
+    if (
+        any(not _has_reference(reference) for reference in source_refs | evidence_refs)
+        or not source_refs.issubset(evidence_refs)
+    ):
         reasons.append("TUPLE_EVIDENCE_INCOMPLETE")
     return reasons
 
@@ -191,7 +216,7 @@ def _claim_reasons(candidate: Mapping[str, Any]) -> list[str]:
     kind = claim["kind"]
     families = {source["source_family"] for source in candidate["sources"]}
 
-    if claim["resampled"] and not claim["source_support_preserved"]:
+    if not claim["source_support_preserved"]:
         reasons.append("SOURCE_SUPPORT_ERASURE_DENIED")
     if claim["county_intersection_only"] and claim["support_kind"] == "COUNTY":
         reasons.append("COUNTY_INTERSECTION_NOT_UNIFORM")
@@ -207,9 +232,17 @@ def _claim_reasons(candidate: Mapping[str, Any]) -> list[str]:
     ):
         reasons.append("BOUNDARY_CANNOT_PROVE_CONDITION")
 
-    if kind == "CROSS_SOURCE_STRESS":
-        if claim.get("transformation_ref") is None:
+    if kind == "CROSS_SOURCE_STRESS" or claim["resampled"]:
+        if not _has_reference(claim.get("transformation_ref")):
             reasons.append("DERIVATION_REFERENCE_REQUIRED")
+
+    if kind == "CROSS_SOURCE_STRESS":
+        source_versions = {
+            (source["source_family"], source["source_id"], source["source_version_ref"])
+            for source in candidate["sources"]
+        }
+        if len(source_versions) < 2:
+            reasons.append("CROSS_SOURCE_INPUTS_REQUIRED")
     else:
         supported = DIRECT_SUPPORT.get(kind, set())
         if not families or not families.issubset(supported):
@@ -259,7 +292,7 @@ def assess(candidate: Any) -> Assessment:
     elif candidate["claim"]["source_conflict"]:
         reasons = sorted(set([*reasons, "SOURCE_CONFLICT"]))
         outcome = "CONFLICT"
-    elif candidate["claim"]["kind"] == "CROSS_SOURCE_STRESS":
+    elif candidate["claim"]["kind"] == "CROSS_SOURCE_STRESS" or candidate["claim"]["resampled"]:
         outcome = "DERIVED"
     else:
         outcome = "OBSERVED"
@@ -273,7 +306,8 @@ def assess(candidate: Any) -> Assessment:
 def validate_cases() -> int:
     try:
         value = _load_json(CASES_PATH)
-    except (OSError, UnicodeError, json.JSONDecodeError):
+    except (OSError, ValueError, RecursionError):
+        # JSON decoding can also exceed the interpreter's integer or recursion limits.
         print(json.dumps({"outcome": "ERROR", "reason_codes": ["CASES_UNAVAILABLE"]}, sort_keys=True))
         return 1
 
@@ -321,9 +355,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     failed = False
     for path in sorted(args.files, key=lambda item: item.as_posix()):
         try:
-            result = assess(_load_json(path))
-        except (OSError, UnicodeError, json.JSONDecodeError):
+            candidate = _load_json(path)
+        except (OSError, ValueError, RecursionError):
             result = Assessment("ERROR", ("INPUT_UNAVAILABLE",))
+        else:
+            # Assessment defects must not be relabelled as unreadable input.
+            result = assess(candidate)
         print(json.dumps({"file": path.name, **result.as_dict()}, sort_keys=True))
         failed = failed or result.outcome == "ERROR"
     return 1 if failed else 0

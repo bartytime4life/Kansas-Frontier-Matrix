@@ -1,0 +1,110 @@
+{
+  "object_type": "ReleaseManifest",
+  "schema_version": "1.0.0",
+  "profile_status": "ACTIVE",
+  "execution_mode": "VERIFIED_BYTES",
+  "id": "release-manifest:b69c7cb238c249c0169c1407",
+  "spec_hash": "sha256:b69c7cb238c249c0169c1407b6d27cc8620a41d2522e7101c01d9af641500f61",
+  "release_id": "release:settlements-infrastructure:kansas-county-population-estimates:v1",
+  "release_version": "v1",
+  "title": "Kansas county population estimates v1: yearly county population 1980-2025 and components of change 2021-2025, Census Population Estimates Program",
+  "lifecycle_state": "PUBLISHED",
+  "release_state": "RELEASED",
+  "artifact_count": 6,
+  "artifacts": [
+    {
+      "artifact_ref": "data/published/settlements-infrastructure/kansas-county-population-estimates/v1/county_components_years.csv",
+      "digest": "sha256:0f4422ddd7f9369aa4c0b46eaa988519509427f08793480344951ebfdd1a3dfd",
+      "media_type": "text/csv",
+      "role": "DATASET"
+    },
+    {
+      "artifact_ref": "data/published/settlements-infrastructure/kansas-county-population-estimates/v1/county_population_years.csv",
+      "digest": "sha256:16d31fef040bdc13872979728fc95cd9154a1a2ea8ffecd2c240f3a06ab639c5",
+      "media_type": "text/csv",
+      "role": "DATASET"
+    },
+    {
+      "artifact_ref": "data/published/settlements-infrastructure/kansas-county-population-estimates/v1/kansas_population_years.csv",
+      "digest": "sha256:283bd104426da10bfcee38a3c943204ba94e3aeb9d68ed8778e594ccfc84b089",
+      "media_type": "text/csv",
+      "role": "DATASET"
+    },
+    {
+      "artifact_ref": "data/published/settlements-infrastructure/kansas-county-population-estimates/v1/sha256sums.txt",
+      "digest": "sha256:7c36254f018f35714ab4faac42d4e029e42effb1a35d7a629283807c48111b29",
+      "media_type": "text/plain",
+      "role": "PROOF"
+    },
+    {
+      "artifact_ref": "data/published/settlements-infrastructure/kansas-county-population-estimates/v1/validation_report.json",
+      "digest": "sha256:28d88c0c070baa030d2a74c7a428d79549c36c9a46f58a9f404686323a9730d6",
+      "media_type": "application/json",
+      "role": "REPORT"
+    },
+    {
+      "artifact_ref": "data/raw/settlements-infrastructure/kansas-county-population-estimates/capture-manifest.json",
+      "digest": "sha256:1fb2950f17b4fe5b257759ca418fd4f91bb690a4e67b7158545b677ce816c48b",
+      "media_type": "application/json",
+      "role": "EVIDENCE_BUNDLE"
+    }
+  ],
+  "source_descriptor_refs": [
+    "https://www.census.gov/programs-surveys/popest.html",
+    "https://www2.census.gov/programs-surveys/popest/"
+  ],
+  "evidence_bundle_refs": [
+    "data/raw/settlements-infrastructure/kansas-county-population-estimates/capture-manifest.json"
+  ],
+  "policy_decision_refs": [],
+  "promotion_decision_refs": [
+    "release/promotion_decisions/settlements-infrastructure/kansas-county-population-estimates-v1.json"
+  ],
+  "review_record_refs": [],
+  "catalog_refs": [],
+  "proof_refs": [
+    "data/published/settlements-infrastructure/kansas-county-population-estimates/v1/sha256sums.txt"
+  ],
+  "receipt_refs": [
+    "data/processed/settlements-infrastructure/kansas-county-population-estimates/build-receipt.json"
+  ],
+  "attestation_refs": [],
+  "release_scope": {
+    "audience": "PUBLIC",
+    "rights_status": "APPROVED",
+    "sensitivity_status": "PUBLIC_SAFE",
+    "generalized": false,
+    "transform_receipt_refs": [],
+    "license": "Public domain (U.S. Government work); cite U.S. Census Bureau",
+    "published_root": "data/published/settlements-infrastructure/kansas-county-population-estimates/v1"
+  },
+  "temporal": {
+    "assembled_at": "2026-12-19T00:00:00Z",
+    "released_at": "2026-12-22T17:45:00Z",
+    "effective_from": null,
+    "effective_to": null
+  },
+  "lineage": {
+    "previous_release_manifest_ref": "release/manifests/settlements-infrastructure/kansas-county-population-estimates-v1.json",
+    "previous_release_manifest_spec_hash": "sha256:dae71523ff4013789aff6542e769c39ce2be77cb4138cfef84a41371f75dcf78",
+    "correction_refs": [],
+    "withdrawal_ref": null,
+    "rollback_ref": "docs/domains/settlements-infrastructure/kansas-county-population-estimates.md#rollback"
+  },
+  "provenance": {
+    "run_receipt_ref": "data/processed/settlements-infrastructure/kansas-county-population-estimates/build-receipt.json",
+    "release_tool_ref": "tools/release/publish_release.py",
+    "validator_implementation_ref": "tools/validators/release/validate_published_release.py"
+  },
+  "governance": {
+    "references_resolved": true,
+    "artifacts_verified": true,
+    "policy_evaluated": false,
+    "review_authenticated": false,
+    "signatures_verified": false,
+    "promotion_authorized": true,
+    "release_authorized": true,
+    "publication_authorized": true,
+    "public_use_allowed": true
+  }
+}

@@ -1,0 +1,42 @@
+name: Personal context guard
+
+# Blocks home-network and personal-machine details (SSH-style home paths,
+# private LAN addresses, disk UUID mounts, personal home directories, .lan
+# host names) in lines a change adds. Secret scanning is separate.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: personal-context-guard-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  added-lines:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out the change with enough history for its base
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # A push can carry several commits; keep enough history to reach the pre-push tip.
+          fetch-depth: ${{ github.event_name == 'push' && 200 || 2 }}
+      - name: Check added lines
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        # pull_request checks out the merge commit, so HEAD^1 is the base tip.
+        # push compares against the tip before the push, so every pushed commit is checked.
+        run: |
+          base=HEAD^1
+          if [ "$EVENT_NAME" = push ] && [ -n "$BEFORE" ] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ]; then
+            base="$BEFORE"
+          fi
+          python3 tools/qa/personal_context_guard.py --base "$base"

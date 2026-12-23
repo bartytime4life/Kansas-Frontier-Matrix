@@ -1,0 +1,108 @@
+{
+  "receipt_id": "genrec-cog-native-proof-20261201",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "tools/experiments/cog/native_probe.py",
+    "tools/experiments/cog/README.md",
+    "tests/release/test_cog_native_probe.py",
+    ".github/workflows/cog-native-probe.yml"
+  ],
+  "artifact_hashes": {
+    "tools/experiments/cog/native_probe.py": "sha256:58582d40645a943d4bcc6739b7b91d947113e1766d4206ac9ba635e0647ee430",
+    "tools/experiments/cog/README.md": "sha256:b2839c4abb4a3ef57d1587b91784fdfa60d557051f8782bcad55a09bfe9ac920",
+    "tests/release/test_cog_native_probe.py": "sha256:8547e62943758d57e81dc2aa585f5b5129ba12f66ca482ed5e364e3400045e52",
+    ".github/workflows/cog-native-probe.yml": "sha256:7a4b69e1cca67f3674e0f65136e3438131f38d582e3dd3a5ddfd740eb6fb9568"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "GPT-6 (Codex)",
+    "version": "runtime revision not exposed"
+  },
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null,
+    "max_tokens": null,
+    "tools_enabled": [
+      "GitHub connector",
+      "Python and Git in isolated workspace"
+    ]
+  },
+  "inputs": {
+    "attached_docs": [],
+    "evidence_refs": [
+      "github:repo:bartytime4life/Kansas-Frontier-Matrix@d33f65d8407a48c491faf6ee941ed71ea832b442",
+      "github:issue:bartytime4life/Kansas-Frontier-Matrix#3374",
+      "repo:docs/standards/COG.md@d33f65d8407a48c491faf6ee941ed71ea832b442",
+      "repo:docs/doctrine/directory-rules.md@d33f65d8407a48c491faf6ee941ed71ea832b442",
+      "repo:tools/experiments/geoparquet/run_gdal_3_13_2_consumer_probe.py@d33f65d8407a48c491faf6ee941ed71ea832b442",
+      "https://gdal.org/en/stable/programs/gdal_driver_cog_validate.html"
+    ]
+  },
+  "truth_labels": {
+    "tools/experiments/cog/native_probe.py": "PROPOSED",
+    "tools/experiments/cog/README.md": "PROPOSED",
+    "tests/release/test_cog_native_probe.py": "PROPOSED",
+    ".github/workflows/cog-native-probe.yml": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "local-real-tiff-probe",
+      "outcome": "PASS",
+      "reason": "GDAL 3.10.3 produces six actual TIFF controls. All full-resolution/overview/mask bytes, CRS including axis mapping, grid, nodata and 21 COG tile ranges are checked. Two valid writes are byte-identical. Bad leader, interior bad pixel and truncation expose distinct format, semantic and byte-bound failures. The striped warning and clean upstream truncation result are preserved."
+    },
+    {
+      "gate": "native-probe-tests",
+      "outcome": "PASS",
+      "reason": "14 unittest tests pass using GDAL 3.10.3, including binary corruption, input preservation, same-process recovery, version mismatch before writes, existing output preservation and bounded log-packet roundtrip. Python 3.12.14 without GDAL runs four tests and explicitly skips ten dependency-bound tests."
+    },
+    {
+      "gate": "workflow-guardrails",
+      "outcome": "PASS",
+      "reason": "YAML parses and the static workflow security checker passes 20 rules with zero findings and no baseline. The pinned image is absent locally; insufficient disk prevents local acquisition. Native 3.13.2 behavior remains pending CI."
+    },
+    {
+      "gate": "documentation-qa",
+      "outcome": "PASS",
+      "reason": "Metadata passes with zero findings; three local links resolve. The external GDAL reference was inspected separately. One H1, heading order, fences, HTML comments outside code blocks and final newline pass. Mermaid and a six-case table explain limits."
+    },
+    {
+      "gate": "first-native-candidate-checkout-isolation",
+      "outcome": "FAIL",
+      "reason": "Prior candidate 4bceec246cd4e6a095e5d37c0e1b5788ee99784b passed the GDAL 3.13.2 six-case API/CLI probe and 14 tests in run 46749700605, job 143009063317. Packet verification held its dirty checkout: generated artifacts were not ignored. The workflow now writes outside the checkout and explicitly gates clean Git status. Revised native execution is pending; original evidence is retained."
+    },
+    {
+      "gate": "native-ci-and-independent-review",
+      "outcome": "SKIPPED",
+      "reason": "This authoring receipt precedes revised candidate CI. Native GDAL 3.13.2 execution and clean-checkout gating must be repeated for the changed workflow. Independent-engine review, complete OGC mapping, HTTP serving, production acceptance and release remain unestablished."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "native-cog-method",
+      "validated": true,
+      "evidence_ref": "repo:tools/experiments/cog/native_probe.py"
+    },
+    {
+      "id": "native-cog-tests",
+      "validated": true,
+      "evidence_ref": "repo:tests/release/test_cog_native_probe.py"
+    },
+    {
+      "id": "cog-standard",
+      "validated": true,
+      "evidence_ref": "repo:docs/standards/COG.md"
+    }
+  ],
+  "human_review": {
+    "reviewer_ids": [],
+    "state": "pending",
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-12-01T21:28:08.095222Z",
+  "emitter": "Codex",
+  "notes": "Bounded real synthetic COG experiment. Format findings, raster parity and TIFF byte extents remain separate observations. No canonical evidence schema, accepted profile, source admission or release authority is introduced. Receipt records authorship, not approval."
+}

@@ -1,0 +1,144 @@
+{
+  "receipt_id": "genrec-site-vite-dependabot-162-20261217",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "apps/site/README.md",
+    "apps/site/source/package.json",
+    "apps/site/source/package-lock.json",
+    "tools/qa/site_mirror.py",
+    "tests/qa/test_site_mirror.py",
+    "data/receipts/generated/site-v268-vite-security-overlay-20261217.json"
+  ],
+  "artifact_hashes": {
+    "apps/site/README.md": "sha256:c247456b7b182e45017d616940de9b6b4001da773f103fbf2af685e463b558cd",
+    "apps/site/source/package.json": "sha256:1b5befdb03860e0560afd3b0a05a77f741e061103c64440fa80bef5002f9be9b",
+    "apps/site/source/package-lock.json": "sha256:3f003141a3db1bcc40793e660ed4d09951bf2b0a8fd589a14a1b652d70956b07",
+    "tools/qa/site_mirror.py": "sha256:1bed71967125b5a04e69175fb9a3cee25293cb86bbc6ca10cde9aedefb962325",
+    "tests/qa/test_site_mirror.py": "sha256:bf398e1ea4ff6c8e5a4208473813656d6be46fc065fad71f0e54f25487bbd534",
+    "data/receipts/generated/site-v268-vite-security-overlay-20261217.json": "sha256:3b2846c4916a35a5e7be27c195c714704d07717a5a26738c82019b9202fd8993"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "Codex",
+    "version": "Exact model build identifier not exposed to emitter"
+  },
+  "prompt_or_contract": "sha256:59b67008ae9c001bcfc5258c5a082897681fb98485ed08c2942cb5827bc43d87",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null,
+    "max_tokens": null,
+    "tools_enabled": [
+      "GitHub Dependabot alert read",
+      "repository inspection",
+      "npm dependency update",
+      "local isolated validation"
+    ]
+  },
+  "inputs": {
+    "evidence_hashes": [
+      "sha256:d85fb0cb7e02425b34caf26976465ba29a2aa8ec9d74d86866bd23d073af6de7",
+      "sha256:360eda5b13c8cfbb77f3e9190d77e55e8a560e4a0a6069a7ad42e6046c823335",
+      "sha256:3747dab7ef12946de6e021e590ae6934874ed2e8ed823daf7a768ba8307f5888"
+    ],
+    "attached_docs": [
+      ".github/dependabot.yml",
+      "docs/doctrine/directory-rules.md",
+      "docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md",
+      "data/receipts/generated/README.md"
+    ],
+    "evidence_refs": [
+      "repo:main@df8fa5c4ff97c62f904fa78c62d8f729a9380bb0",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/security/dependabot/162",
+      "https://github.com/vitejs/vite/security/advisories/GHSA-p4f5-76q4-ffq7",
+      "https://registry.npmjs.org/vite/8.3.7"
+    ]
+  },
+  "truth_labels": {
+    "apps/site/README.md": "PROPOSED",
+    "apps/site/source/package.json": "PROPOSED",
+    "apps/site/source/package-lock.json": "PROPOSED",
+    "tools/qa/site_mirror.py": "PROPOSED",
+    "tests/qa/test_site_mirror.py": "PROPOSED",
+    "data/receipts/generated/site-v268-vite-security-overlay-20261217.json": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "baseline-target-advisory",
+      "outcome": "PASS",
+      "reason": "Baseline lock and installed graph identify Vite 8.3.4 / Rolldown 1.2.14. The minimum-version oracle fails, and npm audit exits 1 with GHSA-p4f5-76q4-ffq7 critical. An ordinary native bundle and the existing loopback guard pass. No exploit request or network-exposed development server was used."
+    },
+    {
+      "gate": "patched-target-advisory",
+      "outcome": "PASS",
+      "reason": "Vite 8.3.7 / Rolldown 1.2.19 are installed from the regenerated lock; all 16 optional Rolldown binding declarations match. Installed identity and ordinary native bundling pass. The selected Vite advisory is absent from the candidate audit."
+    },
+    {
+      "gate": "complete-site-npm-audit",
+      "outcome": "FAIL",
+      "reason": "npm audit --package-lock-only --json still exits 1 for one pre-existing moderate semver advisory. The baseline has that same advisory plus the selected critical Vite advisory; candidate has zero critical findings. This repair does not claim a clean full audit."
+    },
+    {
+      "gate": "locked-install",
+      "outcome": "PASS",
+      "reason": "npm run install:ci passes before and after the upgrade using the isolated Site install environment."
+    },
+    {
+      "gate": "site-build-and-tests",
+      "outcome": "PASS",
+      "reason": "npm test builds successfully and passes all 2275 Node tests with zero skips. An initial invocation incorrectly inherited repository-local TMPDIR and failed three private-storage tests; the focused eight-test file and full suite pass with external disposable fixture storage, preserving all assertions."
+    },
+    {
+      "gate": "site-lint-and-types",
+      "outcome": "PASS",
+      "reason": "Site lint exits 0 with zero errors and 10 warnings; tsc --noEmit -p . exits 0."
+    },
+    {
+      "gate": "mirror-parity-and-regressions",
+      "outcome": "PASS",
+      "reason": "163 mirror tests pass, including patched Vite/native-binding and companion regressions. Content parity passes for 1114 paths with 262 withheld paths absent; source/overlay review remains pending and hosted equivalence remains false."
+    },
+    {
+      "gate": "local-worker-smoke",
+      "outcome": "PASS",
+      "reason": "After the completed build, the isolated disposable D1/Worker smoke passes 112 checks across 80 routes; 14 provider-only routes remain listed. Eight smoke-startup isolation tests also pass. No provider or retained private store is used."
+    },
+    {
+      "gate": "hosted-ci-and-dependabot-reevaluation",
+      "outcome": "SKIPPED",
+      "reason": "These require the resulting repository revision and GitHub's own evaluation; local checks do not establish alert closure."
+    },
+    {
+      "gate": "human-review",
+      "outcome": "SKIPPED",
+      "reason": "Authoring provenance only; independent human review is pending."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "dependabot-162",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/security/dependabot/162"
+    },
+    {
+      "id": "vite-upstream-advisory",
+      "validated": true,
+      "evidence_ref": "https://github.com/vitejs/vite/security/advisories/GHSA-p4f5-76q4-ffq7"
+    }
+  ],
+  "human_review": {
+    "reviewer_ids": [],
+    "state": "pending",
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-12-17T06:42:43Z",
+  "emitter": "OpenAI Codex repository-authoring session",
+  "links": {
+    "pr_number": null,
+    "adr_link": "docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md",
+    "drift_register_entry": null
+  },
+  "notes": "The prompt_or_contract hash binds the current .github/dependabot.yml dependency policy. Security updates are excluded from its version-update cooldowns. This source-only repair stays on Vite's existing 8.3 line and keeps the loopback listener, vendor tarballs, withheld paths and historical mirror receipts unchanged. The companion binds only two npm files. Revert the complete authored unit to roll back, recognizing that doing so restores the affected dependency. No merge, deployment, release, alert dismissal, risk acceptance, private Site operation or publication is authorized by this receipt."
+}

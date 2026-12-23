@@ -1,0 +1,10 @@
+{
+  "action": "research",
+  "consent": {
+    "fpic": true,
+    "from": []
+  },
+  "feature": {
+    "kind": "human_remains"
+  }
+}

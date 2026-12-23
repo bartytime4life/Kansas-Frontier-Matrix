@@ -1,0 +1,122 @@
+{
+  "receipt_id": "genrec:spatial-ring-boundaries:20261203",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "tools/validators/validate_spatial_geometry.py",
+    "tests/validators/test_validate_spatial_geometry.py"
+  ],
+  "artifact_hashes": {
+    "tools/validators/validate_spatial_geometry.py": "sha256:dda6d5eaf5838fde3f6577b6da1aee00179821994523af2e434a33e31ff51d70",
+    "tests/validators/test_validate_spatial_geometry.py": "sha256:32f130b06019f78581bd1b075795ec476506437ad1920491f5b79ed1ad034756"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "GPT-6 (Codex)",
+    "version": "exact served build not exposed"
+  },
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null
+  },
+  "inputs": {
+    "attached_docs": [
+      "CONTRIBUTING.md",
+      "docs/doctrine/directory-rules.md",
+      "docs/doctrine/ai-build-operating-contract.md",
+      "tools/validators/README.md",
+      "tests/validators/README.md",
+      "contracts/common/spatial_geometry.md",
+      "schemas/contracts/v1/common/spatial_geometry.schema.json",
+      ".github/workflows/spatial-geometry-validator.yml",
+      "fixtures/contracts/v1/common/spatial_geometry/cases.json",
+      "data/receipts/generated/genrec-spatial-area-overflow-20261203.json"
+    ],
+    "evidence_hashes": [
+      "sha256:7ddcc32632aa2fad1dd8900ab32a0dbc891806e55dd7e5ba4018c042f89e0e9b",
+      "sha256:44f7e94344cb42b630008eb0bc03a13fcb97dbdfba6f3e56579693a272571e6e",
+      "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+      "sha256:ba278afa855e588767ef0002609687a9cb4cd55e9a998e2d6ece25989bd34347",
+      "sha256:b7072fd09c7f7ba9b20fa4cd8b31584ad5df2dc5b760728759be9d6129ea774e",
+      "sha256:18bb447b05cccd6ff3b7facab5ca154e97bac70f5d2637da238735f8b5302658",
+      "sha256:527bdce781ddf13d24dbb16901b4517924f427b84acc34cbcb3c3ec199137521",
+      "sha256:c1086b08d74201b1212d2306c090f4e691d7f19d2ac8395bdc3b369cf3d166c5",
+      "sha256:a6958b88f06028d2354d6952641fac4902b1b62ba5099374f065b5422ae43c43",
+      "sha256:5c8ce523ce2a481a94c835d62be96cbd50f67d594e216d711d652326a5ce726d"
+    ],
+    "evidence_refs": [
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/commit/aaddd7d5da96b7b62fd7fa8369d814bba424fb54",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6341",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/4416"
+    ]
+  },
+  "truth_labels": {
+    "tools/validators/validate_spatial_geometry.py": "PROPOSED",
+    "tests/validators/test_validate_spatial_geometry.py": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "baseline reproduction",
+      "outcome": "PASS",
+      "reason": "At exact parent aaddd7d, 44 regression subcases fail and 42 pass; 18 existing methods are deselected. Four aggregate parent passes are not passing negative cases. Retained processes show an extreme crossing polygon falsely passing, an extreme convex polygon falsely failing, and two over-budget carriers exceeding a bounded local three-second probe. A deterministic sentinel proves that topology runs before the aggregate limit."
+    },
+    {
+      "gate": "focused conformance",
+      "outcome": "PASS",
+      "reason": "All 22 tests and 201 subtests pass on Python 3.12.14; native unittest passes 22 methods. Four new methods cover crossing, endpoint touching, overlapping and convex rings; ordinary and overflow scales; both ring directions and carriers; finite inputs whose differences overflow; exact aggregate-budget boundaries; and actual CLI outcomes."
+    },
+    {
+      "gate": "behavior and input preservation",
+      "outcome": "PASS",
+      "reason": "Six retained processes correct one false acceptance and one false rejection; two ordinary stdout/stderr/status triples are byte-identical; both oversized carriers now return finite GEOMETRY_TOO_COMPLEX failures. Input bytes and all 14 fixture outputs remain identical. AST changes are limited to _orientation and _geometry_findings. Existing limit values, schemas, contracts, fixtures, workflows and dependencies are unchanged."
+    },
+    {
+      "gate": "repository validation",
+      "outcome": "PASS",
+      "reason": "Canonical make validate passes all 29 registered validators and 516 tests with 53 subtests. Full diff and whitespace checks passed."
+    },
+    {
+      "gate": "upstream provenance",
+      "outcome": "PASS",
+      "reason": "Parent receipt replays its two artifacts at exact source aaddd7d5da96b7b62fd7fa8369d814bba424fb54, retaining human review pending. Historical source, receipts and sealed audits are preserved."
+    },
+    {
+      "gate": "native successor CI",
+      "outcome": "SKIPPED",
+      "reason": "Pending successor draft creation at receipt emission. Parent native results remain attributed to the parent source."
+    },
+    {
+      "gate": "independent and operational acceptance",
+      "outcome": "SKIPPED",
+      "reason": "Independent geometry/QA review, original real-source recovery evidence and operational acceptance remain outstanding. Local timings do not establish an operational latency guarantee."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "ring-boundary-regressions",
+      "validated": true,
+      "evidence_ref": "repo:tests/validators/test_validate_spatial_geometry.py"
+    },
+    {
+      "id": "existing-bounded-ring-profile",
+      "validated": true,
+      "evidence_ref": "repo:contracts/common/spatial_geometry.md"
+    }
+  ],
+  "human_review": {
+    "state": "pending",
+    "reviewer_ids": [],
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-12-03T02:41:27.248840+00:00",
+  "emitter": "Codex",
+  "links": {
+    "pr_number": null,
+    "adr_link": null,
+    "drift_register_entry": null
+  },
+  "notes": "Three-path successor to draft 6341 at aaddd7d5da96b7b62fd7fa8369d814bba424fb54. Exact orientation is used only after nonfinite floating arithmetic, over the same parsed finite float positions. The existing aggregate parsed-position budget now precedes all ring checks. Over-budget candidates retain GEOMETRY_TOO_COMPLEX and skip ring-specific findings while earlier structural/dimensional findings remain. This does not guarantee original coordinate precision, finite cancellation/underflow correctness, complete topology/hole containment, better under-limit quadratic complexity, direct-object memory limits, CRS authority or release acceptance. No Ready, approval, merge, issue closure, held publication, source activation, scheduler/settings change or deployment. Revert these three paths together, preserving the parent area-overflow and earlier input guards."
+}

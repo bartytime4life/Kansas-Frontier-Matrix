@@ -1,0 +1,111 @@
+{
+  "receipt_id": "genrec:geoparquet-gdal-null-last-bounds:20261203",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    ".github/workflows/geoparquet-gdal-producer-probe.yml",
+    "contracts/release/geoparquet_gdal_false_bounds_observation.md",
+    "schemas/contracts/v1/release/geoparquet_gdal_false_bounds_observation.schema.json",
+    "tests/release/test_geoparquet_gdal_false_bounds_observation.py",
+    "tools/experiments/geoparquet/run_gdal_false_bounds_probe.py",
+    "tools/validators/release/validate_geoparquet_gdal_false_bounds_observation.py"
+  ],
+  "artifact_hashes": {
+    ".github/workflows/geoparquet-gdal-producer-probe.yml": "sha256:1e589fad36726facfc8617f016f3be3cfc80d101bd7b6b7e50842e69d55a7919",
+    "contracts/release/geoparquet_gdal_false_bounds_observation.md": "sha256:f941c64964e3a27c847a44ab823d6f9d418e310726b03ef4749ec7298e3b7cc3",
+    "schemas/contracts/v1/release/geoparquet_gdal_false_bounds_observation.schema.json": "sha256:959579f78abac480136a08ac33145441167cddf91039e818dfb7b2fc6f6c01c9",
+    "tests/release/test_geoparquet_gdal_false_bounds_observation.py": "sha256:5d2633b2939f0ce684b60f7565183d66b900bee8b03e9d040f4425bb4d751174",
+    "tools/experiments/geoparquet/run_gdal_false_bounds_probe.py": "sha256:c9fdf2900496ae37f769be3ff689db7d5284f4ca71ed65f77d154dee03345d1d",
+    "tools/validators/release/validate_geoparquet_gdal_false_bounds_observation.py": "sha256:6d08474b6487755c79e3a2b3f375139d9adfa23d6d6984ac45ff1b3467ca97e3"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "GPT-6 (Codex)",
+    "version": "exact served build not exposed"
+  },
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null
+  },
+  "inputs": {
+    "attached_docs": [
+      "docs/doctrine/directory-rules.md",
+      "docs/doctrine/ai-build-operating-contract.md"
+    ],
+    "evidence_hashes": [
+      "sha256:44f7e94344cb42b630008eb0bc03a13fcb97dbdfba6f3e56579693a272571e6e",
+      "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+      "sha256:b33f3afc005284ff4246c67b9c92a925fdb5c5afc4bbc4789bbf4bab109b4778"
+    ],
+    "evidence_refs": [
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/2907",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/3374",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/commit/82789f88f360a2e7236feab7b7c599673680a9d0"
+    ]
+  },
+  "truth_labels": {
+    ".github/workflows/geoparquet-gdal-producer-probe.yml": "PROPOSED",
+    "contracts/release/geoparquet_gdal_false_bounds_observation.md": "PROPOSED",
+    "schemas/contracts/v1/release/geoparquet_gdal_false_bounds_observation.schema.json": "PROPOSED",
+    "tests/release/test_geoparquet_gdal_false_bounds_observation.py": "PROPOSED",
+    "tools/experiments/geoparquet/run_gdal_false_bounds_probe.py": "PROPOSED",
+    "tools/validators/release/validate_geoparquet_gdal_false_bounds_observation.py": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "local carrier and replay checks",
+      "outcome": "PASS",
+      "reason": "Python 3.12.14 / PyArrow 25.0.0: all eight selected carrier/installer modules pass 173 tests / 418 subtests. New coverage verifies trailing nulls, exact eight-byte mutation, full-read rebuild in a fresh interpreter without the control file, family separation, unknown scan counts, tampered packets and nonzero CLI results for missing repaired null rows or execution errors. Unit native streams are synthetic."
+    },
+    {
+      "gate": "fixture and historical-input preservation",
+      "outcome": "PASS",
+      "reason": "68 existing GeoParquet inputs retain their hashes. All ten existing carrier files across the original and null-first layouts regenerate byte-identically. The five new null-last carriers retain every original data-page byte and both trailing nulls; only eight first-group footer bytes change. Rebuilt bytes equal the new correct control."
+    },
+    {
+      "gate": "repository baseline",
+      "outcome": "PASS",
+      "reason": "make validate passes 29 aggregate validators and 516 schema/contract tests with 53 subtests."
+    },
+    {
+      "gate": "documentation and workflow QA",
+      "outcome": "PASS",
+      "reason": "The comparison table distinguishes expected IDs for both null layouts. Original headings and both Mermaid diagrams are preserved; actual Mermaid rendering is NOT_RUN. Present-profile metadata has zero errors/warnings and the existing metadata-block absence remains. Local link checking passes; one unchanged external GitHub target is unverified. Workflow summary Python syntax validates. The preceding null-first receipt is replayed at its original 45402dc9 revision and this successor receipt validates current files; tool pins, permissions and native execution controls are unchanged."
+    },
+    {
+      "gate": "native candidate execution and independent acceptance",
+      "outcome": "SKIPPED",
+      "reason": "Native execution awaits the final clean source and draft PR at authoring time. The new layout must not inherit the preceding null-first outcome. Wider engines/layouts, real-source qualification, independent interoperability review and operational acceptance remain open."
+    }
+  ],
+  "policy_decisions": [
+    "docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md"
+  ],
+  "citations": [
+    {
+      "id": "false-bounds-profile",
+      "validated": true,
+      "evidence_ref": "repo:contracts/release/geoparquet_gdal_false_bounds_observation.md"
+    },
+    {
+      "id": "actual-carrier-and-replay-checks",
+      "validated": true,
+      "evidence_ref": "repo:tests/release/test_geoparquet_gdal_false_bounds_observation.py"
+    }
+  ],
+  "human_review": {
+    "state": "pending",
+    "reviewer_ids": [],
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-12-03T07:35:54.919187+00:00",
+  "emitter": "Codex",
+  "links": {
+    "pr_number": null,
+    "adr_link": null,
+    "drift_register_entry": null
+  },
+  "notes": "Additive v4 synthetic observation: a separate all-null-last four-record family adds twenty native reads and its own repair qualification. Both preceding families remain visible and their bytes unchanged. The exact image, wheel, container isolation, deadlines and resource controls remain unchanged. The v3 packet stays bound to its historical revision. GeoParquet 1.1 remains default. This does not create a general repair/admission service, authenticate real sources, resolve producer/CRS failures, or authorize migration, activation, release, deployment or publication. Revert this seven-file contribution together to recover v3. The first hosted run stopped at historical receipt validation before native execution; the workflow now binds that unchanged receipt to its original 45402dc9 revision and validates this successor against current files."
+}

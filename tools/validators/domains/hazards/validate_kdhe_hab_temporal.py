@@ -13,7 +13,8 @@ import math
 import re
 import sys
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
+from decimal import Decimal
 from itertools import islice
 from pathlib import Path
 from typing import Any, Iterable, Mapping
@@ -26,6 +27,11 @@ FIXTURES = ROOT / "fixtures/domains/hazards/kdhe_hab_advisory_snapshot"
 MAX_FILE_BYTES = 1_048_576
 MAX_SCHEMA_FINDINGS = 100
 ACTIVE_STATES = {"WATCH", "WARNING", "HAZARD"}
+RFC3339 = re.compile(
+    r"[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt](?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]"
+    r"(?:\.([0-9]+))?(?:[Zz]|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])"
+)
+Instant = tuple[int, Decimal]
 TEMPORAL_FIELDS = (
     "source_updated_at",
     "retrieved_at",
@@ -146,12 +152,20 @@ def _pointer(parts: Iterable[object]) -> str:
 
 
 def _schema_findings(candidate: Mapping[str, Any]) -> list[Finding]:
+    checker = FormatChecker()
+
+    @checker.checks("date-time", raises=ValueError)
+    def aware_datetime(value: object) -> bool:
+        if isinstance(value, str):
+            _parse_time(value)
+        return True
+
     try:
         schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
         Draft202012Validator.check_schema(schema)
         errors = list(
             islice(
-                Draft202012Validator(schema, format_checker=FormatChecker()).iter_errors(candidate),
+                Draft202012Validator(schema, format_checker=checker).iter_errors(candidate),
                 MAX_SCHEMA_FINDINGS + 1,
             )
         )
@@ -169,14 +183,38 @@ def _schema_findings(candidate: Mapping[str, Any]) -> list[Finding]:
     return findings
 
 
-def _time(value: Any) -> datetime | None:
+def _parse_time(value: str) -> Instant:
+    match = RFC3339.fullmatch(value)
+    if match is None:
+        raise ValueError("Expected a timezone-aware RFC 3339 date-time")
+    normalized = value[:-1] + "+00:00" if value.endswith(("Z", "z")) else value
+    parsed = datetime.fromisoformat(normalized)
+    offset = parsed.utcoffset()
+    assert offset is not None
+    seconds = (parsed.toordinal() * 86400 + parsed.hour * 3600
+               + parsed.minute * 60 + parsed.second - int(offset.total_seconds()))
+    return seconds, Decimal("0." + (match[1] or "0"))
+
+
+def _time(value: Any) -> Instant | None:
     if not isinstance(value, str) or value.endswith("-00:00"):
         return None
     try:
-        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        return _parse_time(value)
     except ValueError:
         return None
-    return parsed if parsed.tzinfo is not None else None
+
+
+def _evaluation_utc(value: Any) -> datetime | None:
+    if not isinstance(value, datetime) or value.tzinfo is None:
+        return None
+    try:
+        if value.utcoffset() is None:
+            return None
+        utc = value.astimezone(timezone.utc)
+    except (ValueError, OverflowError):
+        return None
+    return utc if utc.microsecond == 0 else None
 
 
 def _evaluation_time(value: Any) -> datetime | None:
@@ -187,7 +225,10 @@ def _evaluation_time(value: Any) -> datetime | None:
         or value.endswith("-00:00")
     ):
         return None
-    return _time(value)
+    try:
+        return _evaluation_utc(datetime.fromisoformat(value.replace("Z", "+00:00")))
+    except ValueError:
+        return None
 
 
 def _semantic_findings(
@@ -205,6 +246,7 @@ def _semantic_findings(
     retrieved = _time(candidate.get("retrieved_at"))
     source_updated_raw = candidate.get("source_updated_at")
     source_updated = _time(source_updated_raw) if source_updated_raw is not None else None
+    evaluated = _parse_time(as_of.isoformat()) if as_of is not None else None
 
     if first is not None and last is not None and retrieved is not None:
         if first > last:
@@ -227,20 +269,20 @@ def _semantic_findings(
         and retrieved is not None
         and isinstance(budget, int)
         and not isinstance(budget, bool)
-        and retrieved - source_updated > timedelta(hours=budget)
+        and retrieved > (source_updated[0] + budget * 3600, source_updated[1])
     ):
         findings.append(Finding("KDHE_HAB_FRESHNESS_BUDGET_EXCEEDED", "/freshness_status"))
-    if as_of is not None and retrieved is not None and as_of < retrieved:
+    if evaluated is not None and retrieved is not None and evaluated < retrieved:
         findings.append(Finding("KDHE_HAB_EVALUATION_TIME_BEFORE_RETRIEVAL", "/retrieved_at"))
     if (
-        as_of is not None
+        evaluated is not None
         and retrieved is not None
-        and as_of >= retrieved
+        and evaluated >= retrieved
         and freshness == "current"
         and source_updated is not None
         and isinstance(budget, int)
         and not isinstance(budget, bool)
-        and as_of - source_updated > timedelta(hours=budget)
+        and evaluated > (source_updated[0] + budget * 3600, source_updated[1])
     ):
         findings.append(Finding("KDHE_HAB_EXPIRED_AT_EVALUATION_TIME", "/freshness_status"))
     return findings
@@ -251,16 +293,13 @@ def validate_document(
     *,
     as_of: datetime | None = None,
 ) -> ValidationResult:
-    if as_of is not None and (
-        not isinstance(as_of, datetime)
-        or as_of.tzinfo is None
-        or as_of.utcoffset() is None
-        or as_of.astimezone(timezone.utc).microsecond != 0
-    ):
-        return ValidationResult(
-            "ERROR",
-            (Finding("KDHE_HAB_EVALUATION_TIME_INVALID", "/"),),
-        )
+    if as_of is not None:
+        as_of = _evaluation_utc(as_of)
+        if as_of is None:
+            return ValidationResult(
+                "ERROR",
+                (Finding("KDHE_HAB_EVALUATION_TIME_INVALID", "/"),),
+            )
     findings = _schema_findings(candidate)
     if not findings:
         findings.extend(_semantic_findings(candidate, as_of=as_of))
@@ -362,7 +401,7 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("provide --fixtures or at least one JSON file")
     as_of = _evaluation_time(args.as_of) if args.as_of is not None else None
     if args.as_of is not None and as_of is None:
-        parser.error("--as-of must be a timezone-aware RFC3339 whole-second date-time")
+        parser.error("--as-of must be a timezone-aware RFC3339 whole-second date-time representable in UTC")
     exit_code = 0
     for raw_path in args.files:
         result = validate_file(Path(raw_path), as_of=as_of)

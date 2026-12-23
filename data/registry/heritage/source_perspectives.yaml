@@ -1,0 +1,58 @@
+# Perspective facets for history sources.
+#
+# Some sources were written from one side of the story, often to sell land,
+# attract settlers or flatter subscribers who paid to be included. KFM keeps them,
+# because they hold facts found nowhere else, but labels them so the Evidence
+# Drawer can say how to read them. A facet describes the source, not the people
+# in it, and never hides a record.
+#
+# Matching: a record gets a facet when its URL starts with one of `url_prefixes`
+# (scheme and "www." ignored) or its title contains one of `title_contains`
+# (case-insensitive). tools/heritage/source_perspectives.py applies these rules.
+schema_version: 1
+
+facets:
+  settler_booster:
+    label: Settler or booster account
+    reader_note: >-
+      Written by or for settlers in the period of settlement, often to promote a
+      town, county or the state. It usually leaves out or misrepresents Native
+      nations, and counts and claims can be inflated. Check facts against other
+      records before relying on them.
+
+sources:
+  - id: cutler-1883
+    title: "History of the State of Kansas (William G. Cutler, A. T. Andreas, 1883)"
+    perspective: settler_booster
+    why: Subscription history compiled during settlement; county chapters lean on local promoters and paid biographical sketches.
+    url_prefixes:
+      - kancoll.org/books/cutler/
+    title_contains:
+      - "History of the State of Kansas"
+      - "Andreas' History of the State of Kansas"
+  - id: blackmar-1912
+    title: "Kansas: A Cyclopedia of State History (Frank W. Blackmar, 1912)"
+    perspective: settler_booster
+    why: Its biographical volume was largely sold by subscription; entries were supplied by the people described.
+    url_prefixes:
+      - kancoll.org/books/blackmar/
+    title_contains:
+      - "Kansas: A Cyclopedia of State History"
+  - id: connelley-1918
+    title: "A Standard History of Kansas and Kansans (William E. Connelley, 1918)"
+    perspective: settler_booster
+    why: Volumes 3 to 5 are paid biographical sketches.
+    url_prefixes:
+      - kancoll.org/books/connelley/
+    title_contains:
+      - "Standard History of Kansas and Kansans"
+  - id: county-subscription-histories
+    title: County portrait and biographical albums (1880s to 1910s)
+    perspective: settler_booster
+    why: "Subscription \"mug books\" in which people paid to appear, and the county story is told to promote it."
+    url_prefixes: []
+    title_contains:
+      - "Portrait and Biographical Record"
+      - "Portrait and Biographical Album"
+      - "Biographical History of"
+      - "Biographical and Historical"

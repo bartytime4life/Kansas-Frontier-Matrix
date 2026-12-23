@@ -6,7 +6,7 @@ version: v1.2
 status: draft
 owners: TODO Fauna domain steward + Docs steward + Release authority
 created: 2026-05-16
-updated: 2026-08-01
+updated: 2026-12-22
 policy_label: public
 related:
   - docs/doctrine/directory-rules.md
@@ -27,6 +27,9 @@ notes:
   # All release_id values shown are illustrative template form, not real releases.
   # Doctrine-adjacent doc; CONTRACT_VERSION = "3.0.0" pinned per AI Build Operating Contract v3.0.
   # Reason codes in §6 align with Atlas v1.1 §24.6.3 (Pipeline Gate Reference reason-code table).
+owning_root: docs/
+responsibility: "Documentation for Fauna Release Index; not evidence, policy, release, or publication authority."
+truth_posture: NEEDS VERIFICATION — owning_root, responsibility, and truth_posture were added during the 2026-12-22 placeholder removal; the document's claims were not re-reviewed.
 [/KFM_META_BLOCK_V2] -->
 
 # Fauna Domain — Release Index
@@ -40,9 +43,9 @@ notes:
 ![rollback: required](https://img.shields.io/badge/rollback-required-blueviolet)
 ![CONTRACT_VERSION: 3.0.0](https://img.shields.io/badge/CONTRACT__VERSION-3.0.0-blueviolet)
 ![ci: TODO](https://img.shields.io/badge/ci-TODO-lightgrey)
-![last updated: 2026--08--01](https://img.shields.io/badge/updated-2026--08--01-informational)
+![last updated: 2026--12--22](https://img.shields.io/badge/updated-2026--12--22-informational)
 
-**Status:** `draft` · **Owners:** `TODO Fauna domain steward + Docs steward + Release authority` · **Last updated:** `2026-08-01` · **`CONTRACT_VERSION = "3.0.0"`**
+**Status:** `draft` · **Owners:** `TODO Fauna domain steward + Docs steward + Release authority` · **Last updated:** `2026-12-22` · **`CONTRACT_VERSION = "3.0.0"`**
 
 ---
 
@@ -287,9 +290,9 @@ flowchart LR
 
 | `release_id` *(template)* | Title | State *(PROPOSED enum)* | Created | Spec hash | Manifest | Evidence bundle | Rollback target | Notes |
 |---|---|---|---|---|---|---|---|---|
-| `rel-fauna-public-range-template` | *(template)* Fauna public range polygons | `DRAFT` | `YYYY-MM-DDTHH:MM:SSZ` | `sha256:…` | `release/manifests/rel-fauna-public-range-template.json` | `data/proofs/evidence_bundle/<bundle_id>.json` | `null` *(initial)* | NEEDS VERIFICATION — no manifest exists yet |
-| `rel-fauna-density-grid-template` | *(template)* Fauna occurrence density grid (generalized) | `DRAFT` | `YYYY-MM-DDTHH:MM:SSZ` | `sha256:…` | `release/manifests/rel-fauna-density-grid-template.json` | `data/proofs/evidence_bundle/<bundle_id>.json` | `null` *(initial)* | NEEDS VERIFICATION — RedactionReceipt required |
-| `rel-fauna-invasive-monitoring-template` | *(template)* Invasive species monitoring public layer | `DRAFT` | `YYYY-MM-DDTHH:MM:SSZ` | `sha256:…` | `release/manifests/rel-fauna-invasive-monitoring-template.json` | `data/proofs/evidence_bundle/<bundle_id>.json` | `null` *(initial)* | NEEDS VERIFICATION — observation source-role only |
+| `rel-fauna-public-range-template` | *(template)* Fauna public range polygons | `DRAFT` | `YYYY-MM-DDTHH:MM:SSZ` | `sha256:…` | none | `data/proofs/evidence_bundle/<bundle_id>.json` | `null` *(initial)* | NEEDS VERIFICATION — no manifest exists yet |
+| `rel-fauna-density-grid-template` | *(template)* Fauna occurrence density grid (generalized) | `DRAFT` | `YYYY-MM-DDTHH:MM:SSZ` | `sha256:…` | none | `data/proofs/evidence_bundle/<bundle_id>.json` | `null` *(initial)* | NEEDS VERIFICATION — RedactionReceipt required |
+| `rel-fauna-invasive-monitoring-template` | *(template)* Invasive species monitoring public layer | `DRAFT` | `YYYY-MM-DDTHH:MM:SSZ` | `sha256:…` | none | `data/proofs/evidence_bundle/<bundle_id>.json` | `null` *(initial)* | NEEDS VERIFICATION — observation source-role only |
 
 > The register MUST be append-only with respect to the `release_id`; corrections to a release create a **new** `release_id` and append a row, then mark the prior row `SUPERSEDED` or `REVOKED` with a forward link. **Never silently edit** a prior released row. (Superseded/withdrawn states are first-class correction events — Atlas KFM-P23-IDEA-0006.)
 
@@ -522,6 +525,6 @@ This index is done enough to enter the repository when:
 
 ---
 
-**Status:** `draft` · **Last updated:** `2026-08-01` · **Doc id:** `kfm://doc/docs-domains-fauna-release-index` · **`CONTRACT_VERSION = "3.0.0"`**
+**Status:** `draft` · **Last updated:** `2026-12-22` · **Doc id:** `kfm://doc/docs-domains-fauna-release-index` · **`CONTRACT_VERSION = "3.0.0"`**
 
 [⬆ Back to top](#fauna-domain--release-index)

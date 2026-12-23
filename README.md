@@ -2,18 +2,20 @@
 doc_id: kfm://doc/root-readme
 title: Kansas Frontier Matrix — Project Home
 type: repository-readme
-version: v3.8.0
+version: v3.9.1
 status: source-grounded documentation candidate; independent review pending
 owners: ["@bartytime4life"]
 created: 2026-05-11
-updated: 2026-11-23
+updated: 2026-12-17
 policy_label: public
 current_path: README.md
 owning_root: repository-root
 responsibility: repository-wide identity, orientation, contribution, and validation entry point
 truth_posture: cite-or-abstain; implementation and validation claims retain exact source identities
-base_commit: d4d84171653a2f2582b48ece511dc010857fde15
-hosted_commit: bbcec824fe57e6be0409ba1e35d737fa99581560
+previous_base_commit: d0192637d2afa0c0d572ac6ebc982c2d943c26dc
+previous_hosted_commit: eb0878c3ba4c9c5a17d2f158e349f51a095f6943
+base_commit: fcc5df777150e40430b7570833297a6c00fb1141
+hosted_commit: ccdf1e3d112420cf6eb82c16354a44bd289e0e09
 media_commit: 974d3b340e619effc91d8da98cf9e67d95119df9
 related:
   - docs/doctrine/directory-rules.md
@@ -31,25 +33,35 @@ notes:
 
 # Kansas Frontier Matrix
 
-**Place. Time. Evidence.**
+Explore a Kansas place, follow a change through time and inspect the source behind the map.
 
-Explore Kansas from river valleys to the ground beneath them. Move through maps,
-source dates and recorded observations. Keep the evidence close enough to inspect.
+**What this is.** Kansas Frontier Matrix (KFM) is a public map of Kansas. It puts county
+facts, rivers, drought, weather replays, bridges and historic trails on one map you can
+move through time.
 
-[Open the Explorer](https://kansasfrontiermatrix.com/) · [See what is new](#new-on-the-public-site--november-2026) · [Look up a county](https://kansasfrontiermatrix.com/counties) · [Watch the visual tour](docs/wiki/visual-tour.md) · [Run the program](#try-it-yourself) · [Read the wiki](docs/wiki/Home.md) · [Inspect the checks](docs/reports/documentation-showcase-qualification-20261027.md)
+**Try it.** [Open the Explorer](https://kansasfrontiermatrix.com/), pick a county or a
+topic, and open **Layers** to see each source and its date.
 
-**Public site verified — November 23, 2026.** The public site was read back
-against its source eight times on November 22 and 23; the latest record is in the
-[hosting runbook](docs/runbooks/godaddy-node-hosting.md#public-readback-2026-11-23-third),
-and every change is in the [changelog](CHANGELOG.md). County pages, Kansas records,
-counted map circles and a repaired drought history all arrived this month:
-[see them below](#new-on-the-public-site--november-2026).
+**How it's built.** Every layer names its source and date, and the site says what is
+still unknown. The public site is built from a separate branch
+([which source should I use?](#which-source-should-i-use)); this repository holds the
+software, the source registry and the rules that keep them honest.
 
-**Repository review — November 11, 2026.** The current monorepo includes the
-[Explorer recovery and replay fixes](apps/site/source/docs/README.md).
-[Current source, validation and documentation limits](docs/reports/documentation-currentness-review-20261111.md)
-are recorded separately from the October public-website and media observations
-below. No fresh public deployment or live-provider acceptance is asserted.
+[Open the Explorer](https://kansasfrontiermatrix.com/) · [Tour the map](docs/wiki/visual-tour.md) · [Browse documentation](docs/README.md) · [Contribute](CONTRIBUTING.md)
+
+## December source guide
+
+| I want to… | Start here | Check before drawing a conclusion |
+| --- | --- | --- |
+| Investigate a river or county | [Map and time controls](docs/wiki/Map-UI-and-AI.md) · [Water records](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/ccdf1e3d112420cf6eb82c16354a44bd289e0e09/docs/collection-data-lab.md#documented-usgs-water-fields) | Match the station, parameter, unit and observation time. A map refresh tells you when the view changed. |
+| Compare records or save a study | [Hosted collection browser](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/ccdf1e3d112420cf6eb82c16354a44bd289e0e09/docs/collection-browser-usability.md) · [Report backups](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/ccdf1e3d112420cf6eb82c16354a44bd289e0e09/docs/kansas-research-report-portability-20261207.md) | Keep source editions and missing values. Matching field names alone cannot justify a comparison. |
+| Work with a private collection | [Install locally](docs/installation.md) · [Studio](docs/runbooks/local-intake-studio.md) | Select the intended store. Keep originals, local receipts and Qwen drafts private. |
+| Investigate a gap | [Feed recovery](docs/runbooks/sql-feeds.md) · [Check an edition](docs/runbooks/local-acceptance-evidence.md) | Trace the last complete source period through capture and review. |
+| Change the software | [Choose a checkout](#which-source-should-i-use) · [Build and test](#try-it-yourself) | Match the tested commit to the intended application before claiming a fix shipped. |
+
+**Release HOLD.** [Project status](docs/wiki/Project-Status.md) separates reviewed source, historical observations and checks still needed on the delivered build.
+
+**What ships today, and what is still a plan.** The public Explorer's county pages, records and live provider layers work. No governed KFM dataset has been released yet. [What works, what is promised, and the plan to close the gap](docs/project-reality-and-delivery-plan.md).
 
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/brand/readme/kfm-tour-terrain.jpg" /><img src="docs/brand/readme/kfm-tour-terrain.webp" alt="Recorded Explorer map tour: Flint Hills elevation relief. Attributed October 20 display; seven-second finite playback." width="100%" /></picture>
 
@@ -57,9 +69,12 @@ below. No fresh public deployment or live-provider acceptance is asserted.
 Mixed-source elevation and imagery; 1.0× vertical display. This seven-second rendered
 tour is not a recording of real-time performance. [Still image](docs/brand/readme/kfm-tour-terrain.jpg) · [Source and attribution](docs/brand/readme/README.md#recorded-map-tours--october-27-2026).*
 
+<details>
+<summary>November 2026 public readbacks and screenshots</summary>
+
 ## New on the public site — November 2026
 
-**Six things you can open right now.** Every picture below is the public site itself,
+**Six views recorded on November 23.** Every picture below is the public site itself,
 captured on November 23, 2026. Select one to open that view.
 
 <table>
@@ -109,6 +124,8 @@ flowchart LR
 Provider context on the public map is not the governed release path described under
 [How KFM protects meaning](#how-kfm-protects-meaning). Both are real; they carry
 different authority.
+
+</details>
 
 ## See it in action
 
@@ -215,6 +232,9 @@ Historical private enrichment: [USGS water](docs/runbooks/historical-water-enric
 [the KGS 2008 geology map](docs/runbooks/historical-geology-enrichment.md) reuse preserved
 captures in pinned WORK review packages with release authority disabled.
 
+<details>
+<summary>Historical build results and their limits</summary>
+
 ## Build status at a glance
 
 **Repository Explorer checkpoint — November 11, 2026.** At
@@ -240,11 +260,13 @@ results remain bound to that application revision and environment.
 
 Commands, skip boundaries and review limits are in the [qualification record](docs/reports/documentation-showcase-qualification-20261027.md).
 
+</details>
+
 ## Which source should I use?
 
 | Work | Source |
 |---|---|
-| Public Node composition, last qualified October 27 | Separate [`a0-hosted-ai-web-20261017` tree](https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/bbcec824fe57e6be0409ba1e35d737fa99581560); this edition tested `bbcec824fe57e6be0409ba1e35d737fa99581560` |
+| Public Node application and science reports | [Inspected hosted tree](https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/ccdf1e3d112420cf6eb82c16354a44bd289e0e09) · [December 8 evidence](docs/reports/documentation-review-20261208.md) |
 | Contracts, schemas, connectors, validators and release support | This monorepo's `main`; root npm commands report intentional `WORKFLOW_HOLD` |
 | Current repository Explorer and preserved Sites lineage | [apps/site/](apps/site/README.md), with its own source, lockfile, [guide index](apps/site/source/docs/README.md) and checks; deployment is separately verified |
 | Wiki orientation | Reviewable [docs/wiki/](docs/wiki/README.md); native sync follows source review |
@@ -254,7 +276,7 @@ site publication has its own identity; it does not retroactively change this tes
 
 ## Try it yourself
 
-To review the current **repository Explorer**, use a separate checkout and the
+To reproduce the **November 11 repository Explorer**, use a separate checkout and the
 Site's own lockfile:
 
 ```bash
@@ -298,7 +320,7 @@ monorepo, preserved Sites app and separate local-data tools.
 | See the experience | [Visual tour](docs/wiki/visual-tour.md) |
 | Evaluate the engineering | [Case studies](docs/wiki/engineering-case-studies.md) · [This edition's tests](docs/reports/documentation-showcase-qualification-20261027.md) |
 | Find a responsibility root | [Repository map](#repository-map) · [Directory Rules](docs/doctrine/directory-rules.md) |
-| Review photos and PDFs locally | [Local Intake Studio](docs/runbooks/local-intake-studio.md) · Private preparation and placement proposals |
+| Work with local research and evidence | [Dev Studio](docs/runbooks/local-intake-studio.md) · Source discovery, archive coverage, intake, Working Data and handoff evidence |
 | Run source or store local data | [Installation](docs/installation.md) · [Local data store](docs/runbooks/local-pc-data-store.md) |
 | Review trust or contribute | [Doctrine](docs/doctrine/README.md) · [CONTRIBUTING](CONTRIBUTING.md) · [SECURITY](SECURITY.md) |
 
@@ -348,7 +370,7 @@ Placement follows adopted [Directory Rules](docs/doctrine/directory-rules.md) an
 ## Validation
 
 Run the command for the component under review. The November 11 repository
-checks are recorded in the [current review](docs/reports/documentation-currentness-review-20261111.md).
+checks are recorded in the [November review](docs/reports/documentation-currentness-review-20261111.md).
 The October 27 edition ran `npm test`
 (build plus Node tests) and `node_modules/.bin/tsc --noEmit` in the pinned standalone
 application. Root npm scripts intentionally fail with `WORKFLOW_HOLD`; they are
@@ -386,14 +408,16 @@ deployment, merge and release remain separate actions.
 
 [Documentation](docs/README.md) · [Wiki sources](docs/wiki/README.md) · [Source/hosting](docs/runbooks/godaddy-node-hosting.md) · [LICENSE](LICENSE) · [CITATION.cff](CITATION.cff) · [CHANGELOG](CHANGELOG.md) · [Verification backlog](docs/registers/VERIFICATION_BACKLOG.md)
 
-## Last evidence review
+## Evidence review history
+
+The [December 8 review](docs/reports/documentation-review-20261208.md) covers Studio, pipeline recovery and hosted science and reporting.
 
 Public site readbacks through November 23, 2026 are recorded in the
 [hosting runbook](docs/runbooks/godaddy-node-hosting.md#public-readback-2026-11-23-third);
 the six screenshots were captured the same day from the public site.
 Repository documentation inspected at main
 `d4d84171653a2f2582b48ece511dc010857fde15` on November 11, 2026; see the
-[current review](docs/reports/documentation-currentness-review-20261111.md).
+[November review](docs/reports/documentation-currentness-review-20261111.md).
 The earlier showcase inspected monorepo `17f106d558674ec92a11809bcf3a06c82453777e` and standalone application `bbcec824fe57e6be0409ba1e35d737fa99581560`;
 October 27, 2026. Media is pinned independently at `974d3b340e619effc91d8da98cf9e67d95119df9`.
 The [qualification record](docs/reports/documentation-showcase-qualification-20261027.md) is the detailed account of this edition's

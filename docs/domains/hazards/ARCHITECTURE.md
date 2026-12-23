@@ -43,12 +43,12 @@ truth_posture: NEEDS VERIFICATION — owning_root, responsibility, and truth_pos
 
 > The Hazards lane governs **historical, regulatory, modeled, and operational-context** hazard information for analysis and resilience — and **refuses to act as a life-safety alerting system**.
 
-[![status: draft](https://img.shields.io/badge/status-draft-orange)](#status--ownership)
+![status: draft](https://img.shields.io/badge/status-draft-orange)
 [![authority: domain lane](https://img.shields.io/badge/authority-domain%20lane-blue)](../../doctrine/directory-rules.md)
 [![lifecycle: RAW → PUBLISHED](https://img.shields.io/badge/lifecycle-RAW%20%E2%86%92%20PUBLISHED-success)](../../doctrine/lifecycle-law.md)
 [![policy: life-safety boundary](https://img.shields.io/badge/policy-life--safety%20boundary-critical)](#3-life-safety-boundary-non-negotiable)
 [![ai posture: ANSWER · ABSTAIN · DENY · ERROR](https://img.shields.io/badge/ai-finite%20outcomes-purple)](#10-governed-ai-behavior)
-[![contract: 3.0.0](https://img.shields.io/badge/CONTRACT__VERSION-3.0.0-blueviolet)](../../../ai-build-operating-contract.md)
+[![contract: 3.0.0](https://img.shields.io/badge/CONTRACT__VERSION-3.0.0-blueviolet)](../../doctrine/ai-build-operating-contract.md)
 [![CI: TODO](https://img.shields.io/badge/CI-TODO-lightgrey)](#)
 
 | Field | Value |

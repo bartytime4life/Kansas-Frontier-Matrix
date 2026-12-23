@@ -1,7 +1,9 @@
 import asyncio
+import inspect
 import json
 import os
 from pathlib import Path
+from types import CoroutineType
 
 import pytest
 
@@ -212,3 +214,121 @@ def test_provider_defined_object_behavior_cannot_cross_json_guard() -> None:
 def test_plain_negative_json_envelopes_remain_unchanged(outcome) -> None:
     expected = {**make_abstain_envelope("evidence"), "outcome": outcome}
     assert invoke_sync_fixture_operation(lambda: expected, "fixture-negative-001") == (expected, None)
+
+
+def _legacy_request(operation, monkeypatch):
+    monkeypatch.setitem(ROUTES, "/evidence", operation)
+    response = {}
+
+    def start_response(status, headers):
+        response["status"] = status
+        response["headers"] = dict(headers)
+
+    body = b"".join(app({"PATH_INFO": "/evidence", "REQUEST_METHOD": "GET",
+                         "kfm.correlation_id": "fixture-awaitable-001"}, start_response))
+    return json.loads(body), response, body
+
+
+def _assert_invalid_return_and_next_request(value, monkeypatch):
+    monkeypatch.setenv("GOVERNED_API_ISSUED_AT", "2026-12-02T00:00:00+00:00")
+    payload, response, body = _legacy_request(lambda: value, monkeypatch)
+    assert response["status"] == "500 Internal Server Error"
+    assert response["headers"]["Content-Type"] == "application/json"
+    assert response["headers"]["Cache-Control"] == "no-store"
+    assert response["headers"]["X-Content-Type-Options"] == "nosniff"
+    assert int(response["headers"]["Content-Length"]) == len(body)
+    assert payload["outcome"] == "ERROR"
+    assert payload["reason_code"] == "INVALID_RESPONSE"
+    assert payload["id"] == "fixture:failure:invalid_response:fixture-awaitable-001"
+    assert payload["evidence_refs"] == []
+    assert b"synthetic-private-cleanup" not in body
+    assert_jsonschema_subset(payload, json.loads(SCHEMA.read_text(encoding="utf-8")))
+
+    expected = make_abstain_envelope("evidence")
+    recovered, response, _ = _legacy_request(lambda: expected, monkeypatch)
+    assert response["status"] == "200 OK"
+    assert recovered == expected
+
+
+@pytest.mark.parametrize("started", [False, True])
+@pytest.mark.parametrize("cleanup_error", [None, RuntimeError, TimeoutError, asyncio.CancelledError])
+def test_invalid_native_coroutine_cleanup_keeps_wsgi_response_finite(started, cleanup_error, monkeypatch):
+    events = []
+
+    async def operation():
+        try:
+            events.append("started")
+            await asyncio.sleep(0)
+        finally:
+            events.append("closed")
+            if cleanup_error is not None:
+                raise cleanup_error("synthetic-private-cleanup")
+
+    value = operation()
+    if started:
+        value.send(None)
+    try:
+        _assert_invalid_return_and_next_request(value, monkeypatch)
+        assert inspect.getcoroutinestate(value) == inspect.CORO_CLOSED
+        assert events == (["started", "closed"] if started else [])
+    finally:
+        value.close()
+
+
+@pytest.mark.parametrize("cleanup_behavior", ["lookup_error", "call_error", "returns"])
+def test_invalid_custom_awaitable_never_runs_provider_cleanup(cleanup_behavior, monkeypatch):
+    events = []
+
+    class ProviderAwaitable:
+        def __await__(self):
+            events.append("await")
+            return iter(())
+
+        @property
+        def close(self):
+            events.append("close_lookup")
+            if cleanup_behavior == "lookup_error":
+                raise RuntimeError("synthetic-private-cleanup")
+
+            def close():
+                events.append("close_call")
+                if cleanup_behavior == "call_error":
+                    raise RuntimeError("synthetic-private-cleanup")
+            return close
+
+    _assert_invalid_return_and_next_request(ProviderAwaitable(), monkeypatch)
+    assert events == []
+
+
+@pytest.mark.parametrize("class_behavior", ["raises", "spoofs_coroutine"])
+def test_invalid_object_cannot_trigger_class_lookup_or_spoof_native_cleanup(class_behavior, monkeypatch):
+    events = []
+
+    class InvalidResult:
+        @property
+        def __class__(self):
+            events.append("class_lookup")
+            if class_behavior == "raises":
+                raise RuntimeError("synthetic-private-cleanup")
+            return CoroutineType
+
+        def close(self):
+            events.append("close_call")
+
+    _assert_invalid_return_and_next_request(InvalidResult(), monkeypatch)
+    assert events == []
+
+
+@pytest.mark.parametrize("signal", [KeyboardInterrupt, SystemExit])
+def test_native_cleanup_preserves_process_control_signals(signal, monkeypatch):
+    async def operation():
+        try:
+            await asyncio.sleep(0)
+        finally:
+            raise signal("synthetic-private-cleanup")
+
+    value = operation()
+    value.send(None)
+    with pytest.raises(signal):
+        _legacy_request(lambda: value, monkeypatch)
+    assert inspect.getcoroutinestate(value) == inspect.CORO_CLOSED

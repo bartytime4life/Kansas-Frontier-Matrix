@@ -1,0 +1,112 @@
+{
+  "receipt_id": "genrec-release-rollback-6614-f8f9a5b6cb5eba53",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    ".github/workflows/published-release.yml",
+    "contracts/release/promotion_decision.md",
+    "docs/domains/settlements-infrastructure/kansas-county-history.md",
+    "tests/validators/test_validate_published_release.py",
+    "tools/validators/release/validate_published_release.py"
+  ],
+  "artifact_hashes": {
+    ".github/workflows/published-release.yml": "sha256:d68e393a020784971a8d7ce3f466b9cc6f56ab86ddc580df6889af97be402d4b",
+    "contracts/release/promotion_decision.md": "sha256:1ebf71de75da7b20b77dcc800e6ed783b37e3f8afcd1621ab5e60b973e9cf30e",
+    "docs/domains/settlements-infrastructure/kansas-county-history.md": "sha256:bdc4b054100e9ab515bf7363ae7170e9ba42d4d8b07cb8925b011b37020179ba",
+    "tests/validators/test_validate_published_release.py": "sha256:612128d7b653d06b46a15a638f50d932fb7f24ae4cea6a91b526e3a1f227e011",
+    "tools/validators/release/validate_published_release.py": "sha256:1a018090bc81c158422c55cc44d946b2ddc4ce24d4c85cc04faa21e5bd617dbb"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "Codex",
+    "version": "GPT-6"
+  },
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "tools_enabled": [
+      "GitHub",
+      "local Python",
+      "Git"
+    ]
+  },
+  "inputs": {
+    "evidence_refs": [
+      "git:635d9c62778444d28bc3409bf7e9aece3edae9d1",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6614",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6611"
+    ],
+    "attached_docs": [
+      "docs/adr/ADR-0052-verified-byte-release-into-data-published.md",
+      "CONTRIBUTING.md",
+      "docs/doctrine/directory-rules.md",
+      "release/README.md"
+    ]
+  },
+  "truth_labels": {
+    ".github/workflows/published-release.yml": "PROPOSED",
+    "contracts/release/promotion_decision.md": "PROPOSED",
+    "docs/domains/settlements-infrastructure/kansas-county-history.md": "PROPOSED",
+    "tests/validators/test_validate_published_release.py": "PROPOSED",
+    "tools/validators/release/validate_published_release.py": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "Published release tests",
+      "outcome": "PASS",
+      "reason": "44 tests passed in the isolated repository subset, including refusal before writes and replay after documentation drift."
+    },
+    {
+      "gate": "Rollback link replay",
+      "outcome": "PASS",
+      "reason": "All 17 original releases passed. Renaming the shared heading blocked 17. Renaming one local heading or breaking its link blocked that release alone."
+    },
+    {
+      "gate": "Fixtures and inventory",
+      "outcome": "PASS",
+      "reason": "Nine decision fixtures and 21 candidate fixtures met expected results. All 17 manifests and the local subset inventory passed."
+    },
+    {
+      "gate": "Local documentation links",
+      "outcome": "PASS",
+      "reason": "Both changed documents passed. The checker classified three external targets as unverified."
+    },
+    {
+      "gate": "Full repository CI",
+      "outcome": "SKIPPED",
+      "reason": "Pending at authoring time."
+    },
+    {
+      "gate": "Operational release",
+      "outcome": "SKIPPED",
+      "reason": "HOLD. No real trigger, card, withdrawal, approval, signing or deployment."
+    }
+  ],
+  "policy_decisions": [
+    "docs/adr/ADR-0052-verified-byte-release-into-data-published.md"
+  ],
+  "citations": [
+    {
+      "id": "ADR-0052",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/635d9c62778444d28bc3409bf7e9aece3edae9d1/docs/adr/ADR-0052-verified-byte-release-into-data-published.md"
+    },
+    {
+      "id": "PR-6614",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6614"
+    }
+  ],
+  "human_review": {
+    "state": "pending",
+    "reviewer_ids": [],
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-12-23T03:51:45Z",
+  "emitter": "OpenAI Codex",
+  "links": {
+    "adr_link": "docs/adr/ADR-0052-verified-byte-release-into-data-published.md"
+  },
+  "notes": "Structural check of repository rollback instructions under ADR-0052. Historical decisions, binding hashes, receipts, manifest files and released bytes remain unchanged. No policy evaluation, authenticated review or release authorization is claimed."
+}

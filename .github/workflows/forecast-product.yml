@@ -10,8 +10,10 @@ name: forecast-product
       - "fixtures/contracts/v1/common/forecast_product/**"
       - "tools/validators/validate_forecast_product.py"
       - "tests/validators/test_validate_forecast_product.py"
+      - "tests/validators/test_forecast_timestamp_precision.py"
       - "docs/intake/exploratory/briefing-forecast-product-source-map.md"
       - "data/receipts/generated/genrec-briefing-forecast-product-20260808.json"
+      - "data/receipts/generated/genrec-forecast-time-precision-20261130.json"
       - "packages/hashing/src/hashing/**"
       - "pyproject.toml"
   push:
@@ -24,8 +26,10 @@ name: forecast-product
       - "fixtures/contracts/v1/common/forecast_product/**"
       - "tools/validators/validate_forecast_product.py"
       - "tests/validators/test_validate_forecast_product.py"
+      - "tests/validators/test_forecast_timestamp_precision.py"
       - "docs/intake/exploratory/briefing-forecast-product-source-map.md"
       - "data/receipts/generated/genrec-briefing-forecast-product-20260808.json"
+      - "data/receipts/generated/genrec-forecast-time-precision-20261130.json"
       - "packages/hashing/src/hashing/**"
       - "pyproject.toml"
   workflow_dispatch:
@@ -75,7 +79,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python -m unittest tests.validators.test_validate_forecast_product --verbose
+          python -m pytest -q -p no:cacheprovider \
+            tests/validators/test_validate_forecast_product.py \
+            tests/validators/test_forecast_timestamp_precision.py
 
       - name: Replay exact fixture outcomes
         shell: bash
@@ -91,6 +97,9 @@ jobs:
             data/receipts/generated/genrec-briefing-forecast-product-20260808.json \
             --repo-root . \
             --artifact-git-ref 2a2c9edd05fe477c0977d0d0265613eb807ebba2
+          python tools/validators/validate_generated_receipt.py \
+            data/receipts/generated/genrec-forecast-time-precision-20261130.json \
+            --repo-root .
 
       - name: Record trust boundary
         if: always()

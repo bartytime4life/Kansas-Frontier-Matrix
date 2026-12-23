@@ -50,6 +50,7 @@ YYYY release" and "Census Tract Data, YYYY release" (else ``CDC_PLACES_DATASET_C
 from __future__ import annotations
 
 from collections import defaultdict
+from contextlib import contextmanager
 import csv
 from datetime import date, datetime, timedelta
 import gzip
@@ -134,15 +135,21 @@ def _supersede(db, table: str, file_ids) -> None:
         db.execute("UPDATE kfm_sql_sources SET state='superseded' WHERE file_id=?", (old,))
 
 
-def load_version(db, ctx, *, source_id: str, key: str, path: Path, digest: str, url: str, table: str, rows, width: int) -> dict:
+def load_version(db, ctx, *, source_id: str, key: str, path: Path, digest: str, url: str, table: str, rows, width: int,
+                 manage_transaction: bool = True) -> dict:
     """``core.load_version``; and where the provider returns to a version loaded before (A, B, then A), which
-    core refuses as SOURCE_CONTENT_SHARED, that version is reinstated from its kept copy. Lock held."""
+    core refuses as SOURCE_CONTENT_SHARED, that version is reinstated from its kept copy. Lock held.
+    An outer cohort transaction may own all SQL effects and rollback."""
+    if not manage_transaction and not db.in_transaction:
+        raise FeedError("COHORT_TRANSACTION_REQUIRED")
     old = db.execute("SELECT file_id FROM kfm_sql_sources WHERE sha256=? AND source_id=? AND state='superseded' "
                      "AND json_extract(receipt_json,'$.key')=?", (digest, source_id, key)).fetchone()
     if old is None:
-        return core.load_version(db, ctx, source_id=source_id, key=key, path=path, digest=digest, url=url, table=table, rows=rows, width=width)
+        return core.load_version(db, ctx, source_id=source_id, key=key, path=path, digest=digest, url=url, table=table, rows=rows, width=width,
+                                 manage_transaction=manage_transaction)
     core.guard(ctx)
-    db.execute("BEGIN IMMEDIATE")
+    if manage_transaction:
+        db.execute("BEGIN IMMEDIATE")
     try:
         current = _keyed(db, source_id, key)
         _supersede(db, table, current)
@@ -158,34 +165,56 @@ def load_version(db, ctx, *, source_id: str, key: str, path: Path, digest: str, 
         db.executemany(sql, batch)
         count += len(batch)
         db.execute("UPDATE kfm_sql_sources SET state='complete', imported_rows=? WHERE file_id=?", (count, old[0]))
-        db.execute("COMMIT")
+        if manage_transaction:
+            db.execute("COMMIT")
     except BaseException:
-        db.execute("ROLLBACK")
+        if manage_transaction:
+            db.execute("ROLLBACK")
         raise
     return {"state": "reinstated", "rows": count, "superseded": len(current)}
+
+
+@contextmanager
+def edition_transaction(ctx, db, feed: str, expected_state: dict):
+    """Keep an edition and its cursor together. Do network and RAW staging before taking the writer lock."""
+    with core.pipeline_lock(ctx):
+        core.guard(ctx)
+        # Explicit BEGIN also covers autocommit connections. sqlite3 rolls back on any exception.
+        with db:
+            db.execute("BEGIN IMMEDIATE")
+            if core.get_state(db, feed) != expected_state:
+                raise FeedError(f"{feed.upper()}_STATE_CHANGED")
+            yield
+
+
+def stage_version(ctx, *, feed: str, key: str, name: str, ext: str, body: bytes | Path, url: str,
+                  fetched=None, original=None, extra: dict | None = None) -> tuple[Path, str]:
+    """Retain immutable candidates for retry, independent of SQL rollback."""
+    digest = core.file_sha256(body) if isinstance(body, Path) else core.sha256(body)
+    return core.store_raw(ctx, feed, f"{name}-{digest[:12]}{ext}", body, url=url, fetched=fetched, original=original,
+                          extra={"key": key, **(extra or {})})
 
 
 def keep_version(ctx, db, *, feed: str, source_id: str, key: str, name: str, ext: str, body: bytes | Path, url: str, table: str,
                  rows, width: int, fetched=None, original=None, extra: dict | None = None) -> dict:
     """Keep body (bytes, or a temp_path file, which is moved) as ``<name>-<sha12><ext>`` and load it as key's
     version. rows(path) yields the table rows from the kept copy."""
-    digest = core.file_sha256(body) if isinstance(body, Path) else core.sha256(body)
-    path, digest = core.store_raw(ctx, feed, f"{name}-{digest[:12]}{ext}", body, url=url, fetched=fetched, original=original,
-                                  extra={"key": key, **(extra or {})})
+    path, digest = stage_version(ctx, feed=feed, key=key, name=name, ext=ext, body=body, url=url, fetched=fetched,
+                                 original=original, extra=extra)
     with core.pipeline_lock(ctx):
         return load_version(db, ctx, source_id=source_id, key=key, path=path, digest=digest, url=url, table=table, rows=rows(path), width=width)
 
 
-def retire(db, source_id: str, key: str, table: str) -> int:
-    """Remove the loaded version of a key the provider no longer has: its rows go, its source is superseded. Lock held."""
-    db.execute("BEGIN IMMEDIATE")
-    try:
-        old = _keyed(db, source_id, key)
-        _supersede(db, table, old)
-        db.execute("COMMIT")
-    except BaseException:
-        db.execute("ROLLBACK")
-        raise
+def retire(db, source_id: str, key: str, table: str, *, manage_transaction: bool = True) -> int:
+    """Remove a withdrawn key under the pipeline lock, optionally inside an edition transaction."""
+    if manage_transaction:
+        with db:
+            db.execute("BEGIN IMMEDIATE")
+            return retire(db, source_id, key, table, manage_transaction=False)
+    if not db.in_transaction:
+        raise FeedError("COHORT_TRANSACTION_REQUIRED")
+    old = _keyed(db, source_id, key)
+    _supersede(db, table, old)
     return len(old)
 
 

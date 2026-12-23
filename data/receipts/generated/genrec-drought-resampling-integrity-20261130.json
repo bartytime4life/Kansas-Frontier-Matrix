@@ -1,0 +1,122 @@
+{
+  "receipt_id": "genrec-drought-resampling-integrity-20261130",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    ".github/workflows/western-kansas-observation-assessment.yml",
+    "contracts/domains/hydrology/western_kansas_observation_assessment.md",
+    "tests/validators/README.md",
+    "tests/validators/test_western_kansas_join_integrity.py",
+    "tests/validators/test_western_kansas_observation_assessment_registry.py",
+    "tools/validators/evidence/validate_western_kansas_observation_assessment.py",
+    "tools/validators/validator_registry.json"
+  ],
+  "artifact_hashes": {
+    ".github/workflows/western-kansas-observation-assessment.yml": "sha256:9b19f260ba77257d8a9e198630408b356e584bb344d1b4cc04e1da62cafb22ce",
+    "contracts/domains/hydrology/western_kansas_observation_assessment.md": "sha256:a5cf814f362c3d2a04c9c5ec631bd14bc58b256ba8b3ea37af8a2be85f0d07d0",
+    "tests/validators/README.md": "sha256:757208b2e781a18b1a78b9f85a81f5eb77883881f83199dbb1b88c8e69e083b4",
+    "tests/validators/test_western_kansas_join_integrity.py": "sha256:51da60382632e6b48c02baf057f4ea79f6b4ce9e0a66ed229fdb35cda9d1e432",
+    "tests/validators/test_western_kansas_observation_assessment_registry.py": "sha256:bd28641b4861abb9882a97fbef433d1177cba645e7ea5eb148ba3a608a610701",
+    "tools/validators/evidence/validate_western_kansas_observation_assessment.py": "sha256:c4bab9aba4292a702e63c4c959c10aae4ff2085b3f70d7d5130393941cd32edc",
+    "tools/validators/validator_registry.json": "sha256:a2254ff64d44247fe64435a87fa82d823694ec158067568689da3d7bd3787340"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "Codex",
+    "version": "Exact serving build not exposed in this session"
+  },
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null,
+    "max_tokens": null,
+    "tools_enabled": [
+      "local source and Git inspection",
+      "GitHub issue and PR readback",
+      "local guarded Python checks"
+    ]
+  },
+  "inputs": {
+    "evidence_hashes": [
+      "sha256:fb708355e17f0c4f459f2add9103f39246b6a231234a71ca0522a860c91df292",
+      "sha256:44f7e94344cb42b630008eb0bc03a13fcb97dbdfba6f3e56579693a272571e6e",
+      "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+      "sha256:eabfe3b59b4ddf14c45edde637cbcb269b3f775b06258cf57c9d46ba855b2183",
+      "sha256:b30da2962637780acd4d2b786944f706194f6fe68fc1dd5fcd0624b49a5bb951",
+      "sha256:4a67a5dd445ef5d3473a3353d2a20bd207acde9f8baf27f8ae7bd0c4e80ae4cf"
+    ],
+    "evidence_refs": [
+      "repo:main@90b823eed698f95a4c9ac417eadd46d0d6a76c07",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/3391",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/2899"
+    ]
+  },
+  "truth_labels": {
+    ".github/workflows/western-kansas-observation-assessment.yml": "CONFIRMED",
+    "contracts/domains/hydrology/western_kansas_observation_assessment.md": "PROPOSED",
+    "tests/validators/README.md": "PROPOSED",
+    "tests/validators/test_western_kansas_join_integrity.py": "CONFIRMED",
+    "tests/validators/test_western_kansas_observation_assessment_registry.py": "CONFIRMED",
+    "tools/validators/evidence/validate_western_kansas_observation_assessment.py": "CONFIRMED",
+    "tools/validators/validator_registry.json": "CONFIRMED"
+  },
+  "validation_gates": [
+    {
+      "gate": "pre_fix_regressions",
+      "outcome": "FAIL",
+      "reason": "11 failures and 24 passing controls before the repair. Direct reproduction returned OBSERVED for resampled station-to-grid declarations, and DERIVED for cross-source claims with empty/whitespace transformation references."
+    },
+    {
+      "gate": "guarded_focused_validation",
+      "outcome": "PASS",
+      "reason": "93 tests and 20 subtests pass, including 35 join/resampling cases. Sixteen added cases cover nonblank derivation references, derived resampling at unchanged/changed support, source-disposition precedence, actual CLI exits and unchanged input bytes."
+    },
+    {
+      "gate": "repository_baseline",
+      "outcome": "PASS",
+      "reason": "make validate passes the historical schema-fixture compatibility checks and 516 tests / 53 subtests in tests/schemas and tests/contracts."
+    },
+    {
+      "gate": "existing_fixture_polarity",
+      "outcome": "PASS",
+      "reason": "All 16 original observation cases and 27 multi-clock outcomes retain exact polarity; seven source families remain distinct, predecessor bytes are unchanged and all authority flags stay false."
+    },
+    {
+      "gate": "documentation_registry_and_workflow",
+      "outcome": "PASS",
+      "reason": "16 local Markdown targets across two documents pass; registry validation, 28 workflow-security tests, static workflow ratchet and whitespace pass. Metadata reports the same two existing registry warnings and identical diagnostic digest as the baseline; one existing contract has no metadata block."
+    },
+    {
+      "gate": "hosted_current_head",
+      "outcome": "SKIPPED",
+      "reason": "Not observed at authoring; verify on the published draft candidate."
+    },
+    {
+      "gate": "cross_domain_and_live_acceptance",
+      "outcome": "SKIPPED",
+      "reason": "No actual resampling, reference resolution/authentication, spatial compatibility, quantitative uncertainty, rights/sensitivity, real consumer, independent review or operational recovery is established by this inactive synthetic assessment."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "issue-3391",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/3391"
+    }
+  ],
+  "human_review": {
+    "reviewer_ids": [],
+    "state": "pending",
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-11-30T18:07:27.323496Z",
+  "emitter": "OpenAI Codex",
+  "links": {
+    "pr_number": null,
+    "adr_link": null,
+    "drift_register_entry": null
+  },
+  "notes": "Bounded correction within the existing PROPOSED_INACTIVE profile. A resampled claim formerly labelled OBSERVED now requires a nonblank transformation reference and, when other checks permit, declares DERIVED. JSON shape and authority flags are unchanged. Historical receipts are preserved and replayed at their original authoring commits. No source admission, policy, baseline, private Site, credentials, scheduler, release or production change."
+}

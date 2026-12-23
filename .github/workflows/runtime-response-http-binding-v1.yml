@@ -32,6 +32,10 @@ env:
   PYTHONUNBUFFERED: "1"
   TZ: UTC
 
+concurrency:
+  group: runtime-response-http-binding-v1-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   validate:
     name: validate-runtime-response-http-binding-v1

@@ -1,0 +1,27 @@
+{
+  "layer": {
+    "county_fips": [
+      "20999"
+    ],
+    "heritage": true,
+    "id": "L1"
+  },
+  "reviews": [
+    {
+      "decision": "NO_OBJECTION",
+      "kind": "tribal_review",
+      "layer_id": "L1",
+      "nation": "Example Nation A"
+    },
+    {
+      "decision": "APPROVED",
+      "kind": "tribal_review",
+      "layer_id": "L1",
+      "nation": "Example Nation B"
+    }
+  ],
+  "transition": {
+    "from": "internal",
+    "to": "public"
+  }
+}

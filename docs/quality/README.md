@@ -2,11 +2,11 @@
 doc_id: kfm://doc/docs-quality-readme
 title: docs/quality/ — Quality Guidance and Validation Index
 type: README
-version: v1.1
+version: v1.2
 status: draft; repository-grounded; BOUNDARY_COMPACT; documentation-only; non-authoritative
 owner: NEEDS VERIFICATION — no independent quality steward or separation-of-duties assignment was verified for this lane
 created: 2026-08-16
-updated: 2026-08-29
+updated: 2026-11-30
 prepared_under_prompt: KFM Repository Build-Out & Markdown Modernization Implementation Agent v6.0.0
 policy_label: repository-facing; public-safe; quality-guidance; non-publisher
 owning_root: docs/
@@ -34,6 +34,9 @@ notes:
 # `docs/quality/` — Quality Guidance and Validation Index
 
 > **One-line purpose.** `docs/quality/` explains KFM quality expectations, evidence boundaries, validation entry points, and review responsibilities; executable proof remains with the tests, validators, workflows, artifacts, and governed records that own it.
+
+For current CI routing and a dated account of passing, skipped and unexecuted
+checks, start with [CI coverage at a known revision](./ci-gate-coverage.md).
 
 > [!IMPORTANT]
 > **Quality documentation is not quality proof.** A page, checklist, test, validator, badge, workflow, receipt, pull request, or merged commit proves only its declared assertion at a known revision. None of those objects alone establishes source truth, `EvidenceBundle` closure, policy approval, review completion, release, deployment, promotion, publication, or production parity.
@@ -78,7 +81,7 @@ This lane does **not**:
 
 ## Status and evidence boundary
 
-This revision was reconciled against `main@1bc300c5aeaf5323edead670d648edfb8c3f21c2`. Its original same-path replacement evidence remains pinned to `main@46a6fb9d8abad66c1d7df98717d4e6ea4a057660`.
+The November 30 navigation refresh uses `main@9e5a8d1415b3620598d69e47cb39f7441262d79b` plus the new CI coverage guide. The historical observations below were reconciled against `main@1bc300c5aeaf5323edead670d648edfb8c3f21c2`; the original same-path replacement evidence remains pinned to `main@46a6fb9d8abad66c1d7df98717d4e6ea4a057660`. Its two-file inventory and open-PR count describe that earlier preflight, not the current repository.
 
 | Surface | CONFIRMED observation | Bounded conclusion |
 |---|---|---|
@@ -241,15 +244,23 @@ Directory Rules require a boundary README to describe only the directory it gove
 ```text
 docs/quality/
 ├── README.md
+├── ci-gate-coverage.md
+├── explorer-eslint10-compatibility.md
+├── explorer-reviewed-integration.md
+├── kansas-disaster-blm-knowledge-soil-20260930.md
 └── maplibre-perf-governance.md
 ```
 
 | Direct child | Responsibility | Claim boundary |
 |---|---|---|
 | [`README.md`](./README.md) | Lane purpose, authority boundary, navigation, evidence grammar, validation routing, and review triggers | Documentation only; no executable, policy, release, or publication authority |
+| [`ci-gate-coverage.md`](./ci-gate-coverage.md) | Core workflow routing, exact-revision execution links and exclusions | Dated inventory; successful, skipped and absent execution remain distinct from acceptance |
+| [`explorer-eslint10-compatibility.md`](./explorer-eslint10-compatibility.md) | Dated Explorer lint compatibility findings and bridge guidance | Reverify against the current dependency graph; no runtime acceptance |
+| [`explorer-reviewed-integration.md`](./explorer-reviewed-integration.md) | Reviewed integration guidance and evidence requirements | Instructions alone do not prove a current hosted result or authorize integration |
+| [`kansas-disaster-blm-knowledge-soil-20260930.md`](./kansas-disaster-blm-knowledge-soil-20260930.md) | Dated cross-domain findings and source-candidate follow-up | Candidate and research observations retain their stated acceptance limits |
 | [`maplibre-perf-governance.md`](./maplibre-perf-governance.md) | Human-readable MapLibre performance budgets, trust-preserving measurement guidance, and quality-gate context | Budget prose and named checks must be reverified against current implementation, Makefile targets, validators, workflows, and artifacts before operational reliance |
 
-No direct child directory existed at the inspected base. A proposed benchmark, report, asset, or archive directory is not current merely because a future document mentions one.
+The November 30 snapshot has these six direct files, including the new coverage guide, and no direct child directory. A proposed benchmark, report, asset, or archive directory is not current merely because a future document mentions one.
 
 [Back to top](#top)
 

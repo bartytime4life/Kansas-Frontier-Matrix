@@ -1,12 +1,15 @@
 from __future__ import annotations
 
 import json
+import io
 import subprocess
 import sys
 import tempfile
 import unittest
 from collections import Counter
+from contextlib import ExitStack, redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
 
 from jsonschema import Draft202012Validator
 
@@ -95,6 +98,51 @@ class PipelineReplayAssessmentTests(unittest.TestCase):
         completed = subprocess.run([sys.executable, str(Path(validator.__file__)), "--fixtures"], cwd=ROOT, capture_output=True, text=True, check=False)
         self.assertEqual(0, completed.returncode, completed.stderr)
         self.assertIn('"suite_match":true', completed.stdout)
+
+    def test_fixture_mode_rejects_explicit_files(self) -> None:
+        manifest = validator.load_fixtures()
+        with tempfile.TemporaryDirectory() as directory:
+            valid, invalid, missing = (Path(directory) / name for name in ("valid.json", "invalid.json", "missing.json"))
+            valid.write_text(json.dumps(validator.materialize_case(manifest, manifest["cases"][0])), encoding="utf-8")
+            invalid.write_text("{}", encoding="utf-8")
+            for path in (valid, invalid, missing):
+                for args in (["--fixtures", str(path)], [str(path), "--fixtures"]):
+                    with self.subTest(args=args):
+                        completed = subprocess.run(
+                            [sys.executable, str(Path(validator.__file__)), *args], cwd=ROOT,
+                            capture_output=True, text=True, check=False,
+                        )
+                        self.assertEqual(completed.returncode, 2, completed.stdout + completed.stderr)
+                        self.assertEqual(completed.stdout, "")
+                        self.assertIn("--fixtures cannot be combined with an input path", completed.stderr)
+                        self.assertNotIn("Traceback", completed.stderr)
+
+    def test_fixture_conflict_precedes_candidate_or_fixture_processing(self) -> None:
+        for args in (["--fixtures", "candidate.json"], ["candidate.json", "--fixtures"]):
+            with self.subTest(args=args), ExitStack() as stack:
+                for name in ("_run_fixtures", "_load_document", "validate_payload"):
+                    stack.enter_context(patch.object(validator, name, side_effect=AssertionError("unexpected work")))
+                stdout, stderr = io.StringIO(), io.StringIO()
+                with redirect_stdout(stdout), redirect_stderr(stderr), self.assertRaises(SystemExit) as raised:
+                    validator.main(args)
+                self.assertEqual(raised.exception.code, 2)
+                self.assertEqual(stdout.getvalue(), "")
+
+    def test_file_cli_retains_candidate_validation(self) -> None:
+        manifest = validator.load_fixtures()
+        with tempfile.TemporaryDirectory() as directory:
+            valid, invalid, missing = (Path(directory) / name for name in ("valid.json", "invalid.json", "missing.json"))
+            valid.write_text(json.dumps(validator.materialize_case(manifest, manifest["cases"][0])), encoding="utf-8")
+            invalid.write_text("{}", encoding="utf-8")
+            for path, code, status in ((valid, 0, "PASS"), (invalid, 1, "DENY"), (missing, 1, "ERROR")):
+                with self.subTest(path=path):
+                    completed = subprocess.run(
+                        [sys.executable, str(Path(validator.__file__)), str(path)], cwd=ROOT,
+                        capture_output=True, text=True, check=False,
+                    )
+                    self.assertEqual(completed.returncode, code, completed.stdout + completed.stderr)
+                    self.assertEqual(json.loads(completed.stdout)["status"], status)
+                    self.assertEqual(completed.stderr, "")
 
     def test_validator_has_no_network_pipeline_model_or_runtime_client(self) -> None:
         source = Path(validator.__file__).read_text(encoding="utf-8")

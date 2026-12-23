@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily private KFM Kansas crime and justice refresh
+
+[Timer]
+OnCalendar=*-*-* 10:52:00 America/Chicago
+RandomizedDelaySec=45s
+Persistent=true
+
+[Install]
+WantedBy=timers.target

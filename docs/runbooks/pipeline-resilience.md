@@ -6,8 +6,11 @@ version: v1
 status: draft
 owners: ["@bartytime4life"]
 created: 2026-08-08
-updated: 2026-08-08
+updated: 2026-12-08
 policy_label: internal-operations-guidance
+owning_root: docs/
+responsibility: Explain planner inputs, finite decisions and recovery limits.
+truth_posture: CONFIRMED planner source; NEEDS VERIFICATION installed triggers and execution.
 related:
   - ../../contracts/runtime/pipeline_resilience_plan.md
   - ../../schemas/contracts/v1/runtime/pipeline_resilience_request.schema.json
@@ -23,6 +26,8 @@ notes:
 [/KFM_META_BLOCK_V2] -->
 
 # Pipeline Resilience Operator Runbook
+
+For a late capture on the development PC, start with [SQL feed diagnosis](sql-feeds.md#diagnose-a-missing-observation) and the installed service's journal. Use this runbook when evaluating the deterministic retry and replay planner. A planner decision describes a permitted next step within its inputs. A completed capture requires its own terminal evidence.
 
 Use this runbook to evaluate a pipeline execution context before a governed executor starts, retries, replays, drains, pauses, or stops work.
 

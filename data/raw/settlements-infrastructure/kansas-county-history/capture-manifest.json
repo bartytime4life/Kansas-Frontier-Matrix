@@ -1,0 +1,37 @@
+{
+  "object_type": "SourceCaptureManifest",
+  "dataset_id": "kansas-county-history",
+  "captured_on": "2026-12-17",
+  "capture_command": "python pipelines/domains/settlements-infrastructure/kansas_county_history.py capture RAW_DIR",
+  "raw_bytes_committed": false,
+  "raw_bytes_note": "Raw downloads are not stored in git. Re-run the capture command; it refuses any file whose sha256 differs from the value below.",
+  "sources": [
+    {
+      "key": "ahcb_ks",
+      "title": "Atlas of Historical County Boundaries: Kansas (shapefile, chronology)",
+      "publisher": "Dr. William M. Scholl Center for American History and Culture, The Newberry Library",
+      "url": "https://publications.newberry.org/ahcb/downloads/gis/KS_AtlasHCB.zip",
+      "license": "CC BY-NC-SA 2.5",
+      "bytes": 2131373,
+      "sha256": "sha256:a233b4b3bcf3f3d7a52a4c18de76017f0d4f1f421086f95312df4c59a0aa5f02"
+    },
+    {
+      "key": "ksah_2pop16",
+      "title": "Population in Kansas, by County, 1860-1970 (Kansas Statistical Abstract)",
+      "publisher": "Institute for Policy & Social Research, University of Kansas; data from the U.S. Census Bureau",
+      "url": "https://ksdata.ku.edu/ksdata/ksah/population/2pop16.xls",
+      "license": "U.S. Census counts are public domain; table compilation by KU IPSR",
+      "bytes": 45568,
+      "sha256": "sha256:33a9e968bda97c416502debfbd0895bc4d9b808f70776c9cce65a4af2b191110"
+    },
+    {
+      "key": "ksah_2pop12",
+      "title": "Population and Population Change in Kansas, by County, 1980-2020 (Kansas Statistical Abstract)",
+      "publisher": "Institute for Policy & Social Research, University of Kansas; data from the U.S. Census Bureau",
+      "url": "https://ksdata.ku.edu/ksdata/ksah/population/2pop12.xls",
+      "license": "U.S. Census counts are public domain; table compilation by KU IPSR",
+      "bytes": 56832,
+      "sha256": "sha256:479e0186c719da55859a0ad5e6df979bad3c6d9792d41b888624773982c0cc62"
+    }
+  ]
+}

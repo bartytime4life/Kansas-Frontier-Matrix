@@ -2,23 +2,23 @@
 doc_id: kfm://tests/joins/readme
 title: Join Assessment Test Lane
 type: test-lane-readme
-version: v0.3.0
-status: draft; repository-grounded; synthetic-only; no-network; nine-executable-modules-confirmed
+version: v0.4.0
+status: draft; repository-grounded; synthetic-only; no-network; ten-executable-modules-confirmed
 owners: @bartytime4life — CONFIRMED CODEOWNERS review route; accountable join, validation, sensitivity, and historical-context stewardship UNKNOWN
 created: 2026-08-09
-updated: 2026-09-01
+updated: 2026-12-02
 policy_label: repository-facing; tests; joins; non-publisher
 owning_root: tests/
 responsibility: Document the bounded synthetic proof surface for generic cross-lane and historical-network proximity assessment helpers.
 truth_posture: cite-or-abstain
-evidence_base: 9da74db4465a59336fba4cbe1658b85ebeba34c9
-prior_blob: d5f5b8508b7aae0a1ebe94238d3c9bd5c45d56d1
+evidence_base: 667b1f30c545758af3898fe8cdbd06cfd16f1050
+prior_blob: f2c6fb3a1aadb02408cbc662500fd94dc9e726cc
 [/KFM_META_BLOCK_V2] -->
 
 # Join assessment test lane
 
-`tests/joins/` contains nine executable modules: one generic
-CrossLaneJoinAssessment suite, six focused generic boundary guards, one workflow
+`tests/joins/` contains ten executable modules: one generic
+CrossLaneJoinAssessment suite, seven focused generic boundary guards, one workflow
 propagation guard, and one historical-network proximity suite. Every case uses
 repository fixtures or synthetic mutations.
 
@@ -36,6 +36,7 @@ sensitivity, approve review, release an artifact, or publish a join.
 | [`test_cross_lane_source_role_schema_guard.py`](test_cross_lane_source_role_schema_guard.py) | Endpoint and copied decision source roles share one closed schema vocabulary. |
 | [`test_cross_lane_synthetic_role_guard.py`](test_cross_lane_synthetic_role_guard.py) | Equal roles may remain candidates; unequal or synthetic/non-synthetic roles require review. |
 | [`test_cross_lane_temporal_boundary_guard.py`](test_cross_lane_temporal_boundary_guard.py) | Genuine overlap remains eligible while zero-tolerance boundary contact abstains. |
+| [`test_cross_lane_time_precision.py`](test_cross_lane_time_precision.py) | Exact fractions govern overlap, tolerance, interval validity and evaluation order; API/CLI checks preserve input strings and finite recovery. |
 | [`test_cross_lane_domain_alias_guard.py`](test_cross_lane_domain_alias_guard.py) | Unresolved alias/canonical pairs abstain in both orientations without normalization. |
 | [`test_cross_lane_domain_alias_dependency_guard.py`](test_cross_lane_domain_alias_dependency_guard.py) | Missing or malformed alias projection fails closed instead of becoming an empty alias set. |
 | [`test_cross_lane_workflow_propagation.py`](test_cross_lane_workflow_propagation.py) | Four hosted workflows retain pull-request and main replay, dependency path filters, guard collection, and this inventory. |
@@ -57,6 +58,7 @@ The generic suite and its focused guards jointly cover:
 - closed source-role schema projection and unequal-role abstention;
 - restricted exact geometry and living-person denial;
 - zero-tolerance temporal boundary ambiguity;
+- exact fractional comparisons, equivalent offsets and bounded tolerance at calendar limits;
 - unresolved domain aliases and fail-closed alias-register loss;
 - schema, decision, identity, duplicate-key, and interval tampering;
 - denied symlinked fixture inputs and absence of known network/file-write tokens;

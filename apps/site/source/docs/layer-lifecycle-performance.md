@@ -48,17 +48,37 @@ data import, governed activation, storage migration, policy change or mirror wai
 
 ## Reproducible measurements
 
-Run from this Site checkout with installed locked dependencies:
+The benchmark runs code from both revisions. Use a trusted working checkout
+with locked dependencies and an independently reviewed Git commit. The old
+directory-only invocation now requires two lowercase SHA-256 pins in file
+order. Get the pins from the reviewed commit. A digest supplied alongside an
+untrusted download cannot establish trust.
 
-```sh
-# Preserve the immutable baseline in a separate directory before editing:
-git show 2e35af50b61655cf2775f8db33b13b8055cc5779:app/page.tsx > /tmp/kfm-layer-baseline/page.tsx
-git show 2e35af50b61655cf2775f8db33b13b8055cc5779:app/map-runtime.ts > /tmp/kfm-layer-baseline/map-runtime.ts
-node scripts/measure-layer-lifecycle.mjs /tmp/kfm-layer-baseline
-node --test tests/layer-lifecycle.test.mjs
+Run from the Site source directory in Bash. This example compares the reviewed
+commit at `HEAD` with the working tree. For a different baseline, set `revision`
+to its reviewed full commit ID. The original v232 comparison requires the
+standalone Site history at `2e35af50b61655cf2775f8db33b13b8055cc5779`.
+
+```bash
+(
+  set -euo pipefail
+  revision=$(git rev-parse HEAD)
+  baseline=$(mktemp -d)
+  trap 'rm -f "$baseline/page.tsx" "$baseline/map-runtime.ts" && rmdir "$baseline"' EXIT
+  git show "$revision:./app/page.tsx" > "$baseline/page.tsx"
+  git show "$revision:./app/map-runtime.ts" > "$baseline/map-runtime.ts"
+  page_pin=$(git show "$revision:./app/page.tsx" | sha256sum | cut -d' ' -f1)
+  runtime_pin=$(git show "$revision:./app/map-runtime.ts" | sha256sum | cut -d' ' -f1)
+  node scripts/measure-layer-lifecycle.mjs "$baseline" "$page_pin" "$runtime_pin"
+)
+node --test tests/layer-lifecycle.test.mjs tests/measure-layer-lifecycle.test.mjs
 ```
 
-Create `/tmp/kfm-layer-baseline` first. This controlled benchmark uses the actual
+Both baseline files must match before the benchmark runs. The result records
+the pins under `baselineSha256`. The fixture runner requires trusted input even
+with a restricted set of bindings.
+
+This controlled benchmark uses the actual
 production date callback and registry functions with synthetic empty earthquake
 responses, an 80 ms adapter delay, and 24 synthetic registry layers / 48 renderers.
 Fixtures are never installed or served by the application. It does not measure

@@ -6,7 +6,7 @@ type: runbook
 status: draft
 owners: ["@bartytime4life"]
 created: 2026-10-21
-updated: 2026-10-21
+updated: 2026-12-08
 owning_root: docs/
 responsibility: Evidence-backed aviation discovery, placement, validation and remaining gates.
 truth_posture: CONFIRMED source inspection and local implementation; PROPOSED infrastructure; no release.
@@ -14,6 +14,8 @@ policy_label: public
 [/KFM_META_BLOCK_V2] -->
 
 # Aviation intake: October 21, 2026
+
+For the November 26 FAA APT edition, start with the [held inspection record](#november-26-apt-inspection-attempt--december-5-2026-held). The [inspection helper](../../tools/local_data/inspect_faa_apt_20261126.py) emits a hashed BLOCKED attempt on a DEFLATE decoder failure and exits nonzero. Preserve stdout to retain that attempt. A blocked receipt records why inspection stopped. A successful inspection still requires separate edition, geometry, SQL and release decisions.
 
 Implementation is a private FAA candidate lane and a held hosted control. It is
 not a released aviation capability. No deployment, live database migration,
@@ -235,3 +237,63 @@ script is for reviewed disposable use, not routine production rollback.
 - Hosted: eight targeted Node tests pass; final complete standalone suite 1,613 passed, 19 skipped, zero failures; Python-produced actual candidate passed JS digest/import preparation for all 380 records with a fake connection (no MySQL execution). Production build and generated-identity TypeScript check passed. Built Node HTTP checks returned 200 ABSTAIN for a valid county/edition query and 400 for a SQL parameter; both no-store.
 - Public hold decision was emitted by the hosted adapter and recorded in `data/receipts/validation/aviation-public-hold-20261021.json`. It is an unauthenticated ABSTAIN process receipt, not a rights/release approval or accepted general policy-evaluator claim.
 - Whole-repository topology: baseline and head both PASS with 89 identical inherited warnings, zero new drift/invariants and zero stale entries; no baseline edits. Hosted CI is pending exact-head execution; no inherited or unrun check is called passing.
+
+
+## November 26 APT inspection attempt — December 5, 2026 (held)
+
+The fixed-product standalone review helper
+`tools/local_data/inspect_faa_apt_20261126.py` is not a registered connector,
+SQL feed, source admission, or release authority. Its schema baseline is
+`main@2ed584ca4a1f5628ec36b2fb1be5fa9de923fbe9`; regressions compare all seven
+headers against the existing SQL definitions and the APT_BASE fixture.
+
+The separate authorized inspection attempt at 2026-12-06T04:28:40Z failed
+with DNS_RESOLUTION_FAILED before receiving any archive bytes. Actual
+headers, checksums, row counts and compatibility are NOT RUN. No archive
+or real source payload is committed by this patch.
+
+Only after separate explicit acquisition authorization, use a disposable
+POSIX workspace (not the Dev PC or production host). The helper performs
+one fixed HTTPS request, 16 MiB compressed/64 MiB expanded bounds, no
+redirects, no extraction and a 60-second capture deadline; only its unsigned
+inspection receipt is emitted. Contact rows are not parsed. APT_CON
+header and opaque byte integrity are checked only. All results remain HELD.
+A completed structural inspection does not imply all headers match.
+DEFLATE decoder errors are classified as `ARCHIVE_UNREADABLE_OR_CRC_FAILED`;
+the CLI emits a hashed BLOCKED attempt receipt and exits nonzero without
+exporting decoder diagnostics. The synthetic self-test mocks the decoder
+failure and uses no network. The receipt is emitted to stdout, not a durable
+receipt store; operators must retain that output separately.
+
+Synthetic no-network verification:
+
+```sh
+python3 -B tools/local_data/inspect_faa_apt_20261126.py --self-test
+python3 -m pytest tests/local_data/test_faa_apt_inspection.py -q
+```
+
+The capture command is deliberately not wired to CI, a service or a timer.
+Do not register November 26 or alter the public October pin until actual
+source-byte review, independent review and separate applicable authorization.
+Rollback: discard/revert this draft helper and tests; no production state
+or signed release control changes.
+
+## December 8, 2026 — cycle and compatibility review (HELD)
+
+FAA's [28-day subscription index](https://www.faa.gov/air_traffic/flight_info/aeronav/aero_data/NASR_Subscription/) lists November 26 as current and December 24 as its successor. The public snapshot remains October 29 (exclusive end November 26) at main@7faf0deb1be5cf60349e88b3a96d5a58fbaf4c16 and hosted@434d464a00e8dc2e29b80968cce118dcd2f0a8b4. This is repository readback, not delivered-build verification. The reviewed private descriptor in `connectors/faa/edition.py` still lists only October 1. The separate SQL feed selects dates dynamically; its installed cohort is UNKNOWN. Do not treat a calendar calculation, merged engineering PR, or synthetic result as source qualification.
+
+FAA's [NASR 26-03 notice](https://www.faa.gov/air_traffic/flight_info/aeronav/safety_alerts/media/NASR_26-03_DPN_CBP_Data_Removal.pdf) announces that from December 24 the `APT_BASE.csv` fields `CUST_FLAG`, `LNDG_RIGHTS_FLAG`, and `USER_FEE_FLAG` will lack values and corresponding reference remarks will be removed. Existing general airport remarks may remain. The three fields occur in the SQL header definitions, private header fixture and November inspector baseline, but not the private airport candidate's selected projection or the public display type. This is a confirmed change in meaning; exact December CSV encoding, headers and row changes remain unverified.
+
+- Preserve original source tokens in retained cuts. Missing values imply neither a positive nor negative assertion; do not coerce them to false, recover old values, or infer a current customs designation from history.
+- Synthetic tests exercise blank and literal NULL tokens, strict failure on a removed column, and a header-only remarks cut. These are examples of possible representations, not claims that FAA uses either token or that its remarks file will be empty. Retain exact headers unless reviewed source bytes establish a change.
+- Same-cycle SQL checks presently return `not_due` for a matching edition date. That does not prove the archive is unchanged. A correction-aware future review should distinguish date rollover, source reissue, schema drift and inability to verify; bind separately approved source receipts to exact content and preserve prior lineage. No new acquisition or polling path is introduced here.
+- November qualification remains blocked by the recorded failed DNS attempt unless independently verified subsequent evidence is supplied. December qualification likewise requires a separately approved inspection, then private review of actual schema and semantics. The November helper is deliberately fixed to that product; do not relabel its results as December evidence.
+- Before changing any display pin: require the existing source, reconciliation, rights, sensitivity, size, independent review and signed release requirements, plus exact hosted build identity and browser acceptance. Keep the historical warning until the existing gates authorize a successor. Never replace a committed pin with a future or unverified edition.
+
+Synthetic check (no provider request):
+
+```sh
+python3 -m pytest tests/local_data/test_sql_feed_structures.py -q -k december
+```
+
+No source bytes, native database, host, publication, or signed gate has changed. The watch remains read-only; a new notice is a review signal, not authorization.

@@ -15,14 +15,14 @@ This guide explains how to contribute code, documentation, schemas, policies, fi
 | Field | Current status |
 |---|---|
 | Repository | `bartytime4life/Kansas-Frontier-Matrix` |
-| Evidence snapshot for this revision | `main@87099f58986e9795e7152eaea0b27d9568754ccb` (reverified 2026-09-04) |
+| Earlier contribution-guide inventory | `main@87099f58986e9795e7152eaea0b27d9568754ccb` (reverified 2026-09-04); the later platform readback below does not reverify this whole inventory |
 | Directory-governance authority reverified | `main@87099f58986e9795e7152eaea0b27d9568754ccb`; accepted [`ADR-0029`](docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md) adopts the exact pinned bytes at [`docs/doctrine/directory-rules.md`](docs/doctrine/directory-rules.md) |
 | Document role | Root contribution guide |
 | Truth posture | Cite-or-abstain; report truth posture and capability maturity separately for material capability claims |
 | Review route | Focused branch and draft pull request |
 | Verified review-routing file | [`.github/CODEOWNERS`](.github/CODEOWNERS) |
-| GitHub protection snapshot | 2026-09-25 readback: ruleset `15484585` (`Protect`) retains deletion, non-fast-forward, pull-request and review-thread-resolution protection; the owner-requested transition-check retirement removes its required-status-check rule |
-| Review-routing limitation | `CODEOWNERS` routes `@bartytime4life`; routing is not independent review. The ruleset still has zero required approvals and an owner always-bypass entry |
+| GitHub protection snapshot | 2026-12-02 CST readback: active default-branch ruleset `15484585` (`Protect`) lists three CodeQL contexts and `build` as required checks; see [Remote checks](#remote-checks) for exact settings and readback limits |
+| Review-routing limitation | `CODEOWNERS` routes `@bartytime4life`; routing is not independent review. The observed ruleset has an ordinary required approval count of zero, enables extra approval for unattributed changes, and lists an owner always-bypass entry |
 | Local validation surface | [`Makefile`](Makefile), [`pyproject.toml`](pyproject.toml), [`.pre-commit-config.yaml`](.pre-commit-config.yaml), [`package.json`](package.json), and targeted package or subsystem commands |
 | Implementation limit | A documented rule, planned path, stub workflow, or passing check is not automatically proof of runtime behavior or release authority |
 
@@ -51,11 +51,13 @@ When an operational contributor rule changes, update GitHub first. Update Notion
 GitHub's actual pull-request fields and timeline are authoritative for `Draft`/`Ready`, review, check, closed, merged, and base/merge state. Body prose, comments, generated receipts, badges, and tool intent may support the record but cannot override GitHub metadata.
 
 The owner retired the repository transition check and its incident-specific
-branch-only delivery requirement on 2026-09-25. The workflow is disabled in
-GitHub and the corresponding required status rule is removed. Authorized branch
-work may proceed to draft pull requests. Ready, approval, merge, settings,
-release, deployment, publication and source admission still require their own
-applicable authorization. See the [retirement record](docs/governance/repository_transition_control_source.md).
+branch-only delivery requirement on 2026-09-25. That readback recorded the
+workflow as disabled and its required status context as removed. The retirement
+does not describe today's other required checks; see [Remote checks](#remote-checks).
+Authorized branch work may proceed to draft pull requests. Ready, approval,
+merge, settings, release, deployment, publication and source admission still
+require their own applicable authorization. See the
+[retirement record](docs/governance/repository_transition_control_source.md).
 
 ## Quick navigation
 
@@ -552,7 +554,39 @@ Reviewers should also recompute every artifact hash and compare reported validat
 
 Root documentation changes may trigger broad GitHub Actions workflows, including schema, contract, validator, and governed-API checks. Workflow names can overstate their maturity; inspect the actual steps and conclusions.
 
-Do not call a check required without branch-protection evidence. Do not treat a green check as release approval.
+The **2026-12-02 CST** GitHub readback returned one active repository ruleset,
+[`Protect` (`15484585`)](https://github.com/bartytime4life/Kansas-Frontier-Matrix/rules/15484585),
+from the ruleset listing with inherited rulesets included. It targets the default
+branch, currently `main`, and lists these required status contexts:
+
+| Exact required context | Source at `main@8655d7c42a11206e1f6217f29210bdd94aa8bcb4` |
+|---|---|
+| `codeql-scan (actions)` | [CodeQL workflow](.github/workflows/codeql.yml), `actions` matrix entry |
+| `codeql-scan (javascript-typescript)` | [CodeQL workflow](.github/workflows/codeql.yml), `javascript-typescript` matrix entry |
+| `codeql-scan (python)` | [CodeQL workflow](.github/workflows/codeql.yml), `python` matrix entry |
+| `build` | [Public-site workflow](.github/workflows/godaddy-public-site.yml), conditional `build` job |
+
+All four contexts are bound to integration ID `15368`. The strict required-status
+policy is `false`. The ruleset also retains deletion, non-fast-forward and
+pull-request protection, and requires review-thread resolution. Its ordinary
+required approval count is `0`; code-owner review, last-push approval and dismissal
+of stale approvals are `false`. The separate
+`require_extra_approval_for_unattributed_changes` setting is `true`; its conditional
+runtime behavior was not exercised by this readback. An owner `always`-bypass
+entry is listed; that entry alone does not establish that a bypass was used.
+
+**Readback limit:** the classic `main` branch-protection endpoint returned HTTP
+403, `Resource not accessible by integration`; the connector does not support
+the effective branch-rules endpoint. Combined enforcement remains **UNKNOWN**.
+Re-read current settings and the proposed head's actual check conclusions before
+relying on this dated snapshot. This readback changes no settings or review policy.
+
+The public-site `build` job runs only when its change detector selects the site;
+a skipped job does not prove that a build ran. Similarly, the
+[documentation readiness workflow](.github/workflows/docs-build.yml) reports an
+explicit generator hold, not a rendered documentation build. Neither a configured
+required check nor a successful workflow proves independent review or release
+approval. Do not call other checks required without current platform evidence.
 
 ## Review, merge, and rollback
 
@@ -560,7 +594,7 @@ Do not call a check required without branch-protection evidence. Do not treat a 
 
 - The author must not be the sole approver of policy-significant release, sensitive-data exposure, rights, sovereignty, redaction, or rollback decisions.
 - [`docs/governance/REVIEW_DUTIES.md`](docs/governance/REVIEW_DUTIES.md) documents the intended role matrix, but most detailed rows remain **PROPOSED** pending ADR closure.
-- [`.github/CODEOWNERS`](.github/CODEOWNERS) exists, but its teams are placeholders and enforcement is **NEEDS VERIFICATION**.
+- [`.github/CODEOWNERS`](.github/CODEOWNERS) routes to the real owner account, `@bartytime4life`; it does not contain executable placeholder teams. The observed ruleset does not require code-owner review; combined enforcement remains **UNKNOWN** as described under [Remote checks](#remote-checks). Routing is not independent review.
 - Request the owner of every materially affected authority root.
 - Changes crossing three or more roots require an explicit cross-cutting impact note.
 

@@ -1,3 +1,4 @@
+import { runFixture } from "./helpers/trusted-fixture.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
@@ -28,7 +29,7 @@ function visit(node) {
   ts.forEachChild(node, visit);
 }
 visit(ast);
-const run = (expression, bindings) => new Function(...Object.keys(bindings), `${compile(`const result = ${expression};`)}return result;`)(...Object.values(bindings));
+const run = (expression, bindings) => runFixture(`${compile(`const result = ${expression};`)}return result;`, bindings);
 const nodes = (tree, type) => {
   const result = [];
   const visit = node => { if (!node || typeof node !== "object") return; if (node.type === type) result.push(node); for (const child of [node.props?.children].flat(Infinity)) visit(child); };

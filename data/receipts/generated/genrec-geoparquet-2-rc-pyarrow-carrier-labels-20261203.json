@@ -1,0 +1,104 @@
+{
+  "receipt_id": "genrec:geoparquet-carrier-label-validation:20261203",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "tools/validators/release/validate_geoparquet_2_rc_pyarrow_carriers.py",
+    "tests/release/test_geoparquet_2_rc_pyarrow_carriers.py",
+    "contracts/release/geoparquet_2_rc_pyarrow_carrier_probe.md"
+  ],
+  "artifact_hashes": {
+    "tools/validators/release/validate_geoparquet_2_rc_pyarrow_carriers.py": "sha256:4bd235303afea93694f33299990408434c1ab87ad6178cd03b7f307fe87d23c6",
+    "tests/release/test_geoparquet_2_rc_pyarrow_carriers.py": "sha256:c4cf0c2258e298f95a214e543596b25f16a419afbbf9249c8b8a77676ef19851",
+    "contracts/release/geoparquet_2_rc_pyarrow_carrier_probe.md": "sha256:6a6297f9388494811091b1d886c784b42b0d41ba2f94058f82d258ed7aa14d30"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "GPT-6 (Codex)",
+    "version": "exact served build not exposed"
+  },
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null
+  },
+  "inputs": {
+    "attached_docs": [
+      "docs/doctrine/directory-rules.md",
+      "docs/doctrine/ai-build-operating-contract.md"
+    ],
+    "evidence_hashes": [
+      "sha256:44f7e94344cb42b630008eb0bc03a13fcb97dbdfba6f3e56579693a272571e6e",
+      "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+      "sha256:5f44eb576cfdf0c58751ffe3d2cb8ac9eb7a386164aaa51fb63a0c6fbd6724a0"
+    ],
+    "evidence_refs": [
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/2907",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/commit/0c8d58d2f936a72d89eca2ceae74179ad1e29a18"
+    ]
+  },
+  "truth_labels": {
+    "tools/validators/release/validate_geoparquet_2_rc_pyarrow_carriers.py": "PROPOSED",
+    "tests/release/test_geoparquet_2_rc_pyarrow_carriers.py": "PROPOSED",
+    "contracts/release/geoparquet_2_rc_pyarrow_carrier_probe.md": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "actual-carrier negative control",
+      "outcome": "PASS",
+      "reason": "The final three regression methods reproduce 22 failing subtests on the original main validator: five label defects in each carrier role are accepted through API and CLI, and two prior-digest cases omit the label finding. Identities and WKB remain correct; carrier digests and footer declarations are refreshed."
+    },
+    {
+      "gate": "focused and related local checks",
+      "outcome": "PASS",
+      "reason": "Python 3.12.14 / PyArrow 25.0.0: all eight selected modules pass 158 tests / 350 subtests. New coverage includes missing, altered, null, numeric and reordered labels in both roles; finite command output, input preservation, valid recovery and retained digest findings. Three initial installer-test failures were caused by missing historical Git objects; six exact local objects were restored without changing source or tests, and the complete selection passed."
+    },
+    {
+      "gate": "preservation",
+      "outcome": "PASS",
+      "reason": "69 existing GeoParquet inputs, including generator, fixtures, schemas, workflows, locks and prior receipts, match main. Original and candidate generators produce three byte-identical files, including both actual carriers."
+    },
+    {
+      "gate": "repository baseline",
+      "outcome": "PASS",
+      "reason": "make validate passes all 29 aggregate validators and 516 schema/contract tests with 53 subtests."
+    },
+    {
+      "gate": "documentation QA",
+      "outcome": "PASS",
+      "reason": "One local target resolves. The present-profile metadata check has zero errors/warnings; the existing document has no metadata block. Original headings, fences and final newline remain. The six-node/six-edge diagram retains its structure with updated labels; actual Mermaid rendering is NOT_RUN."
+    },
+    {
+      "gate": "native candidate CI and independent acceptance",
+      "outcome": "SKIPPED",
+      "reason": "Native execution awaits the final draft source at authoring time. Wider native engine, geometry/null-layout, real-source, independent review and operational acceptance remain open."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "carrier-profile",
+      "validated": true,
+      "evidence_ref": "repo:contracts/release/geoparquet_2_rc_pyarrow_carrier_probe.md"
+    },
+    {
+      "id": "actual-carrier-regressions",
+      "validated": true,
+      "evidence_ref": "repo:tests/release/test_geoparquet_2_rc_pyarrow_carriers.py"
+    }
+  ],
+  "human_review": {
+    "state": "pending",
+    "reviewer_ids": [],
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-12-03T06:17:44.087438Z",
+  "emitter": "Codex",
+  "links": {
+    "pr_number": null,
+    "adr_link": null,
+    "drift_register_entry": null
+  },
+  "notes": "Bounded correctness repair to the existing inactive synthetic carrier validator: enforce schema-declared label values in feature order. Missing labels use CARRIER_UNREADABLE; differing values use LABEL_MISMATCH. No generic column-equivalence claim, generator/schema/dependency/workflow change, default change, source admission, migration, deployment or publication. Historical receipts and known native-engine qualification failures remain unchanged. Revert this contribution to roll back; independent review remains pending."
+}

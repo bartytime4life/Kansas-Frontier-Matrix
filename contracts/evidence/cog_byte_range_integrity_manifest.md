@@ -2,11 +2,11 @@
 doc_id: kfm://contract/evidence/cog-byte-range-integrity-manifest
 title: COGByteRangeIntegrityManifestCandidate Contract
 type: semantic-contract
-version: v1.0.0
+version: v1.0.1
 status: proposed-inactive; fixture-only; no-network; non-authoritative
 owners: OWNER_TBD — Evidence steward · Raster-artifact steward · Integrity steward
 created: 2026-08-11
-updated: 2026-08-11
+updated: 2026-12-01
 owning_root: contracts/
 policy_label: internal; evidence; raster; cog; integrity; byte-range
 responsibility: Define fixture-only semantics for whole-artifact and explicit COG byte-range digest verification without asserting TIFF structure, COG layout, interpretation fitness, review, release, or publication authority.
@@ -56,9 +56,38 @@ This version deliberately uses explicit SHA-256 segments. It does not select the
 | PASS | The bounded local bytes, whole digest, exact range coverage, range digests, role declarations, profile hash, and boundary states are coherent. Human review remains pending. |
 | ABSTAIN | Payload availability, immutability, or sidecar freshness cannot be established. |
 | DENY | Bytes, ranges, digests, freshness, role coverage, format claims, or governance boundaries conflict. |
-| ERROR | The candidate cannot be evaluated safely under the closed machine schema. |
+| ERROR | The candidate cannot be evaluated under the closed machine schema, the manifest's UTF-8 hash encoding, or bounded payload reading. |
 
 These outcomes are integrity-candidate results only. They are not format conformance, evidence closure, interpretation fitness, policy decisions, review approval, or release decisions.
+
+### Text encoding failures and recovery
+
+The manifest hash uses the existing sorted, compact JSON representation encoded
+as UTF-8. JSON escapes can produce an unpaired Unicode surrogate even when the
+candidate satisfies the schema. Such text has no UTF-8 representation in this
+profile and produces `ERROR / MANIFEST_CANONICALIZATION_INVALID`.
+
+```mermaid
+flowchart TD
+    J[Read JSON and validate the schema] --> H[Encode the manifest for hashing]
+    H -->|Unpaired surrogate| E[ERROR: MANIFEST_CANONICALIZATION_INVALID]
+    H -->|Valid UTF-8 text| V[Verify hashes, ranges and boundary states]
+    V --> O[Existing PASS, ABSTAIN, DENY or ERROR result]
+```
+
+| Input | Result | Recovery |
+|---|---|---|
+| A reference contains an unpaired surrogate | Finite `ERROR`; the CLI exits 1 without a traceback, path or input-value echo | Correct the source text and regenerate its manifest hash. |
+| Valid accented, non-Latin or supplementary-plane text | The existing UTF-8 hash bytes and validation behavior are preserved | No encoding workaround is needed. |
+| The valid original candidate is checked after a rejected candidate | The original result is reproduced | No process reset or input rewrite is required. |
+
+Validation leaves the candidate and payload unchanged. It does not replace,
+escape or normalize malformed text to manufacture a hash. Unexpected internal
+hashing defects and process-control exceptions remain exceptions.
+
+The [focused tests](../../tests/validators/evidence/test_validate_cog_byte_range_integrity_manifest.py)
+exercise all six reference positions through the API and CLI, retain valid
+Unicode hash vectors, and replay the existing 30 fixture outcomes.
 
 ## Directory Rules basis
 

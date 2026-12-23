@@ -1,0 +1,129 @@
+{
+  "receipt_id": "genrec-site-minimatch-dependabot-20261207",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "apps/site/README.md",
+    "apps/site/source/package-lock.json",
+    "apps/site/source/package.json",
+    "apps/site/source/tests/minimatch-security.test.mjs",
+    "data/receipts/generated/site-v268-minimatch-cache-overlay-20261207.json",
+    "tests/qa/test_site_mirror.py",
+    "tools/qa/site_mirror.py"
+  ],
+  "artifact_hashes": {
+    "apps/site/README.md": "sha256:74c0958fd4b137092d7eb9c575e8a6f4d8baf98334fa995d8a3ec4b1754d81b0",
+    "apps/site/source/package-lock.json": "sha256:360eda5b13c8cfbb77f3e9190d77e55e8a560e4a0a6069a7ad42e6046c823335",
+    "apps/site/source/package.json": "sha256:d85fb0cb7e02425b34caf26976465ba29a2aa8ec9d74d86866bd23d073af6de7",
+    "apps/site/source/tests/minimatch-security.test.mjs": "sha256:fa8723e1ce63ce7001e51d41d6a908c31dc2802cf999ddbc405d18b079f0caa6",
+    "data/receipts/generated/site-v268-minimatch-cache-overlay-20261207.json": "sha256:c28993c5ddb24757f57fe8b9ac740fa27c61314c6e61c727e25fe514c610d664",
+    "tests/qa/test_site_mirror.py": "sha256:8bfa22c1a48c9d48327998cf562b6ba0975263c5fd4484f9fde173bb1a985b56",
+    "tools/qa/site_mirror.py": "sha256:8cdf44f029cdb9c0cb55dbb1b28136a5561134cb1e8c412c68c93296a968291c"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "Codex",
+    "version": "Exact model build identifier not exposed to emitter"
+  },
+  "prompt_or_contract": "sha256:85f5365ed87f264083ac76ce950a00bc8d5c25ec89c85a40d4616ffa354bc29a",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null,
+    "max_tokens": null,
+    "tools_enabled": [
+      "GitHub run and source readback",
+      "npm lock resolution and advisory audit",
+      "local regression, build, lint, type and Worker validation"
+    ]
+  },
+  "inputs": {
+    "evidence_hashes": [
+      "sha256:ad797413cd16b8e50dd1b7d1f91a0e271a23e6587ebd957c752df77255d5de6a",
+      "sha256:e1d5947ffa227b15891f8f2eb5784b41fdd0f718cb15643adab0d9e172d646b8"
+    ],
+    "attached_docs": [
+      "docs/doctrine/directory-rules.md",
+      "docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md",
+      "docs/adr/ADR-0048-external-mirror-names-are-externally-fixed.md"
+    ],
+    "evidence_refs": [
+      "repo:commit@21dce01c9e33ff1c9674682b631ec4175f51f35a",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/actions/runs/47854690543/job/146752397361",
+      "https://github.com/isaacs/minimatch/security/advisories/GHSA-3924-r96c-gp9w",
+      "https://github.com/dependabot/dependabot-core/blob/4cd2b727992a41fb3ab84fbcf28d249c2883af1a/npm_and_yarn/lib/dependabot/npm_and_yarn/file_fetcher.rb"
+    ]
+  },
+  "truth_labels": {
+    "apps/site/README.md": "PROPOSED",
+    "apps/site/source/package-lock.json": "PROPOSED",
+    "apps/site/source/package.json": "PROPOSED",
+    "apps/site/source/tests/minimatch-security.test.mjs": "PROPOSED",
+    "data/receipts/generated/site-v268-minimatch-cache-overlay-20261207.json": "PROPOSED",
+    "tests/qa/test_site_mirror.py": "PROPOSED",
+    "tools/qa/site_mirror.py": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "baseline-reproduction",
+      "outcome": "PASS",
+      "reason": "Both new cache-isolation regressions fail with minimatch 11.0.8; four existing controls pass. A minimal direct-input updater workspace reproduces the missing legacy picomatch tarball."
+    },
+    {
+      "gate": "candidate-regressions",
+      "outcome": "PASS",
+      "reason": "All 2270 application tests pass, including the two cache-isolation regressions. A minimal direct-input updater workspace installs without the missing-tarball failure."
+    },
+    {
+      "gate": "advisory-audit",
+      "outcome": "PASS",
+      "reason": "Exact-lock npm audit changes from one low minimatch finding to zero reported findings. This is not a comprehensive security or deployed-runtime assessment."
+    },
+    {
+      "gate": "application-compatibility",
+      "outcome": "PASS",
+      "reason": "Clean locked installation, production build, TypeScript and lint pass on Node 22.13.1; lint reports ten warnings and zero errors. Offline Worker smoke passes 112 checks across 80 routes."
+    },
+    {
+      "gate": "mirror-parity",
+      "outcome": "PASS",
+      "reason": "Parity covers all 1111 tracked mirror paths and keeps 262 withheld paths absent. Mirror and startup QA pass 168 tests and 20 subtests; socket-dependent tests were rerun outside the sandbox restriction."
+    },
+    {
+      "gate": "topology",
+      "outcome": "PASS",
+      "reason": "Indexed topology check reports zero invariant failures and zero new drift, with 83 baselined warnings and no stale entries."
+    },
+    {
+      "gate": "native-acceptance",
+      "outcome": "SKIPPED",
+      "reason": "Exact-head GitHub checks and independent review are pending; no merge, deployment, source admission or publication is performed."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "failed-dependabot-job",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/actions/runs/47854690543/job/146752397361"
+    },
+    {
+      "id": "upstream-minimatch-advisory",
+      "validated": true,
+      "evidence_ref": "https://github.com/isaacs/minimatch/security/advisories/GHSA-3924-r96c-gp9w"
+    }
+  ],
+  "human_review": {
+    "reviewer_ids": [],
+    "state": "pending",
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-12-07T16:15:21.484641Z",
+  "emitter": "OpenAI Codex repository-authoring session",
+  "links": {
+    "pr_number": null,
+    "adr_link": "docs/adr/ADR-0048-external-mirror-names-are-externally-fixed.md",
+    "drift_register_entry": null
+  },
+  "notes": "Only the parser-scoped minimatch copy moves to 11.0.10. Legacy callable minimatch remains 3.1.5. The picomatch-legacy development alias exposes an unchanged existing patched tarball to Dependabot. A bounded three-file companion retains the immutable full mirror receipt and all review/hosted-equivalence holds. The lock changes only its root declaration, parser matcher and added alias record. Revert this repair as a unit; that restores the affected matcher and updater collection failure."
+}

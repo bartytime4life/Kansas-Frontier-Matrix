@@ -1,0 +1,101 @@
+{
+  "receipt_id": "genrec-pr6506-privacy-cleanup-20261217",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "docs/project-reality-and-delivery-plan.md",
+    "docs/domains/settlements-infrastructure/kansas-county-history.md"
+  ],
+  "artifact_hashes": {
+    "docs/project-reality-and-delivery-plan.md": "sha256:1dae2e27aa65493c64193afe7ede2f847c03f20aceef7a636e690edf4e423290",
+    "docs/domains/settlements-infrastructure/kansas-county-history.md": "sha256:d2007eebaf020e0218ae3f72284e0eb2813f919f0a7b6bc14db4289598d34246"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "Codex",
+    "version": "Exact model build identifier not exposed to emitter"
+  },
+  "prompt_or_contract": "sha256:44f7e94344cb42b630008eb0bc03a13fcb97dbdfba6f3e56579693a272571e6e",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null,
+    "max_tokens": null,
+    "tools_enabled": [
+      "scoped GitHub reads",
+      "documentation privacy edits",
+      "local documentation validation"
+    ]
+  },
+  "inputs": {
+    "evidence_hashes": [
+      "sha256:fb708355e17f0c4f459f2add9103f39246b6a231234a71ca0522a860c91df292"
+    ],
+    "attached_docs": [
+      "docs/doctrine/directory-rules.md",
+      "docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md",
+      "data/receipts/generated/README.md"
+    ],
+    "evidence_refs": [
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6506",
+      "git:07c831dc8fb9d31005910a8bbbf01ed6de542bf6"
+    ]
+  },
+  "truth_labels": {
+    "docs/project-reality-and-delivery-plan.md": "PROPOSED",
+    "docs/domains/settlements-infrastructure/kansas-county-history.md": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "scoped-privacy-inspection",
+      "outcome": "PASS",
+      "reason": "Read all 14 changed files at exact prior PR head, including the full text GeoJSON, and PR description/discussion. Nonessential personal attribution and private conversation links were identified in the description; two new docs contained personal account owner labels. No credentials, workstation home paths, private addresses, hardware identifiers or personal contact details were found in the reviewed file content. This is bounded inspection, not exhaustive privacy assurance."
+    },
+    {
+      "gate": "documentation-metadata",
+      "outcome": "PASS",
+      "reason": "Both edited documents pass the required metadata structure with zero failures. One warning remains on the delivery plan's unchanged truth_posture wording; that field is byte-identical to the prior PR head. Role labels preserve project-owner accountability and do not assign a new person or reviewer."
+    },
+    {
+      "gate": "documentation-links",
+      "outcome": "PASS",
+      "reason": "Both documents pass local link checks, seven local targets; 33 external targets were classified but not requested by the checker. Public source citations are unchanged."
+    },
+    {
+      "gate": "human-review",
+      "outcome": "SKIPPED",
+      "reason": "Owner review remains separate and pending. No approval or release authority is conferred."
+    },
+    {
+      "gate": "runtime-or-data-qualification",
+      "outcome": "SKIPPED",
+      "reason": "Documentation-only privacy edit; no code, dataset, checksum, release/rights hold or runtime behavior is changed. No provider or private-host operation was performed."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "requested-pr",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6506"
+    },
+    {
+      "id": "adopted-directory-governance",
+      "validated": true,
+      "evidence_ref": "docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md"
+    }
+  ],
+  "human_review": {
+    "reviewer_ids": [],
+    "state": "pending",
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-12-17T07:16:13Z",
+  "emitter": "OpenAI Codex repository-authoring session",
+  "links": {
+    "pr_number": 6506,
+    "adr_link": "docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md",
+    "drift_register_entry": null
+  },
+  "notes": "Existing docs responsibility lanes retain their paths and project-owner accountability. Personal owner labels become a role label; the delivery plan generalizes one private-host reference while preserving its shared request limit. The separate PR description cleanup removes nonessential personal attribution and private conversation links, preserving technical and governance sections. Existing source/history is not silently rewritten. This records current-document cleanup, not erasure of historical commits, GitHub edit history or caches. Revert this small documentation change to roll back, recognizing that it restores the personal labels; do not restore private description links. No dataset promotion, rights approval, merge, deployment or publication follows."
+}

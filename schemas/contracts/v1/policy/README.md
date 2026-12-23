@@ -27,7 +27,6 @@ related:
   - ./sensitivity_label.schema.json
   - ./policy_input_bundle.schema.json
   - ./promotion_decision.schema.json
-  - ./redaction-receipt.json
   - ../governance/README.md
   - ../governance/promotion_decision.schema.json
   - ../governance/redaction_receipt.schema.json
@@ -124,8 +123,7 @@ schemas/
         │   ├── policy_decision.schema.json       # PROPOSED concrete schema
         │   ├── sensitivity_label.schema.json     # PROPOSED concrete schema
         │   ├── policy_input_bundle.schema.json   # PROPOSED permissive stub
-        │   ├── promotion_decision.schema.json    # PROPOSED empty scaffold; governance/release-adjacent
-        │   └── redaction-receipt.json            # PROPOSED placeholder; naming/schema drift
+        │   └── promotion_decision.schema.json    # PROPOSED empty scaffold; governance/release-adjacent
         ├── governance/                           # review/stewardship/governance shapes; separate authority
         ├── release/                              # release object shapes; separate authority
         ├── evidence/                             # evidence object shapes; separate authority
@@ -150,7 +148,7 @@ release/
 | `sensitivity_label.schema.json` | **PROPOSED** | Concrete required fields | Requires `level`, `reason`, and `applied_at`; allowed levels are `public`, `generalized`, `restricted`, and `quarantine`; `additionalProperties: false`. |
 | `policy_input_bundle.schema.json` | **PROPOSED** | Permissive stub | Requires only `id`; includes `spec_hash`, `id`, and `version`; `additionalProperties: true`. |
 | `promotion_decision.schema.json` | **PROPOSED** | Empty scaffold | Empty `properties`, `additionalProperties: true`, and `contract_doc: null`; overlaps governance/release meaning. |
-| `redaction-receipt.json` | **PROPOSED placeholder** | Non-schema placeholder | Placeholder JSON with `status`, `path`, `source_docs`, and `notes`; filename is hyphenated and lacks `.schema.json`. |
+| `redaction-receipt.json` | Removed 2026-12-22; it was an empty placeholder | — | — |
 
 ---
 
@@ -160,7 +158,7 @@ release/
 |---|---|---|
 | Policy vs governance overlap | `promotion_decision.schema.json` appears in policy, while governance also documents promotion/redaction receipt schema surfaces. | **NEEDS ADR / migration note before promotion** |
 | Policy vs release overlap | Promotion decisions are release-adjacent and should not become release authority merely by schema placement. | **Release-gated** |
-| Redaction receipt naming drift | `redaction-receipt.json` is a placeholder, not a `.schema.json`; governance has `redaction_receipt.schema.json`. | **NEEDS normalization** |
+| Redaction receipt naming drift | Removed 2026-12-22; it was an empty placeholder | — |
 | Namespace drift | Some policy schemas use `https://schemas.kfm.local/contracts/v1/policy/...`, while newer schema families often use `kfm://schemas/contracts/v1/...`. | **NEEDS VERIFICATION** |
 | Fixture path drift | `policy_decision` and `sensitivity_label` point to `fixtures/contracts/v1/policy/...`, while `policy_input_bundle` points to `fixtures/policy/...`. | **NEEDS VERIFICATION** |
 | Policy root ambiguity | Schema `x-kfm.policy` values point to `policy/policy/`; actual policy operation paths need verification. | **NEEDS VERIFICATION** |
@@ -288,7 +286,7 @@ Rollback for future policy schema changes requires checking every downstream ref
 | Question | Status | Owner |
 |---|---|---|
 | Should `promotion_decision.schema.json` live under `policy/`, `governance/`, `release/`, or use explicit profiles? | **NEEDS VERIFICATION / ADR-sensitive** | Policy steward + Governance steward + Release steward |
-| Should `redaction-receipt.json` be renamed to `redaction_receipt.schema.json`, moved, or retired in favor of governance/domain receipt schemas? | **NEEDS VERIFICATION / migration-sensitive** | Redaction steward + Schema steward |
+| Should `redaction-receipt.json` be renamed to `redaction_receipt.schema.json`, moved, or retired in favor of governance/domain receipt schemas? | **Closed 2026-12-22:** it was an empty placeholder and was removed. | Redaction steward + Schema steward |
 | Should policy schema `$id`s use `https://schemas.kfm.local/contracts/...` or `kfm://schemas/contracts/...`? | **NEEDS VERIFICATION / namespace-sensitive** | Schema steward |
 | Which policy fixtures are authoritative: `fixtures/contracts/v1/policy/...` or `fixtures/policy/...`? | **NEEDS VERIFICATION** | Validation steward |
 | Which policy object fields are mandatory for public API, MapLibre, Focus Mode, and Evidence Drawer use? | **NEEDS VERIFICATION / release-sensitive** | Policy steward + Release steward |

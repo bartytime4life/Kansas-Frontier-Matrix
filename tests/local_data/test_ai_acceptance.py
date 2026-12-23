@@ -129,7 +129,8 @@ class AcceptanceTests(unittest.TestCase):
         self.path.unlink()
         archive=self.root/'data/raw/hydrology.zip'
         with zipfile.ZipFile(archive,'w') as bundle:
-            bundle.writestr('notes.txt','Synthetic river water notes, QA only.')
+            # No plain-text member: a single text member is read by the bounded zip reader instead.
+            bundle.writestr('grid.bin',b'\x00\x01Synthetic river water grid, QA only.')
         intake.analyze(self.root)
         identity=intake.item_id('raw','hydrology.zip')
         self.assertEqual(self.run_batch()['counts'],{'held':1})
@@ -168,6 +169,25 @@ class AcceptanceTests(unittest.TestCase):
         self.assertEqual(self.run_batch()['counts'],{'held':1})
         result=intake.get_item(self.root,identity)['ai_review']
         self.assertIn('GZIP_EXTRACTION_REQUIRES_ADMIN',result['holds'])
+
+    def test_quick_stats_null_handling_is_limited_to_native_nass_paths(self):
+        import gzip
+        from tools.local_data.sql_feed_nass import ALPHA, COLUMNS, FIPS
+
+        self.path.unlink()
+        row = [""] * len(COLUMNS)
+        row[ALPHA], row[FIPS], row[-1] = "KS", "20", "\0"
+        payload = gzip.compress(("\t".join(COLUMNS) + "\n" + "\t".join(row) + "\n").encode("ascii"))
+        for relative in ("sql-feeds/nass/crops/quick-stats.txt.gz", "quick-stats.txt.gz"):
+            archive = self.root / "data/raw" / relative
+            archive.parent.mkdir(parents=True, exist_ok=True)
+            archive.write_bytes(payload)
+        intake.analyze(self.root)
+        for relative, expected in (("sql-feeds/nass/crops/quick-stats.txt.gz", True), ("quick-stats.txt.gz", False)):
+            with self.subTest(relative=relative):
+                identity = intake.item_id("raw", relative)
+                packet = ai.packet_for(self.root, intake.get_item(self.root, identity))
+                self.assertEqual(any(f["id"] == "gzip_text_1" for f in packet["facts"]), expected)
 
     def test_exact_rerun_keeps_original_ids_when_new_files_sort_before_them(self):
         self.client.hold=True

@@ -10,8 +10,8 @@ from tools.local_data.manage import canonical, utc_now
 
 
 def key_for(item, client):
-    return hashlib.sha256(canonical([item['id'],item['sha256'],intake_review.context(item),
-        client.digest,ai.PROMPT_VERSION,ai.prompt_sha()])).hexdigest()
+    return hashlib.sha256(canonical([item['id'], item['sha256'], intake_review.context(item),
+        client.digest, ai.PROMPT_VERSION, ai.prompt_sha(), *ai.input_policy_versions(item)])).hexdigest()
 
 
 class Cache:

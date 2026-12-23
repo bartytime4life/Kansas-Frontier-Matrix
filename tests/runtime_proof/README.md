@@ -1,21 +1,20 @@
 <!-- [KFM_META_BLOCK_V2]
 doc_id: kfm://doc/tests-runtime-proof-readme
 title: tests/runtime_proof/ — Runtime-Proof Test Inventory and Evidence Boundary
-type: readme; directory-readme; test-inventory; runtime-proof-boundary
-version: v0.5
+type: directory-readme
+version: v0.6
 status: draft; canonical-directory-readme; executable-partial; non-authoritative
 policy_label: public-doc; restricted-review-when-sensitive-domain-or-private-runtime-state-is-in-scope
 created: 2026-07-07
-updated: 2026-08-30
+updated: 2026-12-03
+owner: NEEDS_VERIFICATION-runtime-proof-steward
+owning_root: tests/
+responsibility: runtime-proof test inventory, focused command and workflow routing, and bounded evidence interpretation
 current_path: tests/runtime_proof/README.md
 authoring: authored repository documentation; not generated or mirrored
 review_route: "@bartytime4life via .github/CODEOWNERS; routing is not evidence of review or stewardship"
 truth_posture: CONFIRMED inventory, commands, workflow bindings, and source-level boundaries at the pinned snapshot / UNKNOWN required-check status, complete runtime composition, production consumers, deployed behavior, and operational stewardship
-evidence_snapshot:
-  repository: bartytime4life/Kansas-Frontier-Matrix
-  base_ref: main
-  base_commit: 1ea6593ede80d5ce10f561c7eec72135d6ccf806
-  prior_blob: 23a259513a25ec43922f4767de8d5c05c8302ee6
+evidence_snapshot: "bartytime4life/Kansas-Frontier-Matrix; main@faad8eb508fb5baaebdd7cf11427a66106c31ed3; prior blob 21d230ad4043061fdfcc650db42b2bb117edb15c"
 related:
   - ../README.md
   - ./domains/README.md
@@ -26,9 +25,10 @@ related:
   - ../../schemas/contracts/v1/runtime/runtime_response_envelope.schema.json
   - ../../.github/workflows/focus-mock-test.yml
   - ../../.github/workflows/soil-moisture-runtime-proof.yml
+  - ../../.github/workflows/full-python-suite.yml
 tags: [kfm, tests, runtime-proof, finite-outcomes, soil-moisture, no-network, evidence-boundary]
 notes:
-  - "v0.5 replaces a stale proposal-heavy inventory with the executable suite and workflow bindings present on the pinned main snapshot."
+  - "v0.6 includes receipt-lineage tests, corrects shared workflow coverage, and maps focused commands and full-suite collection without treating test evidence as operational acceptance."
   - "Passing tests establish bounded repository behavior only; they do not establish evidence truth, policy approval, source admission, release, deployment, publication, or operational health."
 [/KFM_META_BLOCK_V2] -->
 
@@ -41,30 +41,36 @@ synthetic soil-moisture mapping profile. It is an enforceability test lane, not
 runtime implementation or authority to admit evidence, activate a source,
 approve policy, release, deploy, or publish.
 
-At the pinned `main` snapshot, the lane contains **three test modules with 20
-source-defined tests**. Two supporting modules construct and report the
-soil-moisture test profile. The previous README omitted that executable domain
-lane and incorrectly described the repository as lacking a dedicated
-runtime-proof workflow.
+At the pinned `main` snapshot, three shared test modules use only the standard
+library. The soil-moisture profile adds mapping and receipt-lineage tests, plus
+two supporting modules that construct and report its synthetic responses.
+Use the collection command below for the checkout's actual test cases;
+parameterized cases and source-defined methods are different counts.
 
 ## Current inventory
 
-| Path | Tests | Confirmed responsibility |
-|---|---:|---|
-| [`test_envelope_finite_outcomes.py`](./test_envelope_finite_outcomes.py) | 6 | Standard-library checks for the closed four-outcome `RuntimeResponseEnvelope` shape, compatibility aliasing, valid and invalid fixtures, precision findings, and canonical validator wiring. |
-| [`test_mock_adapter_finite_outcomes.py`](./test_mock_adapter_finite_outcomes.py) | 7 | Deterministic fixture-backed `MockAdapter` selection, copy isolation, complete outcome configuration, bounded lookup failures, and a source-level no-I/O import guard. |
-| [`test_ollama_adapter_hold.py`](./test_ollama_adapter_hold.py) | 4 | The held `OllamaAdapter` seam: inert import, construction always raises the named `OLLAMA_ADAPTER_NOT_ADMITTED` hold, no `respond` surface, and a source-level no-I/O import guard. It proves the hold only, not a provider binding. |
-| [`domains/soil/soil_moisture/test_runtime_mapper.py`](./domains/soil/soil_moisture/test_runtime_mapper.py) | 7 | Schema-valid, deterministic fixture-only mapping to `ABSTAIN`, `DENY`, or `ERROR`, plus safe report generation. The profile intentionally never returns `ANSWER`. |
-| [`domains/soil/soil_moisture/runtime_mapper.py`](./domains/soil/soil_moisture/runtime_mapper.py) | — | Test-only mapper using the repository envelope candidate builder and soil-moisture validator. |
-| [`domains/soil/soil_moisture/emit_runtime_proof_report.py`](./domains/soil/soil_moisture/emit_runtime_proof_report.py) | — | Emits deterministic reviewer-only JSON containing expected outcomes and closed outward envelopes. |
-| [`domains/soil/soil_moisture/README.md`](./domains/soil/soil_moisture/README.md) | — | Focused commands and safety boundary for the soil-moisture profile. |
-| [`domains/README.md`](./domains/README.md) | — | Domain placement and migration index. |
-| [`domains/roads-rail-trade/README.md`](./domains/roads-rail-trade/README.md) | — | Documentation-only domain child; no executable module is present in that directory. |
+| Path | Confirmed responsibility |
+|---|---|
+| [`test_envelope_finite_outcomes.py`](./test_envelope_finite_outcomes.py) | Standard-library checks for the closed four-outcome `RuntimeResponseEnvelope` shape, compatibility aliasing, fixture polarity, precision findings and canonical validator wiring. |
+| [`test_mock_adapter_finite_outcomes.py`](./test_mock_adapter_finite_outcomes.py) | Fixture-backed selection, copy isolation, complete outcome configuration, bounded lookup failures and a source-level no-I/O import guard. |
+| [`test_ollama_adapter_hold.py`](./test_ollama_adapter_hold.py) | Inert import, construction raises `OLLAMA_ADAPTER_NOT_ADMITTED`, no `respond` surface and a source-level no-I/O import guard. This proves the hold, not a provider binding. |
+| [`domains/soil/soil_moisture/test_runtime_mapper.py`](./domains/soil/soil_moisture/test_runtime_mapper.py) | Schema-valid synthetic mapping to `ABSTAIN`, `DENY` or `ERROR`, deterministic replay and safe report generation. The profile never returns `ANSWER`. |
+| [`domains/soil/soil_moisture/test_receipt_lineage.py`](./domains/soil/soil_moisture/test_receipt_lineage.py) | Workflow/receipt wiring, current artifact integrity, immutable predecessor bytes and rejection of altered artifacts in temporary copies. |
+| [`domains/soil/soil_moisture/runtime_mapper.py`](./domains/soil/soil_moisture/runtime_mapper.py) | Test-only mapper using the envelope candidate builder and soil-moisture validator. |
+| [`domains/soil/soil_moisture/emit_runtime_proof_report.py`](./domains/soil/soil_moisture/emit_runtime_proof_report.py) | Emits reviewer-only JSON with expected outcomes and closed outward envelopes. |
+| [`domains/soil/soil_moisture/README.md`](./domains/soil/soil_moisture/README.md) | Report commands, receipt history and the soil profile's safety boundary. |
+| [`domains/README.md`](./domains/README.md) | Historical domain placement and migration index; its placement hold remains separate from this executable inventory. |
+| [`domains/roads-rail-trade/README.md`](./domains/roads-rail-trade/README.md) | Documentation-only child; no executable module is present in that directory. |
 
 `__init__.py`, `conftest.py`, and `.gitkeep` files support import or directory
 structure and are not test modules.
 
 ## Run the tests
+
+Run commands from the repository root. The shared command needs only the
+standard library; the soil, canonical-validator and collection commands need
+the repository's declared test dependencies. Use the
+[contributor setup](../../CONTRIBUTING.md) for pinned dependencies.
 
 Run the three dependency-free shared modules from the repository root:
 
@@ -83,40 +89,74 @@ dependencies with the same command used by its workflow:
 python -m pytest \
   tests/packages/envelopes/test_runtime_response_candidate.py \
   tests/runtime_proof/domains/soil/soil_moisture/test_runtime_mapper.py \
+  tests/runtime_proof/domains/soil/soil_moisture/test_receipt_lineage.py \
   tests/ci/test_render_runtime_proof_summary.py \
   -q --strict-config --strict-markers
 ```
 
-For discovery during maintenance, collect the directory without executing it:
+This matches the soil workflow's four-file test selection. That workflow also
+sets `KFM_NO_NETWORK=1`, emits JSON and a reviewer summary, replays the
+superseded receipt at its authoring commit, and validates the current receipt.
+The [soil profile guide](./domains/soil/soil_moisture/README.md) gives those
+report commands and the receipt lineage. Running pytest alone does not execute
+the workflow's separate report, upload or historical replay steps.
+
+For the actual JSON Schema and CLI implementation, use the
+[canonical validator](../../tools/validators/validate_runtime_response_envelope.py)
+and its [conformance tests](../validators/test_validate_runtime_response_envelope.py):
 
 ```bash
-python -m pytest --collect-only tests/runtime_proof -q
+python tools/validators/validate_runtime_response_envelope.py --fixtures
+python -m pytest tests/validators/test_validate_runtime_response_envelope.py -q
+```
+
+For discovery, collect the directory without executing its test bodies:
+
+```bash
+python -m pytest --collect-only tests/runtime_proof -q -p no:cacheprovider
 ```
 
 The root [`Makefile`](../../Makefile) `test` target runs only `tests/schemas`
 and `tests/contracts`; it does **not** collect this directory. There is no
-directory-wide runtime-proof Make target at the pinned snapshot.
+directory-wide runtime-proof Make target at the pinned snapshot. Collection
+success is not a passing test run, and a skipped test has not executed its proof.
+
+### Execution map
+
+```mermaid
+flowchart TD
+  Shared["Shared unittest command"] --> SharedChecks["Mock selection, envelope shape, provider hold"]
+  Soil["Soil pytest command"] --> SoilChecks["Candidate mapping, receipt lineage, report tests"]
+  Canonical["Canonical validator and conformance tests"] --> CanonicalChecks["JSON Schema and finite CLI diagnostics"]
+  SharedChecks --> Evidence["Bounded test evidence at the executed revision"]
+  SoilChecks --> Evidence
+  CanonicalChecks --> Evidence
+```
+
+The three paths exercise different boundaries. Independent review, real-source
+qualification and operational acceptance remain separate from these results.
 
 ## Workflow bindings
 
 | Workflow and job | Collected coverage | Trigger boundary |
 |---|---|---|
-| [`focus-mock-test.yml`](../../.github/workflows/focus-mock-test.yml), `finite-envelope-shape` | Both shared `unittest` modules, plus workflow-owned fixture and source checks | Runs on every pull request and pushes to `main`; it is not a complete runtime-proof gate. |
-| [`soil-moisture-runtime-proof.yml`](../../.github/workflows/soil-moisture-runtime-proof.yml), `validate-soil-moisture-runtime-proof` | Soil mapper tests plus the envelope-candidate and report-renderer dependencies; emits bounded QA artifacts and verifies the recorded authoring receipt | Path-scoped to the soil profile and named dependencies. The root `tests/runtime_proof/README.md` is not in its pull-request path filter. |
+| [`focus-mock-test.yml`](../../.github/workflows/focus-mock-test.yml), `finite-envelope-shape` | All three shared `unittest` modules, plus fixture-sidecar and validator-source checks; no packages installed | Every PR and push to `main`, plus manual dispatch. The companion `mock-focus-flows` job checks scaffold readiness; it does not start a runtime. |
+| [`soil-moisture-runtime-proof.yml`](../../.github/workflows/soil-moisture-runtime-proof.yml), `validate-soil-moisture-runtime-proof` | The four-file soil command above, QA report emission/upload, historical receipt replay and current artifact-integrity validation | Path-scoped for PRs and pushes to `main`, plus manual dispatch. This root README is outside its path filters. |
+| [`full-python-suite.yml`](../../.github/workflows/full-python-suite.yml), `test-full-local` | Collects this directory through `pytest tests` on Python 3.12 and 3.15, alongside the wider repository suite; skips and opt-in cases still apply | Every PR and push to `main`, plus manual dispatch; no path filter. This does not replace the soil workflow's separate report/upload/replay steps. |
 
 Other workflows whose names mention runtime or proof validate different
 contracts, artifacts, or application surfaces. Their existence does not imply
 collection of this directory.
 
 Hosted workflow success proves only the commands executed at that exact commit.
-This README does not establish that either job is a required check.
+This README does not establish that any listed job is a required check.
 
 ## What the suites prove
 
 ### Shared finite-outcome boundary
 
-The two shared modules establish bounded behavior around the four schema
-outcomes:
+The envelope and mock-adapter modules establish bounded behavior around the
+four schema outcomes:
 
 ```text
 ANSWER
@@ -134,6 +174,10 @@ The adapter suite inspects its source import surface and exercises isolated
 copies. That is useful no-I/O evidence for the adapter module, not proof that
 the whole test process, dependency installation, or a deployed runtime cannot
 access the network.
+
+The third shared module checks that the held Ollama adapter stays inert and
+rejects construction with its named admission hold. It never calls a provider
+or substitutes that hold exception for a finite response envelope.
 
 ### Soil-moisture profile
 
@@ -222,9 +266,9 @@ request; after merge, use a normal revert rather than rewriting shared history.
 ## Unresolved gaps
 
 - Complete evidence-resolution, policy, freshness, correction, release, client,
-  leakage, and rollback composition is not covered by these three modules.
-- The shared workflow covers bounded shape and adapter behavior, not the soil
-  mapper or a directory-wide runtime-proof matrix.
+  leakage, and rollback composition is not established by these suites.
+- The shared workflow covers bounded shape and adapter behavior; the soil and
+  full-suite workflows have separate collection and execution boundaries.
 - The soil workflow does not trigger when only this root README changes.
 - `make test` and `make validate` do not collect this directory.
 - Required-check status and accountable operational stewardship are unknown.

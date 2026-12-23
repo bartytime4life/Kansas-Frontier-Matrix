@@ -1,0 +1,325 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kansasfrontiermatrix.org/schemas/contracts/v1/release/geoparquet_gdal_pruning_observation.schema.json",
+  "$defs": {
+    "query": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "expected",
+        "command",
+        "observed_selection_counts",
+        "checks"
+      ],
+      "properties": {
+        "expected": {
+          "type": "object"
+        },
+        "command": {
+          "type": "object"
+        },
+        "observed_selection_counts": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "checks": {
+          "type": "object",
+          "additionalProperties": {
+            "enum": [
+              "PASS",
+              "FAIL",
+              "ERROR",
+              "NOT_PROVED",
+              "NOT_EXPOSED"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "profile",
+    "declared_default",
+    "candidate_version",
+    "revision",
+    "source_root",
+    "source_manifest_sha256",
+    "consumer_manifest_sha256",
+    "toolchain",
+    "tolerance_degrees",
+    "qualification",
+    "governance",
+    "carriers",
+    "queries"
+  ],
+  "properties": {
+    "profile": {
+      "const": "kfm.geoparquet-gdal-pruning-observation.v1"
+    },
+    "declared_default": {
+      "const": "1.1.0"
+    },
+    "candidate_version": {
+      "const": "2.0.0-rc.1"
+    },
+    "revision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "commit",
+        "tree",
+        "clean",
+        "inputs"
+      ],
+      "properties": {
+        "commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "tree": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "clean": {
+          "const": true
+        },
+        "inputs": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          },
+          "minProperties": 23
+        }
+      }
+    },
+    "source_root": {
+      "type": "string"
+    },
+    "source_manifest_sha256": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "consumer_manifest_sha256": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "toolchain": {
+      "type": "object"
+    },
+    "tolerance_degrees": {
+      "const": 1e-09
+    },
+    "qualification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "outcome",
+        "failed_checks",
+        "reason_codes",
+        "unproved_queries"
+      ],
+      "properties": {
+        "outcome": {
+          "enum": [
+            "PARTIAL",
+            "FAIL",
+            "ERROR",
+            "HOLD"
+          ]
+        },
+        "failed_checks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "reason_codes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "unproved_queries": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "governance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "default_changed",
+        "adoption_authorized",
+        "migration_authorized",
+        "release_authorized",
+        "deployment_authorized",
+        "publication_authorized"
+      ],
+      "properties": {
+        "default_changed": {
+          "const": false
+        },
+        "adoption_authorized": {
+          "const": false
+        },
+        "migration_authorized": {
+          "const": false
+        },
+        "release_authorized": {
+          "const": false
+        },
+        "deployment_authorized": {
+          "const": false
+        },
+        "publication_authorized": {
+          "const": false
+        }
+      }
+    },
+    "carriers": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "geographic-statistics",
+        "geographic-no-statistics",
+        "projected-statistics",
+        "projected-no-statistics"
+      ],
+      "properties": {
+        "geographic-statistics": {
+          "type": "object"
+        },
+        "geographic-no-statistics": {
+          "type": "object"
+        },
+        "projected-statistics": {
+          "type": "object"
+        },
+        "projected-no-statistics": {
+          "type": "object"
+        }
+      }
+    },
+    "queries": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "geographic-statistics--first-group",
+        "geographic-statistics--second-group",
+        "geographic-statistics--all-groups",
+        "geographic-statistics--coarse-empty",
+        "geographic-statistics--disjoint",
+        "geographic-statistics--boundary",
+        "geographic-no-statistics--first-group",
+        "geographic-no-statistics--second-group",
+        "geographic-no-statistics--all-groups",
+        "geographic-no-statistics--coarse-empty",
+        "geographic-no-statistics--disjoint",
+        "geographic-no-statistics--boundary",
+        "projected-statistics--first-group",
+        "projected-statistics--second-group",
+        "projected-statistics--all-groups",
+        "projected-statistics--coarse-empty",
+        "projected-statistics--disjoint",
+        "projected-statistics--boundary",
+        "projected-no-statistics--first-group",
+        "projected-no-statistics--second-group",
+        "projected-no-statistics--all-groups",
+        "projected-no-statistics--coarse-empty",
+        "projected-no-statistics--disjoint",
+        "projected-no-statistics--boundary"
+      ],
+      "properties": {
+        "geographic-statistics--first-group": {
+          "$ref": "#/$defs/query"
+        },
+        "geographic-statistics--second-group": {
+          "$ref": "#/$defs/query"
+        },
+        "geographic-statistics--all-groups": {
+          "$ref": "#/$defs/query"
+        },
+        "geographic-statistics--coarse-empty": {
+          "$ref": "#/$defs/query"
+        },
+        "geographic-statistics--disjoint": {
+          "$ref": "#/$defs/query"
+        },
+        "geographic-statistics--boundary": {
+          "$ref": "#/$defs/query"
+        },
+        "geographic-no-statistics--first-group": {
+          "$ref": "#/$defs/query"
+        },
+        "geographic-no-statistics--second-group": {
+          "$ref": "#/$defs/query"
+        },
+        "geographic-no-statistics--all-groups": {
+          "$ref": "#/$defs/query"
+        },
+        "geographic-no-statistics--coarse-empty": {
+          "$ref": "#/$defs/query"
+        },
+        "geographic-no-statistics--disjoint": {
+          "$ref": "#/$defs/query"
+        },
+        "geographic-no-statistics--boundary": {
+          "$ref": "#/$defs/query"
+        },
+        "projected-statistics--first-group": {
+          "$ref": "#/$defs/query"
+        },
+        "projected-statistics--second-group": {
+          "$ref": "#/$defs/query"
+        },
+        "projected-statistics--all-groups": {
+          "$ref": "#/$defs/query"
+        },
+        "projected-statistics--coarse-empty": {
+          "$ref": "#/$defs/query"
+        },
+        "projected-statistics--disjoint": {
+          "$ref": "#/$defs/query"
+        },
+        "projected-statistics--boundary": {
+          "$ref": "#/$defs/query"
+        },
+        "projected-no-statistics--first-group": {
+          "$ref": "#/$defs/query"
+        },
+        "projected-no-statistics--second-group": {
+          "$ref": "#/$defs/query"
+        },
+        "projected-no-statistics--all-groups": {
+          "$ref": "#/$defs/query"
+        },
+        "projected-no-statistics--coarse-empty": {
+          "$ref": "#/$defs/query"
+        },
+        "projected-no-statistics--disjoint": {
+          "$ref": "#/$defs/query"
+        },
+        "projected-no-statistics--boundary": {
+          "$ref": "#/$defs/query"
+        }
+      }
+    }
+  }
+}

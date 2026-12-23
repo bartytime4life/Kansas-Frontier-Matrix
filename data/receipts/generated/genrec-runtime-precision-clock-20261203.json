@@ -1,0 +1,130 @@
+{
+  "receipt_id": "genrec:runtime-precision-clock:20261203",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "tools/validators/validate_runtime_response_envelope.py",
+    "tests/validators/test_validate_runtime_response_envelope.py",
+    "tests/runtime_proof/test_envelope_finite_outcomes.py"
+  ],
+  "artifact_hashes": {
+    "tools/validators/validate_runtime_response_envelope.py": "sha256:dc915580b45f682566ff4ae0fd7f921e00bad673bc1e02fa942394d1c35fd211",
+    "tests/validators/test_validate_runtime_response_envelope.py": "sha256:b05d0d4b193f65e319ebfe8de8701148590e1f1379c961295e41369561c4aeb0",
+    "tests/runtime_proof/test_envelope_finite_outcomes.py": "sha256:63bd0262960da12f3d4f353505eea42b72eda0a58e6d69a73876e5dc54bd56d9"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "GPT-6 (Codex)",
+    "version": "exact served build not exposed"
+  },
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null
+  },
+  "inputs": {
+    "attached_docs": [
+      "CONTRIBUTING.md",
+      "docs/doctrine/directory-rules.md",
+      "docs/doctrine/ai-build-operating-contract.md",
+      "tools/validators/README.md",
+      "tests/validators/README.md",
+      "tests/runtime_proof/README.md",
+      "contracts/runtime/runtime_response_envelope.md",
+      "contracts/runtime/precision_actually_used.md",
+      "schemas/contracts/v1/runtime/runtime_response_envelope.schema.json"
+    ],
+    "evidence_hashes": [
+      "sha256:f8ccf92b31e5f0977876660269f0e02424878a79feac002a384c28f14193d113",
+      "sha256:44f7e94344cb42b630008eb0bc03a13fcb97dbdfba6f3e56579693a272571e6e",
+      "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+      "sha256:ba278afa855e588767ef0002609687a9cb4cd55e9a998e2d6ece25989bd34347",
+      "sha256:b7072fd09c7f7ba9b20fa4cd8b31584ad5df2dc5b760728759be9d6129ea774e",
+      "sha256:11cf02caa64e4c1858f1b1d387cc1ef9d062972137705508144b76be011934e1",
+      "sha256:ebfa833bdaf02ec40fea54291d83daece2156e25bd5ca3953814d5fe4414ddc6",
+      "sha256:72934281ed05651e31fb8af57802aea2101423e5cb9aca1b6f4f4f95ca8a7082",
+      "sha256:b137eeb489145cd58941e59280467d4370aa7e7dcdfe3a5833922fbbd9ac00f8"
+    ],
+    "evidence_refs": [
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/commit/ad6363a28bb573d0a2b8e60977832eef6918e68b",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/4416",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/3391",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6345",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6346"
+    ]
+  },
+  "truth_labels": {
+    "tools/validators/validate_runtime_response_envelope.py": "PROPOSED",
+    "tests/validators/test_validate_runtime_response_envelope.py": "PROPOSED",
+    "tests/runtime_proof/test_envelope_finite_outcomes.py": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "negative baseline",
+      "outcome": "PASS",
+      "reason": "Four actual CLI carriers falsely accept inverted intervals: submicrosecond, 41-digit fraction, equivalent-offset submicrosecond and lowercase t/z. Main ad6363a has identical semantic AST to the originally exercised 45e8698 source. Final new regressions produce 30 failed subcases before implementation, with 45 passing controls and five aggregate method passes; aggregate passes do not indicate successful negative cases. The local schema checker also falsely accepts a trailing newline in issued_at and observation intervals."
+    },
+    {
+      "gate": "focused conformance",
+      "outcome": "PASS",
+      "reason": "Python 3.12.14: 19 tests and 75 subtests pass. Exact ordering covers long fractions under Decimal contexts of precision 2 and 28, equal offsets/trailing zeros, lowercase T/Z variants, and min/max calendar years with offsets. Native unittest separately passes 11 canonical methods; the standard-library proof runs with -I -S and passes all eight methods without site packages."
+    },
+    {
+      "gate": "compatibility and scope",
+      "outcome": "PASS",
+      "reason": "Eight ordinary CLI commands preserve stdout/stderr/status byte-for-byte against main in the same checkout. Seven retained clock carriers have exact expected results and unchanged input bytes. All eight fixture files and canonical schema retain base bytes. Production AST edits are semantic_findings and the local format-checker binding, plus two private helpers; loader and CLI mode logic remain unchanged in this slice."
+    },
+    {
+      "gate": "repository validation",
+      "outcome": "PASS",
+      "reason": "Canonical make validate passes 29 registered validators and 516 schema/contract tests with 53 subtests. Whitespace checks pass. No schema, fixture, workflow, dependency, interpreter limit or source precision declaration changes."
+    },
+    {
+      "gate": "combined overlapping changes",
+      "outcome": "PASS",
+      "reason": "Automatic local merges of #6345 aae6d1d26b59244ab47d807d0253b3f052a90e5e, final decoder implementation c9657b2b536d078f5d69cc2811bdb250656fd9c0 and clock implementation e3633c59e7c48aaeeeb1df3ecc6753c2e560def0 are conflict-free after adopting the shared unittest.mock.patch import. Combined commit 58edc55d4fcc9bcd73f3d19c3a815e3c078d737c, tree e7fad02644ef1a77df3ddd3f9b3c2da523000386 passes 40 tests and 129 subtests. Only the two new receipts' non-executable gate metadata is finalized afterward; executable/test bytes remain identical. This is local author proof, not GitHub merge or independent review."
+    },
+    {
+      "gate": "native CI",
+      "outcome": "SKIPPED",
+      "reason": "Pending Draft PR creation at receipt emission; prior native checks qualify their own revisions only."
+    },
+    {
+      "gate": "independent and operational acceptance",
+      "outcome": "SKIPPED",
+      "reason": "Both suites are synthetic author validation, not independent human acceptance. Real-source recovery, consumer/provider integration, operational acceptance and independent review remain outstanding."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "precision-contract",
+      "validated": true,
+      "evidence_ref": "repo:contracts/runtime/precision_actually_used.md"
+    },
+    {
+      "id": "canonical-regression",
+      "validated": true,
+      "evidence_ref": "repo:tests/validators/test_validate_runtime_response_envelope.py"
+    },
+    {
+      "id": "standard-library-proof",
+      "validated": true,
+      "evidence_ref": "repo:tests/runtime_proof/test_envelope_finite_outcomes.py"
+    }
+  ],
+  "human_review": {
+    "state": "pending",
+    "reviewer_ids": [],
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-12-03T04:50:54.871011+00:00",
+  "emitter": "Codex",
+  "links": {
+    "pr_number": null,
+    "adr_link": null,
+    "drift_register_entry": null
+  },
+  "notes": "Four-path correction against main ad6363a28bb573d0a2b8e60977832eef6918e68b. Enforce existing RFC3339 date-time and start-no-later-than-end requirements without discarding declared fractional precision or overflowing calendar bounds during offset comparison. The strict format checker is instance-local. Preserve schema/fixture/dependency/workflow bytes and complete input declarations. Historical README inventory remains scoped to its pinned source. Revert these four paths together while preserving earlier fixes and receipts. Human review pending. No Ready, approval, merge, issue closure, deployment, source activation, scheduler/settings change or held issue-body publication."
+}

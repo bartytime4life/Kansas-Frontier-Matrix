@@ -1,3 +1,4 @@
+import { runFixture } from "./helpers/trusted-fixture.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
@@ -12,12 +13,12 @@ const transpile = (source) => ts.transpileModule(source, { compilerOptions: { mo
 const sceneSource = await read("app/scene-effects.ts");
 const sceneTree = ts.createSourceFile("effects.ts", sceneSource, ts.ScriptTarget.Latest, true);
 const declaration = (tree, statements, name) => statements.find((node) => ts.isVariableStatement(node) && node.declarationList.declarations.some((decl) => decl.name.getText(tree) === name)).declarationList.declarations.find((decl) => decl.name.getText(tree) === name);
-const stops = new Function(`${transpile(`const stops = ${declaration(sceneTree, sceneTree.statements, "KANSAS_FLYOVER").initializer.getText(sceneTree)};`)} return stops;`)();
+const stops = runFixture(`${transpile(`const stops = ${declaration(sceneTree, sceneTree.statements, "KANSAS_FLYOVER").initializer.getText(sceneTree)};`)} return stops;`);
 const pageSource = await read("app/page.tsx");
 const pageTree = ts.createSourceFile("page.tsx", pageSource, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 const home = pageTree.statements.find((node) => ts.isFunctionDeclaration(node) && node.name?.text === "Home");
 function evaluate(initializer, context) {
-  return new Function(...Object.keys(context), `${transpile(`const callback = ${initializer};`)} return callback;`)(...Object.values(context));
+  return runFixture(`${transpile(`const callback = ${initializer};`)} return callback;`, context);
 }
 const pageCallback = (name, context) => evaluate(declaration(pageTree, home.body.statements, name).initializer.getText(pageTree), context);
 const pageEffect = (needle, context) => {
@@ -49,7 +50,7 @@ test("real landscape callback preserves chosen source, scale, look, lens and dat
       for (const [key, before] of preserved) assert.deepEqual(context[key], before, key);
       assert.deepEqual(events.slice(0, 2), [["stopFlyover"], ["stopOrbit"]]);
       assert.ok(events.some(([name, enabled, scale]) => name === "terrainPresentation" && enabled && scale === 1.35));
-      assert.deepEqual(events.at(-1), ["camera", { center: [...stop.center], zoom: stop.zoom, pitch: stop.pitch, bearing: stop.bearing, duration: reduced ? 0 : 900, essential: false }]);
+      assert.deepEqual(structuredClone(events.at(-1)), ["camera", { center: [...stop.center], zoom: stop.zoom, pitch: stop.pitch, bearing: stop.bearing, duration: reduced ? 0 : 900, essential: false }]);
       const count = events.length;
       visit("return"); visit("unknown");
       assert.equal(events.length, count, "only the six approved viewpoints run");

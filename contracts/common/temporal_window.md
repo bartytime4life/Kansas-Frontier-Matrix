@@ -2,12 +2,15 @@
 doc_id: kfm://contract/common/temporal-window
 title: contracts/common/temporal_window.md — TemporalWindow Contract
 type: contract
-version: v0.3
+version: v0.4
 status: draft; proposed-schema-paired; executable-validator-profile
 owners: OWNER_TBD — Contract steward · Schema steward · Temporal steward · Policy steward · Validation steward · Release steward · Docs steward
 created: 2026-06-20
-updated: 2026-08-03
+updated: 2026-12-01
 policy_label: public; contracts; common; temporal-window; shared-kernel; time-aware; no-release-authority
+owning_root: contracts/
+responsibility: Define the proposed interval value object, its six existing time roles, bounded comparison rules, and consumer authority limits.
+truth_posture: PROPOSED semantic profile; CONFIRMED synthetic validation; external consumer compatibility, steward acceptance, and source truth remain unverified.
 related:
   - ./README.md
   - ../../schemas/contracts/v1/common/temporal_window.schema.json
@@ -19,6 +22,7 @@ related:
   - ../../docs/adr/ADR-0014-temporal-vocabulary--six-time-kinds-tracked.md
   - ../../docs/architecture/briefing-integration.md
 notes:
+  - "v0.4 documents exact existing interval ordering, lowercase date-time spelling, and finite UTC year-boundary handling without changing schema shape or time roles."
   - "v0.3 records the bounded no-network validator and non-vacuous fixture profile."
   - "The paired schema and its six enum values are unchanged and remain PROPOSED."
   - "The validator proves shape, aware timestamp syntax, bounded parsing, and start/end ordering only."
@@ -122,12 +126,38 @@ A valid candidate must satisfy all of the following:
 - `start`, `end`, and `time_kind` are present;
 - no undeclared top-level property is present;
 - both timestamps satisfy the schema date-time format and include timezone information;
-- after timezone normalization, `start` is less than or equal to `end`;
+- after timezone normalization, `start` is less than or equal to `end` at every supplied fractional digit;
 - the time kind is one of the current schema enum values;
 - input is finite UTF-8 JSON without duplicate object members;
 - the candidate is a bounded regular file, not a symlink, FIFO, device, or oversized input.
 
 Equal instants expressed through different offsets are valid. A syntactically valid timestamp can still represent the wrong kind of time for a consumer; the owning domain, evidence, and policy surfaces must decide that.
+
+### Exact comparison examples
+
+These checks apply to all six existing time kinds. Clock-only examples below
+share the date `2026-08-03`.
+
+| Case | Start and end | Result |
+|---|---|---|
+| Reversed sub-microsecond interval | `12:00:00.0000002Z` → `12:00:00.0000001Z` | Reject with `TEMPORAL_ORDER_INVALID` at `/end`. |
+| Equal instants across offsets | `12:00:00.0000001Z` → `07:00:00.00000010-05:00` | Pass; offset spelling and trailing zeros do not change the instant. |
+| Lowercase date-time spelling | `2026-08-03t12:00:00.000002z` → `2026-08-03T12:00:00.000001Z` | Reject the reversed interval; lowercase `t` or `z` must not bypass comparison. |
+| Local calendar boundary | Equal `0001-01-01T00:00:00+23:59` endpoints, or equal `9999-12-31T23:59:59-23:59` endpoints | Pass with the usual structured result; UTC normalization must not raise an uncaught exception. |
+| Missing, null, or malformed endpoint | Either required endpoint lacks a valid date-time | Reject with `SCHEMA_INVALID`; unknown endpoints are not an open-ended interval. |
+
+The validator preserves the RFC 3339 date-time spelling accepted by this schema:
+`T` or `t`, optional decimal fractional seconds, and `Z`, `z`, or an explicit
+`±HH:MM` offset. Comma fractions, compact dates or offsets, offset seconds,
+trailing whitespace, and impossible calendar values are rejected even when
+optional format-checking packages are absent. Clock hours are explicitly limited
+to `00`–`23`; an interpreter accepting ISO 8601 `24:00:00` does not widen this
+RFC 3339 profile. Parseable timezone-naive values
+also retain `TEMPORAL_TIMEZONE_REQUIRED`.
+
+This enforces the existing `start ≤ end` rule without rounding milliseconds or
+microseconds. It introduces no new time kind, precision limit, freshness rule,
+open-ended interval, or temporal-vocabulary decision.
 
 ## Validation profile
 
@@ -136,8 +166,8 @@ The bounded validator:
 - reads regular files only with no-follow and nonblocking safeguards where supported;
 - limits candidate size and JSON nesting depth;
 - rejects duplicate keys and non-finite number tokens;
-- validates against JSON Schema Draft 2020-12 with a format checker;
-- compares aware timestamps after UTC normalization;
+- validates against JSON Schema Draft 2020-12 with local date-time format enforcement;
+- compares aware timestamps at full supplied precision after UTC normalization;
 - emits deterministic JSON diagnostics without candidate values;
 - supports explicit files and a non-vacuous `--fixtures` profile;
 - performs no network access;

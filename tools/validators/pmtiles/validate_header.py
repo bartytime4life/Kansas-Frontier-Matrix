@@ -14,6 +14,7 @@ import math
 import re
 import struct
 import sys
+import zlib
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -202,7 +203,7 @@ def _bounded_gzip_decompress(raw: bytes) -> bytes:
     try:
         with gzip.GzipFile(fileobj=io.BytesIO(raw), mode="rb") as stream:
             decoded = stream.read(MAX_METADATA_BYTES + 1)
-    except (OSError, EOFError) as exc:
+    except (OSError, EOFError, zlib.error) as exc:
         raise HeaderValidationError("METADATA_DECOMPRESSION_INVALID") from exc
     if len(decoded) > MAX_METADATA_BYTES:
         raise HeaderValidationError("METADATA_TOO_LARGE")

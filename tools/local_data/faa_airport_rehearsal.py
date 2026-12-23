@@ -7,9 +7,13 @@ import importlib.util
 import json
 from pathlib import Path
 import sqlite3
+import sys
 import time
 
 ROOT = Path(__file__).resolve().parents[2]
+# Keep the documented direct-script invocation able to import the reviewed binding.
+if __package__ in (None, ""):
+    sys.path.insert(0, str(ROOT))
 spec = importlib.util.spec_from_file_location("faa_airports", ROOT / "pipelines/domains/roads-rail-trade/faa_airports.py")
 faa = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(faa)

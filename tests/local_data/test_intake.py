@@ -182,11 +182,21 @@ class ProfileTests(unittest.TestCase):
     def test_geoparquet_and_geopackage_catalogue_extents(self):
         p = self.profile("wells.parquet", geoparquet(b'{"primary_column":"geometry","columns":{"geometry":'
                                                      b'{"geometry_types":["Point"],"bbox":[-100,37,-96,39]}}}'))
-        self.assertEqual((p["format"]["kind"], p["spatial"]["bbox_wgs84"], p["spatial"]["geometry_types"]),
-                         ("geoparquet", [-100.0, 37.0, -96.0, 39.0], {"Point": None}))
+        self.assertEqual("geoparquet", p["format"]["kind"])
+        self.assertEqual([-100, 37, -96, 39], p["spatial"]["native_bbox"])
+        self.assertIsNone(p["spatial"]["bbox_wgs84"])
+        self.assertEqual("unknown", p["spatial"]["kansas"])
+        self.assertEqual("OGC:CRS84", p["spatial"]["crs"])
+        self.assertEqual({"Point": None}, p["spatial"]["geometry_types"])
+        self.assertIn("geoparquet_extent_unverified", p["issues"])
         projected = self.profile("utm.parquet", geoparquet(b'{"primary_column":"g","columns":{"g":{"crs":{"id":'
                                                            b'{"authority":"EPSG","code":26914}},"bbox":[500000,4100000,700000,4300000]}}}'))
         self.assertEqual("EPSG:26914", projected["spatial"]["crs"])
+        self.assertIsNone(projected["spatial"]["bbox_wgs84"])
+        unknown = self.profile("unknown-crs.parquet", geoparquet(b'{"primary_column":"g","columns":'
+                                                                  b'{"g":{"crs":null,"bbox":[-100,37,-96,39]}}}'))
+        self.assertIsNone(unknown["spatial"]["crs"])
+        self.assertIsNone(unknown["spatial"]["bbox_wgs84"])
         self.assertEqual("parquet", self.profile("plain.parquet", geoparquet(b'{"other":1}'))["format"]["kind"])
         path = self.dir / "layers.gpkg"
         with sqlite3.connect(path) as conn:
@@ -814,6 +824,60 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual(self.request("GET", "/api/budget")[1]["schema"], "kfm-github-storage-state/v1")
         self.assertEqual(self.request("GET", "/api/release-plan")[1]["selected"], [])
         self.assertEqual(self.request("POST", "/api/cancel", {})[1]["error"], "NO_ACTIVE_ANALYSIS")
+
+    def test_geoparquet_catalog_treats_fresh_and_legacy_extents_as_unverified(self):
+        root = self.root
+        raw = root / "data/raw/misc"
+        raw.joinpath("unverified.parquet").write_bytes(geoparquet(
+            b'{"primary_column":"g","columns":{"g":{"bbox":[-100,37,-96,39]}}}'
+        ))
+        intake.analyze(root)
+        listing = self.request("GET", "/api/items")[1]
+        geo = next(item for item in listing["items"] if item["kind"] == "geoparquet")
+        identity = geo["id"]
+        extent = [-100, 37, -96, 39]
+        self.assertIsNone(geo["bbox_wgs84"])
+        self.assertEqual("unknown", geo["kansas"])
+        with intake.open_index(root) as conn:
+            rowid, serialized = conn.execute(
+                "SELECT rowid, profile_json FROM items WHERE id=?", (identity,)
+            ).fetchone()
+            self.assertIsNone(conn.execute("SELECT rid FROM item_extent WHERE rid=?", (rowid,)).fetchone())
+            legacy_profile = json.loads(serialized)
+            legacy_profile["spatial"].update(bbox_wgs84=extent, kansas="intersects")
+            historical = json.dumps(legacy_profile)
+            conn.execute("UPDATE items SET profile_json=? WHERE rowid=?", (historical, rowid))
+            conn.execute("INSERT INTO item_extent VALUES (?,?,?,?,?)", (rowid, -100, -96, 37, 39))
+
+        params = "bbox=-98,37,-96,40"
+        status, filtered, _ = self.request("GET", f"/api/items?{params}&limit=1")
+        self.assertEqual(200, status)
+        self.assertEqual(1, filtered["total"])
+        self.assertEqual(1, filtered["spatial_unverified_geoparquet"])
+        self.assertEqual(["gauges.geojson"], [item["name"] for item in filtered["items"]])
+        status, all_extents, _ = self.request("GET", "/api/extents")
+        self.assertEqual(200, status)
+        self.assertEqual(["geojson"], [item["properties"]["kind"] for item in all_extents["features"]])
+        self.assertEqual(1, self.request("GET", f"/api/extents?{params}")[1]["spatialUnverifiedGeoParquet"])
+        self.assertEqual(0, self.request("GET", f"/api/items?{params}&text=gauges")[1]["spatial_unverified_geoparquet"])
+        self.assertEqual(1, self.request("GET", f"/api/items?{params}&offset=10")[1]["spatial_unverified_geoparquet"])
+        unfiltered = intake.list_items(root, read_only=True)
+        kept = next(item for item in unfiltered["items"] if item["id"] == identity)
+        self.assertIsNone(kept["bbox_wgs84"])
+        self.assertEqual("unknown", kept["kansas"])
+        self.assertEqual(1, intake.list_items(root, bbox=extent, read_only=True)["spatial_unverified_geoparquet"])
+        detail = intake.get_item(root, identity, read_only=True)
+        card = intake_route.metadata_card(detail, detail["profile"], detail["decision"])
+        self.assertIsNone(card["spatial"]["bbox_wgs84"])
+        self.assertIsNone(card["spatial"]["crs"])
+        self.assertEqual("unknown", card["spatial"]["kansas"])
+        with intake.open_index(root, read_only=True) as conn:
+            self.assertEqual(historical, conn.execute(
+                "SELECT profile_json FROM items WHERE id=?", (identity,)
+            ).fetchone()[0])
+            self.assertEqual((rowid,), conn.execute(
+                "SELECT rid FROM item_extent WHERE rid=?", (rowid,)
+            ).fetchone())
 
     def test_unexpected_failures_are_reported_without_internals(self):
         original = intake_service.intake.overview

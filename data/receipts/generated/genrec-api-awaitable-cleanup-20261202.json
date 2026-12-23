@@ -1,0 +1,88 @@
+{
+  "receipt_id": "genrec-api-awaitable-cleanup-20261202",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "apps/governed-api/src/governed_api/stub.py",
+    "apps/governed-api/tests/test_api_failure_fixtures.py",
+    "apps/governed-api/README.md"
+  ],
+  "artifact_hashes": {
+    "apps/governed-api/src/governed_api/stub.py": "sha256:4053fc58f81435190df8095f55667522549857baaa361741394d16aa8be74cd7",
+    "apps/governed-api/tests/test_api_failure_fixtures.py": "sha256:8d8bddd93ec7b3411296732c6b986e8505d331af33934c6d6349b47d1f275e18",
+    "apps/governed-api/README.md": "sha256:ec19a373603bdba19b0b5382c82c9fa33a9d1ed14300d6b6d3ba32f70bb379b8"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "GPT-6 (Codex)",
+    "version": "runtime revision not exposed"
+  },
+  "prompt_or_contract": "sha256:4d4b17211e877e4806ec11711957207fcfafebe8db0796d98a855c21cd73050e",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null,
+    "max_tokens": null,
+    "tools_enabled": [
+      "GitHub connector",
+      "Python and Git in isolated workspace"
+    ]
+  },
+  "inputs": {
+    "attached_docs": [],
+    "evidence_refs": [
+      "github:repo:bartytime4life/Kansas-Frontier-Matrix@34bc1074526d99d2d9727b5ee69767d270494290",
+      "github:issue:bartytime4life/Kansas-Frontier-Matrix#4416",
+      "repo:contracts/runtime/runtime_response_envelope.md@34bc1074526d99d2d9727b5ee69767d270494290",
+      "repo:docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md@34bc1074526d99d2d9727b5ee69767d270494290"
+    ]
+  },
+  "truth_labels": {
+    "apps/governed-api/src/governed_api/stub.py": "PROPOSED",
+    "apps/governed-api/tests/test_api_failure_fixtures.py": "PROPOSED",
+    "apps/governed-api/README.md": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "base-reproduction",
+      "outcome": "PASS",
+      "reason": "The final failure-fixture module reproduces eight failures and 35 passing controls against the unchanged base stub. Failures cover native cleanup RuntimeError, TimeoutError and CancelledError, custom close lookup/call, and custom class lookup or spoofing. Fifteen cases extend the existing 28."
+    },
+    {
+      "gate": "local-api-suite",
+      "outcome": "PASS",
+      "reason": "All 385 API tests pass on Python 3.12.14, including actual WSGI HTTP 500/ERROR/INVALID_RESPONSE, safe headers and body, subsequent valid requests, native coroutine closure, untouched custom behavior and KeyboardInterrupt/SystemExit propagation. Existing async-helper and fifteen versioned-domain transport controls pass. An initial sparse-checkout collection failure was resolved by materializing the existing boundary-test support files; no dependencies or tests were weakened."
+    },
+    {
+      "gate": "static-and-docs",
+      "outcome": "PASS",
+      "reason": "Python parsing, whitespace and the existing import boundary pass. Documentation has zero errors and the same eleven metadata warnings as the base. All 61 relative link/fragment occurrences verify. Dispatcher, response schema and API workflow bytes remain unchanged."
+    },
+    {
+      "gate": "native-ci-and-acceptance",
+      "outcome": "SKIPPED",
+      "reason": "This authoring receipt precedes publication. Exact-candidate native API and broader CI results must be recorded separately. Real consumer/provider recovery, independent human acceptance, deployment and source activation remain unestablished."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "existing-negative-envelope-contract",
+      "validated": true,
+      "evidence_ref": "repo:contracts/runtime/runtime_response_envelope.md"
+    },
+    {
+      "id": "actual-wsgi-regressions",
+      "validated": true,
+      "evidence_ref": "repo:apps/governed-api/tests/test_api_failure_fixtures.py"
+    }
+  ],
+  "human_review": {
+    "reviewer_ids": [],
+    "state": "pending",
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-12-02T01:39:09.875795Z",
+  "emitter": "Codex",
+  "notes": "Bounded legacy synchronous guard repair. Exact native coroutine type is required before best-effort close; custom awaitables and objects reach the existing plain-JSON guard without protocol probing. Ordinary cleanup failures retain INVALID_RESPONSE. No new route, schema, dependency, workflow, store write, endpoint activation, telemetry, source access, merge or deployment. Broader #4416 acceptance remains open."
+}

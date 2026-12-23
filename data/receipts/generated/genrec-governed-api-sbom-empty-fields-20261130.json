@@ -1,0 +1,100 @@
+{
+  "receipt_id": "genrec-governed-api-sbom-empty-fields-20261130",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "infra/docker/Dockerfile.governed-api",
+    "infra/docker/README.md",
+    "tests/ci/test_review_image_evidence.py",
+    "tools/ci/collect_review_image_evidence.py"
+  ],
+  "artifact_hashes": {
+    "infra/docker/Dockerfile.governed-api": "sha256:0474b798fc81c6b6ee7f1b966d4525eaf00bdee71ef205991c78422cb5a2406d",
+    "infra/docker/README.md": "sha256:02f3b9cd2bd3fdcf6c2f213e1af61b93d636335e6f0f6940728ede9bd1757c21",
+    "tests/ci/test_review_image_evidence.py": "sha256:72cb9c1aec0e662380e8503ed0c3fcb450326e82dc39b905de1851c6d7f2dd38",
+    "tools/ci/collect_review_image_evidence.py": "sha256:4b06050d1a8c22b483235d45bed007041fb8c1968f3d6927f0c000fd1346bf31"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "GPT-6 / Codex",
+    "version": "Exact runtime revision not exposed"
+  },
+  "prompt_or_contract": "sha256:02f3b9cd2bd3fdcf6c2f213e1af61b93d636335e6f0f6940728ede9bd1757c21",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null,
+    "max_tokens": null,
+    "tools_enabled": [
+      "native GitHub Trivy job inspection",
+      "synthetic empty-field regression before and after correction"
+    ]
+  },
+  "inputs": {
+    "evidence_hashes": [
+      "sha256:44f7e94344cb42b630008eb0bc03a13fcb97dbdfba6f3e56579693a272571e6e",
+      "sha256:1f8e69ef2ac70eea1b8db372462aa6ff7348f499b0dfd0e49f1849c31fc3cebd",
+      "sha256:75bd2857389716e2620d870430dff006003b7dd816495b6f49ef74da2a492dae"
+    ],
+    "attached_docs": [
+      "docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md",
+      "infra/docker/README.md"
+    ],
+    "evidence_refs": [
+      "repo:initial-image-evidence@d452b08650f48aa18db1246cbd7d643e2ccf6a1e",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/actions/runs/46447826299/job/141949879503",
+      "https://github.com/aquasecurity/trivy/blob/v0.73.0/docs/guide/supply-chain/sbom.md"
+    ]
+  },
+  "truth_labels": {
+    "infra/docker/Dockerfile.governed-api": "CONFIRMED",
+    "infra/docker/README.md": "CONFIRMED",
+    "tests/ci/test_review_image_evidence.py": "PROPOSED",
+    "tools/ci/collect_review_image_evidence.py": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "native-initial-observation",
+      "outcome": "FAIL",
+      "reason": "At d452b086, the real image build, immutable-ID vulnerability/secret scan and CycloneDX inventory generation pass. The collector fails before retention because it rejects the presence of the optional vulnerabilities field; inventory generation explicitly logs security scanning disabled. This failure is preserved, not counted as an accepted packet."
+    },
+    {
+      "gate": "empty-field-regression-before-fix",
+      "outcome": "FAIL",
+      "reason": "Two new cases fail on the initial collector: an optional vulnerabilities field serialized as null or an empty list. The absent-field case passes. These are empty inventories, not reported vulnerability entries."
+    },
+    {
+      "gate": "focused-successor-regression",
+      "outcome": "PASS",
+      "reason": "34 tests pass after the bounded correction: absent/null/empty optional vulnerability fields are accepted, while nonempty findings remain rejected. Existing image/source/version identity checks, negative scan outcome retention, failure aggregation, log replay and static infrastructure tests pass."
+    },
+    {
+      "gate": "native-corrected-packet",
+      "outcome": "SKIPPED",
+      "reason": "NOT_RUN at authoring time. A successor GitHub CI execution must verify real Trivy output and the completed artifact packet; synthetic tests do not establish native compatibility."
+    }
+  ],
+  "policy_decisions": [
+    "docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md"
+  ],
+  "citations": [
+    {
+      "id": "native-trivy-inventory-and-collector-rejection",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/actions/runs/46447826299/job/141949879503"
+    }
+  ],
+  "human_review": {
+    "state": "pending",
+    "reviewer_ids": [],
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-11-30T15:18:59.931001+00:00",
+  "emitter": "Codex bounded CycloneDX empty-field compatibility correction",
+  "links": {
+    "pr_number": 6229,
+    "adr_link": "docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md",
+    "drift_register_entry": null
+  },
+  "notes": "Only the collector and its regression change. The unchanged Dockerfile/README are bound for the existing image-receipt gate. Preserve and replay the first image-evidence receipt at d452b08650f48aa18db1246cbd7d643e2ccf6a1e and the documentation receipt at b7aec0e48185e323b10b5e8b81593897e666096c. No scan threshold, scanner selection, permissions, action/version pin or failure gate is weakened. Native acceptance remains pending; this is not license, signature, application or deployment acceptance."
+}

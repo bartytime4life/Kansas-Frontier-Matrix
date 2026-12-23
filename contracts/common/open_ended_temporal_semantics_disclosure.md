@@ -2,11 +2,11 @@
 doc_id: kfm://contract/common/open-ended-temporal-semantics-disclosure
 title: OpenEndedTemporalSemanticsDisclosureCandidate Contract
 type: semantic-contract
-version: v1.0.0
+version: v1.1.0
 status: proposed-inactive; fixture-only; no-network; non-authoritative
 owners: OWNER_TBD — Common contract steward · Temporal steward · Evidence steward · Validation steward
 created: 2026-08-11
-updated: 2026-08-11
+updated: 2026-12-01
 owning_root: contracts/
 policy_label: internal; common; temporal; open-ended; as-of; disclosure; auditability
 responsibility: Define fixture-only semantics for explicit, unknown-end, current-until-superseded, and now-relative periods without creating temporal truth, evidence, policy, review, release, or publication authority.
@@ -51,6 +51,29 @@ It does **not** resolve the claim scope or evidence, prove a source’s time mea
 | `NOW_RELATIVE` | `end: null`, pinned `as_of_time`, and explicit clock role used to resolve “now.” | `NOW_RESOLVED_AT_AS_OF` |
 
 `OBSERVED_TIME`, `SOURCE_TIME`, `TRANSACTION_TIME`, and `RELEASE_TIME` are disclosure roles, not claims that those clocks are equivalent. The profile deliberately does not infer one role from another.
+
+## Exact order and missing values
+
+Comparisons retain every supplied fractional digit. For example, a start at
+`2026-08-03T12:00:00.0000001Z` and end at `.0000002Z` in that same second form
+a positive interval. An as-of time at `.0000001Z` precedes a start at
+`.0000002Z`; rounding both to microseconds must not make that declaration pass.
+
+| Field relationship | Required behavior |
+|---|---|
+| Finite end | `start < end`; equality or reversal yields `TIME_ORDER_INVALID`. |
+| Present as-of time | `start <= as_of_time`; equality is allowed for every end semantics. |
+| Null end | Its meaning comes from `UNKNOWN_END`, `CURRENT_UNTIL_SUPERSEDED`, or `NOW_RELATIVE`; it never becomes a far-future timestamp. |
+| Present but rejected clock | Report its UTC diagnostic; do not reinterpret it as an absent end or as-of value. |
+
+Timestamps use timezone-aware RFC 3339 syntax. The profile retains literal
+uppercase `Z` as its UTC requirement: lowercase `t` is accepted, while lowercase
+`z` or a numeric offset yields `DENY` / `UTC_TIMESTAMP_REQUIRED`. Comparisons
+using a rejected clock are skipped, and other semantic checks still run.
+Malformed calendar or clock values receive `ERROR` / `SCHEMA_INVALID`, even
+without optional format packages. The complete candidate except
+`profile_spec_hash`, including `observed_at` and original timestamp spelling,
+remains hash-bound and unmodified.
 
 ## Profile fields
 

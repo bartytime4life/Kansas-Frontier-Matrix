@@ -29,7 +29,7 @@ truth_posture: NEEDS VERIFICATION — owning_root, responsibility, and truth_pos
 
 [![Status: draft](https://img.shields.io/badge/status-draft-orange)](#status)
 [![Authority: docs-companion](https://img.shields.io/badge/authority-docs--companion-blue)](#authority-level)
-[![Truth posture: cite--or--abstain](https://img.shields.io/badge/truth--posture-cite--or--abstain-success)](../../doctrine/truth-posture.md)
+[![Truth posture: cite--or--abstain](https://img.shields.io/badge/truth--posture-cite--or--abstain-success)](../../../doctrine/truth-posture.md)
 <!-- TODO: replace with real Shields.io endpoints once wired -->
 [![CI: NEEDS VERIFICATION](https://img.shields.io/badge/CI-NEEDS%20VERIFICATION-lightgrey)](#validation)
 

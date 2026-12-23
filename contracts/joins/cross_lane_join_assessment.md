@@ -6,7 +6,7 @@ version: v0.1.0
 status: proposed; fixture-first; dry-run; local-only; non-authoritative
 owners: OWNER_TBD — join steward; participating domain stewards; evidence steward; sensitivity steward; validation steward
 created: 2026-08-09
-updated: 2026-09-02
+updated: 2026-12-02
 policy_label: repository-facing; cross-domain-join; sql-first; non-publisher; fail-closed
 owning_root: contracts/
 responsibility: Define a deterministic dry-run assessment for exact-key and synthetic spatial-temporal join candidates while preserving endpoint roles, evidence, sensitivity, and non-publisher effects.
@@ -21,6 +21,7 @@ related:
   - ../../tests/joins/test_cross_lane_source_role_schema_guard.py
   - ../../tests/joins/test_cross_lane_synthetic_role_guard.py
   - ../../tests/joins/test_cross_lane_temporal_boundary_guard.py
+  - ../../tests/joins/test_cross_lane_time_precision.py
   - ../../tests/joins/test_cross_lane_workflow_propagation.py
   - ../../tests/joins/test_cross_lane_domain_alias_guard.py
   - ../../tests/joins/test_cross_lane_domain_alias_dependency_guard.py
@@ -85,6 +86,46 @@ The unresolved-alias projection is also a validator dependency. If `control_plan
 For `SPATIAL_TEMPORAL`, zero-tolerance intervals that only touch at `left.valid_to == right.valid_from` or `right.valid_to == left.valid_from` also fail `JOIN_PREDICATE_MATCHED`. The shared `TemporalWindow` contract explicitly treats boundary inclusivity as compatibility-significant rather than globally settled, so this join profile must not silently choose closed-interval semantics. Boundary-touch inputs therefore return `ABSTAIN` / `NO_JOIN_CANDIDATE` with reason `TEMPORAL_BOUNDARY_AMBIGUOUS` and obligation `ROUTE_TO_PAIR_TEMPORAL_SEMANTICS`. A genuine interval overlap remains eligible, and a positive declared tolerance remains an explicit bounded comparison rule rather than an implied repository-wide time convention.
 
 Disposition precedence preserves mandatory trust routes. Same-domain scope routing remains first because the generic cross-lane helper does not own domain-local work. For distinct raw domains, unavailable dependencies produce `ERROR`, and living-person or blocked sensitive geometry produces `DENY`. Missing EvidenceRefs then retain `EVIDENCE_REF_MISSING`, and restricted generalized context retains `SENSITIVITY_REVIEW_REQUIRED`, before an unresolved alias collision can route the request to alias review. Alias review never downgrades a system error or privacy/sensitivity denial, and never hides evidence or sensitivity-review obligations.
+
+### Exact declared-clock comparisons
+
+Endpoint validity, evaluation order, overlap and tolerance use the complete
+RFC 3339 fractional declaration. The helper compares whole UTC seconds and
+exact decimal fractions separately. It adds the declared integer tolerance to
+whole seconds, without rounding fractions or overflowing the local calendar
+when an offset or tolerance crosses its limits. Original timestamp strings
+remain in the assessment and its identity projection.
+
+| Declared relationship | Result |
+| --- | --- |
+| Positive overlap, even below one microsecond | Remains eligible for `ALLOW / JOIN_CANDIDATE`. |
+| Equal boundary instants at zero tolerance, including equivalent offsets or trailing fractional zeros | `ABSTAIN / TEMPORAL_BOUNDARY_AMBIGUOUS`. |
+| Gap exactly equal to a positive declared tolerance | Remains eligible for a candidate. |
+| Gap greater than tolerance by any declared fraction | `ABSTAIN / JOIN_PREDICATE_NOT_SATISFIED`. |
+| Endpoint start equal to or later than its end | Validation fails with `ENDPOINT_INTERVAL_INVALID`. |
+| Evaluation earlier than either endpoint's end by any declared fraction | Validation fails with `JOIN_EVALUATION_TIME_INVALID`. |
+
+For example, an end at `01:00:00.0000001Z` and a next start at
+`01:00:01.0000002Z` have a gap of 1.0000001 seconds. A one-second tolerance
+cannot admit that pair. An end at `01:00:00.0000002Z` and a next start at
+`01:00:00.0000001Z` have a real overlap rather than equal boundaries.
+
+```mermaid
+flowchart LR
+    A[Declared timestamps] --> B[Whole UTC seconds and exact fractions]
+    B --> C[Check interval and evaluation order]
+    B --> D[Compare overlap, boundary equality and tolerance]
+    D --> E[Apply existing domain, evidence and sensitivity routes]
+    C --> F[Validate the sealed assessment]
+    E --> F
+```
+
+Both exact-key and spatial-temporal reports retain the existing interval and
+evaluation checks. The CLI rejects an invalid derived assessment with exit 1
+and finite findings; a valid abstention report still exits 0. This compares
+synthetic declarations. It does not authenticate source clocks, decide unknown
+validity or pair-specific boundary semantics, execute a real spatial join,
+quantify uncertainty, or establish independent consumer acceptance.
 
 ## Join mechanics
 

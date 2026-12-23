@@ -61,7 +61,7 @@ notes:
 > **Inspected repository state:** at base commit `66c3a125942c1a4187a4a7bb3152285b5c9d93e2`, this path contains this README. Direct probes found no `pyproject.toml`, source-root README, or test-root README beneath the SoilGrids product lane, and no package/test roots at the parent ISRIC lane's common paths. The SoilGrids registry entry is a `PROPOSED` placeholder. No executable connector, accepted SourceDescriptor, activation decision, fixture corpus, connector-local test collection, source payload, run receipt, or runtime result was verified.
 
 > [!CAUTION]
-> **Do not activate from placeholders.** [`data/registry/sources/soil/isric-soilgrids.yaml`](../../../data/registry/sources/soil/isric-soilgrids.yaml) does not contain a complete SourceDescriptor. Documentation, directory presence, public endpoint reachability, or a source URL cannot replace a validated descriptor plus explicit activation decision.
+> **Do not activate from placeholders.** No SoilGrids SourceDescriptor exists. `data/registry/sources/soil/isric-soilgrids.yaml` was an empty placeholder and was removed on 2026-12-22. Documentation, directory presence, public endpoint reachability, or a source URL cannot replace a validated descriptor plus explicit activation decision.
 
 > [!WARNING]
 > **Modeled role and support type are separate.** An accepted use of SoilGrids is expected to carry `source_role = modeled` and a Soil support type equivalent to `gridded_derivative_soil`. “Context” may describe downstream use, but it is not a substitute source role. Neither label authorizes an observed, regulatory, parcel, field, suitability, or release claim.

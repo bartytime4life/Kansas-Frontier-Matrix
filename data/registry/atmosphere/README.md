@@ -215,7 +215,7 @@ This inventory is grounded in the pinned repository search and exact file reads 
 | `data/registry/atmosphere/README.md` | This compatibility-parent README | No registry payload, activation, policy, proof, release, or public-serving state |
 | [`sources/README.md`](sources/README.md) | No-independent-write Atmosphere source compatibility view | No local source authority or descriptor inventory |
 | [`data/registry/sources/atmosphere/README.md`](../sources/atmosphere/README.md) | Draft subtype-first source-lane README | No accepted schema, active admission, complete inventory, or runtime reader |
-| [`aqs.source.json`](../sources/atmosphere/aqs.source.json) | `PROPOSED` placeholder linked to an Atmosphere verification backlog | Not a conformant or active AQS `SourceDescriptor` |
+| `aqs.source.json` (empty placeholder, removed 2026-12-22) | `PROPOSED` placeholder linked to an Atmosphere verification backlog | Not a conformant or active AQS `SourceDescriptor` |
 | [`knowledge_character.json`](../sources/atmosphere/knowledge_character.json) | `PROPOSED` placeholder created from documentation inventory | Not accepted vocabulary, source-role, or admission authority |
 | [`source_authority_register.yaml`](../../../control_plane/source_authority_register.yaml) | `PROPOSED` metadata with an empty `entries` list | No active source, steward assignment, rights clearance, or activation decision |
 | [Atmosphere registry schema index](../../../schemas/contracts/v1/domains/atmosphere/registry/README.md) | Draft documentation index | No concrete registry-schema inventory or accepted schema home |
@@ -436,7 +436,7 @@ Before merge, rollback is closing the draft pull request and leaving the branch 
 | [Canonical source registry](../sources/README.md) | Source-family parent; current README maturity does not elevate placeholder records |
 | [Atmosphere source lane](../sources/atmosphere/README.md) | Subtype-first Atmosphere source-registry surface |
 | [Domain-first source view](sources/README.md) | No-independent-write compatibility boundary |
-| [`aqs.source.json`](../sources/atmosphere/aqs.source.json) | `PROPOSED` placeholder; not active admission evidence |
+| `aqs.source.json` (empty placeholder, removed 2026-12-22) | `PROPOSED` placeholder; not active admission evidence |
 | [`knowledge_character.json`](../sources/atmosphere/knowledge_character.json) | `PROPOSED` placeholder; not accepted vocabulary or authority |
 | [Source Descriptor Standard](../../../docs/sources/SOURCE_DESCRIPTOR_STANDARD.md) | Draft human guidance for source identity, role, rights, sensitivity, cadence, and citation |
 | [SourceDescriptor contract](../../../contracts/source/source_descriptor.md) | Draft semantic contract and anti-collapse rules |

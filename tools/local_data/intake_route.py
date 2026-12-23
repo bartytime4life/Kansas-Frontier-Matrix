@@ -212,9 +212,19 @@ def decide(item: dict, profile: dict, budget: dict, *, planned_bytes: int = 0) -
     }
 
 
+def catalog_spatial(profile: dict) -> dict:
+    """Use footprint facts safe for current catalog views and new metadata cards."""
+    spatial = profile["spatial"]
+    if profile["format"]["kind"] != "geoparquet":
+        return spatial
+    # Older profiles can hold a populated WGS84 bbox derived only from the footer.
+    return {**spatial, "crs": None, "bbox_wgs84": None, "kansas": "unknown"}
+
+
 def metadata_card(item: dict, profile: dict, decision: dict) -> dict:
     """Small, byte-free description suitable for review in a repository pull request."""
     declared = item.get("declared") or {}
+    spatial = catalog_spatial(profile)
     card = {
         "schema": "kfm-intake-card/v1",
         "item_id": item["id"],
@@ -227,7 +237,7 @@ def metadata_card(item: dict, profile: dict, decision: dict) -> dict:
         "license_id": (declared.get("rights") or {}).get("license_id"),
         "domain": decision.get("domain"),
         "format": profile.get("format"),
-        "spatial": {k: profile.get("spatial", {}).get(k) for k in ("crs", "bbox_wgs84", "kansas")},
+        "spatial": {key: spatial.get(key) for key in ("crs", "bbox_wgs84", "kansas")},
         "temporal": profile.get("temporal"),
         "structure": {k: v for k, v in profile.get("structure", {}).items() if k != "fields"},
         "fields": (profile.get("structure", {}).get("fields") or [])[:60],

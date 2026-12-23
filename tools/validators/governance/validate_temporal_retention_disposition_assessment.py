@@ -6,9 +6,11 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import re
 import sys
 from dataclasses import dataclass
 from datetime import datetime
+from decimal import Decimal
 from itertools import islice
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
@@ -33,6 +35,11 @@ FIXTURES = (
 PREFIX = "kfm:temporal-retention:"
 MAX_BYTES = 4 * 1024 * 1024
 MAX_FINDINGS = 100
+RFC3339 = re.compile(
+    r"[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt](?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]"
+    r"(?:\.([0-9]+))?(?:[Zz]|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])"
+)
+Instant = tuple[int, Decimal]
 EXPECTED_LIMITATIONS = [
     "fixture_only",
     "no_disposition_execution",
@@ -87,11 +94,25 @@ def _pointer(parts: Iterable[Any]) -> str:
     return "/" + "/".join(encoded) if encoded else "/"
 
 
-def _time(value: object) -> datetime | None:
+def _instant(value: str) -> Instant:
+    match = RFC3339.fullmatch(value)
+    if match is None:
+        raise ValueError("Expected a timezone-aware RFC 3339 date-time")
+    normalized = value[:-1] + "+00:00" if value.endswith(("Z", "z")) else value
+    parsed = datetime.fromisoformat(normalized)
+    offset = parsed.utcoffset()
+    assert offset is not None
+    seconds = (parsed.toordinal() * 86400 + parsed.hour * 3600
+               + parsed.minute * 60 + parsed.second - int(offset.total_seconds()))
+    # Exact fraction comparison does not round or rewrite identity inputs.
+    return seconds, Decimal("0." + (match[1] or "0"))
+
+
+def _time(value: object) -> Instant | None:
     if not isinstance(value, str):
         return None
     try:
-        return datetime.fromisoformat(value[:-1] + "+00:00" if value.endswith("Z") else value)
+        return _instant(value)
     except ValueError:
         return None
 
@@ -288,13 +309,21 @@ def recompute_decision(value: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def _schema_findings(value: Mapping[str, Any]) -> tuple[Finding, ...]:
+    checker = FormatChecker()
+
+    @checker.checks("date-time", raises=ValueError)
+    def aware_datetime(value: object) -> bool:
+        if isinstance(value, str):
+            _instant(value)
+        return True
+
     try:
         schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
         Draft202012Validator.check_schema(schema)
         errors = list(
             islice(
                 Draft202012Validator(
-                    schema, format_checker=FormatChecker()
+                    schema, format_checker=checker
                 ).iter_errors(value),
                 MAX_FINDINGS + 1,
             )

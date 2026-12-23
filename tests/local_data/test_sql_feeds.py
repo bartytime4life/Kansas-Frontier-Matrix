@@ -265,6 +265,42 @@ class CoreTests(FeedCase):
                 self.assertRaisesRegex(core.FeedError, "FETCH_FAILED https://x/file"):
             core.http_fetch("https://x/file", limit=10)
 
+    def test_memory_fetch_retries_clean_eof_and_rejects_exhausted_resets(self):
+        class Socket:
+            def __init__(self, body):
+                self.wire = io.BytesIO(b"HTTP/1.1 200 OK\r\nContent-Length: 6\r\n\r\n" + body)
+
+            def makefile(self, *_):
+                return self.wire
+
+        replies = [http.client.HTTPResponse(Socket(body)) for body in (b"{}", b"abcdef")]
+        for response in replies:
+            response.begin()
+        with patch("urllib.request.urlopen", side_effect=replies) as opened, patch("time.sleep"):
+            self.assertEqual(core.http_fetch("https://x/file", limit=10).body, b"abcdef")
+        self.assertEqual(opened.call_count, 2)
+        with patch("urllib.request.urlopen", side_effect=ConnectionResetError()) as opened, patch("time.sleep"), \
+                self.assertRaisesRegex(core.FeedError, "FETCH_FAILED"):
+            core.http_fetch("https://x/file", limit=10)
+        self.assertEqual(opened.call_count, 3)
+
+    def test_streamed_download_retries_clean_eof_before_content_length(self):
+        class Socket:
+            def __init__(self, body):
+                self.wire = io.BytesIO(b"HTTP/1.1 200 OK\r\nContent-Length: 6\r\n\r\n" + body)
+
+            def makefile(self, *_):
+                return self.wire
+
+        replies = [http.client.HTTPResponse(Socket(body)) for body in (b"ab", b"abcdef")]
+        for response in replies:
+            response.begin()
+        dest = self.root / "download.bin"
+        with patch("urllib.request.urlopen", side_effect=replies) as opened, patch("time.sleep"):
+            core.http_download("https://x/file", dest, limit=10)
+        self.assertEqual(opened.call_count, 2)
+        self.assertEqual(dest.read_bytes(), b"abcdef")
+
     def test_a_refused_answer_carries_the_providers_retry_after(self):
         def refuse(code, **headers):
             message = email.message.Message()
@@ -523,6 +559,86 @@ class CaptureTests(FeedCase):
                                                             "featureCount": len(features), "sourceUrl": f"https://{source}.example/api"}))
         return digest
 
+    def test_capture_reads_existing_receipts_once_before_taking_writer_lock(self):
+        init_store(self.root)
+        budget = fixtures.budget(github_limit_bytes=10**12, reserved_for_code_and_interface_bytes=10**11, committed=[])
+        directory = self.root / "data/receipts/ingest/pc-pipeline"
+        feature = {"type": "Feature", "geometry": {"type": "Point", "coordinates": [-98, 38]}, "properties": {}}
+        first = directory / (self.capture("usgs-earthquakes", [{**feature, "id": "quake"}]) + ".json")
+        late = directory / (self.capture("usgs-streamflow", [{**feature, "id": "gauge"}]) + ".json")
+        intake.analyze(self.root, budget=budget)
+        late_receipt = late.read_bytes()
+        late.unlink()
+        observed = []
+        read_text, pipeline_lock = Path.read_text, core.pipeline_lock
+
+        def record_read(path, *args, **kwargs):
+            if path in {first, late}:
+                observed.append((path, self.ctx.lock_depth))
+            return read_text(path, *args, **kwargs)
+
+        def publish_before_lock(ctx, *args, **kwargs):
+            if not late.exists():
+                late.write_bytes(late_receipt)
+            return pipeline_lock(ctx, *args, **kwargs)
+
+        with patch.object(Path, "read_text", new=record_read), \
+                patch.object(core, "pipeline_lock", side_effect=publish_before_lock), \
+                patch.object(intake_route, "load_budget", return_value=budget):
+            result = feeds.captures(self.ctx)
+        self.assertEqual(observed, [(first, 0), (late, 1)])
+        self.assertEqual((result["reviewed"], result["held"], result["files_loaded"]), (2, 0, 2))
+
+    def test_capture_registers_a_new_receipt_published_while_waiting_for_writer(self):
+        init_store(self.root)
+        budget = fixtures.budget(github_limit_bytes=10**12, reserved_for_code_and_interface_bytes=10**11, committed=[])
+        intake.analyze(self.root, budget=budget)
+        pipeline_lock = core.pipeline_lock
+        published = []
+
+        def publish_before_lock(ctx, *args, **kwargs):
+            if not published:
+                feature = {"type": "Feature", "id": "gauge", "geometry": {"type": "Point", "coordinates": [-98, 38]},
+                           "properties": {}}
+                digest = self.capture("usgs-streamflow", [feature])
+                receipt = self.root / "data/receipts/ingest/pc-pipeline" / f"{digest}.json"
+                receipt.rename(receipt.with_name(hashlib.sha256(receipt.read_bytes()).hexdigest() + ".json"))
+                published.append(digest)
+            return pipeline_lock(ctx, *args, **kwargs)
+
+        with patch.object(core, "pipeline_lock", side_effect=publish_before_lock), \
+                patch.object(intake_route, "load_budget", return_value=budget):
+            result = feeds.captures(self.ctx)
+        self.assertEqual((result["reviewed"], result["held"], result["files_loaded"]), (1, 0, 1))
+        self.assertEqual(self.q("SELECT sha256,state FROM kfm_sql_sources"), [(published[0], "complete")])
+        registrations = [event["registered"] for event in self.logs if event["event"] == "capture_intake_registered"]
+        self.assertEqual(registrations, [1])
+
+    def test_capture_migrates_catalog_and_uses_covering_index_before_writer_lock(self):
+        init_store(self.root)
+        budget = fixtures.budget(github_limit_bytes=10**12, reserved_for_code_and_interface_bytes=10**11, committed=[])
+        self.capture("nws-alerts", [])
+        intake.analyze(self.root, budget=budget)
+        with intake.open_index(self.root) as catalog:
+            self.assertIsNone(catalog.execute("SELECT 1 FROM sqlite_master WHERE name='items_capture_status'").fetchone())
+        pipeline_lock = core.pipeline_lock
+        plans = []
+
+        def check_before_lock(ctx):
+            if not ctx.lock_depth:
+                with intake.open_index(self.root) as catalog:
+                    for query in (feeds._CAPTURE_REVIEW_SQL, feeds._CAPTURE_LOAD_SQL):
+                        plans.append(" ".join(row[3] for row in catalog.execute("EXPLAIN QUERY PLAN " + query)))
+            return pipeline_lock(ctx)
+
+        with patch.object(core, "pipeline_lock", side_effect=check_before_lock), \
+                patch.object(intake_route, "load_budget", return_value=budget):
+            result = feeds.captures(self.ctx)
+        self.assertEqual(len(plans), 2)
+        for plan in plans:
+            self.assertIn("USING COVERING INDEX items_capture_status", plan)
+        self.assertEqual((result["reviewed"], result["held"], result["files_loaded"]), (1, 0, 1))
+
     def test_capture_policy_uses_live_catalog_with_an_open_wal(self):
         init_store(self.root)
         budget = fixtures.budget(github_limit_bytes=10**12, reserved_for_code_and_interface_bytes=10**11, committed=[])
@@ -532,7 +648,8 @@ class CaptureTests(FeedCase):
         self.capture("usgs-earthquakes", [feature("quake")])
         self.capture("usgs-streamflow", [feature("gauge")])
         bad = self.capture("nws-alerts", [], receipt_bytes=1)
-        self.capture("private-survey", [feature("private")])
+        private = self.capture("private-survey", [feature("private")])
+        private_id = intake.item_id("quarantine", f"private-survey/objects/sha256/{private}/payload")
         intake.analyze(self.root, budget=budget)
         originals = {p: p.read_bytes() for p in (self.root / "data/quarantine").rglob("payload")}
         with intake.open_index(self.root) as live:
@@ -542,9 +659,12 @@ class CaptureTests(FeedCase):
             with self.assertRaisesRegex(intake.IntakeError, "IMMUTABLE_INDEX_SNAPSHOT_REQUIRED"):
                 with intake.open_index(self.root, read_only=True):
                     pass
-            with patch.object(intake_route, "load_budget", return_value=budget):
+            with patch.object(intake_route, "load_budget", return_value=budget), \
+                    patch.object(intake, "get_item", wraps=intake.get_item) as get_item:
                 first = feeds.captures(self.ctx)
                 second = feeds.captures(self.ctx)
+            self.assertTrue(get_item.called)
+            self.assertTrue(all(call.args[1] != private_id for call in get_item.call_args_list))
             self.assertEqual((first["reviewed"], first["held"], first["files_loaded"]), (2, 1, 2))
             self.assertEqual((second["reviewed"], second["files_loaded"]), (0, 0))
             statuses = {r[0].split("/")[0]: r[1] for r in live.execute("SELECT relative_path,status FROM items")}

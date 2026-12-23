@@ -865,9 +865,14 @@ class Handler(BaseHTTPRequestHandler):
             if m:
                 return self.respond(200, {"upload": self.server.store.uploads.status(
                     m[1], owner=self.headers.get("X-KFM-Principal", ""))})
-            if path in ("/working-data", "/library"):
+            if path in ("/working-data", "/library", "/research"):
                 from tools.local_data.intake_studio.workspace import page
-                return self.respond(200, page("working" if path == "/working-data" else "library"), "text/html")
+                view = {"/working-data": "working", "/library": "library", "/research": "research"}[path]
+                return self.respond(200, page(view), "text/html")
+            if path in ("/workspace/research.js", "/workspace/research.css", "/workspace/research-icon.svg"):
+                from tools.local_data.intake_studio.research import ASSETS
+                name, mime = ASSETS[path]
+                return self.respond(200, (APP / "local-web" / name).read_bytes(), mime)
             if path in ("/workspace/desk.js", "/workspace/reviews.js", "/workspace/ai-review.js", "/workspace/desk.css"):
                 from tools.local_data.intake_studio.workspace import asset
                 content, mime = asset(path)

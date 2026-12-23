@@ -2,11 +2,11 @@
 doc_id: kfm://contract/evidence/temporal-support-assessment
 title: TemporalSupportAssessment Contract
 type: contract
-version: v1.0.0
+version: v1.1.0
 status: proposed; fixture-first; local-only; non-authoritative
 owners: OWNER_TBD — evidence steward; temporal-data steward; correction steward; validation steward
 created: 2026-08-07
-updated: 2026-08-07
+updated: 2026-12-01
 policy_label: repository-facing; temporal-support; correction-aware; fail-closed
 owning_root: contracts/
 responsibility: Determine whether one claim or artifact is supported for one requested time basis while preserving freshness, correction, supersession, withdrawal, and rollback state.
@@ -43,6 +43,33 @@ The profile operationalizes those ideas against current repository evidence: `Ti
 | `OUT_OF_SCOPE` | Requested time is outside declared valid time or the released slice is withdrawn. |
 | `CONFLICTED` | Two or more incompatible temporal supports remain unresolved. |
 | `UNKNOWN` | Required temporal basis is incomplete. |
+
+## Exact intervals and freshness deadlines
+
+Temporal comparisons retain every fractional digit. A difference finer than one microsecond can change interval validity, query containment, or whether a freshness deadline has passed.
+
+| Check | Accepted boundary |
+|---|---|
+| Query interval | Start is at or before end; equal endpoints remain allowed. |
+| Declared valid interval | Start is at or before end. |
+| Query containment | Both query endpoints lie within the inclusive declared valid interval. |
+| Source and evaluation clocks | Source update is at or before retrieval, and retrieval is at or before evaluation. |
+| Freshness | Evaluation is at or before source update plus the declared integer TTL; equality is fresh. |
+
+For example, with a one-second TTL:
+
+```text
+source update  2026-08-07T00:00:00.0000001Z
+deadline       2026-08-07T00:00:01.0000001Z
+evaluation     2026-08-07T00:00:01.0000002Z
+               deadline exceeded; freshness is STALE
+```
+
+This freshness result remains subordinate to the existing outcome precedence: `CONFLICTED` → `UNKNOWN` → `OUT_OF_SCOPE` → `STALE` → `SUPPORTED`, choosing the first matching condition. Required reasons, obligations, correction references, and independent clock-order findings still apply.
+
+All supplied date-time fields use timezone-aware RFC 3339 syntax, checked even when optional format packages are absent. Active semantic clocks retain their literal uppercase `Z` requirement. `support.observed_at` remains nullable metadata checked by the schema; it does not replace the source-update clock or gain a new UTC-only semantic restriction.
+
+Comparisons preserve original timestamp spelling and input bytes. `spec_hash` binds the complete original assessment except `spec_hash` itself, including `evaluated_at` and `support.observed_at`. Equivalent fractional spellings can compare as the same instant while producing distinct hashes. No normalization or new freshness policy is introduced.
 
 ## Correction rules
 

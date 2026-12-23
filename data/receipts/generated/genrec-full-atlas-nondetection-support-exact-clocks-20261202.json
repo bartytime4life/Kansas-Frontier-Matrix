@@ -1,0 +1,111 @@
+{
+  "receipt_id": "genrec:non-detection-support-exact-clocks:20261202",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "tools/validators/evidence/validate_non_detection_support_assessment.py",
+    "tests/evidence/test_non_detection_support_assessment.py",
+    "contracts/evidence/non_detection_support_assessment.md"
+  ],
+  "artifact_hashes": {
+    "tools/validators/evidence/validate_non_detection_support_assessment.py": "sha256:aa592f4b67602d27577941ab89e4010421764a7f36ad0a7a6422ba2e3e2c48b9",
+    "tests/evidence/test_non_detection_support_assessment.py": "sha256:fe25893565e90024eb19f085a89a9ebd77380f3096aae29974229cdec7f10bae",
+    "contracts/evidence/non_detection_support_assessment.md": "sha256:1a4da70ba51c5604e1273d1577e658d1e166835bb805f0754b0fe1bbb5d83e7e"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "GPT-6 (Codex)",
+    "version": "exact served build not exposed"
+  },
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null
+  },
+  "inputs": {
+    "attached_docs": [
+      "docs/doctrine/directory-rules.md",
+      "docs/doctrine/ai-build-operating-contract.md"
+    ],
+    "evidence_hashes": [
+      "sha256:44f7e94344cb42b630008eb0bc03a13fcb97dbdfba6f3e56579693a272571e6e",
+      "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+      "sha256:a313a83928d525ae35d16ac006b6b11f17a5a6f02d414cccf05d2f62252e21ea",
+      "sha256:173bc4846450c281e68844e28d9a934c6238b108e4060e1f704abe1c065183e0"
+    ],
+    "evidence_refs": [
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/3381",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/4416",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/commit/8a26d9de54bc7a70504e1cc8544350774e3471b1"
+    ]
+  },
+  "truth_labels": {
+    "tools/validators/evidence/validate_non_detection_support_assessment.py": "PROPOSED",
+    "tests/evidence/test_non_detection_support_assessment.py": "PROPOSED",
+    "contracts/evidence/non_detection_support_assessment.md": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "baseline discrimination",
+      "outcome": "PASS",
+      "reason": "The final 114-case focused module produces 67 failures and 47 passing controls against original helper bytes. Four retained actual CLI comparisons cover an event after evaluation, a positive submicrosecond event, lowercase timestamps and an unchanged ordinary control."
+    },
+    {
+      "gate": "focused and evidence lane",
+      "outcome": "PASS",
+      "reason": "Python 3.12.14: 114 focused tests pass within the evidence lane, which passes 280 tests and 812 subtests. The matrix covers all seven assertion states, privacy suppression and transforms, exact long fractions under Decimal precision 2, equivalent offsets, lowercase spelling, calendar boundaries, equality at evaluation, absent optional format checks, actual CLI output and unchanged inputs."
+    },
+    {
+      "gate": "original fixtures and historical receipt",
+      "outcome": "PASS",
+      "reason": "All twelve original materialized candidates, hashes, identities and result/findings remain identical to base. Five schema/fixture/workflow/source-map/historical-receipt files retain their bytes. The original receipt validates seven artifacts at 6b243333640501f4cbee3940311476b450b962c1 after one missing local workflow blob was recovered through GitHub and verified by Git object ID and SHA-256. Initial missing-object findings are retained separately."
+    },
+    {
+      "gate": "repository validation",
+      "outcome": "PASS",
+      "reason": "make validate passes 29 aggregate validators and 516 schema/contract tests with 53 subtests."
+    },
+    {
+      "gate": "documentation quality",
+      "outcome": "PASS",
+      "reason": "The existing contract passes metadata validation with zero errors or warnings and local link checking with zero link targets. A table and Mermaid chain distinguish strict event ordering from inclusive evaluation. Patch whitespace passes."
+    },
+    {
+      "gate": "native candidate CI",
+      "outcome": "SKIPPED",
+      "reason": "Native runs are pending draft creation at authoring time. Later observations are recorded separately."
+    },
+    {
+      "gate": "independent and operational acceptance",
+      "outcome": "SKIPPED",
+      "reason": "Independent domain sampling, privacy and temporal review, source-clock authentication, effort adequacy, real-source and operational acceptance remain unverified. HOLD is not ALLOW and supported non-detection is not absence."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "non-detection-contract",
+      "validated": true,
+      "evidence_ref": "repo:contracts/evidence/non_detection_support_assessment.md"
+    },
+    {
+      "id": "non-detection-regressions",
+      "validated": true,
+      "evidence_ref": "repo:tests/evidence/test_non_detection_support_assessment.py"
+    }
+  ],
+  "human_review": {
+    "state": "pending",
+    "reviewer_ids": [],
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-12-02T22:02:03.011994Z",
+  "emitter": "Codex",
+  "links": {
+    "pr_number": null,
+    "adr_link": null,
+    "drift_register_entry": null
+  },
+  "notes": "Bounded exact-clock correctness repair for the inactive NonDetectionSupportAssessment. Whole UTC seconds and declared fractions are compared separately. Existing strict start/end and inclusive end/evaluation rules, HOLD/DENY findings, assertion decisions, privacy transforms, hashing and original fixtures remain. No effort-duration inference, biological-absence claim, schema/workflow/dependency change, source admission, release, deployment, scheduler or publication transition. Revert the four-file contribution together."
+}

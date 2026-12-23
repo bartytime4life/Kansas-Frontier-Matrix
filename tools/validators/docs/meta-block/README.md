@@ -2,11 +2,11 @@
 doc_id: kfm://doc/tools-validators-docs-meta-block-readme
 title: Documentation Metadata-Block Validator
 type: README
-version: v0.3
+version: v0.4
 status: draft; bounded-executable; local-only; no-network; non-authoritative
 owner: TODO-tooling-qa-owner-plus-docs-steward-plus-ci-steward
 created: 2026-07-07
-updated: 2026-11-28
+updated: 2026-12-02
 policy_label: repository-facing; docs-validator; meta-block; registry-delta; non-authoritative
 owning_root: tools/
 responsibility: deterministic KFM_META_BLOCK_V2 structural validation and review-only machine document-registry delta generation without deciding doctrine, evidence sufficiency, source admissibility, policy, review, release, publication, or Directory Rules exceptions
@@ -198,6 +198,25 @@ python -m unittest discover \
   --pattern 'test_*.py' \
   --verbose
 ```
+
+## CI reports and failure recovery
+
+The [documentation metadata workflow](../../../../.github/workflows/docs-meta-block.yml)
+retains the original Markdown report and `document-registry-delta.json` in the `docs-meta-block`
+artifact for **14 days**, including after validation failure. The failed
+validation step stays failed; report retention does not convert it to a pass.
+
+| Report state | Step summary | Recovery |
+|---|---|---|
+| Present, at most 64 KiB | Complete existing Markdown report and artifact link | Read the findings and correct the changed document. |
+| Present, over 64 KiB | Size notice and artifact link | Download the intact report; no partial Markdown is substituted. |
+| Missing | Explicit unavailable message | Inspect the validation step for an operational error. |
+| Artifact upload unavailable | Explicit artifact warning | Inspect the report-retention step; do not assume a download exists. |
+
+The registry delta remains review-only; retaining it does not apply or approve any registry change.
+
+These artifacts contain the existing bounded QA projection. They are temporary
+review evidence, not an archival record or independent acceptance.
 
 ## Explicit limits
 

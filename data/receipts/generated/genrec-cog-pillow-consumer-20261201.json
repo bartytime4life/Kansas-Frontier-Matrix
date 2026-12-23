@@ -1,0 +1,109 @@
+{
+  "receipt_id": "genrec-cog-pillow-consumer-20261201",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "tools/experiments/cog/pillow_probe.py",
+    "tools/experiments/cog/pillow-consumer.md",
+    "tests/release/test_cog_pillow_probe.py",
+    "tools/experiments/cog/native_probe.py",
+    "tools/experiments/cog/README.md",
+    ".github/workflows/cog-native-probe.yml"
+  ],
+  "artifact_hashes": {
+    "tools/experiments/cog/pillow_probe.py": "sha256:112f44c201bf2f74812cd71b2e5ad758bd1acaf1f04f3aa7a1aa27aff0c304bd",
+    "tools/experiments/cog/pillow-consumer.md": "sha256:9b89948952f5f8b150669fa19b4c6b8255199e6f5372e8d3c8c71ad2ac3c4e10",
+    "tests/release/test_cog_pillow_probe.py": "sha256:46435b81733b93225d47263130f9005c305a9daf43447a420e3259c518d8331d",
+    "tools/experiments/cog/native_probe.py": "sha256:f4ed0d02cf07c11821f6712c63ca3236437b604267150d3665a6f25d83b84222",
+    "tools/experiments/cog/README.md": "sha256:7295ada2f2ece6dd53cdefa32c98ce25b0c9c9d1d27b076a59208365d930f6ad",
+    ".github/workflows/cog-native-probe.yml": "sha256:662a1f287ec1258606259e8ca841a8f99ec1fec1b878905738adc85d00db5937"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "GPT-6 (Codex)",
+    "version": "runtime revision not exposed"
+  },
+  "prompt_or_contract": "sha256:df713c6681d5c9348dc59591000a9a87a1b9931446a49113c89e4f9c6a007b05",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null,
+    "max_tokens": null,
+    "tools_enabled": [
+      "GitHub connector",
+      "Python and Git in isolated workspace"
+    ]
+  },
+  "inputs": {
+    "attached_docs": [],
+    "evidence_refs": [
+      "github:repo:bartytime4life/Kansas-Frontier-Matrix@8b3ac351c0053450b6c5f89278e6ebc8c49fd226",
+      "github:issue:bartytime4life/Kansas-Frontier-Matrix#3374",
+      "github:pull:bartytime4life/Kansas-Frontier-Matrix#6277",
+      "github:actions-run:bartytime4life/Kansas-Frontier-Matrix#46750633201",
+      "repo:docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md@8b3ac351c0053450b6c5f89278e6ebc8c49fd226",
+      "repo:pipelines/domains/soil/crop_casma_tiles/requirements-tiles.lock@8b3ac351c0053450b6c5f89278e6ebc8c49fd226"
+    ]
+  },
+  "truth_labels": {
+    "tools/experiments/cog/pillow_probe.py": "PROPOSED",
+    "tools/experiments/cog/pillow-consumer.md": "PROPOSED",
+    "tests/release/test_cog_pillow_probe.py": "PROPOSED",
+    "tools/experiments/cog/native_probe.py": "PROPOSED",
+    "tools/experiments/cog/README.md": "PROPOSED",
+    ".github/workflows/cog-native-probe.yml": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "pillow-13-retained-native-replay",
+      "outcome": "PASS",
+      "reason": "Pillow 13.0.0 installed from the unchanged repository hash lock reads the six checksum-verified GDAL 3.13.2 native TIFFs. All expected results match: complete valid pixels and overviews, exactly one changed base pixel, finite truncated base failure with intact overviews, matching fixed GeoTIFF declarations, and identical carrier hashes and byte extents. Same-process recovery and unchanged inputs pass. No GDAL or Rasterio imports; raw codec is recorded and libtiff decode is excluded."
+    },
+    {
+      "gate": "focused-consumer-tests",
+      "outcome": "PASS",
+      "reason": "14 tests pass with Pillow 13.0.0 / Python 3.12.14 and retained native controls. Tests include actual altered GeoTIFF pixel scale, raw-decoder sentinel, separate consumer process, unsupported compression/size, malformed headers, strict configuration, file bounds, input preservation and existing output refusal. Without Pillow, two library-independent tests pass and 12 dependency-bound tests explicitly skip."
+    },
+    {
+      "gate": "native-producer-regression",
+      "outcome": "PASS",
+      "reason": "All existing 14 native tests pass locally with GDAL 3.10.3 / Python 3.13.5; local generation does not establish GDAL 3.13.2 behavior at this changed candidate."
+    },
+    {
+      "gate": "documentation-and-workflow-checks",
+      "outcome": "PASS",
+      "reason": "Both metadata blocks pass with no warnings; seven local links resolve, and one unchanged external GDAL link is classified but not fetched. The workflow parses and passes all 20 static guardrails with no findings. The workflow reuses the unchanged hash-locked tile profile; no dependency pin or production consumer changes."
+    },
+    {
+      "gate": "candidate-native-ci-and-independent-acceptance",
+      "outcome": "SKIPPED",
+      "reason": "This authoring receipt precedes final candidate CI. The combined workflow must regenerate controls using the pinned GDAL image and read those exact bytes using Pillow 13.0.0. Full OGC conformance, general cross-engine acceptance, real source semantics, independent human review and release remain unestablished."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "pillow-consumer-method",
+      "validated": true,
+      "evidence_ref": "repo:tools/experiments/cog/pillow_probe.py"
+    },
+    {
+      "id": "pillow-consumer-tests",
+      "validated": true,
+      "evidence_ref": "repo:tests/release/test_cog_pillow_probe.py"
+    },
+    {
+      "id": "existing-pillow-pin",
+      "validated": true,
+      "evidence_ref": "repo:pipelines/domains/soil/crop_casma_tiles/requirements-tiles.lock"
+    }
+  ],
+  "human_review": {
+    "reviewer_ids": [],
+    "state": "pending",
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-12-01T23:46:42.002013Z",
+  "emitter": "Codex",
+  "notes": "Additional raw TIFF consumer on fixed synthetic native carrier bytes. Pillow pixel, declaration and range observations remain distinct from GDAL format, mask and CRS behavior. No canonical manifest, source admission, independent review approval or release authority. Historical authoring receipt remains unchanged."
+}

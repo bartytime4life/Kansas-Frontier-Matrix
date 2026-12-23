@@ -14,6 +14,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW = ROOT / ".github/workflows/dependency-scan.yml"
 LOCK = "pipelines/domains/soil/crop_casma_tiles/requirements-tiles.lock"
+IMAGEMATH_ADVISORY = "GHSA-rr9w-vmjp-9cg9"
 
 
 def assert_audit_shell_propagates_status(case: unittest.TestCase, audit: str) -> None:
@@ -41,6 +42,27 @@ class CiLockAuditWorkflowTest(unittest.TestCase):
         self.job = self.workflow["jobs"]["pip-audit"]
         self.audit = next(step["run"] for step in self.job["steps"]
                           if "-m pip_audit" in step.get("run", ""))
+
+    def test_locked_cache_smoke_runs_before_both_audits_without_python_egress(self):
+        for job_name, runtime in (("pip-audit", "3.11"), ("pip-audit-crop-casma", "3.12")):
+            with self.subTest(job=job_name):
+                steps = self.workflow["jobs"][job_name]["steps"]
+                self.assertEqual([step["with"]["python-version"] for step in steps
+                                  if str(step.get("uses", "")).startswith("actions/setup-python@")], [runtime])
+                install = next(i for i, step in enumerate(steps)
+                               if step.get("run") == "python tools/ci/install_python_ci.py audit-tool")
+                smoke = [i for i, step in enumerate(steps)
+                         if step.get("name") == "Verify locked audit cache compatibility"]
+                self.assertEqual(len(smoke), 1)
+                audit = next(i for i, step in enumerate(steps) if "-m pip_audit" in step.get("run", ""))
+                self.assertLess(install, smoke[0])
+                self.assertLess(smoke[0], audit)
+                self.assertEqual(steps[smoke[0]]["env"],
+                                 {"KFM_NO_NETWORK": "1", "PYTHONPATH": "tools/ci/kfm_no_network"})
+                self.assertEqual(steps[smoke[0]]["run"].splitlines(),
+                                 ["python -m pip check", "python tests/ci/audit_filecache_smoke.py"])
+                self.assertNotIn("continue-on-error", steps[smoke[0]])
+                self.assertNotIn("if", steps[smoke[0]])
 
     def test_audit_covers_every_ci_lock_without_installing(self):
         locks = sorted(path.relative_to(ROOT).as_posix() for path in (ROOT / "tools/ci").glob("*.lock"))
@@ -89,10 +111,25 @@ class CropCasmaAuditWorkflowTest(unittest.TestCase):
         self.assertEqual(len(audit), 1)
         self.assertEqual(shlex.split(audit[0]), [
             "python", "-m", "pip_audit", "--requirement", LOCK,
+            "--ignore-vuln", IMAGEMATH_ADVISORY,
             "--require-hashes", "--disable-pip", "--strict",
             "--progress-spinner", "off", "--desc", "off", "--format", "columns",
         ])
-        self.assertIn("pillow==13.0.0", (ROOT / LOCK).read_text().lower())
+        # The ImageMath ignore is only valid for the unfixed Pillow 13.0.0 pin.
+        self.assertIn("pillow==13.0.0", (ROOT / LOCK).read_text().lower(),
+                      "Pillow moved: drop --ignore-vuln " + IMAGEMATH_ADVISORY)
+
+    def test_imagemath_ignore_is_guarded_by_a_usage_check(self):
+        names = [step.get("name", "") for step in self.job["steps"]]
+        guard = names.index("Confirm the crop-tile code does not use ImageMath")
+        audit = next(index for index, step in enumerate(self.job["steps"])
+                     if "-m pip_audit" in step.get("run", ""))
+        self.assertLess(guard, audit)
+        self.assertIn("ImageMath", self.job["steps"][guard]["run"])
+        self.assertIn("exit 1", self.job["steps"][guard]["run"])
+        code = "\n".join(path.read_text(encoding="utf-8")
+                         for path in (ROOT / "pipelines/domains/soil/crop_casma_tiles").rglob("*.py"))
+        self.assertNotIn("ImageMath", code)
 
     def test_actual_audit_shell_propagates_findings_and_scanner_errors(self):
         audit = next(step["run"] for step in self.job["steps"]

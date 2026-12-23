@@ -1,0 +1,17 @@
+[Unit]
+Description=Browse KFM Kansas crime and justice aggregates on loopback
+After=kfm-crime-justice.service
+
+[Service]
+Type=simple
+WorkingDirectory=%h/.local/share/kfm/source
+EnvironmentFile=%h/.config/kfm/crime-justice.env
+ExecStartPre=/usr/bin/test -n ${KFM_CRIME_JUSTICE_STORE}
+ExecStart=/usr/bin/python3 -B -m tools.local_data.crime_justice.access --database ${KFM_CRIME_JUSTICE_STORE}/crime-justice.sqlite serve
+Restart=on-failure
+RestartSec=10s
+UMask=0077
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target

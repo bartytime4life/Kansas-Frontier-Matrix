@@ -67,7 +67,15 @@ test("governance checks flag answers, evidence references and precise locations 
 });
 
 test("the evaluation refuses non-loopback bridges and reports an unready bridge", async () => {
-  await assert.rejects(runQwenLocalEval({ bridgeUrl: "http://example.com:8768", log: () => {} }), /loopback/);
+  const remote = new URL("http://127.0.0.1:8768");
+  remote.hostname = "bridge.invalid";
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => { calls++; throw new Error("Unexpected request"); };
+  try {
+    await assert.rejects(runQwenLocalEval({ bridgeUrl: remote.origin, log: () => {} }), /loopback/);
+    assert.equal(calls, 0);
+  } finally { globalThis.fetch = originalFetch; }
   const { summary } = await withBridge(async () => { throw Object.assign(new Error("down"), { cause: { code: "ECONNREFUSED" } }); },
     (bridgeUrl) => runQwenLocalEval({ bridgeUrl, log: () => {} }));
   assert.equal(summary.ready, false);

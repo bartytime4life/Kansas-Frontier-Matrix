@@ -97,7 +97,45 @@ jobs:
             --output "$RUNNER_TEMP/docs-stale-scan.md" \
             README.md docs tools/validators/docs
 
-          cat "$RUNNER_TEMP/docs-stale-scan.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Retain freshness diagnostic reports
+        id: diagnostic-reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: docs-stale-scan
+          path: |
+            ${{ runner.temp }}/docs-stale-scan.md
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publish retained freshness diagnostics
+        if: always()
+        shell: bash
+        env:
+          REPORT_ARTIFACT_URL: ${{ steps.diagnostic-reports.outputs.artifact-url }}
+        run: |
+          set -euo pipefail
+          report_path="$RUNNER_TEMP/docs-stale-scan.md"
+          if [[ -f "$report_path" ]]; then
+            report_bytes="$(wc -c < "$report_path")"
+            wc -c -- "$report_path"
+            sha256sum -- "$report_path"
+            if (( report_bytes <= 65536 )); then
+              cat "$report_path" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "The freshness report exceeds the 64 KiB inline budget; it is omitted from this summary." >> "$GITHUB_STEP_SUMMARY"
+            fi
+          else
+            echo "The freshness report is unavailable; inspect the validation step." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          {
+            echo
+            if [[ -n "$REPORT_ARTIFACT_URL" ]]; then
+              printf '[Download retained diagnostic reports](%s) (14-day retention).\n' "$REPORT_ARTIFACT_URL"
+            else
+              echo "Diagnostic artifact unavailable; inspect the report-retention step."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Replay retained stale-scan receipt from its exact Git tree
         run: |

@@ -1,0 +1,21 @@
+{
+  "object_type": "SourceCaptureManifest",
+  "dataset_id": "kansas-county-crops",
+  "captured_on": "2026-12-18",
+  "capture_command": "python pipelines/domains/agriculture/kansas_county_crops.py capture RAW_DIR",
+  "raw_bytes_committed": false,
+  "raw_bytes_note": "The raw file is not stored in git (1.1 GB gzip). NASS writes a new bulk file each day under a new name and removes the old one, so this exact edition can no longer be downloaded once NASS replaces it; a new capture (capture RAW_DIR --repin --url <today's qs.crops file>) is a new version. The capture refuses any file whose sha256 differs from the value below.",
+  "datasets_page": "https://www.nass.usda.gov/datasets",
+  "sources": [
+    {
+      "key": "qs_crops",
+      "filename": "qs.crops_20261218.txt.gz",
+      "url": "https://www.nass.usda.gov/sites/default/files/datasets/qs.crops_20261218.txt.gz",
+      "title": "USDA NASS Quick Stats bulk file, crops sector",
+      "publisher": "USDA National Agricultural Statistics Service",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 1137273035,
+      "sha256": "sha256:fcc5965c8e461dd1cef8e363194eb27c1dc7482c01468f9ff242b8133c64d22a"
+    }
+  ]
+}

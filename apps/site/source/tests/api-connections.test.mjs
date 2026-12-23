@@ -1,5 +1,19 @@
 import assert from "node:assert/strict";import {test} from "node:test";import {PROVIDERS,makePlan,acquire,replay,captureOne,catalog} from "../app/api-connections-runtime/connections.mjs";import {jsonEntity,csvEntity} from "../app/api-connections-runtime/http-runtime.mjs";
-const env={NASS_QUICK_STATS_KEY:"nass-fixture-key-0000000000000000",KFM_NASS_TERMS_ACCEPTED:"true",EIA_API_KEY:"eia-fixture-key-0000000000000000",CENSUS_API_KEY:"census-fixture-key-000000000000",AIRNOW_API_KEY:"airnow-fixture-key-000000000000",KFM_AIRNOW_ARCHIVE_AUTHORIZED:"true",EPA_AQS_KEY:"aqs-fixture-key-00000000000000",EPA_AQS_EMAIL:"fixture@example.invalid",KFM_KDOT_RIGHTS_REVIEWED:"true"};
+import { randomUUID } from "node:crypto";
+
+// Distinct in-memory markers let the echo tests detect leakage across providers.
+const marker = () => `fixture-${randomUUID()}`;
+const env = {
+  NASS_QUICK_STATS_KEY: marker(),
+  KFM_NASS_TERMS_ACCEPTED: "true",
+  EIA_API_KEY: marker(),
+  CENSUS_API_KEY: marker(),
+  AIRNOW_API_KEY: marker(),
+  KFM_AIRNOW_ARCHIVE_AUTHORIZED: "true",
+  EPA_AQS_KEY: marker(),
+  EPA_AQS_EMAIL: "fixture@example.invalid",
+  KFM_KDOT_RIGHTS_REVIEWED: "true",
+};
 const geo={type:"FeatureCollection",features:[{type:"Feature",id:"fixture",properties:{name:"Synthetic"},geometry:{type:"LineString",coordinates:[[-97.34,37.69],[-97.32,37.71]]}}]};
 const csv=(head,row)=>head.join(",")+"\n"+row.map(String).join(",")+"\n";
 function payload(id,request,q){

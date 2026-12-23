@@ -19,30 +19,56 @@ function isolatedMatcherCheck(source) {
   assert.equal(result.status, 0, result.stderr || result.stdout);
 }
 
-test("parser minimatch bounds globparts amplification at the requested expansion limit", () => {
+test("untrusted own prototype keys cannot change another caller's case matching", () => {
   isolatedMatcherCheck(`
-    // Eight segments keep the vulnerable baseline bounded to 256 alternatives.
-    // The patched optimizer must respect the cap for both forms, not just braces.
-    for (const pattern of [
-      Array(8).fill("**/../a/b").join("/"),
-      "src/" + Array(8).fill("**/../c/d").join("/") + "/file.ts",
-    ]) {
-      const matcher = new Minimatch(pattern, { optimizationLevel: 2, braceExpandMax: 32 });
-      assert.ok(matcher.set.length <= 32, "globparts exceeded braceExpandMax: " + matcher.set.length);
-    }
+    const pattern = "cache-case-guard.txt";
+    const file = "CACHE-CASE-GUARD.TXT";
+    const options = JSON.parse('{"__proto__":{"nocase":true}}');
+    assert.equal(new Minimatch(pattern).match(file), false);
+    minimatch(file, pattern, options);
+    assert.equal(minimatch(file, pattern), false);
+    assert.equal(minimatch(file, pattern, {}), false);
+    assert.equal(minimatch(file, pattern, { nocase: true }), true);
+    assert.equal(minimatch(pattern, pattern), true);
+    assert.equal(Object.prototype.nocase, undefined);
   `);
 });
 
-test("large alternative sets avoid quadratic deduplication and retain matching semantics", () => {
+test("inherited prototype keys cannot enable hidden-file matching for another caller", () => {
   isolatedMatcherCheck(`
-    const small = new Minimatch("{x,*}/{0..9}", { optimizationLevel: 2 });
-    assert.equal(small.set.length, 10, "small sets retain ordinary optimization");
-    const large = new Minimatch("{x,*}/{0..599}", { optimizationLevel: 2 });
-    assert.equal(large.set.length, 1200, "large sets must skip pairwise deduplication");
-    assert.equal(large.match("x/5"), true);
-    assert.equal(large.match("y/599"), true);
-    assert.equal(large.match(".y/5"), false);
-    assert.equal(large.match("y/600"), false);
+    const pattern = "cache-dot-guard/*.txt";
+    const file = "cache-dot-guard/.private.txt";
+    const options = Object.create(JSON.parse('{"__proto__":{"dot":true}}'));
+    assert.equal(new Minimatch(pattern).match(file), false);
+    minimatch(file, pattern, options);
+    assert.equal(minimatch(file, pattern), false);
+    assert.equal(minimatch(file, pattern, {}), false);
+    assert.equal(minimatch(file, pattern, { dot: true }), true);
+    assert.equal(minimatch("cache-dot-guard/public.txt", pattern), true);
+    assert.equal(Object.prototype.dot, undefined);
+  `);
+});
+
+test("parser minimatch rejects optimization beyond its configured limit", () => {
+  isolatedMatcherCheck(`
+    const pattern = "src/**/../fixtures/example.ts";
+    assert.throws(
+      () => new Minimatch(pattern, { optimizationLevel: 2, braceExpandMax: 1 }),
+      RangeError,
+    );
+    const matcher = new Minimatch(pattern, { optimizationLevel: 2, braceExpandMax: 2 });
+    assert.equal(matcher.match("src/fixtures/example.ts"), true);
+    assert.equal(matcher.match("src/fixtures/other.ts"), false);
+  `);
+});
+
+test("bounded project alternatives retain matching semantics", () => {
+  isolatedMatcherCheck(`
+    const matcher = new Minimatch("src/{maps,weather}/{01..64}.ts", { optimizationLevel: 2 });
+    for (const path of ["src/maps/01.ts", "src/weather/64.ts"]) assert.equal(matcher.match(path), true);
+    for (const path of ["src/.maps/01.ts", "src/maps/65.ts", "src/weather/01.js", "test/maps/01.ts"]) {
+      assert.equal(matcher.match(path), false);
+    }
   `);
 });
 
@@ -50,7 +76,6 @@ test("bounded optimization preserves ordinary globstar and parent-segment matche
   isolatedMatcherCheck(`
     const pattern = "**/../a/b/**/../c/d";
     const matcher = new Minimatch(pattern, { optimizationLevel: 2 });
-    assert.equal(matcher.set.length, 4);
     assert.equal(matcher.match("../a/b/../c/d"), true);
     assert.equal(matcher.match("x/a/b/y/c/d"), true);
     assert.equal(matcher.match("x/a/b/y/c/e"), false);

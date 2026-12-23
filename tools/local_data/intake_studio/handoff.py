@@ -76,6 +76,22 @@ def pipeline_lock(path):
         os.close(fd)
 
 
+def capture_declaration(record, key):
+    """Derive the native single-item declaration from the saved review."""
+    source = f"studio-{record['id']}-{key[:16]}"
+    suffix = {"application/pdf": ".pdf", "image/png": ".png", "image/jpeg": ".jpg",
+              "image/webp": ".webp", "image/tiff": ".tif"}[record["mime"]]
+    stem = re.sub(r"[^A-Za-z0-9 _.-]", "_", Path(record["name"]).stem).strip(" .")[:100]
+    filename = "source-" + (stem or record["id"]) + suffix
+    captured_at = datetime.fromisoformat(record["uploadedAt"]).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return {"source_id": source, "dataset_id": "studio-original", "domain": record["review"]["domain"],
+            "version": "review-" + key[:32], "relative_path": filename,
+            "source_uri": f"file-ref:intake-studio/{record['id']}/{key}", "media_type": record["mime"],
+            # Sending to a private catalog is not an approval for redistribution.
+            "rights": {"license_id": None, "redistribution": "unknown"}, "sensitivity": "public",
+            "sha256": record["sha256"], "size_bytes": record["size"], "captured_at": captured_at}
+
+
 def capture(studio, record):
     """Use the established capture, profiler, router and index; retain sharing holds."""
     root = manage.external_root(str(studio.kfm_root))
@@ -89,18 +105,9 @@ def capture(studio, record):
     if len(content) > MAX_REVIEW_BYTES:
         raise ValueError("Review history exceeds the handoff limit. Export this record for separate review.")
     key = hashlib.sha256(content).hexdigest()
-    source = f"studio-{record['id']}-{key[:16]}"
-    suffix = {"application/pdf": ".pdf", "image/png": ".png", "image/jpeg": ".jpg",
-              "image/webp": ".webp", "image/tiff": ".tif"}[record["mime"]]
-    stem = re.sub(r"[^A-Za-z0-9 _.-]", "_", Path(record["name"]).stem).strip(" .")[:100]
-    filename = "source-" + (stem or record["id"]) + suffix
-    captured_at = datetime.fromisoformat(record["uploadedAt"]).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    item = {"source_id": source, "dataset_id": "studio-original", "domain": record["review"]["domain"],
-            "version": "review-" + key[:32], "relative_path": filename,
-            "source_uri": f"file-ref:intake-studio/{record['id']}/{key}", "media_type": record["mime"],
-            # Sending to a private catalog is not an approval for redistribution.
-            "rights": {"license_id": None, "redistribution": "unknown"}, "sensitivity": "public",
-            "sha256": record["sha256"], "size_bytes": record["size"], "captured_at": captured_at}
+    item = capture_declaration(record, key)
+    source = item["source_id"]
+    filename = item["relative_path"]
     args = manage.parser().parse_args(["sync", "--root", str(root), "--manifest", "unused",
                                       "--downloads", str(studio.root), "--max-file-bytes", str(MAX_BYTES)])
     manifest = manage.validate_manifest({"schema_version": "1", "items": [item]}, args)

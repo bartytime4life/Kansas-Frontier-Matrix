@@ -195,7 +195,7 @@ It must not become:
 | `connectors/nrcs/tests/test_scan_parser.py` | **NOT FOUND in bounded check** | Parser tests are not established at that path. |
 | [`connectors/nrcs/tests/README.md`](../tests/README.md) | **CONFIRMED v0.1** | Test doctrine exists, but executable test inventory is not proven. |
 | [`docs/sources/catalog/nrcs/scan-soil-climate.md`](../../../docs/sources/catalog/nrcs/scan-soil-climate.md) | **CONFIRMED draft v0.2** | Human source-product doctrine exists and marks the source pre-activation. |
-| [`data/registry/sources/soil/nrcs-scan.yaml`](../../../data/registry/sources/soil/nrcs-scan.yaml) | **CONFIRMED minimal PROPOSED placeholder** | It is not an admitted SourceDescriptor. |
+| `data/registry/sources/soil/nrcs-scan.yaml` (empty placeholder, removed 2026-12-22) | **CONFIRMED minimal PROPOSED placeholder** | It is not an admitted SourceDescriptor. |
 | [`control_plane/source_authority_register.yaml`](../../../control_plane/source_authority_register.yaml) | **CONFIRMED PROPOSED and empty** | No source-authority entry establishes SCAN activation. |
 | [`pipelines/domains/soil/scan_awdb_ingest/README.md`](../../../pipelines/domains/soil/scan_awdb_ingest/README.md) | **CONFIRMED draft README** | A downstream executable boundary is documented; implementation remains unproven. |
 | `pipeline_specs/soil/scan_awdb_ingest.yaml` | **NOT FOUND in bounded check** | No declarative pipeline spec is established at that path. |
@@ -1459,7 +1459,7 @@ If one SCAN path is retired:
 | Empty `src/nrcs/__init__.py` | **CONFIRMED** | Package marker exists. | No exports or behavior. |
 | Missing `products/scan.py` and SCAN tests | **CONFIRMED bounded absence** | No central SCAN implementation established. | Bounded exact-path check, not exhaustive proof of all possible code. |
 | [`scan-soil-climate.md`](../../../docs/sources/catalog/nrcs/scan-soil-climate.md) | **CONFIRMED draft v0.2** | Product doctrine, observed record role, candidate watcher role, station-not-area, pre-activation posture. | External details and activation remain unverified. |
-| [`nrcs-scan.yaml`](../../../data/registry/sources/soil/nrcs-scan.yaml) | **CONFIRMED placeholder** | Inventory path exists. | Not a descriptor or activation record. |
+| `nrcs-scan.yaml` (empty placeholder, removed 2026-12-22) | **CONFIRMED placeholder** | Inventory path exists. | Not a descriptor or activation record. |
 | [`source_authority_register.yaml`](../../../control_plane/source_authority_register.yaml) | **CONFIRMED empty PROPOSED register** | Authority register surface exists. | No SCAN entry or activation proof. |
 | [`scan_awdb_ingest/README.md`](../../../pipelines/domains/soil/scan_awdb_ingest/README.md) | **CONFIRMED draft** | Downstream pipeline boundary and anti-collapse intent. | Does not prove executable pipeline. |
 | Missing `pipeline_specs/soil/scan_awdb_ingest.yaml` | **CONFIRMED bounded absence** | Declarative spec not established at checked path. | Does not rule out other spec locations. |

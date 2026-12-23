@@ -178,7 +178,11 @@ def _position(
 ) -> tuple[tuple[float, ...] | None, list[Finding]]:
     if not isinstance(value, list) or len(value) not in {2, 3}:
         return None, [Finding("GEOMETRY_POSITION_INVALID", field)]
-    if not all(_is_number(item) and math.isfinite(item) for item in value):
+    try:
+        finite = all(_is_number(item) and math.isfinite(item) for item in value)
+    except OverflowError:
+        finite = False
+    if not finite:
         return None, [Finding("GEOMETRY_POSITION_INVALID", field)]
 
     position = tuple(float(item) for item in value)
@@ -217,12 +221,28 @@ def _position_array(
     return positions, findings
 
 
-def _orientation(a: Sequence[float], b: Sequence[float], c: Sequence[float]) -> int:
+def _scaled_xy(positions: Sequence[Sequence[float]]) -> list[tuple[int, int]]:
+    """Represent each parsed axis on an exact integer grid for the ring."""
+
+    def scale_axis(axis: int) -> list[int]:
+        ratios = [position[axis].as_integer_ratio() for position in positions]
+        # Binary float denominators are powers of two, so the largest is a
+        # common denominator. Use a shift to retain every represented bit.
+        denominator_bits = max(denominator.bit_length() for _, denominator in ratios)
+        return [
+            numerator << (denominator_bits - denominator.bit_length())
+            for numerator, denominator in ratios
+        ]
+
+    return list(zip(scale_axis(0), scale_axis(1)))
+
+
+def _orientation(a: tuple[int, int], b: tuple[int, int], c: tuple[int, int]) -> int:
     value = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
-    return 0 if value == 0 else (1 if value > 0 else -1)
+    return (value > 0) - (value < 0)
 
 
-def _on_segment(a: Sequence[float], b: Sequence[float], c: Sequence[float]) -> bool:
+def _on_segment(a: tuple[int, int], b: tuple[int, int], c: tuple[int, int]) -> bool:
     return (
         min(a[0], c[0]) <= b[0] <= max(a[0], c[0])
         and min(a[1], c[1]) <= b[1] <= max(a[1], c[1])
@@ -230,16 +250,19 @@ def _on_segment(a: Sequence[float], b: Sequence[float], c: Sequence[float]) -> b
 
 
 def _segments_intersect(
-    a: Sequence[float],
-    b: Sequence[float],
-    c: Sequence[float],
-    d: Sequence[float],
+    a: tuple[int, int],
+    b: tuple[int, int],
+    c: tuple[int, int],
+    d: tuple[int, int],
 ) -> bool:
     o1 = _orientation(a, b, c)
     o2 = _orientation(a, b, d)
+    if o1 == o2 and o1 != 0:
+        # Both endpoints of the second segment lie strictly on one side.
+        return False
     o3 = _orientation(c, d, a)
     o4 = _orientation(c, d, b)
-    if o1 != o2 and o3 != o4:
+    if o1 * o2 == -1 and o3 * o4 == -1:
         return True
     return (
         (o1 == 0 and _on_segment(a, c, b))
@@ -261,9 +284,11 @@ def _ring_findings(positions: list[tuple[float, ...]], field: str) -> list[Findi
     if len(set(positions[:-1])) < 3:
         findings.append(Finding("GEOMETRY_DEGENERATE", field))
 
+    # Positive axis scales preserve determinant signs and exact zero area.
+    xy = _scaled_xy(positions)
     area_twice = sum(
         left[0] * right[1] - right[0] * left[1]
-        for left, right in zip(positions, positions[1:])
+        for left, right in zip(xy, xy[1:])
     )
     if area_twice == 0:
         findings.append(Finding("GEOMETRY_DEGENERATE", field))
@@ -274,10 +299,10 @@ def _ring_findings(positions: list[tuple[float, ...]], field: str) -> list[Findi
             if second == first + 1 or (first == 0 and second == segment_count - 1):
                 continue
             if _segments_intersect(
-                positions[first],
-                positions[first + 1],
-                positions[second],
-                positions[second + 1],
+                xy[first],
+                xy[first + 1],
+                xy[second],
+                xy[second + 1],
             ):
                 findings.append(Finding("POLYGON_SELF_INTERSECTION", field))
                 return findings
@@ -295,12 +320,13 @@ def _geometry_findings(candidate: Mapping[str, Any]) -> list[Finding]:
     findings: list[Finding] = []
     dimensions: set[int] = set()
     position_count = 0
+    rings: list[tuple[list[tuple[float, ...]], str]] = []
 
     if not isinstance(crs, str) or EPSG_IDENTIFIER.fullmatch(crs) is None:
         findings.append(Finding("CRS_IDENTIFIER_UNSUPPORTED", "/crs"))
     epsg4326 = crs == "EPSG:4326"
 
-    if geometry_type not in SUPPORTED_TYPES:
+    if not isinstance(geometry_type, str) or geometry_type not in SUPPORTED_TYPES:
         findings.append(Finding("GEOMETRY_TYPE_UNSUPPORTED", "/geometry/type"))
         return findings
 
@@ -331,7 +357,7 @@ def _geometry_findings(candidate: Mapping[str, Any]) -> list[Finding]:
         for index, item in enumerate(value):
             ring_field = f"{field}/{index}"
             ring = positions(item, ring_field, 4)
-            findings.extend(_ring_findings(ring, ring_field))
+            rings.append((ring, ring_field))
 
     if geometry_type == "Point":
         point, point_findings = _position(
@@ -363,6 +389,10 @@ def _geometry_findings(candidate: Mapping[str, Any]) -> list[Finding]:
         findings.append(Finding("GEOMETRY_DIMENSION_MIXED", "/geometry/coordinates"))
     if position_count > MAX_POSITIONS:
         findings.append(Finding("GEOMETRY_TOO_COMPLEX", "/geometry/coordinates"))
+    else:
+        # Apply the aggregate position budget before any quadratic ring checks.
+        for ring, ring_field in rings:
+            findings.extend(_ring_findings(ring, ring_field))
     return findings
 
 
@@ -445,6 +475,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
+    if args.fixtures and args.paths:
+        parser.error("--fixtures cannot be combined with input paths")
     if args.fixtures:
         lines, profile_ok = _fixture_lines()
         for line in lines:

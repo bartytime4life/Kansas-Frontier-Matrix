@@ -45,12 +45,12 @@ truth_posture: NEEDS VERIFICATION — owning_root, responsibility, and truth_pos
 
 > The reversible, proof-bearing **build plan** for the Hazards lane — how the architecture in `ARCHITECTURE.md` and the surfaces in `api-contracts.md` get built, sliced, validated, released, and rolled back **without KFM ever becoming a life-safety alerting system**.
 
-[![status: draft](https://img.shields.io/badge/status-draft-orange)](#status--ownership)
+![status: draft](https://img.shields.io/badge/status-draft-orange)
 [![type: blueprint](https://img.shields.io/badge/type-implementation%20blueprint-blue)](#1-what-this-blueprint-is)
 [![build: proof-bearing](https://img.shields.io/badge/build-proof--bearing%20%C2%B7%20fixture--first-success)](#4-build-sequence-hazards-specialized)
 [![policy: life-safety boundary](https://img.shields.io/badge/policy-life--safety%20boundary-critical)](#3-non-negotiables-carried-into-the-build)
 [![ai posture: ANSWER · ABSTAIN · DENY · ERROR](https://img.shields.io/badge/ai-finite%20outcomes-purple)](#3-non-negotiables-carried-into-the-build)
-[![contract: 3.0.0](https://img.shields.io/badge/CONTRACT__VERSION-3.0.0-blueviolet)](../../../ai-build-operating-contract.md)
+[![contract: 3.0.0](https://img.shields.io/badge/CONTRACT__VERSION-3.0.0-blueviolet)](../../doctrine/ai-build-operating-contract.md)
 [![CI: TODO](https://img.shields.io/badge/CI-TODO-lightgrey)](#)
 
 | Field | Value |

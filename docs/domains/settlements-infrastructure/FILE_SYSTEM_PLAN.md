@@ -27,12 +27,12 @@ truth_posture: NEEDS VERIFICATION — owning_root, responsibility, and truth_pos
 
 A responsibility-rooted map of every place files for the **Settlements & Infrastructure** domain are expected to live, what they hold, what they must not hold, and which gates govern them.
 
-[![Status: draft](https://img.shields.io/badge/status-draft-orange)](#status--authority)
+![Status: draft](https://img.shields.io/badge/status-draft-orange)
 [![Authority: Directory Rules v1.3](https://img.shields.io/badge/authority-Directory_Rules_v1.3-blue)](../../doctrine/directory-rules.md)
 [![Truth posture: cite-or-abstain](https://img.shields.io/badge/truth_posture-cite--or--abstain-7a3fa1)](../../doctrine/truth-posture.md)
 [![Critical-asset deny lane](https://img.shields.io/badge/sensitivity-T4_critical_asset_lane-c0382b)](#7--sensitivity-rights--release-posture)
 [![Lifecycle: RAW → PUBLISHED](https://img.shields.io/badge/lifecycle-RAW%20%E2%86%92%20PUBLISHED-2e7d32)](#6--lifecycle--data-lanes)
-[![CONTRACT_VERSION: 3.0.0](https://img.shields.io/badge/CONTRACT__VERSION-3.0.0-informational)](../../../ai-build-operating-contract.md)
+[![CONTRACT_VERSION: 3.0.0](https://img.shields.io/badge/CONTRACT__VERSION-3.0.0-informational)](../../doctrine/ai-build-operating-contract.md)
 [![Mounted-repo presence: NEEDS VERIFICATION](https://img.shields.io/badge/mounted--repo-NEEDS_VERIFICATION-lightgrey)](#11--open-questions--verification-backlog)
 
 > **Status · Owners · Updated**

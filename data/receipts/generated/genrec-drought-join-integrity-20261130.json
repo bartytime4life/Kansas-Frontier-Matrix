@@ -1,0 +1,118 @@
+{
+  "receipt_id": "genrec-drought-join-integrity-20261130",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    ".github/workflows/western-kansas-observation-assessment.yml",
+    "contracts/domains/hydrology/western_kansas_observation_assessment.md",
+    "tests/validators/README.md",
+    "tests/validators/test_western_kansas_join_integrity.py",
+    "tests/validators/test_western_kansas_observation_assessment_registry.py",
+    "tools/validators/evidence/validate_western_kansas_observation_assessment.py",
+    "tools/validators/validator_registry.json"
+  ],
+  "artifact_hashes": {
+    ".github/workflows/western-kansas-observation-assessment.yml": "sha256:e00fca3689f0f3b07efcb95866f20b4daab450acf3edb7a6606d1acec1dc0457",
+    "contracts/domains/hydrology/western_kansas_observation_assessment.md": "sha256:0541a87734df1eb12edcf90e00a0a8b282a778f00a6032642780a81e5d79f545",
+    "tests/validators/README.md": "sha256:87bd97ddcdd08463b55d044560280598c00788369c5fe92617d2e195de4d4405",
+    "tests/validators/test_western_kansas_join_integrity.py": "sha256:60ac85f0f4abf3aae479c39578f73054ec1ce2c5672cf20d6b42ad8501d5cfe1",
+    "tests/validators/test_western_kansas_observation_assessment_registry.py": "sha256:b699387c9afd6bb41b44e79e5d282aa9cb4e97e31487df7072430b38d52eedf4",
+    "tools/validators/evidence/validate_western_kansas_observation_assessment.py": "sha256:eabfe3b59b4ddf14c45edde637cbcb269b3f775b06258cf57c9d46ba855b2183",
+    "tools/validators/validator_registry.json": "sha256:8a5d7eb43eb2a8c32e911fcc01cc82c2c3447cfdb67b4482f86703b4d1965b2d"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "Codex",
+    "version": "Exact serving build not exposed in this session"
+  },
+  "prompt_or_contract": "sha256:e4df2ea3fd503cea24f3fbb5150c56e3d8391f8c2eeb901be25297f67ae97afa",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null,
+    "max_tokens": null,
+    "tools_enabled": [
+      "local source and Git inspection",
+      "GitHub issue and PR readback",
+      "local guarded Python checks"
+    ]
+  },
+  "inputs": {
+    "evidence_hashes": [
+      "sha256:f9d9139d78db0a5e2176ca86ec12693c9e595e389733e724c7f181244dc1ce6d",
+      "sha256:a644a11c87a3cedfaea7b0301b649e5abf72efea3d52b794591b6c7609b4717c",
+      "sha256:38c7ee5b06ced68668235bfef1a65754114ce0ab98cbb10d700372830bef9ebb",
+      "sha256:cee5578bee1394c0d8ada620f555001e13fe1682911f2b98b99a06750f19f03e",
+      "sha256:765d03e935ac5847a577cf49ebb8d63f0427925a0ae80246c730ec91cabdc96d",
+      "sha256:183e8bd9e21e7fe7ddcc859ed62834c53c96bd3d446828ac3e2f999c1ec14229"
+    ],
+    "evidence_refs": [
+      "repo:main@9e5a8d1415b3620598d69e47cb39f7441262d79b",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/3391",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/2899",
+      "repo:docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md@9e5a8d1415b3620598d69e47cb39f7441262d79b"
+    ]
+  },
+  "truth_labels": {
+    ".github/workflows/western-kansas-observation-assessment.yml": "CONFIRMED",
+    "contracts/domains/hydrology/western_kansas_observation_assessment.md": "PROPOSED",
+    "tests/validators/README.md": "PROPOSED",
+    "tests/validators/test_western_kansas_join_integrity.py": "CONFIRMED",
+    "tests/validators/test_western_kansas_observation_assessment_registry.py": "CONFIRMED",
+    "tools/validators/evidence/validate_western_kansas_observation_assessment.py": "CONFIRMED",
+    "tools/validators/validator_registry.json": "CONFIRMED"
+  },
+  "validation_gates": [
+    {
+      "gate": "pre_fix_regressions",
+      "outcome": "FAIL",
+      "reason": "14 failures and 5 passing controls before the repair. Direct baseline replay incorrectly returned DERIVED for lost support without resampling, a single source, and repeated copies of one source; the valid two-source control also returned DERIVED."
+    },
+    {
+      "gate": "guarded_focused_validation",
+      "outcome": "PASS",
+      "reason": "77 tests and 18 subtests across observation, 19 join-integrity cases, registry routing, multi-clock rehearsal and ForecastProduct. Exact CLI errors and unchanged input bytes checked."
+    },
+    {
+      "gate": "existing_fixture_polarity",
+      "outcome": "PASS",
+      "reason": "All 16 observation cases and 27 multi-clock outcomes retain exact polarity; predecessor bytes unchanged and all authority flags false."
+    },
+    {
+      "gate": "changed_documentation_and_workflow",
+      "outcome": "PASS",
+      "reason": "Two documents: 16 local targets valid; one existing metadata-free contract and one valid README block, zero warnings/failures. Whitespace clean; all 510 workflow definitions pass 20 security rules with zero findings or waivers."
+    },
+    {
+      "gate": "hosted_current_head",
+      "outcome": "SKIPPED",
+      "reason": "Not observed at authoring; to be verified on the published candidate."
+    },
+    {
+      "gate": "cross_domain_acceptance",
+      "outcome": "SKIPPED",
+      "reason": "Actual spatial compatibility, quantitative uncertainty, rights/sensitivity, harmful precision, correction/rollback, authenticated consumers and independent acceptance remain open."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "issue-3391",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/3391"
+    }
+  ],
+  "human_review": {
+    "reviewer_ids": [],
+    "state": "pending",
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-11-30T15:56:48.735832Z",
+  "emitter": "OpenAI Codex",
+  "links": {
+    "pr_number": null,
+    "adr_link": null,
+    "drift_register_entry": null
+  },
+  "notes": "Bounded repair to the existing PROPOSED_INACTIVE synthetic profile. No schema, fixture bytes, historical receipt, source admission, policy, baseline, credentials, scheduler, release or production change. Source-version identity checks do not authenticate source declarations or establish statistical independence. Preserve the November17 receipt at its original authoring ref."
+}

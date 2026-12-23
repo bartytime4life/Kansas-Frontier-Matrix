@@ -18,7 +18,10 @@ policy_label: public
 `capture.py` captures only the inspected October 1, 2026 NASR APT ZIP. It
 does not discover a newest download, select preview editions, extract archives,
 normalize data, activate a source, or publish. Edition updates require schema
-and source review. Its manual callable interface takes an existing private RAW
+and source review. The immutable reviewed binding in `edition.py` is shared
+by capture and normalization; the October 1 edition remains the only entry.
+November 26 remains unadmitted. A descriptor is not a capture, release or
+publication authorization. Its manual callable interface takes an existing private RAW
 root; it never accesses or changes the AI PC.
 
 Inputs are the exact product map and an operator-selected private directory.

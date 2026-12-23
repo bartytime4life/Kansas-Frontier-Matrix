@@ -166,7 +166,20 @@ def verify(root: Path, s: Mapping[str, Any]) -> dict[str, Any]:
             "target_manifest": tm, "target_manifest_digest": tmd, "target_artifacts": ta}
 
 
-def write_json(path: Path, value: Mapping[str, Any]) -> None:
+def new_record_path(root: Path, relative: str) -> Path:
+    """Preflight a history destination without creating directories or files."""
+    path = safe(root, relative)
+    for parent in path.parents:
+        if parent == root:
+            break
+        if parent.exists() and not parent.is_dir():
+            raise RehearsalError("OUTPUT_PARENT_NOT_DIRECTORY", relative)
+    if path.exists():
+        raise RehearsalError("REHEARSAL_RECORD_EXISTS", relative)
+    return path
+
+
+def write_json(path: Path, value: Mapping[str, Any], *, exclusive: bool = False) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     # Create exclusively in the destination directory and keep the same open
     # file through writing. Existing sibling names must never select our output.
@@ -180,7 +193,15 @@ def write_json(path: Path, value: Mapping[str, Any]) -> None:
             stream.write(json.dumps(value, sort_keys=True, indent=2) + "\n")
             stream.flush()
             os.fsync(stream.fileno())
-        os.replace(temporary, path)
+        if exclusive:
+            # Linking the completed temporary file creates the destination only
+            # if its name is still unused. A competing record is never replaced.
+            try:
+                os.link(temporary, path)
+            except FileExistsError as exc:
+                raise RehearsalError("REHEARSAL_RECORD_EXISTS", path.name) from exc
+        else:
+            os.replace(temporary, path)
     finally:
         if temporary is not None:
             temporary.unlink(missing_ok=True)
@@ -189,6 +210,9 @@ def write_json(path: Path, value: Mapping[str, Any]) -> None:
 def rehearse(root: Path, s: Mapping[str, Any], *, apply: bool = False) -> dict[str, Any]:
     root = verify_root(root)
     state = verify(root, s)
+    correction_path = new_record_path(root, f"corrections/{s['correction']['correction_id']}.json")
+    invalidation_path = new_record_path(root, f"invalidations/{s['scenario_id']}.json")
+    alias_path = safe(root, "published/current.json")
     after = ({"status": "ACTIVE", "release_id": s["target_release_id"],
               "supersedes_release_id": s["affected_release_id"],
               "correction_ref": s["correction"]["correction_id"]}
@@ -220,19 +244,30 @@ def rehearse(root: Path, s: Mapping[str, Any], *, apply: bool = False) -> dict[s
     history = {"manifest": digest_bytes(safe(root, f"releases/{affected}/manifest.json").read_bytes()),
                **{p: digest_bytes(safe(root, f"releases/{affected}/{p}").read_bytes())
                   for p in state["affected_artifacts"]}}
-    write_json(safe(root, "published/current.json"), after)
-    write_json(safe(root, f"corrections/{s['correction']['correction_id']}.json"),
+    write_json(correction_path,
                {**s["correction"], "affected_release_id": affected, "operation": s["operation"],
-                "target_release_id": s["target_release_id"], "synthetic": True})
-    write_json(safe(root, f"invalidations/{s['scenario_id']}.json"),
+                "target_release_id": s["target_release_id"], "synthetic": True}, exclusive=True)
+    write_json(invalidation_path,
                {"scenario_id": s["scenario_id"], "affected_release_id": affected,
-                "invalidations": list(INVALIDATIONS), "synthetic": True})
+                "invalidations": list(INVALIDATIONS), "synthetic": True}, exclusive=True)
+    # History is append-only; a later I/O failure does not erase earlier appends.
+    # Advance the mutable alias only after both records have been created.
+    write_json(alias_path, after)
     current = {"manifest": digest_bytes(safe(root, f"releases/{affected}/manifest.json").read_bytes()),
                **{p: digest_bytes(safe(root, f"releases/{affected}/{p}").read_bytes())
                   for p in state["affected_artifacts"]}}
     if current != history:
         raise RehearsalError("HISTORY_MUTATED", affected)
     return report
+
+
+def validate_report_path(workspace: Path, scenario: Path, report: Path) -> None:
+    """A mutable CLI report must not replace input or protected rehearsal state."""
+    root, destination = workspace.resolve(strict=False), report.resolve(strict=False)
+    protected = {MARKER, "releases", "published", "corrections", "invalidations"}
+    if (destination == scenario.resolve(strict=False) or destination == root
+            or root in destination.parents and destination.relative_to(root).parts[0] in protected):
+        raise RehearsalError("REPORT_PATH_CONFLICT", "report overlaps rehearsal state or scenario input")
 
 
 def main() -> int:
@@ -242,7 +277,11 @@ def main() -> int:
     parser.add_argument("--report", type=Path)
     parser.add_argument("--apply", action="store_true")
     args = parser.parse_args()
+    report_path = None
     try:
+        if args.report:
+            validate_report_path(args.workspace, args.scenario, args.report)
+            report_path = args.report
         result = rehearse(args.workspace, read_object(args.scenario), apply=args.apply)
         code = 0
     except RehearsalError as exc:
@@ -251,8 +290,8 @@ def main() -> int:
                   "public_state_mutated": False, "synthetic_workspace_only": True}}
         code = 2
     print(json.dumps(result, sort_keys=True, separators=(",", ":")))
-    if args.report:
-        write_json(args.report, result)
+    if report_path:
+        write_json(report_path, result)
     return code
 
 

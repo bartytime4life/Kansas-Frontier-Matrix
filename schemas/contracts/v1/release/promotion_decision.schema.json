@@ -11,22 +11,47 @@
     "policy": "policy/promotion/",
     "status": "PROPOSED"
   },
+  "$defs": {
+    "archivedDecisionId": {
+      "description": "Shape exception only. ADR-0052 also requires the exact archived path, decision file digest and candidate digest in LEGACY_DECISION_BINDINGS.",
+      "enum": [
+        "promo:agriculture:kansas-county-cattle:v1",
+        "promo:agriculture:kansas-county-crops:v1",
+        "promo:agriculture:kansas-county-farms:v1",
+        "promo:atmosphere:kansas-county-climate:v1",
+        "promo:hazards:kansas-county-earthquakes:v1",
+        "promo:hazards:kansas-county-storms:v1",
+        "promo:hydrology:kansas-groundwater-levels:v1",
+        "promo:hydrology:kansas-river-flow:v1",
+        "promo:hydrology:kansas-watersheds:v1",
+        "promo:settlements-infrastructure:kansas-county-age:v1",
+        "promo:settlements-infrastructure:kansas-county-health-insurance:v1",
+        "promo:settlements-infrastructure:kansas-county-history:v1",
+        "promo:settlements-infrastructure:kansas-county-housing-permits:v1",
+        "promo:settlements-infrastructure:kansas-county-income:v1",
+        "promo:settlements-infrastructure:kansas-county-jobs:v1",
+        "promo:settlements-infrastructure:kansas-county-population-estimates:v1",
+        "promo:settlements-infrastructure:kansas-places:v1"
+      ]
+    }
+  },
   "properties": {
-    "id": {"type": "string", "minLength": 1},
+    "id": {"type": "string", "minLength": 1, "pattern": "\\S"},
     "version": {"type": "string", "const": "v1"},
-    "domain": {"type": "string", "minLength": 1},
-    "run_id": {"type": "string", "minLength": 1},
+    "domain": {"type": "string", "minLength": 1, "pattern": "\\S"},
+    "run_id": {"type": "string", "minLength": 1, "pattern": "\\S"},
     "decision": {"type": "string", "enum": ["APPROVE", "DENY", "ABSTAIN"]},
-    "evidence_ref": {"type": "string", "minLength": 1},
-    "evidence_bundle_uri": {"type": "string", "minLength": 1},
-    "rollback_card_uri": {"type": "string", "minLength": 1},
-    "policy_bundle": {"type": "string", "minLength": 1},
+    "evidence_ref": {"type": "string", "minLength": 1, "pattern": "\\S"},
+    "candidate_spec_hash": {"type": "string", "minLength": 71, "maxLength": 71, "pattern": "^sha256:[0-9a-f]{64}$", "description": "Exact candidate manifest spec_hash. Required on new ADR-0052 approvals regardless of decided_at."},
+    "evidence_bundle_uri": {"type": "string", "minLength": 1, "pattern": "\\S"},
+    "rollback_card_uri": {"type": "string", "minLength": 1, "pattern": "\\S"},
+    "policy_bundle": {"type": "string", "minLength": 1, "pattern": "\\S"},
     "decided_at": {"type": "string", "format": "date-time"},
     "review": {
       "type": "object",
       "properties": {
-        "reviewer": {"type": "string", "minLength": 1},
-        "ticket": {"type": "string", "minLength": 1}
+        "reviewer": {"type": "string", "minLength": 1, "pattern": "\\S"},
+        "ticket": {"type": "string", "minLength": 1, "pattern": "\\S"}
       },
       "required": ["reviewer", "ticket"],
       "additionalProperties": false
@@ -37,6 +62,16 @@
   ],
   "additionalProperties": false,
   "allOf": [
+    {
+      "if": {
+        "properties": {
+          "decision": {"const": "APPROVE"},
+          "evidence_ref": {"pattern": "^release/manifests/"},
+          "id": {"not": {"$ref": "#/$defs/archivedDecisionId"}}
+        }
+      },
+      "then": {"required": ["candidate_spec_hash"]}
+    },
     {
       "if": {"properties": {"domain": {"const": "hydrology"}}},
       "then": {

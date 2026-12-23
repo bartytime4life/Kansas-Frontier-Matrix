@@ -1,3 +1,4 @@
+import { runFixture } from "./helpers/trusted-fixture.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
@@ -9,7 +10,7 @@ import { componentHarness } from "./component-harness.mjs";
 const cjs = async path => {
   const loaded = { exports: {} };
   const code = ts.transpileModule(await readFile(path, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
-  new Function("exports", "module", "require", code)(loaded.exports, loaded, () => ({}));
+  runFixture(code, { exports: loaded.exports, module: loaded, require: () => ({}) });
   return loaded.exports;
 };
 const bounded = await cjs("app/bounded-json.ts");

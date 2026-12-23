@@ -8,9 +8,11 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 import tempfile
 from datetime import datetime
+from decimal import Decimal
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -79,19 +81,37 @@ def load_fixture(root: Path):
     return raw, objects
 
 
-def validate_fixture(root: Path, raw: dict, objects: dict) -> datetime:
+def exact_instant(value: object) -> tuple[int, Decimal]:
+    """Compare explicit RFC 3339 instants without rounding fractional seconds."""
+    require(isinstance(value, str), "EXPLICIT_TIME_REQUIRED")
+    match = re.fullmatch(
+        r"[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}"
+        r"(?:\.([0-9]+))?(?:[Zz]|[+-][0-9]{2}:[0-5][0-9])", value)
+    require(match is not None, "EXPLICIT_TIME_REQUIRED")
+    try:
+        parsed = datetime.fromisoformat(value.upper())
+    except ValueError:
+        raise ReplayError("EXPLICIT_TIME_REQUIRED") from None
+    offset = parsed.utcoffset()
+    require(offset is not None, "EXPLICIT_TIME_REQUIRED")
+    # Integer UTC seconds avoid timestamp floats and UTC year-boundary overflow.
+    # Keep the fraction separate: Decimal arithmetic could round to its context.
+    seconds = (parsed.toordinal() * 86400 + parsed.hour * 3600
+               + parsed.minute * 60 + parsed.second - offset.days * 86400 - offset.seconds)
+    return seconds, Decimal("0." + (match.group(1) or "0"))
+
+
+def validate_fixture(root: Path, raw: dict, objects: dict) -> str:
     case = objects["case.json"]
     require(set(case) == {"profile", "synthetic", "evaluated_at", "predecessor_release_id", "successor_release_id"},
             "FIXTURE_PROFILE_INVALID")
     require(case["profile"] == PROFILE and case["synthetic"] is True, "SYNTHETIC_FIXTURE_REQUIRED")
     require((case["predecessor_release_id"], case["successor_release_id"]) == (PREDECESSOR, SUCCESSOR),
             "FIXTURE_RELEASE_ID_INVALID")
-    require(isinstance(case["evaluated_at"], str), "EXPLICIT_TIME_REQUIRED")
-    try:
-        now = datetime.fromisoformat(case["evaluated_at"].upper().replace("Z", "+00:00"))
-    except ValueError:
-        raise ReplayError("EXPLICIT_TIME_REQUIRED") from None
-    require(now.tzinfo is not None and now.utcoffset() is not None, "EXPLICIT_TIME_REQUIRED")
+    as_of = exact_instant(case["evaluated_at"])
+    # Keep the original evaluation string for family freshness checks and the
+    # restored legacy readback; a datetime adapter would truncate its fraction.
+    now = case["evaluated_at"]
     for name in ("legacy.json", "successor.json", "withdrawn.json"):
         record = objects[name]
         require(not legacy.validate_doc(record, now=now) and not evidence.validate_doc(record, now=now),
@@ -99,7 +119,7 @@ def validate_fixture(root: Path, raw: dict, objects: dict) -> datetime:
         require(record["source_role"] == "SYNTHETIC" and record["envelope_id"].startswith(LEGACY_PREFIX + "synthetic-"),
                 "SYNTHETIC_RECORD_REQUIRED")
         require(not common.validate_envelope(root / name).ok, "CROSS_FAMILY_FALSE_ACCEPTANCE")
-        require(all(datetime.fromisoformat(record["times"][clock].upper().replace("Z", "+00:00")) <= now
+        require(all(exact_instant(record["times"][clock]) <= as_of
                     for clock in ("observed_at", "source_updated_at", "retrieved_at", "released_at", "corrected_at")
                     if record["times"][clock] is not None), "REPLAY_EVENT_AFTER_AS_OF")
     for name in ("common-v1.json", "common-v2.json"):
@@ -171,7 +191,7 @@ def tree_bytes(root: Path) -> dict:
     return {path.relative_to(root).as_posix(): path.read_bytes() for path in root.rglob("*") if path.is_file()}
 
 
-def replay_branch(raw: dict, objects: dict, operation: str, now: datetime) -> dict:
+def replay_branch(raw: dict, objects: dict, operation: str, now: str) -> dict:
     case = objects["case.json"]
     with tempfile.TemporaryDirectory(prefix="kfm-temporal-replay-") as directory:
         root = Path(directory)

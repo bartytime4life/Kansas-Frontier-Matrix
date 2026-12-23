@@ -61,8 +61,8 @@ def parse_json(content: bytes) -> object:
     return json.loads(content, object_pairs_hook=unique_object, parse_constant=reject_number, parse_float=reject_number)
 
 
-def load_json(path: Path, limit: int = MAX_MANIFEST_BYTES) -> object:
-    return parse_json(read_regular(path, limit))
+def load_json(path: Path, limit: int = MAX_MANIFEST_BYTES, *, reader=None) -> object:
+    return parse_json((reader or read_regular)(path, limit))
 
 
 def safe_text(value: object, limit: int) -> bool:
@@ -193,11 +193,11 @@ def exists(path: Path) -> bool:
         return False
 
 
-def initialized(root: Path) -> bool:
+def initialized(root: Path, *, reader=None) -> bool:
     marker = root / ".kfm-local-store.json"
     if not exists(marker):
         return False
-    if load_json(marker, 1024) != MARKER:
+    if load_json(marker, 1024, reader=reader) != MARKER:
         raise ValueError("STORE_MARKER_INVALID")
     for lane in LANES:
         check_directory(root / "data" / lane)
@@ -261,8 +261,8 @@ def receipt_bytes(items: list[dict]) -> int:
     return sum({item["sha256"]: item["size_bytes"] for item in items}.values())
 
 
-def check_receipt(path: Path, source: str, run: str, items: list[dict]) -> None:
-    receipt = load_json(path)
+def check_receipt(path: Path, source: str, run: str, items: list[dict], *, reader=None) -> None:
+    receipt = load_json(path, reader=reader)
     fields = {"id", "source_id", "run_id", "started_at", "finished_at", "outcome", "bytes_in", "digests"}
     if not isinstance(receipt, dict) or set(receipt) != fields:
         raise ValueError("RECEIPT_INVALID")
@@ -272,13 +272,14 @@ def check_receipt(path: Path, source: str, run: str, items: list[dict]) -> None:
         raise ValueError("RECEIPT_TIME_INVALID")
 
 
-def check_snapshots(root: Path, manifest: dict, *, required: bool = False) -> list[str]:
+def check_snapshots(root: Path, manifest: dict, *, required: bool = False, reader=None) -> list[str]:
+    read = reader or read_regular
     missing = []
     run = run_id(manifest)
     complete = full_manifest_path(root, run)
     inspect_chain(complete.parent)
     if exists(complete):
-        if read_regular(complete, MAX_MANIFEST_BYTES) != canonical(manifest):
+        if read(complete, MAX_MANIFEST_BYTES) != canonical(manifest):
             raise ValueError("MANIFEST_SNAPSHOT_CORRUPT")
     else:
         missing.append(str(complete.relative_to(root)))
@@ -286,7 +287,7 @@ def check_snapshots(root: Path, manifest: dict, *, required: bool = False) -> li
         binding = version_path(root, item)
         inspect_chain(binding.parent)
         if exists(binding):
-            if read_regular(binding, MAX_MANIFEST_BYTES) != canonical(item):
+            if read(binding, MAX_MANIFEST_BYTES) != canonical(item):
                 raise ValueError("CAPTURE_VERSION_CONFLICT_USE_NEW_VERSION")
         else:
             missing.append(str(binding.relative_to(root)))
@@ -294,14 +295,14 @@ def check_snapshots(root: Path, manifest: dict, *, required: bool = False) -> li
         snapshot = manifest_path(root, source, run)
         inspect_chain(snapshot.parent)
         if exists(snapshot):
-            if read_regular(snapshot, MAX_MANIFEST_BYTES) != canonical({"schema_version": "1", "items": items}):
+            if read(snapshot, MAX_MANIFEST_BYTES) != canonical({"schema_version": "1", "items": items}):
                 raise ValueError("MANIFEST_SNAPSHOT_CORRUPT")
         else:
             missing.append(str(snapshot.relative_to(root)))
         receipt = receipt_path(root, source, run)
         inspect_chain(receipt.parent)
         if exists(receipt):
-            check_receipt(receipt, source, run, items)
+            check_receipt(receipt, source, run, items, reader=reader)
         else:
             missing.append(str(receipt.relative_to(root)))
     if required and missing:
@@ -320,7 +321,8 @@ def downloads_root(raw: str, root: Path) -> Path:
     return value
 
 
-def inspect_objects(root: Path, manifest: dict, downloads: Path | None, args: argparse.Namespace) -> list[dict]:
+def inspect_objects(root: Path, manifest: dict, downloads: Path | None, args: argparse.Namespace, *, hasher=None) -> list[dict]:
+    hash_file = hasher or hash_regular
     result = []
     checked: dict[tuple[str, str], bool] = {}
     checked_inputs: set[str] = set()
@@ -332,7 +334,7 @@ def inspect_objects(root: Path, manifest: dict, downloads: Path | None, args: ar
             present = exists(target)
             if present:
                 try:
-                    digest, size = hash_regular(target, args.max_file_bytes, expected_size=item["size_bytes"])
+                    digest, size = hash_file(target, args.max_file_bytes, expected_size=item["size_bytes"])
                 except ValueError as error:
                     if str(error) in {"INPUT_SIZE_MISMATCH_OR_LIMIT", "INPUT_CHANGED", "INPUT_BYTE_LIMIT"}:
                         raise ValueError("STORED_PAYLOAD_CORRUPT") from None
@@ -345,7 +347,7 @@ def inspect_objects(root: Path, manifest: dict, downloads: Path | None, args: ar
         # folder is cleaned. Missing objects always require the declared input.
         if not present and downloads is not None and item["relative_path"] not in checked_inputs:
             source = downloads.joinpath(*item["relative_path"].split("/"))
-            digest, size = hash_regular(source, args.max_file_bytes, expected_size=item["size_bytes"])
+            digest, size = hash_file(source, args.max_file_bytes, expected_size=item["size_bytes"])
             if digest != item["sha256"]:
                 raise ValueError("INPUT_CHECKSUM_MISMATCH")
             checked_inputs.add(item["relative_path"])
@@ -587,6 +589,23 @@ def main(argv: list[str] | None = None) -> int:
     return 0
 
 
+def verify_capture(root: Path, manifest: dict, args: argparse.Namespace, *, reader=None, hasher=None) -> dict:
+    """Verify one explicit manifest using native checks; never initialize or repair.
+
+    Optional trusted in-process I/O adapters enforce a caller's aggregate budget.
+    They are not accepted from command-line or HTTP input. Callers still own
+    authorization, synchronization and containment.
+    """
+    root = external_root(str(root))
+    check_limits(args)
+    manifest = validate_manifest(manifest, args)
+    if not initialized(root, reader=reader):
+        raise ValueError("STORE_NOT_INITIALIZED_RUN_INIT")
+    objects = inspect_objects(root, manifest, None, args, hasher=hasher)
+    check_snapshots(root, manifest, required=True, reader=reader)
+    return {"outcome": "VERIFIED", "run_id": run_id(manifest), "items": len(objects), "lifecycle": "QUARANTINE"}
+
+
 def run_store_command(args: argparse.Namespace) -> dict:
     root = external_root(args.root)
     if args.command == "init":
@@ -597,11 +616,7 @@ def run_store_command(args: argparse.Namespace) -> dict:
             raise ValueError("LIMIT_CONFIGURATION_INVALID")
         manifest = validate_manifest(load_json(args.manifest), args)
         if args.command == "verify":
-            if not initialized(root):
-                raise ValueError("STORE_NOT_INITIALIZED_RUN_INIT")
-            objects = inspect_objects(root, manifest, None, args)
-            check_snapshots(root, manifest, required=True)
-            result = {"outcome": "VERIFIED", "run_id": run_id(manifest), "items": len(objects), "lifecycle": "QUARANTINE"}
+            result = verify_capture(root, manifest, args)
         else:
             downloads = downloads_root(args.downloads, root)
             if args.command == "sync":

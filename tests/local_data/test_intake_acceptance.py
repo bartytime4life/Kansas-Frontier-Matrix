@@ -263,7 +263,7 @@ class DispatchTests(unittest.TestCase):
     def test_api_requires_workspace_session(self):
         r=self.call('/state');self.assertEqual(r.guards,[{"token":True,"header":"X-KFM-Session"}])
     def test_page_and_assets_use_existing_guard_without_token(self):
-        for path in ('/page','/app.js','/style.css'):
+        for path in ('/page','/app.js','/style.css','/datasets.js'):
             r=self.call(path);self.assertEqual(r.response[0],200);self.assertFalse(r.guards[0]['token'])
         self.assertIn('aria-current="page" id="acceptance-nav"',self.call('/page').response[1])
     def test_assets_reject_post(self):self.assertEqual(self.call('/app.js','POST',b'{}').response[0],405)

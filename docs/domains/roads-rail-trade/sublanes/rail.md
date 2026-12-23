@@ -8,15 +8,26 @@ owners: Roads/Rail/Trade Routes domain stewards (TBD — placeholder)
 created: 2026-05-19
 updated: 2026-06-07
 policy_label: public (sublane scaffold) — content tiers vary; operationally sensitive rail detail defaults to deny
+owning_root: docs/
+responsibility: "Describe the rail sublane and its relationships to other domains."
+truth_posture: "NEEDS VERIFICATION — this navigation repair leaves substantive claims and approval status unchanged."
 related:
-  - docs/domains/roads-rail-trade/README.md            # PROPOSED parent dossier
-  - docs/domains/roads-rail-trade/sublanes/README.md   # PROPOSED sublane index
-  - docs/domains/roads-rail-trade/sublanes/roads.md    # PROPOSED sibling sublane
-  - docs/domains/roads-rail-trade/sublanes/trade.md    # PROPOSED sibling sublane
-  - docs/domains/settlements-infrastructure/README.md  # canonical owner of depot/facility identity
-  - docs/domains/hydrology/README.md                   # bridge/ferry/ford/river-crossing context
-  - docs/domains/archaeology/README.md                 # historic & Indigenous corridor sensitivity
-  - docs/doctrine/directory-rules.md                   # placement authority
+  # PROPOSED parent dossier
+  - docs/domains/roads-rail-trade/README.md
+  # PROPOSED sublane index
+  - docs/domains/roads-rail-trade/sublanes/README.md
+  # PROPOSED sibling sublane
+  - docs/domains/roads-rail-trade/sublanes/roads.md
+  # PROPOSED sibling sublane
+  - docs/domains/roads-rail-trade/sublanes/trade.md
+  # canonical owner of depot/facility identity
+  - docs/domains/settlements-infrastructure/README.md
+  # bridge/ferry/ford/river-crossing context
+  - docs/domains/hydrology/README.md
+  # historic & Indigenous corridor sensitivity
+  - docs/domains/archaeology/README.md
+  # placement authority
+  - docs/doctrine/directory-rules.md
 notes:
   - 'CONTRACT_VERSION = "3.0.0" pinned per ai-build-operating-contract.md'
   - "The 'sublanes/' organizational layer is a PROPOSED extension of docs/domains/<domain>/; not yet in Directory Rules (OPEN-DR-SUBLANE-01)."

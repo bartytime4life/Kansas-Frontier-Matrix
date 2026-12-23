@@ -1,3 +1,4 @@
+import { mockedFetch, runFixture } from "./helpers/trusted-fixture.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
@@ -7,7 +8,7 @@ async function compile(name, imports = {}) {
   const source = await readFile(new URL(`../app/${name}.ts`, import.meta.url), "utf8");
   const output = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
   const mod = { exports: {} };
-  new Function("require", "module", "exports", output)(name => imports[name], mod, mod.exports);
+  runFixture(output, { require: name => imports[name], module: mod, exports: mod.exports, fetch: mockedFetch });
   return mod.exports;
 }
 const { fetchLightningPng } = await compile("lightning-server", {
@@ -124,7 +125,7 @@ test("malformed lightning tile requests are 400s even when NOAA's frame list is 
     "../../../../../../../lightning-server": { getLightningManifest: async () => { manifestReads++; throw new Error("NOAA unreachable"); }, fetchLightningPng: async () => { throw new Error("unexpected"); } },
     "../../../../../../../lightning-data": await compile("lightning-data"),
   };
-  new Function("require", "module", "exports", "console", output)(name => imports[name], mod, mod.exports, { error() {} });
+  runFixture(output, { require: name => imports[name], module: mod, exports: mod.exports, console: { error() {} }, fetch: mockedFetch });
   const get = params => mod.exports.GET(new Request("https://app.test/"), { params: Promise.resolve(params) });
   assert.equal((await get({ frame: "not-a-frame", z: "3", x: "1", y: "1" })).status, 400);
   assert.equal(manifestReads, 0, "a malformed frame is rejected before the NOAA frame list is read");

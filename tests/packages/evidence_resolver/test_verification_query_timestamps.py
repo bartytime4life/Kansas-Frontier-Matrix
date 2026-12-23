@@ -7,7 +7,9 @@ from copy import deepcopy
 from datetime import datetime, timezone
 import json
 from pathlib import Path
+import subprocess
 import sys
+import tempfile
 import unittest
 from unittest import mock
 
@@ -19,6 +21,7 @@ from evidence_resolver.core import (  # noqa: E402
     evaluate_resolution_candidate,
     result_json,
 )
+from evidence_resolver.hydrology_fixture_adapter import resolve_hydrology_fixture  # noqa: E402
 from evidence_resolver.runtime_projection import (  # noqa: E402
     REQUIRED_NEXT_CHECKS,
     project_runtime_posture,
@@ -29,12 +32,20 @@ from evidence_resolver.verification_history import (  # noqa: E402
     replay_state,
     validate_history,
 )
+from tests.packages.evidence_resolver.test_hydrology_fixture_adapter import _request as adapter_request  # noqa: E402
+from tools.validators.validate_verification_state_history import validate_document  # noqa: E402
 
 
 FIXTURE = (
     REPO_ROOT / "fixtures/packages/evidence_resolver/v1alpha1/valid/resolved.json"
 )
 CANONICAL = "2026-01-02T00:00:00Z"
+NON_ASCII = tuple(
+    CANONICAL[:index] + chr(zero + int(digit)) + CANONICAL[index + 1:]
+    for zero in (0x0660, 0xFF10)  # Arabic-Indic and fullwidth decimal digits.
+    for index, digit in enumerate(CANONICAL)
+    if digit in "0123456789"
+) + ("\u0662\u0660\u0662\u0666-01-02T00:00:00Z", "\uff12\uff10\uff12\uff16-01-02T00:00:00Z")
 NONCANONICAL = (
     "2026-1-02T00:00:00Z",
     "2026-01-2T00:00:00Z",
@@ -43,7 +54,7 @@ NONCANONICAL = (
     "2026-01-02T00:00:0Z",
     "2026-01-02t00:00:00Z",
     "2026-01-02T00:00:00z",
-)
+) + NON_ASCII
 AXES = ("effective_as_of", "recorded_as_of")
 
 
@@ -174,17 +185,84 @@ class VerificationQueryTimestampTests(unittest.TestCase):
 
     def test_invalid_query_keeps_error_precedence_over_policy(self) -> None:
         for policy in ("ANSWER", "ABSTAIN", "DENY", "ERROR"):
-            with self.subTest(policy=policy):
-                request = deepcopy(self.request)
-                request["lookup_context"]["policy_outcome"] = policy
-                request["verification_as_of"]["effective_as_of"] = NONCANONICAL[0]
-                result = evaluate_resolution_candidate(request)
-                self.assertEqual("ERROR", result.status)
-                self.assertEqual(
-                    ["verification/query-invalid"],
-                    [issue.code for issue in result.issues],
-                )
-                self.assertIsNone(result.bundle_id)
+            for value in (NONCANONICAL[0], *NON_ASCII[-2:]):
+                with self.subTest(policy=policy, value=value):
+                    request = deepcopy(self.request)
+                    request["lookup_context"]["policy_outcome"] = policy
+                    request["verification_as_of"]["effective_as_of"] = value
+                    result = evaluate_resolution_candidate(request)
+                    self.assertEqual("ERROR", result.status)
+                    self.assertEqual(
+                        ["verification/query-invalid"],
+                        [issue.code for issue in result.issues],
+                    )
+                    self.assertIsNone(result.bundle_id)
+
+    def test_non_ascii_event_times_fail_repository_validation_and_candidate_replay(self) -> None:
+        for field in ("effective_at", "recorded_at"):
+            for value in NON_ASCII:
+                with self.subTest(field=field, value=value):
+                    request = deepcopy(self.request)
+                    history = request["verification_history"]
+                    history["events"][0].update(effective_at=CANONICAL, recorded_at=CANONICAL)
+                    history["events"][0][field] = value
+                    history["spec_hash"] = canonical_spec_hash(history)
+                    before = deepcopy(request)
+                    self.assertEqual(
+                        {"VERIFICATION_HISTORY_TIMESTAMP_INVALID"},
+                        {finding.code for finding in validate_document(history)},
+                    )
+                    result = evaluate_resolution_candidate(request)
+                    self.assertEqual("ERROR", result.status)
+                    self.assertEqual(["verification/history-invalid"], [i.code for i in result.issues])
+                    self.assertEqual("ERROR", project_runtime_posture(result).disposition)
+                    self.assertEqual(before, request)
+
+    def test_non_ascii_queries_are_errors_through_the_fixed_fixture_adapter(self) -> None:
+        for axis in AXES:
+            for value in NON_ASCII[-2:]:
+                with self.subTest(axis=axis, value=value):
+                    request = adapter_request()
+                    request["verification_as_of"][axis] = value
+                    before = deepcopy(request)
+                    result = resolve_hydrology_fixture("hb1", request)
+                    self.assertEqual("ERROR", result.candidate.status)
+                    self.assertEqual(["verification/query-invalid"], [i.code for i in result.candidate.issues])
+                    self.assertIsNone(result.candidate.bundle_id)
+                    self.assertEqual("ERROR", result.runtime.disposition)
+                    self.assertFalse(result.runtime.as_dict()["authoritative"])
+                    self.assertFalse(result.runtime.as_dict()["renderable"])
+                    self.assertEqual(before, request)
+
+    def test_non_ascii_query_cli_rejects_literal_and_escaped_json_without_echo(self) -> None:
+        validator = REPO_ROOT / "tools/validators/evidence_resolver/validate_candidate.py"
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "query.json"
+            for axis in AXES:
+                for escaped in (False, True):
+                    with self.subTest(axis=axis, escaped=escaped):
+                        request = deepcopy(self.request)
+                        value = NON_ASCII[-2]
+                        request["verification_as_of"][axis] = value
+                        path.write_text(json.dumps(request, ensure_ascii=escaped), encoding="utf-8")
+                        before = path.read_bytes()
+                        completed = subprocess.run(
+                            [sys.executable, str(validator), "--input", str(path)],
+                            cwd=REPO_ROOT, capture_output=True, text=True, check=False,
+                        )
+                        self.assertEqual(4, completed.returncode, completed.stderr)
+                        self.assertEqual("", completed.stderr)
+                        payload = json.loads(completed.stdout)
+                        self.assertEqual("ERROR", payload["status"])
+                        self.assertEqual(
+                            [{"code": "verification/query-invalid", "field": "verification_as_of"}],
+                            payload["issues"],
+                        )
+                        self.assertIsNone(payload["bundle_id"])
+                        self.assertFalse(payload["authoritative"])
+                        self.assertNotIn(value, completed.stdout)
+                        self.assertNotIn(json.dumps(value)[1:-1], completed.stdout)
+                        self.assertEqual(before, path.read_bytes())
 
     def test_valid_bitemporal_correction_replay_is_unchanged(self) -> None:
         history = deepcopy(self.history)

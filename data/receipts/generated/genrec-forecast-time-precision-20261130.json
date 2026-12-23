@@ -1,0 +1,107 @@
+{
+  "receipt_id": "genrec-forecast-time-precision-20261130",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    ".github/workflows/forecast-product.yml",
+    "contracts/common/forecast_product.md",
+    "tests/validators/test_forecast_timestamp_precision.py",
+    "tools/validators/validate_forecast_product.py"
+  ],
+  "artifact_hashes": {
+    ".github/workflows/forecast-product.yml": "sha256:8a9c2ee0ee38d2fe376b7a3d3961d6dfade45ea9051c7acc4d3be9c2c017670c",
+    "contracts/common/forecast_product.md": "sha256:71d6879882b978ac2b55bd5b274f48a94f8adf7498df92ec95d4d8baff6de354",
+    "tests/validators/test_forecast_timestamp_precision.py": "sha256:bacf3a62313e1155e829f205336816e68e6cd997b556cffc617a48b35f77688f",
+    "tools/validators/validate_forecast_product.py": "sha256:1731bb0b35481b3945f77a4a97abba36535e6aae6b3e91b9986317798cd266c4"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "Codex",
+    "version": "Exact serving build not exposed in this session"
+  },
+  "prompt_or_contract": "sha256:3c4ed28a1299785fa7aa14e6cb843ad4625c1eee3fe9e35f8b04297fbacc809f",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null,
+    "max_tokens": null,
+    "tools_enabled": [
+      "local source and Git inspection",
+      "GitHub issue and PR readback",
+      "local guarded Python checks"
+    ]
+  },
+  "inputs": {
+    "evidence_hashes": [
+      "sha256:fb708355e17f0c4f459f2add9103f39246b6a231234a71ca0522a860c91df292",
+      "sha256:44f7e94344cb42b630008eb0bc03a13fcb97dbdfba6f3e56579693a272571e6e",
+      "sha256:3c4ed28a1299785fa7aa14e6cb843ad4625c1eee3fe9e35f8b04297fbacc809f",
+      "sha256:146b82ec57d18151cfbfcb3bd16d45a395bd9cc0474ce7f8cfc9e9c24ccfab45",
+      "sha256:549dd1926037904ebf30d7cfb3e7673030ff39e732caa7dfe1c2efcc038da945",
+      "sha256:7257857d809e1b86c833a73ffccd273e6297393ba8313179f73ad951c6d25a3c"
+    ],
+    "evidence_refs": [
+      "repo:main@64dcede07fa210ab8b56b89db73991156220e960",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/3394"
+    ]
+  },
+  "truth_labels": {
+    ".github/workflows/forecast-product.yml": "CONFIRMED",
+    "contracts/common/forecast_product.md": "PROPOSED",
+    "tests/validators/test_forecast_timestamp_precision.py": "CONFIRMED",
+    "tools/validators/validate_forecast_product.py": "CONFIRMED"
+  },
+  "validation_gates": [
+    {
+      "gate": "pre_fix_regressions",
+      "outcome": "FAIL",
+      "reason": "The final 68-case regression suite reproduces 27 failures and 41 passing controls at main@64dcede07fa210ab8b56b89db73991156220e960. Six chronology edges truncate fractions; non-null unparseable clocks can bypass ordering."
+    },
+    {
+      "gate": "guarded_focused_consumers",
+      "outcome": "PASS",
+      "reason": "247 tests / 26 subtests pass under the no-network guard. The 68 new cases cover all six ordering edges, 6/7/9/40 fractional digits under low Decimal precision, offset equivalence and UTC year spill, schema spelling, null lineage clocks, exact identity, finite CLI exits and unchanged input bytes."
+    },
+    {
+      "gate": "original_fixtures_and_receipt",
+      "outcome": "PASS",
+      "reason": "All 18 original forecast cases retain 5 PASS / 12 DENY / 1 ERROR. All 27 multi-clock rehearsal outcomes pass across seven source families with predecessor bytes unchanged and authority flags false. Schema, fixture manifest and historical authoring receipt remain byte-identical; that receipt validates at its pinned commit."
+    },
+    {
+      "gate": "workflow_and_documentation",
+      "outcome": "PASS",
+      "reason": "28 workflow-security tests and the 511-workflow static ratchet pass; no new drift. Both local documentation targets and whitespace pass. Two metadata warnings are identical to the base; diagnostic digest 83f446e10de358e951cbf695c5e2e8aae88f00edc6fc78dc31644d74e5abf9f7."
+    },
+    {
+      "gate": "hosted_candidate",
+      "outcome": "SKIPPED",
+      "reason": "Not observed at authoring; candidate CI and actual merge CI require separate readbacks."
+    },
+    {
+      "gate": "live_consumer_acceptance",
+      "outcome": "SKIPPED",
+      "reason": "Exact declared-clock ordering does not authenticate source clocks, establish actual temporal/spatial compatibility or consumer acceptance, admit sources, activate forecasts or provide operational/public guidance."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "issue-3394",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/3394"
+    }
+  ],
+  "human_review": {
+    "reviewer_ids": [],
+    "state": "pending",
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-11-30T23:05:18.157473Z",
+  "emitter": "OpenAI Codex",
+  "links": {
+    "pr_number": null,
+    "adr_link": null,
+    "drift_register_entry": null
+  },
+  "notes": "Bounded repair of the existing PROPOSED_INACTIVE ForecastProduct chronology. Integer UTC seconds and exact Decimal fractions preserve all declared digits and valid offsets crossing datetime year boundaries. Original schema spelling, nullable lineage obligations, canonical identity strings, FORECAST role, PREDICTION support, finite outcomes and authority non-effects remain. The historical receipt replays at 2a2c9edd05fe477c0977d0d0265613eb807ebba2. No source admission, activation, release, deployment, merge, ready transition or policy/settings mutation."
+}

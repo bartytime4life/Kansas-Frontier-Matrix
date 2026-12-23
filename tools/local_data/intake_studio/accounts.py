@@ -148,22 +148,26 @@ class Accounts:
 
     @contextmanager
     def db(self):
-        self._check_path(self.path)
-        for suffix in ("-journal", "-wal", "-shm"):
-            sidecar = Path(str(self.path) + suffix)
-            if sidecar.exists() or sidecar.is_symlink():
-                self._check_path(sidecar)
-        db = sqlite3.connect(self.path.as_uri() + "?mode=rw", uri=True, timeout=5)
-        db.row_factory = sqlite3.Row
-        try:
-            db.execute("PRAGMA synchronous=FULL")
-            db.execute("BEGIN IMMEDIATE")
-            yield db
-            db.commit()
-        except BaseException:
-            db.rollback(); raise
-        finally:
-            db.close()
+        # Threaded page/assets/API requests all touch the account database.
+        # Keep path checks and the transaction under the same existing RLock:
+        # another request's commit must not remove a journal during its check.
+        with self.lock:
+            self._check_path(self.path)
+            for suffix in ("-journal", "-wal", "-shm"):
+                sidecar = Path(str(self.path) + suffix)
+                if sidecar.exists() or sidecar.is_symlink():
+                    self._check_path(sidecar)
+            db = sqlite3.connect(self.path.as_uri() + "?mode=rw", uri=True, timeout=5)
+            db.row_factory = sqlite3.Row
+            try:
+                db.execute("PRAGMA synchronous=FULL")
+                db.execute("BEGIN IMMEDIATE")
+                yield db
+                db.commit()
+            except BaseException:
+                db.rollback(); raise
+            finally:
+                db.close()
 
     def _audit(self, db, actor, action, target=""):
         if db.execute("SELECT COUNT(*) FROM audit").fetchone()[0] >= MAX_AUDIT:

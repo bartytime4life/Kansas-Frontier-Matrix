@@ -8,17 +8,13 @@ const workspacePath = path => WORKSPACE ? `/api/workspace/${WORKSPACE}${path.sli
 let TOKEN = (() => {
   const params = new URLSearchParams(location.hash.slice(1));
   const values = params.getAll("kfm-intake");
-  const key = "kfm-intake-session";
-  let token = "";
-  if (values.length) {
-    token = values.length === 1 && values[0].length === 43 && /^[A-Za-z0-9_-]{43}$/.test(values[0]) ? values[0] : "";
-    params.delete("kfm-intake");
-    history.replaceState(null, "", location.pathname + location.search + (params.size ? "#" + params : ""));
-    try { if (token) sessionStorage.setItem(key, token); else sessionStorage.removeItem(key); } catch { /* Memory still works. */ }
-  } else {
-    try { token = sessionStorage.getItem(key) || ""; } catch { /* Storage can be disabled. */ }
-  }
-  return token.length === 43 && /^[A-Za-z0-9_-]{43}$/.test(token) ? token : "";
+  // Retire any copy left by an older Desk without reading it. The private
+  // link authorizes this document only. Studio uses its own session below.
+  try { sessionStorage.removeItem("kfm-intake-session"); } catch { /* Storage can be disabled. */ }
+  if (!values.length) return "";
+  params.delete("kfm-intake");
+  history.replaceState(null, "", location.pathname + location.search + (params.size ? "#" + params : ""));
+  return !WORKSPACE && values.length === 1 && values[0].length === 43 && /^[A-Za-z0-9_-]{43}$/.test(values[0]) ? values[0] : "";
 })();
 const SESSION = WORKSPACE ? fetch("/api/session", {cache:"no-store",credentials:"omit",redirect:"error"})
   .then(async response => { if (!response.ok) throw new Error("Could not connect to the local workspace."); TOKEN = (await response.json()).token; })
@@ -42,6 +38,15 @@ const HOLD_TEXT = {
   REVIEWED_LOCAL_ONLY: "Reviewed for local use. Sharing and release remain on hold.",
   CAPTURE_REQUIRED: "This inbox file is not in the store yet.", OUTSIDE_KANSAS: "The extent lies outside Kansas.",
   GITHUB_BUDGET_EXCEEDED: "It would not fit in the remaining GitHub data budget.",
+};
+const AI_HOLD_TEXT = {
+  CONTENT_SENSITIVITY_REQUIRES_ADMIN: "The review flagged potentially sensitive content for an administrator to check.",
+  QWEN_HELD_FOR_ADMIN: "Qwen’s recommendation or confidence requires an administrator decision.",
+  DOMAIN_REQUIRES_HUMAN_REVIEW: "A reviewer needs to confirm the subject domain.",
+  ARCHIVE_CONTENT_NOT_INSPECTED: "Archive contents need inspection.",
+  RASTER_ARCHIVE_REQUIRES_REVIEW: "The archive structure needs review.",
+  GZIP_EXTRACTION_REQUIRES_ADMIN: "The compressed text extraction needs review.",
+  ZIP_EXTRACTION_REQUIRES_ADMIN: "The zip text extraction needs review.",
 };
 
 const $ = (id) => document.getElementById(id);
@@ -77,7 +82,7 @@ function toast(message) {
 }
 async function api(path, body) {
   await SESSION;
-  if (!TOKEN) throw new Error("Open the private connection link printed by Intake Desk in your terminal.");
+  if (!TOKEN) throw new Error("Open the private connection link printed by Intake Desk in your terminal. After a reload, reopen that link in a new tab.");
   const options = body === undefined ? { cache: "no-store", credentials: "omit", redirect: "error", headers: { "X-KFM-Session": TOKEN } }
     : { method: "POST", cache: "no-store", credentials: "omit", redirect: "error", headers: { "Content-Type": "application/json", "X-KFM-Session": TOKEN }, body: JSON.stringify(body) };
   const response = await fetch(workspacePath(path), options);
@@ -188,7 +193,14 @@ async function loadItems() {
   state.total = listing.total;
   const rows = $("rows");
   rows.replaceChildren();
-  if (!listing.items.length) rows.append(el("tr", {}, el("td", { colspan: "7", class: "muted", text: "No files match. Run an analysis or change the filters." })));
+  const unresolved = listing.spatial_unverified_geoparquet ?? 0;
+  if (unresolved > 0) {
+    const files = unresolved === 1 ? "file has" : "files have";
+    rows.append(el("tr", {}, el("td", { colspan: "7", class: "muted",
+      text: `${unresolved.toLocaleString()} GeoParquet ${files} unverified coverage. Clear the area filter to see them in the file list.` })));
+  }
+  if (!listing.items.length) rows.append(el("tr", {}, el("td", { colspan: "7", class: "muted",
+    text: unresolved > 0 ? "No files with known coverage match this area." : "No files match. Run an analysis or change the filters." })));
   for (const item of listing.items) {
     const name = item.name;
     const time = item.time_start ? (item.time_start === item.time_end ? item.time_start : `${item.time_start} → ${item.time_end}`) : "–";
@@ -313,11 +325,19 @@ async function openItem(id) {
   const p = item.profile;
   const d = item.decision;
   const s = p.spatial;
+  const geoparquet = p.format.kind === "geoparquet";
+  const crs = geoparquet && !p.issues.includes("geoparquet_extent_unverified") ? null : s.crs;
   const t = p.temporal || {};
   $("d-title").textContent = (item.declared?.relative_path || item.relative_path).split("/").pop();
   const body = $("d-body");
   body.replaceChildren();
   body.append(el("p", {}, el("span", { class: `chip ${d.status}`, text: STATUS_LABELS[d.status] || d.status }), " ", el("span", { class: "muted", text: `${item.lane} · ${bytes(item.size_bytes)}` })));
+  if (WORKSPACE === "working" && FILE_ID.test(item.id)) {
+    const evidence = new URLSearchParams({item: item.id});
+    if (/^[a-f0-9]{64}$/.test(item.sha256 || "")) evidence.set("sha256", item.sha256);
+    body.append(el("p", {}, el("a", {href: "/api/workspace/acceptance/page?" + evidence + "#dataset-evidence",
+      text: "Inspect dataset acceptance evidence (admin)"})));
+  }
   const origin = item.studio_origin;
   if (WORKSPACE === "working" && origin && FILE_ID.test(origin.fileId)) {
     body.append(el("div", {class:"record-origin"}, el("a", {href:`/?file=${origin.fileId}`,text:"Open original in Studio"}),
@@ -329,6 +349,13 @@ async function openItem(id) {
     for (const hold of d.holds) holds.append(el("li", { text: HOLD_TEXT[hold] || hold }));
     body.append(holds);
   }
+  if (item.source_receipt) {
+    const receipt = item.source_receipt;
+    body.append(el("details",{class:"record-origin"},el("summary",{text:"Source receipt"}),
+      el("p",{class:"fine",text:"The receipt matches the file hash recorded in Working Data."}),
+      kv([["Feed",receipt.feed],["Provider",receipt.providerHost],["Retrieved",receipt.retrievedAt],
+          ["Local receipt",receipt.path],["Receipt SHA-256",receipt.sha256]])));
+  }
   if (item.ai_review) {
     const ai=item.ai_review,a=ai.attribution;
     const section=el("section",{class:"ai-review"},el("h3",{text:"Local Qwen review"}),
@@ -336,6 +363,10 @@ async function openItem(id) {
       el("p",{class:"fine",text:`AI reviewer: ${a.model} · requested by ${a.requested_by} · ${ai.outcome==='accepted'?'Accepted for private local use':ai.outcome==='pending'?'AI draft saved; not accepted':'Held for admin review'} · ${ai.reviewed_at}`}),
       el("p",{class:"fine",text:`Review scope: ${a.coverage}. Confidence: ${ai.confidence} (model self-assessment).`}));
     if (ai.concerns?.length) section.append(el("ul",{},...ai.concerns.map(v=>el("li",{text:v}))));
+    if (ai.outcome === "held" && ai.holds?.length) {
+      section.append(el("h4",{text:"Review hold reasons"}),
+        el("ul",{},...ai.holds.map(code=>el("li",{text:AI_HOLD_TEXT[code] || HOLD_TEXT[code] || code}))));
+    }
     if (a.acceptance_basis === "owner_requested_private_reference") section.append(el("p",{class:"fine",text:
       `Accepted as a private catalog reference under the owner's request. Qwen's original recommendation: ${a.qwen_original_recommendation}. Its uncertainty and source limitations remain recorded.`}));
     if (a.description_rendering) section.append(el("p",{class:"fine",text:
@@ -369,8 +400,11 @@ async function openItem(id) {
   body.append(placements);
   if (item.local_file) body.append(el("h3", { text: "File on this PC" }), el("pre", { text: item.local_file }));
   body.append(el("h3", { text: "What is in it" }), kv([
-    ["Format", `${p.format.kind} (${p.format.family})`], ["Media type", p.format.media_type], ["CRS", s.crs], ["Extent (WGS84)", s.bbox_wgs84?.map((v) => v.toFixed(4)).join(", ")],
-    ["Kansas", s.kansas], ["Geometry", Object.keys(s.geometry_types || {}).join(", ")], ["Rows", p.structure.rows], ["Features", p.structure.features], ["Points", p.structure.points],
+    ["Format", `${p.format.kind} (${p.format.family})`], ["Media type", p.format.media_type],
+    [geoparquet ? "Declared CRS (unverified)" : "CRS", crs],
+    geoparquet ? ["Declared bounds (unverified)", s.native_bbox?.join(", ")]
+      : ["Extent (WGS84)", s.bbox_wgs84?.map((v) => v.toFixed(4)).join(", ")],
+    ["Kansas", geoparquet ? "unknown" : s.kansas], ["Geometry", Object.keys(s.geometry_types || {}).join(", ")], ["Rows", p.structure.rows], ["Features", p.structure.features], ["Points", p.structure.points],
     ["Raster", p.structure.width ? `${p.structure.width} × ${p.structure.height} px, ${p.structure.bands ?? 1} band(s)` : null], ["Pages", p.structure.pages],
     ["Members", p.structure.members], ["Fields", (p.structure.fields || []).slice(0, 20).join(", ")],
   ]));
@@ -626,7 +660,10 @@ async function boot() {
       $("workspace-connection").textContent = "● Local only · Connected";
       if (!state.catalogOnly) document.querySelector(".data-workspace .brand strong").textContent = "Working Data";
     }
-    const requested = new URLSearchParams(location.search).get("item");
+    const bookmark = new URLSearchParams(location.search);
+    const requested = bookmark.get("item");
+    const text = bookmark.get("text");
+    if (WORKSPACE && text) $("f-text").value = text.slice(0, 120);
     if (WORKSPACE === "working" && !state.catalogOnly) $("working-jumps").hidden = false;
     if (WORKSPACE && requested && FILE_ID.test(requested)) void openItem(requested);
     await refresh(); poll();

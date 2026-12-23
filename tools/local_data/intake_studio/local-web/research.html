@@ -1,0 +1,165 @@
+<section class="research" aria-labelledby="research-heading">
+  <script defer src="/workspace/research.js"></script>
+  <div class="research-hero">
+    <div class="research-title">
+      <h1 id="research-heading">Kansas in context</h1>
+      <p>Follow a place across the records. Compare precipitation, drought, monitored air and flood reports on the same calendar, then trace the county’s archives and infrastructure.</p>
+    </div>
+    <form id="research-select" class="research-select">
+      <label><span id="research-county-label">County</span><select id="research-county" aria-labelledby="research-county-label" name="fips" disabled required></select></label>
+      <label><span id="research-year-label">Year</span><span class="research-year-step"><button class="button secondary" type="button" id="research-year-prev" aria-label="Previous year" disabled>‹</button><select id="research-year" aria-labelledby="research-year-label" name="year" disabled required></select><button class="button secondary" type="button" id="research-year-next" aria-label="Next year" disabled>›</button></span></label>
+      <button class="button primary" type="submit" disabled>Explore</button>
+    </form>
+    <div class="research-examples">
+      <a href="/research?fips=20173&amp;year=2025">Sedgwick · flood reports</a>
+      <a href="/research?fips=20055&amp;year=2026#county-year">Finney · precipitation &amp; drought</a>
+      <a href="/research?fips=20045&amp;year=2026#river-gauge">Douglas · streamflow</a>
+      <a href="/research?fips=20161&amp;year=2026&amp;gauge=9e9a1f0a82fe4f06b00341a990d58b1e#river-samples">Big Blue River · water quality</a>
+      <a href="/research?fips=20045&amp;year=2025#county-inventories">Douglas · local history</a>
+      <a href="/research?wheatYear=2025#harvest">Kansas · wheat &amp; drought</a>
+    </div>
+  </div>
+  <nav class="research-jumps" aria-label="Research sections">
+    <a href="#county-year">County timeline</a>
+    <a href="#river-gauge">River gauge</a>
+    <a href="#county-inventories">Place records</a>
+    <a href="#harvest">Wheat &amp; drought</a>
+    <a href="#local-sources">Source directory</a>
+    <a href="#continue-research">Related labs</a>
+  </nav>
+  <section id="county-year" class="research-section" aria-labelledby="research-place">
+    <div class="research-section-head">
+      <div><h2 id="research-place">County timeline</h2><p id="research-place-description">Choose a county and year to see the months recorded by each source.</p></div>
+      <button class="button secondary" type="button" id="research-download" disabled>Download evidence</button>
+    </div>
+    <div class="research-filters research-compare">
+      <label><span id="research-compare-label">Compare with</span><select id="research-compare" aria-labelledby="research-compare-label" disabled><option value="">No comparison</option></select></label>
+    </div>
+    <p role="status" id="research-status">Reading the local archive…</p>
+    <div id="research-timelines" class="research-grid"></div>
+    <details id="research-month-details" hidden>
+      <summary>Monthly values, coverage and source receipts</summary>
+      <button class="button secondary research-csv" type="button" id="research-csv">Download monthly table (CSV)</button>
+      <div id="research-months" class="research-table" role="region" aria-label="Monthly evidence" tabindex="0"></div>
+      <div id="research-methods"></div>
+    </details>
+  </section>
+  <section id="river-gauge" class="research-section" aria-labelledby="river-gauge-heading">
+    <div class="research-section-head">
+      <div><h2 id="river-gauge-heading">River gauge</h2><p>Compare flow at a gauge in the selected county with its own historical record.</p></div>
+      <button class="button secondary" id="river-download" type="button" disabled>Download river evidence</button>
+    </div>
+    <div class="research-filters">
+      <label><span id="river-select-label">USGS gauge and series</span><select id="river-select" aria-labelledby="river-select-label" disabled></select></label>
+    </div>
+    <p id="river-status" role="status">Choose a county and year to find stream gauges.</p>
+    <div id="river-result" class="research-card research-river" hidden></div>
+    <details id="river-detail" hidden>
+      <summary>Monthly flow, precipitation and source receipts</summary>
+      <button class="button secondary research-csv" type="button" id="river-csv">Download monthly flow (CSV)</button>
+      <div id="river-table" class="research-table" role="region" aria-label="Monthly river-gauge evidence" tabindex="0"></div>
+      <div id="river-methods"></div>
+    </details>
+    <details id="river-samples" class="research-samples">
+      <summary>Water samples and same-day flow</summary>
+      <p>Compare routine USGS surface-water samples with daily discharge at this gauge.</p>
+      <div class="research-section-head">
+        <div class="research-filters"><label><span id="sample-series-label">Measure and method</span>
+          <select id="sample-series" aria-labelledby="sample-series-label" disabled></select></label></div>
+        <div class="research-actions"><button class="button secondary" id="sample-csv" type="button" disabled>All samples (CSV)</button><button class="button secondary" id="sample-download" type="button" disabled>Download sample evidence</button></div>
+      </div>
+      <p id="sample-status" role="status">Choose a river gauge to look for samples.</p>
+      <div id="sample-chart" class="research-card research-river" hidden></div>
+      <div id="sample-table" class="research-table" role="region" aria-label="Water samples and flow" tabindex="0" hidden></div>
+      <article id="sample-history" class="research-card research-sample-history" aria-labelledby="sample-history-heading" hidden>
+        <div class="research-section-head">
+          <div><h3 id="sample-history-heading">Across years</h3><p id="sample-history-status" role="status"></p></div>
+          <button class="button secondary" type="button" id="sample-history-csv" disabled>Annual summary (CSV)</button>
+        </div>
+        <div id="sample-history-body"></div>
+      </article>
+      <div id="sample-sources"></div>
+    </details>
+  </section>
+  <section id="county-inventories" class="research-section" aria-labelledby="research-inventory-heading">
+    <h2 id="research-inventory-heading">Place records</h2>
+    <p>These inventories share the selected county. Each has its own edition and counts a different kind of record. Bars compare the county with the Kansas county that has the most records; the orange tick marks the Kansas median.</p>
+    <div id="research-inventories" class="research-grid"></div>
+  </section>
+  <section id="harvest" class="research-section" aria-labelledby="harvest-heading">
+    <div class="research-section-head">
+      <div><h2 id="harvest-heading">Wheat &amp; spring drought</h2><p>Compare county winter-wheat yields with drought conditions from March through May.</p></div>
+      <button class="button secondary" type="button" id="harvest-download" disabled>Download wheat evidence</button>
+    </div>
+    <form id="harvest-form" class="research-filters">
+      <label><span id="harvest-year-label">Harvest year</span><select id="harvest-year" aria-labelledby="harvest-year-label" disabled></select></label>
+      <button class="button primary" type="submit" disabled>Compare counties</button>
+    </form>
+    <p role="status" id="harvest-status">Choose a harvest year to compare counties.</p>
+    <div id="harvest-results" class="harvest-results" hidden>
+      <div id="harvest-plot" class="research-card"></div>
+      <article class="research-card harvest-selection">
+        <h3>Inspect a county</h3>
+        <label><span id="harvest-county-label">County</span><select id="harvest-county" aria-labelledby="harvest-county-label"></select></label>
+        <div id="harvest-county-details" aria-live="polite"></div>
+      </article>
+      <article id="harvest-history" class="research-card harvest-history" aria-labelledby="harvest-history-heading" hidden>
+        <div class="research-section-head">
+          <div><h3 id="harvest-history-heading">County wheat across years</h3><p id="harvest-history-status" role="status"></p></div>
+          <button class="button secondary" type="button" id="harvest-history-csv" disabled>Download county history (CSV)</button>
+        </div>
+        <div id="harvest-history-body"></div>
+      </article>
+    </div>
+    <details id="harvest-details" hidden>
+      <summary>All county values, methods and source receipts</summary>
+      <button class="button secondary research-csv" type="button" id="harvest-csv">Download county table (CSV)</button>
+      <div id="harvest-methods"></div>
+      <div id="harvest-table" class="research-table" role="region" aria-label="Wheat and drought evidence by county" tabindex="0"></div>
+    </details>
+  </section>
+  <section id="local-sources" class="research-section" aria-labelledby="research-catalog-heading">
+    <div class="research-section-head">
+      <div><h2 id="research-catalog-heading">Source directory</h2><p id="research-catalog-summary" role="status">Reading the SQL feed and Working Data indexes…</p></div>
+      <a href="/working-data#indexing-workspace">Browse Working Data ↗</a>
+    </div>
+    <p class="research-note">This directory covers SQL feed commands, recorded pipeline state and retained archive folders. A registered command, a folder and a mapped Research view are not evidence of a current or complete dataset.</p>
+    <div id="research-catalog-metrics" class="research-catalog-metrics" aria-label="SQL source discovery scope"></div>
+    <details id="research-catalog-scope"><summary>What was inspected</summary><div id="research-catalog-coverage"></div>
+      <p class="research-note">Other local collections, native research kits, non-SQL captures and public products are outside this inventory. Use <a href="/library">Data Library</a>, <a href="/working-data">Working Data</a> and <a href="/studio">Dev overview</a> for those separately governed workflows.</p>
+    </details>
+    <div class="research-filters research-source-filters">
+      <label>Find a source <input type="search" id="research-search" placeholder="Try wells, GBIF or Census" maxlength="160" disabled></label>
+      <label>Topic <select id="research-topic" disabled><option value="">All topics</option></select></label>
+      <label>Evidence scope <select id="research-source-scope" disabled>
+        <option value="">All directory entries</option>
+        <option value="observed">State or folder observed</option>
+        <option value="registered-only">Registered, no observation in scope</option>
+        <option value="unregistered">Observed, not registered</option>
+        <option value="mapped">Mapped Research view</option>
+        <option value="unmapped">No mapped Research view</option>
+      </select></label>
+      <div class="research-source-actions"><button class="button secondary" type="button" id="research-source-reset" disabled>Clear filters</button><button class="button secondary" type="button" id="research-source-refresh">Refresh sources</button></div>
+    </div>
+    <p id="research-results" role="status"></p>
+    <div id="research-feeds"></div>
+  </section>
+  <section id="continue-research" class="research-section" aria-labelledby="research-labs-heading">
+    <h2 id="research-labs-heading">Continue in a lab or workspace</h2>
+    <div class="research-tools">
+      <section><h3>County &amp; time</h3><p>Follow population and infrastructure across counties, or compare annual climate, energy and river records.</p>
+        <a href="https://kansasfrontiermatrix.com/labs/observatory" rel="noreferrer">County Observatory ↗</a>
+        <a href="https://kansasfrontiermatrix.com/labs/signals" rel="noreferrer">Signal Studio ↗</a>
+      </section>
+      <section><h3>Weather, water &amp; land</h3><p>Inspect daily weather and air, weekly drought, soil depths and modeled sunlight with the existing lab controls.</p>
+        <a href="https://kansasfrontiermatrix.com/science#find-a-lab" rel="noreferrer">Science &amp; Labs ↗</a>
+        <a href="https://kansasfrontiermatrix.com/science/compare" rel="noreferrer">Compare years ↗</a>
+      </section>
+      <section><h3>Records &amp; evidence</h3><p>Read the source collections, keep research notes, or explore county crime and statewide justice statistics on dev.</p>
+        <a href="https://kansasfrontiermatrix.com/data-library" rel="noreferrer">Public archive ↗</a>
+        <a href="/library">Private Data Library ↗</a>
+        <a href="http://127.0.0.1:8786/" rel="noreferrer">Crime &amp; Justice on dev ↗</a>
+      </section>
+    </div>
+  </section>
+</section>

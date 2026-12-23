@@ -21,7 +21,7 @@ related:
   - docs/domains/hydrology/README.md
   - contracts/domains/hazards/
   - contracts/domains/hydrology/
-  - schemas/contracts/v1/source/source-descriptor.json
+  - schemas/contracts/v1/source/source_descriptor.schema.json
   - connectors/fema/
   - docs/adr/ADR-0001-schema-home--schemas-contracts-v1-is-canonical.md
 corpus_ids:
@@ -454,7 +454,7 @@ graph TD
 - [`docs/domains/hydrology/README.md`](../../../domains/hydrology/README.md) — Hydrology domain consumer *(PROPOSED path)*
 - [`contracts/domains/hazards/`](../../../../contracts/domains/hazards/) — Hazards object-family meaning *(PROPOSED path)*
 - [`contracts/domains/hydrology/`](../../../../contracts/domains/hydrology/) — Hydrology object-family meaning *(PROPOSED path)*
-- [`schemas/contracts/v1/source/source-descriptor.json`](../../../../schemas/contracts/v1/source/source-descriptor.json) — SourceDescriptor schema (per ADR-0001) *(PROPOSED file)*
+- [`schemas/contracts/v1/source/source_descriptor.schema.json`](../../../../schemas/contracts/v1/source/source_descriptor.schema.json) — SourceDescriptor schema (per ADR-0001) *(PROPOSED file)*
 - [`connectors/fema/`](../../../../connectors/fema/) — FEMA source-specific fetch + admission code *(root CONFIRMED at commit per Directory Rules v1.2 §7.3; module contents NEEDS VERIFICATION)*
 - [`docs/adr/ADR-0001-schema-home.md`](../../../adr/ADR-0001-schema-home--schemas-contracts-v1-is-canonical.md) — Schema home rule *(PROPOSED path)*
 - `<TODO>` `docs/adr/ADR-S-04-source-role-vocabulary-v1.md` — Source-role enum vocabulary v1 *(PROPOSED in Domains Atlas §24.12)*

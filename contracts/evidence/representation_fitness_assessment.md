@@ -6,7 +6,7 @@ version: v1.0.0
 status: proposed; fixture-first; local-only; non-authoritative
 owners: OWNER_TBD — evidence steward; spatial representation steward; validation steward
 created: 2026-08-07
-updated: 2026-08-07
+updated: 2026-12-02
 policy_label: repository-facing; representation; fitness-for-use; fail-closed
 owning_root: contracts/
 responsibility: Define how one released or candidate representation is assessed against one declared use without turning visual clarity into evidence authority.
@@ -50,6 +50,51 @@ These documents are design evidence, not proof that this profile previously exis
 - A generalized high-consequence representation cannot be marked unconditionally fit.
 - Conditional results require obligations; `NOT_FIT` and `UNKNOWN` require reason codes.
 - `spec_hash` binds the canonical JSON object excluding the hash field itself.
+
+## Evaluation and expiry
+
+A known `expires_at` must be strictly later than `evaluated_at`. A null expiry
+remains unknown; an invalid non-null expiry cannot be treated as null. Both
+strings use RFC 3339, including numeric UTC offsets and lowercase `t`/`z`.
+Comparisons retain every fractional-second digit and the original strings.
+
+```mermaid
+flowchart LR
+    E[Valid evaluation instant] --> X{Expiry declaration}
+    X -->|null| U[Unknown expiry retained]
+    X -->|Strictly later instant| C[Chronology check passes]
+    X -->|Invalid, equal or earlier| F[FITNESS_TIME_INVALID]
+```
+
+| Declaration | Chronology result |
+|---|---|
+| Evaluation `.0000001Z`, expiry `.0000002Z` in the same second | Passes; the positive lifetime is not rounded to zero. |
+| Evaluation `23:00Z`, expiry next-day `00:00+01:00` | Fails; both declarations identify the same instant. |
+| Expiry before evaluation, including numeric offsets or lowercase `z` | Fails with the existing `FITNESS_TIME_INVALID` finding. |
+| Null expiry with a valid evaluation instant | Remains eligible for validation; no deadline is invented. |
+
+The validator checks calendar and clock spelling even when optional schema
+format checks are unavailable. It does not consult the current clock,
+authenticate these declarations, infer a useful lifetime, or approve a fitness
+decision. Other fitness rules and the existing hash algorithm remain in force.
+
+## Validator input modes
+
+From the repository root, invoke
+`python tools/validators/evidence/validate_representation_fitness_assessment.py`
+with one of these selections:
+
+| Selection | Meaning and exit status |
+|---|---|
+| `--fixtures` alone | Replay the committed valid/invalid fixture matrix; exit `0` only when every expected polarity matches. |
+| One or more assessment JSON paths | Validate each supplied file; exit `0` when all pass, otherwise `1`. |
+| `--fixtures` together with any file path, in either order | Usage error, exit `2`, before either validation path runs; no result is written to stdout. |
+| Neither selection | Usage error, exit `2`. |
+
+Fixture success never certifies a supplied assessment. Mixed modes are rejected
+even when the supplied file is valid or missing; the error does not echo its
+path or contents. A successful file check remains bounded conformance, not
+evidence, policy, review or release acceptance.
 
 ## Directory Rules basis
 

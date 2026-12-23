@@ -211,9 +211,13 @@ def http_fetch(url: str, *, limit: int, timeout: int = 120, missing_ok: bool = F
                data: bytes | None = None) -> Fetched | None:
     """Fetch into memory with a byte ceiling; supplied data is a form POST."""
     def read(response):
+        expected = getattr(response, "length", None)
         body = response.read(limit + 1)
         if len(body) > limit:
             raise FeedError(f"RESPONSE_TOO_LARGE {url}")
+        # A sized read can end quietly on a dropped connection, even with parseable JSON.
+        if expected is not None and len(body) != expected:
+            raise http.client.HTTPException(f"Incomplete download: expected {expected} bytes, received {len(body)}")
         return Fetched(url, body, response.headers.get("Last-Modified"), response.headers.get("ETag"))
     return _get(url, read, timeout=timeout, missing_ok=missing_ok, attempts=attempts, data=data)
 
@@ -222,6 +226,7 @@ def http_download(url: str, dest: Path, *, limit: int, timeout: int = 600, missi
     """GET url into the file dest (replaced), with a byte ceiling, for downloads too large to hold in memory.
     The returned Fetched has an empty body."""
     def read(response):
+        expected = getattr(response, "length", None)
         total = 0
         with open(dest, "wb") as out:
             while chunk := response.read(1 << 20):
@@ -229,6 +234,9 @@ def http_download(url: str, dest: Path, *, limit: int, timeout: int = 600, missi
                 if total > limit:
                     raise FeedError(f"RESPONSE_TOO_LARGE {url}")
                 out.write(chunk)
+        # HTTPResponse.read(size) can return early EOF without raising IncompleteRead.
+        if expected is not None and total != expected:
+            raise http.client.HTTPException(f"Incomplete download: expected {expected} bytes, received {total}")
         return Fetched(url, b"", response.headers.get("Last-Modified"), response.headers.get("ETag"))
     return _get(url, read, timeout=timeout, missing_ok=missing_ok, attempts=attempts)
 
@@ -531,29 +539,36 @@ def loaded(db: sqlite3.Connection, digest: str) -> bool:
     return row is not None
 
 
-def begin_source(db: sqlite3.Connection, ctx: Context, source_id: str, path: Path, digest: str, url: str, receipt: dict) -> int | None:
+def begin_source(db: sqlite3.Connection, ctx: Context, source_id: str, path: Path, digest: str, url: str, receipt: dict, *, manage_transaction: bool = True) -> int | None:
     """Open the one transaction for a source file. None if this exact file is already loaded."""
     if loaded(db, digest):
         return None
     guard(ctx)
-    db.execute("BEGIN IMMEDIATE")
+    if manage_transaction:
+        db.execute("BEGIN IMMEDIATE")
+    elif not db.in_transaction:
+        raise FeedError("COHORT_TRANSACTION_REQUIRED")
     return db.execute("INSERT INTO kfm_sql_sources(source_id,source_path,sha256,source_bytes,source_url,receipt_json,state) VALUES (?,?,?,?,?,?,?)",
                       (source_id, str(path), digest, path.stat().st_size, url, canonical(receipt), "loading")).lastrowid
 
 
-def finish_source(db: sqlite3.Connection, file_id: int, rows: int) -> None:
+def finish_source(db: sqlite3.Connection, file_id: int, rows: int, *, manage_transaction: bool = True) -> None:
     db.execute("UPDATE kfm_sql_sources SET imported_rows=?, state='complete' WHERE file_id=?", (rows, file_id))
-    db.execute("COMMIT")
+    if manage_transaction:
+        db.execute("COMMIT")
 
 
 def load_version(db: sqlite3.Connection, ctx: Context, *, source_id: str, key: str, path: Path, digest: str, url: str,
-                 table: str, rows, width: int) -> dict:
+                 table: str, rows, width: int, manage_transaction: bool = True) -> dict:
     """Load one version of a provider file that is published again over time (a year's file, a bulk
     export), replacing the version loaded before: in one transaction its rows are deleted and its
     source record is marked superseded. key names the file across versions and is recorded in the
     receipt (store_raw extra={"key": key}). rows yields tuples of width values; each is stored as
     (file_id, row_number, *values), so table needs file_id as the first column of an index.
-    Call with the pipeline lock held."""
+    Call with the pipeline lock held. With manage_transaction=False, an outer
+    caller owns one already-open cohort transaction, including rollback."""
+    if not manage_transaction and not db.in_transaction:
+        raise FeedError("COHORT_TRANSACTION_REQUIRED")
     receipt = receipt_for(ctx, path)
     if receipt.get("key") != key:
         raise FeedError(f"RECEIPT_KEY_MISMATCH {key}")
@@ -564,7 +579,7 @@ def load_version(db: sqlite3.Connection, ctx: Context, *, source_id: str, key: s
     if loaded(db, digest):
         # The same bytes are already recorded for another key, or for an older version of this one.
         raise FeedError(f"SOURCE_CONTENT_SHARED {key}")
-    file_id = begin_source(db, ctx, source_id, path, digest, url, receipt)
+    file_id = begin_source(db, ctx, source_id, path, digest, url, receipt, manage_transaction=manage_transaction)
     try:
         for old, _ in previous:
             db.execute(f"DELETE FROM {table} WHERE file_id=?", (old,))
@@ -580,9 +595,10 @@ def load_version(db: sqlite3.Connection, ctx: Context, *, source_id: str, key: s
                 batch = []
         db.executemany(sql, batch)
         count += len(batch)
-        finish_source(db, file_id, count)
+        finish_source(db, file_id, count, manage_transaction=manage_transaction)
     except BaseException:
-        db.execute("ROLLBACK")
+        if manage_transaction:
+            db.execute("ROLLBACK")
         raise
     return {"state": "loaded", "rows": count, "superseded": len(previous)}
 
@@ -657,9 +673,11 @@ def main(argv=None) -> int:
     sub.add_parser("status")
     from tools.local_data import sql_feed_recovery
 
-    recovery = sub.add_parser("recovery-report", help="Report feed attempts and checkpoint freshness from journal messages on stdin")
-    recovery.add_argument("--feed", action="append", choices=sorted(FEEDS), help="Feed to monitor; repeat to select several")
-    recovery.add_argument("--max-age-hours", type=sql_feed_recovery.positive_hours)
+    recovery = sub.add_parser("recovery-report", help="Report feed attempts and checkpoint timestamps from journal messages on stdin")
+    recovery.add_argument("--feed", action="append", choices=sorted(FEEDS),
+                          help="Replace the 19-feed primary hourly/daily profile; repeat to select several")
+    recovery.add_argument("--max-age-hours", type=sql_feed_recovery.positive_hours,
+                          help="Override the successful-execution age limit for every selected feed")
     recovery.add_argument("--run-timeout-hours", type=sql_feed_recovery.positive_hours, default=8)
     recovery.add_argument("--hold-age-hours", type=sql_feed_recovery.positive_hours, default=24)
     snap = sub.add_parser("snapshot", help="Verified copy of the database on the backup volume, keeping the newest --keep")
@@ -698,7 +716,7 @@ def main(argv=None) -> int:
     if args.command == "recovery-report":
         try:
             result = sql_feed_recovery.report(
-                sys.stdin.buffer, selected=args.feed or sql_feed_recovery.DAILY_LAB_FEEDS, observations=args.db,
+                sys.stdin.buffer, selected=args.feed or sql_feed_recovery.DEFAULT_RECOVERY_FEEDS, observations=args.db,
                 bulk=args.bulk_db, bulk_feeds=BULK_FEEDS, now=ctx.now(), max_age_hours=args.max_age_hours,
                 run_timeout_hours=args.run_timeout_hours, hold_age_hours=args.hold_age_hours,
             )

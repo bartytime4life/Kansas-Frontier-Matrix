@@ -1,0 +1,92 @@
+{
+  "receipt_id": "genrec-release-test-guide-20261202",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "tests/release/README.md"
+  ],
+  "artifact_hashes": {
+    "tests/release/README.md": "sha256:c323aeaf4eaf0ede6711962ee74ac42286717c5a677cf0e484149eb54f69b671"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "GPT-6 (Codex)",
+    "version": "runtime revision not exposed"
+  },
+  "prompt_or_contract": "sha256:5ad2b3b64843b2c66ce9eb2b742fae3d7d103df29f2de22688ab079c6e912f44",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null,
+    "max_tokens": null,
+    "tools_enabled": [
+      "GitHub connector",
+      "Python and Git in isolated workspace"
+    ]
+  },
+  "inputs": {
+    "attached_docs": [],
+    "evidence_refs": [
+      "github:repo:bartytime4life/Kansas-Frontier-Matrix@45d99c951397927c4015d975077f5e2e14a10a3d",
+      "repo:tests/release/README.md@45d99c951397927c4015d975077f5e2e14a10a3d",
+      "repo:tests/README.md@45d99c951397927c4015d975077f5e2e14a10a3d",
+      "repo:.github/workflows/full-python-suite.yml@45d99c951397927c4015d975077f5e2e14a10a3d",
+      "repo:tools/ci/install_python_ci.py@45d99c951397927c4015d975077f5e2e14a10a3d",
+      "repo:docs/installation.md@45d99c951397927c4015d975077f5e2e14a10a3d",
+      "repo:Makefile@45d99c951397927c4015d975077f5e2e14a10a3d",
+      "repo:docs/doctrine/directory-rules.md@45d99c951397927c4015d975077f5e2e14a10a3d",
+      "repo:docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md@45d99c951397927c4015d975077f5e2e14a10a3d"
+    ]
+  },
+  "truth_labels": {
+    "tests/release/README.md": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "source-inventory-and-runner-binding",
+      "outcome": "PASS",
+      "reason": "All 25 tracked direct modules are indexed exactly once. Each module has an executing dedicated workflow step, including inspected Make indirection. Shared Python orchestration, exclusions, native dependencies and skip behavior were checked against the pinned sources. No assertion counts or native pass result are inferred from file presence."
+    },
+    {
+      "gate": "documentation-integrity",
+      "outcome": "PASS",
+      "reason": "All 17 prior anchors remain. One H1, balanced code fences and final newline checked; repository-native link checker passed 78 local targets with no findings. Required metadata checker reports zero failures or warnings after flattening the evidence snapshot fields. Mermaid source reviewed; browser rendering not claimed."
+    },
+    {
+      "gate": "executable-tests-and-hosted-ci",
+      "outcome": "SKIPPED",
+      "reason": "No executable changes. Local full-suite and native/browser runs are unnecessary for the bounded documentation change and were not rerun. Automatically triggered hosted checks require the published candidate; report their state separately."
+    },
+    {
+      "gate": "human-and-operational-acceptance",
+      "outcome": "SKIPPED",
+      "reason": "Human review remains pending. This routing guide does not complete issue #3366, supply-chain acceptance, interoperability qualification, operational rollback, release or deployment."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "module-inventory",
+      "validated": true,
+      "evidence_ref": "repo:tests/release@45d99c951397927c4015d975077f5e2e14a10a3d"
+    },
+    {
+      "id": "shared-python-runner",
+      "validated": true,
+      "evidence_ref": "repo:.github/workflows/full-python-suite.yml@45d99c951397927c4015d975077f5e2e14a10a3d"
+    },
+    {
+      "id": "locked-setup",
+      "validated": true,
+      "evidence_ref": "repo:tools/ci/install_python_ci.py@45d99c951397927c4015d975077f5e2e14a10a3d"
+    }
+  ],
+  "human_review": {
+    "reviewer_ids": [],
+    "state": "pending",
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-12-02T03:16:53.270896Z",
+  "emitter": "Codex",
+  "notes": "Documentation-only refresh in the existing tests/ responsibility root, with this new provenance receipt under data/receipts/generated/. Preserves document identity, existing anchors, review routing and authority limits. Test code, fixtures, dependencies, workflows and production behavior are unchanged. Old snapshots remain in Git history. No issue closure, source activation, scheduler change, ready/merge, release or deployment."
+}

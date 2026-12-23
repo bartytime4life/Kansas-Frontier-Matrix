@@ -869,6 +869,11 @@ HTMC_HEADER = ["scan_id", "product_inventory_uuid", "series", "edition", "map_na
                "projection_printed", "publishers", "languages", "map_scale", "gnis_cell_id", "gnis_cell_name", "gnis_primary_state", "grid_size",
                "cell_type", "state_list", "county_list", "page_width_inches", "page_height_inches", "product_filename", "product_filesize",
                "product_url", "thumbnail_url", "geotiff_url", "metadata_url", "sciencebase_url"]
+# The current USGS export labels the same horizontal datum and projection fields differently.
+HTMC_PROVIDER_HEADER = [
+    {"hdatum_printed": "datum", "projection_printed": "projection"}.get(name, name)
+    for name in HTMC_HEADER
+]
 HTMC_TABLE = "kfm_usgs_htmc_maps"
 HTMC_TYPES = {"scan_id": "INTEGER", "westbc": "REAL", "eastbc": "REAL", "northbc": "REAL", "southbc": "REAL"}
 HTMC_COLUMNS = " ".join(f"{h}:{HTMC_TYPES[h]}" if h in HTMC_TYPES else h for h in HTMC_HEADER) + " geometry_geojson min_lon:REAL min_lat:REAL max_lon:REAL max_lat:REAL"
@@ -935,7 +940,7 @@ def historical_topo_maps(ctx, recheck_days: int = HTMC_RECHECK_DAYS) -> dict:
                 with z.open(csvs[0]) as handle:
                     reader = csv.reader(io.TextIOWrapper(handle, encoding="utf-8", newline=""))
                     header = next(reader, None)
-                    if header != HTMC_HEADER:
+                    if header not in (HTMC_HEADER, HTMC_PROVIDER_HEADER):
                         raise FeedError("HTMC_COLUMNS_CHANGED")
                     for row in reader:
                         if len(row) != len(HTMC_HEADER):

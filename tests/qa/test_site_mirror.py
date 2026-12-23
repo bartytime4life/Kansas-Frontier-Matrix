@@ -183,6 +183,94 @@ def _receipt(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, site_commit: str) 
     monkeypatch.setattr(TOOL, "RECEIPT", receipt)
 
 
+@pytest.fixture
+def dependency_overlay(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    _, destination, commit = _repos(tmp_path, monkeypatch)
+    _receipt(tmp_path, monkeypatch, commit)
+    predecessor = json.loads(TOOL.RECEIPT.read_text())
+    digests = {}
+    for name, state in (
+        ("package.json", "repository_safety_overlay"),
+        ("package-lock.json", "repository_safety_overlay"),
+        ("tests/minimatch-security.test.mjs", "repository_only_overlay"),
+    ):
+        current = b'{"changed":true}\n'
+        (destination / name).parent.mkdir(parents=True, exist_ok=True)
+        (destination / name).write_bytes(current)
+        predecessor["comparison"][name] = {
+            "state": state,
+            "mirror_sha256": TOOL.sha(b"old").removeprefix("sha256:"),
+        }
+        predecessor["counts"][state] = predecessor["counts"].get(state, 0) + 1
+        digests[name] = TOOL.sha(current)
+    TOOL.RECEIPT.write_text(json.dumps(predecessor))
+    _git(TOOL.ROOT, "add", "apps/site/source")
+    path = TOOL.ROOT / "dependency-overlay.json"
+    overlay = {
+        "profile": "kfm.site-mirror-dependency-overlay/v1",
+        "predecessor_sha256": TOOL.sha(TOOL.RECEIPT.read_bytes()),
+        "digests": digests,
+    }
+    path.write_text(json.dumps(overlay))
+    monkeypatch.setattr(TOOL, "DEPENDENCY_OVERLAY_RECEIPTS", {TOOL.RECEIPT.name: path.name})
+    return path, overlay, destination
+
+
+def test_dependency_overlay_binds_only_the_selected_package_bytes(dependency_overlay):
+    path, _, destination = dependency_overlay
+    result = TOOL.check()
+    assert result["dependency_overlay_receipt"] == path.name
+    assert result["files"] == 4
+    assert result["review_acceptance"]["outcome"] == "NOT_EVALUATED"
+    for name in ("package-lock.json", "tests/minimatch-security.test.mjs", "app/page.tsx"):
+        candidate = destination / name
+        original = candidate.read_bytes()
+        candidate.write_bytes(b"drift")
+        with pytest.raises(ValueError, match=f"MIRROR_CONTENT_DRIFT:{name}"):
+            TOOL.check()
+        candidate.write_bytes(original)
+
+
+def test_dependency_overlay_keeps_unlisted_legacy_digest(dependency_overlay):
+    path, overlay, _ = dependency_overlay
+    name = "tests/minimatch-security.test.mjs"
+    del overlay["digests"][name]
+    path.write_text(json.dumps(overlay))
+    _, expected = TOOL.reviewed_receipt()
+    assert expected[name] == TOOL.sha(b"old")
+
+
+@pytest.mark.parametrize("defect", ["predecessor", "path", "digest", "field", "duplicate", "missing", "role"])
+def test_dependency_overlay_rejects_unbound_or_out_of_scope_bytes(dependency_overlay, defect):
+    path, overlay, _ = dependency_overlay
+    if defect == "missing":
+        path.unlink()
+        with pytest.raises(ValueError, match="MIRROR_FILE_UNAVAILABLE"):
+            TOOL.check()
+        return
+    if defect == "predecessor":
+        overlay["predecessor_sha256"] = TOOL.sha(b"different predecessor")
+    elif defect == "path":
+        overlay["digests"]["app/page.tsx"] = overlay["digests"].pop("package.json")
+    elif defect == "digest":
+        overlay["digests"]["package.json"] = "sha256:invalid"
+    elif defect == "field":
+        overlay["review"] = "approved"
+    elif defect == "role":
+        predecessor = json.loads(TOOL.RECEIPT.read_text())
+        predecessor["comparison"]["tests/minimatch-security.test.mjs"]["state"] = "repository_safety_overlay"
+        predecessor["counts"]["repository_only_overlay"] -= 1
+        predecessor["counts"]["repository_safety_overlay"] += 1
+        TOOL.RECEIPT.write_text(json.dumps(predecessor))
+        overlay["predecessor_sha256"] = TOOL.sha(TOOL.RECEIPT.read_bytes())
+    raw = json.dumps(overlay)
+    if defect == "duplicate":
+        raw = '{"profile":"duplicate",' + raw[1:]
+    path.write_text(raw)
+    with pytest.raises(ValueError, match="MIRROR_DEPENDENCY_OVERLAY_"):
+        TOOL.check()
+
+
 def test_clean_source_comparison_binds_commit_and_bytes(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -485,8 +573,10 @@ def test_workflow_summary_preserves_parity_exit_and_separate_review_state(
     repo = TOOL.ROOT
     script = repo / "tools/qa/site_mirror.py"
     script.parent.mkdir(parents=True)
-    script.write_bytes((ROOT / "tools/qa/site_mirror.py").read_bytes())
-    receipt = repo / DEFAULT_RECEIPT_RELATIVE
+    receipt_relative = DEFAULT_RECEIPT_RELATIVE.with_name("synthetic-receipt.json")
+    source = (ROOT / "tools/qa/site_mirror.py").read_text()
+    script.write_text(source.replace(DEFAULT_RECEIPT_RELATIVE.as_posix(), receipt_relative.as_posix(), 1))
+    receipt = repo / receipt_relative
     receipt.parent.mkdir(parents=True)
     receipt.write_text(json.dumps(document))
     if drift:
@@ -1057,6 +1147,116 @@ def test_historical_minimatch_successor_preserves_history_and_only_binds_the_sec
     ).hexdigest()
 
 
+def test_dependabot_can_fetch_every_locked_local_tarball() -> None:
+    manifest = json.loads((TOOL.DESTINATION / "package.json").read_text())
+    lock = json.loads((TOOL.DESTINATION / "package-lock.json").read_text())
+    # Dependabot collects file dependencies from direct manifest requirements;
+    # npm overrides alone do not make a tarball available to its audit helper.
+    declared = {
+        spec for section in ("dependencies", "devDependencies", "optionalDependencies")
+        for spec in manifest.get(section, {}).values() if spec.startswith("file:")
+    }
+    required = {
+        entry["resolved"] for entry in lock["packages"].values()
+        if entry.get("resolved", "").startswith("file:")
+    }
+    assert required <= declared, f"Dependabot cannot fetch {sorted(required - declared)}"
+    for spec in required:
+        assert (TOOL.DESTINATION / spec.removeprefix("file:")).is_file(), spec
+
+
+def test_historical_minimatch_companion_binds_only_the_dependency_repair() -> None:
+    predecessor = ROOT / "data/receipts/generated/site-v268-qwen-site-surfaces-knowledge-overlay-20261203.json"
+    companion = predecessor.with_name("site-v268-minimatch-cache-overlay-20261207.json")
+    assert predecessor.name not in TOOL.DEPENDENCY_OVERLAY_RECEIPTS
+    successor = json.loads(predecessor.with_name("site-v268-js-fixtures-overlay-20261216.json").read_text())
+    overlay = json.loads(companion.read_text())
+    assert overlay["predecessor_sha256"] == "sha256:" + hashlib.sha256(predecessor.read_bytes()).hexdigest()
+    assert set(overlay["digests"]) == {"package.json", "package-lock.json", "tests/minimatch-security.test.mjs"}
+    for name, digest in overlay["digests"].items():
+        assert digest == "sha256:" + successor["comparison"][name]["mirror_sha256"]
+    recorded = json.loads(predecessor.read_text())
+    assert recorded["status"] == "REVIEW_ONLY"
+    assert recorded["review"]["human_acceptance"] is False
+    assert recorded["review"]["hosted_equivalence"] is False
+
+
+def test_vite_security_update_includes_the_fixed_native_resolver() -> None:
+    # GHSA-p4f5-76q4-ffq7 is fixed in Vite 8.3.7 and Rolldown 1.2.17.
+    # Checking only Vite's JS package would miss the vulnerable native resolver.
+    manifest = json.loads((TOOL.DESTINATION / "package.json").read_text())
+    packages = json.loads((TOOL.DESTINATION / "package-lock.json").read_text())["packages"]
+    vite_entries = {name: entry for name, entry in packages.items()
+                    if name == "node_modules/vite" or name.endswith("/node_modules/vite")}
+    assert vite_entries
+    assert manifest["devDependencies"]["vite"] == packages[""]["devDependencies"]["vite"]
+    assert manifest["devDependencies"]["vite"] == packages["node_modules/vite"]["version"]
+    for name, entry in vite_entries.items():
+        version = tuple(int(part) for part in entry["version"].split("."))
+        assert version[:2] == (8, 3) and version >= (8, 3, 7), name
+    rolldown = packages["node_modules/rolldown"]
+    version = tuple(int(part) for part in rolldown["version"].split("."))
+    assert version[:2] == (1, 2) and version >= (1, 2, 17)
+    bindings = {name: version for name, version in rolldown["optionalDependencies"].items()
+                if name.startswith("@rolldown/binding-")}
+    assert bindings
+    for name, version in bindings.items():
+        assert version == rolldown["version"]
+        assert packages["node_modules/" + name]["version"] == version
+
+
+def test_historical_vite_security_companion_remains_immutable() -> None:
+    companion = ROOT / "data/receipts/generated/site-v268-vite-security-overlay-20261217.json"
+    assert str(companion.relative_to(ROOT)) not in TOOL.DEPENDENCY_OVERLAY_RECEIPTS.values()
+    assert TOOL.sha(companion.read_bytes()) == "sha256:3b2846c4916a35a5e7be27c195c714704d07717a5a26738c82019b9202fd8993"
+    overlay = json.loads(companion.read_text())
+    predecessor = TOOL.RECEIPT.with_name("site-v268-js-fixtures-overlay-20261216.json")
+    assert overlay["predecessor_sha256"] == TOOL.sha(predecessor.read_bytes())
+    assert overlay["digests"] == {
+        "package.json": "sha256:1b5befdb03860e0560afd3b0a05a77f741e061103c64440fa80bef5002f9be9b",
+        "package-lock.json": "sha256:3f003141a3db1bcc40793e660ed4d09951bf2b0a8fd589a14a1b652d70956b07",
+    }
+
+
+def test_semver_security_update_covers_every_locked_copy_within_its_major_line() -> None:
+    # GHSA-rfgr-cjwv-66j6 affects the 6.x and 7.x copies, including Sharp's
+    # production-optional copy. Keep the existing parent ranges and major lines.
+    packages = json.loads((TOOL.DESTINATION / "package-lock.json").read_text())["packages"]
+    entries = {name: entry for name, entry in packages.items()
+               if name == "node_modules/semver" or name.endswith("/node_modules/semver")}
+    expected_major = {
+        "node_modules/semver": 6,
+        "node_modules/@typescript-eslint/typescript-estree/node_modules/semver": 7,
+        "node_modules/is-bun-module/node_modules/semver": 7,
+        "node_modules/sharp/node_modules/semver": 7,
+    }
+    assert entries.keys() == expected_major.keys()
+    for name, entry in entries.items():
+        version = tuple(int(part) for part in entry["version"].split("."))
+        major = expected_major[name]
+        assert version[0] == major and version >= {6: (6, 3, 2), 7: (7, 8, 6)}[major], name
+    assert packages["node_modules/sharp"]["dependencies"]["semver"] == "^7.8.5"
+    assert entries["node_modules/sharp/node_modules/semver"]["devOptional"] is True
+
+
+def test_vite_semver_companion_preserves_the_full_receipt_and_review_holds() -> None:
+    assert TOOL.RECEIPT.name == "site-v268-archive-runner-reconciliation-20261223.json"
+    predecessor = TOOL.RECEIPT.with_name("site-v268-js-fixtures-overlay-20261216.json")
+    companion = ROOT / TOOL.DEPENDENCY_OVERLAY_RECEIPTS[predecessor.name]
+    assert companion.name == "site-v268-vite-semver-security-overlay-20261217.json"
+    overlay = json.loads(companion.read_text())
+    assert overlay["predecessor_sha256"] == TOOL.sha(predecessor.read_bytes())
+    assert overlay["predecessor_sha256"] == "sha256:50bcf864cf3d936bc3a0b9564022fb57818dd60fb71b4726349cf8f845f6786d"
+    assert set(overlay["digests"]) == {"package.json", "package-lock.json"}
+    receipt, expected = TOOL.reviewed_receipt()
+    for name, digest in overlay["digests"].items():
+        assert expected[name] == digest == TOOL.sha((TOOL.DESTINATION / name).read_bytes())
+    assert receipt["status"] == "REVIEW_ONLY"
+    assert receipt["review"]["source_and_overlay_review"] == "PENDING"
+    assert receipt["review"]["human_acceptance"] is False
+    assert receipt["review"]["hosted_equivalence"] is False
+
+
 def test_selected_receipt_verifies_current_dependency_files_and_mirror() -> None:
     receipt, expected = TOOL.reviewed_receipt()
     manifest = json.loads((TOOL.DESTINATION / "package.json").read_text())
@@ -1076,11 +1276,16 @@ def test_selected_receipt_verifies_current_dependency_files_and_mirror() -> None
     assert manifest["overrides"]["fast-uri"] == lock["packages"]["node_modules/fast-uri"]["version"] == "3.1.9"
     assert manifest["overrides"]["miniflare"]["undici"] == lock["packages"]["node_modules/undici"]["version"] == "7.30.1"
     parser_matcher = "node_modules/@typescript-eslint/typescript-estree/node_modules/minimatch"
-    assert manifest["overrides"]["@typescript-eslint/typescript-estree"]["minimatch"] == "11.0.1"
-    assert lock["packages"][parser_matcher]["version"] == "11.0.1"
+    assert manifest["overrides"]["@typescript-eslint/typescript-estree"]["minimatch"] == "11.0.10"
+    assert lock["packages"][parser_matcher]["version"] == "11.0.10"
     assert lock["packages"][parser_matcher]["dev"] is True
     assert lock["packages"]["node_modules/minimatch"]["version"] == "3.1.5"
     assert "minimatch" not in manifest["overrides"]  # Legacy ESLint plugins need the callable API.
+    assert lock["packages"]["node_modules/cross-spawn"]["version"] == "7.1.2"
+    assert lock["packages"]["node_modules/terser"]["version"] == "5.51.4"
+    for parent in ("@cloudflare/vite-plugin", "miniflare"):
+        assert manifest["overrides"][parent]["ws"] == "8.23.0"
+        assert lock["packages"][f"node_modules/{parent}/node_modules/ws"]["version"] == "8.23.0"
     for section, name in (("dependencies", "react"), ("dependencies", "react-dom"), ("devDependencies", "react-server-dom-webpack")):
         assert manifest[section][name] == lock["packages"][""][section][name] == "19.2.9"
         assert lock["packages"]["node_modules/" + name]["version"] == "19.2.9"
@@ -2509,7 +2714,7 @@ def test_historical_react_flight_successor_binds_patched_dependencies_and_preser
     assert current['inventory_sha256'] == hashlib.sha256(json.dumps(inventory, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
 
 
-def _assert_transport_successor(receipt_name, predecessor_name, predecessor_sha, changed, base_commit, *, already_merged=False):
+def _assert_transport_successor(receipt_name, predecessor_name, predecessor_sha, changed, base_commit, *, already_merged=False, merged_paths=()):
     directory = ROOT / "data/receipts/generated"
     path, predecessor_path = directory / receipt_name, directory / predecessor_name
     current, previous = json.loads(path.read_text()), json.loads(predecessor_path.read_text())
@@ -2537,15 +2742,20 @@ def _assert_transport_successor(receipt_name, predecessor_name, predecessor_sha,
     for name in changed:
         entry, old, declaration = after[name], before.get(name), declarations[name]
         old_hash = old["mirror_sha256"] if old else None
-        assert declaration["proposed_in_this_change"] is (not already_merged)
+        merged = already_merged or name in merged_paths
+        assert declaration["proposed_in_this_change"] is (not merged)
         assert declaration["previous_receipt_sha256"] == old_hash
-        assert declaration["repository_base_sha256"] == (entry["mirror_sha256"] if already_merged else old_hash)
+        assert declaration["repository_base_sha256"] == (entry["mirror_sha256"] if merged else old_hash)
         assert entry.get("site_sha256") == (old.get("site_sha256") if old else None)  # repository-only entries may omit the key
         state = old["state"] if old and old["state"] != "identical" else ("repository_safety_overlay" if old else "repository_only_overlay")
         assert entry["state"] == declaration["state"] == state
         assert entry["mirror_sha256"] == declaration["mirror_sha256"] != old_hash
         if TOOL.RECEIPT == path:
-            assert hashlib.sha256((TOOL.DESTINATION / name).read_bytes()).hexdigest() == entry["mirror_sha256"]
+            # A later dependency companion may supersede only the npm digests.
+            # Keep the historical delta checks above; validate current bytes
+            # against the selected full receipt plus its validated companion.
+            _, expected = TOOL.reviewed_receipt()
+            assert TOOL.sha((TOOL.DESTINATION / name).read_bytes()) == expected[name]
     for state, count in previous["counts"].items():
         expected = count + sum(after[name]["state"] == state for name in changed)
         expected -= sum(before[name]["state"] == state for name in changed if name in before)
@@ -3732,6 +3942,118 @@ def test_daily_archive_read_contract_successor_preserves_source_holds_and_shared
     )
 
 
+def test_merged_npm_security_successor_records_merged_bytes_and_retires_the_dependency_overlay():
+    _assert_transport_successor(
+        "site-v268-merged-npm-security-tests-overlay-20261203.json",
+        "site-v268-climate-events-daily-archive-overlay-20261130.json",
+        "3ebd3a092d3eedf3623b6c57920cbed7707c0fdbc5361a1e6f01ee5e8ae892c9",
+        {"package.json", "package-lock.json", "tests/minimatch-security.test.mjs"},
+        "82789f88f360a2e7236feab7b7c599673680a9d0",
+        already_merged=True,
+    )
+    directory = ROOT / "data/receipts/generated"
+    recorded = json.loads((directory / "site-v268-merged-npm-security-tests-overlay-20261203.json").read_text())["comparison"]
+    retired = json.loads((directory / "site-v268-npm-security-tests-overlay-20261202.json").read_text())
+    # The full receipt holds exactly the bytes the retired companion bound to its predecessor.
+    assert retired["predecessor_sha256"] == "sha256:3ebd3a092d3eedf3623b6c57920cbed7707c0fdbc5361a1e6f01ee5e8ae892c9"
+    assert retired["digests"] == {name: "sha256:" + recorded[name]["mirror_sha256"] for name in retired["digests"]}
+    assert "site-v268-climate-events-daily-archive-overlay-20261130.json" not in TOOL.DEPENDENCY_OVERLAY_RECEIPTS
+
+
+def test_qwen_site_surfaces_successor_changes_only_the_knowledge_pack_paths_and_keeps_all_holds():
+    _assert_transport_successor(
+        "site-v268-qwen-site-surfaces-knowledge-overlay-20261203.json",
+        "site-v268-merged-npm-security-tests-overlay-20261203.json",
+        "17d262c550fefd4a1e92a2ebea64f42ce15b85d7edcd4340498b24558d851421",
+        {
+            "README.md",
+            "scripts/build-qwen-knowledge-pack.mjs",
+            "scripts/qwen-knowledge-curated.mjs",
+            "scripts/qwen-knowledge-pack.mjs",
+            "scripts/qwen-knowledge.mjs",
+            "tests/qwen-knowledge.test.mjs",
+        },
+        "82789f88f360a2e7236feab7b7c599673680a9d0",
+    )
+    # The companion's bridge, contract and context validator are untouched: only knowledge metadata moved.
+    current = json.loads((ROOT / "data/receipts/generated/site-v268-qwen-site-surfaces-knowledge-overlay-20261203.json").read_text())
+    previous = json.loads((ROOT / "data/receipts/generated/site-v268-merged-npm-security-tests-overlay-20261203.json").read_text())
+    for name in ("scripts/local-qwen-bridge.mjs", "scripts/qwen-local-contract.mjs", "app/api/qwen/route.ts",
+                 "app/api-connections-runtime/connections.mjs", "app/science/science-handoff.mjs"):
+        assert current["comparison"][name] == previous["comparison"][name], name
+
+
+def test_javascript_fixture_successor_keeps_source_identity_and_separates_merged_dependencies():
+    merged = {"package.json", "package-lock.json", "tests/minimatch-security.test.mjs"}
+    _assert_transport_successor(
+        "site-v268-js-fixtures-overlay-20261216.json",
+        "site-v268-qwen-site-surfaces-knowledge-overlay-20261203.json",
+        "4fe7412eff652c131d8d4be3166b24b13e45b9b0506d4937795946dfc08fccb6",
+        merged | {
+            "docs/layer-lifecycle-performance.md",
+            "scripts/measure-layer-lifecycle.mjs",
+            "tests/acquisition-integrity.test.mjs",
+            "tests/api-connections.test.mjs",
+            "tests/browser-request-lifecycle.test.mjs",
+            "tests/custom-report-privacy.test.mjs",
+            "tests/data-intake.test.mjs",
+            "tests/earth-engine-comparison.test.mjs",
+            "tests/earth-engine-display-years.test.mjs",
+            "tests/earth-engine-history-contract.test.mjs",
+            "tests/evidence-drawer-data.test.mjs",
+            "tests/explorer-layer-history.test.mjs",
+            "tests/explorer-menu-dismissal.test.mjs",
+            "tests/explorer-share-terrain.test.mjs",
+            "tests/frame-check.test.mjs",
+            "tests/godaddy-layout-port.test.mjs",
+            "tests/header-focus.test.mjs",
+            "tests/helpers/trusted-fixture.mjs",
+            "tests/historical-topo-privacy.test.mjs",
+            "tests/historical-topo.test.mjs",
+            "tests/hms-smoke-playback.test.mjs",
+            "tests/hms-smoke-transition.test.mjs",
+            "tests/intake-worker.test.mjs",
+            "tests/layer-explorer.test.mjs",
+            "tests/layer-lifecycle.test.mjs",
+            "tests/lightning-transport.test.mjs",
+            "tests/local-atlas.test.mjs",
+            "tests/local-worker-runtime.test.mjs",
+            "tests/map-controls-tidy.test.mjs",
+            "tests/map-hover-sampler.test.mjs",
+            "tests/map-starters.test.mjs",
+            "tests/measure-layer-lifecycle.test.mjs",
+            "tests/modal-background.test.mjs",
+            "tests/noaa-hydrology-transport.test.mjs",
+            "tests/observatory-load-recovery.test.mjs",
+            "tests/observatory-science-probe.test.mjs",
+            "tests/public-map-catalog.test.mjs",
+            "tests/public-map-preview.test.mjs",
+            "tests/qwen-local-eval.test.mjs",
+            "tests/report-story-persistence.test.mjs",
+            "tests/repository-modal-focus.test.mjs",
+            "tests/river-archive-request.test.mjs",
+            "tests/river-layer-recovery.test.mjs",
+            "tests/river-network-budget.test.mjs",
+            "tests/river-pulse-visuals.test.mjs",
+            "tests/river-startup-restoration.test.mjs",
+            "tests/saved-investigation-restore.test.mjs",
+            "tests/scene-landscape-integration.test.mjs",
+            "tests/scene-studio.test.mjs",
+            "tests/scene-surface-integration.test.mjs",
+            "tests/security-boundaries.test.mjs",
+            "tests/soil-moisture.test.mjs",
+            "tests/streamflow.test.mjs",
+            "tests/trusted-fixture.test.mjs",
+            "tests/underground-entry-focus.test.mjs",
+            "tests/water-release-console-reads.test.mjs",
+            "tests/workspace-help-navigation.test.mjs",
+            "tests/workspace-map-navigation.test.mjs",
+        },
+        "a53f875b27931ab54023c957d958b96727b1f3f2",
+        merged_paths=merged,
+    )
+
+
 def test_daily_archive_runner_receipts_successor_preserves_parent_and_all_source_holds():
     _assert_transport_successor(
         "site-v268-daily-archive-runner-receipts-overlay-20261129.json",
@@ -3745,4 +4067,23 @@ def test_daily_archive_runner_receipts_successor_preserves_parent_and_all_source
             "tests/daily-archive.test.mjs",
         },
         "e5e9d7c431b7617147737b88afa750cc435c3b25",
+    )
+
+
+def test_archive_runner_reconciles_fixture_history_and_merged_npm_digests():
+    _assert_transport_successor(
+        "site-v268-archive-runner-reconciliation-20261223.json",
+        "site-v268-js-fixtures-overlay-20261216.json",
+        "50bcf864cf3d936bc3a0b9564022fb57818dd60fb71b4726349cf8f845f6786d",
+        {
+            "scripts/capture-daily-archive.mjs",
+            "tests/archive-access.test.mjs",
+            "tests/daily-archive.test.mjs",
+            "tests/daily-archive-runner.test.mjs",
+            "docs/daily-archive.md",
+            "package.json",
+            "package-lock.json",
+        },
+        "3dbe2805cc78979e84d7efc3bd64a5b82b269291",
+        merged_paths={"package.json", "package-lock.json"},
     )

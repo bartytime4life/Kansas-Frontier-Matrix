@@ -10,6 +10,7 @@ import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "vite";
 import { launchBrowser, waitFor } from "./browser-support.mjs";
+import { archiveResponse } from "./pmtiles-range.mjs";
 
 const repository = fileURLToPath(new URL("../../../", import.meta.url));
 const packageRoot = fileURLToPath(new URL("../", import.meta.url));
@@ -20,7 +21,7 @@ const hash = bytes => createHash("sha256").update(bytes).digest("hex");
 const git = args => execFileSync("git", args, { cwd: repository, encoding: "utf8" }).trim();
 const observations = {
   profile: "kfm.maplibre.browser-runtime-observations.v1",
-  scope: "Ten synthetic scenarios across nine probe families: startup/data/query/style/churn/image-source checks, headed/headless canvas parity and a bounded synthetic DEM lifecycle. No application-flow, approved visual baseline, full readiness, physical-GPU memory, long-session, source-admission or release claim.",
+  scope: "Eleven synthetic scenarios across ten probe families: startup/data/query/style/churn/image-source checks, headed/headless canvas parity, synthetic DEM lifecycle and PMTiles vector byte-range loading/recovery. No application-flow, approved visual baseline, full readiness, physical-GPU memory, long-session, source-admission or release claim.",
   startedAt: new Date().toISOString(),
   source: { commit: git(["rev-parse", "HEAD"]), tree: git(["rev-parse", "HEAD^{tree}"]), clean: git(["status", "--porcelain"]) === "", files: {} },
   toolchain: {
@@ -44,7 +45,8 @@ before(async () => {
   const pkg = JSON.parse(await readFile(join(packageRoot, "package.json")));
   observations.toolchain.declaredMapLibre = pkg.dependencies["maplibre-gl"];
   observations.toolchain.declaredVite = pkg.devDependencies.vite;
-  for (const name of ["maplibre-gl", "vite"]) {
+  observations.toolchain.declaredPmtiles = pkg.devDependencies.pmtiles;
+  for (const name of ["maplibre-gl", "vite", "pmtiles"]) {
     const installed = JSON.parse(await readFile(join(packageRoot, "node_modules", name, "package.json")));
     observations.toolchain[name] = installed.version;
     assert.equal(installed.version, pkg.dependencies[name] ?? pkg.devDependencies[name], `${name} resolves to its declared exact version`);
@@ -59,7 +61,8 @@ before(async () => {
     "configs/dependency-patches/picomatch-4.0.7.patch", rendererPatch, "packages/maplibre/package.json",
     ".github/workflows/maplibre-browser-runtime.yml", "tools/ci/corepack/package-lock.json",
     "packages/maplibre/tests/browser-runtime.test.mjs", "packages/maplibre/tests/browser-support.mjs",
-    "packages/maplibre/tests/browser-report.mjs",
+    "packages/maplibre/tests/browser-report.mjs", "packages/maplibre/tests/pmtiles-range.mjs",
+    "packages/maplibre/tests/pmtiles-fixtures.test.ts",
   ];
   for (const folder of [join(packageRoot, "src"), fixture]) {
     for (const name of await readdir(folder)) inputs.push(relative(repository, join(folder, name)));
@@ -77,7 +80,7 @@ before(async () => {
   buildRoot = await mkdtemp(join(tmpdir(), "kfm-maplibre-browser-build-"));
   await build({ root: fixture, configFile: false, logLevel: "warn", build: {
     outDir: buildRoot, emptyOutDir: true, target: "es2022", assetsInlineLimit: 0,
-    rolldownOptions: { input: { startup: join(fixture, "index.html"), data: join(fixture, "data.html"), images: join(fixture, "images.html"), churn: join(fixture, "churn.html"), terrain: join(fixture, "terrain.html") } },
+    rolldownOptions: { input: { startup: join(fixture, "index.html"), data: join(fixture, "data.html"), images: join(fixture, "images.html"), churn: join(fixture, "churn.html"), terrain: join(fixture, "terrain.html"), pmtiles: join(fixture, "pmtiles.html") } },
   } });
   const assets = new Map();
   async function collect(folder) {
@@ -97,11 +100,15 @@ before(async () => {
   server = createServer((request, response) => {
     const requested = new URL(request.url, "http://127.0.0.1").pathname;
     const page = requested === "/allowed" || requested === "/denied";
-    const key = requested === "/data" ? "/data.html" : requested === "/images" ? "/images.html" : requested === "/churn" ? "/churn.html" : requested === "/terrain" ? "/terrain.html" : page ? "/index.html" : requested;
+    const key = requested === "/data" ? "/data.html" : requested === "/images" ? "/images.html" : requested === "/churn" ? "/churn.html" : requested === "/terrain" ? "/terrain.html" : requested === "/pmtiles" ? "/pmtiles.html" : page ? "/index.html" : requested;
     const bytes = assets.get(key);
     const intentionalDemFailure = requested === "/terrain-unavailable.png";
-    const status = intentionalDemFailure ? 503 : bytes ? 200 : 404;
-    served.push({ path: requested, status, ...(bytes && key.endsWith(".png") ? { sha256: hash(bytes), bytes: bytes.length } : {}) });
+    const intentionalArchiveFailure = requested === "/pmtiles-unavailable.pmtiles";
+    const archive = bytes && key.endsWith(".pmtiles") ? archiveResponse(bytes, request.headers.range) : null;
+    const status = intentionalDemFailure || intentionalArchiveFailure ? 503 : archive?.status ?? (bytes ? 200 : 404);
+    served.push({ path: requested, status, ...(archive ? archive.observation : {}),
+      ...(intentionalArchiveFailure ? { requestRange: request.headers.range ?? null } : {}),
+      ...(bytes && key.endsWith(".png") ? { sha256: hash(bytes), bytes: bytes.length } : {}) });
     response.setHeader("Content-Security-Policy", [
       "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data:", "connect-src 'self'", "object-src 'none'", "base-uri 'none'",
@@ -109,9 +116,14 @@ before(async () => {
     ].join("; "));
     response.setHeader("Cache-Control", "no-store");
     response.setHeader("X-Content-Type-Options", "nosniff");
+    if (archive) {
+      response.writeHead(status, archive.headers);
+      response.end(archive.body);
+      return;
+    }
     const contentType = key.endsWith(".html") ? "text/html" : key.endsWith(".css") ? "text/css" : key.endsWith(".png") && bytes ? "image/png" : "text/javascript";
-    response.writeHead(status, { "Content-Type": intentionalDemFailure ? "text/plain" : contentType });
-    response.end(intentionalDemFailure ? "Intentional synthetic DEM tile failure" : bytes ?? "Not found");
+    response.writeHead(status, { "Content-Type": intentionalDemFailure || intentionalArchiveFailure ? "text/plain" : contentType });
+    response.end(intentionalArchiveFailure ? "Intentional synthetic PMTiles failure" : intentionalDemFailure ? "Intentional synthetic DEM tile failure" : bytes ?? "Not found");
   });
   await new Promise((resolve, reject) => {
     server.once("error", reject);
@@ -122,7 +134,7 @@ before(async () => {
 
 after(async () => {
   observations.finishedAt = new Date().toISOString();
-  observations.allScenariosPassed = observations.cases.length === 10 && observations.cases.every(c => c.outcome === "PASS");
+  observations.allScenariosPassed = observations.cases.length === 11 && observations.cases.every(c => c.outcome === "PASS");
   const report = JSON.stringify(observations, null, 2) + "\n";
   // Keep machine-readable observations in logs as well as expiring artifacts.
   console.log("KFM_MAPLIBRE_OBSERVATIONS " + JSON.stringify({ sha256: hash(report), report: observations }));
@@ -147,6 +159,7 @@ async function scenario(t, name, path, args, verify, probe = "kfmStartupProbe") 
     record.requests = served.slice(start);
     if (!browser) return;
     record.policyViolations = await browser.evaluate(`window.${probe}?.policyViolations ?? []`);
+    if (probe === "kfmPmtilesProbe") record.native = await browser.evaluate("window.kfmPmtilesProbe.observations()");
     if (artifacts) {
       await mkdir(artifacts, { recursive: true });
       await writeFile(join(artifacts, `${name}.png`), await browser.screenshot());
@@ -553,6 +566,152 @@ test("terrain_dem_regression: fixed DEM tiles load, exaggerate, replace, fail, r
       assert.equal(disposal.textures.deleteStillLive, 0);
     };
   }, "kfmTerrainProbe");
+});
+
+test("pmtiles_vector_tile_loading: byte ranges decode real MVT features and recover on the same source", { timeout: 90_000 }, async t => {
+  await scenario(t, "pmtiles-vector-lifecycle", "/pmtiles", [], async (browser, result, requests, record) => {
+    record.profileKey = "pmtiles_vector_tile_loading";
+    record.archiveFixtures = JSON.parse(await readFile(join(fixture, "pmtiles-archives.json")));
+    const definitions = Object.fromEntries(record.archiveFixtures.fixtures.map(entry => [entry.name, entry]));
+    assert.equal(result.webgl.available, true);
+    assert.equal(result.rendererLoaded, true);
+    assert.equal(result.canvasesBeforeDispose, 1);
+    assert.equal(result.fixtures.synthetic, true);
+    assert.equal(result.fixtures.metadata, true);
+    assert.equal(result.fixtures.errorOnMissingTile, false);
+    assert.ok(requests.some(request => /maplibre-gl-worker.*\.js$/.test(request.path) && request.status === 200));
+    const noDrops = { sourceEvents: 0, renderFrames: 0, errors: 0 };
+    let expectedErrors = [], geometryComparisons = 0;
+    function check(sample, name) {
+      const expected = definitions[name];
+      assert.equal(sample.loaded, true);
+      assert.equal(sample.sourceLoaded, true);
+      assert.equal(sample.tilesLoaded, true);
+      assert.equal(sample.sameSource, true, "setUrl preserves the native source instance");
+      assert.equal(sample.sourceUrl, `pmtiles://${result.fixtures.urls[name]}`);
+      assert.deepEqual(sample.rendererErrors, expectedErrors);
+      assert.deepEqual(sample.dropped, noDrops);
+      assert.deepEqual(featureIds(sample.visible), expected.visibleIds);
+      // MapLibre 6.9 slices z0 vector content into loaded z3 tiles. The distant
+      // sentinel is outside those tiles, so a source query is not an archive scan.
+      assert.deepEqual(featureIds(sample.sourceFeatures), expected.visibleIds);
+      for (const row of [...sample.visible, ...sample.sourceFeatures]) {
+        const reference = expected.features.find(feature => feature.id === row.id);
+        assert.deepEqual(row.properties, reference.properties);
+        assert.equal(row.geometry.type, "Point");
+        assert.equal(row.geometry.coordinates.length, 2);
+        for (let axis = 0; axis < 2; axis++) {
+          assert.ok(Math.abs(row.geometry.coordinates[axis] - reference.coordinate[axis]) <= 1e-9, "decoded geometry matches independently declared MVT coordinates");
+          geometryComparisons++;
+        }
+      }
+      for (const row of sample.visible) {
+        assert.equal(row.source, "archive");
+        assert.equal(row.sourceLayer, "markers");
+      }
+    }
+    record.frames = [];
+    async function frame(label, name) {
+      const { rgbaBase64, ...metadata } = await browser.evaluate("window.kfmPmtilesProbe.frame()");
+      const rgba = Buffer.from(rgbaBase64, "base64");
+      assert.equal(metadata.width, 640);
+      assert.equal(metadata.height, 360);
+      assert.equal(metadata.format, "RGBA8-bottom-left");
+      assert.equal(metadata.glError, 0);
+      assert.equal(rgba.length, 640 * 360 * 4);
+      const color = name === "base" ? [18, 104, 161] : [210, 91, 30];
+      let foregroundPixels = 0, markerPixels = 0;
+      for (let offset = 0; offset < rgba.length; offset += 4) {
+        assert.equal(rgba[offset + 3], 255);
+        if (rgba[offset] !== 220 || rgba[offset + 1] !== 229 || rgba[offset + 2] !== 238) foregroundPixels++;
+        if (rgba[offset] === color[0] && rgba[offset + 1] === color[1] && rgba[offset + 2] === color[2]) markerPixels++;
+      }
+      if (name === "empty") assert.equal(foregroundPixels, 0, "missing MVT becomes a genuinely empty canvas");
+      else {
+        assert.ok(foregroundPixels > 200 && foregroundPixels < 2_000);
+        assert.ok(markerPixels > 200, "native MVT features produce the declared paint");
+      }
+      const observed = { label, ...metadata, sha256: hash(rgba), byteLength: rgba.length, foregroundPixels, markerPixels };
+      record.frames.push(observed);
+      if (artifacts) {
+        await mkdir(artifacts, { recursive: true });
+        observed.artifact = `pmtiles-${label}.rgba`;
+        await writeFile(join(artifacts, observed.artifact), rgba);
+      }
+      return observed.sha256;
+    }
+    const step = async (label, expression, name) => {
+      const sample = await checkpoint(browser, record, label, `window.kfmPmtilesProbe.${expression}`);
+      check(sample, name);
+      return frame(label, name);
+    };
+    check(result.initial, "base");
+    const initialFrame = await frame("initial", "base");
+    assert.notEqual(await step("camera", "camera()", "base"), initialFrame);
+    assert.equal(await step("camera-reset", "resetCamera()", "base"), initialFrame);
+    const replacementFrame = await step("replacement", 'replace("replacement")', "replacement");
+    assert.notEqual(replacementFrame, initialFrame);
+    await step("empty", 'replace("empty")', "empty");
+    assert.equal(await step("restored", 'replace("base")', "base"), initialFrame);
+    for (const [name, message] of [["malformed", "Wrong magic number for PMTiles archive"], ["unavailable", "Bad response code: 503"]]) {
+      const failure = await checkpoint(browser, record, name, `window.kfmPmtilesProbe.fail("${name}")`);
+      assert.equal(failure.sameSource, true);
+      assert.equal(failure.sourceUrl, `pmtiles://${result.fixtures.urls[name]}`);
+      expectedErrors = [...expectedErrors, message];
+      assert.deepEqual(failure.rendererErrors, expectedErrors);
+      assert.deepEqual(failure.errorEvents.at(-1), { phase: name, sourceId: "archive", message });
+      // Old rendered features during source-metadata failure are diagnostic, not accepted archive results.
+      record.failedArchiveFeatureAcceptance = false;
+      assert.equal(await step(`${name}-recovered`, 'replace("base")', "base"), initialFrame);
+    }
+    record.native = await browser.evaluate("window.kfmPmtilesProbe.observations()");
+    assert.deepEqual(record.native.dropped, noDrops);
+    assert.deepEqual(record.native.rendererErrors, expectedErrors);
+    assert.ok(record.native.sourceEvents.some(event => event.event === "sourcedataloading"));
+    // isSourceLoaded can be false while sibling tiles are still arriving; the
+    // settled snapshots above separately require the complete source to load.
+    const tileEvents = record.native.sourceEvents.filter(event => event.event === "sourcedata" && event.tile);
+    assert.ok(tileEvents.length > 0);
+    const tileKeys = new Set(tileEvents.map(event => `${event.tile.z}/${event.tile.x}/${event.tile.y}`));
+    assert.deepEqual([...tileKeys].sort(), ["3/3/3", "3/3/4", "3/4/3", "3/4/4"], "native overzoomed coverage matches the two declared camera views");
+    for (const phase of ["initial", "camera", "camera-reset", "replacement", "empty", "base"]) {
+      assert.ok(record.native.renderFrames.some(frame => frame.phase === phase), `${phase}: native render frame observed`);
+    }
+    record.rangeRequests = [];
+    for (const [name, definition] of Object.entries(definitions)) {
+      const url = new URL(result.fixtures.urls[name]);
+      assert.equal(url.origin, origin, "archives are emitted loopback assets");
+      const bytes = await readFile(join(fixture, definition.file));
+      assert.equal(hash(bytes), definition.sha256);
+      assert.equal(bytes.length, definition.bytes);
+      const ranges = served.filter(request => request.path === url.pathname);
+      assert.ok(ranges.length > 0);
+      assert.ok(ranges.some(request => request.requestRange === "bytes=0-16383"));
+      for (const request of ranges) {
+        assert.equal(request.status, 206, "native archive reads must use byte serving");
+        assert.equal(request.archiveSha256, definition.sha256);
+        assert.equal(request.etag, `"${definition.sha256}"`);
+        assert.equal(request.bytes, request.end - request.start + 1);
+        assert.equal(request.sha256, hash(bytes.subarray(request.start, request.end + 1)));
+      }
+      if (name !== "malformed") {
+        assert.ok(ranges.some(request => request.start === definition.metadataOffset && request.bytes === definition.metadataLength));
+        if (name === "empty") assert.ok(ranges.every(request => request.start < 16_384), "empty directory does not request nonexistent tile bytes");
+        else assert.ok(ranges.some(request => request.start === 32_768 && request.bytes === definition.tileBytes && request.sha256 === definition.tileSha256), "tile bytes are fetched separately beyond the initial header response");
+      }
+      record.rangeRequests.push(...ranges);
+    }
+    const unavailable = served.filter(request => request.path === "/pmtiles-unavailable.pmtiles");
+    assert.equal(unavailable.length, 1);
+    assert.equal(unavailable[0].status, 503);
+    assert.equal(unavailable[0].requestRange, "bytes=0-16383");
+    record.expectedRendererErrors = expectedErrors;
+    record.summary = { geometryComparisons, coordinateToleranceDegrees: 1e-9, archives: 4,
+      rangeResponses: record.rangeRequests.length, retainedFrames: record.frames.length,
+      nativeTiles: [...tileKeys].sort(), intentionalErrors: expectedErrors.length,
+      sameSourceRecovery: true, realSourceAdmission: false };
+    return disposal => assert.equal(disposal.protocolCleanup, "removeProtocol called");
+  }, "kfmPmtilesProbe");
 });
 
 test("headless_render_parity: headed and headless Chrome produce identical complete canvas frames and query identities", { timeout: 180_000 }, async t => {

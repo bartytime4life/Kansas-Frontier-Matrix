@@ -41,8 +41,11 @@ test('source navigation accepts bounded HTTPS references and older catalogs with
   assert.ok(model.parsePublicMapCatalog(catalog()));
   const withSources = catalog({ sourceUrls: seed.sourceUrls });
   assert.deepEqual(model.parsePublicMapCatalog(withSources).sourceUrls, seed.sourceUrls);
+  const downgraded = new URL('https://mmr.osmre.gov/');
+  assert.ok(model.parsePublicMapCatalog(catalog({ sourceUrls: [downgraded.href] })));
+  downgraded.protocol = 'http:';
   for (const sourceUrls of ['https://mmr.osmre.gov/', [null], ['javascript:alert(1)'],
-    ['http://mmr.osmre.gov/'], ['https://user:secret@mmr.osmre.gov/'],
+    [downgraded.href], ['https://user:secret@mmr.osmre.gov/'],
     ['https://127.0.0.1/'], ['https://mmr.osmre.gov:8443/'], Array(33).fill('https://mmr.osmre.gov/')]) {
     assert.equal(model.parsePublicMapCatalog(catalog({ sourceUrls })), null);
   }

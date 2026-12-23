@@ -1,0 +1,8 @@
+{
+  "audience": "public",
+  "feature": {
+    "kind": "archaeological_resource",
+    "land_status": "federal",
+    "precision": "generalized"
+  }
+}

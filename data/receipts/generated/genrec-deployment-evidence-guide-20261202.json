@@ -1,0 +1,143 @@
+{
+  "receipt_id": "genrec:deployment-evidence-guide:20261202",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "docs/architecture/governed-api/DEPLOYMENT_RULES.md",
+    "docs/runbooks/godaddy-node-hosting.md",
+    "docs/reports/deployment-readiness-20261202.md"
+  ],
+  "artifact_hashes": {
+    "docs/architecture/governed-api/DEPLOYMENT_RULES.md": "sha256:a75817fe54b8e4d7d1f20a8a8fa452fd51e20f3d81243aada86b9a162349bbe1",
+    "docs/runbooks/godaddy-node-hosting.md": "sha256:5e15c7b6cdbecd5b274851e59a1c79f8f9f4b767c20277ab5419c744409af757",
+    "docs/reports/deployment-readiness-20261202.md": "sha256:a87dae9228bdcc5f77136208a3e8bcc84e3b434a7c15f19cf4d03c25280f0e87"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "GPT-6 (Codex)",
+    "version": "GPT-6; exact served build not exposed"
+  },
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null
+  },
+  "inputs": {
+    "evidence_hashes": [
+      "sha256:44f7e94344cb42b630008eb0bc03a13fcb97dbdfba6f3e56579693a272571e6e",
+      "sha256:fb708355e17f0c4f459f2add9103f39246b6a231234a71ca0522a860c91df292",
+      "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+      "sha256:3e28e3c73cfa04544bc277b2573a97cf3224122348912ba24c6c685f605d9cb8",
+      "sha256:257801a4c305f6519dcfde365de53df6d26c8c1ccf6e30450a639ab24a874da4",
+      "sha256:45367a0fc72f19964ead9d7389605ed28a445a695cf098e3ae30c40d066c4cb8",
+      "sha256:e5e62bb5bb1041d435578121590f49f032fb865f9e45247d889c94f4a735e63a",
+      "sha256:dcb319569787812bf7412ce5500be4d7996eae8c9047c979a5d56306dc680271",
+      "sha256:0270dc17ca12b48deec36e7bb10c24f81ca111c5104942e5df405b6f9d2749e0",
+      "sha256:ddb03fe3f2f7caf253a3abb02f6122287d3ebd2205e78121e8a1b5e3953dd966"
+    ],
+    "attached_docs": [
+      "docs/doctrine/directory-rules.md",
+      "docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md",
+      "docs/doctrine/ai-build-operating-contract.md"
+    ],
+    "evidence_refs": [
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/e016c8b2d793a687b3b3b3576a5ef12b4fd021ac/docs/doctrine/directory-rules.md",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/e016c8b2d793a687b3b3b3576a5ef12b4fd021ac/docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/e016c8b2d793a687b3b3b3576a5ef12b4fd021ac/docs/doctrine/ai-build-operating-contract.md",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/e016c8b2d793a687b3b3b3576a5ef12b4fd021ac/apps/governed-api/src/governed_api/main.py",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/e016c8b2d793a687b3b3b3576a5ef12b4fd021ac/apps/governed-api/src/governed_api/water.py",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/e016c8b2d793a687b3b3b3576a5ef12b4fd021ac/infra/systemd/kfm-governed-api.service",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/e016c8b2d793a687b3b3b3576a5ef12b4fd021ac/infra/compose/docker-compose.yml",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/e016c8b2d793a687b3b3b3576a5ef12b4fd021ac/infra/docker/Dockerfile.governed-api"
+    ]
+  },
+  "truth_labels": {
+    "docs/architecture/governed-api/DEPLOYMENT_RULES.md": "CONFIRMED",
+    "docs/runbooks/godaddy-node-hosting.md": "CONFIRMED",
+    "docs/reports/deployment-readiness-20261202.md": "CONFIRMED"
+  },
+  "validation_gates": [
+    {
+      "gate": "local Markdown targets and structure",
+      "outcome": "PASS",
+      "reason": "107 local targets resolve across three documents. One H1 per document, closed fences/details and final newlines verified. 131 external targets remain unverified by the no-network checker."
+    },
+    {
+      "gate": "metadata and freshness",
+      "outcome": "PASS",
+      "reason": "Zero errors. 28 metadata warnings: inherited warnings retained, one duplicate related entry removed and one new unregistered-document advisory added. 23 freshness warnings match the baseline exactly; no thresholds or registry entries changed."
+    },
+    {
+      "gate": "focused documentation graph",
+      "outcome": "PASS",
+      "reason": "Three documents are reachable, with six links, zero failures and five retained parser/registry warnings. The old prose supersedes field was corrected to prior_version so it no longer names a nonexistent relationship target."
+    },
+    {
+      "gate": "repository baseline",
+      "outcome": "PASS",
+      "reason": "make validate passed before receipt emission: 29 aggregate validators, 516 schema/contract tests and 53 subtests; no application suite or image build was run for this documentation-only change."
+    },
+    {
+      "gate": "source inventory and application-input comparison",
+      "outcome": "PASS",
+      "reason": "Pinned main source confirms five three-route families, three separate legacy routes, process health and local service declarations. Clean hosted 21fa66eeae1e0183968ff8d24ee71078880847c8 reproduces all public identity fields: 1607 files and sha256:c631823bd3c1bde21f6fa67e5b855be05be4e48b020b67dfd587610420bd7fc3."
+    },
+    {
+      "gate": "direct public HTTP and private Site readback",
+      "outcome": "SKIPPED",
+      "reason": "Direct executor HTTP was blocked by a proxy 403; node --verify could not fetch. TinyFish cache-zero extraction provides build/pipeline fields and three 503 statuses, without governed error bodies/headers. Exact preserved Sites project lookup and version list returned NOT_FOUND."
+    },
+    {
+      "gate": "native documentation CI and full changed-file graph",
+      "outcome": "SKIPPED",
+      "reason": "Pending final commit and draft publication at receipt emission. Later results belong to the exact PR head and audit, not a rewritten historical receipt."
+    },
+    {
+      "gate": "independent review and operational acceptance",
+      "outcome": "SKIPPED",
+      "reason": "No real-source package replay, owner-PC access, deployed browser/asset acceptance, installed service test, reviewer signoff, activation or recovery rehearsal. No issue closure or publication authority."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "apps/governed-api/src/governed_api/main.py",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/e016c8b2d793a687b3b3b3576a5ef12b4fd021ac/apps/governed-api/src/governed_api/main.py"
+    },
+    {
+      "id": "apps/governed-api/src/governed_api/water.py",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/e016c8b2d793a687b3b3b3576a5ef12b4fd021ac/apps/governed-api/src/governed_api/water.py"
+    },
+    {
+      "id": "infra/systemd/kfm-governed-api.service",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/e016c8b2d793a687b3b3b3576a5ef12b4fd021ac/infra/systemd/kfm-governed-api.service"
+    },
+    {
+      "id": "infra/compose/docker-compose.yml",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/e016c8b2d793a687b3b3b3576a5ef12b4fd021ac/infra/compose/docker-compose.yml"
+    },
+    {
+      "id": "infra/docker/Dockerfile.governed-api",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/e016c8b2d793a687b3b3b3576a5ef12b4fd021ac/infra/docker/Dockerfile.governed-api"
+    }
+  ],
+  "human_review": {
+    "state": "pending",
+    "reviewer_ids": [],
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-12-02T18:40:19.617795Z",
+  "emitter": "Codex",
+  "links": {
+    "pr_number": null,
+    "adr_link": "docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md",
+    "drift_register_entry": null
+  },
+  "notes": "Human-readable architecture, runbook navigation and a dated observation report remain under docs/; this authoring receipt is process memory under data/receipts/generated. Truth labels identify bounded claims with explicit unknowns, not overall readiness. Existing standard requirements, historical evidence and publication holds remain. No application, workflow, setting, source data, release decision, scheduler, deployment or private Site content changes. The current private Site lookup failure is an access limitation, not proof of deletion. Source-input parity does not attest compiled/browser bytes or operational acceptance. The three open code PRs have no changed-file overlap with this documentation set. Revert or supersede the documentation/navigation as a unit and retain historical receipts. An initial authoring QA regex counted shell comments as headings; the checker was corrected to ignore fenced code. No repository validator was altered."
+}

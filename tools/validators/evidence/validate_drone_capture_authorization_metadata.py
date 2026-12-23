@@ -385,6 +385,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("input", nargs="?", type=Path)
     parser.add_argument("--fixtures", action="store_true")
     args = parser.parse_args(argv)
+    if args.fixtures and args.input is not None:
+        parser.error("--fixtures cannot be combined with input files")
     if args.fixtures:
         results = validate_fixture_manifest()
         for result in results:

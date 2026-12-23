@@ -3,6 +3,7 @@ import inspect
 import os
 import re
 from datetime import datetime, timezone
+from types import CoroutineType
 
 _STUB_SPEC_HASH = "sha256:" + "a" * 64
 _SAFE_CORRELATION_ID = re.compile(r"^[a-z0-9_-]{1,64}$")
@@ -187,11 +188,14 @@ def invoke_sync_fixture_operation(operation, correlation_id: str) -> tuple[dict,
     except Exception:
         return make_fixture_failure_envelope("internal_defect", correlation_id), "internal_defect"
 
-    if inspect.isawaitable(result):
-        close = getattr(result, "close", None)
-        if callable(close):
-            close()
-        return make_fixture_failure_envelope("invalid_response", correlation_id), "invalid_response"
+    # Use the exact native type: protocol/isinstance checks can execute a
+    # provider's __class__ property or mistake its result for a coroutine.
+    if type(result) is CoroutineType:
+        try:
+            result.close()
+        except (Exception, asyncio.CancelledError):
+            # An invalid return stays invalid even when its finally block fails.
+            pass
     return _resolve_fixture_result(result, correlation_id)
 
 

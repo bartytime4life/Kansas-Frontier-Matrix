@@ -1,0 +1,105 @@
+{
+  "receipt_id": "genrec-cog-http-serving-20261201",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "tools/experiments/cog/http_probe.py",
+    "tools/experiments/cog/http-serving.md",
+    "tests/release/test_cog_http_probe.py",
+    ".github/workflows/cog-http-probe.yml"
+  ],
+  "artifact_hashes": {
+    "tools/experiments/cog/http_probe.py": "sha256:e7177b0244ba8f4332ca06d14a38bff232abff3f5a4d64e94b80b277181ae409",
+    "tools/experiments/cog/http-serving.md": "sha256:224a9187d188152b73f0484625a2b3a10da19e3ec31d6bbcb4b594d31326c92f",
+    "tests/release/test_cog_http_probe.py": "sha256:7a0d64680d253cb37f89392c7f2a7bfcfb2fe47632576519cafb37e5c05198f9",
+    ".github/workflows/cog-http-probe.yml": "sha256:cd9ef641200f076aab8afad25b6bce2e57d29c9efa89e83b510ed08ccbeeefcd"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "GPT-6 (Codex)",
+    "version": "runtime revision not exposed"
+  },
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null,
+    "max_tokens": null,
+    "tools_enabled": [
+      "GitHub connector",
+      "Python and Git in isolated workspace"
+    ]
+  },
+  "inputs": {
+    "attached_docs": [],
+    "evidence_refs": [
+      "github:repo:bartytime4life/Kansas-Frontier-Matrix@8b3ac351c0053450b6c5f89278e6ebc8c49fd226",
+      "github:issue:bartytime4life/Kansas-Frontier-Matrix#3374",
+      "repo:docs/standards/COG.md@8b3ac351c0053450b6c5f89278e6ebc8c49fd226",
+      "repo:docs/doctrine/directory-rules.md@8b3ac351c0053450b6c5f89278e6ebc8c49fd226",
+      "repo:tools/experiments/cog/native_probe.py@8b3ac351c0053450b6c5f89278e6ebc8c49fd226",
+      "repo:tools/experiments/geoparquet/run_gdal_3_13_2_consumer_probe.py@8b3ac351c0053450b6c5f89278e6ebc8c49fd226",
+      "https://www.rfc-editor.org/rfc/rfc9110.html#section-14.2",
+      "https://gdal.org/en/stable/user/virtual_file_systems.html#vsicurl-http-https-ftp-files-random-access"
+    ]
+  },
+  "truth_labels": {
+    "tools/experiments/cog/http_probe.py": "PROPOSED",
+    "tools/experiments/cog/http-serving.md": "PROPOSED",
+    "tests/release/test_cog_http_probe.py": "PROPOSED",
+    ".github/workflows/cog-http-probe.yml": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "local-real-http-probe",
+      "outcome": "PASS",
+      "reason": "Installed GDAL 3.10.3 and Python 3.13.5 execute 50 HTTP scenarios and 65 actual loopback requests, including 15 GDAL requests. All 21 real tile extents are requested. Full/suffix/open/clamped ranges, 206/416, HEAD, conditional 200/304, CORS declarations, denials and seven actual faulty response modes retain distinct outcomes. GDAL detects the changed pixel and recovers; source bytes are preserved and the listener closes."
+    },
+    {
+      "gate": "focused-native-http-tests",
+      "outcome": "PASS",
+      "reason": "14 unittest tests pass with GDAL. The Python 3.12.14 environment without GDAL passes ten protocol/packet tests and 14 subtests, with four explicit GDAL dependency skips. Actual socket exchanges test incomplete bodies, wrong headers, conditional precedence, recovery, payload bounds and packet roundtrip."
+    },
+    {
+      "gate": "cache-variant-regression",
+      "outcome": "PASS",
+      "reason": "A real request without Origin first reproduced HTTP_HEADER_VARY_MISMATCH. The fixture now returns Vary: Origin both with and without Origin. The regression passes; initial failure is retained."
+    },
+    {
+      "gate": "documentation-and-workflow-qa",
+      "outcome": "PASS",
+      "reason": "Metadata and local links pass; new workflow passes all 20 static security rules with zero findings and no baseline. The guide includes a Mermaid flow, response matrix, exact limitations and recovery instructions. RFC 9110 and GDAL vsicurl references were inspected separately."
+    },
+    {
+      "gate": "native-ci-and-review",
+      "outcome": "SKIPPED",
+      "reason": "This authoring receipt precedes candidate CI. Pinned GDAL 3.13.2 execution and hosted regressions remain pending. Browser CORS/cache enforcement, live endpoints, independent raster engines, full HTTP/OGC conformance, human review and release remain unestablished."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "http-fixture-and-oracle",
+      "validated": true,
+      "evidence_ref": "repo:tools/experiments/cog/http_probe.py"
+    },
+    {
+      "id": "http-regressions",
+      "validated": true,
+      "evidence_ref": "repo:tests/release/test_cog_http_probe.py"
+    },
+    {
+      "id": "cog-serving-work",
+      "validated": true,
+      "evidence_ref": "repo:docs/standards/COG.md"
+    }
+  ],
+  "human_review": {
+    "reviewer_ids": [],
+    "state": "pending",
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-12-01T22:31:43.023284Z",
+  "emitter": "Codex",
+  "notes": "Bounded loopback HTTP fixture over real synthetic COG bytes. Uses actual independent HTTP and GDAL vsicurl requests with finite response findings. This is experimental QA, not a deployable server, canonical serving profile, live endpoint qualification or release authority. No prior native-proof source or authoring receipt is changed."
+}

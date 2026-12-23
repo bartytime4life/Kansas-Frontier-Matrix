@@ -1,0 +1,123 @@
+{
+  "receipt_id": "genrec:recovery-cli-input-selection:20261203",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "tools/validators/validate_runtime_response_envelope.py",
+    "tools/validators/validate_pipeline_replay_assessment.py",
+    "tests/validators/test_validate_runtime_response_envelope.py",
+    "tests/validators/test_validate_pipeline_replay_assessment.py"
+  ],
+  "artifact_hashes": {
+    "tools/validators/validate_runtime_response_envelope.py": "sha256:e9f04e211ab2c4f98ffbcc97f28db98f666fff6f0f9940cb7fc6531b0b511390",
+    "tools/validators/validate_pipeline_replay_assessment.py": "sha256:a4aca0dbcfef26c2b7570e104bd01743abf3ef8c95d99c6a483195f50e6f1deb",
+    "tests/validators/test_validate_runtime_response_envelope.py": "sha256:9ba18a958c5d5d2a1f9449296bd9e22d86abede39e465ea673a3a23895c5c333",
+    "tests/validators/test_validate_pipeline_replay_assessment.py": "sha256:40e77b01cb075f677d4474402fa2b7648526d768552f293b269f4bc7085c876d"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "GPT-6 (Codex)",
+    "version": "exact served build not exposed"
+  },
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null
+  },
+  "inputs": {
+    "attached_docs": [
+      "CONTRIBUTING.md",
+      "docs/doctrine/directory-rules.md",
+      "docs/doctrine/ai-build-operating-contract.md",
+      "tools/validators/README.md",
+      "tests/validators/README.md",
+      "contracts/runtime/runtime_response_envelope.md",
+      "contracts/validation/pipeline_replay_assessment.md",
+      ".github/workflows/pipeline-replay-assessment.yml"
+    ],
+    "evidence_hashes": [
+      "sha256:f8ccf92b31e5f0977876660269f0e02424878a79feac002a384c28f14193d113",
+      "sha256:44f7e94344cb42b630008eb0bc03a13fcb97dbdfba6f3e56579693a272571e6e",
+      "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+      "sha256:ba278afa855e588767ef0002609687a9cb4cd55e9a998e2d6ece25989bd34347",
+      "sha256:b7072fd09c7f7ba9b20fa4cd8b31584ad5df2dc5b760728759be9d6129ea774e",
+      "sha256:ebfa833bdaf02ec40fea54291d83daece2156e25bd5ca3953814d5fe4414ddc6",
+      "sha256:16ed4c4a4184a6549c8bc135a396d6aa0accab53c4c1d7ca4042441778459a09",
+      "sha256:98d2e37cf65510e7bb3f4f119638316ed6c42f1cbf880326b779d3e0c87d1903"
+    ],
+    "evidence_refs": [
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/commit/ad6363a28bb573d0a2b8e60977832eef6918e68b",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/4416"
+    ]
+  },
+  "truth_labels": {
+    "tools/validators/validate_runtime_response_envelope.py": "PROPOSED",
+    "tools/validators/validate_pipeline_replay_assessment.py": "PROPOSED",
+    "tests/validators/test_validate_runtime_response_envelope.py": "PROPOSED",
+    "tests/validators/test_validate_pipeline_replay_assessment.py": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "baseline reproduction",
+      "outcome": "PASS",
+      "reason": "Eight actual processes at a tree identical to main ad6363a falsely return zero for invalid or missing positional candidates combined with --fixtures. The new regressions fail 18 subcases before the fix (14 actual-process mixed-mode cases and four no-dispatch sentinels); eight ordinary input subcases pass. Six aggregate method passes do not indicate passing negative subcases."
+    },
+    {
+      "gate": "focused conformance",
+      "outcome": "PASS",
+      "reason": "Python 3.12.14: 25 tests and 40 subtests pass; native unittest discovery separately passes 11 runtime-envelope and 14 pipeline-replay methods. Mixed-mode calls return argparse usage error 2 before configuration, fixture or candidate processing."
+    },
+    {
+      "gate": "command compatibility",
+      "outcome": "PASS",
+      "reason": "Fourteen fixture-only, candidate-only, no-input, help and runtime multiple-file commands preserve stdout, stderr and exit status byte-for-byte in the same checkout. Existing 8 runtime fixtures and 14 pipeline fixture cases retain their results. All eight original bypasses now return exit 2 with empty stdout. Candidate input bytes remain unchanged."
+    },
+    {
+      "gate": "repository validation",
+      "outcome": "PASS",
+      "reason": "Canonical make validate passes 29 registered validators and 516 tests with 53 subtests. Diff/whitespace checks pass. Production AST changes are limited to the two main functions; schema, semantic, fixture, workflow and dependency bytes are unchanged."
+    },
+    {
+      "gate": "historical receipt integrity",
+      "outcome": "PASS",
+      "reason": "The unchanged pipeline workflow already replays the original seven-artifact receipt and migration ledger at de7ec1d5aa39b9db46672189986212e5eb0a1026. That exact replay validates with review pending. One missing local historical workflow blob was read through GitHub at the pinned ref and its Git blob digest verified; no historical receipt or workflow was edited."
+    },
+    {
+      "gate": "native successor CI",
+      "outcome": "SKIPPED",
+      "reason": "Pending Draft PR creation at receipt emission; earlier native checks belong to their recorded source/candidate revisions."
+    },
+    {
+      "gate": "independent and operational acceptance",
+      "outcome": "SKIPPED",
+      "reason": "Independent review, original real-source recovery evidence and operational acceptance remain outstanding. CLI selection tests do not execute an actual pipeline, provider, model, public client or recovery operation."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "runtime-cli-regression",
+      "validated": true,
+      "evidence_ref": "repo:tests/validators/test_validate_runtime_response_envelope.py"
+    },
+    {
+      "id": "pipeline-cli-regression",
+      "validated": true,
+      "evidence_ref": "repo:tests/validators/test_validate_pipeline_replay_assessment.py"
+    }
+  ],
+  "human_review": {
+    "state": "pending",
+    "reviewer_ids": [],
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-12-03T04:00:31.197714+00:00",
+  "emitter": "Codex",
+  "links": {
+    "pr_number": null,
+    "adr_link": null,
+    "drift_register_entry": null
+  },
+  "notes": "Five-path correction against main ad6363a28bb573d0a2b8e60977832eef6918e68b. Fixture and positional-input modes are mutually exclusive; neither mode runs on a conflict. Preserve all existing single-mode validation and semantics. No issue closure, Ready, approval, merge, deployment, publication, source activation, scheduler or settings change. Revert these five paths together; preserve historical receipts and all earlier work. Human review pending is independent of authoring and validation."
+}

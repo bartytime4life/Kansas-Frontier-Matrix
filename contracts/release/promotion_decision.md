@@ -2,11 +2,11 @@
 doc_id: kfm://doc/contracts-release-promotion-decision
 title: contracts/release/promotion_decision.md — PromotionDecision Contract
 type: contract
-version: v0.2
+version: v0.3
 status: draft; PROPOSED; schema-paired; promotion-gate; fail-closed
 owners: OWNER_TBD — Release steward · Promotion steward · Contracts steward · Schema steward · Policy steward · Evidence steward · Review steward · Rollback steward · Docs steward
 created: NEEDS VERIFICATION — file existed before v0.2 expansion
-updated: 2026-06-24
+updated: 2026-12-22
 policy_label: public; contracts; release; promotion-decision; governed-state-transition; review-required; evidence-required; rollback-required; fail-closed; no-file-move
 tags: [kfm, contracts, release, promotion-decision, promotion, release-gate, review, evidence-ref, evidence-bundle, rollback-card, policy-bundle, approve, deny, abstain, fail-closed]
 related:
@@ -29,6 +29,7 @@ related:
 notes:
   - "Expanded from existing `contracts/release/promotion_decision.md`."
   - "Paired schema verified at `schemas/contracts/v1/release/promotion_decision.schema.json`; schema status is PROPOSED."
+  - "New ADR-0052 approvals also require candidate_spec_hash. Archived IDs only exempt shape checks for this field."
   - "The schema requires id, version, domain, run_id, decision, evidence_ref, evidence_bundle_uri, rollback_card_uri, policy_bundle, decided_at, and review."
   - "PromotionDecision records a governed transition decision; it is not a file move, not release approval by itself, not the ReleaseManifest, and not the runtime PolicyDecision object."
   - "Rollback target for this expansion is previous blob SHA `cba01b0126cd6adb0d74617bfb5be9fffa26b773`."
@@ -52,10 +53,10 @@ notes:
 **Status:** draft / PROPOSED  
 **Path:** `contracts/release/promotion_decision.md`  
 **Paired schema:** `schemas/contracts/v1/release/promotion_decision.schema.json`  
-**Validator path named by schema:** `tools/validators/release/validate_promotion_decision.py` — NEEDS VERIFICATION for implementation/wiring  
+**Validator path named by schema:** `tools/validators/release/validate_promotion_decision.py`
 **Policy authority:** `policy/promotion/` and `policy/release/`, not this contract  
 **Release artifact/process authority:** `release/`, not this contract  
-**Truth posture:** CONFIRMED schema pairing and required field surface · CONFIRMED finite decision enum · CONFIRMED promotion doctrine says promotion is governed state transition, not file move · NEEDS VERIFICATION for fixtures, validator wiring, policy behavior, release runtime, receipt emission, and CI enforcement
+**Truth posture:** CONFIRMED schema pairing and required field surface · CONFIRMED finite decision enum · CONFIRMED promotion doctrine says promotion is governed state transition, not file move · CONFIRMED shape and repository binding checks · HOLD pending separately authenticated authority
 
 ## Quick jumps
 
@@ -109,7 +110,7 @@ A `PromotionDecision` must preserve:
 
 ## Schema-paired field surface
 
-The paired schema currently defines these required fields and disallows additional properties.
+The paired schema disallows additional properties. Required strings must contain a non-whitespace character.
 
 | Field | Required | Schema-confirmed shape | Semantic role |
 |---|---:|---|---|
@@ -118,6 +119,7 @@ The paired schema currently defines these required fields and disallows addition
 | `domain` | yes | string, minLength 1 | Domain or lane being evaluated. |
 | `run_id` | yes | string, minLength 1 | Candidate run or pipeline execution id. |
 | `decision` | yes | enum: `APPROVE`, `DENY`, `ABSTAIN` | Finite transition decision. |
+| `candidate_spec_hash` | conditional | `sha256:` followed by exactly 64 lowercase hexadecimal digits | Binds an ADR-0052 approval to the reviewed candidate. |
 | `evidence_ref` | yes | string, minLength 1 | Evidence reference supporting decision. |
 | `evidence_bundle_uri` | yes | string, minLength 1 | EvidenceBundle closure URI/ref. |
 | `rollback_card_uri` | yes | string, minLength 1 | Rollback target/ref required for safe transition. |
@@ -176,6 +178,28 @@ Finite transition decision:
 
 This is release/promotion vocabulary. It is distinct from runtime `PolicyDecision` vocabulary such as `ANSWER`, `ABSTAIN`, `DENY`, `ERROR`.
 
+### `candidate_spec_hash`
+
+For an [ADR-0052](../../docs/adr/ADR-0052-verified-byte-release-into-data-published.md)
+dataset release, choose a new decision path before computing the candidate identity.
+The candidate names that path in `promotion_decision_refs`. Complete the candidate and
+compute its `spec_hash` with `compute_manifest_spec_hash` from
+[`validate_release_manifest.py`](../../tools/validators/release/validate_release_manifest.py).
+The hash covers the canonical candidate after removing only `id` and `spec_hash`.
+Record that value in the new `APPROVE` decision. A change to the candidate requires
+a new review. Never copy the published manifest hash into the approval.
+
+| Record | Shape check | Repository release check |
+|---|---|---|
+| New `APPROVE` targeting `release/manifests/` | Requires `candidate_spec_hash` | Must equal the recomputed candidate hash and `lineage.previous_release_manifest_spec_hash`. |
+| Archived ID | May omit the field | Requires the exact path, decision file SHA-256 and candidate hash frozen together in `LEGACY_DECISION_BINDINGS`. A changed file or reused ID fails. |
+| `DENY` or `ABSTAIN` | Hash optional, syntax checked when present | Blocks release even alongside an approval. |
+| Other promotion lanes | Hash optional, syntax checked when present | A generic shape check supplies no dataset approval. |
+
+The 17 archived decisions identified candidates by path. The project recorded the
+hash pairs retrospectively on 2026-12-22. The date of a decision grants no exemption.
+An archived ID alone cannot establish the identity of a file. Keep past approvals intact.
+
 ### `evidence_ref` and `evidence_bundle_uri`
 
 Evidence reference and closure URI/ref supporting the decision.
@@ -192,6 +216,15 @@ Semantic expectations:
 Ref to rollback target/instructions for the promoted unit.
 
 A material promotion without rollback support is unsafe unless an explicit, reviewed waiver exists elsewhere. The current schema requires the field; this contract treats rollback readiness as a core invariant.
+
+For repository dataset releases, a local Markdown fragment must identify one visible,
+nonempty section under a `#`-style heading. The writer and replay validator check this
+before accepting the approval. The 17 archived v1 releases also depend on the four
+numbered steps in [county history](../../docs/domains/settlements-infrastructure/kansas-county-history.md#rollback).
+Each of the other 16 sections must link directly to that procedure. File any actual
+card under the affected dataset’s domain only after a real trigger. These structural
+checks cannot establish that a rollback occurred or that a reviewer authorized it.
+External links remain unverified.
 
 ### `policy_bundle`
 
@@ -239,6 +272,7 @@ CONFIRMED by paired schema:
 - `version` must be `v1`.
 - `decision` must be one of `APPROVE | DENY | ABSTAIN`.
 - `review.reviewer` and `review.ticket` are required.
+- New dataset approval records carry the exact candidate spec hash.
 - `review` does not allow additional properties.
 - The object does not allow additional properties.
 - Hydrology decision ids must match the schema pattern when `domain` is `hydrology`.
@@ -292,35 +326,38 @@ Typical release-facing use:
 
 ## Validation expectations
 
-NEEDS VERIFICATION in implementation:
+The [decision CLI](../../tools/validators/release/validate_promotion_decision.py)
+checks the closed schema and RFC 3339 timestamps. It cannot authenticate an actor.
+The [release validator](../../tools/validators/release/validate_published_release.py)
+checks the same candidate and decisions before the repository writer creates files
+and again when reading the published manifest.
 
-- validator existence and wiring for `tools/validators/release/validate_promotion_decision.py`;
-- fixture coverage under `fixtures/release/promotion_decision/`;
-- tests for approve, deny, abstain, missing evidence, missing rollback, missing review, invalid hydrology id, invalid decision enum, extra properties, stale policy bundle, and supersession;
-- policy behavior under `policy/promotion/` and `policy/release/`;
-- receipt/proof emission for decision events;
-- release process storage under `release/promotion_decisions/<domain>/` or accepted release decision home;
-- separation-of-duties enforcement.
+For this dataset profile each decision lives under `release/promotion_decisions/<domain>/`
+and refers to the exact candidate under `release/manifests/<domain>/`. All declared
+decisions must have distinct IDs, say `APPROVE`, and name the candidate's domain,
+run receipt, evidence bundle and rollback reference. The recorded owner label is
+`project-owner`. Its presence proves only what the record says. Assembly must precede
+or coincide with the decision, and the decision must precede or coincide with release.
+A `HELD` or `DEGRADED` candidate remains ineligible even if the decision hash matches.
 
----
+**HOLD.** A passing repository check covers declared references, lineage and bytes.
+It does not verify policy execution, actor identity, authority assignment, signatures
+or public deployment. Require the separate signed release gates before any operational
+publication or serving change. Preserve the prior release whenever those gates lack evidence.
 
 ## Fixtures
 
-Minimum fixture set PROPOSED:
+The [promotion fixtures](../../fixtures/release/promotion_decision/README.md) cover
+generic hydrology decisions, bound approvals, refusals and malformed records.
+The [release tests](../../tests/validators/test_validate_published_release.py)
+use a temporary dataset with the matching candidate hash and exercise both the writer
+and independent revalidation. The tests also check the 17 historical records in place.
 
-| Fixture | Purpose |
-|---|---|
-| `valid_hydrology_approve.json` | Valid APPROVE with hydrology id pattern, evidence, rollback, policy bundle, review. |
-| `valid_deny_missing_rights.json` | DENY due to rights/policy blocker. |
-| `valid_abstain_unresolved_evidence.json` | ABSTAIN due to unresolved EvidenceBundle. |
-| `invalid_missing_rollback_card_uri.json` | Confirms rollback field is required. |
-| `invalid_missing_review_ticket.json` | Confirms review ticket is required. |
-| `invalid_hydrology_id_pattern.json` | Confirms hydrology id pattern. |
-| `invalid_unknown_decision.json` | Confirms finite enum. |
-| `invalid_extra_property.json` | Confirms additional properties are closed. |
-| `valid_superseding_decision.json` | Demonstrates new decision superseding a prior decision. |
-
-Fixtures must use synthetic or safe refs only.
+```bash
+python tools/validators/release/validate_promotion_decision.py --fixtures
+python -m unittest tests.validators.test_validate_published_release -v
+python tools/validators/release/validate_published_release.py --all
+```
 
 ---
 
@@ -330,7 +367,7 @@ Fixtures must use synthetic or safe refs only.
 - Should `review` reference a full `ReviewRecord` instead of embedding reviewer/ticket only?
 - Should `evidence_ref` and `evidence_bundle_uri` be collapsed into typed EvidenceRef/EvidenceBundle refs?
 - Should `decision=APPROVE` require a companion `ReleaseManifest` ref in the schema?
-- Which release root is canonical for persisted promotion decision instances?
+- How should a future signed decision profile carry independently verified actor authority?
 
 ---
 
@@ -338,6 +375,6 @@ Fixtures must use synthetic or safe refs only.
 
 Rollback is required if this contract is used as a file-move shortcut, public-surface permission, release manifest, policy engine, evidence authority, review replacement, or rollback execution record.
 
-Rollback target for this expansion: previous blob SHA `cba01b0126cd6adb0d74617bfb5be9fffa26b773`.
+Revert the contract, schema, validator, tool, tests and fixture changes together. Retain HOLD and preserve existing release bytes, decisions and pins.
 
 <p align="right"><a href="#top">Back to top</a></p>

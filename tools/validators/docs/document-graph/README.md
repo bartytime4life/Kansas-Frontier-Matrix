@@ -2,11 +2,11 @@
 doc_id: kfm://doc/tools-validators-docs-document-graph-readme
 title: Documentation Graph Validator
 type: README
-version: v0.1
+version: v0.2
 status: draft; bounded-executable; local-only; no-network; non-authoritative
 owner: TODO-tooling-qa-owner-plus-docs-steward-plus-ci-steward
 created: 2026-08-06
-updated: 2026-08-06
+updated: 2026-12-02
 policy_label: repository-facing; docs-validator; graph-qa; non-authoritative
 owning_root: tools/
 responsibility: deterministic documentation graph, backlink, reachability, generated-MOC, workbench, and optional machine document-registry QA without deciding doctrine, evidence sufficiency, source admissibility, policy, review, release, publication, or Directory Rules exceptions
@@ -82,6 +82,25 @@ Workbench**. The projection includes:
 - generated Maps of Content grouped by documentation lane; and
 - a SHA-256 graph digest over canonical graph material.
 
+Use `--summary-output <path>` alongside `--output <path>` to emit a separate
+Markdown summary from the **same computed result**. The summary is at most
+64 KiB of UTF-8, shows at most 50 findings, prioritizes current findings over
+historical debt, and reports how many retained findings it omits. Display
+fields longer than 200 characters are abbreviated; original values remain in
+the full report. Graph construction, digest, ratchet and validation exit codes
+are unchanged.
+
+| Output | Intended use | Detail retained |
+|---|---|---|
+| `--format json` | Downloadable graph data | All records and findings in the bounded computed result |
+| `--format markdown` | Existing full workbench | Maps of Content and the existing 200-document backlink / 300-finding display limits |
+| `--summary-output` | GitHub step summary or quick local review | Counts, digest, outcome and a bounded finding sample; no expanded MOCs or backlink index |
+
+The two output paths must be distinct files, including existing hard-link
+aliases. A leaf symbolic-link output is refused. Output errors return exit 2; a full
+report already written is retained if the later summary write fails. The pair
+is not an atomic transaction.
+
 ## Finite outcomes
 
 | Outcome | Exit | Meaning |
@@ -135,6 +154,27 @@ python tools/validators/docs/document-graph/check_document_graph.py \
   --format markdown \
   README.md docs tools/validators/docs
 ```
+
+Full JSON plus compact review summary, using a disposable output directory:
+
+```bash
+python tools/validators/docs/document-graph/check_document_graph.py \
+  --repo-root . \
+  --entrypoint README.md \
+  --registry control_plane/document_registry.yaml \
+  --format json \
+  --output /tmp/kfm-graph-review/graph.json \
+  --summary-output /tmp/kfm-graph-review/summary.md \
+  README.md docs tools/validators/docs
+```
+
+The [document-graph workflow](../../../../.github/workflows/docs-document-graph.yml)
+retains its full JSON report and compact summary in the `docs-document-graph`
+artifact for 14 days. It publishes the compact summary and artifact link even
+when graph validation fails; the build step still returns the original failure.
+If report creation or retention fails, the summary explicitly reports that
+the corresponding output is unavailable. These are temporary QA artifacts,
+not a rendered documentation site or publication.
 
 Tests:
 

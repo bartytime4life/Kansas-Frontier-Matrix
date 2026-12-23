@@ -1,0 +1,170 @@
+{
+  "receipt_id": "genrec:governed-api-finite-json:20261202",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "apps/governed-api/README.md",
+    "apps/governed-api/src/governed_api/earthquakes.py",
+    "apps/governed-api/src/governed_api/responses.py",
+    "apps/governed-api/src/governed_api/soil.py",
+    "apps/governed-api/src/governed_api/storm_events.py",
+    "apps/governed-api/src/governed_api/water.py",
+    "apps/governed-api/src/governed_api/weather.py",
+    "apps/governed-api/tests/test_transport_semantics.py"
+  ],
+  "artifact_hashes": {
+    "apps/governed-api/README.md": "sha256:80b57886b4328e83d4a8ec52b2de8443469ec9b3ca9708475a2ab4f72922f443",
+    "apps/governed-api/src/governed_api/earthquakes.py": "sha256:8614a25147aec2b2475d86e8d7232473f349bf08e049e2ede9b1c0948aec30be",
+    "apps/governed-api/src/governed_api/responses.py": "sha256:8f2692a547e3d09787d04002dc791545b574f7d824ab3a72de6bd68f98bf74e3",
+    "apps/governed-api/src/governed_api/soil.py": "sha256:d7cebc44ea8a5d86a686d432659770cd147c96bacd7700058b27fc7c76f1fcfe",
+    "apps/governed-api/src/governed_api/storm_events.py": "sha256:30c6f32ad16d617474e6891c5d2b0e30d8eabbb0cdf358b8a5e76382f324b5a3",
+    "apps/governed-api/src/governed_api/water.py": "sha256:19b4ea69711e0c6bf3046c168343926bcb230376f609a95c6983c0da78c5cb0a",
+    "apps/governed-api/src/governed_api/weather.py": "sha256:3ec00c9e7b4c573aa1bf00332e78c95343991af6b514874b55689b291e32cfe8",
+    "apps/governed-api/tests/test_transport_semantics.py": "sha256:d4fd23a718eca8ac0abe32aac5455e0a2ec59100886ecca2e4d11f28ae8ec119"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "GPT-6 (Codex)",
+    "version": "GPT-6; exact served build not exposed"
+  },
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null
+  },
+  "inputs": {
+    "evidence_hashes": [
+      "sha256:44f7e94344cb42b630008eb0bc03a13fcb97dbdfba6f3e56579693a272571e6e",
+      "sha256:fb708355e17f0c4f459f2add9103f39246b6a231234a71ca0522a860c91df292",
+      "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+      "sha256:b137eeb489145cd58941e59280467d4370aa7e7dcdfe3a5833922fbbd9ac00f8",
+      "sha256:a3b57d1c3bbd82fa0dc46d8015e780970b8951bc5638ae75495ae9ed517e9005"
+    ],
+    "attached_docs": [
+      "docs/doctrine/directory-rules.md",
+      "docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md",
+      "docs/doctrine/ai-build-operating-contract.md"
+    ],
+    "evidence_refs": [
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/e016c8b2d793a687b3b3b3576a5ef12b4fd021ac/docs/doctrine/directory-rules.md",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/e016c8b2d793a687b3b3b3576a5ef12b4fd021ac/docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/e016c8b2d793a687b3b3b3576a5ef12b4fd021ac/docs/doctrine/ai-build-operating-contract.md",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/e016c8b2d793a687b3b3b3576a5ef12b4fd021ac/schemas/contracts/v1/runtime/runtime_response_envelope.schema.json",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/e016c8b2d793a687b3b3b3576a5ef12b4fd021ac/.github/workflows/api-test.yml"
+    ]
+  },
+  "truth_labels": {
+    "apps/governed-api/README.md": "CONFIRMED",
+    "apps/governed-api/src/governed_api/earthquakes.py": "CONFIRMED",
+    "apps/governed-api/src/governed_api/responses.py": "CONFIRMED",
+    "apps/governed-api/src/governed_api/soil.py": "CONFIRMED",
+    "apps/governed-api/src/governed_api/storm_events.py": "CONFIRMED",
+    "apps/governed-api/src/governed_api/water.py": "CONFIRMED",
+    "apps/governed-api/src/governed_api/weather.py": "CONFIRMED",
+    "apps/governed-api/tests/test_transport_semantics.py": "CONFIRMED"
+  },
+  "validation_gates": [
+    {
+      "gate": "regression discrimination against pinned base",
+      "outcome": "PASS",
+      "reason": "All 270 new malformed-projection cases fail with the five original route handlers from e016c8b2d793a687b3b3b3576a5ef12b4fd021ac; candidate handler bytes restored exactly afterward."
+    },
+    {
+      "gate": "governed API suite",
+      "outcome": "PASS",
+      "reason": "715 passed: python -m pytest -q -p no:cacheprovider --strict-config --strict-markers apps/governed-api/tests. Includes all fifteen versioned routes, fallback schema/hash, safe logs, unchanged temporary store, subsequent-read recovery, process control and transport-failure controls."
+    },
+    {
+      "gate": "five-domain serving rehearsals",
+      "outcome": "PASS",
+      "reason": "76 passed: tests/packages/release/test_water_http.py and tests/tools/test_water_release.py, test_weather_serving.py, test_soil_serving.py, test_storm_events_serving.py, test_earthquake_serving.py. Fixture captures and temporary stores; HTTP uses loopback."
+    },
+    {
+      "gate": "repository validation baseline",
+      "outcome": "PASS",
+      "reason": "make validate completed: all 29 aggregate validators and 516 schema/contract tests plus 53 subtests pass. Shallow-history input failures were resolved by fetching pinned public Git history and 22 referenced blobs before the successful run with GIT_NO_LAZY_FETCH=1."
+    },
+    {
+      "gate": "README metadata",
+      "outcome": "PASS",
+      "reason": "Required-profile validator: zero errors; eleven unsupported-nesting warnings exactly match the pinned base. Existing historical evidence_snapshot retained."
+    },
+    {
+      "gate": "README links and focused authoring QA",
+      "outcome": "PASS",
+      "reason": "62 repository-local targets pass. One external target remains unverified by the no-network link checker. One H1 and metadata block, closed labeled fences, grounded diagram, explicit draft/owner placeholders and bounded claims reviewed."
+    },
+    {
+      "gate": "Python syntax and patch whitespace",
+      "outcome": "PASS",
+      "reason": "All seven changed Python modules parse; git diff --check passes."
+    },
+    {
+      "gate": "hosted exact-head CI",
+      "outcome": "SKIPPED",
+      "reason": "Pending draft PR creation at receipt emission; local Python is 3.12, while API CI selects Python 3.11."
+    },
+    {
+      "gate": "independent review and operational acceptance",
+      "outcome": "SKIPPED",
+      "reason": "No human approval, live-provider recovery, deployment or independent acceptance is established; issue #4416 remains open."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "apps/governed-api/src/governed_api/earthquakes.py",
+      "validated": true,
+      "evidence_ref": "candidate artifact bound by artifact_hashes[apps/governed-api/src/governed_api/earthquakes.py]"
+    },
+    {
+      "id": "apps/governed-api/src/governed_api/responses.py",
+      "validated": true,
+      "evidence_ref": "candidate artifact bound by artifact_hashes[apps/governed-api/src/governed_api/responses.py]"
+    },
+    {
+      "id": "apps/governed-api/src/governed_api/soil.py",
+      "validated": true,
+      "evidence_ref": "candidate artifact bound by artifact_hashes[apps/governed-api/src/governed_api/soil.py]"
+    },
+    {
+      "id": "apps/governed-api/src/governed_api/storm_events.py",
+      "validated": true,
+      "evidence_ref": "candidate artifact bound by artifact_hashes[apps/governed-api/src/governed_api/storm_events.py]"
+    },
+    {
+      "id": "apps/governed-api/src/governed_api/water.py",
+      "validated": true,
+      "evidence_ref": "candidate artifact bound by artifact_hashes[apps/governed-api/src/governed_api/water.py]"
+    },
+    {
+      "id": "apps/governed-api/src/governed_api/weather.py",
+      "validated": true,
+      "evidence_ref": "candidate artifact bound by artifact_hashes[apps/governed-api/src/governed_api/weather.py]"
+    },
+    {
+      "id": "apps/governed-api/tests/test_transport_semantics.py",
+      "validated": true,
+      "evidence_ref": "candidate artifact bound by artifact_hashes[apps/governed-api/tests/test_transport_semantics.py]"
+    },
+    {
+      "id": "versioned-response-schema",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/e016c8b2d793a687b3b3b3576a5ef12b4fd021ac/schemas/contracts/v1/runtime/runtime_response_envelope.schema.json"
+    }
+  ],
+  "human_review": {
+    "state": "pending",
+    "reviewer_ids": [],
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-12-02T17:12:22.940988Z",
+  "emitter": "Codex",
+  "links": {
+    "pr_number": null,
+    "adr_link": "docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md",
+    "drift_register_entry": null
+  },
+  "notes": "Placement: app-local WSGI response preparation under apps/ follows Directory Rules section 10.1 (DIR-EXEC-001); this receipt remains process memory in the existing data/receipts/generated lane.\n\nThe shared guard checks outer/envelope dictionaries, required log metadata and finite JSON encoding before logging or start_response. It does not perform full schema validation, evidence or policy approval, response-size enforcement or deadline enforcement.\n\nExisting negative builders create ERROR / INVALID_RESPONSE fallbacks with no data or evidence references. Timeout/cancellation in an encoder hook means invalid output; store/projector timeout/cancellation keep their existing meanings. Process-control, logging, fallback-builder and transport failures remain outside this guard.\n\nValid projections retain their wire payloads and transport semantics. No route, contract schema, dependency, source admission, activation, scheduler, policy, repository settings or release state changes.\n\nInitial local serving attempts were blocked by sparse-checkout omissions, then sandbox socket restrictions; materializing tracked test inputs and allowing loopback sockets resolved them without source changes.\n\nThe new tests use synthetic private-detail canaries only. No real private store or owner-PC data was accessed.\n\nBounded overlap read: open UI PRs #6316 and #6317 target a0-hosted-ai-web-20261017 and do not touch this artifact set.\n\nRevert this focused patch to restore prior response preparation. Receipt validation is provenance integrity, not review approval or issue closure.\n\nThe completed repository baseline used a full working tree and pre-cached historical Git inputs. No validator, fixture, historical receipt or baseline was weakened or refreshed."
+}

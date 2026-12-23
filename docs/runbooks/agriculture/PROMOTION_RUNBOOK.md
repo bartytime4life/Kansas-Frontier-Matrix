@@ -1,7 +1,7 @@
 <!-- [KFM_META_BLOCK_V2]
 doc_id: kfm://doc/runbook/agriculture/promotion
 title: Agriculture Promotion Runbook
-type: runbook; operational-procedure; domain-lane; non-authoritative
+type: runbook
 version: v0.2
 status: draft; repository-grounded; bounded-promotion-readiness-validator-present; agriculture-candidate-blocked; policy-inactive; release-dry-run-held; non-publisher
 owners:
@@ -934,7 +934,7 @@ This revision is grounded in the current repository surfaces below:
 
 - [Source-authority register](../../../control_plane/source_authority_register.yaml)
 - [Agriculture source registry index](../../../data/registry/sources/agriculture/README.md)
-- [NASS QuickStats placeholder](../../../data/registry/sources/agriculture/nass_quickstats.yaml)
+- [NASS QuickStats source record](../../../data/registry/sources/agriculture/nass_quickstats.yaml)
 
 Repository bytes prove path and bounded implementation facts at the recorded commit. They do not prove external runtime, source admission, policy enforcement, release, deployment, or publication.
 

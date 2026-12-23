@@ -1,13 +1,16 @@
 <!-- [KFM_META_BLOCK_V2]
 doc_id: kfm://contract/evidence/temporal-coalescing-receipt
 title: TemporalCoalescingReceiptCandidate Contract
-type: semantic-contract; receipt-profile
-version: v1.0.0
+type: semantic-contract
+version: v1.1.0
 status: proposed-inactive; fixture-only; no-network; non-authoritative
+owners: OWNER_TBD — Evidence steward · Temporal steward · Validation steward
 created: 2026-08-10
-updated: 2026-08-10
+updated: 2026-12-01
 owning_root: contracts/
 policy_label: internal; evidence; temporal; receipt; provenance
+responsibility: Define fixture-only interval coalescing, splitting, preservation, and identifier lineage without executing a transform or creating evidence, review, release, or publication authority.
+truth_posture: "CONFIRMED supplied-card traceability and repository placement; PROPOSED inactive contract; UNKNOWN consumer adoption; NEEDS VERIFICATION human review and hosted CI"
 related:
   - ../../schemas/contracts/v1/evidence/temporal_coalescing_receipt.schema.json
   - ../../fixtures/contracts/v1/evidence/temporal_coalescing_receipt/cases.json
@@ -61,6 +64,25 @@ All intervals use `[valid_from, valid_to)` UTC semantics. Coverage comparison us
 - `PRESERVE` must retain the exact interval values and one-to-one lineage, even if output identifiers differ.
 
 The profile deliberately uses exact `fact_key` equality. Deciding that differently attributed facts are equivalent is a separate domain/evidence decision and cannot be inferred by this validator.
+
+### Coverage and output boundaries
+
+For one fact key, consider inputs `[0,2)`, `[1,3)`, and `[3,4)`, where numbers represent UTC seconds from the same origin. The first two overlap; the third meets their union. Both policies preserve covered time and reduce the input count, but they require different output boundaries:
+
+| `COALESCE` operation: adjacency policy | Canonical output | Result |
+|---|---|---|
+| `COALESCE` | `[0,4)` | Merge both overlaps and adjacency. |
+| `PRESERVE` | `[0,3)`, `[3,4)` | Merge overlaps and keep the boundary at `3`. |
+
+Equal coverage and output count alone are insufficient. Under `PRESERVE` adjacency, `[0,2)`, `[2,4)` moves the original boundary, while `[0,3)`, `[2,4)` introduces overlapping output. Both receive `DENY` / `COALESCE_OUTPUT_NOT_CANONICAL`.
+
+### Exact timestamps and unchanged identity
+
+Comparisons retain all fractional digits. A gap between `.0000001Z` and `.0000002Z` remains a gap; an overlap of that size remains an overlap; and a positive interval of that size remains positive. Equivalent fractional spellings compare equally for coverage. The `PRESERVE` operation still requires identical original interval strings and one-to-one lineage.
+
+The complete original candidate, including `observed_at`, remains bound by `profile_spec_hash`. Interval-set digests bind the original arrays and timestamp strings; the canonical raw-string ordering is unchanged. Comparison normalization does not rewrite these inputs.
+
+Timezone-aware RFC 3339 syntax is checked independently of optional format-checking packages. The profile additionally requires literal uppercase `Z`. Lowercase `z` and numeric offsets retain `DENY` / `UTC_TIMESTAMP_REQUIRED`; invalid clock or calendar syntax yields `ERROR` / `SCHEMA_INVALID`.
 
 ## Finite validation outcomes
 

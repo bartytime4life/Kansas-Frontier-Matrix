@@ -1,0 +1,129 @@
+{
+  "receipt_id": "genrec-maplibre-pmtiles-lifecycle-20261130",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    ".github/workflows/maplibre-browser-runtime.yml",
+    ".github/workflows/maplibre-package-compatibility.yml",
+    ".github/workflows/maplibre-perf-governance.yml",
+    "packages/maplibre/README.md",
+    "packages/maplibre/package.json",
+    "packages/maplibre/tests/browser-fixture/generate-pmtiles.py",
+    "packages/maplibre/tests/browser-fixture/pmtiles-archives.json",
+    "packages/maplibre/tests/browser-fixture/pmtiles-base.pmtiles",
+    "packages/maplibre/tests/browser-fixture/pmtiles-empty.pmtiles",
+    "packages/maplibre/tests/browser-fixture/pmtiles-malformed.pmtiles",
+    "packages/maplibre/tests/browser-fixture/pmtiles-replacement.pmtiles",
+    "packages/maplibre/tests/browser-fixture/pmtiles.html",
+    "packages/maplibre/tests/browser-fixture/pmtiles.ts",
+    "packages/maplibre/tests/browser-runtime.test.mjs",
+    "packages/maplibre/tests/pmtiles-fixtures.test.ts",
+    "packages/maplibre/tests/pmtiles-range.mjs",
+    "pnpm-lock.yaml"
+  ],
+  "artifact_hashes": {
+    ".github/workflows/maplibre-browser-runtime.yml": "sha256:2e93e9631df9a51f213f7d6fc10d4bf57b383d9f1490c21853318e6ee296f740",
+    ".github/workflows/maplibre-package-compatibility.yml": "sha256:b98f5b67d7ff1b970f632291c98b90ba64450959ccd1da3685f4e574c0fd1e3c",
+    ".github/workflows/maplibre-perf-governance.yml": "sha256:83663867b974839acfcd78600539b2d75cf9b77a7a6b0bc1ac0c75fa1641e141",
+    "packages/maplibre/README.md": "sha256:406a8256c7caaa04bdc262ccd32ef8310e61f27a91009cb24d569a1dda1efc23",
+    "packages/maplibre/package.json": "sha256:01f0d78f54ea89dd804bc8f73bd374d093623619438159a1a6ab1202bc0205ea",
+    "packages/maplibre/tests/browser-fixture/generate-pmtiles.py": "sha256:76b33e8dfe87ffd26424f380ce6410c9c4bb8cde3568f70ba8a587b49b0ec4af",
+    "packages/maplibre/tests/browser-fixture/pmtiles-archives.json": "sha256:564f8370243751ec98d692d7e43881d6b33212e1c11ab5b46f16196d123944f2",
+    "packages/maplibre/tests/browser-fixture/pmtiles-base.pmtiles": "sha256:84bc27e63aad24125ff78297c4c66e9c36eea5605f676f603a517091ca725283",
+    "packages/maplibre/tests/browser-fixture/pmtiles-empty.pmtiles": "sha256:4b361621af0c7347ec10043049300987fe118c4d22bc17ce0b81b5735b1706b8",
+    "packages/maplibre/tests/browser-fixture/pmtiles-malformed.pmtiles": "sha256:b7075fa3cfcaf67192856b5e627ba34a839d343f5e5fda780d2aa57dc1bba24b",
+    "packages/maplibre/tests/browser-fixture/pmtiles-replacement.pmtiles": "sha256:96ed0e6fac735c45458df9a916f8070699bb4565f5cc5bb7787ecdd1d3955fe9",
+    "packages/maplibre/tests/browser-fixture/pmtiles.html": "sha256:b699ad8fdaed1bcb2187a64618341649aa5d1dbb9527b0e77290bcdc28103343",
+    "packages/maplibre/tests/browser-fixture/pmtiles.ts": "sha256:d4aebfe9af04d5ff96399b31815369a3080f6518d8725261f165b276f19abf09",
+    "packages/maplibre/tests/browser-runtime.test.mjs": "sha256:3e74c9e8953152a16bdc54f3a5c3bc4359e3803c6552d39160a76e3239a4e3f9",
+    "packages/maplibre/tests/pmtiles-fixtures.test.ts": "sha256:2f16a17474838bb1763abba79f86492ea951c17bdf4b936b1161a5f960d1c2ee",
+    "packages/maplibre/tests/pmtiles-range.mjs": "sha256:ad3bee86b45b2fc3e0ffeb606e970ad61f457d52eadd9cd9ec7e6345bb274f79",
+    "pnpm-lock.yaml": "sha256:ffce633bca3cbb5328a6f895c50fea8ca31b3ac62f92c53804a7a9caf22e05a1"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "Codex (GPT-6)",
+    "version": "Runtime build identifier not exposed"
+  },
+  "prompt_or_contract": "sha256:af68123b51c60009c5871eb978f2f82c30259047d7539820b647b2bbdcfec23e",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null
+  },
+  "inputs": {
+    "evidence_refs": [
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/1ba4e0df008c18422f3b5c3364d0fb23e5f49ce4",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/2906",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/3374",
+      "https://github.com/protomaps/PMTiles/blob/aec8fa1341222fdddb3318e9ffa8e18e19b312f7/js/src/adapters.ts",
+      "packages/maplibre/tests/browser-fixture/pmtiles-archives.json",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/actions/runs/46359837728"
+    ],
+    "attached_docs": [
+      "packages/maplibre/README.md",
+      "docs/architecture/map-master/RENDERER_BOUNDARY.md"
+    ]
+  },
+  "truth_labels": {
+    ".github/workflows/maplibre-browser-runtime.yml": "NEEDS VERIFICATION",
+    ".github/workflows/maplibre-package-compatibility.yml": "NEEDS VERIFICATION",
+    ".github/workflows/maplibre-perf-governance.yml": "NEEDS VERIFICATION",
+    "packages/maplibre/README.md": "NEEDS VERIFICATION",
+    "packages/maplibre/package.json": "NEEDS VERIFICATION",
+    "packages/maplibre/tests/browser-fixture/generate-pmtiles.py": "NEEDS VERIFICATION",
+    "packages/maplibre/tests/browser-fixture/pmtiles-archives.json": "NEEDS VERIFICATION",
+    "packages/maplibre/tests/browser-fixture/pmtiles-base.pmtiles": "NEEDS VERIFICATION",
+    "packages/maplibre/tests/browser-fixture/pmtiles-empty.pmtiles": "NEEDS VERIFICATION",
+    "packages/maplibre/tests/browser-fixture/pmtiles-malformed.pmtiles": "NEEDS VERIFICATION",
+    "packages/maplibre/tests/browser-fixture/pmtiles-replacement.pmtiles": "NEEDS VERIFICATION",
+    "packages/maplibre/tests/browser-fixture/pmtiles.html": "NEEDS VERIFICATION",
+    "packages/maplibre/tests/browser-fixture/pmtiles.ts": "NEEDS VERIFICATION",
+    "packages/maplibre/tests/browser-runtime.test.mjs": "NEEDS VERIFICATION",
+    "packages/maplibre/tests/pmtiles-fixtures.test.ts": "NEEDS VERIFICATION",
+    "packages/maplibre/tests/pmtiles-range.mjs": "NEEDS VERIFICATION",
+    "pnpm-lock.yaml": "NEEDS VERIFICATION"
+  },
+  "validation_gates": [
+    {
+      "gate": "package-prerequisites-and-archive-decoding",
+      "outcome": "PASS",
+      "reason": "112 package tests pass, including four PMTiles-reader/MVT-parser archive cases and ten byte-range server cases. PMTiles 4.5.0 reads exact committed hashes; renderer parsers independently verify layer, IDs, properties and geometry."
+    },
+    {
+      "gate": "boundary-readiness-exports",
+      "outcome": "PASS",
+      "reason": "124 MapLibre Python tests and 53 subtests pass. All performance-governance Python blocks pass with the exact PMTiles development pin and unchanged exact renderer patch binding. Broader readiness remains HOLD."
+    },
+    {
+      "gate": "type-build-syntax",
+      "outcome": "PASS",
+      "reason": "Strict TypeScript 5.9.3, six-entry Vite build, Node syntax, three workflow YAML documents and whitespace checks pass."
+    },
+    {
+      "gate": "frozen-dependency-graph",
+      "outcome": "PASS",
+      "reason": "Frozen offline installation passes all 126 supply-chain policy entries. Lock changes add only PMTiles 4.5.0 and fflate 0.8.3; production exclusion and fresh offline reconstruction are also enforced by compatibility CI."
+    },
+    {
+      "gate": "real-browser-execution",
+      "outcome": "SKIPPED",
+      "reason": "Follow-up candidate pending CI. Initial run 46359837728 passed the ten existing cases but rejected an incorrect new source-query expectation: the pinned renderer slices z0 archive content into loaded z3 tiles, excluding distant sentinel features. Native rendering, requested ranges and decoded visible geometry were correct. The follow-up checks the precise four-tile coverage and loaded-feature IDs; independent archive decoding still checks all three original features. The failed packet binds clean cbe7ddb0ed08d2b0604bb826386d0cbb274d8a33 and all 46 source hashes, SHA-256 01d261aadc795696705b686b0963d61f6353a4e5a71db905667a43bda39626d5."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "merged-terrain-base",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/1ba4e0df008c18422f3b5c3364d0fb23e5f49ce4"
+    }
+  ],
+  "human_review": {
+    "reviewer_ids": [],
+    "state": "pending",
+    "timestamp": null
+  },
+  "created_at": "2026-11-30T05:27:17Z",
+  "emitter": "Codex package browser-probe authoring session",
+  "notes": "Synthetic PMTiles v3 MVT archives only. Tile bytes start at offset 32768, beyond the reader initial 16 KiB request. Native MapLibre source identity, worker-decoded feature IDs/properties/geometry and complete canvas observations must match independently declared expectations. Empty archives are distinct from malformed magic and HTTP 503; stale features during failures are diagnostic, never accepted carrier results. PMTiles remains an exact development dependency with no runtime API or production registration. No source admission, compressed/large/multi-zoom archive qualification, cross-engine acceptance, full readiness, approved golden baseline, application Evidence Drawer, deployment or publication claim. Human review remains pending; no readiness-results file is written. The initial browser assertion treated querySourceFeatures as an entire-archive scan. Inspection of VectorTileSource._getOverzoomParameters, VectorTileWorkerSource._getOverzoomTile and TileManager.update confirms that queries return sliced loaded tiles. The follow-up corrects this test oracle and records native observations even on assertion failure; it does not change renderer or archive bytes."
+}

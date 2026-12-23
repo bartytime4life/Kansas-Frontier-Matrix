@@ -2,11 +2,11 @@
 doc_id: kfm://doc/fixtures-release-promotion-decision-invalid-readme
 title: fixtures/release/promotion_decision/invalid/README.md — PromotionDecision Invalid Fixtures
 type: README
-version: v0.2
+version: v0.3
 status: draft; repository-grounded; nested-fixture-lane; schema-negative; synthetic; no-network; fail-closed; non-authoritative
 owner: NEEDS VERIFICATION — no path-specific CODEOWNERS or accepted fixture steward was inspected for this update
 created: NEEDS VERIFICATION — file predates this versioned documentation contract
-updated: 2026-07-24
+updated: 2026-12-22
 supersedes: prior documentation at the same path; no fixture payload, contract, schema, policy, validator, release object, or runtime behavior is superseded
 policy_label: repository-facing; fixtures; release; promotion-decision; invalid; synthetic; public-safe; no-network; fail-closed; non-publisher
 owning_root: fixtures/
@@ -37,7 +37,7 @@ related:
   - ../../../../tools/validators/_common/jsonschema_runner.py
   - ../../../../docs/architecture/directory-rules.md
 notes:
-  - "This is a same-path Markdown modernization. It creates no sibling README, fixture payload, schema, contract, policy, validator, release object, or publication state."
+  - "The July evidence snapshot describes the prior revision. The December cases use synthetic data. HOLD remains in force."
   - "The current validator treats every direct-child invalid/*.json file as a negative JSON Schema fixture that must produce at least one schema error."
   - "The current --fixtures implementation is non-recursive and does not fail merely because the valid/ and invalid/ directories contain no JSON files."
   - "Policy-invalid, evidence-unresolved, review-incomplete, rollback-unready, or release-unready cases that remain schema-valid require a separately implemented consumer and must not be claimed as covered by the current schema-only validator."
@@ -93,7 +93,7 @@ It does **not** exist to store real promotion decisions or to simulate release a
 | Paired schema | **CONFIRMED** at [`promotion_decision.schema.json`](../../../../schemas/contracts/v1/release/promotion_decision.schema.json) | Required fields, finite decision enum, closed properties, review shape, and hydrology ID condition are machine-declared |
 | Validator entry point | **CONFIRMED** at [`validate_promotion_decision.py`](../../../../tools/validators/release/validate_promotion_decision.py) | The validator binds the schema to `fixtures/release/promotion_decision/` |
 | Shared runner | **CONFIRMED** at [`jsonschema_runner.py`](../../../../tools/validators/_common/jsonschema_runner.py) | `--fixtures` reads direct-child `valid/*.json` and `invalid/*.json`, then enforces positive/negative schema expectations |
-| Fixture payload inventory | **UNKNOWN** | No exhaustive directory listing or payload-by-payload review was available in this update |
+| December additions | `release_missing_hash.json`, `release_hash.json`, `release_time.json`, `release_extra.json` | Each changes one field of [release_approve.json](../valid/release_approve.json) |
 | Policy and semantic enforcement | **NEEDS VERIFICATION / not established by the schema runner** | Current evidence supports JSON Schema validation only |
 | CI and branch-protection enforcement | **NEEDS VERIFICATION** | File presence does not prove required-check enforcement |
 | Release or publication state | **DENIED as inference** | Fixtures and validator results cannot establish KFM publication |
@@ -102,7 +102,7 @@ It does **not** exist to store real promotion decisions or to simulate release a
 
 - Replaces stale claims that `fixtures/release/README.md`, the schema, and the validator were unverified.
 - Narrows the lane from broad “invalid release cases” to the negative JSON Schema cases the current runner actually enforces.
-- Documents the runner’s non-recursive file discovery and empty-inventory limitation.
+- Documents non-recursive discovery and the requirement for both fixture lanes.
 - Separates schema invalidity from policy, evidence, review, rollback, and release-readiness failure.
 - Adds a repository-grounded command, expected exit behavior, and explicit proof limits.
 
@@ -157,8 +157,8 @@ Important implementation properties:
 - README, YAML, JSONL, nested directories, and differently named extensions are ignored by this command;
 - every `valid/*.json` file must produce zero schema errors;
 - every `invalid/*.json` file must produce at least one schema error;
-- an empty `valid/` and `invalid/` inventory can currently return exit code `0`, so zero exit alone does not prove coverage exists;
-- the runner constructs `Draft202012Validator` without an explicit format checker, so this README does not claim that `format: date-time` is enforced.
+- each lane requires at least one JSON fixture.
+- the promotion CLI enables RFC 3339 format checking for `decided_at`.
 
 ### Classification rule
 
@@ -169,7 +169,7 @@ Important implementation properties:
 | Extra root or `review` property | Yes | Schema closes additional properties |
 | Invalid hydrology ID pattern | Yes | Conditional schema rule applies |
 | Empty required string | Yes | `minLength: 1` applies |
-| Invalid timestamp formatting only | **NEEDS VERIFICATION** | Runner does not provide an explicit format checker |
+| Invalid timestamp formatting only | Yes | The CLI checks RFC 3339 format |
 | Evidence reference exists syntactically but cannot resolve | No, not for current schema-only expectation | Requires evidence-resolution logic |
 | Policy bundle is stale but non-empty | No, not for current schema-only expectation | Requires policy/semantic logic |
 | Reviewer lacks real authority but fields are present | No, not for current schema-only expectation | Requires review/separation-of-duties logic |
@@ -195,7 +195,8 @@ The paired schema supports these directly testable negative families.
 | Unexpected root property | Reject | Root `additionalProperties: false` |
 | `domain` is `hydrology` and `id` does not match `promo:hydrology:<suffix>` | Reject | Conditional `allOf` rule |
 | JSON cannot be parsed | Reject operationally | Runner catches parse/read exceptions |
-| `decided_at` is not a valid date-time | **NEEDS VERIFICATION** | Schema declares `format`, but current runner does not pass an explicit format checker |
+| New release approval lacks a hash or its hash is malformed | Reject | A well-formed but incorrect digest requires a separate candidate comparison |
+| Invalid `decided_at` | Reject | CLI checks `format: date-time` |
 
 Keep each fixture focused on one primary failure when practical. Multi-failure fixtures make diagnostics harder to interpret and can conceal regressions when the first reported error changes.
 
@@ -276,7 +277,7 @@ Expected aggregate behavior:
 | Any valid JSON has a schema error | Exit `1` |
 | Any invalid JSON has no schema error | Exit `1` |
 | JSON read/parse/validation exception occurs | Exit `1` in the current shared runner |
-| No fixture JSON files are discovered | May exit `0`; coverage remains unproven |
+| Either fixture lane is empty | Exit `1` |
 
 The command requires no network by design. Dependency installation and environment setup are governed elsewhere and were not reverified for this README.
 
@@ -300,7 +301,6 @@ A passing `--fixtures` run can support only these bounded conclusions:
 
 It does **not** prove:
 
-- that any fixture files were discovered;
 - complete scenario coverage;
 - semantic contract correctness;
 - EvidenceRef or EvidenceBundle resolution;
@@ -321,7 +321,7 @@ It does **not** prove:
 | Invalid fixture unexpectedly passes | Schema no longer rejects the declared shape, or fixture no longer expresses the intended defect | Inspect schema and fixture together; do not weaken the fixture silently |
 | Valid fixture unexpectedly fails | Schema, fixture, local reference resolution, or validator environment changed | Compare against contract and schema; repair the smallest incorrect surface |
 | Invalid fixture fails for a different reason | Fixture may contain multiple defects or schema ordering changed | Minimize the fixture and document the primary expected rejection |
-| Command exits `0` with no discovered fixtures | Validator execution succeeded but coverage is empty | Verify inventory before claiming fixture coverage |
+| Either lane is empty | Validator exits `1` | Restore the missing fixtures |
 | Schema-valid object is unsafe by policy | Not a schema-negative fixture | Route to a verified policy/semantic test lane and retain fail-closed posture |
 | Validator errors on missing dependency or resolver issue | Operational error, not object rejection | Repair environment or resolver; do not classify as expected invalid behavior |
 
@@ -405,6 +405,8 @@ Potential policy, release, proof, receipt, and golden-output counterparts remain
 
 ## Verification status
 
+The following notes preserve the July 24, 2026 review. Re-run the validation command above for the current fixtures.
+
 ### CONFIRMED
 
 - The target exists at the same path.
@@ -438,6 +440,8 @@ These checks were not run because this update used the authenticated GitHub cont
 ---
 
 ## Rollback
+
+Revert the December fixtures with the matching contract and validator changes. The instructions below apply only to the July documentation revision.
 
 This is a one-file documentation change.
 

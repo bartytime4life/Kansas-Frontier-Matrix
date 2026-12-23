@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import html
 import json
 from collections import defaultdict
 from dataclasses import asdict, dataclass, replace
@@ -13,6 +14,8 @@ MAX_BYTES = 5_000_000
 MAX_DOCS = 20_000
 MAX_REPORT_DOCS = 5_000
 MAX_FINDINGS = 1_000
+MAX_SUMMARY_BYTES = 64 * 1024
+MAX_SUMMARY_FINDINGS = 50
 MARKDOWN_SUFFIXES = frozenset({".md", ".markdown"})
 FAIL, WARN, INFO = "FAIL", "WARN", "INFO"
 SEVERITY_ORDER = {FAIL: 0, WARN: 1, INFO: 2}
@@ -191,6 +194,72 @@ class GraphResult:
         lines.extend(["", "## Limits", ""])
         lines.extend(f"- {_escape(value)}" for value in self.limitations)
         return "\n".join(lines) + "\n"
+
+    def to_summary(self) -> str:
+        """Render a small review projection without changing the full result."""
+        lines = [
+            "# KFM Documentation Graph Summary", "",
+            f"**Outcome:** `{self.outcome}`  ",
+            f"**Scope:** {_summary_cell(self.scope)}  ",
+            f"**Graph digest:** `{self.graph_digest}`", "",
+            "> Documentation QA only; not doctrine, evidence closure, policy",
+            "> approval, review, release, publication, or a Directory Rules exception.",
+            "", "| Measure | Count |", "|---|---:|",
+        ]
+        for key in (
+            "documents", "edges", "reachable_documents", "unreachable_documents",
+            "orphan_documents", "documents_with_doc_id",
+            "registered_markdown_documents", "fail_findings", "warn_findings",
+            "info_findings",
+        ):
+            lines.append(f"| {key} | {self.counts.get(key, 0)} |")
+        current = sum(not finding.historical for finding in self.findings)
+        lines.extend([
+            "", "## Findings", "",
+            f"Retained findings: {len(self.findings)} "
+            f"({current} current, {len(self.findings) - current} historical).",
+            "Current findings are shown first, ordered by severity, code and path.",
+            "", "| Severity | Code | Path | Historical |",
+            "|---|---|---|:---:|",
+        ])
+        # Keep room for the bounded omission/interpretation footer. Count encoded
+        # bytes, not characters: repository paths may contain multibyte Unicode.
+        remaining = MAX_SUMMARY_BYTES - len(("\n".join(lines) + "\n").encode("utf-8")) - 1024
+        shown = 0
+        for finding in sorted(
+            self.findings, key=lambda item: (item.historical, _sort_finding(item))
+        )[:MAX_SUMMARY_FINDINGS]:
+            row = (
+                f"| {_summary_cell(finding.severity)} | "
+                f"{_summary_cell(finding.code)} | {_summary_cell(finding.path)} | "
+                f"{'yes' if finding.historical else 'no'} |"
+            )
+            size = len((row + "\n").encode("utf-8"))
+            if size > remaining:
+                break
+            lines.append(row)
+            remaining -= size
+            shown += 1
+        lines.extend([
+            "", f"Showing {shown} of {len(self.findings)} retained findings; "
+            f"{len(self.findings) - shown} omitted from this summary.",
+            "Display fields longer than 200 characters are abbreviated.",
+            "The separate full report retains original values, graph records and limits.",
+            "Its validation outcome and exit status are unchanged by this summary.",
+        ])
+        return "\n".join(lines) + "\n"
+
+
+def _summary_cell(value: str) -> str:
+    text = " ".join(value.split())
+    if len(text) > 200:
+        text = text[:197] + "..."
+    # Keep a displayed path in one table cell without interpreting repository
+    # text as an HTML element, Markdown link, code span or emphasis.
+    text = html.escape(text, quote=False)
+    for character in "\\|`[]*_":
+        text = text.replace(character, f"&#{ord(character)};")
+    return text
 
 
 def _escape(value: str) -> str:

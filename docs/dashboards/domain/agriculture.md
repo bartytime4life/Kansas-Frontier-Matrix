@@ -85,7 +85,6 @@ related:
   - contracts/domains/agriculture/README.md
   - schemas/contracts/v1/agriculture/README.md
   - schemas/contracts/v1/domains/agriculture/README.md
-  - policy/sensitivity/agriculture/aggregation_thresholds.yaml
   - policy/sensitivity/agriculture/farm_operator_join.rego
   - data/registry/sources/agriculture/nass_quickstats.yaml
   - connectors/nass/README.md
@@ -138,7 +137,7 @@ notes:
 | Dashboard lane | Parent path and specification inventory exist | `CONFIRMED` path; placement remains `HOLD`; no runtime inferred |
 | Agriculture domain documentation | Substantive domain, lifecycle, source, policy, sensitivity, API, map/UI, and backlog documents exist | Documentation and planning lineage; not machine or release proof |
 | Review routing | Repository-wide CODEOWNERS routes review to `@bartytime4life` | GitHub routing only; not stewardship, independent review, policy approval, or release authority |
-| NASS QuickStats record | `data/registry/sources/agriculture/nass_quickstats.yaml` is a four-field `PROPOSED` placeholder | Not an admitted `SourceDescriptor`; no live source activation |
+| NASS QuickStats record | `data/registry/sources/agriculture/nass_quickstats.yaml` is a `SourceDescriptor` for the crops and animals bulk files | Covers the county crops and cattle datasets only; no live source activation |
 | Agriculture policy | Aggregation thresholds are a placeholder; farm/operator join Rego is a `PROPOSED` default-deny scaffold | Useful fail-closed intent; no accepted production policy evaluator established |
 | NASS negative tests | Two named tests contain documentation-only module docstrings | Filename presence is not executable proof |
 | Agriculture CI | Workflow executes a bounded fixture-only CDL watcher proof and recognizes dedicated NDVI/vegetation validators; broader validation, proof, and release remain held | Current bounded implementation evidence, not Agriculture-wide conformance |
@@ -539,12 +538,12 @@ Recheck this specification when:
 - [Agriculture verification backlog](../../domains/agriculture/VERIFICATION_BACKLOG.md)
 - [USDA NASS QuickStats source product page](../../sources/catalog/usda/usda-nass-quickstats.md)
 - [NASS connector coordination boundary](../../../connectors/nass/README.md)
-- [NASS QuickStats placeholder source record](../../../data/registry/sources/agriculture/nass_quickstats.yaml)
+- [NASS QuickStats source record](../../../data/registry/sources/agriculture/nass_quickstats.yaml)
 - [Agriculture contract compatibility lane](../../../contracts/agriculture/README.md)
 - [Agriculture domain contract lane](../../../contracts/domains/agriculture/README.md)
 - [Agriculture schema compatibility lane](../../../schemas/contracts/v1/agriculture/README.md)
 - [Agriculture domain schema lane](../../../schemas/contracts/v1/domains/agriculture/README.md)
-- [Aggregation-threshold policy placeholder](../../../policy/sensitivity/agriculture/aggregation_thresholds.yaml)
+- Aggregation-threshold policy placeholder `policy/sensitivity/agriculture/aggregation_thresholds.yaml` (empty placeholder, removed 2026-12-22)
 - [Farm/operator join default-deny policy scaffold](../../../policy/sensitivity/agriculture/farm_operator_join.rego)
 - [NASS aggregate-only test placeholder](../../../tests/domains/agriculture/test_nass_aggregate_only.py)
 - [Field-level NASS denial test placeholder](../../../tests/domains/agriculture/test_policy_denial_field_level_nass.py)

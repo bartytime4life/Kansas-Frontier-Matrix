@@ -1,0 +1,14 @@
+{
+  "kfm": {
+    "heritage_data": {
+      "config": {
+        "consult_window_days": null,
+        "consult_window_note": "Set only by an ADR agreed with the Tribal Nations. Null keeps the no-response path closed.",
+        "do_not_dig_buffer_m": 1000,
+        "landowner_self_view_enabled": false,
+        "landowner_self_view_note": "Deferred: K.S.A. 45-221(a)(57) landowner access needs identity proofing that KFM does not have."
+      },
+      "tdat_nations_by_county": {}
+    }
+  }
+}

@@ -2,11 +2,11 @@
 doc_id: kfm://contract/common/period-boundary-predicate-disclosure
 title: PeriodBoundaryPredicateDisclosureCandidate Contract
 type: semantic-contract
-version: v1.0.0
+version: v1.1.0
 status: proposed-inactive; fixture-only; no-network; non-authoritative
 owners: OWNER_TBD — Common contract steward · Temporal steward · Evidence steward · Validation steward
 created: 2026-08-10
-updated: 2026-08-10
+updated: 2026-12-01
 owning_root: contracts/
 policy_label: internal; common; temporal; interval-boundary; disclosure; auditability
 responsibility: Define fixture-only interval-convention, endpoint-predicate, and intersection-shape disclosure semantics without creating temporal truth, evidence, policy, review, release, or publication authority.
@@ -65,6 +65,26 @@ Endpoint ordering and set intersection are disclosed separately. Two periods who
 - `EMPTY` when either period excludes it.
 
 This prevents a half-open adjacency from being silently presented as a shared instant and prevents a closed-boundary meeting from being silently presented as disjoint.
+
+## Exact fractional boundaries
+
+Endpoint ordering retains every supplied fractional digit. It never rounds a gap, overlap, or positive interval down to a shared microsecond. For example, these two endpoints differ by `0.0000001` seconds:
+
+```text
+left end     2026-08-03T12:00:01.0000001Z
+right start  2026-08-03T12:00:01.0000002Z
+             left is BEFORE right; intersection is EMPTY
+```
+
+| Endpoint relationship | Predicate | Intersection |
+|---|---|---|
+| Left ends strictly before right starts | `BEFORE` | `EMPTY`, for every boundary convention. |
+| Left ends exactly where right starts | `MEETS` | `POINT` only if both include that instant; otherwise `EMPTY`. |
+| Left starts before right starts, which is before left ends, which is before right ends | `OVERLAPS` | `INTERVAL`, even below microsecond precision. |
+
+The same exact ordering governs all 13 predicates and all five boundary conventions. Equivalent fractional spellings compare as the same instant, while the complete original candidate—including `observed_at` and the timestamp strings—remains bound by `profile_spec_hash`.
+
+The schema requires a valid timezone-aware RFC 3339 date-time even when optional format-checking packages are absent. These profile semantics additionally require the literal uppercase `Z` suffix. A lowercase `z` or numeric offset produces the existing `DENY` / `UTC_TIMESTAMP_REQUIRED` finding; invalid clock or calendar syntax produces `ERROR` / `SCHEMA_INVALID`. Invalid windows are excluded from interval arithmetic while independent reference, convention, and identity checks continue.
 
 ## Finite validation outcomes
 

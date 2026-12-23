@@ -567,7 +567,7 @@ The recovery packet must identify:
 - timing and lineage;
 - governance flags that remain false.
 
-Do not convert `release/rollback_cards/rel-atmosphere-pm25-2026-001.card.json` or another placeholder into an operational record by filling it with plausible values.
+Do not restore a removed placeholder card, or fill any placeholder with plausible values, to make an operational record.
 
 ### Step 5 — Run rollback validation and synthetic rehearsal
 

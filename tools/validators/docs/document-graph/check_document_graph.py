@@ -46,11 +46,44 @@ def _parser() -> argparse.ArgumentParser:
         "--format", choices=("text", "json", "markdown"), default="text"
     )
     parser.add_argument("--output", help="Explicit output file; stdout when omitted.")
+    parser.add_argument(
+        "--summary-output",
+        help="Optional separate bounded Markdown summary; requires --output.",
+    )
     return parser
 
 
+def _write_output(path: Path, rendered: str) -> bool:
+    if path.is_symlink():
+        print("ERROR output symbolic link denied", file=sys.stderr)
+        return False
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(
+            rendered + ("" if rendered.endswith("\n") else "\n"), encoding="utf-8"
+        )
+    except (OSError, UnicodeError):
+        print("ERROR output could not be written safely", file=sys.stderr)
+        return False
+    return True
+
+
 def main(argv: Sequence[str] | None = None) -> int:
-    args = _parser().parse_args(argv)
+    parser = _parser()
+    args = parser.parse_args(argv)
+    if args.summary_output:
+        if not args.output:
+            parser.error("--summary-output requires --output")
+        output, summary = Path(args.output), Path(args.summary_output)
+        try:
+            same_file = output.resolve() == summary.resolve() or (
+                output.exists() and summary.exists() and output.samefile(summary)
+            )
+        except (OSError, RuntimeError):
+            print("ERROR output paths could not be resolved safely", file=sys.stderr)
+            return 2
+        if same_file:
+            parser.error("--output and --summary-output must be distinct files")
     try:
         result = build_document_graph(
             repo_root=Path(args.repo_root),
@@ -70,18 +103,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         else result.to_text()
     )
     if args.output:
-        output = Path(args.output)
-        if output.is_symlink():
-            print("ERROR output symbolic link denied", file=sys.stderr)
+        if not _write_output(Path(args.output), rendered):
             return 2
-        try:
-            output.parent.mkdir(parents=True, exist_ok=True)
-            output.write_text(
-                rendered + ("" if rendered.endswith("\n") else "\n"),
-                encoding="utf-8",
-            )
-        except (OSError, UnicodeError):
-            print("ERROR output could not be written safely", file=sys.stderr)
+        if args.summary_output and not _write_output(
+            Path(args.summary_output), result.to_summary()
+        ):
             return 2
     else:
         print(rendered)

@@ -111,11 +111,11 @@ class AccessMixin:
         self.session_token=cookie_token(self.headers)
         self.principal=self.server.accounts.session(self.session_token)
         if not self.principal:
-            if path in PAGES or path in {'/','/index.html','/working-data','/library','/api/workspace/acceptance/page'}:
+            if path in PAGES or path in {'/','/index.html','/working-data','/library','/research','/api/workspace/acceptance/page'}:
                 self._redirect('/sign-in');return False
             raise AccessError('SIGN_IN_REQUIRED',401)
         if self.principal['mustChangePassword'] and path not in {'/account/password','/auth/session','/auth/password','/auth/logout'}:
-            if path in PAGES or path=='/': self._redirect('/account/password');return False
+            if path in PAGES or path in {'/', '/research'}: self._redirect('/account/password');return False
             raise AccessError('PASSWORD_CHANGE_REQUIRED',403)
         return True
 
@@ -141,7 +141,8 @@ class AccessMixin:
             if path=='/api/recovery/state':return self.respond(200,self.server.recovery.snapshot())
             if path=='/api/recovery/export':return self.respond(200,self.server.recovery.export(),'application/json','kfm-recovery-evidence.json')
             if re.fullmatch(r'/api/workspace/(working|library)/session',path):raise AccessError('USE_AUTHENTICATED_STUDIO_SESSION',404)
-            public_legacy_assets={'/api/workspace/acceptance/page','/api/workspace/acceptance/app.js','/api/workspace/acceptance/style.css'}
+            public_legacy_assets={'/api/workspace/acceptance/page','/api/workspace/acceptance/app.js',
+                '/api/workspace/acceptance/style.css','/api/workspace/acceptance/datasets.js','/api/workspace/acceptance/intake.js'}
             if path.startswith('/api/') and path!='/api/session' and path not in public_legacy_assets:
                 self._csrf();self._legacy_headers()
             return super().do_GET()

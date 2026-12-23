@@ -1,0 +1,135 @@
+{
+  "receipt_id": "genrec:runtime-proof-guide:20261203",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "tests/runtime_proof/README.md"
+  ],
+  "artifact_hashes": {
+    "tests/runtime_proof/README.md": "sha256:9a63015d4c50940799eb0807f51fc7a362ac23f02a4c3f8ccefa137eb87703ec"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "GPT-6 (Codex)",
+    "version": "exact served build not exposed"
+  },
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null
+  },
+  "inputs": {
+    "attached_docs": [
+      "CONTRIBUTING.md",
+      "docs/doctrine/directory-rules.md",
+      "docs/doctrine/ai-build-operating-contract.md",
+      "tools/validators/docs/README.md",
+      "scripts/maintenance/README.md",
+      "tests/runtime_proof/README.md",
+      ".github/workflows/focus-mock-test.yml",
+      ".github/workflows/soil-moisture-runtime-proof.yml",
+      ".github/workflows/full-python-suite.yml",
+      "tests/runtime_proof/domains/soil/soil_moisture/README.md",
+      "tests/runtime_proof/domains/soil/soil_moisture/test_receipt_lineage.py",
+      "tests/validators/test_validate_runtime_response_envelope.py",
+      "tests/runtime_proof/test_envelope_finite_outcomes.py"
+    ],
+    "evidence_hashes": [
+      "sha256:f8ccf92b31e5f0977876660269f0e02424878a79feac002a384c28f14193d113",
+      "sha256:44f7e94344cb42b630008eb0bc03a13fcb97dbdfba6f3e56579693a272571e6e",
+      "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+      "sha256:dc004a8d5eb81be7519bedb8100d9fe7d7c083e5de690e4004882b3d635856ff",
+      "sha256:9f9172e93e78998827216002773fbc292539064f49e68e4504f2b5fdcbee646a",
+      "sha256:11cf02caa64e4c1858f1b1d387cc1ef9d062972137705508144b76be011934e1",
+      "sha256:281926b0e82ac0d2b487f62d735e85c8e4c2c5ce3af9ce4d696cdaae4104bae4",
+      "sha256:87a4be258134df48b737d9e775dc2836e28dc1686a9e2d59e92cf11cc8dacf0b",
+      "sha256:453eb2768517aee5c3980b1820d265dde9d4fab819bac194e9ff3208659a1a53",
+      "sha256:cdd3f2d768f553f7fa1a23fd09bb6bd0fd889aa0791f8ec9d0666d34b9942558",
+      "sha256:8594430c25638906a563467142ff14012ec7d992c0efbfbeac45e48594e24ec1",
+      "sha256:252318412eb11ab24aafb435f8f855e446a4c4c0878be896572355a032a56ecf",
+      "sha256:63bd0262960da12f3d4f353505eea42b72eda0a58e6d69a73876e5dc54bd56d9"
+    ],
+    "evidence_refs": [
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/commit/faad8eb508fb5baaebdd7cf11427a66106c31ed3",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/4416",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6347"
+    ]
+  },
+  "truth_labels": {
+    "tests/runtime_proof/README.md": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "documented executable commands",
+      "outcome": "PASS",
+      "reason": "At main faad8eb508fb5baaebdd7cf11427a66106c31ed3 using Python 3.12.14: the three shared unittest modules pass 19 methods; the four-file soil pytest selection passes 43 tests; canonical conformance passes 18 tests and 68 subtests; all eight canonical fixture outcomes are correct. Collection reports 35 tests under tests/runtime_proof and is not execution. Local author checks do not execute provider or operational recovery."
+    },
+    {
+      "gate": "documentation links and structure",
+      "outcome": "PASS",
+      "reason": "22 local targets resolve; all 11 original headings and stable metadata identities remain; four shell blocks pass bash -n; seven Mermaid nodes and six edges have valid referenced identifiers; fences and HTML comment boundaries are balanced. Structural checks only: Mermaid/browser rendering was not run."
+    },
+    {
+      "gate": "metadata and registry",
+      "outcome": "PASS",
+      "reason": "Required metadata profile has zero errors and warnings, correcting four original errors and four unsupported-nesting warnings. Registry reconciliation has zero errors and two warnings: REGISTRY_ENTRY_MISSING is newly visible after fixing the same existing doc_id; REGISTRY_ENTRY_NOT_COMPARABLE remains inherited. Registry bytes are unchanged. The ADD_REVIEW candidate is not published; ownership stays NEEDS_VERIFICATION-runtime-proof-steward. Advisory freshness has zero findings as of 2026-12-03."
+    },
+    {
+      "gate": "scope and provenance",
+      "outcome": "PASS",
+      "reason": "Two-path documentation slice: this generated receipt and the existing runtime-proof README. No executable, workflow, test, dependency, registry, historical receipt or domain-placement changes. Whitespace check passes. Inputs bind inspected base bytes; the artifact map binds final README bytes."
+    },
+    {
+      "gate": "native CI",
+      "outcome": "SKIPPED",
+      "reason": "Pending Draft PR creation at receipt emission. Native CI of earlier implementation revisions qualifies only those revisions; the full local repository suite is not repeated for this documentation-only scope."
+    },
+    {
+      "gate": "independent and operational acceptance",
+      "outcome": "SKIPPED",
+      "reason": "Independent human review, retained original recovery evidence and operational acceptance remain outstanding; no stewardship, required-check, source admission, release or deployment decision is implied."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "contributor-setup",
+      "validated": true,
+      "evidence_ref": "repo:CONTRIBUTING.md"
+    },
+    {
+      "id": "shared-workflow",
+      "validated": true,
+      "evidence_ref": "repo:.github/workflows/focus-mock-test.yml"
+    },
+    {
+      "id": "soil-workflow",
+      "validated": true,
+      "evidence_ref": "repo:.github/workflows/soil-moisture-runtime-proof.yml"
+    },
+    {
+      "id": "full-suite-workflow",
+      "validated": true,
+      "evidence_ref": "repo:.github/workflows/full-python-suite.yml"
+    },
+    {
+      "id": "receipt-lineage",
+      "validated": true,
+      "evidence_ref": "repo:tests/runtime_proof/domains/soil/soil_moisture/test_receipt_lineage.py"
+    }
+  ],
+  "human_review": {
+    "state": "pending",
+    "reviewer_ids": [],
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-12-03T05:29:04.704483+00:00",
+  "emitter": "Codex",
+  "links": {
+    "pr_number": null,
+    "adr_link": null,
+    "drift_register_entry": null
+  },
+  "notes": "Two-path documentation correction at main faad8eb508fb5baaebdd7cf11427a66106c31ed3. Include receipt-lineage tests, correct focused commands and full-suite coverage, add a bounded execution diagram, and fix invalid metadata without inventing stewardship or registry authority. Preserve all original headings and the domain-placement hold. Human review remains pending. Revert this receipt and the README together. No Ready, review submission, merge, issue closure, deployment, source activation, scheduler/settings change or held issue-body publication."
+}

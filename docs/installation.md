@@ -6,7 +6,7 @@ version: v1.1.1
 status: repository-grounded; local-development-only
 owners: ["@bartytime4life"]
 created: 2026-09-27
-updated: 2026-11-20
+updated: 2026-12-14
 policy_label: public-documentation
 current_path: docs/installation.md
 owning_root: docs/
@@ -51,6 +51,21 @@ This guide covers the current repository checkout. Choose the component you need
 
 <sub>Illustration, not a data product — this page's text is authoritative. See <a href="brand/readme/README.md">README artwork</a>.</sub>
 <!-- kfm-showcase:end -->
+
+**Setting up a second PC?** [Build a workstation like Dev](runbooks/local-pc-data-store.md#build-a-workstation-like-dev) covers a disposable capture, storage, Studio, Qwen, scheduled SQL, backups and website verification.
+
+## Start the private Studio on Linux
+
+Use a qualified checkout and an existing owner-local configuration. Inspect the revision and compile the capture module before starting a replacement:
+
+```bash
+git rev-parse HEAD
+python3 -m py_compile tools/local_data/manage.py
+```
+
+**Check the capture module before replacing an installation.** From the repository root, run `python3 -m py_compile tools/local_data/manage.py`. Stop on error and retain the working installation. The [December 8 failure](reports/documentation-review-20261208.md) was specific to `d0192637`. Compilation succeeded at `fcc5df77` with Python 3.14.4. That check exercises syntax only. Verify imports, a disposable capture and its receipt separately before using a private store.
+
+From a qualified checkout, `./tools/local_data/intake_studio/start-local.sh` opens the signed-in Studio at `http://127.0.0.1:8776/studio`. On first use the interactive launcher supplies the setup code. Reuse requires a matching source fingerprint. An administrator can inspect the workspace settings with `./tools/local_data/intake_studio/studio-admin.sh workspace show`. Connect only the intended private roots. A clean checkout alone contains neither the owner's archive nor its observations. [Studio workflow](runbooks/local-intake-studio.md) · [First-owner setup and recovery](runbooks/private-studio-accounts-recovery.md)
 
 ## Evaluate one component before installing everything
 

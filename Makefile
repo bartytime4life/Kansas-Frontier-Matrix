@@ -244,6 +244,7 @@ ci-conformance-report:
 governed-api-image-receipt:
 	$(KFM_VALIDATION_ENV) python tools/validators/validate_generated_receipt.py data/receipts/generated/genrec-governed-api-zlib-4376678cb83d.json --repo-root . --artifact-git-ref e7a2ad3fc5c9d5cbe297a70a2e6c7daba2f7bcbd
 	$(KFM_VALIDATION_ENV) python tools/validators/validate_generated_receipt.py data/receipts/generated/genrec-governed-api-base-digest-ee3a584172be.json --repo-root . --artifact-git-ref 83ae60e3e9fbea9867ab9ee1f4150aeac9c15e22
+	$(KFM_VALIDATION_ENV) python tools/validators/validate_generated_receipt.py data/receipts/generated/genrec-governed-api-sbom-empty-fields-20261130.json --repo-root . --artifact-git-ref 499feb026ca2f2a29d793c1cc75c6d8dcdd4ad9f
 	@set -eu; bound=0; \
 	echo 'Head-bound check: one receipt must be VALID; superseded receipts report INVALID here by design.'; \
 	for receipt in data/receipts/generated/genrec-governed-api-*.json; do \

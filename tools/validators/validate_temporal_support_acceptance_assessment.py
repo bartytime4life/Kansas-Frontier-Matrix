@@ -7,8 +7,10 @@ import argparse
 import copy
 import hashlib
 import json
+import re
 from dataclasses import dataclass
 from datetime import datetime
+from decimal import Decimal
 from pathlib import Path
 from typing import Any, Mapping
 
@@ -18,6 +20,11 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 SCHEMA_PATH = REPO_ROOT / "schemas/contracts/v1/common/temporal_support_acceptance_assessment.schema.json"
 FIXTURE_PATH = REPO_ROOT / "fixtures/contracts/v1/common/temporal_support_acceptance_assessment/cases.json"
 HASH_PREFIX = "sha256:"
+RFC3339 = re.compile(
+    r"[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt](?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]"
+    r"(?:\.([0-9]+))?(?:[Zz]|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])"
+)
+Instant = tuple[int, Decimal]
 
 REQUIRED_DIMENSIONS = {
     "TILE_ARTIFACT": ("valid_time", "retrieved_at"),
@@ -71,12 +78,30 @@ def _deep_merge(base: object, patch: object) -> object:
 
 
 def _schema_valid(candidate: object) -> bool:
-    validator = Draft202012Validator(_load_json(SCHEMA_PATH), format_checker=FormatChecker())
+    checker = FormatChecker()
+
+    @checker.checks("date-time", raises=ValueError)
+    def aware_datetime(value: object) -> bool:
+        if isinstance(value, str):
+            _instant(value)
+        return True
+
+    validator = Draft202012Validator(_load_json(SCHEMA_PATH), format_checker=checker)
     return not list(validator.iter_errors(candidate))
 
 
-def _instant(value: str) -> datetime:
-    return datetime.fromisoformat(value.replace("Z", "+00:00"))
+def _instant(value: str) -> Instant:
+    match = RFC3339.fullmatch(value)
+    if match is None:
+        raise ValueError("Expected a timezone-aware RFC 3339 date-time")
+    normalized = value[:-1] + "+00:00" if value.endswith(("Z", "z")) else value
+    parsed = datetime.fromisoformat(normalized)
+    offset = parsed.utcoffset()
+    assert offset is not None
+    # Keep exact fractions separate; comparison never rewrites hash inputs.
+    seconds = (parsed.toordinal() * 86400 + parsed.hour * 3600
+               + parsed.minute * 60 + parsed.second - int(offset.total_seconds()))
+    return seconds, Decimal("0." + (match[1] or "0"))
 
 
 def validate_candidate(candidate: object) -> ValidationResult:

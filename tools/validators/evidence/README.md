@@ -2,11 +2,11 @@
 doc_id: kfm://doc/tools-validators-evidence-readme
 title: tools/validators/evidence README
 type: README
-version: v0.3
+version: v0.4
 status: draft
 owner: TODO-tooling-qa-owner-plus-evidence-steward-plus-proof-steward-plus-policy-steward-plus-release-steward-plus-ui-evidence-drawer-steward
 created: 2026-07-08
-updated: 2026-11-17
+updated: 2026-12-02
 policy_label: repository-facing; evidence-validator-index; EvidenceRef; EvidenceBundle; citation-validation; cite-or-abstain; fail-closed; release-gated; non-authoritative
 owning_root: tools/
 responsibility: proposed evidence validator index for EvidenceRef resolution, EvidenceBundle closure, citation validation, source-role preservation, rights/sensitivity posture, transform/digest/spec-hash posture, policy/review/release linkage, correction and rollback linkage, governed-answer readiness, finite negative outcomes, and public-surface denial checks while deferring evidence semantics, schemas, proof storage, receipts, policy decisions, release authority, and public outputs to their owning roots
@@ -82,6 +82,55 @@ addition does not establish a general evidence resolver or complete the broader
 child-lane proposals below. Live rights/cadence, evidence closure, quantitative
 uncertainty and independent acceptance remain open.
 
+## CLI input selection — 2026-12-02
+
+The twelve entrypoints below accept either fixture replay or explicit input
+files. Select one mode per invocation. Combining `--fixtures` with any file
+path, in either order, is a usage error: exit `2`, empty stdout, and a generic
+stderr message before fixture or file validation runs. The supplied path and
+contents are not echoed by that selection error.
+
+| Selection | What it checks |
+|---|---|
+| `--fixtures` alone | The committed fixture matrix and its expected polarity; success does not validate another file. |
+| File path(s) alone | Only the supplied inputs, using that family's existing result fields and exit statuses. |
+| `--fixtures` plus file path(s) | Reject the contradictory selection; no validation result is produced. |
+
+Run `python tools/validators/evidence/<script>` from the repository root with
+the selected arguments. The table links the actual script for each family.
+
+| Validator | Explicit file selection |
+|---|---|
+| [Clustering output role](validate_clustering_output_role_assessment.py) | One or more paths |
+| [Corroboration role](validate_corroboration_role_assessment.py) | One path |
+| [Distribution coverage](validate_distribution_coverage_assessment.py) | One or more paths |
+| [Drone capture metadata](validate_drone_capture_authorization_metadata.py) | One path |
+| [Historic-map scan lineage](validate_historic_map_scan_lineage_assessment.py) | One path |
+| [Hyperparameter tuning receipt](validate_hyperparameter_tuning_receipt.py) | One path |
+| [Measurement scale and operation](validate_measurement_scale_operation_assessment.py) | One or more paths |
+| [Non-container provenance](validate_non_container_provenance_predicate_profile.py) | One path |
+| [Paleoenvironmental proxy provenance](validate_paleoenvironmental_proxy_provenance.py) | One path |
+| [Source-conflict influence](validate_source_conflict_influence_assessment.py) | One path |
+| [Spatial transform receipt](validate_spatial_transform_receipt.py) | One path |
+| [Temporal support](validate_temporal_support_assessment.py) | One or more paths |
+
+The [shared CLI regression suite](../../../tests/validators/evidence/test_cli_input_selection.py)
+checks both argument orders, malformed and missing inputs, and ordinary
+single-mode controls. Run it with the repository test dependencies installed:
+
+```bash
+KFM_NO_NETWORK=1 PYTHONDONTWRITEBYTECODE=1 PYTHONHASHSEED=0 PYTHONUNBUFFERED=1 TZ=UTC \
+python -m pytest -q -p no:cacheprovider tests/validators/evidence/test_cli_input_selection.py
+```
+
+The [full Python workflow](../../../.github/workflows/full-python-suite.yml)
+collects this module through `pytest tests`. Existing family workflows retain
+their narrower commands; their success alone does not prove that the shared
+suite ran. Record the actual revision, interpreter, command, result and skips.
+Input-selection checks do not authenticate source material, change finite
+object outcomes, supply independent review, or authorize operations. In
+particular, fixture success is not candidate acceptance.
+
 ## Status
 
 | Surface | Status | Notes |
@@ -121,7 +170,7 @@ This README does not move, replace, or override those roots. It only defines whe
 
 ## Proposed child lanes
 
-The August 2 index established no child executable lane under `tools/validators/evidence/`. Its bounded top-level entrypoint is `tools/validators/validate_verification_state_history.py`, following the repository's existing top-level EvidenceRef/EvidenceBundle wrapper convention. The November 17 rehearsal above records a later bounded addition; the following broader lanes remain proposals.
+The August 2 index established no child executable lane under `tools/validators/evidence/`. Its bounded top-level entrypoint is `tools/validators/validate_verification_state_history.py`, following the repository's existing top-level EvidenceRef/EvidenceBundle wrapper convention. The November 17 rehearsal and December 2 CLI section above document later bounded execution surfaces; the following broader lanes remain proposals.
 
 Possible future children remain **PROPOSED** until created and verified:
 
@@ -158,7 +207,7 @@ Safe interpretation:
 
 - **CONFIRMED:** this README exists.
 - **PROPOSED:** validator code may live here when it checks declared evidence closure, citation, policy, and release-reference rules and writes reports/receipts only to accepted roots.
-- **NEEDS VERIFICATION:** exact executable names, child lane names, schemas, fixtures, report destinations, receipt emission, resolver behavior, package integration, governed route behavior, and CI wiring.
+- **NEEDS VERIFICATION:** broader parent/child orchestration, report destinations, receipt emission, resolver behavior, package integration, governed route behavior, and CI wiring beyond the bounded execution surfaces named above.
 - **DENY:** using this folder as evidence semantics, schema home, proof storage, receipt storage, source registry, policy home, release record store, public runtime surface, Evidence Drawer payload store, AI answer authority, or publication authority.
 
 [Back to top](#top)
@@ -297,7 +346,9 @@ python tools/validators/evidence/run_evidence_validators.py --repo-root . --form
 ```
 
 > [!NOTE]
-> This is a proposed interface, not proof that `run_evidence_validators.py` or the test path exists.
+> The parent runner and illustrated fixture subtree remain proposals. The
+> bounded CLI test module named above exists; its checks do not implement that
+> parent runner.
 
 [Back to top](#top)
 
@@ -325,5 +376,6 @@ python tools/validators/evidence/run_evidence_validators.py --repo-root . --form
 | Field | Value |
 |---|---|
 | Last reviewed | 2026-08-02 |
-| Review state | Draft evidence-validator index with one bounded bitemporal history validator confirmed executable. |
+| Bounded source update | 2026-12-02: CLI selection and its tests; independent review remains pending. |
+| Review state | Draft evidence-validator index with bounded history, rehearsal and CLI surfaces documented; broader parent orchestration remains proposed. |
 | Next smallest safe change | Review the PROPOSED history semantics, then separately verify resolver behavior, broader child lanes, report destinations, receipt emission, release linkage, governed route behavior, and CI/runtime wiring before promoting this lane beyond draft. |

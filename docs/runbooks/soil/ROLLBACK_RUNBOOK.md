@@ -81,7 +81,7 @@ notes:
   - "The active Soil workflow runs three bounded Soil fixture profiles and one fixture-only SSURGO package-drift comparator; Soil proof and release-dry-run jobs remain explicit holds."
   - "The generic rollback drill is read-only readiness evidence. Its apply helper is marker-protected and synthetic-only; the production rollback pipeline remains a placeholder."
   - "No release-grade Soil manifest, Soil RollbackCard instance, Soil proof artifact, Soil published payload, current resolver, production executor, or operational rollback authority was verified at the pinned snapshot."
-  - "A root manifest-like file named agri-soil-crop-suitability-v1-001.json is a PROPOSED documentation-inventory placeholder and is not treated as a Soil ReleaseManifest."
+  - "A root manifest-like file named agri-soil-crop-suitability-v1-001.json was a documentation-inventory placeholder, removed on 2026-12-22, and was never a Soil ReleaseManifest."
 [/KFM_META_BLOCK_V2] -->
 
 <a id="top"></a>
@@ -104,9 +104,9 @@ result to accountable reviewers. It does **not** execute a production rollback.
 > independently identified.
 
 > [!CAUTION]
-> `release/manifests/agri-soil-crop-suitability-v1-001.json` is marked
-> `PROPOSED` and says it was created from documentation inventory. Its filename
-> is not release evidence. A branch, pull request, README, candidate, map,
+> `agri-soil-crop-suitability-v1-001.json` was an empty placeholder and was
+> [removed on 2026-12-22](../../../release/signatures/agriculture/removed-placeholders.md).
+> It was never release evidence. A branch, pull request, README, candidate, map,
 > screenshot, test fixture, generated answer, or file named `current` or
 > `latest` is not proof of publication.
 

@@ -9,20 +9,23 @@ owners: <Geology domain steward — TBD>, <Doctrine steward — TBD>
 created: 2026-05-16
 updated: 2026-06-04
 policy_label: public
+owning_root: docs/
+responsibility: "Describe proposed geology identity rules; not a schema or accepted contract."
+truth_posture: PROPOSED
 authoring_session: Docs-only. No mounted repo, CI run, workflow, dashboard, runtime log, or release artifact inspected. Implementation maturity is bounded per the current-session evidence limit.
 authority_posture: Domain identity-model doctrine crosswalk. Subordinate to ai-build-operating-contract.md (CONTRACT_VERSION 3.0.0), directory-rules.md, and accepted ADRs. Supersedes no source doctrine.
 related:
   - docs/domains/geology/README.md
   - docs/domains/geology/FILE_SYSTEM_PLAN.md
-  - docs/doctrine/ai-build-operating-contract.md       # CONTRACT_VERSION 3.0.0
+  - docs/doctrine/ai-build-operating-contract.md
   - docs/doctrine/lifecycle-law.md
   - docs/doctrine/trust-membrane.md
   - docs/doctrine/authority-ladder.md
-  - docs/doctrine/directory-rules.md                   # v1.3
-  - docs/standards/PROV.md                              # or PROVENANCE.md — pending ADR (OPEN-DR-01)
-  - docs/standards/CANONICALIZATION.md                  # JCS vs URDNA2015 decision matrix
-  - schemas/contracts/v1/source/source-descriptor.json
-  - schemas/contracts/v1/evidence/evidence-bundle.json
+  - docs/doctrine/directory-rules.md
+  - docs/standards/PROV.md
+  - docs/standards/CANONICALIZATION.md
+  - schemas/contracts/v1/source/source_descriptor.schema.json
+  - schemas/contracts/v1/evidence/evidence_bundle.schema.json
 tags: [kfm, domain, geology, identity, deterministic-identity, spec-hash, source-role, bounded-context, doctrine-adjacent]
 notes:
   - "Identity formula and labels: PROPOSED deterministic basis, CONFIRMED temporal-distinction doctrine."
@@ -644,8 +647,8 @@ This document is done enough to enter the repository when:
 - [`docs/doctrine/directory-rules.md`](../../doctrine/directory-rules.md) — Path placement law
 - [`docs/standards/PROV.md`](../../standards/PROV.md) — W3C PROV-O + PAV provenance profile *(or `PROVENANCE.md` — pending ADR, OPEN-DR-01)*
 - [`docs/standards/CANONICALIZATION.md`](../../standards/CANONICALIZATION.md) — JCS vs URDNA2015 canonicalization decision matrix *(TODO — placeholder)*
-- [`schemas/contracts/v1/source/source-descriptor.json`](../../../schemas/contracts/v1/source/source-descriptor.json) — SourceDescriptor schema *(PROPOSED path; cross-cutting)*
-- [`schemas/contracts/v1/evidence/evidence-bundle.json`](../../../schemas/contracts/v1/evidence/evidence-bundle.json) — EvidenceBundle schema *(PROPOSED path; cross-cutting)*
+- [`schemas/contracts/v1/source/source_descriptor.schema.json`](../../../schemas/contracts/v1/source/source_descriptor.schema.json) — SourceDescriptor schema *(PROPOSED path; cross-cutting)*
+- [`schemas/contracts/v1/evidence/evidence_bundle.schema.json`](../../../schemas/contracts/v1/evidence/evidence_bundle.schema.json) — EvidenceBundle schema *(PROPOSED path; cross-cutting)*
 
 ---
 

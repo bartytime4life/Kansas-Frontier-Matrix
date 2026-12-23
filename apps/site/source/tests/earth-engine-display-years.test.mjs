@@ -1,17 +1,17 @@
+import { runFixture } from "./helpers/trusted-fixture.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { createRequire } from "node:module";
+import * as jsxRuntime from "react/jsx-runtime";
 import test from "node:test";
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import ts from "typescript";
 
-const require = createRequire(import.meta.url);
 async function compile(path, imports = {}) {
   const source = await readFile(new URL(path, import.meta.url), "utf8");
   const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText;
   const compiled = { exports: {} };
-  new Function("require", "module", "exports", code)(id => imports[id] ?? require(id), compiled, compiled.exports);
+  runFixture(code, { require: id => id === "react/jsx-runtime" ? jsxRuntime : imports[id], module: compiled, exports: compiled.exports });
   return compiled.exports;
 }
 const context = await compile("../app/earth-engine-context.ts");

@@ -2,11 +2,11 @@
 doc_id: kfm://contract/common/temporal-reference-integrity-assessment/v1
 title: TemporalReferenceIntegrityAssessmentCandidate Contract
 type: semantic-contract
-version: v1.0.0
+version: v1.1.0
 status: proposed-inactive; fixture-only; no-network; non-authoritative
 owners: OWNER_TBD — Common contract steward · Temporal steward · Data steward · Evidence steward · Validation steward
 created: 2026-08-10
-updated: 2026-08-10
+updated: 2026-12-01
 policy_label: internal; common; temporal-integrity; referential-integrity; no-public-authority
 owning_root: contracts/
 responsibility: Define a deterministic assessment of time-bounded subject-to-target references without executing constraints or creating source, evidence, policy, review, lifecycle, release, or publication authority.
@@ -82,6 +82,29 @@ Intervals are finite proper UTC intervals. Start and end inclusivity are
 explicit, so a shared endpoint counts only when both intervals include it.
 This local vocabulary does not claim adoption of a SQL dialect or an external
 temporal standard.
+
+## Precision and boundary examples
+
+All four constraints compare every supplied fractional digit. A positive
+interval from `.0000001Z` to `.0000002Z` is valid; it is not a zero-duration
+interval. These examples assume the same date and otherwise valid declarations:
+
+| Boundary case | Result |
+|---|---|
+| Subject starts at `00:00:00.0000001Z`, target starts at `00:00:00.0000002Z` | Subject-within and subject-start-within fail. |
+| Subject ends at `00:00:01.0000001Z`, target starts at `00:00:01.0000002Z` | Overlap fails, even if both boundaries are included. |
+| Subject ends at `00:00:01.0000002Z`, target ends at `00:00:01.0000001Z` | Subject-end-within fails. |
+| Included subject boundary equals an excluded target boundary | Subject-within fails; excluding the subject boundary permits containment at that boundary. |
+
+Every interval still requires `start < end`. Timestamps must be timezone-aware
+RFC 3339 values and use literal uppercase `Z` to satisfy this profile.
+Lowercase `t` is accepted; lowercase `z` and numeric offsets receive
+`UTC_TIMESTAMP_REQUIRED`. Invalid UTC declarations retain the existing
+violated-state and failure-handling rules without entering interval arithmetic.
+Malformed calendar or clock values receive `ERROR` / `SCHEMA_INVALID`, even
+without optional format packages. Comparison does not rewrite any input: the
+complete candidate except `profile_spec_hash`, including `assessed_at` and raw
+timestamp spelling, remains hash-bound.
 
 ## States and non-executing failure handling
 

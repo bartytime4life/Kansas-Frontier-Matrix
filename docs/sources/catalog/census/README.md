@@ -25,7 +25,7 @@ related:
   - docs/domains/people-dna-land/README.md
   - docs/adr/ADR-0001-schema-home--schemas-contracts-v1-is-canonical.md
   - connectors/census/README.md
-  - schemas/contracts/v1/source/source-descriptor.json
+  - schemas/contracts/v1/source/source_descriptor.schema.json
 tags: [kfm, sources, catalog, census, tiger, frontier-matrix]
 notes:
   - "Path `docs/sources/catalog/` is a PROPOSED subdivision of `docs/sources/` (Directory Rules §6.1 names `docs/sources/`; not the `catalog/` segment). Verify against repo or open an ADR."
@@ -274,7 +274,7 @@ The table below lists files and folders that complete the Census source family a
 - People / Genealogy / DNA / Land domain README — [`../../domains/people-dna-land/README.md`](../../../domains/people-dna-land/README.md) _(PROPOSED)_
 - ADR-0001 — Schema home — [`ADR-0001-schema-home--schemas-contracts-v1-is-canonical.md`](../../../adr/ADR-0001-schema-home--schemas-contracts-v1-is-canonical.md) _(PROPOSED)_
 - Census connector README — [`../../../connectors/census/README.md`](../../../../connectors/census/README.md) _(PROPOSED)_
-- Source-descriptor schema — [`../../../schemas/contracts/v1/source/source-descriptor.json`](../../../../schemas/contracts/v1/source/source-descriptor.json) _(PROPOSED)_
+- Source-descriptor schema — [`../../../schemas/contracts/v1/source/source_descriptor.schema.json`](../../../../schemas/contracts/v1/source/source_descriptor.schema.json) _(PROPOSED)_
 
 ---
 

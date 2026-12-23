@@ -1,3 +1,24 @@
+<!-- [KFM_META_BLOCK_V2]
+doc_id: kfm://contract/governance/temporal-query-disclosure
+title: TemporalQueryDisclosure Contract
+type: semantic-contract
+version: v1.1.0
+status: proposed-inactive; fixture-only; no-network; non-authoritative
+owners: OWNER_TBD — Governance steward · Temporal steward · Validation steward
+created: 2026-08-09
+updated: 2026-12-01
+owning_root: contracts/
+policy_label: internal; governance; temporal; query-disclosure; auditability
+responsibility: Define deterministic query-class and clock-basis disclosure without executing queries or creating evidence, review, release, or publication authority.
+truth_posture: "CONFIRMED deterministic local identity and fixture traceability; PROPOSED inactive profile; NEEDS VERIFICATION human review and hosted CI"
+related:
+  - ../../schemas/contracts/v1/governance/temporal_query_disclosure.schema.json
+  - ../../fixtures/contracts/v1/governance/temporal_query_disclosure/cases.json
+  - ../../tools/generators/temporal_query_disclosure/build.py
+  - ../../tools/validators/governance/validate_temporal_query_disclosure.py
+  - ../../tests/validators/governance/test_temporal_query_disclosure.py
+[/KFM_META_BLOCK_V2] -->
+
 # TemporalQueryDisclosure
 
 **Status:** PROPOSED fixture-first companion profile  
@@ -53,6 +74,25 @@ The profile permits fixed codes rather than arbitrary generated explanation text
 - `TRACKING_LOG_HISTORY`.
 
 UI copy may later localize these codes through a governed adapter. The fixture profile does not author public prose.
+
+## Whole seconds without silent rounding
+
+Every supplied evaluation, requested-as-of, transaction-cutoff, and valid-interval clock must represent a whole UTC second. A nonzero fraction is rejected even when its first nonzero digit occurs after microsecond precision:
+
+```text
+2026-08-08T20:00:00.0000000Z  → whole second; accepted
+2026-08-08T20:00:00.0000001Z  → fractional second; rejected
+```
+
+| Input spelling | Candidate builder | Disclosure validator |
+|---|---|---|
+| Uppercase `Z`, with no fraction or an all-zero fraction | Emit canonical `YYYY-MM-DDTHH:MM:SSZ`. | Accept the original spelling. |
+| Numeric zero offset, `+00:00` or `-00:00` | Normalize to uppercase `Z`. | `DENY` / `TIME_FORMAT_INVALID`; the declaration requires literal `Z`. |
+| Nonzero fraction or nonzero offset | Raise `ValueError`; construct no candidate. | `DENY` / `TIME_FORMAT_INVALID`. |
+| Lowercase `z` | Retain the existing `ValueError` rejection. | `DENY` / `TIME_FORMAT_INVALID`. |
+| Invalid RFC 3339 clock or calendar syntax | Raise `ValueError`. | `DENY` / `SCHEMA_INVALID`, including without optional format packages. |
+
+Lowercase `t` is accepted. The builder preserves four-digit years, including `0001`. Its documented normalization occurs before identity construction; the validator compares the complete original declaration without rewriting it. The spec hash excludes only `disclosure_id` and `spec_hash`; the disclosure ID binds the declaration including its computed spec hash. All five query classes, time-basis constraints, fixed explanation codes, null-field rules, and collection ordering remain distinct.
 
 ## Finite outcomes
 

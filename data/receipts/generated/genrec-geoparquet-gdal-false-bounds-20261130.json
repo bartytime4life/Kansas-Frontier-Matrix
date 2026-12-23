@@ -1,0 +1,119 @@
+{
+  "receipt_id": "genrec-geoparquet-gdal-false-bounds-20261130",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    ".github/workflows/geoparquet-gdal-producer-probe.yml",
+    "contracts/release/geoparquet_gdal_false_bounds_observation.md",
+    "contracts/release/geoparquet_gdal_pruning_observation.md",
+    "docs/standards/GEOPARQUET.md",
+    "schemas/contracts/v1/release/geoparquet_gdal_false_bounds_observation.schema.json",
+    "tests/release/test_geoparquet_gdal_false_bounds_observation.py",
+    "tools/experiments/geoparquet/run_gdal_false_bounds_probe.py",
+    "tools/validators/release/validate_geoparquet_gdal_false_bounds_observation.py"
+  ],
+  "artifact_hashes": {
+    ".github/workflows/geoparquet-gdal-producer-probe.yml": "sha256:3ba87389278bdf393367d23ff677062539a5ac8e0121b18c5761587310fabec9",
+    "contracts/release/geoparquet_gdal_false_bounds_observation.md": "sha256:b7a708650844b55c9233e503b99cceee7dae2732bcd3703d57d9c729e58485cb",
+    "contracts/release/geoparquet_gdal_pruning_observation.md": "sha256:c7590985abebab915dab45e4bfae22666bf057387b8683a5db4ce9bc17700b46",
+    "docs/standards/GEOPARQUET.md": "sha256:fededdd51fdc104a3fd56f315662eb61eb6257c237d80d8cb76225f86ac9c3c2",
+    "schemas/contracts/v1/release/geoparquet_gdal_false_bounds_observation.schema.json": "sha256:d66a1305929a87e3f9879e552ba6448fecbd6626278b8f6aeb62e4831ec4b078",
+    "tests/release/test_geoparquet_gdal_false_bounds_observation.py": "sha256:b874fb1587fdd4e40effca25ed5ab939647b3fa6cd2cacf43596c3ed71f2c4c0",
+    "tools/experiments/geoparquet/run_gdal_false_bounds_probe.py": "sha256:8d636f5b7357aed3146f79825c6f30361739c1b9f8218af2667fb39a73926afd",
+    "tools/validators/release/validate_geoparquet_gdal_false_bounds_observation.py": "sha256:1e39896f52e7e0db531dde1595e146c074f3ba9f6c579a1aadd71b806c21dd99"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "GPT-6 / Codex",
+    "version": "Exact runtime revision not exposed"
+  },
+  "prompt_or_contract": "sha256:b7a708650844b55c9233e503b99cceee7dae2732bcd3703d57d9c729e58485cb",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null,
+    "max_tokens": null,
+    "tools_enabled": [
+      "hash-locked PyArrow 25.0.0 page-checksum and footer inspection",
+      "independent full-scan Point/null oracle",
+      "synthetic native-result replay regression tests"
+    ]
+  },
+  "inputs": {
+    "evidence_hashes": [
+      "sha256:44f7e94344cb42b630008eb0bc03a13fcb97dbdfba6f3e56579693a272571e6e",
+      "sha256:fb708355e17f0c4f459f2add9103f39246b6a231234a71ca0522a860c91df292",
+      "sha256:3b922e3772cbd4405ee670c36b6e6e1eac05706d2dee59a11a220d627316cee0"
+    ],
+    "attached_docs": [
+      "docs/doctrine/directory-rules.md",
+      "docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md",
+      "contracts/release/geoparquet_gdal_pruning_observation.md"
+    ],
+    "evidence_refs": [
+      "repo:main@9e5a8d1415b3620598d69e47cb39f7441262d79b",
+      "repo:verified-pruning@4c043cdbacc3c3aacf571d7a4b424bfe19c43ab0",
+      "https://github.com/OSGeo/gdal/blob/b40672525acf3f5c4f29d8541aa7dcff1e18eb92/ogr/ogrsf_frmts/parquet/ogrparquetlayer.cpp"
+    ]
+  },
+  "truth_labels": {
+    ".github/workflows/geoparquet-gdal-producer-probe.yml": "PROPOSED",
+    "contracts/release/geoparquet_gdal_false_bounds_observation.md": "PROPOSED",
+    "contracts/release/geoparquet_gdal_pruning_observation.md": "PROPOSED",
+    "docs/standards/GEOPARQUET.md": "PROPOSED",
+    "schemas/contracts/v1/release/geoparquet_gdal_false_bounds_observation.schema.json": "PROPOSED",
+    "tests/release/test_geoparquet_gdal_false_bounds_observation.py": "PROPOSED",
+    "tools/experiments/geoparquet/run_gdal_false_bounds_probe.py": "PROPOSED",
+    "tools/validators/release/validate_geoparquet_gdal_false_bounds_observation.py": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "focused-footer-and-filter-tests",
+      "outcome": "PASS",
+      "reason": "117 tests and 184 subtests pass under Python 3.12.14 and hash-locked PyArrow 25.0.0. The 19 new false-bounds tests and 47 subtests cover actual page/footer identity, full-scan expected IDs, nulls, correct fallback, silent feature omission, unexplained refusals, partial results, malformed/contradictory diagnostics, deadlines and evidence tampering. Unit native streams are synthetic."
+    },
+    {
+      "gate": "eight-byte-false-bounds-construction",
+      "outcome": "PASS",
+      "reason": "The false-bounds file preserves every original data-region byte and uses the exact translated-donor footer. Only eight footer bytes change; non-geospatial footer fields and key metadata remain equal. Full reads verify page checksums and unchanged Point/null identities. The independent bounds preflight records REJECT for the first group."
+    },
+    {
+      "gate": "syntax-schema-workflow",
+      "outcome": "PASS",
+      "reason": "New Python parses; Draft202012 schema and workflow YAML validate; 28 source inputs are unique and all 15 query keys are bound. Existing packet scopes remain separate."
+    },
+    {
+      "gate": "historical-native-evidence",
+      "outcome": "PASS",
+      "reason": "Native run 46398125143 at 4c043cdbacc3c3aacf571d7a4b424bfe19c43ab0 retains independently verified producer, CRS and pruning packets. All 24 pruning results match independent scans, and all ten exposed counts match actual bounds. All 61 executed workflows pass at that prior candidate. Producer metadata/version loss and silent CRS-conflict acceptance remain failures."
+    },
+    {
+      "gate": "native-false-bounds-execution",
+      "outcome": "SKIPPED",
+      "reason": "This authoring receipt precedes native execution of the false-bounds profile. CI wiring is authored; local Docker remains unused. No native result on the new malformed-statistics fixture is claimed here."
+    }
+  ],
+  "policy_decisions": [
+    "docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md"
+  ],
+  "citations": [
+    {
+      "id": "pinned-gdal-row-group-selection",
+      "validated": true,
+      "evidence_ref": "https://github.com/OSGeo/gdal/blob/b40672525acf3f5c4f29d8541aa7dcff1e18eb92/ogr/ogrsf_frmts/parquet/ogrparquetlayer.cpp"
+    }
+  ],
+  "human_review": {
+    "state": "pending",
+    "reviewer_ids": [],
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-11-30T10:48:16.387958+00:00",
+  "emitter": "Codex interactive existing-work follow-up",
+  "links": {
+    "pr_number": 6226,
+    "adr_link": "docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md",
+    "drift_register_entry": null
+  },
+  "notes": "Successor authoring receipt for the separate unchanged-data/false-spatial-bounds fixture. The prior pruning receipt remains bound to 4c043cdbacc3c3aacf571d7a4b424bfe19c43ab0; earlier CRS and producer receipts also remain unchanged. The native probe deliberately reads the synthetic malformed file after its independent bounds preflight records REJECT. Correct fallback is accepted, unexplained refusal remains unproved, and silently missing features remain FAIL. This is not a deployed guard or a general carrier-admission validator. GeoParquet 1.1 remains the default. Independent review and wider interoperability acceptance remain pending; ADR-0029 covers placement only."
+}

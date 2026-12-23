@@ -1,0 +1,117 @@
+{
+  "receipt_id": "genrec:validator-guide-execution:20261203",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "tests/validators/README.md"
+  ],
+  "artifact_hashes": {
+    "tests/validators/README.md": "sha256:b7072fd09c7f7ba9b20fa4cd8b31584ad5df2dc5b760728759be9d6129ea774e"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "GPT-6 (Codex)",
+    "version": "exact served build not exposed"
+  },
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null
+  },
+  "inputs": {
+    "attached_docs": [
+      "CONTRIBUTING.md",
+      "docs/doctrine/directory-rules.md",
+      "docs/doctrine/ai-build-operating-contract.md",
+      "Makefile",
+      "tools/validators/_common/run_all.py",
+      "tools/validators/validator_registry.json",
+      ".github/workflows/validator-suite.yml",
+      ".github/workflows/schema-validation.yml",
+      ".github/workflows/full-python-suite.yml"
+    ],
+    "evidence_hashes": [
+      "sha256:7ddcc32632aa2fad1dd8900ab32a0dbc891806e55dd7e5ba4018c042f89e0e9b",
+      "sha256:44f7e94344cb42b630008eb0bc03a13fcb97dbdfba6f3e56579693a272571e6e",
+      "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+      "sha256:3e110f47003c73a5480ab0be473bad3cba71c2535a9f233b7eb1265971f194f8",
+      "sha256:63b89ff79a796144f90be240a014cab5ce74ae4ce519acc1534679a02473dd11",
+      "sha256:196b62b7cba4c2c2ec1c6707d20f387293725b3341877273b950eaac2a787a51",
+      "sha256:391da5838e2b67dba56bf23b5fd31c44b446cee84d82c403974c91efaa87008a",
+      "sha256:b862412367c322db102c24d7a8a4d3ab1f52c086f098e5befd089a5a243e1bc9",
+      "sha256:453eb2768517aee5c3980b1820d265dde9d4fab819bac194e9ff3208659a1a53"
+    ],
+    "evidence_refs": [
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/commit/14668804c2b56cc36a9ef6e4f4d72f36e8941917",
+      "repo:tests/validators/test_legacy_schema_runner_scope.py",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues/4416"
+    ]
+  },
+  "truth_labels": {
+    "tests/validators/README.md": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "source-backed execution map",
+      "outcome": "PASS",
+      "reason": "The actual compatibility wrapper selects the canonical full profile while the exported nine-family legacy inventory feeds generic fixture-shape checks. Current Make recipes, registry and three workflows were inspected. The existing two-method legacy scope regression passes; no test or implementation changed."
+    },
+    {
+      "gate": "documented command replay",
+      "outcome": "PASS",
+      "reason": "Registry validation and listing pass, and the actual make schemas entrypoint reports PASS for all 29 registered validators in the full profile."
+    },
+    {
+      "gate": "documentation quality",
+      "outcome": "PASS",
+      "reason": "Required metadata has zero errors or warnings before and after. Final local links pass all 19 targets. All nine unchanged shell blocks parse with bash -n. Current full-Python workflow descriptions include version-specific skips, out-of-tree routing and the clean-checkout gate."
+    },
+    {
+      "gate": "historical preservation and scope",
+      "outcome": "PASS",
+      "reason": "All 20 original headings, stable anchors, document identity, owner placeholder, draft status, historical metadata fields, the pinned directory inventory table and all nine legacy IDs are preserved. One workflow heading and one Mermaid execution map are added. Code, tests, schemas, fixtures and workflows remain unchanged."
+    },
+    {
+      "gate": "diagram rendering",
+      "outcome": "SKIPPED",
+      "reason": "The simple flowchart edge structure and its source-backed labels were checked; a Mermaid renderer and browser layout were not exercised."
+    },
+    {
+      "gate": "native candidate CI",
+      "outcome": "SKIPPED",
+      "reason": "Pending draft creation at emission. Existing all-PR workflows will report their actual candidate results separately; no hosted result is inherited as proof for this documentation head."
+    },
+    {
+      "gate": "independent and operational acceptance",
+      "outcome": "SKIPPED",
+      "reason": "Human review remains pending. Documentation, command success and Python collection do not establish accepted coverage, repository enforcement, real-source evidence, browser/device qualification or operational acceptance."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "compatibility-scope-regression",
+      "validated": true,
+      "evidence_ref": "repo:tests/validators/test_legacy_schema_runner_scope.py"
+    },
+    {
+      "id": "full-python-workflow",
+      "validated": true,
+      "evidence_ref": "repo:.github/workflows/full-python-suite.yml"
+    }
+  ],
+  "human_review": {
+    "state": "pending",
+    "reviewer_ids": [],
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-12-03T00:47:32.281404Z",
+  "emitter": "Codex",
+  "links": {
+    "pr_number": null,
+    "adr_link": null,
+    "drift_register_entry": null
+  },
+  "notes": "Two-path documentation/provenance contribution in established tests/ and data/ roots. The older 433-file/402-module/17-directory/26-validator inventory remains explicitly pinned; current 29-validator execution is separately pinned. This is not a new inventory or authority home. Related draft PR 6338 changes different paths; no Ready, approval, merge, issue closure, held publication, scheduler/settings change, source activation or deployment is performed. Revert the two-file contribution together."
+}

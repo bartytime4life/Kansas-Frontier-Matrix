@@ -1,5 +1,20 @@
 # SQL feeds on the pipeline PC
 
+## Diagnose a missing observation
+
+1. Select the feed and the expected source period. A successful service can ingest zero revised rows, and a recent service start can precede a failed or deferred capture.
+2. Read the [recovery report](#failure-and-recovery). The default group covers 19 hourly or daily feeds. Select weekly or other supported feeds explicitly. Look for a terminal event for the same invocation and inspect the SQL checkpoint.
+3. For an hourly capture, follow its item registration and native receipt. The capture-specific registration path lets the job proceed independently of unrelated full-index maintenance. The installed unit and drop-in determine the actual ordering on a PC. [Registration implementation](../../tools/local_data/capture_registration.py) · [ordering helper](../../infra/systemd/update-hourly-capture-order.py)
+4. If the source read failed, preserve the last successful edition and the failure reason. If data is held, inspect the file-level blockers. A retry, elapsed interval or release of a lock supplies no evidence that a subsequent capture completed.
+
+The [cadence table and status logic](../../tools/local_data/sql_feed_recovery.py) define the reporting window. Use the [Studio acceptance desk](local-acceptance-evidence.md) to inspect an indexed edition after capture.
+
+## When provider columns change
+
+Use the [GNIS reader](../../tools/local_data/sql_feed_places.py), [PBDB reader](../../tools/local_data/sql_feed_deeptime.py) and [header fixtures](../../tests/local_data/test_provider_csv_headers.py) together. Preserve the original header and edition. Compare each required name and its projection into SQL before accepting a new layout. A recognized extra field in one product gives no assurance about another product.
+
+For an unknown layout, retain the failed evidence and last good edition. Reproduce the change with a disposable fixture, including a case that must fail. Check values as well as column counts. After a repair, require a separate scheduled run receipt and the expected observation period before calling the feed recovered.
+
 ## Record recovery evidence without running a feed
 
 The [browser-local recovery desk](../../apps/review-console/recovery-desk.md) records IEM wind, USGS daily and Wikidata Kansas recovery evidence. Its PR #5751 baseline is a dated source snapshot, with historical journal and test totals labelled author-reported. Current installed identity, preserved database state and after-change outcomes require separate evidence. The desk never starts ingestion, installs a release, fetches a provider or connects to operational tables. Export/import moves local working notes and preserves history; imported claims need fresh review.
@@ -198,7 +213,7 @@ header records the provider details.
 |---|---|---|---|
 | `archive-texts` | Internet Archive Scrape, metadata and `_djvu.txt` (bulk database) | `kfm_ia_items`, `kfm_ia_texts`, `kfm_ia_texts_fts`, `kfm_ia_text_status` | Listing every 28 days; about 300 items a run, at least 1 s between requests; re-downloaded when the MD5 changes; items that stop qualifying are retired; 429/503 stops with `IA_RATE_LIMITED` |
 | `newspaper-directory` | LOC Directory of U.S. Newspapers, Kansas facet | `kfm_loc_newspaper_directory` | Every 28 days; 70 pages at least 6 s apart; resumes from a spool; a changed directory replaces the old one |
-| `towers` | FCC ASR weekly `r_tower.zip`, from FCC's web servers, which answer this pipeline 403 | `kfm_asr_registrations`, `_locations`, `_entities`, `_history`, `_remarks`, `_special_conditions` | Every 7 days; Kansas cut per record type; `FCC_BLOCKED` in state if no route serves it |
+| `towers` | FCC ASR weekly `r_tower.zip`, from documented FCC web routes | `kfm_asr_registrations`, `_locations`, `_entities`, `_history`, `_remarks`, `_special_conditions` | Every 7 days; Kansas cut per record type; `FCC_BLOCKED` in state if no route serves it |
 
 | `census-acs-full` | ACS 5-year table-based summary files on `www2.census.gov`, 2021-2024, every table (bulk database) | `kfm_census_acs_values`, `kfm_census_acs_geographies`, `kfm_census_acs_variables` | Each table's national file is cut to Kansas and loaded in transactions of at most 1M rows or 60 seconds, with the lock free between them. A run lasts about 45 minutes and resumes where the last stopped; about 40-70 runs. A file is loaded again when its listed time changes. Firewall-rejected tables are listed under `rejected` and retried |
 | `census-decennial-full` | 2020 Census: P.L. 94-171 and DHC Kansas files, every table and iteration with block values (bulk database) | `kfm_census_decennial_values`, `kfm_census_decennial_geographies`, `kfm_census_decennial_variables` | Same short transactions and resume. About 20-60 runs. Continues the bulk database's `census-decennial` state; afterwards it rechecks yearly, and a changed zip reloads what changed |
@@ -206,10 +221,31 @@ header records the provider details.
 | `gbif` | GBIF occurrence search and dataset registry (bulk database) | `kfm_gbif_occurrences`, `kfm_gbif_datasets`, `kfm_gbif_segments`, `kfm_gbif_dataset_queue` | Up to 400 requests and 30 minutes a run, 1 s apart. Plans segments of at most 10,000 records, then loads the smallest first, one `load_version` key each. Stops with `GBIF_RATE_LIMITED` on 429/403 and `GBIF_UNAVAILABLE` on 5xx, HTML or connection failure, keeping finished segments. After the backfill, segments with recent years are checked every 28 days and older ones every 365, re-fetched only if `lastInterpreted` shows changes; dataset records every 182 days |
 | `loc-kansas` | loc.gov JSON API: photos, maps, HABS/HAER/HALS, Chronicling America titles and issues | `kfm_loc_items`, `kfm_loc_newspaper_titles` | Up to 50 pages a run, 6 s apart. Buckets every 28 days, title list every 7, a title's issues when its listing changes and every 182 days. Stops with `LOC_RATE_LIMITED` on 429, 403 or HTML; a segment that keeps failing waits for the next run (`LOC_UNAVAILABLE`). No images or OCR text |
 
-`towers` has no timer and has loaded nothing. FCC's web servers refuse this
-pipeline. An anonymous FTP server holds the file, but no FCC page we could read
-names it as a route, so the feed does not use it. Add a timer if FCC stops
-refusing the web routes or documents another one.
+**Interrupted tower and OpenFEMA refreshes.** Before retrying, confirm the
+installed kit, DATA14TB mount and free space, independent recovery evidence,
+lock owner and provider backoff. Let the lock holder finish. Never remove a
+lock file or start a competing writer. Verify the loaded timer and next run on
+the actual host. The seven-day tower recheck interval does not install a timer.
+
+- `towers` uses only the documented FCC routes. A blocked or unavailable
+  response leaves the last complete edition in place. The loader checks
+  Kansas system identifiers and stages all six cuts before taking the writer
+  lock for one SQL transaction. Check the archive SHA-256, creation date,
+  member digests, unique registrations, status breakdown and coordinate
+  counts. Reconcile changes against the prior edition, including retired
+  members. A cached or blocked `not_due` result does not establish freshness.
+- `fema` checks each Kansas extract separately. A response shorter than its
+  declared length follows the existing bounded HTTP retry policy. An
+  incomplete page cannot advance the dataset cursor. Check schema, distinct
+  keys, provider totals and dataset refresh timestamps. OpenFEMA results
+  do not verify the independent NFHL geometry and feature checks.
+- A changed cursor during staging stops the affected writer with
+  `TOWERS_STATE_CHANGED` or `FEMA_STATE_CHANGED`. Compare the newer run before
+  retrying. A busy lock or failed transaction preserves the last committed
+  tables and state. Staged private RAW bytes can remain for verified reuse.
+  Preserve them and the failed run receipt. If the installed code must be
+  reverted, retain current backups and use the last reviewed kit. Reverting
+  code alone does not restore data.
 
 `archive-texts` runs daily at 23:45, with a second slot at 12:10 during the
 backfill of about 30 to 40 runs. `newspaper-directory` runs on Thursdays at 17:15.
@@ -263,7 +299,6 @@ The installed timers run at these local times:
 | `tornadoes` | Wednesdays at 11:05 |
 | `cdc-places` | Thursdays at 11:35 |
 | `eia-seds` | Fridays at 12:05 |
-| `census-decennial` | 16:35 |
 | `usgs-peaks` | Sundays at 17:05 |
 
 None runs during the 02:30 backup. The large loads are spaced so that two
@@ -370,6 +405,55 @@ current data-volume arguments; restoring an older launcher from before a storage
 move can reintroduce invalid paths. This procedure does not authorize a database
 rewrite, feed retry or data publication.
 
+#### Keeping hourly captures and Census ACS Full on the promoted release
+
+Use `systemctl --user show -p ExecStart -p DropInPaths` to inspect the effective
+launchers for `kfm-sql-feed@captures.service` and `kfm-sql-feed@census-acs-full.service`.
+Both can have instance drop-ins that take precedence over the
+default launcher. Verify those effective releases individually. When repointing
+the Census instance, preserve its launcher flags and current bulk store, update
+its verified launcher and module digests in the host's `sql-feed-pins.json`,
+and include a copied launcher in its release manifest if it lives inside the
+release. Retain the previous definitions and manifest for rollback. The promoted
+code keeps separately cited ACS vintages distinct even when their Kansas cuts
+are byte-identical.
+
+The `captures` command now registers recent approved producer receipts through
+the intake catalog before loading SQL. It validates content addresses and keeps
+the normal review policy. Sources with separate intake declarations continue
+through full discovery. The first run against an existing catalog builds the
+partial capture index before taking the shared ingestion lock. The hourly timer
+can use the feed's own registration without waiting for full discovery. After
+verifying the effective captures release contains `capture_registration.py`,
+back up the analyzer drop-in and reconcile its existing ordering with:
+
+```bash
+python3 infra/systemd/update-hourly-capture-order.py --apply \
+  "$HOME/.config/systemd/user/kfm-intake-analyze.service.d/10-sql-order.conf"
+systemctl --user daemon-reload
+systemctl --user show kfm-sql-feed@captures.service -p After -p ExecStart
+```
+
+Keep the ordering for other feeds. Observe the next native source capture and
+hourly SQL timer, check the registrations and `feed_done` in their respective
+journals, and rerun dev health. A full discovery already using the shared lock
+can still finish before a SQL writer starts.
+
+On hosts with the earlier `hourly-intake-registration.conf` drop-in, the new
+feed performs that registration itself. Once the promoted capture runner is
+verified, back up and retire that registration-only drop-in so `ExecStartPre`
+cannot keep referring to the previous release. Preserve the capture service's
+other drop-ins and reload user systemd.
+
+The bounded Node capture producer has a separate release and launcher. Keep
+its verified pin during SQL-only promotions. When promoting the standalone
+producer source, carry the [indexed reporter patch](../../infra/systemd/pc-pipeline-health-index.patch)
+in the staged standalone release. It matches the owner-hosted standalone
+reporter; check the patch with `git apply --check` from that separate source tree
+and reconcile any native backup or split-lock overlay before changing its pin.
+Verify that the new reporter still validates all three source products and
+reports ordinary intake counts separately from pipeline captures.
+
 ## Spatial sidecars
 
 Every feed table with a `geometry_geojson` column, or the four `min_lon`,
@@ -386,6 +470,18 @@ copy, a bounding box over 2.26 million OSM elements took 11.7 s by scan and
   database's sidecars after a successful run: superseded files' entries are
   deleted by key range, new files' entries added. A failure is logged as
   `spatial_index_failed` and does not fail the feed.
+- USGS Daily stores observation values, series metadata, and site coordinates
+  in tables without R-tree sidecars. Its scheduled run skips the database-wide
+  spatial reconciliation and takes the shared writer lock for its ingestion
+  transactions. Install the [priority example](../../infra/systemd/usgs-daily-io-priority.conf.example)
+  as `io-priority.conf` in the `kfm-sql-feed@usgs-daily.service.d` user unit
+  directory to give those transactions low best-effort disk priority.
+- The hourly capture feed reads historical receipts before taking the shared
+  writer lock. It checks newly published receipts after acquiring the lock,
+  then reviews captures and writes SQL under that lock. Its catalog queries use
+  the partial index for the three capture prefixes. Hourly captures and Census
+  ACS Full write non-spatial feed tables and skip the automatic database-wide
+  sidecar refresh.
 - A reader treats a sidecar as stale when the table's greatest `file_id` differs
   from the record, and refuses the collection (`DATASET_NOT_READY`) until the
   next refresh.
@@ -523,12 +619,35 @@ journalctl --user -u 'kfm-sql-feed@*' --since '3 days ago' --all --no-pager -o c
   pc-pipeline-data/runtime/sql-feed.sh recovery-report
 ```
 
-The default selection covers daily science feeds and hourly captures, with
-freshness thresholds of 36 and three hours, respectively. Use
-`--feed FEED` repeatedly for another group. For a weekly feed, extend both the
-journal lookback and expected interval, for example `--since '10 days ago'`
-and `recovery-report --feed storm-events --max-age-hours 192`. Use a journal
-window longer than the freshness and hold thresholds. The report bounds journal
+The default selection covers the 19 unique hourly/daily feeds in the primary
+[Install and run table](#install-and-run), including `usgs-groundwater`,
+`asos-5min`, `nws-warnings`, `fema`, `kgs-oil-gas`, `census-acs` and
+`census-decennial`. It is a reporting profile, not proof that those timers are
+installed or active. The additional narrative/backfill schedules for
+`archive-texts`, `gbif`, `loc-kansas`, `census-acs-full`, `census-decennial-full`
+and `newspaper-directory` remain explicit selections; this profile is not an
+inventory of every scheduled feed on the PC.
+
+Successful-execution age limits are three hours for the hourly `captures` feed,
+36 hours for the table's daily feeds, and 192 hours for its five weekly feeds
+(`storm-events`, `tornadoes`, `cdc-places`, `eia-seds`, `usgs-peaks`). Weekly
+feeds remain explicit selections. `--feed FEED` replaces the default group;
+repeat it to select several. For a weekly feed, use a longer journal lookback,
+for example `--since '10 days ago'` and `recovery-report --feed storm-events`.
+An explicit `--max-age-hours` overrides the limit for every selected feed.
+
+Each row adds `cadence_hours` (1, 24, 168, or null) and `max_age_source`
+(`runbook-cadence`, `explicit-override`, or `legacy-fallback`) to the existing
+`kfm-sql-feed-recovery-v1` fields and status values. For an explicitly selected
+feed outside this table, the backward-compatible limit remains 36 hours,
+labelled `legacy-fallback` with null cadence. That fallback is unverified:
+inspect its effective host timer and set `--max-age-hours` deliberately.
+These elapsed-time limits include grace; they do not validate exact wall-clock
+slots, timezone, timer overrides, or every expected invocation.
+
+Use a journal window longer than the execution-age and hold thresholds. A
+journal command failure or truncated acquisition invalidates the report even
+if the downstream JSON looks well formed. The report itself bounds journal
 input and returns a nonzero exit code for unreadable input sizes.
 
 Retain full fields when archiving JSON journal evidence too: use
@@ -546,7 +665,10 @@ The November 27 readback recovered five Wikidata HTTP 431 messages this way.
 | Held captures | Check the exact blockers in the intake review queue. A stalled hold indicates repeated non-empty queue observations over the hold window. A stale observation lacks recent evidence. Neither identifies a particular file as stalled. |
 
 `last_completed_at` is a successful execution, which can legitimately find no
-new provider files. `last_sql_checkpoint_at` is the feed's stored processing
+new provider files, including a `not_due` result. A slow source refresh policy
+does not remove a daily service from recovery coverage. Successful execution
+does not prove backfill progress, source freshness, admission, or publication.
+`last_sql_checkpoint_at` is the feed's stored processing
 checkpoint where available. To verify the data itself, compare the corresponding
 source receipt and observation date. Check public snapshot publication
 separately. Use the installed launcher only after its release contains this
@@ -559,6 +681,9 @@ and saved progress. The in-flight load transaction rolls back, and a later
 scheduled run resumes from the retained checkpoints. Common reasons:
 
 - `HTTP_<code>`, `FETCH_FAILED`: the provider was unavailable.
+- `SEDS_ARCHIVE_UNREADABLE`: EIA returned an unreadable ZIP on both download
+  attempts. SQL retains the previous validated release. `SEDS_FORMAT_CHANGED`
+  identifies a readable ZIP whose member or data layout needs review.
 - `STORM_COLUMNS_CHANGED`: NCEI removed or renamed a column.
 - `RAW_OBJECT_CHANGED`: a provider's bytes changed under a name already kept.
 - `CACHED_RAW_PATH_INVALID`: a migrated water capture's receipt path cannot safely

@@ -8,7 +8,7 @@ prior_version: unversioned
 status: tracked; documentation-only; generated-report lane proposed; admission and writers held
 owner: "NEEDS VERIFICATION — the default CODEOWNERS route is @bartytime4life; no report-lane steward, generator owner, or independent reviewer assignment was verified"
 created: 2026-05-08
-updated: 2026-10-31
+updated: 2026-12-08
 policy_label: repository-facing
 current_path: docs/reports/README.md
 owning_root: docs/
@@ -68,6 +68,8 @@ notes:
 <a id="top"></a>
 
 # `docs/reports/` — Steward-Facing Report Narratives
+
+For the December 8 Studio, pipeline and hosted science review, see [source revisions, documentation coverage and outstanding evidence](documentation-review-20261208.md). For the earlier delivered application, see the [December 2 deployment checkpoint](deployment-readiness-20261202.md).
 
 > **One-line purpose.** Bound a possible repository-facing lane for deterministic, human-readable projections of governed evidence and release state—without letting a report become evidence, policy, review, release, publication, or root truth.
 

@@ -374,7 +374,7 @@ CODEOWNERS routing, file ownership, authorship, generator identity, or a passing
 - Agriculture semantic contract: [`../../../contracts/domains/agriculture/aggregation-receipt.md`](../../../contracts/domains/agriculture/aggregation-receipt.md)
 - Agriculture scaffold schema: [`../../../schemas/contracts/v1/domains/agriculture/aggregation_receipt.schema.json`](../../../schemas/contracts/v1/domains/agriculture/aggregation_receipt.schema.json)
 - Aggregation-threshold policy boundary: [`../../../policy/domains/agriculture/aggregation_thresholds/README.md`](../../../policy/domains/agriculture/aggregation_thresholds/README.md)
-- Proposed threshold placeholder: [`../../../policy/sensitivity/agriculture/aggregation_thresholds.yaml`](../../../policy/sensitivity/agriculture/aggregation_thresholds.yaml)
+- Proposed threshold placeholder: `../../../policy/sensitivity/agriculture/aggregation_thresholds.yaml` (empty placeholder, removed 2026-12-22)
 - Placeholder aggregate-only test: [`../../../tests/domains/agriculture/test_nass_aggregate_only.py`](../../../tests/domains/agriculture/test_nass_aggregate_only.py)
 - Agriculture validator boundary: [`../../../tools/validators/agriculture/README.md`](../../../tools/validators/agriculture/README.md)
 - Agriculture readiness workflow: [`../../../.github/workflows/domain-agriculture.yml`](../../../.github/workflows/domain-agriculture.yml)

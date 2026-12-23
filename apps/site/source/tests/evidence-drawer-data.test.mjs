@@ -1,3 +1,4 @@
+import { compileFixture, runFixture } from "./helpers/trusted-fixture.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
@@ -84,7 +85,7 @@ const compileModule = async (file, imports = {}, globals = {}) => {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText;
   const mod = { exports: {} };
-  new Function("require", "module", "exports", ...Object.keys(globals), output)(name => {
+  compileFixture(output, ["require", "module", "exports", ...Object.keys(globals)])(name => {
     if (!(name in imports)) throw new Error(`Unexpected stage fixture import: ${name}`);
     return imports[name];
   }, mod, mod.exports, ...Object.values(globals));
@@ -101,13 +102,13 @@ const stageFeature = (observedAt, value) => ({ type: "Feature", id: `fixture-${o
 } });
 async function stationResponse(features) {
   const calls = [], mod = { exports: {} };
-  new Function("require", "module", "exports", "fetch", "Date", "console", routeCode)(name => {
+  runFixture(routeCode, { require: name => {
     if (name === "../../../bounded-json") return bounded;
     if (name === "../../../streamflow-transport") return transport;
     if (name === "cloudflare:workers") return { env: {} };
     if (name === "next/server") return { NextResponse: Response };
     throw new Error(`Unexpected stage route import: ${name}`);
-  }, mod, mod.exports, async (input, options) => {
+  }, module: mod, exports: mod.exports, fetch: async (input, options) => {
     const url = new URL(input); calls.push(url);
     assert.equal(url.origin, "https://api.waterdata.usgs.gov"); assert.equal(options.redirect, "manual");
     const rows = url.pathname.includes("monitoring-locations") ? [{ type: "Feature", id: stationId, geometry: { type: "Point", coordinates: [-95.8, 38.7] }, properties: {
@@ -115,7 +116,7 @@ async function stationResponse(features) {
       hydrologic_unit_code: null, county_name: null, drainage_area: null, contributing_drainage_area: null,
     } }] : features;
     return Response.json({ type: "FeatureCollection", features: rows, numberReturned: rows.length, links: [], timeStamp: queryEnd });
-  }, FixedDate, { error() {} });
+  }, Date: FixedDate, console: { error() {} } });
   const response = await mod.exports.GET({ nextUrl: new URL(`https://site.test/api/hydrology/streamflow?mode=station&range=7d&station=${stationId}&parameter=00065&resolution=continuous`) });
   assert.equal(calls.length, 2);
   const query = calls.find(url => url.pathname.includes("/continuous/"));

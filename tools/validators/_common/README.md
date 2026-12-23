@@ -1,104 +1,48 @@
 <!-- [KFM_META_BLOCK_V2]
-doc_id: kfm://doc/tools-validators-common-readme
-title: tools/validators/_common/ — Shared Validator Runtime Boundary
-type: readme; directory-readme; shared-validator-runtime; schema-resolution-helper; compatibility-boundary
-version: v0.5
-status: draft; repository-grounded; executable; widely-consumed; fixture-driven; bounded-public-safe-fixture-mechanics; ci-invoked; extraction-decision-open; non-authoritative
-owners: OWNER_TBD — Validator steward · Schema steward · Contract steward · Test/fixture steward · Python tooling steward · Security steward · CI steward · Release steward · Docs steward
-created: 2026-05-09
-updated: 2026-08-25
-supersedes: v0.3 shared-validator runtime guide
+doc_id: "kfm://doc/tools-validators-common-readme"
+title: "tools/validators/_common/ — Shared Validator Runtime Boundary"
+type: "README"
+version: "v0.6"
+status: "draft; repository-grounded; executable; widely-consumed; fixture-driven; bounded-public-safe-fixture-mechanics; ci-invoked; extraction-decision-open; non-authoritative"
+owners: "OWNER_TBD — Validator steward · Schema steward · Contract steward · Test/fixture steward · Python tooling steward · Security steward · CI steward · Release steward · Docs steward"
+created: "2026-05-09"
+updated: "2026-12-02"
+supersedes: "v0.3 shared-validator runtime guide"
 policy_label: "public-review; tools; validators; shared-runtime; json-schema; draft-2020-12; local-resolution; no-network; deterministic-intent; fail-closed; schema-authority-external; contract-authority-external; policy-authority-external; evidence-authority-external; release-authority-external; extraction-aware; correction-aware; rollback-aware"
-current_path: tools/validators/_common/README.md
-truth_posture: >
-  CONFIRMED target v0.2 README; direct helper modules jsonschema_runner.py, local_resolver.py,
-  and run_all.py; root jsonschema dependency; local recursive schemas/contracts/v1/**/*.schema.json
-  indexing; $id skip and duplicate-$id failure behavior; Draft 2020-12 validator construction;
-  seven hard-coded top-level fixture validators; Makefile schemas target; schema-validation and
-  validator-suite workflows; focused standard-library runner tests; sorted, nonempty positive and
-  negative fixture lanes; duplicate-member and non-finite-number rejection for candidate instances;
-  explicit EXPECTED_FAIL diagnostics for schema-invalid negative fixtures;
-  bounded exact-import search surfacing twenty validator scripts and six test modules; the
-  package/schema-registry placeholder with working implementation still under this lane; and no
-  direct network calls in the inspected helper modules / PROPOSED stable helper contract,
-  structured result envelope, explicit compatibility policy, resource limits, exhaustive direct
-  tests, extraction parity contract, migration, correction, and rollback rules / CONFLICTED
-  hard-coded aggregation versus the broader consumer set; working local registry under tools versus
-  proposed reusable schema-registry package / UNKNOWN exhaustive consumers, accepted public/private
-  API status, format-keyword
-  enforcement, schema dialect coverage outside Draft 2020-12, operational scale limits, emitted
-  machine reports, release consumers, and production use / NEEDS VERIFICATION owners, CODEOWNERS,
-  exhaustive helper and aggregate coverage, error/result schema, path-security controls, resource
-  budgets, compatibility policy, package extraction ADR, consumer migration, deprecation window,
-  and rollback
-evidence_snapshot:
-  repository: bartytime4life/Kansas-Frontier-Matrix
-  repository_id: "1059091169"
-  visibility: public
-  base_ref: main
-  base_commit: cb8a46fff89861b8f0ca57c1c29bacf1fec885a5
-  prior_blob: 12df3198498356b32bf309a314eb255604b37415
-  jsonschema_runner_blob: ce05ae25d0cb6fc29a2ea41db6c65a99ca5e13e6
-  local_resolver_blob: 171a2b8251d10fcc276107459a41056cdedc8ff5
-  run_all_blob: 7595f40bafb70f8eb4af51d73a74923cf77bcd5b
-  validators_parent_blob: d94c63d3a57f309f739c034b0e2c388f798cfbe7
-  root_pyproject_blob: 3bba45d49de489c221734ee2446b21083f84fb28
-  makefile_blob: 898004b6bb7873543a431c3869a1b357e56d9eca
-  schema_validation_workflow_blob: fd0e53722b9d8406c5fde052672f760f00f2626b
-  validator_suite_workflow_prior_blob: 1694afdd762ce515b53fc8e9d7d51324c2d0929d
-  common_schema_test_blob: b04342cc034d7f1cc554e155fdd02d6e972976e6
-  schema_registry_namespace_readme_blob: 6c28c0152c8d17acec594e1442936b0a36f9f200
-  schema_home_adr_blob: 3c520ea8f2f8bcb3d478329a87d98b135ea335fd
-  bounded_direct_inventory:
-    - tools/validators/_common/README.md
-    - tools/validators/_common/jsonschema_runner.py
-    - tools/validators/_common/local_resolver.py
-    - tools/validators/_common/run_all.py
-  hard_coded_run_all_entrypoints:
-    - tools/validators/validate_source_descriptor.py
-    - tools/validators/validate_evidence_ref.py
-    - tools/validators/validate_evidence_bundle.py
-    - tools/validators/validate_runtime_response_envelope.py
-    - tools/validators/validate_decision_envelope.py
-    - tools/validators/validate_run_receipt.py
-    - tools/validators/validate_ingest_receipt.py
-runner_hardening_change_evidence:
-  base_commit: cb8a46fff89861b8f0ca57c1c29bacf1fec885a5
-  runner_prior_blob: ce05ae25d0cb6fc29a2ea41db6c65a99ca5e13e6
-  workflow_prior_blob: 1694afdd762ce515b53fc8e9d7d51324c2d0929d
-  focused_test: tests/validators/test_jsonschema_runner.py
-  workflow: .github/workflows/validator-suite.yml
-  local_result: PASS; 10 tests
-related:
-  - ../README.md
-  - jsonschema_runner.py
-  - local_resolver.py
-  - public_safe_fixture.py
-  - run_all.py
-  - ../../../pyproject.toml
-  - ../../../Makefile
-  - ../../../.github/workflows/schema-validation.yml
-  - ../../../.github/workflows/validator-suite.yml
-  - ../../../tests/schemas/test_common_contracts.py
-  - ../../../tests/schemas/test_hydrology_alias_contracts.py
-  - ../../../tests/validators/test_jsonschema_runner.py
-  - ../../../schemas/contracts/v1/
-  - ../../../fixtures/contracts/v1/
-  - ../../../contracts/
-  - ../../../policy/
-  - ../../../data/receipts/
-  - ../../../data/proofs/
-  - ../../../release/
-  - ../../../packages/schema-registry/src/schema_registry/README.md
-  - ../../../docs/doctrine/directory-rules.md
-  - ../../../docs/adr/ADR-0001-schema-home--schemas-contracts-v1-is-canonical.md
-  - ../../../.github/PULL_REQUEST_TEMPLATE.md
-  - ../../../schemas/contracts/v1/receipts/generated_receipt.schema.json
-tags: [kfm, tools, validators, common, jsonschema, draft-2020-12, registry, resolver, fixtures, ci, fail-closed, deterministic, schema-registry, migration, correction, rollback]
-notes:
-  - "v0.4 pairs the shared-runner correction with ten deterministic standard-library tests, validator-suite execution, owning documentation, and a generated-work receipt."
-  - "The correction sorts both fixture lanes, requires each lane to be nonempty, labels expected schema rejection as EXPECTED_FAIL, keeps malformed or exceptional negative fixtures as FAIL, and removes the dead fixture-mode return-code branch."
-  - "No schema, semantic contract, policy, fixture payload, package, lifecycle object, proof, release object, application runtime, or public artifact is modified."
+current_path: "tools/validators/_common/README.md"
+truth_posture: "CONFIRMED local candidate input-selection checks and unchanged single-mode behavior / CONFIRMED thirty direct run callers, explicit format opt-in, full-profile compatibility orchestration and separate nine-family fixture export at the v0.6 authoring base / PROPOSED bounded input-selection correction and usage guidance / UNKNOWN exhaustive dynamic consumers, independent acceptance, ownership, production use and operational acceptance"
+historical_evidence_snapshot_repository: "bartytime4life/Kansas-Frontier-Matrix"
+historical_evidence_snapshot_repository_id: "1059091169"
+historical_evidence_snapshot_visibility: "public"
+historical_evidence_snapshot_base_ref: "main"
+historical_evidence_snapshot_base_commit: "cb8a46fff89861b8f0ca57c1c29bacf1fec885a5"
+historical_evidence_snapshot_prior_blob: "12df3198498356b32bf309a314eb255604b37415"
+historical_evidence_snapshot_jsonschema_runner_blob: "ce05ae25d0cb6fc29a2ea41db6c65a99ca5e13e6"
+historical_evidence_snapshot_local_resolver_blob: "171a2b8251d10fcc276107459a41056cdedc8ff5"
+historical_evidence_snapshot_run_all_blob: "7595f40bafb70f8eb4af51d73a74923cf77bcd5b"
+historical_evidence_snapshot_validators_parent_blob: "d94c63d3a57f309f739c034b0e2c388f798cfbe7"
+historical_evidence_snapshot_root_pyproject_blob: "3bba45d49de489c221734ee2446b21083f84fb28"
+historical_evidence_snapshot_makefile_blob: "898004b6bb7873543a431c3869a1b357e56d9eca"
+historical_evidence_snapshot_schema_validation_workflow_blob: "fd0e53722b9d8406c5fde052672f760f00f2626b"
+historical_evidence_snapshot_validator_suite_workflow_prior_blob: "1694afdd762ce515b53fc8e9d7d51324c2d0929d"
+historical_evidence_snapshot_common_schema_test_blob: "b04342cc034d7f1cc554e155fdd02d6e972976e6"
+historical_evidence_snapshot_schema_registry_namespace_readme_blob: "6c28c0152c8d17acec594e1442936b0a36f9f200"
+historical_evidence_snapshot_schema_home_adr_blob: "3c520ea8f2f8bcb3d478329a87d98b135ea335fd"
+historical_evidence_snapshot_bounded_direct_inventory: ["tools/validators/_common/README.md", "tools/validators/_common/jsonschema_runner.py", "tools/validators/_common/local_resolver.py", "tools/validators/_common/run_all.py"]
+historical_evidence_snapshot_hard_coded_run_all_entrypoints: ["tools/validators/validate_source_descriptor.py", "tools/validators/validate_evidence_ref.py", "tools/validators/validate_evidence_bundle.py", "tools/validators/validate_runtime_response_envelope.py", "tools/validators/validate_decision_envelope.py", "tools/validators/validate_run_receipt.py", "tools/validators/validate_ingest_receipt.py"]
+historical_runner_hardening_change_evidence_base_commit: "cb8a46fff89861b8f0ca57c1c29bacf1fec885a5"
+historical_runner_hardening_change_evidence_runner_prior_blob: "ce05ae25d0cb6fc29a2ea41db6c65a99ca5e13e6"
+historical_runner_hardening_change_evidence_workflow_prior_blob: "1694afdd762ce515b53fc8e9d7d51324c2d0929d"
+historical_runner_hardening_change_evidence_focused_test: "tests/validators/test_jsonschema_runner.py"
+historical_runner_hardening_change_evidence_workflow: ".github/workflows/validator-suite.yml"
+historical_runner_hardening_change_evidence_local_result: "PASS; 10 tests"
+related: ["../README.md", "jsonschema_runner.py", "local_resolver.py", "public_safe_fixture.py", "run_all.py", "../../../pyproject.toml", "../../../Makefile", "../../../.github/workflows/schema-validation.yml", "../../../.github/workflows/validator-suite.yml", "../../../tests/schemas/test_common_contracts.py", "../../../tests/schemas/test_hydrology_alias_contracts.py", "../../../tests/validators/test_jsonschema_runner.py", "../../../schemas/contracts/v1/", "../../../fixtures/contracts/v1/", "../../../contracts/", "../../../policy/", "../../../data/receipts/", "../../../data/proofs/", "../../../release/", "../../../packages/schema-registry/src/schema_registry/README.md", "../../../docs/doctrine/directory-rules.md", "../../../docs/adr/ADR-0001-schema-home--schemas-contracts-v1-is-canonical.md", "../../../.github/PULL_REQUEST_TEMPLATE.md", "../../../schemas/contracts/v1/receipts/generated_receipt.schema.json"]
+tags: ["kfm", "tools", "validators", "common", "jsonschema", "draft-2020-12", "registry", "resolver", "fixtures", "ci", "fail-closed", "deterministic", "schema-registry", "migration", "correction", "rollback"]
+notes: ["v0.6 rejects mixed fixture/file input before schema loading or dispatch, preserves single-mode behavior, and adds regression coverage for both argument orders and format-check settings. It also corrects aggregate execution guidance against run_all.py. Its authoring base is 58cd22004fe75863524d896690d0c0f1e1fba669; the earlier evidence snapshots below remain historical.", "v0.4 pairs the shared-runner correction with ten deterministic standard-library tests, validator-suite execution, owning documentation, and a generated-work receipt.", "The correction sorts both fixture lanes, requires each lane to be nonempty, labels expected schema rejection as EXPECTED_FAIL, keeps malformed or exceptional negative fixtures as FAIL, and removes the dead fixture-mode return-code branch.", "No schema, semantic contract, policy, fixture payload, package, lifecycle object, proof, release object, application runtime, or public artifact is modified."]
+classification: "readme; directory-readme; shared-validator-runtime; schema-resolution-helper; compatibility-boundary"
+owning_root: "tools/"
+responsibility: "Shared validator loading, input selection, fixture replay and compatibility orchestration; schema, evidence, policy, review and release authority remain external"
+historical_truth_posture: "CONFIRMED target v0.2 README; direct helper modules jsonschema_runner.py, local_resolver.py, and run_all.py; root jsonschema dependency; local recursive schemas/contracts/v1/**/*.schema.json indexing; $id skip and duplicate-$id failure behavior; Draft 2020-12 validator construction; seven hard-coded top-level fixture validators; Makefile schemas target; schema-validation and validator-suite workflows; focused standard-library runner tests; sorted, nonempty positive and negative fixture lanes; duplicate-member and non-finite-number rejection for candidate instances; explicit EXPECTED_FAIL diagnostics for schema-invalid negative fixtures; bounded exact-import search surfacing twenty validator scripts and six test modules; the package/schema-registry placeholder with working implementation still under this lane; and no direct network calls in the inspected helper modules / PROPOSED stable helper contract, structured result envelope, explicit compatibility policy, resource limits, exhaustive direct tests, extraction parity contract, migration, correction, and rollback rules / CONFLICTED hard-coded aggregation versus the broader consumer set; working local registry under tools versus proposed reusable schema-registry package / UNKNOWN exhaustive consumers, accepted public/private API status, format-keyword enforcement, schema dialect coverage outside Draft 2020-12, operational scale limits, emitted machine reports, release consumers, and production use / NEEDS VERIFICATION owners, CODEOWNERS, exhaustive helper and aggregate coverage, error/result schema, path-security controls, resource budgets, compatibility policy, package extraction ADR, consumer migration, deprecation window, and rollback"
 [/KFM_META_BLOCK_V2] -->
 
 <a id="top"></a>
@@ -109,7 +53,7 @@ notes:
 
 <p>
   <img alt="Status: draft" src="https://img.shields.io/badge/status-draft-yellow">
-  <img alt="Version: v0.5" src="https://img.shields.io/badge/version-v0.5-informational">
+  <img alt="Version: v0.6" src="https://img.shields.io/badge/version-v0.6-informational">
   <img alt="Maturity: executable" src="https://img.shields.io/badge/maturity-executable-success">
   <img alt="Schema dialect: Draft 2020-12" src="https://img.shields.io/badge/schema-Draft__2020--12-blue">
   <img alt="Network: none in helpers" src="https://img.shields.io/badge/network-none__in__helpers-success">
@@ -118,13 +62,13 @@ notes:
 </p>
 
 > [!IMPORTANT]
-> **This lane contains working code.** At the pinned repository snapshot it contains a local schema resolver, a shared JSON Schema runner, and a seven-entrypoint aggregate runner. The parent README's general warning that executable behavior needs verification does not erase the implementation evidence in this directory.
+> **This lane contains working code.** It contains a local schema resolver, a shared JSON Schema runner, bounded fixture helpers and a compatibility entrypoint for the canonical validator orchestrator. The original metadata snapshot is historical; the v0.6 execution guidance is checked against the December 2 authoring base.
 
 > [!CAUTION]
 > **A successful schema check proves only machine-shape conformance for the configured schema and instance.** It does not prove semantic correctness, evidence closure, source authority, rights, sensitivity safety, policy permission, release readiness, or public truth.
 
 > [!WARNING]
-> **Shared-helper changes have a broad blast radius.** A bounded exact-import search surfaced twenty validator scripts and six test modules importing `tools.validators._common.jsonschema_runner`. Treat signatures, output text, exit codes, registry behavior, path handling, and exception behavior as compatibility-sensitive until a formal migration says otherwise.
+> **Shared-helper changes have a broad blast radius.** The December 2 import/call inventory identifies thirty validator scripts that call `tools.validators._common.jsonschema_runner.run`, plus consumers of its loader and file-validation helpers. Treat signatures, output text, exit codes, registry behavior, path handling, and exception behavior as compatibility-sensitive until a formal migration says otherwise.
 
 **Quick links:** [Purpose](#purpose) · [Evidence](#current-evidence-and-maturity) · [Inventory](#confirmed-inventory) · [Architecture](#runtime-architecture) · [API](#current-helper-api) · [Registry](#local-schema-registry-contract) · [Runner](#json-schema-runner-contract) · [Aggregate](#aggregate-runner-contract) · [Outcomes](#exit-codes-outcomes-and-output) · [Fixtures](#fixture-mode) · [Consumers](#current-consumers-and-blast-radius) · [Authority](#authority-and-anti-collapse) · [Security](#path-security-resource-and-privacy-posture) · [Testing](#tests-and-ci) · [Gaps](#known-gaps-and-conflicts) · [Migration](#schema-registry-package-extraction-boundary) · [Belongs](#what-belongs-here) · [Done](#definition-of-done) · [Open](#open-verification-register) · [Rollback](#maintenance-correction-migration-and-rollback) · [Evidence ledger](#evidence-ledger)
 
@@ -141,7 +85,7 @@ Its responsibilities are narrow:
 3. create a `jsonschema.Draft202012Validator`;
 4. validate explicit JSON files;
 5. exercise paired `valid/` and `invalid/` fixture directories;
-6. run a small hard-coded set of top-level validators for `make schemas`.
+6. delegate `make schemas` to the canonical orchestrator's `full` profile while retaining the legacy fixture-inventory export.
 
 The durable question is:
 
@@ -157,18 +101,18 @@ This lane is not a generic domain utility bucket. It is not a hidden schema regi
 
 | Surface | Inspected status | Safe conclusion |
 |---|---|---|
-| `tools/validators/_common/README.md` | **CONFIRMED v0.3 before revision** | Documentation identified the fixture-mode defects corrected in v0.4. |
+| `tools/validators/_common/README.md` | **CONFIRMED historical v0.3 snapshot** | Earlier documentation identified the fixture-mode defects corrected in v0.4. |
 | `local_resolver.py` | **CONFIRMED executable** | Builds an in-memory local registry from `schemas/contracts/v1/**/*.schema.json`. |
 | `jsonschema_runner.py` | **CONFIRMED executable** | Loads Draft 2020-12 validators, validates files, and supports fixture mode. |
-| `run_all.py` | **CONFIRMED executable** | Runs seven hard-coded top-level validator entrypoints with `--fixtures`. |
+| `run_all.py` | **CONFIRMED executable** | Runs the canonical `full` profile; separately exports a nine-family legacy fixture inventory for consumers such as `schema-validation`. |
 | Root dependency | **CONFIRMED** | `jsonschema>=4.26.0,<5`; Python `>=3.11`. |
 | `make schemas` | **CONFIRMED wired** | Invokes `python tools/validators/_common/run_all.py`. |
 | `schema-validation` workflow | **CONFIRMED wired** | Installs the root project and runs `make schemas`. |
 | `validator-suite` workflow | **CONFIRMED wired** | Runs the focused runner tests, `make schemas`, and a fail-closed invalid-fixture check. |
 | Generic contract fixture tests | **CONFIRMED executable test code** | Uses `load_validator()` across selected schema families with fixture directories. |
-| Import consumers | **CONFIRMED bounded search** | Twenty validator scripts and six test modules import the shared runner. |
+| Import consumers | **CONFIRMED bounded search, December 2** | Thirty validator scripts call `run`; 81 Python files under `tools/` and `tests/` import the runner or its helpers. Dynamic imports are outside this inventory. |
 | Structured machine report | **NOT ESTABLISHED** | Current output is line-oriented `OK` / `EXPECTED_FAIL` / `FAIL` text plus process exit status. |
-| Focused shared-runner test suite | **CONFIRMED executable** | Ten standard-library cases cover explicit polarity, fixture polarity, ordering, non-vacuity, malformed input, exception containment, configuration, and no-input behavior; resolver and aggregate coverage remains partial. |
+| Focused shared-runner test suite | **CONFIRMED executable** | Standard-library cases cover input selection before schema loading, explicit/fixture polarity, ordering, non-vacuity, malformed input, exception containment, configuration and no-input behavior; resolver and aggregate coverage remains partial. |
 | Stable public API | **UNKNOWN** | Imports are widespread, but no semantic-version or compatibility policy is accepted. |
 | Production/runtime use | **UNKNOWN** | CI use is verified; deployed service or production release use is not. |
 
@@ -197,7 +141,7 @@ tools/validators/_common/
 | `local_resolver.py` | Build a local `$id` registry from canonical-candidate schema files | Does not decide schema admission, status, aliases, or canonicality. |
 | `jsonschema_runner.py` | Construct validator, validate explicit files, exercise fixture directories | Does not produce a governed `ValidationReport` object. |
 | `public_safe_fixture.py` | Bounded regular-file JSON parsing, duplicate/non-finite rejection, stable findings, and deterministic CLI reporting for synthetic public-safe profiles | Does not define any domain field, meaning, source role, evidence, policy, or release state. |
-| `run_all.py` | Sequentially invoke seven top-level validators in fixture mode | Not dynamic discovery and not the complete validator inventory. |
+| `run_all.py` | Compatibility invocation of the canonical `full` profile; retain the reviewed legacy inventory export | Selection and reporting belong to the canonical orchestrator and registry. |
 
 No `_common/__init__.py` was surfaced in bounded search. Current imports rely on the repository's Python path/package layout rather than an explicitly exported `_common` API module.
 
@@ -210,12 +154,14 @@ No `_common/__init__.py` was surfaced in bounded search. Current imports rely on
 ```mermaid
 flowchart LR
   ENTRY["Validator entrypoint"] --> RUN["jsonschema_runner.run(...)"]
-  RUN --> LOAD["load_validator(schema_path)"]
+  RUN --> INPUT{"Exactly one input mode?"}
+  INPUT -->|No| USAGE["Exit 2 before schema or input access"]
+  INPUT -->|Yes| LOAD["load_validator(schema_path)"]
   LOAD --> RES["local_resolver.build_registry(repo_root)"]
   RES --> ROOT["schemas/contracts/v1/**/*.schema.json"]
   RES --> REG["referencing.Registry keyed by $id"]
   LOAD --> VAL["Draft202012Validator(schema, registry=REG)"]
-  RUN --> MODE{"explicit files or --fixtures?"}
+  VAL --> MODE{"explicit files or --fixtures?"}
   MODE --> FILES["validate_files(...)"]
   MODE --> FIX["valid/ + invalid/ expectation checks"]
   FILES --> TEXT["OK / EXPECTED_FAIL / FAIL lines + exit code"]
@@ -276,7 +222,8 @@ Observed behavior:
 - rejects a permissive object placeholder that has no object-content assertions, so it cannot report a validation pass;
 - resolves repository root from `Path(__file__).resolve().parents[3]`;
 - builds the full local registry;
-- returns `Draft202012Validator(schema, registry=registry)`.
+- returns `Draft202012Validator(schema, registry=registry)` by default;
+- accepts keyword-only `check_formats=True` to add a `FormatChecker`; required per-consumer format policy remains separate.
 
 ### `validate_files(validator, files) -> int`
 
@@ -296,6 +243,8 @@ Observed behavior:
 
 - accepts positional files;
 - accepts `--fixtures`;
+- raises argparse usage `SystemExit(2)` when both are supplied, before schema loading or either validation branch;
+- preserves the keyword-only `check_formats` setting when loading the validator;
 - returns `2` before schema loading when neither explicit files nor fixture mode is supplied;
 - returns `1` with `FAIL schema` when the selected schema is a permissive object placeholder with no content assertions;
 - delegates explicit files to `validate_files`;
@@ -313,10 +262,13 @@ an established import contract.
 
 Observed behavior:
 
-- invokes seven top-level validator scripts sequentially;
-- passes `--fixtures`;
-- stops at the first non-zero exit code;
-- returns `0` only when all seven complete successfully.
+- loads `tools/validators/validator_registry.json` through the canonical loader;
+- invokes `orchestrate(..., profile="full")`;
+- prints the resulting JSON report;
+- returns the orchestrator's exit code.
+
+`RUNNER_VALIDATORS` remains a separate legacy fixture-inventory export. It does
+not determine the set executed by `main()`.
 
 These functions are currently import-consumed. Renaming, moving, changing signatures, changing exit codes, or changing output should be treated as a compatibility change.
 
@@ -377,6 +329,17 @@ Those decisions belong to accepted ADRs, schema/contract governance, validation 
 
 ## JSON Schema runner contract
 
+Select one input mode. The selection rule applies in either argument order.
+
+| Invocation | Meaning | Exit status |
+|---|---|---|
+| `candidate.json [more.json ...]` | Validate every supplied file | `0` or `1` |
+| `--fixtures` | Replay the configured positive and negative fixtures | `0` or `1` |
+| `--fixtures candidate.json` | Contradictory selection; no schema, fixture or candidate access | Usage `2` |
+| No arguments | Missing input; no schema access | `2` |
+
+Fixture success describes the fixture corpus. It cannot replace validation of a supplied candidate.
+
 ### Supported mode: explicit files
 
 Example:
@@ -423,7 +386,7 @@ Fixture mode separately verifies:
 
 ### Working-directory assumption
 
-The top-level entrypoints pass relative schema and fixture paths. The current commands therefore assume execution from repository root unless absolute paths are supplied by a caller.
+Wrappers that pass relative schema and fixture paths require repository-root execution. Other wrappers, including the top-level SourceDescriptor entrypoint, anchor those paths to their own repository root. Check the selected wrapper rather than assuming one policy for every caller.
 
 The local registry root is independently derived from `__file__`; the primary schema and fixture paths are not.
 
@@ -449,12 +412,20 @@ Do not treat the current console line as a governed `ValidationReport`.
 
 ## Aggregate runner contract
 
-`run_all.py` currently invokes:
+`run_all.py` delegates execution to the canonical orchestrator's `full`
+profile. Use [the registry](../validator_registry.json), [canonical entrypoint](../../validate_all.py)
+and [operator runbook](../../../docs/runbooks/VALIDATOR_ORCHESTRATOR.md)
+for selection, outcomes and child diagnostics.
+
+Its separate `RUNNER_VALIDATORS` export retains nine reviewed fixture families
+for compatibility consumers:
 
 ```text
 validate_source_descriptor.py
 validate_evidence_ref.py
 validate_evidence_bundle.py
+validate_layer_manifest.py
+validate_dataset_version.py
 validate_runtime_response_envelope.py
 validate_decision_envelope.py
 validate_run_receipt.py
@@ -470,24 +441,26 @@ validate_ingest_receipt.py
 ### Current behavior
 
 ```text
-for each hard-coded validator:
-  run Python entrypoint with --fixtures
-  if return code != 0:
-    stop and return that code
-return 0
+load canonical registry
+orchestrate profile="full"
+print JSON report
+return orchestrator exit code
 ```
 
 ### Boundary
 
-`run_all.py` is a **curated smoke/fixture aggregator**, not:
+`run_all.py` is a **compatibility entrypoint**, not:
 
 - automatic validator discovery;
 - a registry of every validator;
-- a proof that every schema family is covered;
+- a proof that every schema family or direct helper consumer is covered;
 - a complete release gate;
 - a parallel CI configuration authority.
 
-A bounded import search shows more shared-runner consumers than the seven aggregate entries. The seven-entrypoint list is therefore a selected subset, not the complete shared-runtime consumer inventory.
+The nine-family inventory export and the full-profile execution set have
+different purposes. Neither represents every direct shared-runner consumer.
+The observed December 2 `make schemas` execution selects 29 registered validators;
+consult the registry for later revisions.
 
 [Back to top](#top)
 
@@ -500,10 +473,13 @@ A bounded import search shows more shared-runner consumers than the seven aggreg
 | Code | Confirmed meaning |
 |---:|---|
 | `0` | Requested validation or fixture-polarity checks completed successfully. |
-| `1` | One or more explicit files failed; a fixture lane was empty; a valid fixture failed; an invalid fixture passed; a fixture could not be parsed or validated; or an aggregate child returned `1`. |
-| `2` | `run()` was called without explicit files and without `--fixtures`. |
+| `1` | One or more explicit files failed; a fixture lane was empty; a valid fixture failed; an invalid fixture passed; or a fixture could not be parsed or validated. |
+| `2` | No input was supplied, or `--fixtures` was combined with explicit files. The former returns `2`; the latter raises argparse `SystemExit(2)`. Both occur before schema loading. |
 
-Uncaught schema-loading, registry-construction, argument-parsing, or aggregate-subprocess errors may terminate with other interpreter/process behavior. They are not normalized into the table above.
+This table describes `jsonschema_runner.run()`. The aggregate command returns
+the canonical orchestrator's status instead. Uncaught schema-loading,
+registry-construction or argument-parsing errors may terminate with other
+interpreter/process behavior; they are not normalized by this helper.
 
 ### Console tokens
 
@@ -513,6 +489,7 @@ Uncaught schema-loading, registry-construction, argument-parsing, or aggregate-s
 | `EXPECTED_FAIL` | A declared-invalid fixture was rejected by its schema as required. | Expected polarity only; not a governed denial, policy result, or proof. |
 | `FAIL` | An explicit instance failed, fixture polarity was wrong, a fixture lane was empty, or fixture parsing/validation raised. | The first available diagnostic remains human-oriented and may include a path or schema message. |
 | `No files provided` | No files and no fixture flag were supplied. | Human text only; no reason-code object. |
+| `--fixtures cannot be combined with input files` | Conflicting selections were rejected before dispatch. | Usage text on stderr; no supplied path or candidate value is echoed. |
 
 ### Proposed stable reason-code families
 
@@ -570,7 +547,7 @@ Fixture JSON is parsed once in this path. A malformed negative fixture is a
 harness failure, not evidence of expected schema rejection. The prior combined
 validation pass and its unreachable `rc == 2` branch have been removed.
 
-The registry scan and both fixture lanes are explicitly sorted. Ten focused
+The registry scan and both fixture lanes are explicitly sorted. Focused
 standard-library tests pin this order, diagnostic polarity, non-vacuity, and
 bounded error behavior. Filesystem-order effects for these discovered fixtures
 are therefore **CONFIRMED corrected** for the tested path semantics.
@@ -581,10 +558,15 @@ are therefore **CONFIRMED corrected** for the tested path semantics.
 
 ## Current consumers and blast radius
 
-A bounded exact-import search surfaced:
+A December 2 inventory at `58cd22004fe75863524d896690d0c0f1e1fba669` surfaced:
 
-- **20 validator scripts** importing the shared runner;
-- **6 test modules** importing the shared runner or loader.
+- **30 validator scripts** calling the imported shared `run` function;
+- **81 literal importing Python files** in total: 51 under `tools/` and 30 under `tests/`, including loader/file-validation consumers.
+
+The input-selection correction affects `run` callers. Direct calls to
+`load_validator` and `validate_files` retain their behavior. This literal-import
+and AST-call inventory does not establish dynamic consumers or production use.
+The older twenty-script/six-test observation in the metadata snapshot remains historical.
 
 Confirmed consumer classes include:
 
@@ -745,14 +727,15 @@ Validation errors can echo schema messages, instance-derived values, or file pat
 
 ```text
 Makefile schemas
-  -> python tools/validators/_common/run_all.py
+  -> compatibility run_all.py
+  -> canonical orchestrator full profile
 
 schema-validation workflow
-  -> pip install -e .
+  -> schema/contract checks and legacy fixture-inventory inspection
   -> make schemas
 
 validator-suite workflow
-  -> pip install -e .
+  -> install declared dependencies and run repository guardrails
   -> focused test_jsonschema_runner.py suite
   -> make schemas
   -> explicit invalid EvidenceBundle must return non-zero
@@ -760,11 +743,12 @@ validator-suite workflow
 
 ### Confirmed focused runner coverage
 
-`tests/validators/test_jsonschema_runner.py` contains sixteen deterministic,
+`tests/validators/test_jsonschema_runner.py` contains deterministic,
 synthetic, standard-library cases for:
 
 - explicit valid and invalid exit/output polarity;
 - no-input exit `2` before schema loading;
+- mixed-input usage `2` before schema loading or either dispatch branch, covering valid, malformed, missing and explicit empty paths, both argument orders and both format-check settings;
 - sorted valid-then-invalid fixture order;
 - `EXPECTED_FAIL` diagnostics for schema-invalid negative fixtures;
 - nonempty valid and invalid lanes;
@@ -816,20 +800,21 @@ Passing these commands is implementation evidence for their declared scope only.
 | COMMON-01 | v0.2 said `run_all.py` needed code verification; current code is confirmed. | Corrected in v0.3 |
 | COMMON-02 | Fixture mode prints expected invalid fixtures as `FAIL` while the run may succeed. | Corrected in v0.4 with `EXPECTED_FAIL` |
 | COMMON-03 | `if rc == 2` after `validate_files()` is unreachable. | Corrected in v0.4; branch removed |
-| COMMON-04 | Aggregate runner is hard-coded to seven entrypoints while shared imports are broader. | CONFIRMED |
+| COMMON-04 | The historical seven-entry aggregate description conflated execution with compatibility inventory. | Corrected in v0.6: execution uses the full profile; the legacy export contains nine fixture families |
 | COMMON-05 | No structured `ValidationReport` output is emitted. | CONFIRMED absence |
 | COMMON-06 | Only the first validation error per explicit file is printed. | CONFIRMED |
-| COMMON-07 | Format-keyword enforcement is not explicitly configured in `load_validator()`. | NEEDS VERIFICATION |
+| COMMON-07 | Per-consumer format-enforcement requirements need reconciliation. | Explicit `check_formats` opt-in exists and is tested; required semantic posture remains separate |
 | COMMON-08 | Fixture iteration was not explicitly sorted in the CLI runner. | Corrected and directly tested in v0.4 |
-| COMMON-09 | Direct unit coverage for registry, aggregate, and remaining CLI error branches is incomplete. | PARTIAL; sixteen runner cases through v0.5 |
-| COMMON-10 | Relative schema/fixture paths assume repository-root execution. | CONFIRMED wrappers |
+| COMMON-09 | Direct unit coverage for registry, aggregate, and remaining CLI error branches is incomplete. | PARTIAL; input-selection coverage added in v0.6; registry and aggregate coverage remain incomplete |
+| COMMON-10 | Working-directory behavior varies across wrappers. | Relative paths require repository-root execution; anchored wrappers retain their own behavior |
 | COMMON-11 | Working registry logic overlaps a proposed `packages/schema-registry` extraction. | CONFLICTED |
 | COMMON-12 | Stable API, output, exit-code, and deprecation policy are absent. | NEEDS VERIFICATION |
 | COMMON-13 | Resource, path, symlink, timeout, and log-redaction limits are not established. | NEEDS VERIFICATION |
 | COMMON-15 | Candidate instances accepted duplicate members and non-finite numeric values through Python's permissive JSON defaults. | Corrected and directly tested in v0.5 |
+| COMMON-16 | Fixture mode ignored explicitly supplied candidate files. | Corrected and directly tested in v0.6; mixed selections reject before loading or dispatch |
 | COMMON-14 | ADR-0001 declares the intended schema home but remains `proposed`. | CONFIRMED status |
 
-This README records the remaining conditions and the bounded v0.4 corrections;
+This README records the remaining conditions and bounded corrections through v0.6;
 it does not claim the unresolved items are repaired.
 
 [Back to top](#top)
@@ -946,7 +931,7 @@ A helper belongs here only when it is:
 6. Decide whether all errors or only the first error are reported.
 7. Pin format-keyword enforcement posture.
 8. Add path, resource, timeout, and redaction controls.
-9. Reconcile the seven-entrypoint aggregate list with intended coverage.
+9. Reconcile canonical profile selection and the legacy inventory export with intended coverage.
 10. Decide retain-versus-extract for `packages/schema-registry`.
 11. Migrate consumers with parity tests and rollback.
 12. Update parent docs, workflows, and runbooks with verified behavior.
@@ -1080,10 +1065,10 @@ matching tests, documentation, and workflow expectations.
 | Current `_common` README | Prior scope and documentation lineage | Current code behavior by itself |
 | `local_resolver.py` | Registry root, sorted scan, `$id` skip, duplicate failure | Schema acceptance or alias policy |
 | `jsonschema_runner.py` | Validator construction, explicit file mode, fixture mode, output, exit paths | Semantic correctness or release readiness |
-| `run_all.py` | Seven hard-coded aggregate entries and fail-fast behavior | Complete validator coverage |
-| Top-level validator wrappers | Relative schema/fixture paths and shared-runner imports | All consumers or supported CWDs |
-| Exact-import search | Twenty validator and six test consumers surfaced | Exhaustive dependency graph |
-| `test_jsonschema_runner.py` | Sixteen synthetic cases for explicit and fixture polarity, strict candidate parsing, order, non-vacuity, errors, configuration, and exit behavior | Resolver internals, aggregate subprocess behavior, complete path/resource controls, or semantic validity |
+| `run_all.py` | Full-profile orchestration and the separate nine-family compatibility export | Complete direct-consumer or schema-family coverage |
+| Top-level validator wrappers | Wrapper-specific schema/fixture paths and shared-runner imports | All consumers or supported CWDs |
+| December 2 import/call inventory | Thirty direct `run` callers and 81 importing Python files under tools/tests | Exhaustive dynamic dependency graph or production use |
+| `test_jsonschema_runner.py` | Synthetic cases for input selection, explicit and fixture polarity, strict candidate parsing, order, non-vacuity, errors, configuration and exit behavior | Resolver internals, aggregate subprocess behavior, complete path/resource controls, or semantic validity |
 | `test_common_contracts.py` | Generic fixture polarity tests using `load_validator` | Direct coverage of every helper branch |
 | Makefile | `make schemas` invokes aggregate runner | Overall repository correctness |
 | Schema workflows | CI invokes the focused runner suite, `make schemas`, and a fail-closed invalid check | Production use or complete policy enforcement |
@@ -1103,6 +1088,7 @@ matching tests, documentation, and workflow expectations.
 | v0.2 | 2026-07-07 | Expanded shared-helper documentation while retaining implementation uncertainty. | Superseded |
 | v0.3 | 2026-07-16 | Grounded direct implementation, consumers, CI, exit/output behavior, fixture semantics, known defects, security/resource posture, and schema-registry extraction conflict. | Draft / repository-grounded |
 | v0.4 | 2026-08-01 | Corrected fixture ordering, non-vacuity, expected-invalid diagnostics, dead-branch behavior, direct runner tests, CI wiring, and current consumer/aggregate evidence. | Draft / repository-grounded |
+| v0.6 | 2026-12-02 | Reject mixed fixture/file selections before schema loading or dispatch; add regression coverage, document mode/exit behavior, refresh the bounded direct-caller inventory, and distinguish full-profile execution from the legacy fixture export. | Draft / repository-grounded |
 
 ---
 

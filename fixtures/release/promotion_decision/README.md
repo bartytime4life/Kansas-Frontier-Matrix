@@ -2,11 +2,11 @@
 doc_id: kfm://doc/fixtures-release-promotion-decision-readme
 title: fixtures/release/promotion_decision/README.md — PromotionDecision Fixture Family
 type: README
-version: v0.2
+version: v0.3
 status: draft; repository-grounded; nested-fixture-family; schema-paired; synthetic; no-network; non-authoritative
 owner: NEEDS VERIFICATION — no path-specific CODEOWNERS or accepted fixture steward was inspected for this update
 created: NEEDS VERIFICATION — file predates this versioned documentation contract
-updated: 2026-07-24
+updated: 2026-12-22
 supersedes: prior documentation at the same path; no fixture payload, contract, schema, policy, validator, release object, or runtime behavior is superseded
 policy_label: repository-facing; fixtures; release; promotion-decision; synthetic; public-safe; no-network; schema-validation; non-publisher
 owning_root: fixtures/
@@ -37,9 +37,9 @@ related:
   - ../../../tools/validators/_common/jsonschema_runner.py
   - ../../../docs/architecture/directory-rules.md
 notes:
-  - "This is a same-path Markdown modernization. It creates no sibling README, fixture payload, schema, contract, policy, validator, release object, or publication state."
+  - "The July evidence snapshot describes the prior revision. The December cases use synthetic data. HOLD remains in force."
   - "The current validator consumes direct-child valid/*.json and invalid/*.json files only; discovery is non-recursive."
-  - "The current shared runner treats valid files as schema-positive and invalid files as schema-negative, but an empty fixture inventory can still return success."
+  - "The shared runner requires at least one JSON file per lane. The promotion validator checks date-time format."
   - "Reference resolution, policy freshness, reviewer authority, rollback usability, release readiness, supersession, bounded public projection, and publication require separate consumers and are not established by this schema-only fixture family."
 [/KFM_META_BLOCK_V2] -->
 
@@ -100,7 +100,7 @@ Snapshot: `main@5128df3c0b2385045bcdbecb06283a260e21d7a7`, inspected on 2026-07-
 | Paired schema | **CONFIRMED** at [`promotion_decision.schema.json`](../../../schemas/contracts/v1/release/promotion_decision.schema.json); schema status is `PROPOSED` | Required fields, finite enum, closed properties, nested review shape, and hydrology ID condition are machine-declared |
 | Validator entry point | **CONFIRMED** at [`validate_promotion_decision.py`](../../../tools/validators/release/validate_promotion_decision.py) | Validator binds the paired schema to this fixture root |
 | Shared runner | **CONFIRMED** at [`jsonschema_runner.py`](../../../tools/validators/_common/jsonschema_runner.py) | `--fixtures` reads direct-child `valid/*.json` and `invalid/*.json` and enforces positive/negative schema expectations |
-| Fixture payload inventory | **UNKNOWN** | No exhaustive child-file listing or payload-by-payload review was available in this update |
+| December release fixtures | Three valid and four invalid additions | The original hydrology pair remains unchanged |
 | Evidence, policy, review, rollback, and release-readiness enforcement | **NEEDS VERIFICATION / not established by the schema runner** | Current evidence supports machine-shape validation only |
 | CI and branch-protection enforcement | **NEEDS VERIFICATION** | Workflow or file presence does not prove required-check enforcement |
 | Release or publication state | **DENIED as inference** | Fixtures and validation results cannot establish KFM publication |
@@ -110,10 +110,10 @@ Snapshot: `main@5128df3c0b2385045bcdbecb06283a260e21d7a7`, inspected on 2026-07-
 - Replaces the stale statement that `fixtures/release/README.md` was absent.
 - Replaces conditional “if present” wording for the contract, schema, validator, and child lanes with pinned repository evidence.
 - Narrows the family from broad promotion-gate behavior to the positive/negative JSON Schema behavior the current runner actually enforces.
-- Documents non-recursive discovery, `.json`-only inclusion, empty-inventory success, and the missing explicit format checker.
+- Documents required fixture coverage and timestamp validation.
 - Separates non-empty reference fields from actual evidence, policy, review, rollback, or release closure.
 - Removes supersession and bounded-public-summary cases from the current schema-fixture claim because the current schema has no fields for either concern.
-- Records the malformed-JSON hazard in the shared runner’s second expectation pass.
+- Tests the candidate hash on a synthetic release decision.
 
 [Back to top](#top)
 
@@ -176,13 +176,12 @@ Current implementation properties:
 - README, YAML, JSONL, nested directories, and other extensions are ignored by `--fixtures`;
 - every discovered `valid/*.json` file must produce zero schema errors;
 - every discovered `invalid/*.json` file must produce at least one schema error;
-- an empty valid/invalid inventory can return exit code `0`, so zero exit alone does not prove coverage exists;
-- the validator uses `Draft202012Validator` without an explicit format checker, so this README does not claim that `format: date-time` is enforced;
-- the runner reads discovered files once for general validation and again for lane expectation checks;
-- malformed JSON may be caught during the first pass but then raise during the second expectation pass, so stable fixtures should remain syntactically valid JSON.
+- both lanes require at least one JSON fixture.
+- the promotion CLI checks `decided_at` with the declared RFC 3339 dependency.
+- read and parse errors fail the run in either lane.
 
 > [!WARNING]
-> Keep `invalid/*.json` **parseable JSON**. Deliberate syntax errors are not reliable schema-negative fixtures under the current two-pass runner and can produce an operational traceback instead of a bounded expected rejection.
+> Keep `invalid/*.json` **parseable JSON**. A syntax error fails before the schema can evaluate the object.
 
 ### Direct-file mode
 
@@ -200,7 +199,7 @@ Direct-file mode reports schema validity only. It does not know whether the file
 
 ## Schema-confirmed shape
 
-The paired schema currently requires exactly these root fields and rejects additional root properties.
+The paired schema rejects undeclared fields. The candidate hash is conditional.
 
 | Field | Schema rule | What the current runner proves | What it does not prove |
 |---|---|---|---|
@@ -210,10 +209,11 @@ The paired schema currently requires exactly these root fields and rejects addit
 | `run_id` | non-empty string | String presence | Run existence or integrity |
 | `decision` | `APPROVE`, `DENY`, or `ABSTAIN` | Enum membership | Correctness or authority of the decision |
 | `evidence_ref` | non-empty string | String presence | Evidence resolution or admissibility |
+| `candidate_spec_hash` | Required for new release approvals | `sha256:` plus 64 lowercase hexadecimal digits | Agreement with the referenced candidate |
 | `evidence_bundle_uri` | non-empty string | String presence | EvidenceBundle existence, closure, or release state |
 | `rollback_card_uri` | non-empty string | String presence | RollbackCard existence or operational readiness |
 | `policy_bundle` | non-empty string | String presence | Policy bundle existence, version, freshness, hash, or decision result |
-| `decided_at` | string with declared `date-time` format | String type; format enforcement is **NEEDS VERIFICATION** | Freshness, UTC policy, ordering, or audit integrity |
+| `decided_at` | string with declared `date-time` format | RFC 3339 format in the CLI | Freshness, UTC policy, ordering, or audit integrity |
 | `review` | object requiring `reviewer` and `ticket`; no extra properties | Nested shape and non-empty strings | Reviewer identity, authority, independence, ticket existence, or approval |
 
 ### Hydrology condition
@@ -253,14 +253,9 @@ Adding one of those fields to a fixture should currently make it schema-invalid.
 
 ### Pairing rule
 
-Pair positive and negative cases when the relationship is stable and focused. Example:
+[release_approve.json](valid/release_approve.json) uses a synthetic hash. [release_missing_hash.json](invalid/release_missing_hash.json) removes only that field. Both are dated before December 22 to show that a date alone gives no exemption. `DENY` and `ABSTAIN` can omit the hash and always block release.
 
-```text
-valid/hydrology-approve-shape.json
-invalid/hydrology-invalid-id.json
-```
-
-The pair demonstrates a machine-shape boundary only. It does not create a real decision pair or promotion record.
+Only the release validator can check the legacy exception against all three pins — the decision path, exact decision bytes and candidate hash. Those retrospective pins supply no signature. HOLD remains in force.
 
 [Back to top](#top)
 
@@ -287,8 +282,8 @@ The pair demonstrates a machine-shape boundary only. It does not create a real d
 | Extra `supersedes` field | `invalid/` under current schema | Schema rejects additional property |
 | Supersession relationship between two decisions | Separate release-history/correction object and test | Current schema has no supersession field |
 | Bounded public summary | Separate projection contract/schema/fixture | Current schema has no public-summary field |
-| Malformed JSON syntax | Avoid as a stable fixture | May trigger operational exception rather than bounded expectation result |
-| No JSON files in either child lane | Coverage failure concept, but not currently enforced | `--fixtures` can return success |
+| Malformed JSON syntax | Operational failure | The runner returns exit code `1` |
+| Either lane is empty | Coverage failure | `--fixtures` exits `1` |
 
 [Back to top](#top)
 
@@ -360,7 +355,7 @@ Expected bounded behavior:
 
 - exit `0` when every discovered valid fixture is schema-valid and every discovered invalid fixture is schema-invalid;
 - nonzero when a discovered valid fixture has schema errors, an invalid fixture has no schema errors, or an operational read/parse failure occurs;
-- **zero fixtures may still yield exit `0`**, so reviewers must confirm inventory separately;
+- exit `1` when either lane is empty.
 - no evidence, policy, review-authority, rollback, release-readiness, or publication check is implied.
 
 ### Direct-file command
@@ -386,7 +381,6 @@ A passing fixture-family run proves only that:
 It does not prove:
 
 - fixture inventory completeness;
-- `date-time` format enforcement;
 - evidence reference resolution;
 - EvidenceBundle closure;
 - policy bundle existence or result;
@@ -406,11 +400,11 @@ It does not prove:
 |---|---|---|
 | Valid fixture is rejected | Schema, fixture, resolver, or runner compatibility needs investigation | “The release was denied” |
 | Invalid fixture is accepted | The negative case no longer violates the current schema or the fixture is misclassified | “Policy allowed the unsafe transition” |
-| Command exits `0` with no discovered fixtures | Runner completed without discovering a contradiction | “Fixture coverage is complete” |
+| Either lane has no JSON fixtures | The run fails | “Fixture coverage is complete” |
 | `APPROVE` fixture passes | The object shape admits the `APPROVE` enum value | “The candidate is approved or publishable” |
 | `DENY` fixture passes | The object shape admits the `DENY` enum value | “A real policy denial occurred” |
 | Reference strings are accepted | Required strings are non-empty | “Evidence, policy, review, or rollback resolved” |
-| Malformed JSON crashes or traces | Operational handling gap or unsuitable fixture design | “Expected schema rejection passed cleanly” |
+| Malformed JSON | Parse failure | “Expected schema rejection passed cleanly” |
 | Workflow is green | That workflow completed its configured checks for that revision | “KFM publication or production parity is proven” |
 
 When results conflict with the README, contract, or schema, preserve the evidence and classify the conflict. Do not silently change a fixture merely to restore green status.
@@ -508,6 +502,8 @@ The semantic contract also retains verification notes that predate the confirmed
 
 ## Verification status
 
+The following notes preserve the July 24, 2026 review. Re-run the validation command above for the current fixtures.
+
 | Check | Result |
 |---|---|
 | Target path and prior bytes | **CONFIRMED** at `main@5128df3c0b2385045bcdbecb06283a260e21d7a7`, blob `184c40ee4345b482df7a6f17c65e354e09114c7a` |
@@ -535,6 +531,8 @@ No executable repository checkout was mounted for this update. Remote file reads
 ---
 
 ## Rollback
+
+Revert the December fixtures with the matching contract and validator changes. The instructions below apply only to the July documentation revision.
 
 This is a documentation-only, same-path update.
 

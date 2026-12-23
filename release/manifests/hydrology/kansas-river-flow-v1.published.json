@@ -1,0 +1,103 @@
+{
+  "object_type": "ReleaseManifest",
+  "schema_version": "1.0.0",
+  "profile_status": "ACTIVE",
+  "execution_mode": "VERIFIED_BYTES",
+  "id": "release-manifest:3c493d9a03dd76eab3d74093",
+  "spec_hash": "sha256:3c493d9a03dd76eab3d740935083e654355294e29849d926a963108961183fc6",
+  "release_id": "release:hydrology:kansas-river-flow:v1",
+  "release_version": "v1",
+  "title": "Kansas river flow v1: yearly mean streamflow at Kansas USGS stream gauges, complete water years 1896-2026",
+  "lifecycle_state": "PUBLISHED",
+  "release_state": "RELEASED",
+  "artifact_count": 5,
+  "artifacts": [
+    {
+      "artifact_ref": "data/published/hydrology/kansas-river-flow/v1/gauge_annual_flow.csv",
+      "digest": "sha256:36348f05454f7ff4dfaff32243858068b236bf5072e3b913a6c0b5ab6c29c4df",
+      "media_type": "text/csv",
+      "role": "DATASET"
+    },
+    {
+      "artifact_ref": "data/published/hydrology/kansas-river-flow/v1/gauges.csv",
+      "digest": "sha256:c930fcbc3af20862bf0744cc5ab9e60f954007de4c4aa612a696505572af23df",
+      "media_type": "text/csv",
+      "role": "DATASET"
+    },
+    {
+      "artifact_ref": "data/published/hydrology/kansas-river-flow/v1/sha256sums.txt",
+      "digest": "sha256:b701e603c466c8159605b6241d49943f55cf33bbfa07ef9a9dcccdfb3264ebc5",
+      "media_type": "text/plain",
+      "role": "PROOF"
+    },
+    {
+      "artifact_ref": "data/published/hydrology/kansas-river-flow/v1/validation_report.json",
+      "digest": "sha256:e3f51a6757878de6c3e86603aad9182cd431e0e83bc74ec1835b24f1c1ae5b20",
+      "media_type": "application/json",
+      "role": "REPORT"
+    },
+    {
+      "artifact_ref": "data/raw/hydrology/kansas-river-flow/capture-manifest.json",
+      "digest": "sha256:ccd12d8a15efc98a570cd76c7539cf0da265b287890fb9a03f3692b5c102ec31",
+      "media_type": "application/json",
+      "role": "EVIDENCE_BUNDLE"
+    }
+  ],
+  "source_descriptor_refs": [
+    "https://waterservices.usgs.gov/nwis/stat/"
+  ],
+  "evidence_bundle_refs": [
+    "data/raw/hydrology/kansas-river-flow/capture-manifest.json"
+  ],
+  "policy_decision_refs": [],
+  "promotion_decision_refs": [
+    "release/promotion_decisions/hydrology/kansas-river-flow-v1.json"
+  ],
+  "review_record_refs": [],
+  "catalog_refs": [],
+  "proof_refs": [
+    "data/published/hydrology/kansas-river-flow/v1/sha256sums.txt"
+  ],
+  "receipt_refs": [
+    "data/processed/hydrology/kansas-river-flow/build-receipt.json"
+  ],
+  "attestation_refs": [],
+  "release_scope": {
+    "audience": "PUBLIC",
+    "rights_status": "APPROVED",
+    "sensitivity_status": "PUBLIC_SAFE",
+    "generalized": false,
+    "transform_receipt_refs": [],
+    "license": "Public domain (U.S. Government work); cite USGS",
+    "published_root": "data/published/hydrology/kansas-river-flow/v1"
+  },
+  "temporal": {
+    "assembled_at": "2026-12-18T00:00:00Z",
+    "released_at": "2026-12-22T17:45:00Z",
+    "effective_from": null,
+    "effective_to": null
+  },
+  "lineage": {
+    "previous_release_manifest_ref": "release/manifests/hydrology/kansas-river-flow-v1.json",
+    "previous_release_manifest_spec_hash": "sha256:3d72bd34a064a968f6838bfb98e4b4716bf663a08913ece1c392ba2e154de6aa",
+    "correction_refs": [],
+    "withdrawal_ref": null,
+    "rollback_ref": "docs/domains/hydrology/kansas-river-flow.md#rollback"
+  },
+  "provenance": {
+    "run_receipt_ref": "data/processed/hydrology/kansas-river-flow/build-receipt.json",
+    "release_tool_ref": "tools/release/publish_release.py",
+    "validator_implementation_ref": "tools/validators/release/validate_published_release.py"
+  },
+  "governance": {
+    "references_resolved": true,
+    "artifacts_verified": true,
+    "policy_evaluated": false,
+    "review_authenticated": false,
+    "signatures_verified": false,
+    "promotion_authorized": true,
+    "release_authorized": true,
+    "publication_authorized": true,
+    "public_use_allowed": true
+  }
+}

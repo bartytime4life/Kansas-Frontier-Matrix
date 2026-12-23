@@ -1,0 +1,13 @@
+{
+  "layer": {
+    "county_fips": [
+      "20001"
+    ],
+    "heritage": true,
+    "id": "L1"
+  },
+  "transition": {
+    "from": "internal",
+    "to": "public"
+  }
+}

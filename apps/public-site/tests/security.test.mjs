@@ -216,7 +216,11 @@ test("bundle checks fail closed on secrets, missing files, expiry and oversized 
   });
   assert.equal(check(clean).status, 0);
   const cases = [
-    ["secret", "contains private key", (d) => writeFileSync(join(d, "assets/styles.css"), "-----BEGIN PRIVATE KEY-----")],
+    // Exercise generic and algorithm-specific PEM labels without generating any key material.
+    ...["PRIVATE KEY", "RSA PRIVATE KEY"].map(label => [
+      label.replaceAll(" ", "-"), "contains private key",
+      d => writeFileSync(join(d, "assets/styles.css"), `/* Synthetic header: -----BEGIN ${label}----- */`),
+    ]),
     ["missing", "missing required file", (d) => rmSync(join(d, "favicon.svg"))],
     ["expired", "Expires is missing or past", (d) => writeFileSync(join(d, ".well-known/security.txt"), "Contact: https://example.com\nExpires: 2000-01-01T00:00:00Z\n")],
     ["size", "limit 10485760", (d) => writeFileSync(join(d, "assets/og.png"), Buffer.alloc(11 * 1024 * 1024))],

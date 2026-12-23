@@ -1,0 +1,16 @@
+{
+  "id": "promo:atmosphere:kansas-county-climate:v1",
+  "version": "v1",
+  "domain": "atmosphere",
+  "run_id": "data/processed/atmosphere/kansas-county-climate/build-receipt.json",
+  "decision": "APPROVE",
+  "evidence_ref": "release/manifests/atmosphere/kansas-county-climate-v1.json",
+  "evidence_bundle_uri": "data/raw/atmosphere/kansas-county-climate/capture-manifest.json",
+  "rollback_card_uri": "docs/domains/atmosphere/kansas-county-climate.md#rollback",
+  "policy_bundle": "none-evaluated: owner decision only; no policy engine evaluates releases yet",
+  "decided_at": "2026-12-18T08:51:19Z",
+  "review": {
+    "reviewer": "project-owner",
+    "ticket": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6555"
+  }
+}

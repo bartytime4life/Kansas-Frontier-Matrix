@@ -1,5 +1,6 @@
 """The unified origin preserves native desk permissions and private sessions."""
 from email.message import Message
+import hashlib
 import io
 import json
 from pathlib import Path
@@ -86,16 +87,40 @@ class WorkspaceTests(unittest.TestCase):
         self.assertEqual(workspace.ai.status()['preparation']['prepared'],3)
 
     def test_shared_shell_navigation_uses_one_origin_without_frames(self):
-        for route, active in (("/working-data", "working-nav"), ("/library", "library-nav")):
+        for route, active in (("/working-data", "working-nav"), ("/library", "library-nav"), ("/research", "research-nav")):
             code, body, headers = self.request(route, headers=self.auth)
             self.assertEqual(code, 200)
             text = body.decode()
             self.assertIn('href="/working-data"', text)
             self.assertIn('href="/library"', text)
+            self.assertIn('href="/research"', text)
             self.assertIn('aria-current="page" id="' + active + '"', text)
             self.assertNotIn('<iframe', text)
             self.assertNotIn(self.server.token, text)
             self.assertEqual(headers['Content-Type'], 'text/html')
+
+    def test_research_uses_the_studio_account_gate(self):
+        code, _, headers = self.request("/research")
+        self.assertEqual(code, 303)
+        self.assertEqual(headers["Location"], "/sign-in")
+        code, _, _ = self.request("/api/workspace/research/catalog")
+        self.assertEqual(code, 401)
+
+    def test_dataset_evidence_uses_authenticated_admin_and_existing_store(self):
+        route = "/api/workspace/acceptance/datasets"
+        self.assertEqual(self.request(route)[0], 401)
+        self.assertEqual(self.request(route, headers={**self.auth, "X-KFM-CSRF": "incorrect"})[0], 403)
+        status, body, _ = self.request(route, headers=self.auth)
+        self.assertEqual(status, 200)
+        item = json.loads(body)["items"][0]
+        detail = "/api/workspace/acceptance/dataset?item=" + item["id"] + "&sha256=" + item["sha256"]
+        status, body, _ = self.request(detail, headers=self.auth)
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(body)["state"], "matched")
+        self.assertEqual(self.request("/api/workspace/acceptance/datasets.js", headers={
+            "Cookie": self.account_headers["Cookie"]})[0], 200)
+        self.assertEqual(self.request(detail, method="POST", headers=self.auth)[0], 403)
+        self.assertFalse((self.store.root / "acceptance.sqlite3").exists())
 
     def test_workspace_data_require_session_host_and_origin(self):
         for route in ("/api/workspace/working/overview", "/api/workspace/library/items?limit=1"):
@@ -132,6 +157,41 @@ class WorkspaceTests(unittest.TestCase):
         code, body, _ = self.request('/api/workspace/working/items/'+item['id'], headers=self.auth)
         self.assertEqual(code, 200)
         self.assertEqual(json.loads(body)['sha256'], item['sha256'])
+
+    def test_working_source_receipt_is_bound_to_indexed_bytes_and_omits_url(self):
+        root = self.base / 'working'
+        path = Path('data/raw/sql-feeds/fixture-feed/sample-capture.csv')
+        original = root / path
+        original.parent.mkdir(parents=True)
+        original.write_text('name,latitude,longitude\nsynthetic,38.5,-98.5\n')
+        intake.analyze(root)
+        code, body, _ = self.request('/api/workspace/working/items?text=sample-capture', headers=self.auth)
+        self.assertEqual(code, 200)
+        item = json.loads(body)['items'][0]
+        route = '/api/workspace/working/items/' + item['id']
+        receipt_path = Path('data/receipts/ingest/sql-feeds/fixture-feed/sample-capture.csv.json')
+        receipt = root / receipt_path
+        receipt.parent.mkdir(parents=True)
+        record = {'format':'kfm-sql-feed-receipt-v1', 'feed':'fixture-feed', 'path':path.as_posix(),
+                  'sha256':item['sha256'], 'bytes':original.stat().st_size,
+                  'source_url':'https://example.test/capture?scope=synthetic-review', 'retrieved_at':'2026-11-28T00:00:00Z'}
+        raw = json.dumps(record).encode()
+        receipt.write_bytes(raw)
+        self.assertEqual(self.request(route, headers={'Origin':self.server.origin})[0], 401)
+        code, body, _ = self.request(route, headers=self.auth)
+        self.assertEqual(code, 200)
+        self.assertEqual(json.loads(body)['source_receipt'], {
+            'feed':'fixture-feed','providerHost':'example.test','retrievedAt':record['retrieved_at'],
+            'path':receipt_path.as_posix(),'sha256':hashlib.sha256(raw).hexdigest(),
+        })
+        self.assertNotIn(b'synthetic-review', body)
+        for change in ({'sha256':'0'*64}, {'path':'data/raw/sql-feeds/fixture-feed/another.csv'},
+                       {'source_url':'https://test:key@example.test/capture'}):
+            with self.subTest(change=change):
+                receipt.write_text(json.dumps({**record,**change}))
+                code, body, _ = self.request(route, headers=self.auth)
+                self.assertEqual(code, 200)
+                self.assertNotIn('source_receipt', json.loads(body))
 
     def test_workspace_does_not_add_arbitrary_file_or_api_routes(self):
         for route in ('/api/workspace/other/overview', '/api/workspace/working/not-a-route'):

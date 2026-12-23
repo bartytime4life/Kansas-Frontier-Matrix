@@ -27,8 +27,8 @@ when that service is gone (it answered 404 from 2026-11-03; ``NASR_CYCLE_ANCHOR`
 edition in the feed state changes; an edition whose zip is not posted yet (404) is retried next run. Seven members
 (APT_BASE, APT_RWY, APT_RWY_END, APT_ATT, APT_RMK, APT_CON, APT_ARS) are cut on ``STATE_CODE`` = KS into seven
 ``kfm_nasr_*`` tables, each keyed by its member name (``APT_BASE``), kept as ``APT_BASE/APT_BASE-<edition>-KS``.
-APT_BASE and APT_RWY_END get a point from their decimal coordinates. A problem in one member is reported after the
-other members are done. 4,610 rows on 2026-11-03. License: public domain (17 U.S.C. 105).
+APT_BASE and APT_RWY_END get a point from their decimal coordinates. All seven member cuts are validated before
+any SQL row replacement, then their versions and cohort state commit together. 4,610 rows on 2026-11-03. License: public domain (17 U.S.C. 105).
 
 ``obstacles``: FAA Digital Obstacle File, the daily national zip ``aeronav.faa.gov/Obst_Data/DAILY_DOF_DAT.ZIP``
 (15.6 MB; the faa.gov DOF page itself refuses our User-Agent). Its one ``DOF.DAT`` is fixed-width; the four header
@@ -82,7 +82,7 @@ import xml.etree.ElementTree as ET
 import zipfile
 
 from tools.local_data import sql_feeds as core
-from tools.local_data.sql_feed_hazards import age_days, csv_bytes, keep_version, number, read_csv, save_state
+from tools.local_data.sql_feed_hazards import age_days, csv_bytes, keep_version, load_version, number, read_csv, save_state
 from tools.local_data.sql_feeds import FeedError
 
 # --- Shared ----------------------------------------------------------------------------------------
@@ -259,7 +259,14 @@ def nasr_edition(ctx) -> str:
         if not found:
             raise FeedError("NASR_EDITION_UNREADABLE")
         month, day, year = found.groups()
-        return f"{year}-{month}-{day}"
+        try:
+            selected = date.fromisoformat(f"{year}-{month}-{day}")
+        except ValueError:
+            raise FeedError("NASR_EDITION_UNREADABLE") from None
+        today = ctx.now().date()
+        if not selected <= today < selected + timedelta(days=NASR_CYCLE_DAYS) or (selected - NASR_CYCLE_ANCHOR).days % NASR_CYCLE_DAYS:
+            raise FeedError("NASR_EDITION_NOT_CURRENT")
+        return selected.isoformat()
     cycles = (ctx.now().date() - NASR_CYCLE_ANCHOR).days // NASR_CYCLE_DAYS
     return str(NASR_CYCLE_ANCHOR + timedelta(days=NASR_CYCLE_DAYS * cycles))
 
@@ -283,6 +290,36 @@ def _nasr_rows(path: Path, stem: str):
     return line_rows(path, header, width, _nasr_values(stem), code="NASR")
 
 
+def _prepare_nasr_members(archive_body: bytes, edition: str):
+    """Validate every Kansas member before any active SQL rows are replaced.
+
+    Keep malformed non-geometry records as private diagnostics, but require
+    their leading edition field to agree. Malformed geometry rows fail closed.
+    """
+    expected = date.fromisoformat(edition).strftime("%Y/%m/%d")
+    prepared, problems = {}, []
+    for stem in NASR_FILES:
+        try:
+            header = [c.upper() for c in NASR_COLUMNS[stem]]
+            lines, malformed, dropped = cut_lines(member(archive_body, stem + ".csv", "NASR"), header, state_at=3, code="NASR")
+            if malformed and stem in ("APT_BASE", "APT_RWY", "APT_RWY_END"):
+                raise FeedError("NASR_GEOMETRY_ROW_MALFORMED")
+            for line in lines[1:]:
+                fields = _fields(line.decode("utf-8", "strict").rstrip("\r\n"), ",")
+                if not fields or fields[0] != expected:
+                    raise FeedError("NASR_ROW_EDITION_MISMATCH")
+                if len(fields) == len(header):
+                    _nasr_values(stem)(fields)
+            prepared[stem] = (core.gz(b"".join(lines)), malformed, dropped, len(lines) - 1)
+        except (FeedError, UnicodeError) as error:
+            problems.append(f"{stem}: {error}")
+    if problems:
+        raise FeedError("NASR_FILES_FAILED " + "; ".join(problems))
+    if not prepared["APT_BASE"][3]:
+        raise FeedError("NASR_KANSAS_AIRPORTS_EMPTY")
+    return prepared
+
+
 def airports(ctx) -> dict:
     db = core.open_db(ctx)
     try:
@@ -298,24 +335,44 @@ def airports(ctx) -> dict:
             ctx.note("nasr_edition_not_posted", edition=edition, url=url)
             return {"state": "not_posted", "edition": edition}
         archive = {"bytes": len(fetched.body), "sha256": core.sha256(fetched.body)}
-        summary, problems = {"edition": edition, "rows": 0, "loaded": [], "unchanged": []}, []
-        for stem in NASR_FILES:
+        prepared = _prepare_nasr_members(fetched.body, edition)
+        staged = {}
+        # RAW keeps/receipts are immutable; a failed SQL transaction can leave
+        # these private candidates for deterministic retry, never public data.
+        for stem, (body, malformed, dropped, count) in prepared.items():
+            digest = core.sha256(body)
+            name = f"{stem}/{stem}-{edition}-KS-{digest[:12]}.csv.gz"
+            staged[stem] = core.store_raw(
+                ctx, "airports", name, body, url=fetched.url, fetched=fetched,
+                extra={"key": stem, "archive": archive, "citation": NASR_CITATION,
+                       "dropped_lines": dropped, "edition": edition, "license": PUBLIC_DOMAIN,
+                       "malformed_lines": malformed, "rows": count, "terms": NASR_TERMS})
+        summary = {"edition": edition, "rows": 0, "loaded": [], "unchanged": []}
+        with core.pipeline_lock(ctx):
+            if core.get_state(db, "airports") != state:
+                raise FeedError("NASR_COHORT_CHANGED")
+            core.guard(ctx)
+            db.execute("BEGIN IMMEDIATE")
             try:
-                header = [c.upper() for c in NASR_COLUMNS[stem]]
-                lines, malformed, dropped = cut_lines(member(fetched.body, stem + ".csv", "NASR"), header, state_at=3, code="NASR")
-                result = keep_version(ctx, db, feed="airports", source_id=NASR_SOURCE, key=stem, name=f"{stem}/{stem}-{edition}-KS", ext=".csv.gz",
-                                      body=core.gz(b"".join(lines)), url=fetched.url, fetched=fetched, table=NASR_TABLES[stem],
-                                      width=len(NASR_COLUMNS[stem]) + (2 if stem in NASR_GEOMETRY else 1), rows=lambda path, stem=stem: _nasr_rows(path, stem),
-                                      extra={"archive": archive, "citation": NASR_CITATION, "dropped_lines": dropped, "edition": edition,
-                                             "license": PUBLIC_DOMAIN, "malformed_lines": malformed, "rows": len(lines) - 1, "terms": NASR_TERMS})
-            except FeedError as error:
-                problems.append(f"{stem}: {error}")
-                continue
-            summary["unchanged" if result["state"] == "unchanged" else "loaded"].append(stem)
-            summary["rows"] += result["rows"]
-        if problems:
-            raise FeedError("NASR_FILES_FAILED " + "; ".join(problems))
-        save_state(ctx, db, "airports", {"edition": edition})
+                for stem, (path, digest) in staged.items():
+                    result = load_version(
+                        db, ctx, source_id=NASR_SOURCE, key=stem, path=path, digest=digest,
+                        url=fetched.url, table=NASR_TABLES[stem],
+                        width=len(NASR_COLUMNS[stem]) + (2 if stem in NASR_GEOMETRY else 1),
+                        rows=_nasr_rows(path, stem), manage_transaction=False)
+                    summary["unchanged" if result["state"] == "unchanged" else "loaded"].append(stem)
+                    summary["rows"] += result["rows"]
+                # Bind the complete edition to all seven content digests,
+                # even when an empty cut is byte-identical to a prior edition.
+                core.set_state(db, ctx, "airports", {
+                    "edition": edition, "archive": archive,
+                    "members": {stem: digest for stem, (_, digest) in staged.items()},
+                })
+                db.execute("COMMIT")
+            except BaseException:
+                if db.in_transaction:
+                    db.execute("ROLLBACK")
+                raise
         return summary
     finally:
         db.close()

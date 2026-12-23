@@ -59,7 +59,9 @@ test("local imagery read mode is explicit, exact-origin, read-only and denies cr
   const origin = "http://127.0.0.1:4173", route = "/api/earth-engine-context/catalog";
   assert.equal(localImageryReadAllowed(new Request(origin+route), origin), true);
   assert.equal(localImageryReadAllowed(new Request(origin+route), undefined), false);
-  for (const host of ["https://site.example", "http://127.0.0.1:4174", "http://localhost:4173", "http://127.0.0.1.evil.test:4173"]) assert.equal(localImageryReadAllowed(new Request(host+route), origin), false);
+  const lookalike = new URL(origin);
+  lookalike.hostname += ".evil.test";
+  for (const host of ["https://site.example", "http://127.0.0.1:4174", "http://localhost:4173", lookalike.origin]) assert.equal(localImageryReadAllowed(new Request(host+route), origin), false);
   for (const suffix of ["/stage", "/activate", "/install"]) assert.equal(localImageryReadAllowed(new Request(origin+"/api/earth-engine-context"+suffix), origin), false);
   assert.equal(localImageryReadAllowed(new Request(origin+route,{method:"POST"}),origin),false);
   // Hyphenated set and layer IDs (terrain sets, PRISM layers) are ordinary tile reads.

@@ -1,0 +1,51 @@
+{
+  "object_type": "BuildRunReceipt",
+  "dataset_id": "kansas-county-earthquakes",
+  "version": "v1",
+  "built_on": "2026-12-18",
+  "generator": "pipelines/domains/hazards/kansas_county_earthquakes.py",
+  "generator_sha256": "sha256:7778b690de5285d8f005b0657e9a2524725608198b0e9e7363a7b0fb9e47d2a4",
+  "build_command": "python pipelines/domains/hazards/kansas_county_earthquakes.py build RAW_DIR",
+  "verify_command": "python pipelines/domains/hazards/kansas_county_earthquakes.py verify",
+  "environment": {
+    "python": "3.13.18"
+  },
+  "inputs": [
+    {
+      "key": "capture-manifest (53 pinned ComCat answers)",
+      "path": "data/raw/hazards/kansas-county-earthquakes/capture-manifest.json",
+      "sha256": "sha256:f3250c94afa8fd56736942bbf2fdaad5a940c901c9f636d12e97a0f065e50b90"
+    },
+    {
+      "key": "kansas-county-history-v1 county_versions.csv",
+      "sha256": "sha256:4d34ca4740fed83244d780a7187a43e9111d3f2883050a37a0647a75409d9ae6"
+    },
+    {
+      "key": "kansas-county-history-v1 county_boundaries.geojson",
+      "sha256": "sha256:46adc6b8591ceb5d89a91059a1b1ea6402905027f8bca924c83fb88018a9de2f"
+    }
+  ],
+  "outputs": [
+    {
+      "path": "data/processed/hazards/kansas-county-earthquakes/v1/county_earthquake_summary.csv",
+      "sha256": "sha256:2596d2b5ee40c73aae1e15fcb23a15f168d78efbebf7b3ce185b94c5c9597a31"
+    },
+    {
+      "path": "data/processed/hazards/kansas-county-earthquakes/v1/county_earthquakes.csv",
+      "sha256": "sha256:f3954bdb54db6e6a47109aa58c36fefe321fcb95fa99774e4c9f28e672e718a8"
+    },
+    {
+      "path": "data/processed/hazards/kansas-county-earthquakes/v1/county_earthquakes_by_year.csv",
+      "sha256": "sha256:f344ebeb68f960c20bf179ee7a738646c50f6d890efdd5ea82d48c4158e4ce9d"
+    },
+    {
+      "path": "data/processed/hazards/kansas-county-earthquakes/v1/sha256sums.txt",
+      "sha256": "sha256:a18ece6cb4cd00d5723924ee5cac13599cee9fd464349aaa073b6bc80a5ea7ab"
+    },
+    {
+      "path": "data/processed/hazards/kansas-county-earthquakes/v1/validation_report.json",
+      "sha256": "sha256:2a650ae59e8d246551f9d9125003732efa7ef0adc65a5b325fd13dc4c53e5ae5"
+    }
+  ],
+  "deterministic": "two builds from the same inputs gave identical checksums on 2026-12-18"
+}

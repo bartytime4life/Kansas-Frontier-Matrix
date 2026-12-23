@@ -21,8 +21,9 @@ of the three, only it filters by state) is read weekly into ``kfm_usgs_series`` 
 Steps in each run:
 1. Load every Kansas value USGS modified since the last run, from one statewide ``last_modified``
    window that overlaps the last window by a day. A full page is cut at the sample's modification-time
-   quartiles; a page full at one instant is cut by day. These windows bring new days, provisional
-   edits, and approvals and corrections of any age, since each of them changes ``last_modified``.
+   quartiles; a page full at one instant or a provider timeout is split by observation date. The windows
+   bring new days, provisional edits, and approvals and corrections of any age, all of which change
+   ``last_modified``.
 2. Backfill the full records of up to ``max_records`` series: 1,810 series, so about 6 runs (300 a run). A
    record is asked for in spans of ``RECORD_CHUNK_YEARS`` from the year before the series' recorded beginning.
 3. After the backfill, re-read ``ROTATION_PER_RUN`` records a run, so values USGS deleted go within a
@@ -156,6 +157,12 @@ def _page(ctx, collection: str, params: dict, needed, reason: str):
     return fetched, header, rows
 
 
+def _query_timeout(error: FeedError) -> bool:
+    # USGS also uses HTTP 400 for malformed requests. Only its explicit cancellation can be split.
+    return str(error).startswith("HTTP_400 ") and (error.provider_message or "").startswith(
+        "Long running query has been cancelled")
+
+
 def _dated(ctx, collection: str, params: dict, start: date, end: date, needed, reason: str):
     """Every row with ``time`` in start..end (inclusive dates), halving a window whose answer fills a page.
 
@@ -166,10 +173,7 @@ def _dated(ctx, collection: str, params: dict, start: date, end: date, needed, r
         try:
             fetched, header, rows = _page(ctx, collection, {**params, "time": f"{a}/{b}"}, needed, reason)
         except FeedError as error:
-            # USGS uses 400 for a server-cancelled long query as well as invalid inputs.
-            # Only the explicit cancellation is split; a malformed query remains an error.
-            if (a == b or not str(error).startswith("HTTP_400 ")
-                    or not (error.provider_message or "").startswith("Long running query has been cancelled")):
+            if a == b or not _query_timeout(error):
                 raise
             mid = a + (b - a) // 2
             windows[:0] = [(a, mid), (mid + timedelta(days=1), b)]
@@ -395,6 +399,21 @@ def _cut(window: list, header, rows) -> list[list]:
     return [[a, b, str(start), str(mid)], [a, b, str(mid + timedelta(days=1)), last]]
 
 
+def _split_modified_dates(window: list, today: date) -> list[list]:
+    """Narrow the observation dates while retaining the entire modification interval."""
+    a, b, first, last = window
+    start = date.fromisoformat(first) if first else EARLIEST
+    end = date.fromisoformat(last) if last else today
+    if start >= end:
+        return []
+    if not last and start.year < end.year:
+        middle = date(end.year, 1, 1) - timedelta(days=1)
+    else:
+        middle = start + (end - start) // 2
+    next_day = middle + timedelta(days=1)
+    return [[a, b, str(next_day), last], [a, b, first, str(middle)]]
+
+
 def _modified(ctx, db, state: dict, max_requests: int) -> tuple[dict, dict]:
     """Load every Kansas daily value modified since the last window, statewide."""
     now = _stamp(ctx.now())
@@ -409,9 +428,20 @@ def _modified(ctx, db, state: dict, max_requests: int) -> tuple[dict, dict]:
         window = pending[0]
         params = {**DAILY_QUERY, "state_code": KANSAS, "last_modified": f"{window[0]}/{window[1]}"}
         if window[2] or window[3]:
-            params["time"] = f"{window[2] or EARLIEST}/{window[3] or '..'}"
-        fetched, header, rows = _page(ctx, "daily", params, DAILY_FIELDS, "USGS_DAILY_COLUMNS_CHANGED")
+            params["time"] = f"{window[2] or '..'}/{window[3] or '..'}"
         requests += 1
+        try:
+            fetched, header, rows = _page(ctx, "daily", params, DAILY_FIELDS, "USGS_DAILY_COLUMNS_CHANGED")
+        except FeedError as error:
+            if not _query_timeout(error):
+                raise
+            splits = _split_modified_dates(window, _moment(end).date())
+            if not splits:
+                raise
+            pending[:1] = splits
+            state = _save(ctx, db, "usgs-daily", {**state, "modified_pending": pending, "modified_window_end": end})
+            ctx.note("feed_query_split", collection="daily", window=window, reason="USGS_QUERY_TIMEOUT")
+            continue
         if len(rows) >= PAGE:
             pending[:1] = _cut(window, header, rows)
             continue

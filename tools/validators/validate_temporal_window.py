@@ -17,7 +17,8 @@ import re
 import stat
 import sys
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime
+from decimal import Decimal
 from itertools import islice
 from pathlib import Path
 from typing import Mapping, Sequence
@@ -32,6 +33,11 @@ FIXTURE_ROOT = REPO_ROOT / "fixtures/contracts/v1/common/temporal_window"
 MAX_FILE_BYTES = 1_000_000
 MAX_JSON_DEPTH = 64
 MAX_SCHEMA_FINDINGS = 100
+RFC3339 = re.compile(
+    r"[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt](?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]"
+    r"(?:\.([0-9]+))?(?:[Zz]|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])"
+)
+Instant = tuple[int, Decimal]
 
 
 class DuplicateKeyError(ValueError):
@@ -214,7 +220,14 @@ def _load_json_object(path: Path) -> tuple[dict[str, object] | None, list[Findin
 def _load_schema_validator() -> Draft202012Validator:
     schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
     Draft202012Validator.check_schema(schema)
-    return Draft202012Validator(schema, format_checker=FormatChecker())
+    checker = FormatChecker()
+
+    @checker.checks("date-time")
+    def aware_datetime(value: object) -> bool:
+        # Keep schema format enforcement without optional format packages.
+        return not isinstance(value, str) or _parse_aware_datetime(value)[0] is not None
+
+    return Draft202012Validator(schema, format_checker=checker)
 
 
 def _json_pointer(parts: Sequence[object]) -> str:
@@ -275,24 +288,36 @@ def _schema_findings(
     return findings
 
 
-def _parse_aware_datetime(value: object) -> tuple[datetime | None, bool]:
-    """Return a UTC datetime and whether a parseable timestamp lacked a zone."""
+def _parse_aware_datetime(value: object) -> tuple[Instant | None, bool]:
+    """Return an exact UTC instant and whether a parseable value lacked a zone."""
 
     if not isinstance(value, str):
         return None, False
-    normalized = value[:-1] + "+00:00" if value.endswith("Z") else value
+    normalized = value[:-1] + "+00:00" if value.endswith(("Z", "z")) else value
     try:
         parsed = datetime.fromisoformat(normalized)
     except ValueError:
         return None, False
     if parsed.tzinfo is None or parsed.utcoffset() is None:
         return None, True
-    return parsed.astimezone(timezone.utc), False
+    match = RFC3339.fullmatch(value)
+    if match is None:
+        return None, False
+    # Separate seconds and fractions avoid datetime truncation, Decimal context
+    # rounding, and UTC conversion overflow beyond the local calendar's bounds.
+    seconds = (
+        parsed.toordinal() * 86400
+        + parsed.hour * 3600
+        + parsed.minute * 60
+        + parsed.second
+        - int(parsed.utcoffset().total_seconds())
+    )
+    return (seconds, Decimal("0." + (match[1] or "0"))), False
 
 
 def _semantic_findings(candidate: Mapping[str, object]) -> list[Finding]:
     findings: list[Finding] = []
-    parsed: dict[str, datetime] = {}
+    parsed: dict[str, Instant] = {}
 
     for field in ("start", "end"):
         timestamp, timezone_missing = _parse_aware_datetime(candidate.get(field))

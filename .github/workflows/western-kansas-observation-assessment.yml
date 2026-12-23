@@ -12,9 +12,17 @@ name: western-kansas-observation-assessment
       - "tools/validators/validate_forecast_product.py"
       - "schemas/contracts/v1/common/forecast_product.schema.json"
       - "tests/validators/test_drought_multiclock_replay.py"
+      - "tests/validators/test_drought_rehearsal_timestamp_precision.py"
       - "tests/validators/test_validate_forecast_product.py"
       - "data/receipts/generated/genrec-drought-multiclock-20261117.json"
       - "tests/validators/test_western_kansas_observation_assessment.py"
+      - "tests/validators/test_western_kansas_join_integrity.py"
+      - "tests/validators/test_western_kansas_timestamp_precision.py"
+      - "data/receipts/generated/genrec-drought-join-integrity-20261130.json"
+      - "data/receipts/generated/genrec-drought-resampling-integrity-20261130.json"
+      - "data/receipts/generated/genrec-drought-reference-integrity-20261130.json"
+      - "data/receipts/generated/genrec-drought-time-precision-20261130.json"
+      - "data/receipts/generated/genrec-drought-rehearsal-precision-20261130.json"
       - "tests/validators/test_western_kansas_observation_assessment_registry.py"
       - "data/receipts/generated/genrec-western-kansas-observation-assessment-current-binding-20260815.json"
       - "data/receipts/generated/genrec-issue-2899-invalid-timestamp-boundary-20260906.json"
@@ -30,9 +38,17 @@ name: western-kansas-observation-assessment
       - "tools/validators/validate_forecast_product.py"
       - "schemas/contracts/v1/common/forecast_product.schema.json"
       - "tests/validators/test_drought_multiclock_replay.py"
+      - "tests/validators/test_drought_rehearsal_timestamp_precision.py"
       - "tests/validators/test_validate_forecast_product.py"
       - "data/receipts/generated/genrec-drought-multiclock-20261117.json"
       - "tests/validators/test_western_kansas_observation_assessment.py"
+      - "tests/validators/test_western_kansas_join_integrity.py"
+      - "tests/validators/test_western_kansas_timestamp_precision.py"
+      - "data/receipts/generated/genrec-drought-join-integrity-20261130.json"
+      - "data/receipts/generated/genrec-drought-resampling-integrity-20261130.json"
+      - "data/receipts/generated/genrec-drought-reference-integrity-20261130.json"
+      - "data/receipts/generated/genrec-drought-time-precision-20261130.json"
+      - "data/receipts/generated/genrec-drought-rehearsal-precision-20261130.json"
       - "tests/validators/test_western_kansas_observation_assessment_registry.py"
       - "data/receipts/generated/genrec-western-kansas-observation-assessment-current-binding-20260815.json"
       - "data/receipts/generated/genrec-issue-2899-invalid-timestamp-boundary-20260906.json"
@@ -78,8 +94,11 @@ jobs:
         run: >-
           python -m pytest -q
           tests/validators/test_western_kansas_observation_assessment.py
+          tests/validators/test_western_kansas_join_integrity.py
+          tests/validators/test_western_kansas_timestamp_precision.py
           tests/validators/test_western_kansas_observation_assessment_registry.py
           tests/validators/test_drought_multiclock_replay.py
+          tests/validators/test_drought_rehearsal_timestamp_precision.py
           tests/validators/test_validate_forecast_product.py
       - name: Run exact synthetic case polarity
         run: python tools/validators/evidence/validate_western_kansas_observation_assessment.py --cases
@@ -106,6 +125,25 @@ jobs:
             data/receipts/generated/genrec-drought-multiclock-20261117.json \
             --repo-root . \
             --artifact-git-ref fbea5cf1560500f13902c34263827acf26639c8c
+          python tools/validators/validate_generated_receipt.py \
+            data/receipts/generated/genrec-drought-join-integrity-20261130.json \
+            --repo-root . \
+            --artifact-git-ref 41411a995276898617c81d7dd14668d0a681b11e
+          python tools/validators/validate_generated_receipt.py \
+            data/receipts/generated/genrec-drought-resampling-integrity-20261130.json \
+            --repo-root . \
+            --artifact-git-ref 0596063b27ddd1b0512729438c40788d3bc0eaa8
+          python tools/validators/validate_generated_receipt.py \
+            data/receipts/generated/genrec-drought-reference-integrity-20261130.json \
+            --repo-root . \
+            --artifact-git-ref 9770c9fd1e78c95717311f9bfbf444d6fd2f4c35
+          python tools/validators/validate_generated_receipt.py \
+            data/receipts/generated/genrec-drought-time-precision-20261130.json \
+            --repo-root . \
+            --artifact-git-ref 2cdb32693a1e25142909f275198bdc8ea86714fe
+          python tools/validators/validate_generated_receipt.py \
+            data/receipts/generated/genrec-drought-rehearsal-precision-20261130.json \
+            --repo-root .
       - name: Record trust boundary
         if: always()
         run: |

@@ -453,6 +453,32 @@ class SedsTests(FeedCase):
                                 "(SELECT COUNT(*) FROM kfm_eia_seds_categories), (SELECT COUNT(*) FROM kfm_eia_seds_category_series)"),
                          [(2, 5, 2, 1)])
 
+    def test_an_unreadable_download_is_retried_before_loading(self):
+        good = seds_zip()
+        archives = iter([good[:-22], good])
+        self.web.routes[census.SEDS_URL] = lambda _: next(archives)
+        self.assertEqual(census.eia_seds(self.ctx)["state"], "loaded")
+        self.assertEqual(self.web.calls, [census.SEDS_MANIFEST, census.SEDS_URL, census.SEDS_URL])
+        self.assertEqual(self.q("SELECT COUNT(*) FROM kfm_eia_seds_values"), [(5,)])
+        self.assertEqual([entry["reason"] for entry in self.logs if entry["event"] == "feed_download_retry"],
+                         ["SEDS_ARCHIVE_UNREADABLE"])
+
+    def test_unreadable_downloads_or_wrong_layout_leave_last_good_release(self):
+        census.eia_seds(self.ctx)
+        saved = self.q("SELECT * FROM kfm_feed_state WHERE feed='eia-seds'")
+        self.web.routes[census.SEDS_MANIFEST] = manifest("2027-06-25T15:00:00-04:00")
+        for archive, code, attempts in [(seds_zip()[:-22], "SEDS_ARCHIVE_UNREADABLE", 2),
+                                        (zipped({"different.txt": ""}), "SEDS_FORMAT_CHANGED missing SEDS.txt", 1)]:
+            with self.subTest(code=code):
+                self.web.calls.clear()
+                self.web.routes[census.SEDS_URL] = archive
+                with self.assertRaisesRegex(core.FeedError, code):
+                    census.eia_seds(self.ctx)
+                self.assertEqual(self.web.calls.count(census.SEDS_URL), attempts)
+                self.assertEqual(self.q("SELECT * FROM kfm_feed_state WHERE feed='eia-seds'"), saved)
+                self.assertEqual(self.q("SELECT COUNT(*) FROM kfm_eia_seds_values"), [(5,)])
+                self.assertEqual(list((self.root / "tmp-sql-feeds").iterdir()), [])
+
     def test_changed_series_fields_stop_the_feed(self):
         broken = seds_series("TERCB", "KS", [])
         del broken["data"]

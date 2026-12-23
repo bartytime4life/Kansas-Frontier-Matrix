@@ -15,17 +15,26 @@ extends:
   - Atlas v1.1 §24.6 Master Pipeline Gate Reference (RAW → PUBLISHED)  # CONFIRMED doctrine
   - DOM-SETTLE Settlements/Infrastructure domain dossier (sections A–L)  # CONFIRMED doctrine
   - KFM Encyclopedia §6.2 — domain dossier file family (README, ARCHITECTURE, PRESERVATION_MATRIX, VERIFICATION_BACKLOG)
+owning_root: docs/
+responsibility: "Describe the preservation matrix for settlements and infrastructure."
+truth_posture: "NEEDS VERIFICATION — this navigation repair leaves substantive claims and approval status unchanged."
 related:
   - ../../doctrine/directory-rules.md
   - ../../doctrine/trust-membrane.md
   - ../../doctrine/lifecycle-law.md
   - ../../architecture/contract-schema-policy-split.md
-  - ../README.md                                  # docs/domains/ landing — TODO link target
-  - ./README.md                                   # docs/domains/settlements-infrastructure/ — TODO link target
-  - ./ARCHITECTURE.md                             # PROPOSED sibling — NEEDS VERIFICATION
-  - ./VERIFICATION_BACKLOG.md                     # PROPOSED sibling — NEEDS VERIFICATION
-  - ../archaeology/PRESERVATION_MATRIX.md         # PROPOSED sibling-domain crosswalk
-  - ../people-dna-land/PRESERVATION_MATRIX.md     # PROPOSED sibling-domain crosswalk
+  # docs/domains/ landing — TODO link target
+  - docs/domains/README.md
+  # docs/domains/settlements-infrastructure/ — TODO link target
+  - docs/domains/settlements-infrastructure/README.md
+  # PROPOSED sibling — NEEDS VERIFICATION
+  - docs/domains/settlements-infrastructure/ARCHITECTURE.md
+  # PROPOSED sibling — NEEDS VERIFICATION
+  - docs/domains/settlements-infrastructure/VERIFICATION_BACKLOG.md
+  # PROPOSED sibling-domain crosswalk
+  - docs/domains/archaeology/PRESERVATION_MATRIX.md
+  # PROPOSED sibling-domain crosswalk
+  - docs/domains/people-dna-land/PRESERVATION_MATRIX.md
   - ../../registers/DRIFT_REGISTER.md
   - ../../registers/VERIFICATION_BACKLOG.md
   - ../../adr/README.md

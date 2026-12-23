@@ -1,0 +1,160 @@
+{
+  "profile": "kfm.synthetic-pmtiles.v1",
+  "synthetic": true,
+  "version": 3,
+  "tile": {
+    "z": 0,
+    "x": 0,
+    "y": 0,
+    "extent": 4096,
+    "sourceLayer": "markers"
+  },
+  "compression": "none",
+  "initialHeaderRange": "bytes=0-16383",
+  "fixtures": [
+    {
+      "name": "base",
+      "file": "pmtiles-base.pmtiles",
+      "bytes": 32876,
+      "sha256": "84bc27e63aad24125ff78297c4c66e9c36eea5605f676f603a517091ca725283",
+      "metadataOffset": 132,
+      "metadataLength": 141,
+      "tileOffset": 32768,
+      "tileBytes": 108,
+      "tileSha256": "f138e91463ad567650027dade44244c87b5ff885c8d15864254ae0d743711eb3",
+      "visibleIds": [
+        101,
+        202
+      ],
+      "features": [
+        {
+          "id": 101,
+          "tileCoordinate": [
+            1920,
+            1984
+          ],
+          "properties": {
+            "revision": "base",
+            "synthetic": true
+          },
+          "coordinate": [
+            -11.25,
+            5.615985819155334
+          ]
+        },
+        {
+          "id": 202,
+          "tileCoordinate": [
+            2176,
+            2112
+          ],
+          "properties": {
+            "revision": "base",
+            "synthetic": true
+          },
+          "coordinate": [
+            11.25,
+            -5.615985819155334
+          ]
+        },
+        {
+          "id": 909,
+          "tileCoordinate": [
+            3072,
+            2048
+          ],
+          "properties": {
+            "revision": "base",
+            "synthetic": true
+          },
+          "coordinate": [
+            90.0,
+            0.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "replacement",
+      "file": "pmtiles-replacement.pmtiles",
+      "bytes": 32884,
+      "sha256": "96ed0e6fac735c45458df9a916f8070699bb4565f5cc5bb7787ecdd1d3955fe9",
+      "metadataOffset": 132,
+      "metadataLength": 148,
+      "tileOffset": 32768,
+      "tileBytes": 116,
+      "tileSha256": "1d66d40455a94f80a8341082a2616befec13626753599eb47f4ca51e2b405d61",
+      "visibleIds": [
+        202,
+        303
+      ],
+      "features": [
+        {
+          "id": 202,
+          "tileCoordinate": [
+            1984,
+            2016
+          ],
+          "properties": {
+            "revision": "replacement",
+            "synthetic": true
+          },
+          "coordinate": [
+            -5.625,
+            2.8113711933311296
+          ]
+        },
+        {
+          "id": 303,
+          "tileCoordinate": [
+            2112,
+            2080
+          ],
+          "properties": {
+            "revision": "replacement",
+            "synthetic": true
+          },
+          "coordinate": [
+            5.625,
+            -2.8113711933311296
+          ]
+        },
+        {
+          "id": 919,
+          "tileCoordinate": [
+            1024,
+            2048
+          ],
+          "properties": {
+            "revision": "replacement",
+            "synthetic": true
+          },
+          "coordinate": [
+            -90.0,
+            0.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "empty",
+      "file": "pmtiles-empty.pmtiles",
+      "bytes": 32768,
+      "sha256": "4b361621af0c7347ec10043049300987fe118c4d22bc17ce0b81b5735b1706b8",
+      "metadataOffset": 128,
+      "metadataLength": 142,
+      "tileOffset": 32768,
+      "tileBytes": 0,
+      "tileSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "visibleIds": [],
+      "features": []
+    },
+    {
+      "name": "malformed",
+      "file": "pmtiles-malformed.pmtiles",
+      "bytes": 32876,
+      "sha256": "b7075fa3cfcaf67192856b5e627ba34a839d343f5e5fda780d2aa57dc1bba24b",
+      "expectedError": "Wrong magic number for PMTiles archive"
+    }
+  ]
+}

@@ -1,0 +1,112 @@
+{
+  "object_type": "ReleaseManifest",
+  "schema_version": "1.0.0",
+  "profile_status": "ACTIVE",
+  "execution_mode": "VERIFIED_BYTES",
+  "id": "release-manifest:cab5b0f2dae1313269507102",
+  "spec_hash": "sha256:cab5b0f2dae131326950710251f571378440cff9ff26874b2757d703461c7df1",
+  "release_id": "release:settlements-infrastructure:kansas-places:v1",
+  "release_version": "v1",
+  "title": "Kansas places v1: counted towns 1900-2020, historical towns and military posts",
+  "lifecycle_state": "PUBLISHED",
+  "release_state": "RELEASED",
+  "artifact_count": 6,
+  "artifacts": [
+    {
+      "artifact_ref": "data/published/settlements-infrastructure/kansas-places/v1/place_population.csv",
+      "digest": "sha256:4cc68666b97560aff048dd878f568a3d7534f34e8363d443b63d37e3687de359",
+      "media_type": "text/csv",
+      "role": "DATASET"
+    },
+    {
+      "artifact_ref": "data/published/settlements-infrastructure/kansas-places/v1/places.csv",
+      "digest": "sha256:b5afd8a8314d78ca3edd9e7368b78edf531ed91b57a6a120ba7a1ceabaa705dd",
+      "media_type": "text/csv",
+      "role": "DATASET"
+    },
+    {
+      "artifact_ref": "data/published/settlements-infrastructure/kansas-places/v1/places.lpf.geojson",
+      "digest": "sha256:23acef5eac7bdd80491ba147b2e1538fbfca44c365e6e7507565529427e54aee",
+      "media_type": "application/geo+json",
+      "role": "DATASET"
+    },
+    {
+      "artifact_ref": "data/published/settlements-infrastructure/kansas-places/v1/sha256sums.txt",
+      "digest": "sha256:b465bafa04136b9564e7c2f174d25a22a5f4dade475b3d7c26cde3646b5dc44d",
+      "media_type": "text/plain",
+      "role": "PROOF"
+    },
+    {
+      "artifact_ref": "data/published/settlements-infrastructure/kansas-places/v1/validation_report.json",
+      "digest": "sha256:09bfcb6a0f74bc334932192474785ec8336c5f2a32b0ca1b5e3caf14cce882d9",
+      "media_type": "application/json",
+      "role": "REPORT"
+    },
+    {
+      "artifact_ref": "data/raw/settlements-infrastructure/kansas-places/capture-manifest.json",
+      "digest": "sha256:6e3dda034f8a279dad645bf87c8a6f0954f9b3c16ded1268c6611f65550b2915",
+      "media_type": "application/json",
+      "role": "EVIDENCE_BUNDLE"
+    }
+  ],
+  "source_descriptor_refs": [
+    "https://ksdata.ku.edu/ksdata/ksah/population/2pop33.xls",
+    "https://prd-tnm.s3.amazonaws.com/StagedProducts/GeographicNames/Topical/HistoricalFeatures_National_Text.zip",
+    "https://prd-tnm.s3.amazonaws.com/StagedProducts/GeographicNames/Topical/PopulatedPlaces_National_Text.zip",
+    "https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2020_Gazetteer/2020_gaz_place_20.txt"
+  ],
+  "evidence_bundle_refs": [
+    "data/raw/settlements-infrastructure/kansas-places/capture-manifest.json"
+  ],
+  "policy_decision_refs": [],
+  "promotion_decision_refs": [
+    "release/promotion_decisions/settlements-infrastructure/kansas-places-v1.json"
+  ],
+  "review_record_refs": [],
+  "catalog_refs": [],
+  "proof_refs": [
+    "data/published/settlements-infrastructure/kansas-places/v1/sha256sums.txt"
+  ],
+  "receipt_refs": [
+    "data/receipts/settlements-infrastructure/kansas-places/build-receipt.json"
+  ],
+  "attestation_refs": [],
+  "release_scope": {
+    "audience": "PUBLIC",
+    "rights_status": "APPROVED",
+    "sensitivity_status": "PUBLIC_SAFE",
+    "generalized": false,
+    "transform_receipt_refs": [],
+    "license": "U.S. Census Bureau Gazetteer and USGS GNIS (public domain), plus census counts as compiled in KU IPSR Kansas Statistical Abstract table 2pop33; KU IPSR permits reproduction on condition that sources are cited; cite each source",
+    "published_root": "data/published/settlements-infrastructure/kansas-places/v1"
+  },
+  "temporal": {
+    "assembled_at": "2026-12-17T00:00:00Z",
+    "released_at": "2026-12-22T17:45:00Z",
+    "effective_from": null,
+    "effective_to": null
+  },
+  "lineage": {
+    "previous_release_manifest_ref": "release/manifests/settlements-infrastructure/kansas-places-v1.json",
+    "previous_release_manifest_spec_hash": "sha256:51621ca8ec450d92116dd5ec3427d48be0aa39c1dafd19226964630bb7d8825b",
+    "correction_refs": [],
+    "withdrawal_ref": null,
+    "rollback_ref": "docs/domains/settlements-infrastructure/kansas-places.md#rollback"
+  },
+  "provenance": {
+    "run_receipt_ref": "data/receipts/settlements-infrastructure/kansas-places/build-receipt.json",
+    "release_tool_ref": "tools/release/publish_release.py",
+    "validator_implementation_ref": "tools/validators/release/validate_published_release.py"
+  },
+  "governance": {
+    "references_resolved": true,
+    "artifacts_verified": true,
+    "policy_evaluated": false,
+    "review_authenticated": false,
+    "signatures_verified": false,
+    "promotion_authorized": true,
+    "release_authorized": true,
+    "publication_authorized": true,
+    "public_use_allowed": true
+  }
+}

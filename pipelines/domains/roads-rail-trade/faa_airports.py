@@ -14,11 +14,13 @@ import stat
 import zipfile
 import rfc8785
 
+from connectors.faa.edition import reviewed_edition
+
 VERSION = "faa-apt-v1"
 FIELDS = ("EFF_DATE", "SITE_NO", "SITE_TYPE_CODE", "STATE_CODE", "ARPT_ID", "ARPT_NAME", "CITY",
           "COUNTY_NAME", "COUNTY_ASSOC_STATE", "FACILITY_USE_CODE", "OWNERSHIP_TYPE_CODE",
           "ARPT_STATUS", "LAT_DECIMAL", "LONG_DECIMAL", "ELEV", "ICAO_ID", "SURVEY_METHOD_CODE")
-SOURCE = "https://www.faa.gov/air_traffic/flight_info/aeronav/aero_data/NASR_Subscription/2026-10-01/"
+SOURCE = reviewed_edition("2026-10-01").subscription_url
 
 
 def canonical(value):
@@ -42,7 +44,7 @@ def _record(original, edition, archive_sha256, retrieved_at):
     ref = {"ref": "kfm://aviation/airport/" + revision, "kind": "record", "bundle_ref": bundle_id}
     bundle = {"bundle_id": bundle_id, "claim_scope": "FAA landing facility reference edition; research/context only, not navigation or flight planning.",
               "evidence_refs": [ref], "source_records": ["sha256:" + archive_sha256, row_digest],
-              "citations": [SOURCE], "rights": {"license": "FAA source; independent product rights review required"},
+              "citations": [reviewed_edition(edition.isoformat()).subscription_url], "rights": {"license": "FAA source; independent product rights review required"},
               "sensitivity": {"level": "quarantine", "reason": "Unadmitted aviation candidate", "applied_at": retrieved_at},
               "transforms": ["kfm:transform:faa-apt:v1"], "checksums": {"archive": "sha256:" + archive_sha256, "record": row_digest}}
     bundle["spec_hash"] = {"value": sha(canonical(bundle))}
@@ -69,7 +71,11 @@ def prepare(archive, receipt, *, states=("KS",)):
         raise ValueError("CAPTURE_INTEGRITY_FAILED")
     edition = date.fromisoformat(receipt["edition"])
     retrieved = datetime.fromisoformat(receipt["retrieved_at"].replace("Z", "+00:00"))
-    if retrieved.tzinfo is None or receipt.get("source_id") != "faa-nasr-apt" or receipt.get("url") != "https://nfdc.faa.gov/webContent/28DaySub/extra/01_Oct_2026_APT_CSV.zip" or edition.isoformat() != "2026-10-01":
+    try:
+        descriptor = reviewed_edition(edition.isoformat())
+    except ValueError:
+        raise ValueError("CAPTURE_BINDING_INVALID") from None
+    if retrieved.tzinfo is None or receipt.get("source_id") != "faa-nasr-apt" or receipt.get("url") != descriptor.archive_url:
         raise ValueError("CAPTURE_BINDING_INVALID")
     with zipfile.ZipFile(io.BytesIO(archive)) as z:
         members = z.infolist()
@@ -85,7 +91,7 @@ def prepare(archive, receipt, *, states=("KS",)):
     rows = csv.DictReader(io.StringIO(raw.decode("utf-8-sig"), newline=""))
     # Exact header set/order pinned from the inspected edition, including unused columns.
     header_digest = hashlib.sha256(canonical(rows.fieldnames)).hexdigest()
-    if header_digest != HEADER_DIGEST:
+    if header_digest != descriptor.header_sha256:
         raise ValueError("SCHEMA_DRIFT")
     records, rejects, seen = [], [], set()
     total = 0
@@ -152,6 +158,7 @@ def verify_candidate(candidate):
         raise ValueError("CANDIDATE_STATE_INVALID")
     try:
         edition = date.fromisoformat(candidate["edition"])
+        reviewed_edition(edition.isoformat())
         if not isinstance(candidate["records"], list):
             raise ValueError
         seen = set()
@@ -171,4 +178,4 @@ def verify_candidate(candidate):
 
 
 # Updated only after an explicit schema review; populated from the exact official edition.
-HEADER_DIGEST = "5a6f818d3a354dfb983a166b964bf2dc7dc4f42b5ac5395a3345c137e7f0c02f"
+HEADER_DIGEST = reviewed_edition("2026-10-01").header_sha256
