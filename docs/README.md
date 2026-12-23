@@ -234,6 +234,7 @@ This index covers the 214 guides and records under `docs/` at `ccdf1e3d`. Dates 
 - [Kansas source desk continuity · 2026-12-08](kansas-source-desk-continuity-20261208.md)
 - [Labs public data](labs-public-data.md)
 - [Labs scroll repair · 2026-11-28](labs-scroll-repair-20261128.md)
+- [Page scrolling repair · 2026-12-23](page-scroll-repair-20261223.md)
 - [Library coverage review · 2026-10-31](library-coverage-review-20261031.md)
 - [Live investigation review · 2026-11-19](live-investigation-review-20261119.md)
 - [Map research tools](map-research-tools.md)

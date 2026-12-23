@@ -16,7 +16,7 @@ export function CountyWaterSection({ fips, name }: { fips: string; name: string 
       ? <>No USGS stream gauge with a daily discharge record stands in {name}.</>
       : <>USGS has measured daily stream flow at {gauges.length} {gauges.length === 1 ? "gauge" : "gauges"} in {name}{oldest && <>, starting {historyDate(oldest)}</>}. {reporting === 0 ? "None still reports." : `${reporting} still ${reporting === 1 ? "reports" : "report"}.`}</>} {watersheds.length > 0 && <>{watersheds.length} small {watersheds.length === 1 ? "watershed (HUC12) is" : "watersheds (HUC12) are"} centred in the county.</>}</p>
     {gauges.length > 0 && <GaugeTimeline gauges={gauges} through={source.nwisRetrieved} name={name} />}
-    {gauges.length > 0 && <table className={`${styles.table} ${styles.placesTable}`}>
+    {gauges.length > 0 && <div className={styles.tableScroll} role="group" aria-label="Stream gauges table" tabIndex={0}><table className={`${styles.table} ${styles.placesTable}`}>
       <thead><tr><th scope="col">Gauge</th><th scope="col">Status</th><th scope="col">Daily flow record</th><th scope="col">Drains (sq mi)</th></tr></thead>
       <tbody>{gauges.map(gauge => <tr key={gauge.site}>
         <td><a href={usgsStationHref(gauge.site)} target="_blank" rel="noopener noreferrer" title={`${gauge.name} · USGS ${gauge.site}`}>{readableStation(gauge.name)} ↗</a></td>
@@ -24,7 +24,7 @@ export function CountyWaterSection({ fips, name }: { fips: string; name: string 
         <td>{recordYear(gauge.begin)}–{gauge.reporting ? "today" : recordYear(gauge.end)}</td>
         <td>{gauge.drainageSqMi === null ? "" : number(gauge.drainageSqMi)}</td>
       </tr>)}</tbody>
-    </table>}
+    </table></div>}
     {watersheds.length > 0 && <details>
       <summary>Watersheds centred in {name}</summary>
       <ul className={styles.places}>{watersheds.map(shed => <li key={shed.huc12}>{shed.name} <em>HUC {shed.huc12} · {number(Math.round(shed.areaSqKm))} km²{shed.gauges > 0 && ` · ${shed.gauges} ${shed.gauges === 1 ? "gauge" : "gauges"}`}</em></li>)}</ul>

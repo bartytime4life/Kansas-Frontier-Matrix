@@ -83,11 +83,11 @@ export function CountyClimateSection({ fips, name }: { fips: string; name: strin
 
     <details>
       <summary>Decade by decade</summary>
-      <table className={styles.table}>
+      <div className={styles.tableScroll} role="group" aria-label="Climate by decade table" tabIndex={0}><table className={styles.table}>
         <caption className={styles.source}>Averages of the years in each decade; the drought column counts years averaging −3 or lower</caption>
         <thead><tr><th scope="col">Years</th><th scope="col">Temperature</th><th scope="col">Precipitation</th><th scope="col">Drought index</th><th scope="col">Severe-drought years</th></tr></thead>
         <tbody>{decadeRows.map(row => <tr key={row.decade}><th scope="row">{row.span}</th><td>{f1(row.temp)}&nbsp;°F</td><td>{row.precip.toFixed(1)} in</td><td>{pdsiText(row.pdsi)}</td><td>{row.dry}</td></tr>)}</tbody>
-      </table>
+      </table></div>
     </details>
     <p className={styles.source}>How these numbers were made: NOAA&rsquo;s nClimDiv database takes daily records from weather stations, mostly volunteer cooperative observers, adjusts temperatures for changes in observing time, instruments and station moves, spreads them over a grid of about 5 km, and averages the grid over the county. They are modelled estimates, not readings from one thermometer, and early decades rest on fewer stations. NOAA revises recent years each month; this is the {source.edition.replace(/^v[\d.]+-(\d{4})(\d{2})(\d{2})$/, "$1-$2-$3")} edition. Annual figures are computed from NOAA&rsquo;s monthly values.</p>
     <p className={styles.source}>Figures: <a href={source.noaa.url}>{source.noaa.title}</a>, {source.noaa.publisher} (public domain; <a href={source.noaa.doi}>dataset DOI</a>, <a href={source.noaa.method}>method</a>).</p>

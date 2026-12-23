@@ -581,6 +581,34 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
   });
 }
 
+// Pages come from the site's own sitemap, so a new public page is covered without editing this list.
+for (const [width, height] of [[1440, 900], [390, 844]]) {
+  test(`labs scroll: every public page can be read past its first screen at ${width}x${height}`, { timeout: 240000 }, async t => {
+    const sitemap = await (await fetch(new URL('/sitemap.xml', origin))).text();
+    const listed = [...sitemap.matchAll(/<loc>https:\/\/[^/<]+([^<]*)<\/loc>/g)].map(match => match[1]).filter(path => path !== '/');
+    const counties = listed.filter(path => path.startsWith('/counties/'));
+    const paths = [...listed.filter(path => !path.startsWith('/counties/')), counties[0]];
+    assert.ok(counties.length === 105 && paths.includes('/about') && paths.length > 40, 'the sitemap lists the public pages');
+    const b = await browser(t, 'default'), p = await pageSession(b, width, height), stuck = [];
+    // Total scroll offset of the document and any page-sized scroll container.
+    const position = `[document.scrollingElement,...document.querySelectorAll('body *')].reduce((sum,e)=>sum+(e===document.scrollingElement||e.clientHeight>innerHeight/2?e.scrollTop:0),0)`;
+    for (const path of paths) {
+      const url = new URL(path, origin).href;
+      await p.documentAfter(url, () => p.call('Page.navigate', { url }));
+      await p.wait(`document.readyState==='complete'&&!!document.querySelector('h1')`, `${path} is loaded`);
+      const overflows = await p.evaluate(`document.scrollingElement.scrollHeight>innerHeight+20`);
+      if (!overflows || path === '/observatory') continue; // The Event Observatory is a full-screen workspace.
+      const before = await p.evaluate(position);
+      await p.call('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 4, y: height / 2 });
+      await p.call('Input.dispatchMouseEvent', { type: 'mouseWheel', x: 4, y: height / 2, deltaX: 0, deltaY: 300 });
+      let moved = false; // A short allowance per page, so a site-wide lock reports every page instead of timing out.
+      for (let attempt = 0; attempt < 30 && !moved; attempt++) { moved = await p.evaluate(`${position}>${before}+5`); if (!moved) await new Promise(resolve => setTimeout(resolve, 50)); }
+      if (!moved) stuck.push(path);
+    }
+    assert.deepEqual(stuck, [], 'pages taller than the screen that a mouse wheel cannot move');
+  });
+}
+
 for (const [width, height] of [[1440, 900], [390, 844], [568, 320]]) {
   test(`labs scroll: River Flow responds to wheel, PageDown and End at ${width}x${height}`, { timeout: 90000 }, async t => {
     const b = await browser(t, 'default'), p = await pageSession(b, width, height), states = [];

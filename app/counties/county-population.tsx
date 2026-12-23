@@ -44,13 +44,13 @@ export function CountyPopulationSection({ fips, name }: { fips: string; name: st
 
     {parts && <details>
       <summary>Why the population changed, {c0}–{c1}</summary>
-      <table className={styles.table}>
+      <div className={styles.tableScroll} role="group" aria-label="Population change table" tabIndex={0}><table className={styles.table}>
         <thead><tr><th scope="col">July 1 to July 1</th>{componentYears.map(year => <th scope="col" key={year}>{year - 1}–{String(year).slice(2)}</th>)}</tr></thead>
         <tbody>{COMPONENT_ROWS.map(([key, label]) => <tr key={key}>
           <th scope="row">{label}</th>
           {componentYears.map((year, i) => <td key={year}>{key === "births" || key === "deaths" ? NUMBER.format(parts[key][i]) : signed(parts[key][i])}</td>)}
         </tr>)}</tbody>
-      </table>
+      </table></div>
     </details>}
     <p className={styles.source}>Only {POPULATION_FIRST} is a count. The other years are the Census Bureau&rsquo;s estimates, built from birth and death records, tax-return addresses, Medicare enrollment and immigration data. 1981–2019 were revised after the next census; {POPULATION_LAST - 5}–{POPULATION_LAST} will be revised after 2030. For a small county an estimate can be off by more than one year&rsquo;s change, so read the trend, not a single step. The census counts every ten years are in the History section above. The &ldquo;residual&rdquo; is the part of a year&rsquo;s change the Census Bureau does not assign to births, deaths or migration.</p>
     <p className={styles.source}>Figures: <a href={KANSAS_POPULATION_SOURCE.popest.url}>{KANSAS_POPULATION_SOURCE.popest.title}</a>, {KANSAS_POPULATION_SOURCE.popest.publisher} (public domain).</p>

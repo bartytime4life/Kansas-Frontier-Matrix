@@ -28,14 +28,14 @@ export function CountyStormsSection({ fips, name }: { fips: string; name: string
     <p className={styles.source}>Hail and wind reports rise as more people report them, so the growth in bars is partly reporting, not weather.</p>
     <details>
       <summary>Table: records by decade</summary>
-      <table className={styles.table}>
+      <div className={styles.tableScroll} role="group" aria-label="Storm records by decade table" tabIndex={0}><table className={styles.table}>
         <thead><tr><th scope="col">Decade</th>{STORM_COLUMN_LABELS.map(([key, label]) => <th scope="col" key={key}>{label}</th>)}<th scope="col">Deaths</th></tr></thead>
         <tbody>{storms.decades.map(row => <tr key={row.decade}>
           <td>{row.decade}s</td>
           {STORM_COLUMN_LABELS.map(([key]) => <td key={key}>{row.decade < 1990 && LATE_COLUMNS.has(key) ? "–" : number(row.counts[key])}</td>)}
           <td>{number(row.deaths)}</td>
         </tr>)}</tbody>
-      </table>
+      </table></div>
     </details>
     {storms.notable.length > 0 && <>
       <h3>Most harmful events on record</h3>

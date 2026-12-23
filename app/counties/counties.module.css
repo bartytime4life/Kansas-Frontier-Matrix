@@ -30,6 +30,8 @@
 .chart { display: block; width: 100%; max-width: 640px; height: auto; margin: 10px 0; }
 .bar { fill: #7ab0d6; }
 .axis { fill: currentColor; font-size: 11px; opacity: 0.8; }
+/* Wide tables scroll inside this box on phones instead of widening the page. */
+.tableScroll { max-width: 100%; overflow-x: auto; }
 .table { border-collapse: collapse; margin: 8px 0; }
 .table th, .table td { padding: 3px 14px 3px 0; text-align: right; font-variant-numeric: tabular-nums; }
 .table th:first-child, .table td:first-child { text-align: left; }

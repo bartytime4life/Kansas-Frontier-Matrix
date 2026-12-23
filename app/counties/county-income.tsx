@@ -51,7 +51,7 @@ export function CountyIncomeSection({ fips, name }: { fips: string; name: string
 
     <details>
       <summary>Estimates and their ranges, the last {TABLE_YEARS} years</summary>
-      <table className={styles.table}>
+      <div className={styles.tableScroll} role="group" aria-label="Income and poverty table" tabIndex={0}><table className={styles.table}>
         <thead><tr><th scope="col">Year</th><th scope="col">Median household income</th><th scope="col">Likely range</th><th scope="col">People in poverty</th><th scope="col">Likely range</th><th scope="col">Children in poverty</th></tr></thead>
         <tbody>{table.map(y => <tr key={y}>
           <th scope="row">{y}</th>
@@ -61,7 +61,7 @@ export function CountyIncomeSection({ fips, name }: { fips: string; name: string
           <td>{range("poverty", y)}</td>
           <td>{percent(incomeValue(county, "child", y)!)}</td>
         </tr>)}</tbody>
-      </table>
+      </table></div>
     </details>
     <p className={styles.source}>These are model estimates, not counts: the Census Bureau combines survey answers with federal tax and program records, and gives a 90% range for each figure. Small counties have wide ranges, so a difference of a point or two between them may not be real. Incomes are in dollars of each year, not adjusted for inflation; the share of the Kansas median compares a county with the state in the same year. There are no county estimates for {missing}, so the lines have gaps there. In 2005 the estimates switched from the Current Population Survey to the American Community Survey, and a change across 2004 and 2005 can partly be the method. Poverty counts college students living off campus, so counties with a university read higher.</p>
     <p className={styles.source}>Estimates: <a href={KANSAS_INCOME_SOURCE.saipe.url}>{KANSAS_INCOME_SOURCE.saipe.title}</a>, {KANSAS_INCOME_SOURCE.saipe.publisher} (public domain).</p>
