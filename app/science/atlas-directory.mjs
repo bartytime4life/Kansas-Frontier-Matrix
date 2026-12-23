@@ -13,7 +13,7 @@ const supportingMetadata = {
   'oil-gas-map': {topic:'Living record',question:'Which counties produced Kansas oil and natural gas each year?',source:'Kansas Geological Survey · Kansas Statistical Abstract'},
   'congress-timeline': {topic:'People',question:'Who held each Kansas seat in Congress, and when?',source:'unitedstates · congress-legislators'},
   'paper-towns': {topic:'Frontier & settlement',question:'Which Kansas towns were planned or legally cancelled and have no later population count?',source:'Kansas State Historical Society Collections, vol. XII'},
-  'where-from-1875': {topic:'People',question:'Which states and countries did people in each Kansas county come from by 1875?',source:'Kansas State Board of Agriculture · 1875 state census'},
+  'where-from-1875': {topic:'People',question:'Which states and countries had people in each Kansas county come from by 1875, and where were they born in 1880?',source:'Kansas State Board of Agriculture · 1875 state census; U.S. Census Office · 1880 census'},
   'flint-hills-fires': {topic:'Living record',question:'Which parts of the Kansas Flint Hills burned each spring, and how often does the same ground burn?',source:'USGS and USDA Forest Service · Prairie Fire Assessment'},
   'pollen-core': {topic:'Deep time',question:'Inspect measured pollen composition against sediment depth and the archived dating controls, preserving the sediment break.',coverage:'100 Cheyenne Bottoms levels · six reported radiocarbon controls · retained historical archive',source:'NOAA NCEI · North American Pollen Database'},
   'weather-twin': {topic:'Weather & climate',question:'Which past year had weather most like this one, in Kansas or one of its nine climate regions?',source:'NOAA NCEI · nClimDiv'},

@@ -35,7 +35,7 @@ export const SITE_SECTIONS: readonly SiteSection[] = [
     page("/labs/black-gold", "Oil and gas by county", "Yearly production in each county."),
     page("/labs/ghost-towns", "Boom and ghost towns", "Post offices that opened and closed."),
     page("/labs/paper-towns", "Paper towns", "Towns that were planned or cancelled and never counted."),
-    page("/labs/where-from-1875", "Where Kansans came from", "Origins of settlers in each county, 1875."),
+    page("/labs/where-from-1875", "Where Kansans came from", "Origins and birthplaces in each county, 1875 and 1880."),
     page("/labs/newspaper-pulse", "Newspaper Pulse", "How often words appear in old Kansas newspapers."),
     page("/labs/fort-larned", "Fort Larned", "The parade ground, building by building."),
     page("/labs/then-now", "Garden City then and now", "Two dates, one place."),

@@ -186,7 +186,7 @@ This index covers the 214 guides and records under `docs/` at `ccdf1e3d`. Dates 
 - [Sanborn map comparison](sanborn.md)
 - [Which map is older?](older-map.md)
 - [Kansas crops since 1866](harvest-since-1866.md)
-- [Paper towns, and where Kansans came from in 1875](paper-towns-and-where-from-1875.md)
+- [Paper towns, and where Kansans came from in 1875 and 1880](paper-towns-and-where-from-1875.md)
 - [Flint Hills fires](flint-hills-fires.md)
 - [Weather twin](weather-twin.md)
 - [Treaty, oil and gas, and Congress timelines · 2026-12-23](history-timelines-20261223.md)

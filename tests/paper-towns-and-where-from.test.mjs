@@ -4,9 +4,11 @@ import test from "node:test";
 import countyMap from "../app/kansas-county-map.generated.json" with { type: "json" };
 import { RECORD_SUPPORTING_TOOLS } from "../app/labs/record-catalog.mjs";
 import * as origins from "../app/labs/where-from-1875/where-from-model.ts";
+import * as born from "../app/labs/where-from-1875/where-born-model.ts";
 import * as paper from "../app/labs/paper-towns/paper-towns-model.ts";
 import { parseCsv } from "../scripts/prepare-county-history.mjs";
 import { buildPaperTowns, paperTownsCsv } from "../scripts/prepare-paper-towns.mjs";
+import { buildWhereBorn, readWhereBornInputs, whereBornCsv } from "../scripts/prepare-where-born-1880.mjs";
 import { buildWhereFrom, whereFromCsv } from "../scripts/prepare-where-from-1875.mjs";
 
 const text = path => readFile(path, "utf8"), csv = async path => parseCsv(await text(path));
@@ -14,10 +16,13 @@ const county = name => origins.COUNTED.find(item => item.name === name);
 const whereInputs = async () => ({ origins: await csv("data/lab-sources/where-from-1875/origins.csv"), controls: await csv("data/lab-sources/where-from-1875/county_controls.csv"), eras: countyMap.eras });
 const paperInputs = async () => ({ list: await csv("data/lab-sources/paper-towns-1912/town_list_1912.csv"), gnis: await csv("data/lab-sources/paper-towns-1912/gnis_matches.csv"), places: await csv("data/kansas-places-v1/places.csv"), population: await csv("data/kansas-places-v1/place_population.csv"), counties: countyMap.counties });
 
-test("both tables and their downloads are what the scripts build", async () => {
+test("all three tables and their downloads are what the scripts build", async () => {
   const where = buildWhereFrom(await whereInputs());
   assert.deepEqual(where, JSON.parse(await text("app/labs/where-from-1875/where-from.json")));
   assert.equal(whereFromCsv(where), await text(`public${origins.DOWNLOAD}`));
+  const birth = buildWhereBorn(await readWhereBornInputs());
+  assert.deepEqual(birth, JSON.parse(await text("app/labs/where-from-1875/where-born.json")));
+  assert.equal(whereBornCsv(birth), await text(`public${born.BORN_DOWNLOAD}`));
   const towns = buildPaperTowns(await paperInputs());
   assert.deepEqual(towns, JSON.parse(await text("app/labs/paper-towns/paper-towns.json")));
   assert.equal(paperTownsCsv(towns, countyMap.counties), await text(`public${paper.DOWNLOAD}`));
@@ -40,6 +45,26 @@ test("what the 1875 page says holds in the data", () => {
   assert.deepEqual([0, 0.5, 1, 9.9, 30, 80].map(origins.shadeClass), [null, 0, 1, 2, 5, 5]);
 });
 
+test("a wrong 1880 figure stops the build", async () => {
+  const inputs = await readWhereBornInputs(), change = (key, county, field, value) => ({ ...inputs, [key]: inputs[key].map(row => row.county === county ? { ...row, [field]: value } : row) });
+  const oneOff = inputs.birthplaces.map((row, i) => i === 1 ? { ...row, people: String(Number(row.people) - 9) } : row);
+  assert.throws(() => buildWhereBorn({ ...inputs, birthplaces: oneOff }), /WHERE_BORN_STATE_TOTAL/);
+  assert.throws(() => buildWhereBorn(change("totals", "Allen", "native_born", "10425")), /WHERE_BORN_POPULATION Allen/);
+  assert.throws(() => buildWhereBorn(change("totals", "Allen", "county", "Atlantis")), /WHERE_BORN_COUNTY Allen/);
+});
+
+test("what the page says about 1880 holds in the data", () => {
+  assert.deepEqual([born.WHERE_BORN.counties.length, born.SETTLED.length, born.WHERE_BORN.people], [104, 88, 996096]);
+  const led = code => born.SETTLED.filter(item => born.bornLeader(item) === code).map(item => item.name);
+  assert.deepEqual([led("IL").length, led("OH").length], [30, 17]);
+  assert.deepEqual([led("RUS"), led("SWN")], [["Ellis", "Marion", "Rush"], ["McPherson", "Riley", "Saline"]]);
+  const { IL, OH } = origins.WHERE_FROM.total;
+  assert.ok(IL / OH > 2.7 && IL / OH < 3 && born.WHERE_BORN.total.IL / born.WHERE_BORN.total.OH < 1.2);
+  const allen = born.WHERE_BORN.counties.find(item => item.name === "Allen"), kansas = born.WHERE_BORN.counties.find(item => item.name === "Kansas");
+  assert.ok(born.cameFrom(allen, "IL") > 0);
+  assert.deepEqual([born.cameFrom(allen, "SWN"), born.cameFrom(kansas, "IL")], [null, null], "no pairing where the two censuses do not match");
+});
+
 test("a town with a population count in its own county cannot be listed", async () => {
   const inputs = await paperInputs(), row = { name: "Marysville", county_as_listed: "Marshall", evidence: "planned", year: "", note: "", post_office_note: "" };
   assert.throws(() => buildPaperTowns({ ...inputs, list: [...inputs.list, row] }), /PAPER_TOWN_WAS_COUNTED Marysville/);
@@ -55,7 +80,7 @@ test("paper town filters add up and the pages, labs and downloads link to each o
   assert.ok(paper.select("all", "").every(town => town.counties.length === 0));
   assert.deepEqual([0, 1, 2, 3, 5, 9].map(paper.shadeClass), [null, 0, 1, 2, 3, 4]);
   assert.match(RECORD_SUPPORTING_TOOLS["shifting-lines"].find(tool => tool.id === "paper-towns").detail, /^224 /);
-  assert.match(RECORD_SUPPORTING_TOOLS.kansans.find(tool => tool.id === "where-from-1875").detail, /^69 /);
+  assert.match(RECORD_SUPPORTING_TOOLS.kansans.find(tool => tool.id === "where-from-1875").detail, /^69 .* 104 /);
   assert.match(await text("app/labs/ghost-towns/GhostTowns.jsx"), /href="\/labs\/paper-towns"/);
   assert.match(await text("app/labs/paper-towns/page.tsx"), /href="\/labs\/ghost-towns"/);
 });

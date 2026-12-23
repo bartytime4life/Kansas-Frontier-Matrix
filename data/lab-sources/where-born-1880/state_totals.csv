@@ -1,0 +1,23 @@
+birthplace_code,birthplace,people,table
+K,Born in Kansas,233066,X
+IL,Illinois,106992,X
+OH,Ohio,93396,X
+IN,Indiana,77096,X
+PA,Pennsylvania,59236,X
+IA,Iowa,55972,X
+MO,Missouri,60228,X
+NY,New York,42779,X
+KY,Kentucky,32978,X
+TN,Tennessee,15649,X
+BAM,British America,12536,XIII
+EW,England and Wales,16260,XIII
+IRE,Ireland,14993,XIII
+SCO,Scotland,3788,XIII
+GB,"Great Britain, not specified",11,XIII
+GER,German Empire,28034,XIII
+FRA,France,1821,XIII
+SWN,Sweden and Norway,12565,XIII
+RUS,Russia,8032,XIII
+SWI,Switzerland,2668,XIII
+NATIVE,All native-born,886010,X
+FOREIGN,All foreign-born,110086,XIII
