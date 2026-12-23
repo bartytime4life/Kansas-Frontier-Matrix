@@ -31,6 +31,7 @@ export const SITE_SECTIONS: readonly SiteSection[] = [
     page("/kansas-through-time", "Kansas through time", "Every county table on one time slider, with stories."),
     page("/labs/treaty-lands", "Treaty lands", "Which land each treaty, law or order named, 1825 to 1881."),
     page("/labs/kansas-in-congress", "Kansans in Congress", "Who held each seat, and when."),
+    page("/field-notes", "Read the surveyors' field notes", "Help type out handwritten notes from the first land surveys."),
     page("/labs/black-gold", "Oil and gas by county", "Yearly production in each county."),
     page("/labs/ghost-towns", "Boom and ghost towns", "Post offices that opened and closed."),
     page("/labs/paper-towns", "Paper towns", "Towns that were planned or cancelled and never counted."),
@@ -45,6 +46,7 @@ export const SITE_SECTIONS: readonly SiteSection[] = [
   { id: "games", title: "Games", about: "Two quick puzzles made from the data.", pages: [
     page("/kansas-guess", "Kansas Guess", "One mystery county a day."),
     page("/older-map", "Which map is older?", "Compare two old survey maps."),
+    page("/sanborn", "What vanished from downtown", "A 1920 fire insurance map of Garden City over photos from 1939 and 2023."),
   ] },
   { id: "weather-water-land", title: "Weather, water and farms", about: "Labs that answer one question each.", pages: [
     page("/labs/heat-and-rain", "Heat and rain", "Hot days, freezes and rain at weather stations."),
