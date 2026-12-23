@@ -182,6 +182,8 @@ This index covers the 214 guides and records under `docs/` at `ccdf1e3d`. Dates 
 - [Aviation layers](aviation-layers.md)
 - [County family tree](county-family-tree.md)
 - [My places](my-places.md)
+- [Field-note transcription](field-notes.md)
+- [Sanborn map comparison](sanborn.md)
 - [Which map is older?](older-map.md)
 - [Kansas crops since 1866](harvest-since-1866.md)
 - [Paper towns, and where Kansans came from in 1875](paper-towns-and-where-from-1875.md)

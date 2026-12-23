@@ -20,7 +20,7 @@ Sitemap: ${PUBLIC_SITE_ORIGIN}/sitemap.xml
 export const PUBLIC_PAGES = Object.freeze(["/records", "/knowledge", "/datasets", "/topics", "/civic", "/curated", "/data-library", "/observatory", "/observatory/sources", "/research",
   "/labs", "/labs/county-coverage", "/labs/observatory", "/labs/signals", "/labs/river-flow", "/labs/earthquakes", "/labs/tornado-season", "/labs/drought-replay", "/labs/ghost-towns", "/labs/newspaper-pulse", "/labs/water-chemistry", "/labs/pollen-core", "/labs/harvest-history", "/labs/harvest-since-1866", "/labs/weather-twin", "/labs/treaty-lands", "/labs/black-gold", "/labs/kansas-in-congress", "/labs/paper-towns", "/labs/where-from-1875",
   "/history/people-events", "/history/prentis-1909", "/science", "/science/compare", "/science/services", "/science/wheat-trade", "/labs/heat-and-rain", "/labs/county-drought", "/labs/soil-profile", "/labs/daily-air-quality", "/labs/sunlight-and-sky",
-  "/farm-season", "/terrain", "/labs/terrain", "/data-lab", "/satellites", "/kansas-through-time", "/today", "/kansas-guess", "/older-map", "/county-family-tree", "/my-places", "/all-pages"]);
+  "/farm-season", "/terrain", "/labs/terrain", "/data-lab", "/satellites", "/kansas-through-time", "/today", "/kansas-guess", "/older-map", "/sanborn", "/field-notes", "/county-family-tree", "/my-places", "/all-pages"]);
 
 export const SITEMAP_XML = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
