@@ -33,7 +33,7 @@ export type DatasetSearchQuery = { term: string; offset: number };
 
 type Dataset = {
   section: string; topic: string; about: string; words: string; years: string;
-  source: { release: string; dataset: string }; sources: Source[]; files: DataFile[];
+  source: { release: string; dataset: string }; sources: Source[]; files: (DataFile & { bytes: number })[];
   /** Words that describe the dataset as a whole but may not hold for one county. */
   wide?: string;
   /** One sentence for a county, or null when the release has nothing for it. */

@@ -55,7 +55,7 @@ function KnowledgeSearch({ initialTerm }: { initialTerm: string }) {
   return <main className={styles.page}>
     <header className={styles.header}><Link href="/">← Kansas map</Link><span>KANSAS KNOWLEDGE</span></header>
     <div className={styles.intro}><p>KANSAS KNOWLEDGE</p><h1>Search Kansas counties, towns, rivers, storms and more</h1>
-      <p>Search the 17 public datasets approved for this site. Every result comes straight from a dataset, not from AI, and links to its source and data file.</p></div>
+      <p>Search the 17 public datasets approved for this site. Every result comes straight from a dataset, not from AI, and links to its source and data file. <Link href="/datasets">Download the datasets</Link></p></div>
     <form className={styles.search} role="search" action="/knowledge" onSubmit={event => { event.preventDefault(); search(query.trim()); }}>
       <label htmlFor="knowledge-term">Search the datasets</label>
       <div><input ref={searchInput} id="knowledge-term" name="term" type="search" maxLength={80} value={query} onChange={event => setQuery(event.target.value)} placeholder="County, town, river, crop or year" /><button type="submit" disabled={busy}>Search</button></div>
