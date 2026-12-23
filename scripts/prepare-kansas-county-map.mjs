@@ -33,7 +33,7 @@ export function eraName(row) {
 
 const titleCase = name => name.toLowerCase().replace(/(^|[\s-])([a-z])/g, (_, gap, letter) => gap + letter.toUpperCase()).replace(/^Mcpherson$/, 'McPherson');
 
-function projector(geometries) {
+export function projector(geometries) {
   let west = Infinity, south = Infinity, east = -Infinity, north = -Infinity;
   for (const geometry of geometries) for (const ring of rings(geometry)) for (const [lon, lat] of ring) {
     west = Math.min(west, lon); east = Math.max(east, lon); south = Math.min(south, lat); north = Math.max(north, lat);

@@ -174,12 +174,13 @@ This index covers the 214 guides and records under `docs/` at `ccdf1e3d`. Dates 
 </details>
 
 <details>
-<summary>Places, people and history (26)</summary>
+<summary>Places, people and history (27)</summary>
 
 - [Historic road map study](HISTORIC_ROAD_MAP_STUDY.md)
 - [Aviation held workspace · 2026-10-21](aviation-held-workspace-20261021.md)
 - [Aviation ideas from aeroapi · 2026-11-06](aviation-ideas-from-aeroapi-20261106.md)
 - [Aviation layers](aviation-layers.md)
+- [Treaty, oil and gas, and Congress timelines · 2026-12-23](history-timelines-20261223.md)
 - [Civic atlas](civic-atlas.md)
 - [Civic districts](civic-districts.md)
 - [Core transport repair · 2026-10-14](core-transport-repair-20261014.md)

@@ -36,6 +36,9 @@ const supportingPreview=tool=>Object.freeze({...tool,keywords:tool.search,previe
 // Additional investigations belong to an existing collection, not a new
 // registry card. Preserve the original source-desk addresses and counts.
 export const RECORD_SUPPORTING_TOOLS=Object.freeze({
+ 'shifting-lines':Object.freeze([{id:'treaty-map',href:'/labs/treaty-lands',label:'Treaty map and timeline',detail:'47 areas · 55 dates, 1825–1881',keywords:'treaty treaties nations tribes native indigenous land cession reserve reservation royce shawnee osage kaw delaware potawatomi map timeline'}]),
+ 'black-gold':Object.freeze([{id:'oil-gas-map',href:'/labs/black-gold',label:'Oil and gas map by county',detail:'Yearly county totals, 1999–2025',keywords:'oil petroleum crude natural gas hugoton barrels county production map timeline'}]),
+ 'kansans':Object.freeze([{id:'congress-timeline',href:'/labs/kansas-in-congress',label:'Kansans in Congress timeline',detail:'150 members · every seat since the 1850s',keywords:'congress senate house representative senator delegate district party members timeline'}]),
  'ice-age-prairie':Object.freeze([{id:'pollen-core',href:POLLEN_CORE_ROUTE,label:'Cheyenne Bottoms pollen core',detail:'100 measured levels · retained NOAA/NAPD counts',keywords:'pollen composition sediment depth chronology radiocarbon grass trees shrubs artemisia'}]),
  'climate-stripes':Object.freeze(weatherStudyPreviews.map(supportingPreview)),
  'harvest':Object.freeze([
