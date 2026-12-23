@@ -7,7 +7,7 @@ import { SCIENCE_SUPPORT_LABELS } from "../science-events";
 import { INVESTIGATIONS, RESEARCH_FRONTIER, RESEARCH_READING, REPRESENTATIONS, discoveryAttribution, discoveryIndex, discoveryParams, investigationHref, searchDiscoveryIndex, readDiscoveryState, sourceMapHref, type DiscoverySource, type DiscoveryState } from "./discovery";
 import { ResearchPathways } from "./pathway-browser";
 import styles from "./research.module.css";
-
+import SiteFooter from '../site-footer';
 const PAGE_SIZE = 9;
 const external = { target: "_blank", rel: "noreferrer" } as const;
 
@@ -150,6 +150,6 @@ export default function ResearchDiscovery({ sources, instruments, initialState }
         <div className={styles.frontierGrid}>{RESEARCH_FRONTIER.map(item => <article key={item.id}><span className={styles.eyebrow}>{item.scale}</span><h3><a href={item.href} {...external}>{item.title} ↗</a></h3><p className={styles.publisher}>{item.publisher}</p><p>{item.description}</p><details><summary>Before using this in KFM</summary><p>{item.gate}</p>{"recordTitle" in item && <dl className={styles.studyMetadata}><dt>Catalogue title</dt><dd>{item.recordTitle}</dd><dt>Study type</dt><dd>{item.studyType}</dd><dt>Catalogue release date</dt><dd>{item.catalogueRelease} · separate from the study year</dd></dl>}</details><small>Reference checked {item.checked} · {item.id}</small></article>)}</div><div className={styles.reading}><h3>Read the research</h3>{RESEARCH_READING.map(item => <p key={item.id}><a href={item.href} {...external}>{item.title} ↗</a><small>{item.publisher} · PubMed {item.id} · reference checked {item.checked}</small></p>)}<p className={styles.small}>Reading leads to investigate; this page does not establish their findings or connect their samples to the map.</p></div>
       </div></details>
     </section>
-    <footer className={styles.footer}><p>Curiosity can connect disciplines.<br /><strong>Evidence tells us how far we can go.</strong></p><div><Link href="/data-library">Browse the data library</Link><Link href="/labs">Open research labs</Link><a href="#research-top">Back to top ↑</a></div></footer>
+    <footer className={styles.footer}><p>Curiosity can connect disciplines.<br /><strong>Evidence tells us how far we can go.</strong></p><div><Link href="/data-library">Browse the data library</Link><Link href="/labs">Open research labs</Link><a href="#research-top">Back to top ↑</a></div></footer><SiteFooter />
   </main>;
 }

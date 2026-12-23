@@ -9,7 +9,7 @@ import { buildEarthEngineExportRecipe } from "../earth-engine-export";
 import { SourceHistory } from "../source-history";
 import EarthEngineDownloads from "../earth-engine-downloads";
 import styles from "./workspace.module.css";
-
+import SiteFooter from '../site-footer';
 const topics = ["All", ...new Set(EARTH_ENGINE_DATASETS.map((d) => d.topic))];
 const listenToLocation = (notify: () => void) => { window.addEventListener("popstate", notify); return () => window.removeEventListener("popstate", notify); };
 const browserSearch = () => window.location.search;
@@ -135,6 +135,6 @@ export default function EarthEngineWorkspace() {
         <details className={styles.code}><summary>Inspect generated script</summary><pre tabIndex={0} aria-label="Generated Earth Engine JavaScript"><code>{recipe || "Choose a valid year to generate the recipe."}</code></pre></details>
         <div className={styles.links}><a href={earthEngineUrl(selected)} target="_blank" rel="noreferrer">Official dataset & citation ↗</a></div>
       </aside>
-    </div>
+    </div><SiteFooter />
   </main>;
 }

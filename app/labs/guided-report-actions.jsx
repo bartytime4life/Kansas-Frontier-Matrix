@@ -13,7 +13,7 @@ export default function GuidedReportActions({ready=true,capture,id='applied-rese
   try{const section=capture();window.location.assign(attach?queueReportAttachment(section):startResearchReport(section));}
   catch(error){setFeedback(error instanceof Error?error.message:'Could not create a report in this browser.');}
  }
- return <section id={id} className="kfm-guided-report" aria-label="Capture the applied research view">
+ return <section id={id} className="kfm-guided-report" aria-label={label}>
   <div className="kfm-guided-report-copy"><span>RESEARCH REPORT · YOUR SELECTION</span><strong>{label}</strong><p>{ready?description:'Read the selected verified source before capturing an investigation. The separate card overview is still available.'}</p></div>
   <div className="kfm-guided-report-buttons"><button type="button" disabled={!ready} onClick={()=>act(false)}>Create report from selection</button><button type="button" disabled={!ready} onClick={()=>act(true)}>Add selection to report</button></div>
   {feedback&&<p role="status" className="kfm-guided-report-feedback">{feedback}</p>}

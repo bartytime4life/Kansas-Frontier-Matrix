@@ -79,6 +79,7 @@
 .metrics .range strong { font-size: clamp(1.4rem, 2.3vw, 2rem); line-height: 1.85; }
 .metrics .range strong span { color: var(--muted); font-weight: 300; }
 .metrics small { display: block; font-size: .68rem; color: var(--muted); line-height: 1.5; }
+.metrics dd[data-note] { display: block; margin: 0; line-height: inherit; }
 .page .coverageNote { color: var(--muted); font-size: .77rem; margin-top: .7rem; max-width: 69rem; }
 .plotIntro { display: flex; justify-content: space-between; align-items: end; gap: 1rem; margin-block: 1.9rem 1rem; }
 .plotIntro h3, .inspectorHeading h3, .coverage h3 { font-family: Georgia, serif; font-size: 1.5rem; font-weight: 400; }

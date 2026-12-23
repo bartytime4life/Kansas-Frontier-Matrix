@@ -1,0 +1,109 @@
+// The one list of public pages behind the All pages directory and the shared footer.
+// tests/site-navigation.test.mjs fails when a page exists but is missing here, so nothing gets orphaned.
+export type SitePage = Readonly<{ href: string; title: string; about: string }>;
+export type SiteSection = Readonly<{ id: string; title: string; about: string; pages: readonly SitePage[] }>;
+const page = (href: string, title: string, about: string): SitePage => ({ href, title, about });
+
+export const SITE_SECTIONS: readonly SiteSection[] = [
+  { id: "map", title: "The map", about: "Start on the map or with a ready-made view of it.", pages: [
+    page("/", "Kansas map", "Layers, time and sources on one map."),
+    page("/topics", "Browse by topic", "Water, weather, history, land and every other subject."),
+    page("/explore", "Map guides", "Short guides that open the map with the right layers on."),
+    page("/explore/drought-and-water", "Drought, rivers and groundwater", "Guide to the drought outlook, stream gauges and aquifer."),
+    page("/explore/frontier-trails", "Frontier trails", "Guide to the historic trails across Kansas."),
+    page("/explore/historic-places", "Historic places", "Guide to places on the National Register."),
+    page("/explore/hunting-and-wildlife-areas", "Wildlife areas and walk-in hunting", "Guide to public wildlife and hunting access."),
+    page("/explore/kansas-bridges", "Kansas bridges", "Guide to state, local, historic and closed bridges."),
+    page("/observatory", "Event Observatory", "Replay dated radar, smoke, river and weather records."),
+    page("/satellites", "Satellite library", "Satellite pictures of Kansas by date."),
+    page("/terrain", "3D terrain", "Konza Prairie in three dimensions."),
+  ] },
+  { id: "counties", title: "Your county", about: "Everything the site holds about a place.", pages: [
+    page("/counties", "All 105 counties", "History, people, water, climate, farms and storms for each county."),
+    page("/today", "Today in my county", "Current warnings, weather, rivers and drought."),
+    page("/my-places", "My places", "Counties and rivers you keep, on this device only."),
+    page("/county-family-tree", "County family tree", "Which older counties each county was made from."),
+    page("/records", "Kansas records", "The highest, lowest, oldest and largest in the data."),
+    page("/labs/observatory", "County Observatory", "Compare all 105 counties side by side."),
+    page("/labs/county-coverage", "County data coverage", "Which records exist for a county, and for which years."),
+  ] },
+  { id: "history", title: "History", about: "Kansas over time, from treaties to this decade.", pages: [
+    page("/kansas-through-time", "Kansas through time", "Every county table on one time slider, with stories."),
+    page("/labs/treaty-lands", "Treaty lands", "Which land each treaty, law or order named, 1825 to 1881."),
+    page("/labs/kansas-in-congress", "Kansans in Congress", "Who held each seat, and when."),
+    page("/labs/black-gold", "Oil and gas by county", "Yearly production in each county."),
+    page("/labs/ghost-towns", "Boom and ghost towns", "Post offices that opened and closed."),
+    page("/labs/newspaper-pulse", "Newspaper Pulse", "How often words appear in old Kansas newspapers."),
+    page("/labs/fort-larned", "Fort Larned", "The parade ground, building by building."),
+    page("/labs/then-now", "Garden City then and now", "Two dates, one place."),
+    page("/history/people-events", "People and events", "Research entries with their sources."),
+    page("/history/prentis-1909", "Prentis 1909 reader", "A 1909 Kansas history you can search."),
+    page("/civic", "Civic atlas", "Where to find government, election and budget records."),
+  ] },
+  { id: "games", title: "Games", about: "Two quick puzzles made from the data.", pages: [
+    page("/kansas-guess", "Kansas Guess", "One mystery county a day."),
+    page("/older-map", "Which map is older?", "Compare two old survey maps."),
+  ] },
+  { id: "weather-water-land", title: "Weather, water and farms", about: "Labs that answer one question each.", pages: [
+    page("/labs/heat-and-rain", "Heat and rain", "Hot days, freezes and rain at weather stations."),
+    page("/labs/weather-twin", "Weather twin", "The past year whose weather was most like another."),
+    page("/labs/tornado-season", "Tornado season", "When tornadoes come, by month and year."),
+    page("/labs/county-drought", "County drought", "Drought weeks in each county."),
+    page("/labs/drought-replay", "2012 drought replay", "Watch the 2012 drought spread."),
+    page("/labs/river-flow", "River flow", "Compare a river's flow between years."),
+    page("/labs/water-chemistry", "Water chemistry", "Measured water samples near Wichita."),
+    page("/labs/soil-profile", "Soil profile", "Soil moisture and temperature by depth."),
+    page("/labs/daily-air-quality", "Daily air quality", "Air readings day by day."),
+    page("/labs/sunlight-and-sky", "Sunlight and sky", "Sunlight measured through the year."),
+    page("/labs/earthquakes", "Earthquakes", "Kansas earthquakes by place, depth and size."),
+    page("/labs/terrain", "Terrain and vegetation", "Ground, surface and plant height."),
+    page("/labs/pollen-core", "Cheyenne Bottoms pollen", "Ancient plants, read from mud."),
+    page("/labs/harvest-since-1866", "Crops since 1866", "Wheat, corn, sorghum and soybeans over 160 years."),
+    page("/labs/harvest-history", "Harvest ledger", "Why one harvest differed from another."),
+    page("/farm-season", "Farm season planner", "Irrigation power and forage estimates."),
+    page("/science/wheat-trade", "Grain markets and freight", "Prices, routes and trade."),
+  ] },
+  { id: "research", title: "Research and data", about: "Search, compare, download and write it up.", pages: [
+    page("/knowledge", "Knowledge search", "Search the site's public datasets."),
+    page("/data-library", "Data library", "Browse and search every collection, and old newspapers."),
+    page("/data-lab", "Data lab", "Look at one collection's records closely."),
+    page("/science", "Science & Labs", "Find a lab or report by topic."),
+    page("/labs", "Research atlas", "All research collections, with previews."),
+    page("/research", "Research discovery", "Start from a question and find the tools for it."),
+    page("/science/compare", "Compare years", "Two years, side by side."),
+    page("/labs/signals", "Signal Studio", "Compare two yearly records on one clock."),
+    page("/labs/source-records", "Source records", "Read original records from outside archives."),
+    page("/labs/reports", "Report studio", "Build a free report from what you find."),
+    page("/labs/notebook", "Notebook", "Investigations saved on this device."),
+    page("/earth-engine", "Earth Engine catalogue", "Imagery and how each picture is made."),
+    page("/curated", "Curated snapshots", "Hand-picked sets of records."),
+  ] },
+  { id: "about", title: "About this site", about: "How it works and where the data comes from.", pages: [
+    page("/about", "About", "How to use the map, and its limits."),
+    page("/observatory/sources", "Sources and coverage", "Every source, its dates and its gaps."),
+    page("/acquisition", "How data is collected", "Receipts for gathered data."),
+    page("/privacy", "Privacy and contact", "What is stored, and how to get in touch."),
+    page("/science/services", "Custom science projects", "Ask for work on your own question."),
+  ] },
+];
+
+export const SITE_PAGES: readonly SitePage[] = SITE_SECTIONS.flatMap(section => section.pages);
+
+const pick = (...hrefs: string[]) => hrefs.map(href => {
+  const found = SITE_PAGES.find(item => item.href === href);
+  if (!found) throw new Error(`No public page at ${href}`);
+  return found;
+});
+/** The short set under every page. Everything else is one step away on All pages. */
+export const FOOTER_GROUPS = [
+  { title: "Explore", pages: pick("/", "/topics", "/explore", "/kansas-through-time") },
+  { title: "Your county", pages: pick("/counties", "/today", "/my-places", "/records") },
+  { title: "Labs and games", pages: pick("/science", "/labs", "/kansas-guess", "/older-map") },
+  { title: "Data and help", pages: pick("/knowledge", "/data-library", "/about", "/privacy") },
+] as const;
+
+/** Full-screen workspaces with no page bottom. Their own headers link out. */
+export const FULL_SCREEN_PAGES: readonly string[] = ["/", "/observatory"];
+/** These pages scroll inside their own frame, so they place the footer at the end of that frame. */
+export const FRAMED_PAGES: readonly string[] = ["/acquisition", "/data-library", "/earth-engine", "/history/people-events", "/history/prentis-1909",
+  "/labs/observatory", "/labs/signals", "/observatory/sources", "/research", "/terrain"];

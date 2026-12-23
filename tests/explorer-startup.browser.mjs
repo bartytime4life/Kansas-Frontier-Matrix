@@ -498,7 +498,10 @@ function labsScrollState(selector = 'main') {
     let scroller=scope;
     while(scroller&&scroller!==document.body&&!/auto|scroll/.test(getComputedStyle(scroller).overflowY))scroller=scroller.parentElement;
     if(!scroller||scroller===document.body)scroller=document.scrollingElement;
-    const leaves=[...scope.querySelectorAll('a,p,li,small,button,summary')].filter(e=>e.checkVisibility()&&e.getClientRects().length&&(!e.closest('details:not([open])')||e.tagName==='SUMMARY'));
+    // The shared site links follow main and are the page's last content. On a
+    // short screen they fill the final view, so End must bring them into it.
+    const areas=[scope,...(scope.matches('main')?document.querySelectorAll('[data-site-footer]'):[])];
+    const leaves=areas.flatMap(area=>[...area.querySelectorAll('a,p,li,small,button,summary')]).filter(e=>e.checkVisibility()&&e.getClientRects().length&&(!e.closest('details:not([open])')||e.tagName==='SUMMARY'));
     const candidates=leaves.map(e=>{
       const r=e.getBoundingClientRect();let top=r.top,bottom=r.bottom;
       for(let parent=e.parentElement;parent&&parent!==scroller&&parent!==document.body;parent=parent.parentElement){

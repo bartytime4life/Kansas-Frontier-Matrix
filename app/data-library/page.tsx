@@ -11,7 +11,7 @@ import {labUrl} from '../collection-metadata';
 import {collectionLocation,readCollectionSelection,matchingCollections,comparisonKey,pinComparison,comparisonFields,comparisonCell,comparisonExport,COMPARISON_LIMIT,type ComparedRecord,type CollectionSelection} from './collection-browser';
 import browserStyles from './collection-browser.module.css';
 import {bindCollectionScrollBoundary} from './scroll-boundary';
-
+import SiteFooter from '../site-footer';
 function isLongField(value:unknown):value is {longField:unknown;preview:unknown}{return !!value&&typeof value==='object'&&'longField' in value&&'preview' in value;}
 
 // Local comparison of returned text only. JSON escaping keeps lone surrogates distinct.
@@ -314,6 +314,6 @@ export default function DataLibrary(){
    </>}
   </section>
   <div id="archive-text-search"><ArchiveSearch loadedThrough={{newspapers:loadedThrough(collectionFreshness('bulk-newspaper-pages')),texts:loadedThrough(fresh?.datasets.get('archive-search')?.freshness)}}/></div>
-  <footer><Link href="/?panel=layers">Map layers &amp; dated observation tools</Link><p>Record counts are page counts. A partial page is not statewide coverage. Provider attribution remains with the data, including <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors · ODbL</a>.</p></footer>
+  <footer><Link href="/?panel=layers">Map layers &amp; dated observation tools</Link><p>Record counts are page counts. A partial page is not statewide coverage. Provider attribution remains with the data, including <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors · ODbL</a>.</p></footer><SiteFooter />
  </main>;
 }

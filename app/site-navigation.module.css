@@ -1,0 +1,23 @@
+.footer { clear: both; box-sizing: border-box; border-top: 1px solid #344151; background: #0c141c; color: #c8d4df; padding: 32px clamp(16px, 4vw, 72px) 96px; font: 15px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; text-align: left; }
+.footer .inner { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; max-width: 1112px; margin: 0 auto; padding: 0; border: 0; background: none; }
+.footer .title { margin: 0 0 4px; color: #dbbd7b; font-size: 14px; font-weight: 700; }
+.footer ul { list-style: none; margin: 0; padding: 0; }
+.footer li { margin: 0; padding: 0; }
+.footer .inner a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; padding: 0; border: 0; background: none; color: #e6edf5; font: inherit; text-decoration: none; }
+.footer .inner a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.footer .inner a:focus-visible { outline: 2px solid #e5c887; outline-offset: 3px; }
+.footer .all { grid-column: 1 / -1; margin: 0; }
+.footer .all a { gap: 6px; color: #e5c887; font-weight: 700; }
+@media (max-width: 720px) { .footer .inner { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 16px; } }
+@media print { .footer { display: none; } }
+
+.jump { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 0; }
+.jump a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid #51647a; border-radius: 999px; text-decoration: none; }
+.jump a:hover { border-color: #e5c887; }
+.section { max-width: 1112px; margin: 40px auto 0; scroll-margin-top: 16px; }
+.section h2 { margin: 0; color: #dbbd7b; font-size: 22px; }
+.section > p { margin: 4px 0 12px; color: #c8d4df; }
+.section ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 4px 24px; }
+.section li { padding: 10px 0; border-top: 1px solid #2a3746; }
+.section li a { display: inline-flex; align-items: center; min-height: 28px; font-size: 16px; font-weight: 650; }
+.section li span { display: block; color: #aebdcb; font-size: 14px; line-height: 1.45; }

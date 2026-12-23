@@ -123,10 +123,10 @@ export function soilSeriesPath(days, variable, depthIndex, x, y) {
 
 export function SoilMetrics({ analysis, variable, depth }) {
   return <dl className={styles.metrics}>
-    <div><dt>Median at {depth} cm</dt><dd><strong>{number(analysis.median, digits(variable))}</strong><span>{unit(variable)}</span></dd><small>{analysis.valid}/{analysis.expected} valid daily readings</small></div>
-    <div><dt>Observed range</dt><dd className={styles.range}><strong>{number(analysis.min, digits(variable))}<span> – </span>{number(analysis.max, digits(variable))}</strong></dd><small>{unit(variable)} · lowest to highest daily average</small></div>
-    <div><dt>Missing or withheld</dt><dd><strong>{number(analysis.missing)}</strong><span>days</span></dd><small>{analysis.expected} calendar dates · no gap filling</small></div>
-    <div><dt>Daily mean at or below 0 °C</dt><dd><strong>{analysis.temperatureValid ? number(analysis.meanColdDays) : "—"}</strong><span>days</span></dd><small>{analysis.temperatureValid}/{analysis.expected} valid temperatures · {depth} cm</small></div>
+    <div><dt>Median at {depth} cm</dt><dd><strong>{number(analysis.median, digits(variable))}</strong><span>{unit(variable)}</span></dd><dd data-note><small>{analysis.valid}/{analysis.expected} valid daily readings</small></dd></div>
+    <div><dt>Observed range</dt><dd className={styles.range}><strong>{number(analysis.min, digits(variable))}<span> – </span>{number(analysis.max, digits(variable))}</strong></dd><dd data-note><small>{unit(variable)} · lowest to highest daily average</small></dd></div>
+    <div><dt>Missing or withheld</dt><dd><strong>{number(analysis.missing)}</strong><span>days</span></dd><dd data-note><small>{analysis.expected} calendar dates · no gap filling</small></dd></div>
+    <div><dt>Daily mean at or below 0 °C</dt><dd><strong>{analysis.temperatureValid ? number(analysis.meanColdDays) : "—"}</strong><span>days</span></dd><dd data-note><small>{analysis.temperatureValid}/{analysis.expected} valid temperatures · {depth} cm</small></dd></div>
   </dl>;
 }
 

@@ -69,6 +69,7 @@
 .metrics .supportValue strong { font-size: clamp(1.8rem, 2.8vw, 2.7rem); }
 .supportValue strong span { color: var(--muted); font-size: .7em; }
 .metrics small { display: block; color: var(--muted); font-size: .68rem; line-height: 1.6; }
+.metrics dd[data-note] { display: block; margin: 0; line-height: inherit; }
 .emptyState { padding: 1rem 1.25rem; border-left: 3px solid var(--gold); background: #142f36; margin-top: 1.4rem; }
 .emptyState p { font-size: .85rem; }
 .timeline { margin: 1.6rem 0 0; }

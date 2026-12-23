@@ -2,7 +2,7 @@ import Link from "next/link";
 import { SOURCE_DOWNLOADS } from "../../source-downloads";
 import { OFFICIAL_CONTEXT_SOURCES } from "../../live-context";
 import { SCIENCE_EVENTS, SCIENCE_SUPPORT_LABELS } from "../../science-events";
-
+import SiteFooter from '../../site-footer';
 const refs = [
   ["Iowa Environmental Mesonet", "NEXRAD composites: construction, history and limitations", "https://mesonet.agron.iastate.edu/docs/nexrad_composites/", "Living documentation; accessed September 10, 2026"],
   ["Iowa Environmental Mesonet", "OGC web services", "https://mesonet.agron.iastate.edu/ogc/", "Live service documentation and capabilities"],
@@ -96,6 +96,6 @@ export default function SourcesPage() {
     <h2 id="references">Sources and references</h2>
     <ol>{refs.map(([publisher,title,url,date]) => <li key={url}><strong>{publisher}.</strong> <a href={url} target="_blank" rel="noreferrer">{title}</a>. {date}.</li>)}</ol>
     <p>Private project sources may require their original access permissions. Service documentation and source data can change after this research checkpoint; the map’s requested interval and retrieved timestamp remain visible.</p>
-    <Link href="/observatory">Return to the Event Observatory →</Link>
+    <Link href="/observatory">Return to the Event Observatory →</Link><SiteFooter />
   </main>;
 }

@@ -56,6 +56,7 @@ export async function componentHarness(file, imports, globals = {}, extra = "") 
       if (name === "react") return hooks;
       if (name === "react/jsx-runtime") return { jsx, jsxs: jsx, Fragment: "fragment" };
       if (name in imports) return imports[name];
+      if (/^(\.\.\/)+site-footer$/.test(name)) return { default: () => null }; // Shared links; covered by site-navigation.test.mjs.
       throw new Error(`Unexpected component import: ${name}`);
     }, ...globals,
   });

@@ -7,7 +7,7 @@ import {
 import { SCIENTIFIC_REPORT_CSS, historyReportMarkup, downloadScientificReport } from "../../scientific-report";
 import s from "../../downloads/workspace.module.css";
 import h from "../../history-research.module.css";
-
+import SiteFooter from '../../site-footer';
 const kindLabels = { person: "Person", event: "Event", topic: "Topic", organization: "Organization", fictional: "Fictional character" };
 const accessLabels = { readable: "Readable", partial: "Partially accessible", blocked: "Blocked — not acquired" };
 
@@ -98,5 +98,5 @@ export default function PeopleEventsResearch() {
         <p className={h.attribution}>{catalog.attribution}</p>
       </section>
     </>}
-  </div></main>;
+  </div><SiteFooter /></main>;
 }

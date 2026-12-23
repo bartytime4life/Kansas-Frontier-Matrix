@@ -11834,6 +11834,8 @@ export default function Home() {
             <summary aria-label="More site actions" title="More site actions">More <span aria-hidden="true">⌄</span></summary>
             <div className="header-overflow-panel">
               <div className="header-overflow-workspaces" role="group" aria-label="Primary Explorer actions">
+                <a href="/all-pages">All pages</a>
+                <Link href="/counties" prefetch={false}>Kansas counties</Link>
                 <a href="/labs">Research atlas</a>
                 <a href="/research">Research Discovery</a>
                 <button type="button" aria-current={primaryWorkspace === "map" ? "page" : undefined} onClick={(event) => { event.currentTarget.closest("details")?.removeAttribute("open"); returnToPrimaryMap(); }}>Map</button>

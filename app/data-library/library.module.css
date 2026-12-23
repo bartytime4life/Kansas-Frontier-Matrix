@@ -80,3 +80,4 @@
 .yearCounts tr>:last-child{text-align:right}
 .yearCounts tbody tr:nth-child(odd){background:#0b202a}
 .yearCounts tbody th{font-weight:400}
+.library footer p a { text-decoration: underline; text-underline-offset: 3px; }

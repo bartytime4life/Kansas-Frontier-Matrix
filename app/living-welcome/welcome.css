@@ -795,6 +795,8 @@
 .living-welcome[data-builder=true] summary { cursor:pointer; min-height:44px; align-content:center; font-size:13px; color:#e3eff1; }
 .living-welcome[data-builder=true] .welcome-preferences summary { padding:10px 12px; }
 .living-welcome[data-builder=true] .welcome-preferences > div { position:absolute; top:100%; right:0; z-index:20; width:250px; display:grid; padding:10px; background:#102f40; border:1px solid #6a858b; border-radius:10px; box-shadow:0 16px 40px #0008; }
+.living-welcome[data-builder=true] .welcome-preferences > div a { display:flex; align-items:center; min-height:44px; padding:10px; color:#f3e2b8; font-size:13px; font-weight:700; text-decoration:none; border-radius:6px; }
+.living-welcome[data-builder=true] .welcome-preferences > div a:hover { background:#1b4254; }
 .living-welcome[data-builder=true] .welcome-preferences :is(button,label) { min-height:44px; padding:10px; text-align:left; font-size:13px; }
 .living-welcome[data-builder=true]:not([data-fullscreen=true]) .welcome-hero { margin:0; max-width:650px; pointer-events:auto; }
 .living-welcome[data-builder=true] .welcome-hero h1 { font-size:clamp(32px,4.8vw,58px); margin:12px 0; line-height:1.06; text-shadow:0 2px 20px #001a2a; }

@@ -81,10 +81,10 @@ function downloadText(value, type, filename) {
 
 export function AirMetrics({ analysis }) {
   return <dl className={styles.metrics}>
-    <div><dt>Days with AQI ≥ {analysis.settings.threshold}</dt><dd><strong>{number(analysis.thresholdDays)}</strong><span>days</span></dd><small>{analysis.reported ? `${number(analysis.thresholdPct, 1)}% of ${number(analysis.reported)} reported days` : "No reported days in this window"}</small></div>
-    <div><dt>Highest reported AQI</dt><dd><strong>{number(analysis.peak?.aqi)}</strong><span>AQI</span></dd><small>{analysis.peak ? `${dateLabel(analysis.peak.date, true)} · ${analysis.peak.parameter}` : "No report · no peak inferred"}</small></div>
-    <div><dt>Median reported AQI</dt><dd><strong>{number(analysis.medianAqi, 1)}</strong><span>AQI</span></dd><small>Middle of the reported daily values</small></div>
-    <div><dt>Reported / calendar dates</dt><dd className={styles.supportValue}><strong>{number(analysis.reported)}<span> / {number(analysis.expected)}</span></strong></dd><small>{number(analysis.missing)} dates without a report · no gap filling</small></div>
+    <div><dt>Days with AQI ≥ {analysis.settings.threshold}</dt><dd><strong>{number(analysis.thresholdDays)}</strong><span>days</span></dd><dd data-note><small>{analysis.reported ? `${number(analysis.thresholdPct, 1)}% of ${number(analysis.reported)} reported days` : "No reported days in this window"}</small></dd></div>
+    <div><dt>Highest reported AQI</dt><dd><strong>{number(analysis.peak?.aqi)}</strong><span>AQI</span></dd><dd data-note><small>{analysis.peak ? `${dateLabel(analysis.peak.date, true)} · ${analysis.peak.parameter}` : "No report · no peak inferred"}</small></dd></div>
+    <div><dt>Median reported AQI</dt><dd><strong>{number(analysis.medianAqi, 1)}</strong><span>AQI</span></dd><dd data-note><small>Middle of the reported daily values</small></dd></div>
+    <div><dt>Reported / calendar dates</dt><dd className={styles.supportValue}><strong>{number(analysis.reported)}<span> / {number(analysis.expected)}</span></strong></dd><dd data-note><small>{number(analysis.missing)} dates without a report · no gap filling</small></dd></div>
   </dl>;
 }
 

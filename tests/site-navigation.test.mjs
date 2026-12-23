@@ -1,0 +1,51 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile, readdir } from 'node:fs/promises';
+import ts from 'typescript';
+
+const pages = {};
+new Function('exports', ts.transpileModule(await readFile('app/site-pages.ts', 'utf8'), {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+}).outputText)(pages);
+const { SITE_PAGES, SITE_SECTIONS, FOOTER_GROUPS, FRAMED_PAGES, FULL_SCREEN_PAGES } = pages;
+const hrefs = SITE_PAGES.map(page => page.href);
+
+async function routes(folder = 'app', path = '') {
+  const found = [];
+  for (const entry of await readdir(folder, { withFileTypes: true })) {
+    if (entry.isDirectory() && !entry.name.startsWith('[') && entry.name !== 'api') found.push(...await routes(`${folder}/${entry.name}`, `${path}/${entry.name}`));
+    else if (/^page\.(tsx|jsx)$/.test(entry.name)) found.push([path || '/', await readFile(`${folder}/${entry.name}`, 'utf8')]);
+  }
+  return found;
+}
+// The directory itself, a record page that needs an id from a search result, and two operator status
+// pages that the sitemap also leaves out.
+const UNLISTED = ['/all-pages', '/knowledge/record', '/data-status', '/pipelines'];
+
+test('every page on the site is listed once on All pages, and every listed page exists', async () => {
+  const real = (await routes()).filter(([path, text]) => !UNLISTED.includes(path) && !/\bredirect\(/.test(text)).map(([path]) => path);
+  assert.ok(real.length > 50);
+  assert.deepEqual([...hrefs].sort(), real.sort(), 'app/site-pages.ts matches the pages in app/');
+  assert.equal(new Set(hrefs).size, hrefs.length);
+  assert.equal(new Set(SITE_PAGES.map(page => page.title)).size, hrefs.length, 'no two links share a name');
+  assert.equal(new Set(SITE_SECTIONS.map(section => section.id)).size, SITE_SECTIONS.length);
+});
+
+test('every sitemap page is listed too', async () => {
+  const text = (await readFile('app/crawler-discovery.ts', 'utf8')).match(/PUBLIC_PAGES = Object\.freeze\(\[([\s\S]*?)\]\)/)[1];
+  for (const [, path] of text.matchAll(/"(\/[^"]+)"/g)) assert.ok(path === '/all-pages' || hrefs.includes(path), path);
+});
+
+test('the footer is on every page: from the layout, or placed inside a page that scrolls in its own frame', async () => {
+  const layout = await readFile('app/layout.tsx', 'utf8');
+  assert.match(layout, /<SkipLink \/>\{children\}<FooterSlot><SiteFooter \/><\/FooterSlot>/);
+  assert.equal(FOOTER_GROUPS.length, 4);
+  for (const path of FRAMED_PAGES) {
+    const files = (await readdir(`app${path}`)).filter(name => /\.(tsx|jsx)$/.test(name));
+    const text = (await Promise.all(files.map(name => readFile(`app${path}/${name}`, 'utf8')))).join('\n');
+    assert.equal(text.split('<SiteFooter />').length, 2, `${path} places the footer once`);
+  }
+  assert.deepEqual(FULL_SCREEN_PAGES, ['/', '/observatory']);
+  // The two full-screen workspaces have no page bottom, so their menus carry the link.
+  for (const file of ['app/page.tsx', 'app/living-welcome/welcome.jsx', 'app/observatory/workspace.tsx', 'app/not-found.tsx']) assert.match(await readFile(file, 'utf8'), /"\/all-pages"/, file);
+});

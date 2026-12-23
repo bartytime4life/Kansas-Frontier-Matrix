@@ -3910,6 +3910,7 @@ body { font-size: 14px; }
 .legacy-layer-index>summary{cursor:pointer;font-size:14px;color:#afc8bf}
 .event-source-actions{display:flex;align-items:center;gap:18px;flex-wrap:wrap;font-size:14px}
 .event-source-actions a{color:#a8d9c6}
+@media (max-width: 720px) { .event-workspace .event-header { flex-wrap: wrap; } .event-source-actions { width: 100%; gap: 0 16px; } .event-source-actions a, .event-workspace .event-source-actions .event-source-link { display: inline-flex; align-items: center; min-height: 32px; max-width: none; margin: 0; } }
 /* Small, discoverable controls; the map stays clear until a panel is opened. */
 .data-notices{position:relative;flex-shrink:0}
 .data-notices-trigger{display:flex!important;align-items:center;gap:8px;min-height:38px;padding:7px 11px!important;background:#13383c!important;color:#d5eee6!important;border:1px solid #46696a!important;border-radius:8px;font-size:14px;white-space:nowrap}
@@ -4772,6 +4773,7 @@ input[type="file"]:not(:disabled)::file-selector-button{cursor:pointer}
 .about-section-links { display: flex; flex-wrap: wrap; gap: 12px 20px; margin: 20px 0; }
 .about-section-links a, .about-boundary a { color: var(--water); text-underline-offset: 3px; }
 .about-section[id] { scroll-margin-top: 90px; }
+.about-content li > a { display: inline-block; padding: 5px 0; }
 .about-build-note, .about-history { color: var(--muted); font-size: 12px; line-height: 1.65; overflow-wrap: anywhere; }
 .about-build-note code { font-size: 11px; }
 .about-history { margin-top: 16px; }
