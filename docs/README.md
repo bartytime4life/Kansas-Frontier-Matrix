@@ -182,6 +182,7 @@ This index covers the 214 guides and records under `docs/` at `ccdf1e3d`. Dates 
 - [Aviation layers](aviation-layers.md)
 - [County family tree](county-family-tree.md)
 - [My places](my-places.md)
+- [Which map is older?](older-map.md)
 - [Treaty, oil and gas, and Congress timelines · 2026-12-23](history-timelines-20261223.md)
 - [Civic atlas](civic-atlas.md)
 - [Civic districts](civic-districts.md)
