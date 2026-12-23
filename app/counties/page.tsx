@@ -29,7 +29,7 @@ export default function Page() {
     <article className={explore.article}>
       <h2>Find a county</h2>
       <CountyDirectory counties={COUNTY_PAGES.map(county => ({ name: county.name, href: countyPath(county) }))} />
-      <p><Link href="/labs/observatory">Compare all 105 counties in the County Observatory →</Link> · <Link href="/records">Kansas records →</Link></p>
+      <p><Link href="/labs/observatory">Compare all 105 counties in the County Observatory →</Link> · <Link href="/records">Kansas records →</Link> · <Link href="/datasets">Download the county datasets →</Link></p>
     </article>
   </main>;
 }

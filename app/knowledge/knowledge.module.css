@@ -38,3 +38,5 @@
 .results>.release{margin:0 0 1rem}
 .card .place{margin:.35rem 0 1rem}
 .card details p{margin:.5rem 0}
+
+.intro a{color:#d5b96e;text-decoration:underline;text-underline-offset:.15em}
