@@ -1,0 +1,9 @@
+{
+  "audience": "public",
+  "feature": {
+    "federal_manager_no_harm_finding": true,
+    "kind": "archaeological_resource",
+    "land_status": "federal",
+    "precision": "generalized"
+  }
+}

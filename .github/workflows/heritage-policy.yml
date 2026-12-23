@@ -1,0 +1,74 @@
+# Heritage policy pack: statute mirrors (KORA a36/a57, K.S.A. 75-2741, ARPA 470hh,
+# NAGPRA 43 CFR 10.1(d)), boarding-school burial DENY, do-not-dig exclusion and
+# the consult-first gate. PROPOSED_INACTIVE: proves the rules and fixtures only;
+# it does not wire the pack into any runtime, release or publication path.
+name: heritage-policy
+
+on:
+  pull_request:
+    paths:
+      - 'policy/rego/heritage/**'
+      - 'fixtures/policy/heritage/**'
+      - 'fixtures/policy/heritage_data/**'
+      - '.github/workflows/heritage-policy.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out pull-request merge result without persisted credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install checksum-pinned OPA 1.19.0
+        run: |
+          set -euo pipefail
+          curl --fail --location --silent --show-error \
+            --output /tmp/opa \
+            https://github.com/open-policy-agent/opa/releases/download/v1.19.0/opa_linux_amd64_static
+          echo '1dd5c5591ff856f5e20a1d66bafae9511ddf3c5552ed3b5070c70b2b6580ee3f  /tmp/opa' | sha256sum --check --strict
+          chmod 0755 /tmp/opa
+          /tmp/opa version
+
+      - name: Format and unit-test policy
+        run: |
+          set -euo pipefail
+          /tmp/opa fmt --fail policy/rego/heritage
+          /tmp/opa test policy/rego/heritage
+
+      - name: Verify fixture polarity
+        run: |
+          set -euo pipefail
+          modules=(policy/rego/heritage/*.rego)
+          data_args=()
+          for module in "${modules[@]}"; do
+            case "${module}" in *_test.rego) continue ;; esac
+            data_args+=(--data "${module}")
+          done
+          data_args+=(--data fixtures/policy/heritage_data/test_data.json)
+          checked=0
+          for fixture in fixtures/policy/heritage/*/*.json; do
+            module="$(basename "$(dirname "${fixture}")")"
+            case "$(basename "${fixture}")" in
+              allow_*) want=true ;;
+              deny_*) want=false ;;
+              *) echo "fixture must start with allow_ or deny_: ${fixture}"; exit 1 ;;
+            esac
+            got="$(/tmp/opa eval --format raw "${data_args[@]}" --input "${fixture}" "data.kfm.heritage.${module}.allow")"
+            if [ "${got}" != "${want}" ]; then
+              echo "${fixture}: expected allow=${want}, got ${got}"
+              exit 1
+            fi
+            if [ "${want}" = false ]; then
+              /tmp/opa eval --fail --format raw "${data_args[@]}" --input "${fixture}" "data.kfm.heritage.${module}.deny" | grep -E '\([^)]*[0-9][^)]*\)|consult-first' >/dev/null
+            fi
+            checked=$((checked + 1))
+          done
+          test "${checked}" -ge 32
+          echo "fixtures checked: ${checked}"

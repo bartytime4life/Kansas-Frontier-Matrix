@@ -1,0 +1,7 @@
+{
+  "audience": "internal",
+  "feature": {
+    "kind": "human_remains",
+    "precision": "county"
+  }
+}

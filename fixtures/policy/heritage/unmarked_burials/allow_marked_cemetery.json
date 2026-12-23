@@ -1,0 +1,7 @@
+{
+  "audience": "public",
+  "feature": {
+    "kind": "historic_cemetery",
+    "precision": "exact"
+  }
+}

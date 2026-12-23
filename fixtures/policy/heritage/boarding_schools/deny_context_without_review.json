@@ -1,0 +1,7 @@
+{
+  "audience": "public",
+  "feature": {
+    "id": "haskell-context",
+    "kind": "boarding_school_context"
+  }
+}

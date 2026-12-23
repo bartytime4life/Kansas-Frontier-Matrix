@@ -1,0 +1,21 @@
+# Local Contexts Notices that KFM itself applies to heritage records.
+#
+# A Notice is applied by the institution (here, KFM) to say that Indigenous
+# interests may exist in a record before any community has applied Labels. These
+# entries are shown even when the Local Contexts Hub cannot be reached
+# (tools/heritage/local_contexts_labels.py). Labels are never listed here: only
+# communities apply Labels, and KFM shows them only from the Hub or its cache.
+#
+# Each Notice must be registered in KFM's Local Contexts Hub account first; use the
+# Hub's own name, text and icon URLs, unchanged.
+#
+# records:
+#   - record_id: kfm record id
+#     hub_project_id: Local Contexts Hub project unique id (optional until created)
+#     notices:
+#       - notice_type: attribution_incomplete | open_to_collaborate | traditional_knowledge | biocultural
+#         name: Hub Notice title
+#         default_text: Hub Notice text
+#         img_url: Hub icon URL
+schema_version: 1
+records: []

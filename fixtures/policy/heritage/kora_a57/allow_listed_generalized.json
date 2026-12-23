@@ -1,0 +1,8 @@
+{
+  "audience": "public",
+  "feature": {
+    "kind": "species_occurrence",
+    "precision": "generalized",
+    "species_status": "ks_sinc"
+  }
+}
