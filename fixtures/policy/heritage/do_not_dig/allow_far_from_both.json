@@ -1,0 +1,9 @@
+{
+  "audience": "public",
+  "feature": {
+    "id": "t1",
+    "kind": "lidar_anomaly",
+    "near_boarding_school_m": 40000,
+    "near_cemetery_m": 5000
+  }
+}

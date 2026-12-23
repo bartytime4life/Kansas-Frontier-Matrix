@@ -1,0 +1,8 @@
+{
+  "audience": "public",
+  "feature": {
+    "kind": "species_occurrence",
+    "precision": "exact",
+    "species_status": "not_listed"
+  }
+}

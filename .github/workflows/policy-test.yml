@@ -85,7 +85,10 @@ jobs:
               path for path in rego_files
               if path.name.endswith("_test.rego") or "tests" in path.parts
           ]
-          expected_rego_tests = [Path("policy/rego/release_gate_v1_test.rego")]
+          expected_rego_tests = [
+              Path("policy/rego/heritage/heritage_test.rego"),
+              Path("policy/rego/release_gate_v1_test.rego"),
+          ]
           assert rego_tests == expected_rego_tests, (
               "the separately governed Rego test inventory changed; review each lane and its "
               f"dedicated workflow explicitly: {[p.as_posix() for p in rego_tests]}"

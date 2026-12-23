@@ -1,0 +1,7 @@
+{
+  "audience": "internal",
+  "feature": {
+    "kind": "archeological_site",
+    "precision": "exact"
+  }
+}

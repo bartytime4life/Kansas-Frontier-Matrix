@@ -1,0 +1,8 @@
+{
+  "audience": "public",
+  "feature": {
+    "id": "haskell",
+    "kind": "boarding_school_site",
+    "precision": "exact"
+  }
+}

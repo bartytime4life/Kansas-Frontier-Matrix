@@ -1,0 +1,7 @@
+{
+  "audience": "steward",
+  "feature": {
+    "kind": "unmarked_burial",
+    "precision": "exact"
+  }
+}

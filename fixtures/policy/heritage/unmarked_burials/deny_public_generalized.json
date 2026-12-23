@@ -1,0 +1,7 @@
+{
+  "audience": "public",
+  "feature": {
+    "kind": "unmarked_burial",
+    "precision": "generalized"
+  }
+}
