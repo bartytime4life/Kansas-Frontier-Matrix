@@ -37,7 +37,7 @@ test('hosted science directory opens real lab pages, tools and bundled Atlas sto
     if(tool){
       assert.equal(entry.id,'atlas-'+tool.id);assert.equal(entry.kind,'Lab');
       assert.equal(directoryEntryPath(entry,2024),tool.href,'fixed supporting view is not overwritten by a generic year');
-      const expected={'weather-runs':['/labs/heat-and-rain','events'],'corn-gdd':['/labs/heat-and-rain','corn'],'soil-station-pairs':['/labs/soil-profile','pairs'],'harvest-history':['/labs/harvest-history',null],'pollen-core':['/labs/pollen-core',null]}[tool.id];
+      const expected={'weather-runs':['/labs/heat-and-rain','events'],'corn-gdd':['/labs/heat-and-rain','corn'],'soil-station-pairs':['/labs/soil-profile','pairs'],'harvest-history':['/labs/harvest-history',null],'pollen-core':['/labs/pollen-core',null],'treaty-map':['/labs/treaty-lands',null],'oil-gas-map':['/labs/black-gold',null],'congress-timeline':['/labs/kansas-in-congress',null]}[tool.id];
       assert.ok(expected,tool.id);assert.equal(url.pathname,expected[0]);assert.equal(url.searchParams.get('reportStudy'),expected[1]);
     } else if (url.pathname==='/labs/source-records') {
       assert.deepEqual([...url.searchParams.keys()], ['study']);
@@ -55,7 +55,7 @@ test('hosted science directory opens real lab pages, tools and bundled Atlas sto
 });
 
 test('every named supporting investigation has a unique discoverable Science entry with the exact applied-view address',()=>{
-  assert.deepEqual(tools.map(t=>t.id).sort(),['corn-gdd','harvest-history','pollen-core','soil-station-pairs','weather-runs']);
+  assert.deepEqual(tools.map(t=>t.id).sort(),['congress-timeline','corn-gdd','harvest-history','oil-gas-map','pollen-core','soil-station-pairs','treaty-map','weather-runs']);
   for(const tool of tools){const matches=entries.filter(e=>e.id==='atlas-'+tool.id);assert.equal(matches.length,1);assert.equal(matches[0].href,tool.href);assert.ok(filterScienceDirectory(entries,tool.label,'').includes(matches[0]),tool.label);}
 });
 
