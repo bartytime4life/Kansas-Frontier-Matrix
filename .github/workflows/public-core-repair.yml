@@ -5,6 +5,10 @@ on:
     branches: [a0-hosted-ai-web-20261017, codex/fix-public-core-visibility-20261014]
 permissions:
   contents: read
+env:
+  # Explorer matrix cases that run in welcome-layout-browser instead of explorer-browser.
+  WELCOME_LAYOUT_CASES: '^(?:welcome|startup|delayed startup|interrupted welcome|expanded welcome|Sky daylight|responsive) '
+
 jobs:
   welcome-performance:
     # Independent from the longer functional suite: retain measurements even
@@ -288,6 +292,8 @@ jobs:
     # Preserve the Explorer matrix, with heavy native/solid GPU journeys in
     # isolated standard-runner shards below. Every case and deadline remains;
     # separate browsers avoid sharing GPU pressure with the full UI matrix.
+    # welcome-layout-browser runs the cases named by WELCOME_LAYOUT_CASES. This
+    # job skips exactly that pattern, so a new case always runs in one of them.
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -317,7 +323,7 @@ jobs:
           # Run repaired input/control journeys first for quick feedback, then
           # cover every remaining matrix case once under the same deadline.
           KFM_NODE_TEST_ORIGIN=http://127.0.0.1:5182 KFM_WORKSPACE_SCREENSHOTS="$RUNNER_TEMP/workspace-screenshots" node --test --test-name-pattern='^(?:archive search scrolls|science comparison loads|science navigation is direct|research pathways|county investigation)' tests/explorer-startup.browser.mjs
-          KFM_NODE_TEST_ORIGIN=http://127.0.0.1:5182 KFM_WORKSPACE_SCREENSHOTS="$RUNNER_TEMP/workspace-screenshots" node --test --test-skip-pattern='^(?:labs scroll|labs snapshot recovery|archive search scrolls|science comparison loads|science navigation is direct|research pathways|county investigation|native cloud GPU picking, display scale and cleanup|solid Ground Surface Canopy render and source readings)' tests/explorer-startup.browser.mjs
+          KFM_NODE_TEST_ORIGIN=http://127.0.0.1:5182 KFM_WORKSPACE_SCREENSHOTS="$RUNNER_TEMP/workspace-screenshots" node --test --test-skip-pattern="$WELCOME_LAYOUT_CASES" --test-skip-pattern='^(?:labs scroll|labs snapshot recovery|archive search scrolls|science comparison loads|science navigation is direct|research pathways|county investigation|native cloud GPU picking, display scale and cleanup|solid Ground Surface Canopy render and source readings)' tests/explorer-startup.browser.mjs
       - name: Workspace browser acceptance artifacts
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -340,6 +346,47 @@ jobs:
             ${{ runner.temp }}/workspace-screenshots/terrain-detail-readiness-ready.json
             ${{ runner.temp }}/workspace-screenshots/terrain-detail-readiness-failure.json
             ${{ runner.temp }}/workspace-screenshots/terrain-detail-readiness-failure.png
+          if-no-files-found: warn
+          retention-days: 14
+
+  welcome-layout-browser:
+    # The other half of the Explorer matrix. Together they came within two
+    # minutes of the 30-minute limit, so slower runners canceled the job.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '22.23.3'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Welcome, startup and responsive layout journeys
+        shell: bash
+        run: |
+          set -euo pipefail
+          NODE_ENV=production PORT=5182 node server/start.mjs > "$RUNNER_TEMP/welcome-layout-runtime.log" 2>&1 &
+          site_pid=$!
+          trap 'kill "$site_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:5182/ > /dev/null; then break; fi
+            sleep 1
+          done
+          KFM_NODE_TEST_ORIGIN=http://127.0.0.1:5182 KFM_WORKSPACE_SCREENSHOTS="$RUNNER_TEMP/welcome-layout-screenshots" node --test --test-name-pattern="$WELCOME_LAYOUT_CASES" tests/explorer-startup.browser.mjs
+      - name: Welcome and layout acceptance artifacts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: welcome-layout-browser-acceptance
+          path: |
+            ${{ runner.temp }}/welcome-layout-screenshots
+            ${{ runner.temp }}/welcome-layout-runtime.log
           if-no-files-found: warn
           retention-days: 14
 
