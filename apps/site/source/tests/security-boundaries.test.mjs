@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import ts from "typescript";
@@ -55,14 +56,16 @@ test("the hosted Qwen route stays dormant and fail closed with zero upstream cal
   try {
     process.env.KFM_QWEN_MODE = "hosted";
     process.env.QWEN_ENDPOINT = "https://model.test";
-    process.env.QWEN_API_KEY = "must-not-be-used";
+    const marker = `fixture-${randomUUID()}`;
+    process.env.QWEN_API_KEY = marker;
     for (const body of [null, [], true, "x", {}, { question: "x" }, { question: "x", endpoint: "https://other.test" }]) {
       const response = await POST(request(body));
       assert.equal(response.status, 503, JSON.stringify(body));
       assert.equal(response.headers.get("cache-control"), "no-store");
       const text = await response.text();
       assert.match(text, /Hosted Qwen is disabled/);
-      assert.doesNotMatch(text, /must-not-be-used|model\.test/);
+      assert.equal(text.includes(marker), false);
+      assert.doesNotMatch(text, /model\.test/);
     }
     assert.equal((await POST(request({ question: "x" }, { origin: "https://other.test" }))).status, 403);
     assert.equal(calls, 0);

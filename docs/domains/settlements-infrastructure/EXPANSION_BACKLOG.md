@@ -43,7 +43,7 @@ metadata_navigation_scope: "Structural metadata and local navigation only. Origi
 [![Sensitivity: critical-infrastructure deny-default](https://img.shields.io/badge/sensitivity-critical--infrastructure%20deny--default-critical)](../../../policy/sensitivity/infrastructure/)
 [![Lifecycle: RAW → PUBLISHED](https://img.shields.io/badge/lifecycle-RAW%20%E2%86%92%20PUBLISHED-informational)](../../doctrine/lifecycle-law.md)
 [![Doctrine: DOM-SETTLE + ENCY](https://img.shields.io/badge/doctrine-DOM--SETTLE%20%2B%20ENCY-success)](#)
-[![CONTRACT_VERSION: 3.0.0](https://img.shields.io/badge/CONTRACT__VERSION-3.0.0-informational)](../../../ai-build-operating-contract.md)
+[![CONTRACT_VERSION: 3.0.0](https://img.shields.io/badge/CONTRACT__VERSION-3.0.0-informational)](../../doctrine/ai-build-operating-contract.md)
 [![Doc-lint: TODO](https://img.shields.io/badge/doc--lint-TODO-lightgrey)](#)
 
 **Status:** draft · **Owners:** Settlements/Infrastructure domain steward (TODO) · Docs steward (TODO) · **Updated:** 2026-06-08

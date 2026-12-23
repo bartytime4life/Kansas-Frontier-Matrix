@@ -6,7 +6,7 @@ version: v1
 status: implementation-candidate
 owners: ["@bartytime4life"]
 created: 2026-11-15
-updated: 2026-11-15
+updated: 2026-12-08
 policy_label: public
 owning_root: docs/
 responsibility: Explain the private acceptance-evidence module and its boundaries.
@@ -25,6 +25,17 @@ This is a new repository implementation of a receipt-compatible local desk,
 not a recovered copy of the hosted Category Acceptance Site application.
 The hosted Site and its ledger remain unchanged. There is no automatic sync,
 cloud upload, provider request, repository write, model call or deployment action.
+
+## Decide what the evidence supports
+
+| Evidence in hand | Supported conclusion | Next check |
+| --- | --- | --- |
+| Current Intake record | What the current revision says | Select its captured review digest before making a historical claim. |
+| Transfer receipt, saved review digest and indexed dataset edition agree | The desk can resolve that historical handoff | Inspect native payload and manifest bytes separately if integrity is the question. |
+| Operator or Qwen receipt matches its indexed digest | The retained receipt corresponds to that review | Read the scope, input edition, model attribution and holds. |
+| Completed native verification for an explicit manifest on a qualified checkout | The objects and native metadata checked in that run matched | Retain the local result. Rights, scientific interpretation and release each require their own evidence. |
+
+The [workbench contract](private-evidence-integrity-contract.md) and [worker design](../dev-evidence-integrity-worker.md) describe bounded verification. Opening a page must never start a byte scan. The [December checkout review](../reports/documentation-review-20261208.md) records a verifier import failure on the inspected revision. Use the exact code and synthetic qualification results when evaluating a later fix.
 
 ## Inspect dataset editions
 

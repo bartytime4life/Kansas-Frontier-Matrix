@@ -10,7 +10,7 @@ owners:
   - "@bartytime4life — verified GitHub review route"
   - "NEEDS VERIFICATION — accountable runbook, domain, security, release, and independent-review assignments"
 created: 2026-05-12
-updated: 2026-11-11
+updated: 2026-12-14
 policy_label: repository-facing; mixed child sensitivity
 current_path: docs/runbooks/README.md
 owning_root: docs/
@@ -78,7 +78,33 @@ notes:
 
 # `docs/runbooks/` — Operational Procedure and Recovery Index
 
-## Current operational reading routes — November 11, 2026
+## Choose the next check
+
+| Symptom | First check | Stop when |
+| --- | --- | --- |
+| A feed ran but the map looks old | [Source period and checkpoint](sql-feeds.md) → [edition](local-acceptance-evidence.md) → [hosted build](godaddy-node-hosting.md) | Any link between the selected period and served build is missing. Record the last confirmed step. |
+| A saved review points to a different file | [Historical handoff](local-acceptance-evidence.md) → [integrity scope](private-evidence-integrity-contract.md) | The selected digest or edition differs. Preserve both identities for review. |
+| A model suggests release | [Qwen acceptance](local-qwen-acceptance.md) → [review workflow](local-qwen-intake-automation.md) | Any required evidence, rights decision or signature is absent. A draft cannot authorize promotion. |
+| The application asks for an account | Identify [private Studio](local-intake-studio.md) or [hosted application](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/ccdf1e3d112420cf6eb82c16354a44bd289e0e09/docs/login-removal-20261019.md) first. | The observed application differs from the expected checkout. Never transfer local credentials. |
+
+## Reproduce a problem safely
+
+| Question | Procedures | Evidence boundary |
+| --- | --- | --- |
+| Can the pipeline read the example? | [Replay](pipeline-fixture-replay.md) · [input checks](connector-query-input-validation.md) · [iNaturalist](inaturalist-fixture-ingest.md) · [land cover](nlcd-fixture-ingest.md) | Fixtures exercise specific shapes. Check the live edition separately. |
+| Which weather or hazard procedure applies? | [Daily stations](atmosphere/ghcnd-daily-pilot.md) · [storms](hazards/storm-events-pilot.md) · [earthquakes](hazards/earthquakes-pilot.md) · [NWS](nws-context-fixture-ingest.md) · [OpenFEMA](openfema-fixture-ingest.md) | Preserve the distinction between a pilot, a fixture and an official advisory. |
+| Why does a layer look different? | [Explorer context](explorer-context-feed-repair.md) · [water](water-browser-boundary.md) · [aviation](aviation-airspace-layers-20261022.md) · [Earth Engine](earth-engine-downloads.md) | Record acquisition time, display extent and application revision. |
+| Do two roads refer to the same feature? | [TIGER](tiger-roads-fixture-ingest.md) · [KANPLAN](kdot-kanplan-fixture-integration.md) · [historical maps](historical-road-map-enrichment.md) | Compare the geometry edition and road identity before joining. |
+| What can a record support? | [Newspapers](newspaper-archive-readonly-diagnostic.md) · [land records](land-records-ingest.md) · [justice](crime-justice.md) | Keep allegations, ownership and identity unresolved without appropriate evidence and review. |
+
+## Private Dev operations
+
+Start with the [Studio workspace guide](local-intake-studio.md) for local research and intake. For a missing observation use [SQL feed diagnosis](sql-feeds.md#diagnose-a-missing-observation). For a disputed edition use the [acceptance evidence table](local-acceptance-evidence.md#decide-what-the-evidence-supports). For a restore or new capture use the [local store runbook](local-pc-data-store.md).
+
+<details>
+<summary>November 2026 operations references</summary>
+
+## Operational reading routes recorded — November 11, 2026
 
 - [Install and verify the repository Explorer](../installation.md#explorer-site-mirror).
 - [Maintain documentation and run local QA](documentation-maintenance.md).
@@ -110,6 +136,8 @@ every operational procedure or remove its holds.
 **Quick navigation:** [Purpose](#purpose) · [Authority](#authority-and-negative-authority) · [Status](#status-and-evidence-boundary) · [Direct children](#direct-child-map) · [Start here](#start-here) · [Root index](#root-level-runbook-index) · [Domain lanes](#domain-lane-inventory) · [Belongs](#what-belongs-here) · [Prohibited](#what-does-not-belong-here) · [Inputs and outputs](#inputs-outputs-and-permitted-writers) · [Exposure](#exposure-and-sensitivity) · [Authoring](#runbook-authoring-contract) · [Outcomes](#procedure-states-and-finite-outcomes) · [Validation](#validation-and-rehearsal-evidence) · [Review](#ownership-review-and-escalation) · [Drift](#scaffolds-aliases-and-drift) · [Related](#related-responsibility-roots) · [ADRs](#adrs) · [Change discipline](#change-discipline-and-correction) · [Open work](#open-verification-backlog) · [Evidence](#evidence-basis) · [Last reviewed](#last-reviewed-and-rollback)
 
 ---
+
+</details>
 
 ## Purpose
 

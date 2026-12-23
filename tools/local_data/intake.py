@@ -282,6 +282,67 @@ ITEM_COLUMNS = ("id", "lane", "relative_path", "store_path", "size_bytes", "mtim
 
 # --- analysis -------------------------------------------------------------
 
+def _analyze_found(conn, found, *, budget, hash_limit, current_bindings, summary, run_id, force=False):
+    """Shared per-object analysis; caller owns transaction and writer exclusion."""
+    summary["discovered"] += 1
+    info = found["stat"]
+    identity = item_id(found["lane"], found["relative_path"])
+    reviewed_before = intake_review.has_review(conn, identity)
+    previous = conn.execute("SELECT size_bytes, mtime_ns, analyzer_version, profile_json, sha256, declared_json FROM items WHERE id=?", (identity,)).fetchone()
+    sha256 = found["sha256"]
+    # Domain, filename hints and review flags also depend on the
+    # declaration, even when the payload bytes have not changed.
+    # Legacy profiles may already be stale relative to their saved
+    # declaration, so refresh all quarantine profiles on upgrade.
+    if (not force and previous and not reviewed_before and previous[0] == info.st_size and previous[1] == info.st_mtime_ns
+            and previous[2] == ANALYZER_VERSION
+            and (found["lane"] != "quarantine" or current_bindings)
+            and (previous[4] is not None or sha256 is not None or info.st_size > hash_limit)
+            and "format_reader_failed" not in json.loads(previous[3]).get("issues", [])
+            and (json.loads(previous[5]) if previous[5] else None) == found["declared"]):
+        profile = json.loads(previous[3])
+        if profile.get("hints", {}).get("classifier_version") != CLASSIFIER_VERSION:
+            declaration = found["declared"] or {}
+            profile["hints"] = classification_hints(declaration.get("relative_path") or found["relative_path"],
+                profile.get("structure", {}), profile.get("issues", []), declaration.get("domain"))
+        sha256 = sha256 or previous[4]
+        summary["reused"] += 1
+    else:
+        try:
+            profile = profile_file(found["path"], display_path=(found["declared"] or {}).get("relative_path") or found["relative_path"],
+                                   declared=found["declared"])
+            if sha256 is None and info.st_size <= hash_limit:
+                sha256, _size = hash_regular(found["path"], hash_limit, expected_size=info.st_size)
+            elif sha256 is None:
+                profile["issues"] = sorted(set(profile["issues"]) | {"not_hashed_size_limit"})
+            if reviewed_before:
+                actual_digest, _ = hash_regular(found["path"], hash_limit, expected_size=info.st_size)
+                if sha256 is not None and found["lane"] == "quarantine" and actual_digest != sha256:
+                    profile["issues"] = sorted(set(profile["issues"]) | {"capture_digest_mismatch"})
+                sha256 = actual_digest
+            after = found["path"].stat(follow_symlinks=False)
+            if (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns) != (
+                    after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns, after.st_ctime_ns):
+                raise IntakeError("INPUT_CHANGED_DURING_ANALYSIS")
+            summary["analyzed"] += 1
+        except (ValueError, OSError) as error:
+            summary["failed"] += 1
+            sha256 = None
+            profile = {"schema": "kfm-intake-profile/v1", "analyzer_version": ANALYZER_VERSION,
+                       "format": {"family": "unknown", "kind": "unknown", "media_type": "application/octet-stream"},
+                       "spatial": {"crs": None, "native_bbox": None, "bbox_wgs84": None, "kansas": "unknown", "geometry_types": {}},
+                       "temporal": {}, "structure": {}, "hints": {"domain": None, "review_flags": []},
+                       "issues": ["format_reader_failed", "read_error:" + (str(error) if str(error).isupper() else type(error).__name__)],
+                       "profiled_at": utc_now()}
+    item = {"id": identity, "lane": found["lane"], "relative_path": found["relative_path"], "store_path": found["store_path"],
+            "size_bytes": info.st_size, "sha256": sha256, "declared": found["declared"]}
+    decision = intake_review.decision(conn, item, profile, budget)
+    _upsert(conn, item, info, profile, decision, run_id)
+    for key, value in (("by_status", decision["status"]), ("by_family", profile["format"]["family"]), ("by_lane", found["lane"])):
+        summary[key][value] = summary[key].get(value, 0) + 1
+    return identity
+
+
 def analyze(root: Path, *, inbox: Path | None = None, budget: dict | None = None, hash_limit: int = DEFAULT_HASH_LIMIT,
             progress=lambda _state: None, cancel: threading.Event | None = None, max_files: int = MAX_FILES) -> dict:
     """Profile and route every discovered file; reuse profiles of unchanged files."""
@@ -308,63 +369,8 @@ def analyze(root: Path, *, inbox: Path | None = None, budget: dict | None = None
                 if cancel is not None and cancel.is_set():
                     state = "cancelled"
                     break
-                summary["discovered"] += 1
-                info = found["stat"]
-                identity = item_id(found["lane"], found["relative_path"])
-                reviewed_before = intake_review.has_review(conn, identity)
-                seen.add(identity)
-                previous = conn.execute("SELECT size_bytes, mtime_ns, analyzer_version, profile_json, sha256, declared_json FROM items WHERE id=?", (identity,)).fetchone()
-                sha256 = found["sha256"]
-                # Domain, filename hints and review flags also depend on the
-                # declaration, even when the payload bytes have not changed.
-                # Legacy profiles may already be stale relative to their saved
-                # declaration, so refresh all quarantine profiles on upgrade.
-                if (previous and not reviewed_before and previous[0] == info.st_size and previous[1] == info.st_mtime_ns
-                        and previous[2] == ANALYZER_VERSION
-                        and (found["lane"] != "quarantine" or current_bindings)
-                        and (previous[4] is not None or sha256 is not None or info.st_size > hash_limit)
-                        and "format_reader_failed" not in json.loads(previous[3]).get("issues", [])
-                        and (json.loads(previous[5]) if previous[5] else None) == found["declared"]):
-                    profile = json.loads(previous[3])
-                    if profile.get("hints", {}).get("classifier_version") != CLASSIFIER_VERSION:
-                        declaration = found["declared"] or {}
-                        profile["hints"] = classification_hints(declaration.get("relative_path") or found["relative_path"],
-                            profile.get("structure", {}), profile.get("issues", []), declaration.get("domain"))
-                    sha256 = sha256 or previous[4]
-                    summary["reused"] += 1
-                else:
-                    try:
-                        profile = profile_file(found["path"], display_path=(found["declared"] or {}).get("relative_path") or found["relative_path"],
-                                               declared=found["declared"])
-                        if sha256 is None and info.st_size <= hash_limit:
-                            sha256, _size = hash_regular(found["path"], hash_limit, expected_size=info.st_size)
-                        elif sha256 is None:
-                            profile["issues"] = sorted(set(profile["issues"]) | {"not_hashed_size_limit"})
-                        if reviewed_before:
-                            actual_digest, _ = hash_regular(found["path"], hash_limit, expected_size=info.st_size)
-                            if sha256 is not None and found["lane"] == "quarantine" and actual_digest != sha256:
-                                profile["issues"] = sorted(set(profile["issues"]) | {"capture_digest_mismatch"})
-                            sha256 = actual_digest
-                        after = found["path"].stat(follow_symlinks=False)
-                        if (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns) != (
-                                after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns, after.st_ctime_ns):
-                            raise IntakeError("INPUT_CHANGED_DURING_ANALYSIS")
-                        summary["analyzed"] += 1
-                    except (ValueError, OSError) as error:
-                        summary["failed"] += 1
-                        sha256 = None
-                        profile = {"schema": "kfm-intake-profile/v1", "analyzer_version": ANALYZER_VERSION,
-                                   "format": {"family": "unknown", "kind": "unknown", "media_type": "application/octet-stream"},
-                                   "spatial": {"crs": None, "native_bbox": None, "bbox_wgs84": None, "kansas": "unknown", "geometry_types": {}},
-                                   "temporal": {}, "structure": {}, "hints": {"domain": None, "review_flags": []},
-                                   "issues": ["format_reader_failed", "read_error:" + (str(error) if str(error).isupper() else type(error).__name__)],
-                                   "profiled_at": utc_now()}
-                item = {"id": identity, "lane": found["lane"], "relative_path": found["relative_path"], "store_path": found["store_path"],
-                        "size_bytes": info.st_size, "sha256": sha256, "declared": found["declared"]}
-                decision = intake_review.decision(conn, item, profile, budget)
-                _upsert(conn, item, info, profile, decision, run_id)
-                for key, value in (("by_status", decision["status"]), ("by_family", profile["format"]["family"]), ("by_lane", found["lane"])):
-                    summary[key][value] = summary[key].get(value, 0) + 1
+                seen.add(_analyze_found(conn, found, budget=budget, hash_limit=hash_limit,
+                                        current_bindings=current_bindings, summary=summary, run_id=run_id))
                 if summary["discovered"] % 50 == 0:
                     conn.commit()
                     progress(dict(summary))

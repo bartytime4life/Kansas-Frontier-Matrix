@@ -1,7 +1,7 @@
 <!-- [KFM_META_BLOCK_V2]
 doc_id: kfm://doc/runbook/atmosphere/promotion
 title: Atmosphere Promotion Runbook
-type: runbook; operational-procedure; domain-lane; non-authoritative
+type: runbook
 version: v2.0.0
 prior_version: v1
 status: draft; repository-grounded; bounded-promotion-readiness-validator-present; no-atmosphere-candidate; source-authority-empty; atmosphere-policy-inactive; evidence-proof-release-hold; non-publisher; not-for-life-safety
@@ -91,7 +91,7 @@ related:
   - ../../../release/promotion_decisions/README.md
   - ../../../release/reviews/atmosphere/README.md
   - ../../../release/manifests/README.md
-  - ../../../release/rollback_cards/rel-atmosphere-pm25-2026-001.card.json
+  - ../../../release/signatures/agriculture/removed-placeholders.md
   - ../../../tools/validators/promotion_gate/README.md
   - ../../../tools/validators/release/validate_promotion_receipt.py
   - ../../../tests/release/test_promotion_gate.py

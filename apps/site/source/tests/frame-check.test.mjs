@@ -1,10 +1,11 @@
+import { runFixture } from "./helpers/trusted-fixture.mjs";
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFile} from 'node:fs/promises';
 import ts from 'typescript';
 const source=await readFile(new URL('../app/frame-check.tsx',import.meta.url),'utf8');
 const code=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
-const mod={exports:{}};new Function('require','module','exports',code)(id=>id==='./map-performance'?{uploadedGeoJSON:source=>source.data}:{},mod,mod.exports);
+const mod={exports:{}};runFixture(code, { require: id=>id==='./map-performance'?{uploadedGeoJSON:source=>source.data}:{}, module: mod, exports: mod.exports });
 const {frameStatistics,displaySignature}=mod.exports;
 test('reports actual counts and elapsed time without manufacturing 60 FPS',()=>{
  const sixty=frameStatistics(Array(600).fill(1000/60),10000);assert.equal(sixty.fps,60);assert.equal(sixty.over25ms,0);

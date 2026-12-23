@@ -109,11 +109,9 @@ Soil-domain release is registered by this document.
 | [Catalog review](CATALOG_CLOSURE.md) | Fixture-only declaration assessment | Actual resolution and catalog transition |
 | [Site visual context](MAP_UI_CONTRACTS.md) | Soil-related application source and tests | Governed Soil release and hosted acceptance |
 
-A related Agriculture manifest exists at
-[`agri-soil-crop-suitability-v1-001.json`](../../../release/manifests/agri-soil-crop-suitability-v1-001.json).
-It is a separate lane's artifact. Its filename or presence is not evidence that
-the Soil lane has completed its own admission, proof or release requirements.
-Review that manifest and its owning controls before relying on its meaning.
+The related Agriculture file `agri-soil-crop-suitability-v1-001.json` was an empty
+placeholder, not a manifest. It was
+[removed on 2026-12-22](../../../release/signatures/agriculture/removed-placeholders.md).
 
 ### Information required for a future entry
 

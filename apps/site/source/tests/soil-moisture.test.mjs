@@ -1,3 +1,4 @@
+import { mockedFetch, runFixture } from "./helpers/trusted-fixture.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
@@ -7,7 +8,7 @@ const compile = async (name, imports = {}) => {
   const source = await readFile(new URL(`../app/${name}.ts`, import.meta.url), "utf8");
   const output = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
   const mod = { exports: {} };
-  new Function("require", "module", "exports", output)((key) => imports[key], mod, mod.exports);
+  runFixture(output, { require: (key) => imports[key], module: mod, exports: mod.exports, fetch: mockedFetch });
   return mod.exports;
 };
 const soil = await compile("soil-moisture");
@@ -41,7 +42,7 @@ test("the existing four-field soil URL format retains every view, visibility, da
   for (const view of Object.keys(soil.SOIL_VIEWS)) for (const visible of [false, true]) for (const day of ["", "2015-03-31", "2024-02-29"]) {
     const expected = { visible, view, day, opacity: 0.73 }, params = new URLSearchParams();
     soil.serializeSoilMapState(params, expected);
-    assert.deepEqual(soil.restoreSoilMapState(params), expected);
+    assert.deepEqual(structuredClone(soil.restoreSoilMapState(params)), expected);
   }
   for (const [value, expected] of [["-1", 0], ["0", 0], ["1", 1], ["2", 1]]) {
     assert.equal(soil.restoreSoilMapState(new URLSearchParams({ soil: `1|root||${value}` })).opacity, expected);
@@ -92,9 +93,9 @@ function soilRestoreFixture(initialSoil, mapReady) {
     if (typeof key === "string" && key.endsWith("Ref")) return refs[key] ??= { current: null };
     throw new Error(`Missing URL fixture binding: ${String(key)}`);
   } });
-  const restore = new Function("scope", `with (scope) { ${restoreCode} }`)(scope);
+  const restore = runFixture(`with (scope) { ${restoreCode} }`, { scope });
   bindings.restoreExplorerFromUrl = restore;
-  const cleanup = new Function("scope", `with (scope) { ${effectCode} }`)(scope)();
+  const cleanup = runFixture(`with (scope) { ${effectCode} }`, { scope })();
   return { state, refs, jumps,
     initialize() { assert.equal(timers.size, 1); const [id, fn] = [...timers][0]; timers.delete(id); fn(); },
     navigate(soilValue) { window.location.search = new URLSearchParams({ soil: soilValue, units: "imperial", t: "1910", c: "-96,37" }).toString(); listeners.get("popstate")(); },
@@ -108,19 +109,19 @@ test("malformed soil links finish initialization and popstate restoration instea
     f.initialize(); assert.deepEqual(f.state.setSoilMapState, soil.DEFAULT_SOIL_MAP_STATE);
     assert.equal(f.state.setLayerPreferencesReady, true); assert.equal(f.refs.explorerRestoredRef.current, true);
     assert.equal(f.state.setMeasureUnit, "metric"); assert.equal(f.state.setYear, 2026);
-    assert.deepEqual(f.state.setView.center, [-97, 39]); assert.equal(f.jumps.length, Number(mapReady));
-    f.navigate("1|root|2026-09-28|0.73"); assert.deepEqual(f.state.setSoilMapState, { visible: true, view: "root", day: "2026-09-28", opacity: 0.73 });
+    assert.deepEqual(structuredClone(f.state.setView.center), [-97, 39]); assert.equal(f.jumps.length, Number(mapReady));
+    f.navigate("1|root|2026-09-28|0.73"); assert.deepEqual(structuredClone(f.state.setSoilMapState), { visible: true, view: "root", day: "2026-09-28", opacity: 0.73 });
     f.state.setLayerPreferencesReady = false; f.refs.explorerRestoredRef.current = false;
     f.navigate(value); assert.deepEqual(f.state.setSoilMapState, soil.DEFAULT_SOIL_MAP_STATE);
     assert.equal(f.state.setLayerPreferencesReady, true); assert.equal(f.refs.explorerRestoredRef.current, true);
-    assert.equal(f.state.setMeasureUnit, "imperial"); assert.equal(f.state.setYear, 1910); assert.deepEqual(f.state.setView.center, [-96, 37]);
+    assert.equal(f.state.setMeasureUnit, "imperial"); assert.equal(f.state.setYear, 1910); assert.deepEqual(structuredClone(f.state.setView.center), [-96, 37]);
     f.dispose();
   }
 });
 
 test("four fixed views share only exact available UTC days and preserve gaps", () => {
   const parsed = soil.parseSoilAvailability(capabilities({ root: ["2026-09-25/2026-09-25/P1D", "2026-09-27/2026-09-27/P1D"] }), now);
-  assert.deepEqual(soil.commonSoilDays(parsed), ["2026-09-27", "2026-09-25"]);
+  assert.deepEqual(structuredClone(soil.commonSoilDays(parsed)), ["2026-09-27", "2026-09-25"]);
   assert.equal(parsed.root.includes("2026-09-26"), false);
   assert.equal(Object.keys(soil.SOIL_VIEWS).length, 4);
   assert.equal(new Set(Object.values(soil.SOIL_VIEWS).map(view => view.layer)).size, 4);
@@ -134,10 +135,10 @@ test("visual playback blends only neighboring UTC days and never bridges missing
   assert.equal(soil.soilVisualTransition("2026-09-21", "2026-09-23", true), "gap-or-loop-reset");
   assert.equal(soil.soilVisualTransition("2026-09-27", "2026-09-14", true), "gap-or-loop-reset");
   assert.equal(soil.soilVisualTransition("2026-09-21", "2026-09-22", false), "gap-or-loop-reset");
-  assert.deepEqual(soil.soilVisualOpacities("adjacent-visual-blend", 0, 0.7), [0.7, 0]);
-  assert.deepEqual(soil.soilVisualOpacities("adjacent-visual-blend", 1, 0.7), [0.7, 0.7]);
-  assert.deepEqual(soil.soilVisualOpacities("gap-or-loop-reset", 0.5, 0.7), [0, 0]);
-  assert.deepEqual(soil.soilVisualOpacities("gap-or-loop-reset", 1, 0.7), [0, 0.7]);
+  assert.deepEqual(structuredClone(soil.soilVisualOpacities("adjacent-visual-blend", 0, 0.7)), [0.7, 0]);
+  assert.deepEqual(structuredClone(soil.soilVisualOpacities("adjacent-visual-blend", 1, 0.7)), [0.7, 0.7]);
+  assert.deepEqual(structuredClone(soil.soilVisualOpacities("gap-or-loop-reset", 0.5, 0.7)), [0, 0]);
+  assert.deepEqual(structuredClone(soil.soilVisualOpacities("gap-or-loop-reset", 1, 0.7)), [0, 0.7]);
 });
 
 test("provider-advertised daily history includes the full product archive without inventing gaps", () => {
@@ -151,7 +152,7 @@ test("provider-advertised daily history includes the full product archive withou
   assert.equal(parsed.surface.at(-1), "2015-03-31");
   assert.equal(parsed.surface.includes("2015-03-30"), false);
   assert.equal(parsed.surface.includes("2026-09-30"), false);
-  assert.deepEqual(soil.commonSoilDays(parsed), ["2026-09-29", "2026-09-28", "2015-04-01", "2015-03-31"]);
+  assert.deepEqual(structuredClone(soil.commonSoilDays(parsed)), ["2026-09-29", "2026-09-28", "2015-04-01", "2015-03-31"]);
   assert.equal(soil.validSoilDay("2015-03-31", now), true);
   assert.equal(soil.validSoilDay("2015-03-30", now), false);
 });
@@ -234,27 +235,25 @@ test("tile view selectors reject prototype names before any provider dispatch an
   assert.deepEqual(tileCalls, Object.keys(soil.SOIL_VIEWS).map(view => [view, "2026-09-27", 6, 14, 24]));
 });
 
-test("provider redirect and oversized responses are rejected before reading", async () => {
-  const original = global.fetch;
-  try {
-    global.fetch = async () => new Response(null, { status: 302, headers: { Location: "https://other.test" } });
-    await assert.rejects(server.boundedNasaFetch("https://gibs.earthdata.nasa.gov/test", "image/png", 100), { code: "NASA_REDIRECT_REJECTED" });
-    global.fetch = async () => new Response("a", { headers: { "Content-Length": "101" } });
-    await assert.rejects(server.boundedNasaFetch("https://gibs.earthdata.nasa.gov/test", "image/png", 100), { code: "NASA_RESPONSE_TOO_LARGE" });
-  } finally { global.fetch = original; }
+test("provider redirect and oversized responses are rejected before reading", async t => {
+  let respond;
+  t.mock.method(globalThis, "fetch", (...args) => respond(...args));
+  respond = async () => new Response(null, { status: 302, headers: { Location: "https://other.test" } });
+  await assert.rejects(server.boundedNasaFetch("https://gibs.earthdata.nasa.gov/test", "image/png", 100), { code: "NASA_REDIRECT_REJECTED" });
+  respond = async () => new Response("a", { headers: { "Content-Length": "101" } });
+  await assert.rejects(server.boundedNasaFetch("https://gibs.earthdata.nasa.gov/test", "image/png", 100), { code: "NASA_RESPONSE_TOO_LARGE" });
 });
 
-test("tile bytes reject false PNG content and oversized streamed body", async () => {
-  const original = global.fetch;
-  try {
-    global.fetch = async () => new Response("not PNG", { headers: { "Content-Type": "image/png" } });
-    await assert.rejects(server.soilTileBytes("surface", "2026-09-27", 6, 14, 24), { code: "NASA_INVALID_PNG" });
-    const forged = new Uint8Array(33); forged.set([137,80,78,71,13,10,26,10], 0); forged.set([0,0,0,13,73,72,68,82], 8);
-    global.fetch = async () => new Response(forged, { headers: { "Content-Type": "image/png" } });
-    await assert.rejects(server.soilTileBytes("surface", "2026-09-27", 6, 14, 24), { code: "NASA_INVALID_PNG" });
-    global.fetch = async () => new Response(new Uint8Array(1024 * 1024 + 1), { headers: { "Content-Type": "image/png" } });
-    await assert.rejects(server.soilTileBytes("surface", "2026-09-27", 6, 14, 24), { code: "NASA_MALFORMED_OR_OVERSIZED" });
-  } finally { global.fetch = original; }
+test("tile bytes reject false PNG content and oversized streamed body", async t => {
+  let respond;
+  t.mock.method(globalThis, "fetch", (...args) => respond(...args));
+  respond = async () => new Response("not PNG", { headers: { "Content-Type": "image/png" } });
+  await assert.rejects(server.soilTileBytes("surface", "2026-09-27", 6, 14, 24), { code: "NASA_INVALID_PNG" });
+  const forged = new Uint8Array(33); forged.set([137,80,78,71,13,10,26,10], 0); forged.set([0,0,0,13,73,72,68,82], 8);
+  respond = async () => new Response(forged, { headers: { "Content-Type": "image/png" } });
+  await assert.rejects(server.soilTileBytes("surface", "2026-09-27", 6, 14, 24), { code: "NASA_INVALID_PNG" });
+  respond = async () => new Response(new Uint8Array(1024 * 1024 + 1), { headers: { "Content-Type": "image/png" } });
+  await assert.rejects(server.soilTileBytes("surface", "2026-09-27", 6, 14, 24), { code: "NASA_MALFORMED_OR_OVERSIZED" });
 });
 
 const tilePng = size => {

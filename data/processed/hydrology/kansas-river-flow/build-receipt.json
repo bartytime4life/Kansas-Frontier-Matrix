@@ -1,0 +1,191 @@
+{
+  "object_type": "BuildRunReceipt",
+  "dataset_id": "kansas-river-flow",
+  "version": "v1",
+  "built_on": "2026-12-18",
+  "generator": "pipelines/domains/hydrology/kansas_river_flow.py",
+  "generator_sha256": "sha256:2af99836d6274ff9363e2427154e068c20bf9c2e77af35551256ebf5640b3926",
+  "build_command": "python pipelines/domains/hydrology/kansas_river_flow.py build RAW_DIR",
+  "verify_command": "python pipelines/domains/hydrology/kansas_river_flow.py verify",
+  "environment": {
+    "python": "3.13.18",
+    "dependencies": "standard library only"
+  },
+  "inputs": [
+    {
+      "key": "nwis_annual_00",
+      "sha256": "sha256:4bde4890726652b9d70eb657a16d594442fe5348ccbc71cc2db399d663744d9d"
+    },
+    {
+      "key": "nwis_annual_01",
+      "sha256": "sha256:2de4d8c316d4ac813bfb2883a64dbcc03fa67050e9bd2283979b3600e7173224"
+    },
+    {
+      "key": "nwis_annual_02",
+      "sha256": "sha256:f6d3714874751fc8489606dd0b1b068bd1e0f59e873b22f2b8d3a2caefebbce3"
+    },
+    {
+      "key": "nwis_annual_03",
+      "sha256": "sha256:0d02c6a201e85131bc0b51f938b47982dba4071df10a56bfd478d8e7f0552437"
+    },
+    {
+      "key": "nwis_annual_04",
+      "sha256": "sha256:2b5642f2307ac3a1e09f2111bafdd43512e22c903d8466f60509a309625b7617"
+    },
+    {
+      "key": "nwis_annual_05",
+      "sha256": "sha256:ed24dcb6adc2de50c5cac61ee416bf077f977f358538178d132a7728648c738e"
+    },
+    {
+      "key": "nwis_annual_06",
+      "sha256": "sha256:17a7eda9777d51bff3601f3cb609a84ec8572cc61d657e7da2b1b5d84e856157"
+    },
+    {
+      "key": "nwis_annual_07",
+      "sha256": "sha256:b50ee0f7171a24eeb0ad5c2dffd2b0ae999bf39ed98a047a6bb4fb713445d9da"
+    },
+    {
+      "key": "nwis_annual_08",
+      "sha256": "sha256:50e07a73276e9d5c3279e1655bfe783b44612a53ee1aca6d21829306be48c091"
+    },
+    {
+      "key": "nwis_annual_09",
+      "sha256": "sha256:b106645dc8163982f16adbd9e6109d89c0fe4732a3f3325733274c618035137c"
+    },
+    {
+      "key": "nwis_annual_10",
+      "sha256": "sha256:68f61a6af0bc6a2568b988ec3e522fd10227bc55e0d682a3f7467fdca165b17c"
+    },
+    {
+      "key": "nwis_annual_11",
+      "sha256": "sha256:4c9d193a9debe7dad84a167f6a7c5a3e2e987573156ddc1991894b17d57cd369"
+    },
+    {
+      "key": "nwis_annual_12",
+      "sha256": "sha256:68cdaa9789cd17a8ae6f67a950d91bb62fd638a452c06ce3728f7673f30dcca9"
+    },
+    {
+      "key": "nwis_annual_13",
+      "sha256": "sha256:3da6b1067213b99bb8411ffd3bea243d900b1a211d33091613b708e36b6cfc18"
+    },
+    {
+      "key": "nwis_annual_14",
+      "sha256": "sha256:c870960eed0d219395c5085d578ef30e61e53c5aa33293d96d0afa389b0ac6f8"
+    },
+    {
+      "key": "nwis_annual_15",
+      "sha256": "sha256:670c88114937e7aa30d47f4b28bc4f0b11dd917b7fc2c78bf29551f774ed4763"
+    },
+    {
+      "key": "nwis_annual_16",
+      "sha256": "sha256:f2d13ff37e52bbc10e12b0dd00252490bb2d122bf8e503a35358ddd98189bbc2"
+    },
+    {
+      "key": "nwis_annual_17",
+      "sha256": "sha256:123fb1b96951a861011d6577d634350029788843d633bbe864737e7c7f9935a2"
+    },
+    {
+      "key": "nwis_annual_18",
+      "sha256": "sha256:37e73eb3ea4c828a0ecaf2ad08c80af30b1b5e3b91096679cbde325dc1f81bbc"
+    },
+    {
+      "key": "nwis_annual_19",
+      "sha256": "sha256:e2fc72352ec36fbba0dc7986742a82d4ba74a6b939679b586a354375fd2b0cc3"
+    },
+    {
+      "key": "nwis_annual_20",
+      "sha256": "sha256:005dea2bd29fb892541e1d6db587f4c123bee7b5ecad6bf91dcbcb7896c693ef"
+    },
+    {
+      "key": "nwis_annual_21",
+      "sha256": "sha256:73a0dbbc4eb7bac808f50af782f9c20b559dbf1bc609c4818f5875875738a515"
+    },
+    {
+      "key": "nwis_annual_22",
+      "sha256": "sha256:f4898a0a09753e8cd48dbd50d5831b878809eb813e672ca3629fe88786f25189"
+    },
+    {
+      "key": "nwis_annual_23",
+      "sha256": "sha256:09a2692f0f2a3387e216a169847c6ebcf6c9f1567a55e51e13f8ab40ed8aee91"
+    },
+    {
+      "key": "nwis_annual_24",
+      "sha256": "sha256:4a092a519e59165339646439e8cbcc43770884157a300df10dc87db978b43168"
+    },
+    {
+      "key": "nwis_annual_25",
+      "sha256": "sha256:79f78c1febfc59249292b32ea47538642b5d746c7bbc2665df6dfbdfce442167"
+    },
+    {
+      "key": "nwis_annual_26",
+      "sha256": "sha256:1d4799461298c2181629d707066b5b2ce8697c957602801a93a6c488339eff8d"
+    },
+    {
+      "key": "nwis_annual_27",
+      "sha256": "sha256:9ab7f6ae50e77a670e4ee645b1a44b3611877f560e625f5409eaf3f4b3ab4cc5"
+    },
+    {
+      "key": "nwis_annual_28",
+      "sha256": "sha256:3d0d0f814e48366122f6891ac9c73aaf3213be640eead33a00639b3b2f5a8038"
+    },
+    {
+      "key": "nwis_annual_29",
+      "sha256": "sha256:3a2f39cd277011f2ebb2efbeac3b3b5e3290c487786eef637b42cc77eb91f62c"
+    },
+    {
+      "key": "nwis_annual_30",
+      "sha256": "sha256:d03f0c5d124b12a46cf6bc566e16487c9b8d33b16d0115e4c9052a3196cf6909"
+    },
+    {
+      "key": "nwis_annual_31",
+      "sha256": "sha256:a097238fbbde4c45b0c87b544de27113fdd635d38d3ed7ee1fed712f3a126aba"
+    },
+    {
+      "key": "nwis_annual_32",
+      "sha256": "sha256:156c1a45911449c6ba048c238e3da760074ec15397979e07cec5df273b46b38b"
+    },
+    {
+      "key": "nwis_annual_33",
+      "sha256": "sha256:d481111ed76d30fc8e43f71b4bf3968bc50ce667b33a4e99573479e207db59ac"
+    },
+    {
+      "key": "nwis_annual_34",
+      "sha256": "sha256:918753ec6adeed5dbed304568d37400528cc21240a68c53c66efa3ee2770c7e3"
+    },
+    {
+      "key": "nwis_annual_35",
+      "sha256": "sha256:8fe8c3fc0da362eda23a266921bcc5ca3b57d2f57a176f83bec921b8c7146aeb"
+    },
+    {
+      "key": "nwis_annual_36",
+      "sha256": "sha256:edf5bef7032998a1615d1ed06f32dc973373d210f3f1b35fb1b37f47dcb5206a"
+    },
+    {
+      "key": "kansas-county-history-v1 county_versions.csv",
+      "sha256": "sha256:4d34ca4740fed83244d780a7187a43e9111d3f2883050a37a0647a75409d9ae6"
+    },
+    {
+      "key": "kansas-watersheds-v1 gauges.csv",
+      "sha256": "sha256:aec977f7e4c8e08d770925680e9286a277ca905ccc25390839bcd457e53d1aef"
+    }
+  ],
+  "outputs": [
+    {
+      "path": "data/processed/hydrology/kansas-river-flow/v1/gauge_annual_flow.csv",
+      "sha256": "sha256:36348f05454f7ff4dfaff32243858068b236bf5072e3b913a6c0b5ab6c29c4df"
+    },
+    {
+      "path": "data/processed/hydrology/kansas-river-flow/v1/gauges.csv",
+      "sha256": "sha256:c930fcbc3af20862bf0744cc5ab9e60f954007de4c4aa612a696505572af23df"
+    },
+    {
+      "path": "data/processed/hydrology/kansas-river-flow/v1/sha256sums.txt",
+      "sha256": "sha256:b701e603c466c8159605b6241d49943f55cf33bbfa07ef9a9dcccdfb3264ebc5"
+    },
+    {
+      "path": "data/processed/hydrology/kansas-river-flow/v1/validation_report.json",
+      "sha256": "sha256:e3f51a6757878de6c3e86603aad9182cd431e0e83bc74ec1835b24f1c1ae5b20"
+    }
+  ],
+  "deterministic": "two builds from the same inputs gave identical checksums on 2026-12-18"
+}

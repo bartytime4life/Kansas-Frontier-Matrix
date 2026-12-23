@@ -37,7 +37,7 @@ truth_posture: NEEDS VERIFICATION — owning_root, responsibility, and truth_pos
 [![Source role: authority](https://img.shields.io/badge/source--role-authority-purple)]() &nbsp;
 [![Binds to: E55 Type](https://img.shields.io/badge/binds--to-CIDOC--CRM%20E55%20Type-9cf)]() &nbsp;
 [![Policy: public](https://img.shields.io/badge/policy-public-green)]() &nbsp;
-[![Rights: NEEDS%20VERIFICATION](https://img.shields.io/badge/rights-NEEDS%20VERIFICATION-yellow)](./RIGHTS-AND-SENSITIVITY-MAP.md) &nbsp;
+[![Rights: NEEDS%20VERIFICATION](https://img.shields.io/badge/rights-NEEDS%20VERIFICATION-yellow)](../RIGHTS-AND-SENSITIVITY-MAP.md) &nbsp;
 [![Doctrine: KFM v1.1](https://img.shields.io/badge/doctrine-KFM%20v1.1-lightgrey)](../../../doctrine/directory-rules.md) &nbsp;
 [![CI: TODO](https://img.shields.io/badge/CI-TODO-lightgrey)]()
 

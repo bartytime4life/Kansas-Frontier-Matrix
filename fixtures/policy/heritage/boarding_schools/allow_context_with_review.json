@@ -1,0 +1,14 @@
+{
+  "audience": "public",
+  "feature": {
+    "id": "haskell-context",
+    "kind": "boarding_school_context"
+  },
+  "reviews": [
+    {
+      "decision": "APPROVED",
+      "kind": "tribal_review",
+      "subject": "haskell-context"
+    }
+  ]
+}

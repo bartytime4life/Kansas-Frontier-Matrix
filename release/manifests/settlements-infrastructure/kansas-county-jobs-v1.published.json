@@ -1,0 +1,104 @@
+{
+  "object_type": "ReleaseManifest",
+  "schema_version": "1.0.0",
+  "profile_status": "ACTIVE",
+  "execution_mode": "VERIFIED_BYTES",
+  "id": "release-manifest:8baa7bbc6bd2757931320cf1",
+  "spec_hash": "sha256:8baa7bbc6bd2757931320cf105a89b512cb6b5932ba8c04adf4510bf26a43986",
+  "release_id": "release:settlements-infrastructure:kansas-county-jobs:v1",
+  "release_version": "v1",
+  "title": "Kansas county jobs by industry v1: establishments, employees and payroll by NAICS sector 1998-2023, Census County Business Patterns",
+  "lifecycle_state": "PUBLISHED",
+  "release_state": "RELEASED",
+  "artifact_count": 5,
+  "artifacts": [
+    {
+      "artifact_ref": "data/published/settlements-infrastructure/kansas-county-jobs/v1/county_sector_years.csv",
+      "digest": "sha256:7a7ebaa2f3ae1e36b5d13156c4c50fdce2a509f38fa61a89de23dfac21e41711",
+      "media_type": "text/csv",
+      "role": "DATASET"
+    },
+    {
+      "artifact_ref": "data/published/settlements-infrastructure/kansas-county-jobs/v1/sectors.csv",
+      "digest": "sha256:58608e39f093df0b4c0b4bf7045b7509d84c1d70b53c703899ed0bbf8b970802",
+      "media_type": "text/csv",
+      "role": "DATASET"
+    },
+    {
+      "artifact_ref": "data/published/settlements-infrastructure/kansas-county-jobs/v1/sha256sums.txt",
+      "digest": "sha256:fef06434574e941b933008a87d1aa252e600bdedbf95577f847058ead7cd556a",
+      "media_type": "text/plain",
+      "role": "PROOF"
+    },
+    {
+      "artifact_ref": "data/published/settlements-infrastructure/kansas-county-jobs/v1/validation_report.json",
+      "digest": "sha256:9829a1b44edabc8991e9e3c083d9cee8cdd68bf3fdd94671c2ffea877c13d546",
+      "media_type": "application/json",
+      "role": "REPORT"
+    },
+    {
+      "artifact_ref": "data/raw/settlements-infrastructure/kansas-county-jobs/capture-manifest.json",
+      "digest": "sha256:1241722e819eaa5c7a06f7b16c843c9e918a473a8fe8e30fb7bcac05a13da09f",
+      "media_type": "application/json",
+      "role": "EVIDENCE_BUNDLE"
+    }
+  ],
+  "source_descriptor_refs": [
+    "https://www.census.gov/programs-surveys/cbp.html",
+    "https://www2.census.gov/programs-surveys/cbp/datasets/"
+  ],
+  "evidence_bundle_refs": [
+    "data/raw/settlements-infrastructure/kansas-county-jobs/capture-manifest.json"
+  ],
+  "policy_decision_refs": [],
+  "promotion_decision_refs": [
+    "release/promotion_decisions/settlements-infrastructure/kansas-county-jobs-v1.json"
+  ],
+  "review_record_refs": [],
+  "catalog_refs": [],
+  "proof_refs": [
+    "data/published/settlements-infrastructure/kansas-county-jobs/v1/sha256sums.txt"
+  ],
+  "receipt_refs": [
+    "data/processed/settlements-infrastructure/kansas-county-jobs/build-receipt.json"
+  ],
+  "attestation_refs": [],
+  "release_scope": {
+    "audience": "PUBLIC",
+    "rights_status": "APPROVED",
+    "sensitivity_status": "PUBLIC_SAFE",
+    "generalized": false,
+    "transform_receipt_refs": [],
+    "license": "Public domain (U.S. Government work); cite U.S. Census Bureau County Business Patterns",
+    "published_root": "data/published/settlements-infrastructure/kansas-county-jobs/v1"
+  },
+  "temporal": {
+    "assembled_at": "2026-12-19T00:00:00Z",
+    "released_at": "2026-12-22T17:45:00Z",
+    "effective_from": null,
+    "effective_to": null
+  },
+  "lineage": {
+    "previous_release_manifest_ref": "release/manifests/settlements-infrastructure/kansas-county-jobs-v1.json",
+    "previous_release_manifest_spec_hash": "sha256:6b3ae223f391ac3cf768c4cf16894bc738660f0eaaebca80790d12f8d62f601a",
+    "correction_refs": [],
+    "withdrawal_ref": null,
+    "rollback_ref": "docs/domains/settlements-infrastructure/kansas-county-jobs.md#rollback"
+  },
+  "provenance": {
+    "run_receipt_ref": "data/processed/settlements-infrastructure/kansas-county-jobs/build-receipt.json",
+    "release_tool_ref": "tools/release/publish_release.py",
+    "validator_implementation_ref": "tools/validators/release/validate_published_release.py"
+  },
+  "governance": {
+    "references_resolved": true,
+    "artifacts_verified": true,
+    "policy_evaluated": false,
+    "review_authenticated": false,
+    "signatures_verified": false,
+    "promotion_authorized": true,
+    "release_authorized": true,
+    "publication_authorized": true,
+    "public_use_allowed": true
+  }
+}

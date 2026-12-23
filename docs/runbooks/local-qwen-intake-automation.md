@@ -18,7 +18,7 @@ backups with this worker, bind it to Intake Studio so it stops before a store
 move, and make scheduled full catalog analysis yield while a Qwen worker owns
 the review lock. The worker resolves the current store from the runtime identity
 file at each start. Maintenance and restart pauses preserve completed work.
-The deployed Studio and scheduled worker both check backup unit states before
+The Studio and scheduled worker implementations both check backup unit states before
 accepting data. Backup services stop the scheduled workers and wait for the
 kernel Qwen review lock, allowing any in-flight workspace review to save its
 draft and yield before files are copied.

@@ -80,7 +80,7 @@ related:
   - docs/domains/atmosphere/SENSITIVITY.md
   - release/README.md
   - release/rollback_cards/README.md
-  - release/rollback_cards/rel-atmosphere-pm25-2026-001.card.json
+  - release/signatures/agriculture/removed-placeholders.md
   - contracts/release/rollback_card.md
   - schemas/contracts/v1/release/rollback_card.schema.json
   - schemas/contracts/v1/domains/atmosphere/rollback_card.schema.json
@@ -393,7 +393,7 @@ Start from the reviewed fixture rather than the Atmosphere-domain stub:
 fixtures/release/rollback_card/valid/valid_prior_release_candidate.json
 ```
 
-Populate the current 1.0.0 field set described in [§7](#7-current-rollbackcard-profile-and-schema-conflict). Keep governance effects false. Do not turn the existing Atmosphere placeholder card into an operational record by adding plausible fields without an authorized case and review path.
+Populate the current 1.0.0 field set described in [§7](#7-current-rollbackcard-profile-and-schema-conflict). Keep governance effects false. Do not turn a placeholder card into an operational record by adding plausible fields without an authorized case and review path.
 
 ### Step 4 — Validate candidate shape and local consistency
 
@@ -546,7 +546,7 @@ Therefore:
 ### 7.4 Other visible drift
 
 - `release/rollback_cards/README.md` still describes compact review cards, while accepted Directory Rules and the current generic contract assign this lane rollback decision/candidate semantics. Treat the README as documentation drift, not stronger authority.
-- `release/rollback_cards/rel-atmosphere-pm25-2026-001.card.json` is a four-field documentation placeholder. It has no schema `id` and is not a valid `RollbackCard` candidate.
+- No Atmosphere rollback card exists. The `rel-atmosphere-pm25-2026-001.card.json` placeholder was removed on 2026-12-22.
 - `data/rollback/atmosphere/README.md` contains useful domain guardrails but reflects older two-plane and path assumptions. Accepted placement now points executed rollback and invalidation receipts toward `data/receipts/rollback/`; migration remains separate work.
 - ADR-0015 remains proposed. It does not authorize a live mutable alias.
 
@@ -830,7 +830,7 @@ Do not:
 - invoke or replace the production pipeline placeholder with unreviewed logic;
 - weaken the synthetic marker, `synthetic: true`, path, symlink, digest, or invalidation guards;
 - point the synthetic helper at repository, release, cache, object-storage, database, or deployment paths;
-- treat `release/rollback_cards/rel-atmosphere-pm25-2026-001.card.json` as a valid candidate or approval;
+- treat the removed `rel-atmosphere-pm25-2026-001.card.json` placeholder as a valid candidate or approval;
 - invent `kfm release rollback` commands, public routes, alias files, DTOs, cache APIs, or owner identities;
 - label AQI as concentration, AOD as PM2.5, model output as observation, or low-cost sensor output as regulatory evidence;
 - use a source outage alone as proof that the released claim is wrong;
@@ -1039,7 +1039,7 @@ The fixture is synthetic and remains non-authoritative.
 | Candidate semantic contract | `contracts/release/rollback_card.md` | Draft, proposed, schema-paired |
 | Candidate schema | `schemas/contracts/v1/release/rollback_card.schema.json` | Closed fixture-first 1.0.0 profile |
 | Atmosphere schema | `schemas/contracts/v1/domains/atmosphere/rollback_card.schema.json` | Permissive placeholder; conflicted |
-| Root Atmosphere card | `release/rollback_cards/rel-atmosphere-pm25-2026-001.card.json` | Documentation placeholder; not schema-admissible |
+| Root Atmosphere card | None | Placeholder removed on 2026-12-22 |
 | Hosted readiness | `.github/workflows/rollback-drill.yml` | Read-only inspection; operational hold |
 
 [Back to top](#top)

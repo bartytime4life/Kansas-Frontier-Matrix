@@ -1,0 +1,51 @@
+{
+  "object_type": "BuildRunReceipt",
+  "dataset_id": "kansas-county-storms",
+  "version": "v1",
+  "built_on": "2026-12-18",
+  "generator": "pipelines/domains/hazards/kansas_county_storms.py",
+  "generator_sha256": "sha256:2933398dc05da99e4f489574c916a886d60317f6cc188a12636ce30c6552fd9a",
+  "build_command": "python pipelines/domains/hazards/kansas_county_storms.py build RAW_DIR",
+  "verify_command": "python pipelines/domains/hazards/kansas_county_storms.py verify",
+  "environment": {
+    "python": "3.13.18"
+  },
+  "inputs": [
+    {
+      "key": "capture-manifest (78 pinned source files)",
+      "path": "data/raw/hazards/kansas-county-storms/capture-manifest.json",
+      "sha256": "sha256:3f0efefc88b4d536b27b24427047ab9d3fad45ec42e9b82100152c51e908421e"
+    },
+    {
+      "key": "kansas-county-history-v1 county_versions.csv",
+      "sha256": "sha256:4d34ca4740fed83244d780a7187a43e9111d3f2883050a37a0647a75409d9ae6"
+    }
+  ],
+  "outputs": [
+    {
+      "path": "data/processed/hazards/kansas-county-storms/v1/county_notable_events.csv",
+      "sha256": "sha256:68ddb583d5195281afef1834b521dbe12a46020772506db4346842766a3a7beb"
+    },
+    {
+      "path": "data/processed/hazards/kansas-county-storms/v1/county_storm_by_decade.csv",
+      "sha256": "sha256:2c173e642572622bdad233e813c26638a5a08f8570be3c3c88d7feeab88ad94a"
+    },
+    {
+      "path": "data/processed/hazards/kansas-county-storms/v1/county_storm_summary.csv",
+      "sha256": "sha256:bbb91a44db32ff018ac711713a07cf3616069bb7640627ab0ece96b413be3301"
+    },
+    {
+      "path": "data/processed/hazards/kansas-county-storms/v1/fema_declarations.csv",
+      "sha256": "sha256:c8883921b87125432d1f7389c167cfeeee27879760488d69bf67ff904e96254d"
+    },
+    {
+      "path": "data/processed/hazards/kansas-county-storms/v1/sha256sums.txt",
+      "sha256": "sha256:0470a8849271fd9c1cdeb42885071b7b37072663ddffcd1ffb8f1c1affdcd8b9"
+    },
+    {
+      "path": "data/processed/hazards/kansas-county-storms/v1/validation_report.json",
+      "sha256": "sha256:a3cb52d920f733626b222c47b661afd711645bf259064a6cd7f4a1b53d52fcb2"
+    }
+  ],
+  "deterministic": "two builds from the same inputs gave identical checksums on 2026-12-18"
+}

@@ -1,3 +1,4 @@
+import { runFixture } from "./helpers/trusted-fixture.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
@@ -7,7 +8,7 @@ async function compile(name, dependencies = {}) {
   const source = await readFile(`app/${name}.ts`, "utf8");
   const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
   const compiled = { exports: {} };
-  new Function("require", "module", "exports", code)(id => dependencies[id], compiled, compiled.exports);
+  runFixture(code, { require: id => dependencies[id], module: compiled, exports: compiled.exports });
   return compiled.exports;
 }
 const bounded = await compile("bounded-json");
@@ -68,7 +69,7 @@ function renderer(overrides = {}) {
     smokePlaybackGenerationRef: ref(0),
     ...overrides,
   };
-  const commit = new Function(...Object.keys(context), callbackCode + "\nreturn commitSmokePlayback;")(...Object.values(context));
+  const commit = runFixture(callbackCode + "\nreturn commitSmokePlayback;", context);
   return { context, commit, prior, next, source, writes, paints, commits };
 }
 
@@ -115,7 +116,7 @@ test("display date commits only after upload and fade finish; exact payload is r
   await started.promise; assert.deepEqual(r.commits, []);
   uploaded.resolve(); await fading.promise; assert.deepEqual(r.commits, []);
   faded.resolve(); await pending;
-  assert.deepEqual(r.commits, [{ "noaa-hms-smoke": day }]);
+  assert.deepEqual(structuredClone(r.commits), [{ "noaa-hms-smoke": day }]);
   assert.equal(r.context.officialArchivePayloadsRef.current["noaa-hms-smoke"], r.next);
   assert.deepEqual(r.writes, [r.next]);
 });

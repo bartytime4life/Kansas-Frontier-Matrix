@@ -3,20 +3,175 @@ const $ = s => document.querySelector(s);
 const domains = ['Unassigned','hydrology','geology','soil','agriculture','flora','fauna','habitat','atmosphere','hazards','archaeology','people-dna-land','roads-rail-trade','settlements-infrastructure'];
 const surfaces = ['Unassigned','Reference library','Map evidence attachment','Dataset source documentation','Historical timeline','Story / interpretive context'];
 const state = {token:null,role:null,files:[],selected:null,dirty:false,previewUrl:null,uploading:false,sequence:0,previewSequence:0,saving:false,sending:false,sendAvailable:false};
-const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const formatDate = value => {if(!value)return 'Not recorded';const d=new Date(value);return Number.isNaN(d.getTime())?String(value):d.toLocaleString();};
 const size = bytes => bytes>=1073741824?`${(bytes/1073741824).toFixed(1)} GB`:bytes>=1048576?`${(bytes/1048576).toFixed(1)} MB`:`${Math.ceil((bytes||0)/1024)} KB`;
 function notify(message,error=false){$('#global-message').className=`message ${error?'error':'success'}`;$('#global-message').textContent=message;}
 async function api(path,options={}){if(!state.token)throw new Error('Local server is not connected. Start the studio and refresh this page.');let response;try{response=await fetch(path,{...options,credentials:'same-origin',headers:{...options.headers,'X-KFM-Token':state.token}});}catch{throw new Error('The local server could not be reached. Your saved records remain on disk. Restart the studio and refresh.');}if(!response.ok){let problem;try{problem=await response.json();}catch{}const error=new Error(problem?.error||`Request failed (${response.status}).`);error.status=response.status;throw error;}return response;}
 function statusClass(value){return value==='Ready for integration review'?'ready':value==='Keep quarantined'?'held':'';}
-function renderList(){const q=$('#search').value.toLowerCase().trim(),status=$('#status-filter').value;const files=state.files.filter(f=>[f.name,f.review?.title,f.review?.domain].some(v=>String(v||'').toLowerCase().includes(q))&&(!status||f.review?.decision===status));$('#count').textContent=state.files.length;$('#visible-count').textContent=`${files.length} file${files.length===1?'':'s'}`;$('#file-list').innerHTML=files.length?files.map(f=>`<button class="file-row ${state.selected?.id===f.id?'selected':''}" data-file="${esc(f.id)}" aria-pressed="${state.selected?.id===f.id}"><strong>${esc(f.review?.title||f.name)}</strong><span class="file-meta">${esc(f.mime==='application/pdf'?'PDF':'PHOTO')} · ${esc(size(f.size))} · ${esc(f.review?.domain||'Unassigned')}</span><span class="status ${statusClass(f.review?.decision)}">${esc(f.review?.decision||'Needs review')}</span></button>`).join(''):`<p class="loading">${state.files.length?'No files match these filters.':'No files yet. Your photos and PDFs will appear here.'}</p>`;$('#file-list').querySelectorAll('[data-file]').forEach(b=>b.addEventListener('click',()=>selectFile(b.dataset.file)));}
+// All record, extraction and error strings are text, even when they look like markup.
+function textNode(tag, text, className = '') {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  node.textContent = text ?? '';
+  return node;
+}
+
+function renderList() {
+  const q = $('#search').value.toLowerCase().trim(), status = $('#status-filter').value;
+  const files = state.files.filter(f =>
+    [f.name, f.review?.title, f.review?.domain].some(v => String(v || '').toLowerCase().includes(q)) &&
+    (!status || f.review?.decision === status));
+  $('#count').textContent = state.files.length;
+  $('#visible-count').textContent = `${files.length} file${files.length === 1 ? '' : 's'}`;
+  const rows = document.createDocumentFragment();
+  for (const f of files) {
+    const review = f.review || {}, selected = state.selected?.id === f.id;
+    const row = document.createElement('button');
+    row.className = selected ? 'file-row selected' : 'file-row';
+    row.dataset.file = f.id;
+    row.setAttribute('aria-pressed', String(selected));
+    row.append(
+      textNode('strong', review.title || f.name),
+      textNode('span', `${f.mime === 'application/pdf' ? 'PDF' : 'PHOTO'} · ${size(f.size)} · ${review.domain || 'Unassigned'}`, 'file-meta'),
+      textNode('span', review.decision || 'Needs review', `status ${statusClass(review.decision)}`)
+    );
+    row.addEventListener('click', () => selectFile(row.dataset.file));
+    rows.append(row);
+  }
+  if (!files.length) rows.append(textNode('p', state.files.length
+    ? 'No files match these filters.' : 'No files yet. Your photos and PDFs will appear here.', 'loading'));
+  $('#file-list').replaceChildren(rows);
+}
+
 function canLeave(){if(state.sending){notify('Your file is being sent to KFM. Please wait before switching files.',true);return false;}if(state.saving){notify('Your review is being saved. Please wait before switching files.',true);return false;}return !state.dirty||confirm('You have unsaved review changes. Leave this file and discard those changes?');}
-function options(items,current){const values=items.includes(current)||!current?items:[current,...items];return values.map(v=>`<option${v===current?' selected':''}>${esc(v)}</option>`).join('');}
-function field(label,name,value,type='text',wide=false){return `<label class="${wide?'span-two':''}">${label}<input name="${name}" type="${type}" value="${esc(value)}" ${type==='text'?'maxlength="2000"':''}></label>`;}
-function select(label,name,items,value){return `<label>${label}<select name="${name}">${options(items,value)}</select></label>`;}
-async function selectFile(id,force=false){if(state.saving||state.sending||(!force&&!canLeave()))return;++state.previewSequence;const sequence=++state.sequence;state.dirty=false;$('#detail').innerHTML='<p class="loading">Opening local evidence…</p>';try{const data=await (await api(`/api/files/${encodeURIComponent(id)}`)).json();if(sequence!==state.sequence)return;state.selected=data.file;renderList();renderDetail();}catch(e){if(sequence===state.sequence){state.selected=null;$('#detail').innerHTML=`<div class="note error">${esc(e.message)}</div>`;}}}
-function renderDetail(){++state.previewSequence;const f=state.selected,r=f.review||{},a=f.analysis||{},integration=f.integration||{};if(state.previewUrl){URL.revokeObjectURL(state.previewUrl);state.previewUrl=null;}$('#detail').innerHTML=`<header class="detail-head"><div><div class="eyebrow">EVIDENCE RECORD · REVISION ${esc(f.version)}</div><h2>${esc(r.title||f.name)}</h2><small>${esc(f.name)} · ${esc(size(f.size))} · Added ${esc(formatDate(f.uploadedAt))}</small></div><span class="status ${statusClass(r.decision)}">${esc(r.decision||'Needs review')}</span></header><div class="detail-actions"><button class="button primary" id="send-to-kfm" type="button">Send to KFM</button><button class="button secondary" id="export-record">↓ Export review package</button><button class="button secondary" id="download-original">↓ Download original</button></div><p id="send-help" class="caption"></p><div id="send-message" role="status" aria-live="polite"></div><div class="preview-layout"><div><div class="preview" id="preview">${f.preview?'<p>Loading local preview…</p>':'<p>No preview available.<br>Download the original to inspect it.</p>'}</div><p class="caption">${f.mime==='application/pdf'?'First PDF page only':'Image preview'} · Original remains unchanged</p></div><aside class="placement"><div class="eyebrow">${integration.state==='CAPTURED_IN_WORKING_DATA'?'IN WORKING DATA':'PROPOSED PLACEMENT'}</div><h3>Where this<br>could belong.</h3><div class="route-item"><small>01 / EVIDENCE</small>${esc(f.mime==='application/pdf'?'Source document':'Field photograph')}</div><div class="route-item"><small>02 / DOMAIN</small><span id="route-domain">${esc(r.domain||'Unassigned')}</span></div><div class="route-item"><small>03 / KFM SURFACE</small><span id="route-surface">${esc(r.surface||'Unassigned')}</span></div><div class="route-end">${integration.state==='CAPTURED_IN_WORKING_DATA'?'✓ Captured in Working Data':'◎ Review, then Send to KFM'}</div></aside></div><div class="note">${esc(a.status||'Unknown')} extraction · ${esc(a.method||'No extraction method recorded')}. Extracted text and keyword suggestions need your review; they are not verified facts.</div>${(a.warnings||[]).map(w=>`<div class="note">${esc(w)}</div>`).join('')}${(a.flags||[]).map(w=>`<div class="note">Review flag: ${esc(w)}</div>`).join('')}<details><summary>Read extracted text ${a.pages?`· ${esc(a.pages)} page${a.pages===1?'':'s'}`:''}</summary><p class="caption">${a.textTruncated?'Text was truncated. Inspect the original for complete content.':'This is a derived text view; the original is the source.'}</p><pre class="text-output">${esc(a.text||'No readable text was extracted. Describe what this file shows in the review below.')}</pre></details><h3 class="subheading">Suggested placement <span class="caption">· Rule-based keyword matches</span></h3><p class="caption">Provisional domains and product destinations. No repository path or integration is implied.</p><div>${(a.suggestions||[]).length?a.suggestions.map((s,i)=>`<article class="suggestion"><div class="suggestion-head"><strong>${esc(s.domain)} → ${esc(s.surface)}</strong><button class="button secondary" data-suggestion="${i}">Use suggestion</button></div><p>${esc(s.reason||'Matched terms in extracted text or your description.')} ${Number.isFinite(s.score)?`${esc(s.score)} keyword match score.`:''}</p>${(s.evidence||[]).map(e=>`<blockquote><strong>${esc(e.term)}</strong>: ${esc(e.excerpt)}</blockquote>`).join('')}</article>`).join(''):'<p class="caption">No useful keyword matches yet. Add a description, then save to refresh suggestions. You can also choose a placement yourself.</p>'}</div><form id="review-form"><h3>Give this evidence context.</h3><p>Tell the next reviewer what it is, where it came from, and where it might fit. Changed analysis inputs return the record to review.</p><div class="form-grid">${field('Title','title',r.title||f.name,'text',true)}${field('Source / provenance','source',r.source,'text',true)}${select('Rights to use this source','rights',['Unknown','Owned by me','Permission documented','Public domain','Restricted'],r.rights||'Unknown')}${select('Sensitivity','sensitivity',['Unknown','Public','Private / personal','Sensitive location / cultural'],r.sensitivity||'Unknown')}${select('Proposed domain','domain',domains,r.domain||'Unassigned')}${select('Proposed KFM surface','surface',surfaces,r.surface||'Unassigned')}<label class="span-two">Description / what this shows<textarea name="description" maxlength="10000" rows="4" placeholder="Describe the subject, context, and what a reviewer should notice.">${esc(r.description)}</textarea><span class="form-help">Your description helps refresh keyword suggestions. Do not treat suggested placement as factual verification.</span></label>${field('Location (you supply it)','location',r.location)}${field('Observation date (if known)','observedAt',r.observedAt,'text')}${field('Reviewer','reviewer',r.reviewer)}${select('Review decision','decision',['Needs review','Ready for integration review','Keep quarantined'],r.decision||'Needs review')}</div><p class="caption">Ready for integration review means a review proposal, not admission or publication. Sensitive or restricted material can remain quarantined.</p><div class="save-row"><button class="button primary" id="save-review" type="submit">Save review</button><span id="dirty-state" class="dirty" aria-live="polite">All changes saved</span></div><div id="save-message" role="status" aria-live="polite"></div></form><details><summary>File identity & provenance</summary><dl class="identity"><dt>SHA-256</dt><dd>${esc(f.sha256)}</dd><dt>Record ID</dt><dd>${esc(f.id)}</dd><dt>Media type</dt><dd>${esc(f.mime)}</dd><dt>Original bytes</dt><dd>${esc(f.size)}</dd><dt>Lifecycle</dt><dd>${esc(integration.state||'QUARANTINED_REVIEW_ONLY')}</dd><dt>Logical owner</dt><dd>${esc(integration.logicalOwner||'Not recorded')}</dd><dt>Proposed lane</dt><dd>${esc(integration.proposedLane||'Unassigned')}</dd><dt>Public use</dt><dd>${esc(integration.publicUse||'No publication; owner review required')}</dd></dl><p class="caption">${(integration.basis||[]).map(esc).join(' · ')}</p><h4>Upload occurrences</h4><ul class="history-list">${(f.occurrences||[]).map(o=>`<li>${esc(formatDate(o.at))} · ${esc(o.name)}</li>`).join('')}</ul></details><details><summary>Review history · ${(f.history||[]).length} event${(f.history||[]).length===1?'':'s'}</summary><ol class="history-list">${(f.history||[]).map(h=>`<li>${esc(formatDate(h.at))} · ${esc(h.action)} · revision ${esc(h.version)}</li>`).join('')}</ol></details>`;
-$('#review-form').addEventListener('input',markDirty);$('#review-form').addEventListener('change',markDirty);$('#review-form').addEventListener('submit',saveReview);document.querySelectorAll('[data-suggestion]').forEach(b=>b.addEventListener('click',()=>{const s=a.suggestions[Number(b.dataset.suggestion)],form=$('#review-form');for(const k of ['domain','surface']){if(!Array.from(form.elements[k].options).some(o=>o.value===s[k]))form.elements[k].add(new Option(s[k],s[k]));form.elements[k].value=s[k];}markDirty();form.elements.domain.focus();}));$('#export-record').addEventListener('click',()=>download('export',`${f.id}-review-package.zip`));$('#download-original').addEventListener('click',()=>download('original',f.name));$('#send-to-kfm').addEventListener('click',sendToKfm);updateSendButton();showWorkingLink(f);showIntakeEvidence(f);if(f.preview)loadPreview(f.id);}
+
+async function selectFile(id, force = false) {
+  if (state.saving || state.sending || (!force && !canLeave())) return;
+  ++state.previewSequence;
+  const sequence = ++state.sequence;
+  state.dirty = false;
+  $('#detail').replaceChildren(textNode('p', 'Opening local evidence…', 'loading'));
+  try {
+    const data = await (await api(`/api/files/${encodeURIComponent(id)}`)).json();
+    if (sequence !== state.sequence) return;
+    state.selected = data.file;
+    renderList();
+    renderDetail();
+  } catch (e) {
+    if (sequence !== state.sequence) return;
+    state.selected = null;
+    $('#detail').replaceChildren(textNode('div', e.message, 'note error'));
+  }
+}
+
+function fillOptions(select, items, current) {
+  const values = items.includes(current) ? items : [current, ...items];
+  for (const value of values) select.add(new Option(value, value, value === current, value === current));
+}
+
+function fillReview(form, review, filename) {
+  const fields = form.elements;
+  fields.title.value = review.title || filename;
+  for (const name of ['source', 'description', 'location', 'observedAt', 'reviewer']) {
+    fields[name].value = review[name] ?? '';
+  }
+  fillOptions(fields.rights, ['Unknown', 'Owned by me', 'Permission documented', 'Public domain', 'Restricted'], review.rights || 'Unknown');
+  fillOptions(fields.sensitivity, ['Unknown', 'Public', 'Private / personal', 'Sensitive location / cultural'], review.sensitivity || 'Unknown');
+  fillOptions(fields.domain, domains, review.domain || 'Unassigned');
+  fillOptions(fields.surface, surfaces, review.surface || 'Unassigned');
+  fillOptions(fields.decision, ['Needs review', 'Ready for integration review', 'Keep quarantined'], review.decision || 'Needs review');
+  form.addEventListener('input', markDirty);
+  form.addEventListener('change', markDirty);
+  form.addEventListener('submit', saveReview);
+}
+
+function fillSuggestions(container, suggestions, form) {
+  if (!suggestions.length) container.append(textNode('p',
+    'No useful keyword matches yet. Add a description, then save to refresh suggestions. You can also choose a placement yourself.', 'caption'));
+  suggestions.forEach((s, i) => {
+    const article = document.createElement('article');
+    article.className = 'suggestion';
+    const heading = document.createElement('div');
+    heading.className = 'suggestion-head';
+    const button = textNode('button', 'Use suggestion', 'button secondary');
+    button.dataset.suggestion = String(i);
+    button.addEventListener('click', () => {
+      for (const key of ['domain', 'surface']) {
+        const field = form.elements[key];
+        if (!Array.from(field.options).some(o => o.value === s[key])) field.add(new Option(s[key], s[key]));
+        field.value = s[key];
+      }
+      markDirty();
+      form.elements.domain.focus();
+    });
+    heading.append(textNode('strong', `${s.domain ?? ''} → ${s.surface ?? ''}`), button);
+    const reason = s.reason || 'Matched terms in extracted text or your description.';
+    article.append(heading, textNode('p', reason + (Number.isFinite(s.score) ? ` ${s.score} keyword match score.` : '')));
+    for (const evidence of s.evidence || []) {
+      const quote = document.createElement('blockquote');
+      quote.append(textNode('strong', evidence.term), `: ${evidence.excerpt ?? ''}`);
+      article.append(quote);
+    }
+    container.append(article);
+  });
+}
+
+function renderDetail() {
+  ++state.previewSequence;
+  const f = state.selected, review = f.review || {}, a = f.analysis || {}, integration = f.integration || {};
+  const captured = integration.state === 'CAPTURED_IN_WORKING_DATA', pdf = f.mime === 'application/pdf';
+  if (state.previewUrl) {
+    URL.revokeObjectURL(state.previewUrl);
+    state.previewUrl = null;
+  }
+  const detail = $('#review-template').content.cloneNode(true);
+  const find = selector => detail.querySelector(selector);
+  find('.detail-head .eyebrow').textContent = `EVIDENCE RECORD · REVISION ${f.version}`;
+  find('h2').textContent = review.title || f.name;
+  find('.detail-head small').textContent = `${f.name} · ${size(f.size)} · Added ${formatDate(f.uploadedAt)}`;
+  find('.status').className = `status ${statusClass(review.decision)}`;
+  find('.status').textContent = review.decision || 'Needs review';
+  if (f.preview) find('#preview p').textContent = 'Loading local preview…';
+  find('#preview-caption').textContent = `${pdf ? 'First PDF page only' : 'Image preview'} · Original remains unchanged`;
+  find('.placement .eyebrow').textContent = captured ? 'IN WORKING DATA' : 'PROPOSED PLACEMENT';
+  find('#route-evidence').textContent = pdf ? 'Source document' : 'Field photograph';
+  find('#route-domain').textContent = review.domain || 'Unassigned';
+  find('#route-surface').textContent = review.surface || 'Unassigned';
+  find('.route-end').textContent = captured ? '✓ Captured in Working Data' : '◎ Review, then Send to KFM';
+
+  find('#extraction-note').textContent = `${a.status || 'Unknown'} extraction · ${a.method || 'No extraction method recorded'}. Extracted text and keyword suggestions need your review; they are not verified facts.`;
+  const extracted = find('#extracted');
+  for (const warning of a.warnings || []) extracted.before(textNode('div', warning, 'note'));
+  for (const flag of a.flags || []) extracted.before(textNode('div', `Review flag: ${flag}`, 'note'));
+  find('#extracted summary').textContent = 'Read extracted text' + (a.pages ? ` · ${a.pages} page${a.pages === 1 ? '' : 's'}` : '');
+  find('#extracted .caption').textContent = a.textTruncated
+    ? 'Text was truncated. Inspect the original for complete content.' : 'This is a derived text view; the original is the source.';
+  find('.text-output').textContent = a.text || 'No readable text was extracted. Describe what this file shows in the review below.';
+  const form = find('#review-form');
+  fillReview(form, review, f.name);
+  fillSuggestions(find('#suggestions'), a.suggestions || [], form);
+
+  const identity = find('.identity');
+  for (const [label, value] of [
+    ['SHA-256', f.sha256], ['Record ID', f.id], ['Media type', f.mime], ['Original bytes', f.size],
+    ['Lifecycle', integration.state || 'QUARANTINED_REVIEW_ONLY'], ['Logical owner', integration.logicalOwner || 'Not recorded'],
+    ['Proposed lane', integration.proposedLane || 'Unassigned'], ['Public use', integration.publicUse || 'No publication; owner review required']
+  ]) identity.append(textNode('dt', label), textNode('dd', value));
+  find('#placement-basis').textContent = (integration.basis || []).join(' · ');
+  const occurrences = find('ul.history-list'), history = f.history || [], events = find('ol.history-list');
+  for (const o of f.occurrences || []) occurrences.append(textNode('li', `${formatDate(o.at)} · ${o.name}`));
+  find('#history-summary').textContent = `Review history · ${history.length} event${history.length === 1 ? '' : 's'}`;
+  for (const h of history) events.append(textNode('li', `${formatDate(h.at)} · ${h.action} · revision ${h.version}`));
+
+  find('#export-record').addEventListener('click', () => download('export', `${f.id}-review-package.zip`));
+  find('#download-original').addEventListener('click', () => download('original', f.name));
+  find('#send-to-kfm').addEventListener('click', sendToKfm);
+  $('#detail').replaceChildren(detail);
+  updateSendButton();
+  showWorkingLink(f);
+  showIntakeEvidence(f);
+  if (f.preview) loadPreview(f.id);
+}
 
 function showIntakeEvidence(file){
   if(state.role!=='admin'||!/^[a-f0-9]{32}$/.test(file.id)||!/^[a-f0-9]{64}$/.test(file.sha256)||!Number.isInteger(file.version)||file.version<1)return;
@@ -80,7 +235,7 @@ async function hex(buffer){return Array.from(new Uint8Array(await crypto.subtle.
 async function uploadInParts(file,row){let upload=null,saved=null;try{saved=localStorage.getItem(partKey(file));}catch{}if(saved&&/^[a-f0-9]{32}$/.test(saved)){try{upload=(await(await api(`/api/uploads/${saved}`)).json()).upload;if(upload.size!==file.size)upload=null;}catch{upload=null;}}if(!upload){upload=(await(await api('/api/uploads',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:file.name,size:file.size})})).json()).upload;rememberPart(file,upload.id);}let offset=upload.received,failures=0;while(offset<file.size){row.textContent=`${file.name} · Uploading ${size(offset)} of ${size(file.size)} (${Math.floor(offset*100/file.size)}%)…`;const part=await file.slice(offset,Math.min(offset+upload.chunkBytes,file.size)).arrayBuffer();try{offset=(await(await api(`/api/uploads/${upload.id}/chunk?offset=${offset}`,{method:'POST',headers:{'Content-Type':'application/octet-stream','X-KFM-Chunk-SHA256':await hex(part)},body:part})).json()).upload.received;failures=0;}catch(e){if(e.status===404){rememberPart(file,null);throw new Error('This upload expired or was cancelled. Choose the file again to restart it.');}if(++failures>5)throw new Error(`Upload stopped at ${size(offset)} of ${size(file.size)}: ${e.message} Choose the same file again to resume.`);await new Promise(done=>setTimeout(done,1000*failures));try{offset=(await(await api(`/api/uploads/${upload.id}`)).json()).upload.received;}catch{}}}row.textContent=`${file.name} · All ${size(file.size)} received. Checking and analyzing locally…`;const data=await(await api(`/api/uploads/${upload.id}/complete`,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).json();rememberPart(file,null);return data;}
 async function upload(files){if(state.uploading){notify('An upload is already in progress. Let it finish before adding more files.',true);return;}if(!state.token){notify('Local server is not connected. Start the studio and refresh before uploading.',true);return;}state.uploading=true;$('#upload-progress').replaceChildren();for(const file of files){const row=document.createElement('div');row.className='message';row.textContent=`${file.name} · Waiting…`;$('#upload-progress').append(row);if(file.size>(state.maxBytes||2147483648)||file.size===0||!(/\.(pdf|png|jpe?g|webp|tiff?)$/i.test(file.name))){row.classList.add('error');row.textContent=`${file.name} · Choose a nonempty supported PDF or photo, up to ${size(state.maxBytes||2147483648)}. HEIC photos must first be saved as JPEG or PNG.`;continue;}try{row.textContent=`${file.name} · Uploading and analyzing locally… Large documents can take up to 100 seconds.`;const data=file.size>(state.singleUploadBytes||26214400)?await uploadInParts(file,row):await(await api(`/api/upload?name=${encodeURIComponent(file.name)}`,{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:file})).json();state.files=[data.file,...state.files.filter(f=>f.id!==data.file.id)];row.classList.add('success');row.textContent=`${file.name} · Saved locally. ${data.duplicate?'Identical bytes already stored; a separate source and review record was created. ':''}${data.file.analysis?.status||'Finished'} extraction. Needs human review.`;renderList();if(!state.selected&&!state.dirty)await selectFile(data.file.id,true);}catch(e){row.classList.add('error');row.textContent=`${file.name} · ${e.message}`;}}state.uploading=false;$('#files-input').value='';$('#camera-input').value='';}
 $('#choose-files').addEventListener('click',()=>$('#files-input').click());$('#take-photo').addEventListener('click',()=>{if(state.uploading){notify('Let the current upload finish before capturing a photo.',true);return;}$('#camera-status').textContent='Camera is off.';$('#camera-dialog').showModal();});$('#files-input').addEventListener('change',e=>upload(Array.from(e.target.files)));$('#camera-input').addEventListener('change',e=>upload(Array.from(e.target.files)));const drop=$('#drop-zone');['dragenter','dragover'].forEach(type=>drop.addEventListener(type,e=>{e.preventDefault();drop.classList.add('dragging');}));['dragleave','drop'].forEach(type=>drop.addEventListener(type,e=>{e.preventDefault();drop.classList.remove('dragging');}));drop.addEventListener('drop',e=>upload(Array.from(e.dataTransfer.files)));window.addEventListener('dragover',e=>e.preventDefault());window.addEventListener('drop',e=>e.preventDefault());$('#search').addEventListener('input',renderList);$('#status-filter').addEventListener('change',renderList);$('#inbox-nav').addEventListener('click',e=>{e.preventDefault();$('#status-filter').value='';$('#search').value='';$('#inbox-nav').classList.add('active');$('#review-nav').classList.remove('active');renderList();});$('#review-nav').addEventListener('click',e=>{e.preventDefault();$('#status-filter').value='Needs review';$('#review-nav').classList.add('active');$('#inbox-nav').classList.remove('active');renderList();});$('#help-nav').addEventListener('click',e=>{e.preventDefault();$('#help').showModal();});$('#close-help').addEventListener('click',()=>$('#help').close());$('#help-done').addEventListener('click',()=>$('#help').close());document.querySelectorAll('a').forEach(a=>a.addEventListener('click',e=>{if(e.defaultPrevented||a.getAttribute('href')?.startsWith('#'))return;if(!canLeave())e.preventDefault();else state.dirty=false;}));window.addEventListener('beforeunload',e=>{if(state.dirty||state.uploading||state.sending){e.preventDefault();e.returnValue='';}});
-(async()=>{try{const response=await fetch('/api/session',{credentials:'same-origin'});if(!response.ok)throw new Error('Local session could not be opened.');const session=await response.json();state.token=session.token;state.role=session.user?.role||null;state.maxBytes=session.maxBytes;state.singleUploadBytes=session.singleUploadBytes;state.sendAvailable=session.sendToKfmAvailable===true;$('#storage').textContent=session.storagePath||'Local disk storage';$('#build-identity').textContent=session.sourceFingerprint?`Local version · ${session.sourceFingerprint.slice(0,12)}`:'Local version unavailable';$('#build-identity').title=session.sourceFingerprint||'This running copy does not provide a code fingerprint.';$('#connection').textContent='● Local only · On this PC';if(!session.capabilities?.ocr||!session.capabilities?.pdf)notify('Some local extraction tools are unavailable. Files can be saved for review, but analysis may fail. See the local intake setup guide.',true);const data=await(await api('/api/files')).json();state.files=data.files;if(new URLSearchParams(location.search).get('review')==='1'){$('#status-filter').value='Needs review';$('#review-nav').classList.add('active');$('#inbox-nav').classList.remove('active');}renderList();const requested=new URLSearchParams(location.search).get('file');if(requested&&/^[a-f0-9]{32}$/.test(requested)){await selectFile(requested);const heading=$('#detail h2');if(heading){heading.tabIndex=-1;heading.focus();}}if(new URLSearchParams(location.search).get('help')==='1')$('#help').showModal();}catch(e){$('#connection').textContent='○ Local server disconnected';notify(`${e.message} Start the local intake server and refresh this page.`,true);$('#file-list').innerHTML='<p class="loading">Inbox unavailable until the local server reconnects.</p>';}})();
+(async()=>{try{const response=await fetch('/api/session',{credentials:'same-origin'});if(!response.ok)throw new Error('Local session could not be opened.');const session=await response.json();state.token=session.token;state.role=session.user?.role||null;state.maxBytes=session.maxBytes;state.singleUploadBytes=session.singleUploadBytes;state.sendAvailable=session.sendToKfmAvailable===true;$('#storage').textContent=session.storagePath||'Local disk storage';$('#build-identity').textContent=session.sourceFingerprint?`Local version · ${session.sourceFingerprint.slice(0,12)}`:'Local version unavailable';$('#build-identity').title=session.sourceFingerprint||'This running copy does not provide a code fingerprint.';$('#connection').textContent='● Local only · On this PC';if(!session.capabilities?.ocr||!session.capabilities?.pdf)notify('Some local extraction tools are unavailable. Files can be saved for review, but analysis may fail. See the local intake setup guide.',true);const data=await(await api('/api/files')).json();state.files=data.files;if(new URLSearchParams(location.search).get('review')==='1'){$('#status-filter').value='Needs review';$('#review-nav').classList.add('active');$('#inbox-nav').classList.remove('active');}renderList();const requested=new URLSearchParams(location.search).get('file');if(requested&&/^[a-f0-9]{32}$/.test(requested)){await selectFile(requested);const heading=$('#detail h2');if(heading){heading.tabIndex=-1;heading.focus();}}if(new URLSearchParams(location.search).get('help')==='1')$('#help').showModal();}catch(e){$('#connection').textContent='○ Local server disconnected';notify(`${e.message} Start the local intake server and refresh this page.`,true);$('#file-list').replaceChildren(textNode('p', 'Inbox unavailable until the local server reconnects.', 'loading'));}})();
 
 let cameraStream=null,cameraRequest=0;
 function stopCamera(){++cameraRequest;if(cameraStream){cameraStream.getTracks().forEach(track=>track.stop());cameraStream=null;}$('#camera-video').srcObject=null;$('#capture-photo').disabled=true;$('#start-camera').disabled=false;}

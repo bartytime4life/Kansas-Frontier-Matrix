@@ -1,5 +1,20 @@
 # SQL feeds on the pipeline PC
 
+## Diagnose a missing observation
+
+1. Select the feed and the expected source period. A successful service can ingest zero revised rows, and a recent service start can precede a failed or deferred capture.
+2. Read the [recovery report](#failure-and-recovery). The default group covers 19 hourly or daily feeds. Select weekly or other supported feeds explicitly. Look for a terminal event for the same invocation and inspect the SQL checkpoint.
+3. For an hourly capture, follow its item registration and native receipt. The capture-specific registration path lets the job proceed independently of unrelated full-index maintenance. The installed unit and drop-in determine the actual ordering on a PC. [Registration implementation](../../tools/local_data/capture_registration.py) · [ordering helper](../../infra/systemd/update-hourly-capture-order.py)
+4. If the source read failed, preserve the last successful edition and the failure reason. If data is held, inspect the file-level blockers. A retry, elapsed interval or release of a lock supplies no evidence that a subsequent capture completed.
+
+The [cadence table and status logic](../../tools/local_data/sql_feed_recovery.py) define the reporting window. Use the [Studio acceptance desk](local-acceptance-evidence.md) to inspect an indexed edition after capture.
+
+## When provider columns change
+
+Use the [GNIS reader](../../tools/local_data/sql_feed_places.py), [PBDB reader](../../tools/local_data/sql_feed_deeptime.py) and [header fixtures](../../tests/local_data/test_provider_csv_headers.py) together. Preserve the original header and edition. Compare each required name and its projection into SQL before accepting a new layout. A recognized extra field in one product gives no assurance about another product.
+
+For an unknown layout, retain the failed evidence and last good edition. Reproduce the change with a disposable fixture, including a case that must fail. Check values as well as column counts. After a repair, require a separate scheduled run receipt and the expected observation period before calling the feed recovered.
+
 ## Record recovery evidence without running a feed
 
 The [browser-local recovery desk](../../apps/review-console/recovery-desk.md) records IEM wind, USGS daily and Wikidata Kansas recovery evidence. Its PR #5751 baseline is a dated source snapshot, with historical journal and test totals labelled author-reported. Current installed identity, preserved database state and after-change outcomes require separate evidence. The desk never starts ingestion, installs a release, fetches a provider or connects to operational tables. Export/import moves local working notes and preserves history; imported claims need fresh review.
@@ -198,7 +213,7 @@ header records the provider details.
 |---|---|---|---|
 | `archive-texts` | Internet Archive Scrape, metadata and `_djvu.txt` (bulk database) | `kfm_ia_items`, `kfm_ia_texts`, `kfm_ia_texts_fts`, `kfm_ia_text_status` | Listing every 28 days; about 300 items a run, at least 1 s between requests; re-downloaded when the MD5 changes; items that stop qualifying are retired; 429/503 stops with `IA_RATE_LIMITED` |
 | `newspaper-directory` | LOC Directory of U.S. Newspapers, Kansas facet | `kfm_loc_newspaper_directory` | Every 28 days; 70 pages at least 6 s apart; resumes from a spool; a changed directory replaces the old one |
-| `towers` | FCC ASR weekly `r_tower.zip`, from FCC's web servers, which answer this pipeline 403 | `kfm_asr_registrations`, `_locations`, `_entities`, `_history`, `_remarks`, `_special_conditions` | Every 7 days; Kansas cut per record type; `FCC_BLOCKED` in state if no route serves it |
+| `towers` | FCC ASR weekly `r_tower.zip`, from documented FCC web routes | `kfm_asr_registrations`, `_locations`, `_entities`, `_history`, `_remarks`, `_special_conditions` | Every 7 days; Kansas cut per record type; `FCC_BLOCKED` in state if no route serves it |
 
 | `census-acs-full` | ACS 5-year table-based summary files on `www2.census.gov`, 2021-2024, every table (bulk database) | `kfm_census_acs_values`, `kfm_census_acs_geographies`, `kfm_census_acs_variables` | Each table's national file is cut to Kansas and loaded in transactions of at most 1M rows or 60 seconds, with the lock free between them. A run lasts about 45 minutes and resumes where the last stopped; about 40-70 runs. A file is loaded again when its listed time changes. Firewall-rejected tables are listed under `rejected` and retried |
 | `census-decennial-full` | 2020 Census: P.L. 94-171 and DHC Kansas files, every table and iteration with block values (bulk database) | `kfm_census_decennial_values`, `kfm_census_decennial_geographies`, `kfm_census_decennial_variables` | Same short transactions and resume. About 20-60 runs. Continues the bulk database's `census-decennial` state; afterwards it rechecks yearly, and a changed zip reloads what changed |
@@ -206,10 +221,31 @@ header records the provider details.
 | `gbif` | GBIF occurrence search and dataset registry (bulk database) | `kfm_gbif_occurrences`, `kfm_gbif_datasets`, `kfm_gbif_segments`, `kfm_gbif_dataset_queue` | Up to 400 requests and 30 minutes a run, 1 s apart. Plans segments of at most 10,000 records, then loads the smallest first, one `load_version` key each. Stops with `GBIF_RATE_LIMITED` on 429/403 and `GBIF_UNAVAILABLE` on 5xx, HTML or connection failure, keeping finished segments. After the backfill, segments with recent years are checked every 28 days and older ones every 365, re-fetched only if `lastInterpreted` shows changes; dataset records every 182 days |
 | `loc-kansas` | loc.gov JSON API: photos, maps, HABS/HAER/HALS, Chronicling America titles and issues | `kfm_loc_items`, `kfm_loc_newspaper_titles` | Up to 50 pages a run, 6 s apart. Buckets every 28 days, title list every 7, a title's issues when its listing changes and every 182 days. Stops with `LOC_RATE_LIMITED` on 429, 403 or HTML; a segment that keeps failing waits for the next run (`LOC_UNAVAILABLE`). No images or OCR text |
 
-`towers` has no timer and has loaded nothing. FCC's web servers refuse this
-pipeline. An anonymous FTP server holds the file, but no FCC page we could read
-names it as a route, so the feed does not use it. Add a timer if FCC stops
-refusing the web routes or documents another one.
+**Interrupted tower and OpenFEMA refreshes.** Before retrying, confirm the
+installed kit, DATA14TB mount and free space, independent recovery evidence,
+lock owner and provider backoff. Let the lock holder finish. Never remove a
+lock file or start a competing writer. Verify the loaded timer and next run on
+the actual host. The seven-day tower recheck interval does not install a timer.
+
+- `towers` uses only the documented FCC routes. A blocked or unavailable
+  response leaves the last complete edition in place. The loader checks
+  Kansas system identifiers and stages all six cuts before taking the writer
+  lock for one SQL transaction. Check the archive SHA-256, creation date,
+  member digests, unique registrations, status breakdown and coordinate
+  counts. Reconcile changes against the prior edition, including retired
+  members. A cached or blocked `not_due` result does not establish freshness.
+- `fema` checks each Kansas extract separately. A response shorter than its
+  declared length follows the existing bounded HTTP retry policy. An
+  incomplete page cannot advance the dataset cursor. Check schema, distinct
+  keys, provider totals and dataset refresh timestamps. OpenFEMA results
+  do not verify the independent NFHL geometry and feature checks.
+- A changed cursor during staging stops the affected writer with
+  `TOWERS_STATE_CHANGED` or `FEMA_STATE_CHANGED`. Compare the newer run before
+  retrying. A busy lock or failed transaction preserves the last committed
+  tables and state. Staged private RAW bytes can remain for verified reuse.
+  Preserve them and the failed run receipt. If the installed code must be
+  reverted, retain current backups and use the last reviewed kit. Reverting
+  code alone does not restore data.
 
 `archive-texts` runs daily at 23:45, with a second slot at 12:10 during the
 backfill of about 30 to 40 runs. `newspaper-directory` runs on Thursdays at 17:15.

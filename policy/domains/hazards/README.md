@@ -266,7 +266,7 @@ There are no named operative rule bodies, imports, data lookups, reason codes, o
 
 | Path | Exact content class | What it does not prove |
 |---|---|---|
-| [`referrals.yaml`](referrals.yaml) | `status: PROPOSED` documentation-inventory placeholder | Approved authorities, URLs, locale behavior, freshness, or runtime referral rendering |
+| `referrals.yaml` (empty placeholder, removed 2026-12-22) | `status: PROPOSED` documentation-inventory placeholder | Approved authorities, URLs, locale behavior, freshness, or runtime referral rendering |
 | `operational/.gitkeep` | Empty directory marker | Operational policy, current-warning support, or alerting authority |
 
 ### Activation prohibition

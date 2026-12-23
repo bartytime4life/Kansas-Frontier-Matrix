@@ -1,0 +1,39 @@
+{
+  "object_type": "BuildRunReceipt",
+  "dataset_id": "kansas-county-cattle",
+  "version": "v1",
+  "built_on": "2026-12-18",
+  "generator": "pipelines/domains/agriculture/kansas_county_cattle.py",
+  "generator_sha256": "sha256:77986f24d8eb51edb3e797434526d98ea041cd7b431fb76b15da589856d0ecc4",
+  "build_command": "python pipelines/domains/agriculture/kansas_county_cattle.py build RAW_DIR",
+  "verify_command": "python pipelines/domains/agriculture/kansas_county_cattle.py verify",
+  "environment": {
+    "python": "3.13.18",
+    "dependencies": "standard library only"
+  },
+  "inputs": [
+    {
+      "key": "qs_animals_products",
+      "sha256": "sha256:e4bac41f4830bc6fe171a5a25bbae87fed2e2613a8e7493ee4c0a271d4308c85"
+    },
+    {
+      "key": "kansas-county-history-v1 county_versions.csv",
+      "sha256": "sha256:4d34ca4740fed83244d780a7187a43e9111d3f2883050a37a0647a75409d9ae6"
+    }
+  ],
+  "outputs": [
+    {
+      "path": "data/processed/agriculture/kansas-county-cattle/v1/county_cattle_years.csv",
+      "sha256": "sha256:6f5c096c9597efb90935a3782b8214853861ea2c53d4681c9573934e216d1290"
+    },
+    {
+      "path": "data/processed/agriculture/kansas-county-cattle/v1/sha256sums.txt",
+      "sha256": "sha256:3edef1f676b0bbbaf3ccd6c61a6cd5801379288a40b57c6016400c6f5c2088bd"
+    },
+    {
+      "path": "data/processed/agriculture/kansas-county-cattle/v1/validation_report.json",
+      "sha256": "sha256:a3339747cf7314a0adb8a7af151033edc3c364a5ee8e25b405163a1bd79d65d4"
+    }
+  ],
+  "deterministic": "two builds from the same inputs gave identical checksums on 2026-12-18"
+}

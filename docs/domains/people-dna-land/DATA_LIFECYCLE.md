@@ -6,17 +6,20 @@ version: v2
 status: draft
 owners: [TODO: domain steward — People/Genealogy/DNA/Land; TODO: release authority; TODO: rights-holder rep]
 created: 2026-05-18
-updated: 2026-06-07
+updated: 2026-12-14
+owning_root: docs/
+responsibility: Explain review and retention for sensitive person, DNA and land records.
+truth_posture: Draft guidance. Path observations do not establish enforcement or release.
 policy_label: public
 related:
   - docs/doctrine/lifecycle-law.md
   - docs/doctrine/trust-membrane.md
-  - docs/doctrine/directory-rules.md          # Directory Rules v1.3
-  - ai-build-operating-contract.md            # CONTRACT_VERSION = "3.0.0"
+  - docs/doctrine/directory-rules.md
+  - docs/doctrine/ai-build-operating-contract.md
   - docs/domains/people-dna-land/README.md
   - docs/standards/PROV.md
-  - schemas/contracts/v1/people/              # PROPOSED canonical schema slug per Atlas §24.13
-  - policy/sensitivity/people/
+  - schemas/contracts/v1/people/
+  - policy/sensitivity/people-dna-land/
   - policy/consent/people/
 tags: [kfm, lifecycle, people, genealogy, dna, land, governance, sensitivity, consent]
 notes:
@@ -33,7 +36,7 @@ notes:
 
 [![Status: draft](https://img.shields.io/badge/status-draft-blue)](#)
 [![Domain: people](https://img.shields.io/badge/domain-people-7a4cff)](./README.md)
-[![Contract: v3.0.0](https://img.shields.io/badge/CONTRACT__VERSION-3.0.0-6e44ff)](../../../ai-build-operating-contract.md)
+[![Contract: v3.0.0](https://img.shields.io/badge/CONTRACT__VERSION-3.0.0-6e44ff)](../../doctrine/ai-build-operating-contract.md)
 [![Lifecycle: governed](https://img.shields.io/badge/lifecycle-RAW→PUBLISHED-2d8f4e)](../../doctrine/lifecycle-law.md)
 [![Sensitivity: high](https://img.shields.io/badge/sensitivity-high-c0392b)](#6-sensitivity-tiers-and-domain-invariants)
 [![Posture: deny-by-default](https://img.shields.io/badge/posture-deny--by--default-c0392b)](#6-sensitivity-tiers-and-domain-invariants)
@@ -99,10 +102,9 @@ This domain interacts with all four (see [§10](#10-cross-lane-handoff)) but doe
 ## 2. Repo fit and path map
 
 > [!NOTE]
-> Per Directory Rules v1.3 (Domain Placement Law), the domain name is a **segment** inside each responsibility root, never a root folder. All paths below are **PROPOSED** until verified against a mounted repository.
+> [ADR-0029](../../adr/ADR-0029-adopt-directory-governance-standard-v2.md) adopts Directory Rules v2. Keep each domain within the root responsible for the work.
 
-> [!WARNING]
-> **Unresolved slug drift (CONFLICTED — `OQ-PEOPLE-SLUG-01`).** The canonical schema/contract/policy slug for this lane is **`people`** (`schemas/contracts/v1/people/`, `policy/sensitivity/people/`, `policy/consent/people/`) per the Atlas §24.13 responsibility-root crosswalk. The human-facing docs lane is variously rendered **`people-dna-land`**. “Genealogy” appears as a policy lane name in some references. The externally presented lane name is **unsettled** and must be fixed by ADR before any of these slugs is treated as canonical. Both forms appear below, each labeled; do not silently normalize one into the other. [Atlas §24.13] [DEEP-RESEARCH slug-drift register]
+> **Naming remains open (OQ-PEOPLE-SLUG-01).** At `fcc5df77`, [schemas](../../../schemas/contracts/v1/people/) and [consent](../../../policy/consent/people/) use `people`. The [sensitivity folder](../../../policy/sensitivity/people-dna-land/) uses `people-dna-land`. The proposed crosswalk below does not resolve that difference. Verify the applicable decision and actual controls before relying on any path. Keep living-person and DNA records restricted.
 
 ```text
 # Human-facing docs lane — slug UNSETTLED (people-dna-land shown; canonical TBD by ADR)

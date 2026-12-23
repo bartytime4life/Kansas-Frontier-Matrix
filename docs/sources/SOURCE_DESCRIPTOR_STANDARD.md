@@ -18,7 +18,7 @@ related:
   - docs/doctrine/truth-posture.md
   - docs/doctrine/lifecycle-law.md
   - docs/doctrine/trust-membrane.md
-  - docs/adr/ADR-0001-schema-home.md
+  - docs/adr/ADR-0001-schema-home--schemas-contracts-v1-is-canonical.md
   - docs/sources/README.md
   - contracts/source/source_descriptor.md
   - schemas/contracts/v1/source/source_descriptor.schema.json

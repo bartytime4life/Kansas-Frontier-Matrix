@@ -1,0 +1,107 @@
+{
+  "dataset_id": "kansas-county-population-estimates",
+  "title": "U.S. Census Bureau Population Estimates Program, county totals 1980-2025",
+  "publisher": "U.S. Census Bureau",
+  "license": "Public domain (U.S. Government work)",
+  "landing_page": "https://www.census.gov/programs-surveys/popest.html",
+  "sources": [
+    {
+      "key": "e8089co",
+      "filename": "e8089co.txt",
+      "url": "https://www2.census.gov/programs-surveys/popest/tables/1980-1990/counties/totals/e8089co.txt",
+      "bytes": 478160,
+      "sha256": "sha256:0385ddcf6a5a4325897a870ea82b74d06b65bdf4a5f1dc6a65bc3b3877917a8c"
+    },
+    {
+      "key": "stch_icen1990",
+      "filename": "stch-icen1990.txt",
+      "url": "https://www2.census.gov/programs-surveys/popest/tables/1990-2000/intercensal/st-co/stch-icen1990.txt",
+      "bytes": 22916736,
+      "sha256": "sha256:e816b7281b77e22492756a746569b151afed61f609eff654d4ca917cf0338150"
+    },
+    {
+      "key": "stch_icen1991",
+      "filename": "stch-icen1991.txt",
+      "url": "https://www2.census.gov/programs-surveys/popest/tables/1990-2000/intercensal/st-co/stch-icen1991.txt",
+      "bytes": 22916736,
+      "sha256": "sha256:5d54c7790ee215d9727dea60eda9bf3166fa34ba6d153b635d08ad5b47f0880f"
+    },
+    {
+      "key": "stch_icen1992",
+      "filename": "stch-icen1992.txt",
+      "url": "https://www2.census.gov/programs-surveys/popest/tables/1990-2000/intercensal/st-co/stch-icen1992.txt",
+      "bytes": 22916736,
+      "sha256": "sha256:10b8d37056b4cffe6acaa86cb5dad0fa53d29d6511ddb04a3f1b17524650451a"
+    },
+    {
+      "key": "stch_icen1993",
+      "filename": "stch-icen1993.txt",
+      "url": "https://www2.census.gov/programs-surveys/popest/tables/1990-2000/intercensal/st-co/stch-icen1993.txt",
+      "bytes": 22916736,
+      "sha256": "sha256:908827c70e25d9ff795d4e197e3114499ac40c59142fb3d441d4df32961b75ed"
+    },
+    {
+      "key": "stch_icen1994",
+      "filename": "stch-icen1994.txt",
+      "url": "https://www2.census.gov/programs-surveys/popest/tables/1990-2000/intercensal/st-co/stch-icen1994.txt",
+      "bytes": 22916736,
+      "sha256": "sha256:7f96f867e6c3428af41c6ccb2e043111672bc22822f8e27188b86307fce640ba"
+    },
+    {
+      "key": "stch_icen1995",
+      "filename": "stch-icen1995.txt",
+      "url": "https://www2.census.gov/programs-surveys/popest/tables/1990-2000/intercensal/st-co/stch-icen1995.txt",
+      "bytes": 22916736,
+      "sha256": "sha256:747f630b388b429812d83abcea0963784d4ef9f408613f638664312a9ebb31c7"
+    },
+    {
+      "key": "stch_icen1996",
+      "filename": "stch-icen1996.txt",
+      "url": "https://www2.census.gov/programs-surveys/popest/tables/1990-2000/intercensal/st-co/stch-icen1996.txt",
+      "bytes": 22916736,
+      "sha256": "sha256:a5f0fd2e37e55ba888444738f1a865122b27c6b398c12d307a7b3335d7a7fdbe"
+    },
+    {
+      "key": "stch_icen1997",
+      "filename": "stch-icen1997.txt",
+      "url": "https://www2.census.gov/programs-surveys/popest/tables/1990-2000/intercensal/st-co/stch-icen1997.txt",
+      "bytes": 22916736,
+      "sha256": "sha256:dee74e42ecac307ba5442fbedeb2d3ac7e98738b74a17d5b4a7b6733cd0d36a4"
+    },
+    {
+      "key": "stch_icen1998",
+      "filename": "stch-icen1998.txt",
+      "url": "https://www2.census.gov/programs-surveys/popest/tables/1990-2000/intercensal/st-co/stch-icen1998.txt",
+      "bytes": 22916736,
+      "sha256": "sha256:7ccb805361381b6f3bbbe38e8c2ae15b8217a7a4440102ce341e7d475f7a6727"
+    },
+    {
+      "key": "stch_icen1999",
+      "filename": "stch-icen1999.txt",
+      "url": "https://www2.census.gov/programs-surveys/popest/tables/1990-2000/intercensal/st-co/stch-icen1999.txt",
+      "bytes": 22916736,
+      "sha256": "sha256:3779df9cf70b6582d3e8d1b8e628b465e0d18e5d1d5d10ca4d873191e7fcfd27"
+    },
+    {
+      "key": "co_est00int_tot",
+      "filename": "co-est00int-tot.csv",
+      "url": "https://www2.census.gov/programs-surveys/popest/datasets/2000-2010/intercensal/county/co-est00int-tot.csv",
+      "bytes": 370855,
+      "sha256": "sha256:273e56203b61c2ccfb05a54c9b2b025b0521e3764b175469ca22bcad4b6ae8f6"
+    },
+    {
+      "key": "cc_est2020int_agesex_20",
+      "filename": "cc-est2020int-agesex-20.csv",
+      "url": "https://www2.census.gov/programs-surveys/popest/datasets/2010-2020/intercensal/county/asrh/cc-est2020int-agesex-20.csv",
+      "bytes": 527885,
+      "sha256": "sha256:e2bbfe74c09688d74f4d8a0d016ea0edc4e8d4093cf7387d5764ea28d05c4f3c"
+    },
+    {
+      "key": "co_est2025_alldata",
+      "filename": "co-est2025-alldata.csv",
+      "url": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2025/counties/totals/co-est2025-alldata.csv",
+      "bytes": 2071735,
+      "sha256": "sha256:4f5a499d851e2cb48fd7a5405e5a9235453a8a66933657aacd10df0e264f35d5"
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+import { runFixture } from "./helpers/trusted-fixture.mjs";
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import test from 'node:test';
@@ -14,7 +15,7 @@ function inspect(node){
   ts.forEachChild(node,inspect);
 }
 for(const node of ast.statements)if(ts.isFunctionDeclaration(node)&&node.name?.text==='UndergroundPanelLoader')inspect(node.body);
-function compile(code,scope){assert.ok(code,'loader needs its committed focus/ownership callback');const js=ts.transpileModule(`return ${code};`,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;return new Function(...Object.keys(scope),js)(...Object.values(scope));}
+function compile(code,scope){assert.ok(code,'loader needs its committed focus/ownership callback');const js=ts.transpileModule(`return ${code};`,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;return runFixture(js, scope);}
 class FakeNode{}
 function harness(ready=false,inert=false){
   const state={module:ready?{}:null,failed:false},enteredRef={current:false},loadingOwnsFocusRef={current:false},body=new FakeNode(),outside=new FakeNode(),calls=[];

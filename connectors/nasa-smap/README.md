@@ -308,9 +308,9 @@ Changes to this lane should receive review from:
 | [`connectors/nasa-earthdata/`](../nasa-earthdata/README.md) | Shared Earthdata access-surface boundary. | **README-only at inspected probes** |
 | [`docs/sources/catalog/nasa/nasa-smap.md`](../../docs/sources/catalog/nasa/nasa-smap.md) | Draft product/source doctrine. | **CONFIRMED document / activation not established** |
 | [`control_plane/source_authority_register.yaml`](../../control_plane/source_authority_register.yaml) | Machine source-authority register. | **CONFIRMED empty** |
-| [`data/registry/sources/soil/nasa-smap.yaml`](../../data/registry/sources/soil/nasa-smap.yaml) | Soil-side registry placeholder. | **PROPOSED placeholder** |
+| `data/registry/sources/soil/nasa-smap.yaml` (empty placeholder, removed 2026-12-22) | Soil-side registry placeholder. | **PROPOSED placeholder** |
 | [`data/registry/sources/agriculture/nasa-smap.yaml`](../../data/registry/sources/agriculture/nasa-smap.yaml) | Agriculture-side hyphenated placeholder. | **PROPOSED placeholder** |
-| [`data/registry/sources/agriculture/nasa_smap.yaml`](../../data/registry/sources/agriculture/nasa_smap.yaml) | Agriculture-side underscored placeholder. | **PROPOSED duplicate/naming drift candidate** |
+| `data/registry/sources/agriculture/nasa_smap.yaml` (empty placeholder, removed 2026-12-22) | Agriculture-side underscored placeholder. | **PROPOSED duplicate/naming drift candidate** |
 | [`pipelines/domains/soil/smap_ingest/`](../../pipelines/domains/soil/smap_ingest/README.md) | Downstream Soil normalization pipeline boundary. | **Draft documentation / execution not established** |
 | [`schemas/contracts/v1/source/`](../../schemas/contracts/v1/source/source_descriptor.schema.json) | Populated singular SourceDescriptor schema. | **Rich but declares itself legacy** |
 | [`schemas/contracts/v1/sources/`](../../schemas/contracts/v1/sources/source_descriptor.schema.json) | Declared plural canonical schema path. | **Empty permissive PROPOSED scaffold** |

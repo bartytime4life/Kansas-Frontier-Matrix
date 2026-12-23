@@ -273,7 +273,6 @@ policy/domains/geology/
 ├── borehole-rights.rego
 ├── deny_unpublished.rego
 ├── public-geometry.rego
-├── public_safe_geometry.policy.json
 ├── release/
 │   ├── public_safe_geometry.rego
 │   └── source_role_anti_collapse.rego
@@ -310,7 +309,7 @@ Eight files use `kfm.generated.policy.domains.geology...` packages; the two deny
 
 | File | Current content | Safe interpretation |
 |---|---|---|
-| [`public_safe_geometry.policy.json`](./public_safe_geometry.policy.json) | Status, path, source-doc reference, placeholder note | Not a policy value, precision profile, transform instruction, or activation record. |
+| `public_safe_geometry.policy.json` (empty placeholder, removed 2026-12-22) | Status, path, source-doc reference, placeholder note | Not a policy value, precision profile, transform instruction, or activation record. |
 | [`rights/kcc_terms.yaml`](./rights/kcc_terms.yaml) | Proposed status and source-doc pointer | Does not establish KCC terms, rights, redistribution, or attribution. |
 | [`rights/kgs_terms.yaml`](./rights/kgs_terms.yaml) | Proposed status and source-doc pointer | Does not establish KGS terms, rights, redistribution, or attribution. |
 | [`rights/usgs_ngmdb_terms.yaml`](./rights/usgs_ngmdb_terms.yaml) | Proposed status and source-doc pointer | Does not establish USGS NGMDB terms, rights, redistribution, or attribution. |

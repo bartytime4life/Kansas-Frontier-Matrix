@@ -1,0 +1,12 @@
+{
+  "action": "display",
+  "consent": {
+    "fpic": true,
+    "from": [
+      "Example Nation"
+    ]
+  },
+  "feature": {
+    "kind": "cultural_item"
+  }
+}

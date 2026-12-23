@@ -1,0 +1,249 @@
+{
+  "dataset_id": "kansas-county-income",
+  "title": "U.S. Census Bureau Small Area Income and Poverty Estimates, Kansas state and county files",
+  "publisher": "U.S. Census Bureau",
+  "license": "Public domain (U.S. Government work)",
+  "landing_page": "https://www.census.gov/programs-surveys/saipe.html",
+  "sources": [
+    {
+      "key": "saipe_1993",
+      "year": 1993,
+      "filename": "est93-ks.dat",
+      "url": "https://www2.census.gov/programs-surveys/saipe/datasets/1993/1993-state-and-county/est93-ks.dat",
+      "bytes": 25652,
+      "sha256": "sha256:df53aa72f0d0053f373d2d370e256eafe9d943cfcf9801d0e5aeb59b9fd81b7a"
+    },
+    {
+      "key": "saipe_1995",
+      "year": 1995,
+      "filename": "est95-ks.dat",
+      "url": "https://www2.census.gov/programs-surveys/saipe/datasets/1995/1995-state-and-county/est95-ks.dat",
+      "bytes": 25652,
+      "sha256": "sha256:a6e2616d97ee2114970c354ab8ca71a718868e65cb7792ebeaa0bb28e083e867"
+    },
+    {
+      "key": "saipe_1997",
+      "year": 1997,
+      "filename": "est97-ks.dat",
+      "url": "https://www2.census.gov/programs-surveys/saipe/datasets/1997/1997-state-and-county/est97-ks.dat",
+      "bytes": 25652,
+      "sha256": "sha256:952fd1ec95f6876d2db1b8269d2d75a7f0993c53e098a1cc20ded24874055ae4"
+    },
+    {
+      "key": "saipe_1998",
+      "year": 1998,
+      "filename": "est98-ks.dat",
+      "url": "https://www2.census.gov/programs-surveys/saipe/datasets/1998/1998-state-and-county/est98-ks.dat",
+      "bytes": 28090,
+      "sha256": "sha256:4f37aad96f8cd8d845348ce406270074268fc073f0f13ef593e471f16eafeeed"
+    },
+    {
+      "key": "saipe_1999",
+      "year": 1999,
+      "filename": "est99-ks.dat",
+      "url": "https://www2.census.gov/programs-surveys/saipe/datasets/1999/1999-state-and-county/est99-ks.dat",
+      "bytes": 28090,
+      "sha256": "sha256:53f0e885970d6a0383bf3f8701ad5394bceef16e0c6e4d1738750a58dc70a4b1"
+    },
+    {
+      "key": "saipe_2000",
+      "year": 2000,
+      "filename": "est00-ks.dat",
+      "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2000/2000-state-and-county/est00-ks.dat",
+      "bytes": 28090,
+      "sha256": "sha256:a6d529a5623ac978ac50ed8b621e115791d3447a6bfe95948bfaea8eb958c352"
+    },
+    {
+      "key": "saipe_2001",
+      "year": 2001,
+      "filename": "est01-ks.dat",
+      "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2001/2001-state-and-county/est01-ks.dat",
+      "bytes": 28090,
+      "sha256": "sha256:b550a815e8169db6fdff917fcf3a0ff3ead68823649565d8d785a5b99fc89f60"
+    },
+    {
+      "key": "saipe_2002",
+      "year": 2002,
+      "filename": "est02-ks.dat",
+      "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2002/2002-state-and-county/est02-ks.dat",
+      "bytes": 28090,
+      "sha256": "sha256:e0b8632efd376a480c947f102513852ab5aab70b7d8031f0e7f4046d2bc801e9"
+    },
+    {
+      "key": "saipe_2003",
+      "year": 2003,
+      "filename": "est03-ks.dat",
+      "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2003/2003-state-and-county/est03-ks.dat",
+      "bytes": 28090,
+      "sha256": "sha256:0a5ed09462342e846a026e19356cbe9b939b1837e8c1cf6a3db76d688aac5d24"
+    },
+    {
+      "key": "saipe_2004",
+      "year": 2004,
+      "filename": "est04-ks.txt",
+      "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2004/2004-state-and-county/est04-ks.txt",
+      "bytes": 28090,
+      "sha256": "sha256:8bd7c8a2405056bbd001f3f3294e82023c2d963d2fc2a7b7a9b881ba61ebe98a"
+    },
+    {
+      "key": "saipe_2005",
+      "year": 2005,
+      "filename": "est05-ks.txt",
+      "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2005/2005-state-and-county/est05-ks.txt",
+      "bytes": 28090,
+      "sha256": "sha256:4fdc53201c6e91527debdb1f6af238f7bed267d7dd5210728cd009d3f0f0b5fa"
+    },
+    {
+      "key": "saipe_2006",
+      "year": 2006,
+      "filename": "est06-ks.txt",
+      "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2006/2006-state-and-county/est06-ks.txt",
+      "bytes": 28090,
+      "sha256": "sha256:64a847ee0aac5108bdc0d67d282cb714c3f9cc17f1b6c4fd7fd081a7c918de4f"
+    },
+    {
+      "key": "saipe_2007",
+      "year": 2007,
+      "filename": "est07-ks.txt",
+      "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2007/2007-state-and-county/est07-ks.txt",
+      "bytes": 28090,
+      "sha256": "sha256:657e900743bca043e2c59cc777bc822715d20a0d7875c1cc947091c1572b402e"
+    },
+    {
+      "key": "saipe_2008",
+      "year": 2008,
+      "filename": "est08-ks.txt",
+      "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2008/2008-state-and-county/est08-ks.txt",
+      "bytes": 28090,
+      "sha256": "sha256:6f9b41670e2377bda54fb7af3b23ecaed1f95b43627bc866cf8ca9eb418b673f"
+    },
+    {
+      "key": "saipe_2009",
+      "year": 2009,
+      "filename": "est09-ks.txt",
+      "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2009/2009-state-and-county/est09-ks.txt",
+      "bytes": 28090,
+      "sha256": "sha256:8f6f9f4cb3281e6c8e753cc695e946e37aa647ae6d510c6db1bd8980e4f60f77"
+    },
+    {
+      "key": "saipe_2010",
+      "year": 2010,
+      "filename": "est10-ks.txt",
+      "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2010/2010-state-and-county/est10-ks.txt",
+      "bytes": 28090,
+      "sha256": "sha256:4818d5672d7a154ee32617fac6ecad58410bce5dc6c32fd491d670a3201f6e36"
+    },
+    {
+      "key": "saipe_2011",
+      "year": 2011,
+      "filename": "est11-ks.txt",
+      "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2011/2011-state-and-county/est11-ks.txt",
+      "bytes": 28090,
+      "sha256": "sha256:517c4acaf26cb0ecfe39d9840d492e3d61225b0379dd866c33cecd9cdcc33058"
+    },
+    {
+      "key": "saipe_2012",
+      "year": 2012,
+      "filename": "est12-ks.txt",
+      "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2012/2012-state-and-county/est12-ks.txt",
+      "bytes": 28090,
+      "sha256": "sha256:56bb1a4fc659be9b137f811a50ede8d93f1e5a20cd883d3eb44f1d0eeb395a0a"
+    },
+    {
+      "key": "saipe_2013",
+      "year": 2013,
+      "filename": "est13-ks.txt",
+      "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2013/2013-state-and-county/est13-ks.txt",
+      "bytes": 28090,
+      "sha256": "sha256:fea9088ab79922acf21b629bb0107deffb94e5ff052bffa8b2db7bd77660e79e"
+    },
+    {
+      "key": "saipe_2014",
+      "year": 2014,
+      "filename": "est14-ks.txt",
+      "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2014/2014-state-and-county/est14-ks.txt",
+      "bytes": 28090,
+      "sha256": "sha256:484aab2464329955097a08e1afb9ce3261e5a288bbd064122aca5a0594ea1c98"
+    },
+    {
+      "key": "saipe_2015",
+      "year": 2015,
+      "filename": "est15-ks.txt",
+      "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2015/2015-state-and-county/est15-ks.txt",
+      "bytes": 28090,
+      "sha256": "sha256:f73efc49f5b346440c7f2407caca5dbb0104b1130bee0f4b2412119f4873c090"
+    },
+    {
+      "key": "saipe_2016",
+      "year": 2016,
+      "filename": "est16-ks.txt",
+      "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2016/2016-state-and-county/est16-ks.txt",
+      "bytes": 28090,
+      "sha256": "sha256:7547bccbb8fc583751be4b4855263c6a9efa79bb0049f14c3e8dda374a83d5e5"
+    },
+    {
+      "key": "saipe_2017",
+      "year": 2017,
+      "filename": "est17-ks.txt",
+      "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2017/2017-state-and-county/est17-ks.txt",
+      "bytes": 28090,
+      "sha256": "sha256:50ae177a35ccb181120f0c3a91938ebacf2a6854c3b5b8718d1b5effd9b48bc5"
+    },
+    {
+      "key": "saipe_2018",
+      "year": 2018,
+      "filename": "est18-ks.txt",
+      "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2018/2018-state-and-county/est18-ks.txt",
+      "bytes": 28090,
+      "sha256": "sha256:c6f91b689e3d3183b0bdc60eb7459dc4dc52ddaf581de587c9c629f70a952160"
+    },
+    {
+      "key": "saipe_2019",
+      "year": 2019,
+      "filename": "est19-ks.txt",
+      "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2019/2019-state-and-county/est19-ks.txt",
+      "bytes": 28090,
+      "sha256": "sha256:088ce48d40ea7c0c200beb4f6b62bc2f1dd97b98d9431b1c600c17a524a84ed2"
+    },
+    {
+      "key": "saipe_2020",
+      "year": 2020,
+      "filename": "est20-ks.txt",
+      "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2020/2020-state-and-county/est20-ks.txt",
+      "bytes": 28090,
+      "sha256": "sha256:348d43ab2085216bb8fdd039de43c5ee12c5e8c94a164f881980e4397afb7332"
+    },
+    {
+      "key": "saipe_2021",
+      "year": 2021,
+      "filename": "est21-ks.txt",
+      "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2021/2021-state-and-county/est21-ks.txt",
+      "bytes": 28090,
+      "sha256": "sha256:248a9a48673235f7387d7fb6473fd08a4995c8d5478682200ad381f80299d6e9"
+    },
+    {
+      "key": "saipe_2022",
+      "year": 2022,
+      "filename": "est22-ks.txt",
+      "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2022/2022-state-and-county/est22-ks.txt",
+      "bytes": 28090,
+      "sha256": "sha256:8930c70a5248d7f665c5dbab3b1710c2410ede4ddd05bd634d7f7ddebc4d3b93"
+    },
+    {
+      "key": "saipe_2023",
+      "year": 2023,
+      "filename": "est23-ks.txt",
+      "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2023/2023-state-and-county/est23-ks.txt",
+      "bytes": 28090,
+      "sha256": "sha256:7d8e9e320dc0be5148d9f64ac17c7be8489db36193cac03f2fe5e50cd5f5a22a"
+    },
+    {
+      "key": "saipe_2024",
+      "year": 2024,
+      "filename": "est24-ks.txt",
+      "url": "https://www2.census.gov/programs-surveys/saipe/datasets/2024/2024-state-and-county/est24-ks.txt",
+      "bytes": 28090,
+      "sha256": "sha256:8dc1f7c4bc869e506133c43b25583d50f563208fda84805d5fc13baf558261ef"
+    }
+  ]
+}

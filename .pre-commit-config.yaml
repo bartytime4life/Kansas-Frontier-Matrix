@@ -45,3 +45,15 @@ repos:
         args: [--fix=lf]
       - id: trailing-whitespace
       - id: end-of-file-fixer
+
+  # Personal-machine and home-network details in staged lines (repository is public).
+  # Optional private words: ~/.config/kfm/private-terms.txt or $KFM_PRIVATE_TERMS_FILE.
+  - repo: local
+    hooks:
+      - id: kfm-personal-context-guard
+        name: Personal context guard (staged lines)
+        entry: python3 tools/qa/personal_context_guard.py
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-commit]

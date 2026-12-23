@@ -1,3 +1,4 @@
+import { runFixture } from "./helpers/trusted-fixture.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
@@ -5,15 +6,15 @@ import ts from "typescript";
 
 const compile = source => ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
 const bounded = { exports: {} };
-new Function("module", "exports", compile(await readFile("app/bounded-json.ts", "utf8")))(bounded, bounded.exports);
+runFixture(compile(await readFile("app/bounded-json.ts", "utf8")), { module: bounded, exports: bounded.exports });
 const source = compile(await readFile("app/api/hydrology/noaa/route.ts", "utf8"));
 function route(fetcher, timers = { setTimeout, clearTimeout }) {
   const mod = { exports: {} };
-  new Function("require", "module", "exports", "fetch", "setTimeout", "clearTimeout", source)(name => {
+  runFixture(source, { require: name => {
     if (name === "next/server") return { NextResponse: Response };
     if (name === "../../../bounded-json") return bounded.exports;
     throw new Error(`Unexpected NOAA fixture import: ${name}`);
-  }, mod, mod.exports, fetcher, timers.setTimeout, timers.clearTimeout);
+  }, module: mod, exports: mod.exports, fetch: fetcher, setTimeout: timers.setTimeout, clearTimeout: timers.clearTimeout });
   return () => mod.exports.GET({ nextUrl: new URL("https://site.test/api/hydrology/noaa?mode=network") });
 }
 const limit = 1024 * 1024;

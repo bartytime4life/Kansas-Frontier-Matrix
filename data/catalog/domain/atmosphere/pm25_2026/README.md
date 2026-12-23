@@ -31,10 +31,10 @@ related:
   - ../../../../proofs/atmosphere/pm25_2026/
   - ../../../../receipts/atmosphere/pm25_2026/
   - ../../../../published/layers/atmosphere/pm25_2026.pmtiles/
-  - ../../../../../release/rollback_cards/rel-atmosphere-pm25-2026-001.card.json
+  - ../../../../../release/signatures/agriculture/removed-placeholders.md
 notes:
   - "This update preserves the existing path and doc_id; it does not create a parallel catalog authority."
-  - "The current collection, evidence-bundle, validation-report, and rollback-card JSON files are explicitly PROPOSED documentation-inventory placeholders."
+  - "The current collection, evidence-bundle, and validation-report JSON files are explicitly PROPOSED documentation-inventory placeholders. The rollback-card placeholder was removed on 2026-12-22."
   - "The paired PM25Observation schema is an empty, permissive PROPOSED scaffold."
   - "No PM2.5 2026 ReleaseManifest or released PMTiles archive was verified in the bounded base-commit inspection."
   - "The pre-v0.1 blank-file lineage remains recorded as blob 8b137891791fe96927ad78e64b0aad7bded08bdc."
@@ -122,7 +122,7 @@ Directory Rules places lifecycle data under `data/<phase>/` and domain lanes ins
 | [`evidence_bundle.json`](../../../../proofs/atmosphere/pm25_2026/evidence_bundle.json) | `PROPOSED` placeholder with the same documentation-inventory note | A proof-lane placeholder exists. | EvidenceRef resolution, claim support, source closure, integrity, or review |
 | [`validation_report.json`](../../../../receipts/atmosphere/pm25_2026/validation_report.json) | `PROPOSED` placeholder with no validator result payload | A receipt-lane placeholder exists. | A validator ran, passed, denied, held, quarantined, or emitted a governed report |
 | [`PM25Observation.schema.json`](../../../../../schemas/contracts/v1/domains/atmosphere/PM25Observation.schema.json) | `PROPOSED`; empty `properties`; `additionalProperties: true` | A schema scaffold and contract link exist. | Enforceable PM2.5 shape, required fields, or catalog validation |
-| [`rel-atmosphere-pm25-2026-001.card.json`](../../../../../release/rollback_cards/rel-atmosphere-pm25-2026-001.card.json) | `PROPOSED` placeholder without the schema-required `id`, as checked by the release readiness workflow | A rollback-card placeholder is tracked and the workflow holds on its current shape. | An executable rollback target, accepted card, signature, review, or invalidation plan |
+| [`rel-atmosphere-pm25-2026-001.card.json`](../../../../../release/signatures/agriculture/removed-placeholders.md) | Removed on 2026-12-22 | The former placeholder held no rollback data. | An executable rollback target, accepted card, signature, review, or invalidation plan |
 | [`pm25_2026.pmtiles/README.md`](../../../../published/layers/atmosphere/pm25_2026.pmtiles/README.md) | Draft package documentation; archive, manifest, checksum, evidence, and release support remain unverified | A proposed carrier directory is documented. | A PMTiles archive exists, is released, or is safe for public use |
 
 The inventory is bounded to files and searches inspected at the pinned base commit. It is not a substitute for a recursive release audit or runtime verification.
@@ -269,7 +269,7 @@ Role collapse is a release blocker. The remedy is to preserve or correct the rol
 | [`evidence_bundle.json`](../../../../proofs/atmosphere/pm25_2026/evidence_bundle.json) | `CONFIRMED` file; `PROPOSED` placeholder | Current proof-lane machine-file state | Does not close EvidenceRefs or support claims |
 | [`validation_report.json`](../../../../receipts/atmosphere/pm25_2026/validation_report.json) | `CONFIRMED` file; `PROPOSED` placeholder | Current receipt-lane machine-file state | Does not prove that validation ran |
 | [`release-dry-run.yml`](../../../../../.github/workflows/release-dry-run.yml) | `CONFIRMED` executable readiness workflow | Explicit hold posture; verifies the rollback card remains a nonconforming placeholder and creates no release authority | A green held workflow is not release readiness |
-| [`rel-atmosphere-pm25-2026-001.card.json`](../../../../../release/rollback_cards/rel-atmosphere-pm25-2026-001.card.json) | `CONFIRMED` file; `PROPOSED` placeholder | Documents the planned release/rollback identifier relationship | Does not provide executable rollback |
+| [`rel-atmosphere-pm25-2026-001.card.json`](../../../../../release/signatures/agriculture/removed-placeholders.md) | Removed on 2026-12-22 | Formerly named a planned release/rollback identifier | Does not provide executable rollback |
 
 ## Validation checklist
 
@@ -343,7 +343,7 @@ Documentation-only review cannot approve a dataset or release.
 - Receipt lane: [`data/receipts/atmosphere/pm25_2026/README.md`](../../../../receipts/atmosphere/pm25_2026/README.md)
 - Proposed public carrier: [`data/published/layers/atmosphere/pm25_2026.pmtiles/README.md`](../../../../published/layers/atmosphere/pm25_2026.pmtiles/README.md)
 - Release readiness workflow: [`.github/workflows/release-dry-run.yml`](../../../../../.github/workflows/release-dry-run.yml)
-- Rollback-card placeholder: [`release/rollback_cards/rel-atmosphere-pm25-2026-001.card.json`](../../../../../release/rollback_cards/rel-atmosphere-pm25-2026-001.card.json)
+- Rollback card: none. The placeholder was removed on 2026-12-22 ([list](../../../../../release/signatures/agriculture/removed-placeholders.md)).
 
 ## Open verification register
 
@@ -364,7 +364,7 @@ Before merge, rollback is to close the unmerged draft pull request or revert its
 
 After merge, use a transparent revert commit or revert pull request. Do not restore the stale claims that the source inventory, schema, validator, proof closure, validation result, ReleaseManifest, public carrier, or rollback capability were verified unless new evidence supports them.
 
-Operational rollback for a future PM2.5 release is separate from documentation rollback. It requires an accepted rollback target, review, invalidation plan, correction lineage, and receipt. The current `rel-atmosphere-pm25-2026-001.card.json` file does not provide that capability.
+Operational rollback for a future PM2.5 release is separate from documentation rollback. It requires an accepted rollback target, review, invalidation plan, correction lineage, and receipt. No rollback card exists for this release.
 
 ## Last reviewed
 

@@ -1,6 +1,112 @@
-status: PROPOSED
-path: "data/registry/sources/agriculture/nass_quickstats.yaml"
-source_docs:
-  - "docs/domains/agriculture/VERIFICATION_BACKLOG.md"
-notes:
-  - "Placeholder created from the current docs/domains markdown inventory."
+{
+  "object_type": "SourceDescriptor",
+  "schema_version": "v1",
+  "source_id": "kfm://source/usda-nass-quickstats",
+  "descriptor_version": "1.0.0",
+  "title": "USDA NASS Quick Stats bulk files: Kansas county crops and cattle",
+  "description": "Scope: Kansas county rows from two Quick Stats bulk files, the crops sector (qs.crops) and the animals and products sector (qs.animals_products), used to build kansas-county-crops v1 and kansas-county-cattle v1. The project owner promoted both datasets on 2026-12-18. This record was written on 2026-12-22 to replace an empty placeholder. Stored as JSON, which is valid YAML, so the shared SourceDescriptor validator reads it directly.",
+  "domain_scope": [
+    "agriculture"
+  ],
+  "source_type": "official_government_dataset",
+  "source_role": "aggregator",
+  "authority_rank": "primary_authority",
+  "authority_notes": "NASS is the federal statistical agency that conducts the surveys and publishes these county estimates. They are survey estimates for whole counties, not records of any farm or field.",
+  "publisher": {
+    "name": "USDA National Agricultural Statistics Service",
+    "jurisdiction": "United States",
+    "contact": {
+      "contact_status": "public_contact",
+      "contact_url": "https://www.nass.usda.gov/"
+    }
+  },
+  "owner_or_steward": {
+    "name": "USDA National Agricultural Statistics Service",
+    "jurisdiction": "United States",
+    "contact": {
+      "contact_status": "public_contact",
+      "contact_url": "https://www.nass.usda.gov/"
+    }
+  },
+  "rights": {
+    "rights_status": "verified_open",
+    "license_or_terms": "Public domain (U.S. Government work)",
+    "attribution_required": true,
+    "attribution_text": "USDA National Agricultural Statistics Service, Quick Stats.",
+    "redistribution_allowed": "yes",
+    "commercial_use_allowed": "yes",
+    "last_verified_at": "2026-12-18T17:58:17Z",
+    "verified_by": "project-owner"
+  },
+  "sensitivity_default": "public",
+  "sensitivity_notes": "Published county totals only. NASS withholds a county when its figure could reveal one operation and folds it into a combined-counties row. Those rows are dropped, never estimated or split back out.",
+  "cadence": {
+    "update_cadence": "daily",
+    "freshness_expectation": "NASS writes a new bulk file each day under a new dated name. County estimates themselves change about once a year. The datasets are pinned to the 2026-12-18 files.",
+    "staleness_policy": "review_required"
+  },
+  "access": {
+    "access_method": "bulk_file",
+    "access_posture": "open",
+    "endpoints": [
+      {
+        "label": "NASS datasets page",
+        "uri": "https://www.nass.usda.gov/datasets",
+        "purpose": "documentation"
+      },
+      {
+        "label": "Crops sector bulk file, 2026-12-18",
+        "uri": "https://www.nass.usda.gov/sites/default/files/datasets/qs.crops_20261218.txt.gz",
+        "purpose": "download"
+      },
+      {
+        "label": "Animals and products sector bulk file, 2026-12-18",
+        "uri": "https://www.nass.usda.gov/sites/default/files/datasets/qs.animals_products_20261218.txt.gz",
+        "purpose": "download"
+      }
+    ]
+  },
+  "citation": {
+    "citation_required": true,
+    "citation_template": "USDA National Agricultural Statistics Service, Quick Stats, {sector} bulk file dated {file_date}, accessed {accessed_at}.",
+    "citation_guidance": "Give the bulk file date, because NASS removes each file when it publishes the next one."
+  },
+  "source_head": {
+    "observed_at": "2026-12-18T00:00:00Z",
+    "method": "file_checksum",
+    "content_identity": {
+      "upstream_version": "qs.crops_20261218 and qs.animals_products_20261218"
+    },
+    "source_head_notes": "The capture recorded a date, not a time. Sizes and SHA-256 digests of both files are in data/raw/agriculture/kansas-county-crops/capture-manifest.json and data/raw/agriculture/kansas-county-cattle/capture-manifest.json."
+  },
+  "admissibility_limits": {
+    "allowed_claim_roles": [
+      "derived_summary",
+      "historical_context",
+      "map_display",
+      "citation_support"
+    ],
+    "prohibited_claim_roles": [
+      "not_for_title_truth"
+    ],
+    "limitations": "Covers only the county crop and January 1 cattle series listed in the two dataset pages. A missing county-year means NASS published no separate figure, not zero. Not evidence about a field, a farm, an operator, crop condition or crop loss. Weekly crop progress is a different product and is not covered.",
+    "confidence_posture": "source_authoritative_within_role"
+  },
+  "public_release": {
+    "allowed": true,
+    "requires_review": true,
+    "redaction_required": false,
+    "release_conditions": [
+      "Each dataset version needs its own owner promotion record.",
+      "Every release cites USDA NASS and the bulk file date.",
+      "A new bulk file is a new dataset version."
+    ]
+  },
+  "review_state": "approved",
+  "release_state": "candidate",
+  "lifecycle": {
+    "registry_state": "active",
+    "created_at": "2026-12-22T04:30:00Z",
+    "updated_at": "2026-12-22T04:30:00Z"
+  }
+}

@@ -6,7 +6,7 @@ version: v1.3
 status: repository-integrated baseline; draft consolidation extension; quarantine-only
 owners: ["@bartytime4life"]
 created: 2026-09-17
-updated: 2026-10-11
+updated: 2026-12-14
 policy_label: public
 owning_root: tools/
 responsibility: Describe bounded workstation inspection and offline quarantine capture tools.
@@ -146,6 +146,8 @@ remains unimplemented; its DIR-PLACE-003 output allowlist is unchanged.
 
 <sub>Illustration, not a data product — this page's text is authoritative. See <a href="../../docs/brand/readme/README.md">README artwork</a>.</sub>
 <!-- kfm-showcase:end -->
+
+**Before changing an installation**, follow the [capture module check](../../docs/installation.md#start-the-private-studio-on-linux). Keep the working copy until the replacement passes a disposable capture and receipt check.
 
 ## Commands
 
@@ -352,3 +354,13 @@ it does not establish a full independent backup of the preserved archive.
   <a href="../../docs/brand/readme/README.md">Artwork</a>
 </p>
 <!-- kfm-showcase:end -->
+
+### GNIS and PBDB header compatibility
+
+The GNIS AllNames reader accepts its original header or the same header with
+one trailing `citationsourceid`. PBDB taxa accepts the original field set or
+that set with both `kingdom` and `kingdom_no`. These fields stay in retained
+source rows. Existing SQL columns and public API contracts stay unchanged.
+Hold unexpected schemas and malformed rows for review. To roll back, restore
+the previous readers and pause replay of the new editions. Keep their receipts
+and retained bytes intact.

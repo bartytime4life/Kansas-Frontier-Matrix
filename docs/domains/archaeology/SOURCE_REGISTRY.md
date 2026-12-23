@@ -31,14 +31,8 @@ related:
   - docs/adr/ADR-archaeology-exact-location-policy.md
   - docs/registers/VERIFICATION_BACKLOG.md
   - docs/registers/DRIFT_REGISTER.md
-  - data/registry/sources/archaeology/sources.yaml
-  - data/registry/sources/archaeology/source_roles.yaml
-  - data/registry/sources/archaeology/sensitivity_policies.yaml
-  - data/registry/sources/archaeology/rights_profiles.yaml
-  - data/registry/sources/archaeology/steward_authorities.yaml
-  - data/published/layers/archaeology/layer_registry.yaml
-  - schemas/contracts/v1/source/source-descriptor.json
-  - schemas/contracts/v1/source/source-activation-decision.json
+  - schemas/contracts/v1/source/source_descriptor.schema.json
+  - schemas/contracts/v1/source/source_activation_decision.schema.json
   - control_plane/source_authority_register.yaml
 tags: [kfm, archaeology, registry, sources, governance, evidence, sensitivity, doctrine, admission]
 notes:
@@ -917,9 +911,9 @@ the sibling docs.
 
 **Machine truth**
 
-- [`data/registry/sources/archaeology/sources.yaml`](../../../data/registry/sources/archaeology/sources.yaml) — machine truth (path CONFIRMED canonical per `DIR-SOURCE-003`; contents are `PROPOSED` placeholders)
-- [`schemas/contracts/v1/source/source-descriptor.json`](../../../schemas/contracts/v1/source/source-descriptor.json) — descriptor schema (PROPOSED)
-- [`schemas/contracts/v1/source/source-activation-decision.json`](../../../schemas/contracts/v1/source/source-activation-decision.json) — `SourceActivationDecision` schema (PROPOSED)
+- `data/registry/sources/archaeology/sources.yaml` — planned machine-readable registry (path per `DIR-SOURCE-003`). The file was an empty placeholder and was removed on 2026-12-22
+- [`schemas/contracts/v1/source/source_descriptor.schema.json`](../../../schemas/contracts/v1/source/source_descriptor.schema.json) — descriptor schema (PROPOSED)
+- [`schemas/contracts/v1/source/source_activation_decision.schema.json`](../../../schemas/contracts/v1/source/source_activation_decision.schema.json) — `SourceActivationDecision` schema (PROPOSED)
 - [`control_plane/source_authority_register.yaml`](../../../control_plane/source_authority_register.yaml) — source steward + reviewer register (PROPOSED)
 
 [↑ Back to top](#archaeology-source-registry--human-guide)

@@ -337,8 +337,7 @@ The inspected `CODEOWNERS` file provides only the global `@kfm/maintainers` fall
 | [`tools/ingest/storm_events_watch/`](../../tools/ingest/storm_events_watch/README.md) | Proposed watcher boundary; watcher signals never publish or establish event truth. |
 | [`contracts/domains/hazards/domain_observation.md`](../../contracts/domains/hazards/domain_observation.md) | Draft generic Hazards observation semantics. |
 | [`schemas/contracts/v1/domains/hazards/domain_observation.schema.json`](../../schemas/contracts/v1/domains/hazards/domain_observation.schema.json) | Generic Hazards observation shape; not Storm Events parser proof. |
-| [`release/manifests/hazards-r0001-v1.yaml`](../../release/manifests/hazards-r0001-v1.yaml) | Inspected `PROPOSED` release-manifest placeholder. |
-| [`release/promotion_decisions/hazards-r0001-v1.yaml`](../../release/promotion_decisions/hazards-r0001-v1.yaml) | Inspected `PROPOSED` promotion-decision placeholder. |
+| [Removed placeholders](../../release/signatures/agriculture/removed-placeholders.md) | The `hazards-r0001-v1` manifest and promotion-decision placeholders were removed on 2026-12-22. |
 
 ---
 

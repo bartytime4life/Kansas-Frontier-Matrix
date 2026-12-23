@@ -30,6 +30,10 @@ env:
   PYTHONHASHSEED: '0'
   TZ: UTC
 
+concurrency:
+  group: evidence-resolution-record-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   validate-evidence-resolution-record:
     runs-on: ubuntu-latest

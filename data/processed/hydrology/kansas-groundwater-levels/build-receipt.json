@@ -1,0 +1,463 @@
+{
+  "object_type": "BuildRunReceipt",
+  "dataset_id": "kansas-groundwater-levels",
+  "version": "v1",
+  "built_on": "2026-12-18",
+  "generator": "pipelines/domains/hydrology/kansas_groundwater_levels.py",
+  "generator_sha256": "sha256:e2688838546abf5ce936503f2260122c04952fb9b7839dea0f782fc227e1f81c",
+  "build_command": "python pipelines/domains/hydrology/kansas_groundwater_levels.py build RAW_DIR",
+  "verify_command": "python pipelines/domains/hydrology/kansas_groundwater_levels.py verify",
+  "environment": {
+    "python": "3.13.18",
+    "dependencies": "standard library only"
+  },
+  "inputs": [
+    {
+      "key": "locations",
+      "sha256": "sha256:1073dc3dbef4e1cb34e61bccb3c1303e71836e080981a441921579892b827e2c"
+    },
+    {
+      "key": "measurements_20001",
+      "sha256": "sha256:c852a6dc0c278982309992702772d39f909fdcaa95579cbdb00476e0ec19949a"
+    },
+    {
+      "key": "measurements_20003",
+      "sha256": "sha256:8f6c5a393f96e7d6c6ef2ef956a4f08cc6607c5d1dbd58280febb3e9a82021e5"
+    },
+    {
+      "key": "measurements_20005",
+      "sha256": "sha256:21b2066ac58c5a7dd6819b0e9561746944bfa2aa212f2b0e3ca4ad94e9a39a27"
+    },
+    {
+      "key": "measurements_20007",
+      "sha256": "sha256:39a83faf4465844efaa24547c58181e3cfaa432ae9a54a98d32d828952155c77"
+    },
+    {
+      "key": "measurements_20009",
+      "sha256": "sha256:1d1233eeb2d61b38f61c95418d54e4911d76c9f00ef112c11203cdc8223f59c9"
+    },
+    {
+      "key": "measurements_20011",
+      "sha256": "sha256:cd13fcd325e78e2a66b9f469e2193cfda9ef1067d5a6f0426ead2f07a6cd4daa"
+    },
+    {
+      "key": "measurements_20013",
+      "sha256": "sha256:ed4ce678bd154d9b468d836da4bfb0acebff348eb59b224be96d223c336a81d0"
+    },
+    {
+      "key": "measurements_20015",
+      "sha256": "sha256:d06bbb0a45e75cb721ba4d62c49e45cee80df8a39cc6e5fd151b9b6710aec045"
+    },
+    {
+      "key": "measurements_20017",
+      "sha256": "sha256:f99a1691232b91f43f14e1a3e788a7d26249bd04fa7bf8963fb87095d0f0a775"
+    },
+    {
+      "key": "measurements_20019",
+      "sha256": "sha256:fbd9b7b415accaa593288d63b79027b65101a37729e1c8d882590736db34d3d0"
+    },
+    {
+      "key": "measurements_20021",
+      "sha256": "sha256:25bf245dd4762efd90d9297d366f29ddd86412bbc4e2cb3db7381f162f52f6e3"
+    },
+    {
+      "key": "measurements_20023",
+      "sha256": "sha256:3f47a5da96ef1496c83bb6000ebe64bf5a51833c62953789ca6a602a547496d0"
+    },
+    {
+      "key": "measurements_20025",
+      "sha256": "sha256:10b5460f774c626bf1393a56a41993900ab49f84f5417c22fdf1166250f11e2a"
+    },
+    {
+      "key": "measurements_20027",
+      "sha256": "sha256:c496b5bcd3f0f2871a15ce6e641b3a7985004179ac49df699f7f283cd6822733"
+    },
+    {
+      "key": "measurements_20029",
+      "sha256": "sha256:7c425e2b5191f957684672932cc6f5a7cbbc42dac343db116430f34b24df1409"
+    },
+    {
+      "key": "measurements_20031",
+      "sha256": "sha256:7a80907f7db469e0c7476f95b587e2b75f80be4a4f9f4734f986cac24fb91d14"
+    },
+    {
+      "key": "measurements_20033",
+      "sha256": "sha256:f7039919d9dd581603df6b7069df4640835f6236911e2ab09f36fd4875760afb"
+    },
+    {
+      "key": "measurements_20035",
+      "sha256": "sha256:708ab770ac0bd77656b324585df9dbe4a793424bbb075e7c1d629e83cee4d419"
+    },
+    {
+      "key": "measurements_20037",
+      "sha256": "sha256:6a9695d89061f0b36ff6738bad6d10a11c2789aabb7c41b9485b3fe7b3a51508"
+    },
+    {
+      "key": "measurements_20039",
+      "sha256": "sha256:ffd70946bf6878a23e2952801cc3cabf74bb988f0e5eb0fd8ced408cb5e10ea0"
+    },
+    {
+      "key": "measurements_20041",
+      "sha256": "sha256:fc908d6e1d3cef508d138bf64cc7802ab2cc31284ac727d6a021871609e48c7d"
+    },
+    {
+      "key": "measurements_20043",
+      "sha256": "sha256:08c32e9d1e735e1f323030a300a2fa7ed9420d4abd1f69b77d7db8a21cdab23f"
+    },
+    {
+      "key": "measurements_20045",
+      "sha256": "sha256:7f2b1c0e5b72e498d76775ad830f71c6a379264a5a6044f974cd9d09e99e1f5c"
+    },
+    {
+      "key": "measurements_20047",
+      "sha256": "sha256:c5263a57a3a73543a868cdfc3b6ca19741824c6aafd6d86e319ea324c095b4aa"
+    },
+    {
+      "key": "measurements_20049",
+      "sha256": "sha256:9a1a35565d6e0da3de574a5b4c8709b522e27da82a6051856f5fc938b62b7c1a"
+    },
+    {
+      "key": "measurements_20051",
+      "sha256": "sha256:ec57ae323d58f2e60ecfeb7be3b04d682d7b650ef5cf8bf9e15fe8a783c61e90"
+    },
+    {
+      "key": "measurements_20053",
+      "sha256": "sha256:4827171e95f199f2b051c336acb45cc6397e48be1c3ca9ae0ad6a4be5bcf8027"
+    },
+    {
+      "key": "measurements_20055",
+      "sha256": "sha256:8a9e6f2f96e798077acb75aa6cf02959fb4616a7b7888ff22f0055af186401a1"
+    },
+    {
+      "key": "measurements_20057",
+      "sha256": "sha256:c4c756e065d15b09698c18b7fa596cba9eda0d1ee5ded70e3af34726b7683197"
+    },
+    {
+      "key": "measurements_20059",
+      "sha256": "sha256:82599d3be25fc08a885f52e5979e44ca85825af26be80b7f273626f2e61b0743"
+    },
+    {
+      "key": "measurements_20061",
+      "sha256": "sha256:d5492d38a3cb758475fa5192d9158de7c290bba9a31590a9cbcda59dc8e31674"
+    },
+    {
+      "key": "measurements_20063",
+      "sha256": "sha256:c4abac60b349d5ed7acdf020bedc64b292b09a7d83cf9eacfff7f19428351c21"
+    },
+    {
+      "key": "measurements_20065",
+      "sha256": "sha256:ee25c62ad5915c4fcc7913ceb6e5ef6137e34461a212398b929fa1c2f0003bff"
+    },
+    {
+      "key": "measurements_20067",
+      "sha256": "sha256:90e43abffba48da27cebdc21cb9638d3cda8c8449152d0a7e02bdf891045acfb"
+    },
+    {
+      "key": "measurements_20069",
+      "sha256": "sha256:26ffd340f5c70533cc012a253f08ba37652ef779cf5371b9c1173af193e85d5a"
+    },
+    {
+      "key": "measurements_20071",
+      "sha256": "sha256:fa4b13b6b77d16d0f140089d4d876b5f4770565f5d1f187e031faf2886eb8411"
+    },
+    {
+      "key": "measurements_20073",
+      "sha256": "sha256:5f4fff3298b99336476495c8ed60170cbd1ea9d641b9278367e76c7b29df2ac9"
+    },
+    {
+      "key": "measurements_20075",
+      "sha256": "sha256:94359fe211d601a3b0382c96bb91c5593bf2e8ca7ef00b8c27399238c72e5821"
+    },
+    {
+      "key": "measurements_20077",
+      "sha256": "sha256:47ea216dd7f9a6545d15ea128fda815f51eca35eb4fc467e53880412727ce2b0"
+    },
+    {
+      "key": "measurements_20079",
+      "sha256": "sha256:1dd9ffc4d06f6ea94b71869d9101af7fa0aee5f038a800830d9e1d6495d2de84"
+    },
+    {
+      "key": "measurements_20081",
+      "sha256": "sha256:a6ac17db8926e5cdb0d46b14e706dd2054ce2f03c431343dd0de70986ef055f0"
+    },
+    {
+      "key": "measurements_20083",
+      "sha256": "sha256:a774e2a0cab835b42d00fa5c9970bee96775197b34990232fc3979fcd3b6b97f"
+    },
+    {
+      "key": "measurements_20085",
+      "sha256": "sha256:225b43e91778f3a529ab71c440d36701cc6546778456aaf5ec184233f7685118"
+    },
+    {
+      "key": "measurements_20087",
+      "sha256": "sha256:817a51f7ba60eb409bd38afbf2df796deaee7b21c70bc4da3b6cc2ac66ebe902"
+    },
+    {
+      "key": "measurements_20089",
+      "sha256": "sha256:d0b65dd6b3c3cd1385c1bd26c1f6f370a465a92ed07f3b4041968d76c63f7f8a"
+    },
+    {
+      "key": "measurements_20091",
+      "sha256": "sha256:a5016a5e77842ac894647b070e255ea1791fb50dcebbd0f9c0afee78b96ee753"
+    },
+    {
+      "key": "measurements_20093",
+      "sha256": "sha256:eef7507260befa0cbf6f4e8fbd0fa0302257945d4e2d5cb5e75bf036cfaf450f"
+    },
+    {
+      "key": "measurements_20095",
+      "sha256": "sha256:9ec12d285e5234f6b925b1744a64e09d1edf6688a17daea0f68eb44e48118d2b"
+    },
+    {
+      "key": "measurements_20097",
+      "sha256": "sha256:a7f008ca3ed88e18acd8f6a2008effec4658dcd5c92504bebd0193308cc5d5dd"
+    },
+    {
+      "key": "measurements_20099",
+      "sha256": "sha256:898ba945ac16e4178f699367ef0c63a274f95c61912c0708c92067501bf3b5c6"
+    },
+    {
+      "key": "measurements_20101",
+      "sha256": "sha256:68f77448e5f3a5b40df8e6ce0b3c5ef309125fbe31653bccae18c042cf34a2f5"
+    },
+    {
+      "key": "measurements_20103",
+      "sha256": "sha256:4f31fbe9787d354ee43b6aa2ea7307bb6cc0bb640ce20336d0cb4a646a98349b"
+    },
+    {
+      "key": "measurements_20105",
+      "sha256": "sha256:b08e19e78788a9f98fd0925310884b472711ba8ce563eec4033ed50e681f2fff"
+    },
+    {
+      "key": "measurements_20107",
+      "sha256": "sha256:8f7d2485d543aa53be08d5b7aff89b63ef1051987d4731f6ccae67c6ca6aeba6"
+    },
+    {
+      "key": "measurements_20109",
+      "sha256": "sha256:55c69974063129ec8aaa57fec39d1bd04e343244c233b54edc0927bd364f86c5"
+    },
+    {
+      "key": "measurements_20111",
+      "sha256": "sha256:75522cd49e0696418d11a48c2787fd84c9ce2df07c6c4de5855494a982be541a"
+    },
+    {
+      "key": "measurements_20113",
+      "sha256": "sha256:cf41466666f35251147bddcab17924db1c756ad06f7533707f9dc45a2e57466b"
+    },
+    {
+      "key": "measurements_20115",
+      "sha256": "sha256:cea4e739c4a69cb04a6d339c41940a567c271b685ffd2d1c7f245bd8e76fa0b2"
+    },
+    {
+      "key": "measurements_20117",
+      "sha256": "sha256:6f7b32c4c9141f9794a8d9fd1e28629ca17ada05ad8467ea610ec294a958c310"
+    },
+    {
+      "key": "measurements_20119",
+      "sha256": "sha256:eb8c188ff8ddc4a16872fcdccba3be761c0a41f5fa1b9907ea84fe2c385a3a40"
+    },
+    {
+      "key": "measurements_20121",
+      "sha256": "sha256:c902a78c05deb27c8fc8fb9f6da793e2ea2afd1d93abb631b7862f736d94a1fb"
+    },
+    {
+      "key": "measurements_20123",
+      "sha256": "sha256:78f90600ece47d7e1a24cbb1ebc5a7de4a37af7d5dc108f0c9c20d46461fce77"
+    },
+    {
+      "key": "measurements_20125",
+      "sha256": "sha256:eecf245cb7526dfe1d2b06f6a9a95ad4f9b6f3ac7560440aa7baf957ac3afba6"
+    },
+    {
+      "key": "measurements_20127",
+      "sha256": "sha256:308313aa186b94571ffe60b3c0f40796cbf9c0b952b9de1293a4a98aa26b3c71"
+    },
+    {
+      "key": "measurements_20129",
+      "sha256": "sha256:8ebab58989b3ad315b8969db01ceacaf547cd7c97699196c53ce635b7db2c882"
+    },
+    {
+      "key": "measurements_20131",
+      "sha256": "sha256:807290375aeaceb1b0e8e1d968846605478962cd3a4bd4c9337ca3a19d42a7a5"
+    },
+    {
+      "key": "measurements_20133",
+      "sha256": "sha256:fe80dfc936fa164f5666d5ebe43917ce2cc9bd7d80fd9e5acd54a74135961ef2"
+    },
+    {
+      "key": "measurements_20135",
+      "sha256": "sha256:c188d69ad8ad98c535e940182c3d74eccc962ca8fa82ff5bea937e0d891a1482"
+    },
+    {
+      "key": "measurements_20137",
+      "sha256": "sha256:4a35c5e6e77d0ed9325f2c0ab5560336ec82598093fdf2ee159213775acb2cdd"
+    },
+    {
+      "key": "measurements_20139",
+      "sha256": "sha256:7e85964093606378e844510ad0451d436eaa3fb39d069a253526086f0fd0a233"
+    },
+    {
+      "key": "measurements_20141",
+      "sha256": "sha256:2d65aae8a787b7ea061b7546998ff5e30cfe43c158fd9d5989304432260d2c16"
+    },
+    {
+      "key": "measurements_20143",
+      "sha256": "sha256:5810c052b8a1721e10d9f7e08724557b24d6b0e4e334b4d76c9f02dd3c4b478f"
+    },
+    {
+      "key": "measurements_20145",
+      "sha256": "sha256:0ac2b4ab9f4d78c9b49ac49065cbe744be0056a1ebab5be0d2a698ae5a21c9c6"
+    },
+    {
+      "key": "measurements_20147",
+      "sha256": "sha256:5b11125143315257f65235f120d402c131d2e75cf6106dbffda586dda1abebbf"
+    },
+    {
+      "key": "measurements_20149",
+      "sha256": "sha256:a1904439865b2cc0e4960af7e7607d049dae6e4c30c7a32b95dd7b83646ea298"
+    },
+    {
+      "key": "measurements_20151",
+      "sha256": "sha256:efd9a2a76a9dc2bc766d23885b290fdb9d39cd7edc051bd3f0069df0d4f40ebe"
+    },
+    {
+      "key": "measurements_20153",
+      "sha256": "sha256:d8e628d36c1fa694ed71ea9fb2be0d59869f02e7a563759be6ccecc3d00b7a31"
+    },
+    {
+      "key": "measurements_20155",
+      "sha256": "sha256:2ae097098868a1cc01b08c007dadaecb6325daf62eb1d676ea3eba1f6d01fb21"
+    },
+    {
+      "key": "measurements_20157",
+      "sha256": "sha256:ff9c2d75243b48f1117b481d54bcbdbb2ddc56a1cee92c03d8fee0b940268429"
+    },
+    {
+      "key": "measurements_20159",
+      "sha256": "sha256:37ea84c25b13ebbe4a097dba8196a01453715fce83d4a5e48dd81be54f8d90c9"
+    },
+    {
+      "key": "measurements_20161",
+      "sha256": "sha256:a0c1f31fad33ed5d5efaecf35c7385947a3dd066c0b47d75bf76bea21bf10540"
+    },
+    {
+      "key": "measurements_20163",
+      "sha256": "sha256:2ddbbf3e99a59c996deb91912b1977b975056bdeefccaee3ed7f95947d84bd40"
+    },
+    {
+      "key": "measurements_20165",
+      "sha256": "sha256:eb5150088f816626fa8253fd67e51775be641cdea995b0792029085eb1e095bd"
+    },
+    {
+      "key": "measurements_20167",
+      "sha256": "sha256:3fa1e893785b4610fb6265ac7eed4b5b97deda6d1a5eb6796659b066d4f93cfa"
+    },
+    {
+      "key": "measurements_20169",
+      "sha256": "sha256:9de40a3e42ff5a613938f715750c5773e935d34fcc3685516ab270a445f024ad"
+    },
+    {
+      "key": "measurements_20171",
+      "sha256": "sha256:f3f415b8f75e28cba16d000f06c31deb5da14ff6e78817838dd5b54e953fedbe"
+    },
+    {
+      "key": "measurements_20173",
+      "sha256": "sha256:86afcbd3d94f1a3aea78d59a3d26bda6c63e8e43d274bc9a2175d6eb9a56ebb5"
+    },
+    {
+      "key": "measurements_20175",
+      "sha256": "sha256:16429b03c40bc40438e9c08880219d45a6a1f945d2e9008f786af60a05da1710"
+    },
+    {
+      "key": "measurements_20177",
+      "sha256": "sha256:533fb8faa25bf6ad8b49dc1e85f322df9f4ab9f67fbfbdf9ee2d4b55d7f06236"
+    },
+    {
+      "key": "measurements_20179",
+      "sha256": "sha256:170dede7b89be4379d075228a00d913f7f5f63f04eec71f38dfb789724b16dbe"
+    },
+    {
+      "key": "measurements_20181",
+      "sha256": "sha256:8b9d4725b1cf543f90e4ae108e5e0fbfddbcc5bd0593da2c493dc7df302ef0aa"
+    },
+    {
+      "key": "measurements_20183",
+      "sha256": "sha256:8d847f984f5997b9762b0c7860027b3c375e886a52f1f64a74a5e500064de0f2"
+    },
+    {
+      "key": "measurements_20185",
+      "sha256": "sha256:907f524d21bc9c747d7584e17eed7c3669b66ea584c8d2fc597782e881cac5d5"
+    },
+    {
+      "key": "measurements_20187",
+      "sha256": "sha256:dff6f886083ecd03b0c2d456199d12a215157191bcdaa763bf5907c47495a134"
+    },
+    {
+      "key": "measurements_20189",
+      "sha256": "sha256:002d1aef5bc20cfcb96a986042f0d261eeb8e8ec7d27b153b8d6fe15d495555f"
+    },
+    {
+      "key": "measurements_20191",
+      "sha256": "sha256:a5459841219321c92067f1c3da5853825ec1847cf08e0bfcf32e01f12dea1463"
+    },
+    {
+      "key": "measurements_20193",
+      "sha256": "sha256:a3da3189b6056ce8483d0368f3206391fa92b26019072d68f766dbd2b99131ec"
+    },
+    {
+      "key": "measurements_20195",
+      "sha256": "sha256:1f3d3180f90935d1716a67c66acb1c3b942f8d23369e3b206d7880a73f0b1671"
+    },
+    {
+      "key": "measurements_20197",
+      "sha256": "sha256:5b2f7395f93d3d4c2f049925b5dc5aa13f840a02627ac0a530b2ef72ee25f869"
+    },
+    {
+      "key": "measurements_20199",
+      "sha256": "sha256:7cc1b96091186db2af5266c61140bbc7d512541fd6312eeb95da3bb9c9ca30eb"
+    },
+    {
+      "key": "measurements_20201",
+      "sha256": "sha256:f468462ac99ab445326c85ecacd77e46d4a91fcd28ee64664afed0f87d15080b"
+    },
+    {
+      "key": "measurements_20203",
+      "sha256": "sha256:6e0b93ca097fdc3ba31035fabbfbf03523fd21be699832142f99a82b3c4c3c19"
+    },
+    {
+      "key": "measurements_20205",
+      "sha256": "sha256:247e83086b4e00cbd6b71eff567cc6484e62979f0d32ceebc380ac14eda6dfb8"
+    },
+    {
+      "key": "measurements_20207",
+      "sha256": "sha256:988a68a3ae012cb4240cbdde223b5f0df1fc2735cff54c6524e4dcd193bcea90"
+    },
+    {
+      "key": "measurements_20209",
+      "sha256": "sha256:64af634222a061d15e582e4431df00c1e66b0f47be17d71941a9fee0c6204341"
+    },
+    {
+      "key": "kansas-county-history-v1 county_versions.csv",
+      "sha256": "sha256:4d34ca4740fed83244d780a7187a43e9111d3f2883050a37a0647a75409d9ae6"
+    }
+  ],
+  "outputs": [
+    {
+      "path": "data/processed/hydrology/kansas-groundwater-levels/v1/sha256sums.txt",
+      "sha256": "sha256:79ec681d3a8aab7f6f7d0126d4ac4e8d61c5ffb8731f9515d4f3d1f037fd30cb"
+    },
+    {
+      "path": "data/processed/hydrology/kansas-groundwater-levels/v1/validation_report.json",
+      "sha256": "sha256:5d497e47011cf3c81f8b9c7fa6bd767e4ec786581c477f461a102ebd8fe124f1"
+    },
+    {
+      "path": "data/processed/hydrology/kansas-groundwater-levels/v1/wells.csv",
+      "sha256": "sha256:892e33e1c957afb74772dfeec07e9bf3c875486bb19c09719d5878be164ab677"
+    },
+    {
+      "path": "data/processed/hydrology/kansas-groundwater-levels/v1/winter_levels.csv",
+      "sha256": "sha256:145eb2f829657c76e5362554cd60018a2140f2341aa9973c08525a2562e3bbc7"
+    }
+  ],
+  "deterministic": "two builds from the same inputs gave identical checksums on 2026-12-18"
+}

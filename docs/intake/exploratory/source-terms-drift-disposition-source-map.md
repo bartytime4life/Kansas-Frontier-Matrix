@@ -14,7 +14,7 @@ truth_posture: CONFIRMED source reading and current-main comparison / PROPOSED b
 related:
   - ../../../contracts/source/source_terms_drift_disposition.md
   - ../../../contracts/source/source_rights_currentness_assessment.md
-  - ../new-ideas-4-30-source-map.md
+  - docs/intake/exploratory/new-ideas-4-30-source-map.md
   - ../../kfm_full_atlas_seed_cards.md
   - ../../doctrine/directory-rules.md
 tags: [kfm, intake, source, terms, rights, drift, atlas]

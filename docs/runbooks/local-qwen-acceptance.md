@@ -6,7 +6,7 @@ version: v1.2
 status: candidate; isolated synthetic verification; installation not verified
 owners: ["@bartytime4life"]
 created: 2026-11-08
-updated: 2026-12-03
+updated: 2026-12-08
 policy_label: public-documentation
 owning_root: docs/
 responsibility: Explain admin-requested local AI descriptions, batch acceptance, attribution and resumable processing.
@@ -14,6 +14,8 @@ truth_posture: CONFIRMED implementation and bounded local tests; AI descriptions
 [/KFM_META_BLOCK_V2] -->
 
 # Review and accept private files with local Qwen
+
+To inspect a prior result, open its indexed edition in [Acceptance & evidence](local-acceptance-evidence.md#inspect-dataset-editions). Check the item digest, review context, model tag/digest, outcome and sharing holds. A matching receipt attributes that saved result to the edition. Missing or stale evidence remains unresolved. Reading the receipt does not start Ollama. The steps below apply when an administrator deliberately requests a new private review. For resumable batches, use the [local automation guide](local-qwen-intake-automation.md).
 
 In the combined Intake Studio, open **Working Data** and find **Smart acceptance
 with local Qwen**. Enter the requesting admin's name, select up to 100, 500, or

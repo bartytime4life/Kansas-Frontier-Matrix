@@ -1,3 +1,4 @@
+import { compileFixture, runFixture } from "./helpers/trusted-fixture.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
@@ -14,8 +15,8 @@ const walk = node => {
 walk(tree);
 assert.ok(initializer && requestEffect);
 const compile = node => ts.transpileModule(`const callback = ${node.getText(tree)};`, {compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
-const initialize = new Function("map", "locationPrivate", `${compile(initializer)}; return callback();`);
-const execute = values => new Function(...Object.keys(values), `${compile(requestEffect)}; return callback();`)(...Object.values(values));
+const initialize = compileFixture(`${compile(initializer)}; return callback();`, ["map", "locationPrivate"]);
+const execute = values => runFixture(`${compile(requestEffect)}; return callback();`, values);
 
 test("held historical search never retains private coordinates for a later Fit Kansas request", async () => {
   let reads = 0;
@@ -32,7 +33,7 @@ test("held historical search never retains private coordinates for a later Fit K
   const cleanup = execute({...values,locationPrivate:false});
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(urls.length,1);
-  const query = new URL(urls[0],"http://fixture.invalid").searchParams;
+  const query = new URL(urls[0],"https://fixture.invalid").searchParams;
   assert.equal(query.get("lng"),"-98.4");
   assert.equal(query.get("lat"),"38.5");
   assert.ok(!urls[0].includes("97.1234567") && !urls[0].includes("38.7654321"));

@@ -542,7 +542,7 @@ Before merge, close the draft PR and leave the branch unmerged. After merge, rev
 - [`../../../contracts/domains/agriculture/aggregation-receipt.md`](../../../contracts/domains/agriculture/aggregation-receipt.md) — draft semantic contract.
 - [`../../../schemas/contracts/v1/domains/agriculture/aggregation_receipt.schema.json`](../../../schemas/contracts/v1/domains/agriculture/aggregation_receipt.schema.json) — permissive scaffold schema.
 - [`../../../policy/domains/agriculture/aggregation_thresholds/README.md`](../../../policy/domains/agriculture/aggregation_thresholds/README.md) — draft threshold-policy boundary.
-- [`../../../policy/sensitivity/agriculture/aggregation_thresholds.yaml`](../../../policy/sensitivity/agriculture/aggregation_thresholds.yaml) — proposed placeholder; not accepted numeric policy.
+- `../../../policy/sensitivity/agriculture/aggregation_thresholds.yaml` (empty placeholder, removed 2026-12-22) — proposed placeholder; not accepted numeric policy.
 - [`../../../control_plane/domain_lane_register.yaml`](../../../control_plane/domain_lane_register.yaml) — proposed empty domain register.
 - [`../../../control_plane/object_family_register.yaml`](../../../control_plane/object_family_register.yaml) — proposed empty object-family register.
 - [`../../../fixtures/domains/agriculture/README.md`](../../../fixtures/domains/agriculture/README.md) — fixture boundary; no machine receipt fixture is established.

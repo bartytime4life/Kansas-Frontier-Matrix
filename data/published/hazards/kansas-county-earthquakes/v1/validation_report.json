@@ -1,0 +1,252 @@
+{
+  "dataset_id": "kansas-county-earthquakes",
+  "version": "v1",
+  "generator": "pipelines/domains/hazards/kansas_county_earthquakes.py",
+  "years": [
+    1973,
+    2025
+  ],
+  "bounds_west_south_east_north": [
+    -102.1,
+    36.9,
+    -94.5,
+    40.1
+  ],
+  "comcat_rows": 5545,
+  "deleted_rows": 0,
+  "non_earthquake_rows": 2,
+  "non_earthquake_types": {
+    "mine collapse": 1,
+    "mining explosion": 1
+  },
+  "duplicate_event_ids": 0,
+  "earthquakes_outside_kansas": 941,
+  "earthquakes_in_kansas": 4602,
+  "counties": 105,
+  "counties_with_earthquakes": 42,
+  "sources": [
+    {
+      "key": "comcat_1973",
+      "sha256": "sha256:d0011b19654d4069505c5263bdbd23d0992301571b783f489577472ebd3a7f17"
+    },
+    {
+      "key": "comcat_1974",
+      "sha256": "sha256:d0011b19654d4069505c5263bdbd23d0992301571b783f489577472ebd3a7f17"
+    },
+    {
+      "key": "comcat_1975",
+      "sha256": "sha256:d0011b19654d4069505c5263bdbd23d0992301571b783f489577472ebd3a7f17"
+    },
+    {
+      "key": "comcat_1976",
+      "sha256": "sha256:d0011b19654d4069505c5263bdbd23d0992301571b783f489577472ebd3a7f17"
+    },
+    {
+      "key": "comcat_1977",
+      "sha256": "sha256:d0011b19654d4069505c5263bdbd23d0992301571b783f489577472ebd3a7f17"
+    },
+    {
+      "key": "comcat_1978",
+      "sha256": "sha256:d0011b19654d4069505c5263bdbd23d0992301571b783f489577472ebd3a7f17"
+    },
+    {
+      "key": "comcat_1979",
+      "sha256": "sha256:0c9a12ea6681562dd365635203d788f07d99508b214f8f8f9f9dc0e64dada87e"
+    },
+    {
+      "key": "comcat_1980",
+      "sha256": "sha256:d0011b19654d4069505c5263bdbd23d0992301571b783f489577472ebd3a7f17"
+    },
+    {
+      "key": "comcat_1981",
+      "sha256": "sha256:95b6b4410706281b38b11f29e93836af0270bb6965a18a06a5ea6cb468242cf7"
+    },
+    {
+      "key": "comcat_1982",
+      "sha256": "sha256:d0011b19654d4069505c5263bdbd23d0992301571b783f489577472ebd3a7f17"
+    },
+    {
+      "key": "comcat_1983",
+      "sha256": "sha256:d0011b19654d4069505c5263bdbd23d0992301571b783f489577472ebd3a7f17"
+    },
+    {
+      "key": "comcat_1984",
+      "sha256": "sha256:d0011b19654d4069505c5263bdbd23d0992301571b783f489577472ebd3a7f17"
+    },
+    {
+      "key": "comcat_1985",
+      "sha256": "sha256:d0011b19654d4069505c5263bdbd23d0992301571b783f489577472ebd3a7f17"
+    },
+    {
+      "key": "comcat_1986",
+      "sha256": "sha256:0fad68e845944d86dd4ea37515de647c0fb94b3441ad82a6ba8b329c64efe5e0"
+    },
+    {
+      "key": "comcat_1987",
+      "sha256": "sha256:d0011b19654d4069505c5263bdbd23d0992301571b783f489577472ebd3a7f17"
+    },
+    {
+      "key": "comcat_1988",
+      "sha256": "sha256:19c2679bce3b261e1e20cfd411fbd7b02c8e7f598dce9753223abbdd4dab2ee2"
+    },
+    {
+      "key": "comcat_1989",
+      "sha256": "sha256:ee6d3df2423fe649c3b1a07e4e4d5effc0dc5183727270d24bf181033335770c"
+    },
+    {
+      "key": "comcat_1990",
+      "sha256": "sha256:d0011b19654d4069505c5263bdbd23d0992301571b783f489577472ebd3a7f17"
+    },
+    {
+      "key": "comcat_1991",
+      "sha256": "sha256:89b83f09e69a46ce36018ca891a2c88b003076776d39a3d3752dd9da64c04634"
+    },
+    {
+      "key": "comcat_1992",
+      "sha256": "sha256:d96a78e67e1eef7537716e6582ec9a72522dd661f2cbfccba78be4b69f58298d"
+    },
+    {
+      "key": "comcat_1993",
+      "sha256": "sha256:d0011b19654d4069505c5263bdbd23d0992301571b783f489577472ebd3a7f17"
+    },
+    {
+      "key": "comcat_1994",
+      "sha256": "sha256:d0011b19654d4069505c5263bdbd23d0992301571b783f489577472ebd3a7f17"
+    },
+    {
+      "key": "comcat_1995",
+      "sha256": "sha256:4d20d87cc48ae3a9e97411b15935054b447a38c8f4d1e22189dd0795e310fd5c"
+    },
+    {
+      "key": "comcat_1996",
+      "sha256": "sha256:b9a687f770dc67c722f656bbe3f2107694af8fce72eac05ea1c01d70710f1fb0"
+    },
+    {
+      "key": "comcat_1997",
+      "sha256": "sha256:628b96cfca385a7f7022da42a91e6020e6721fa230b613aaae8f704949d48417"
+    },
+    {
+      "key": "comcat_1998",
+      "sha256": "sha256:d0011b19654d4069505c5263bdbd23d0992301571b783f489577472ebd3a7f17"
+    },
+    {
+      "key": "comcat_1999",
+      "sha256": "sha256:fbb5e48da466929efcc8a6ed6fe22e303a17c56a319ca932aa4ba35466581850"
+    },
+    {
+      "key": "comcat_2000",
+      "sha256": "sha256:34ac7a378c50ef89ee9353373830b2b56eb356e11e4f389111bb049e48827c28"
+    },
+    {
+      "key": "comcat_2001",
+      "sha256": "sha256:6fd635e1aa4fe4e323d0d07ab305ebffe930cc94e8dffd28cad249413a2e32ff"
+    },
+    {
+      "key": "comcat_2002",
+      "sha256": "sha256:336d625a203fb1b919e9109c8449e5d0a9b326aa8f2d3c5db814fb860c69199c"
+    },
+    {
+      "key": "comcat_2003",
+      "sha256": "sha256:520216e733071b349f2395a4122c1d6709bf3237e00d7b76efeaeb1bb854d008"
+    },
+    {
+      "key": "comcat_2004",
+      "sha256": "sha256:d0011b19654d4069505c5263bdbd23d0992301571b783f489577472ebd3a7f17"
+    },
+    {
+      "key": "comcat_2005",
+      "sha256": "sha256:d0011b19654d4069505c5263bdbd23d0992301571b783f489577472ebd3a7f17"
+    },
+    {
+      "key": "comcat_2006",
+      "sha256": "sha256:d0011b19654d4069505c5263bdbd23d0992301571b783f489577472ebd3a7f17"
+    },
+    {
+      "key": "comcat_2007",
+      "sha256": "sha256:d8e808c699d0f16471780339d2d106538b29262ab13f0c38ff8ba35b1e1802ea"
+    },
+    {
+      "key": "comcat_2008",
+      "sha256": "sha256:8d9ab218ea170d60e22074ecb55030133e2510532cad081b52970ca570f72f8c"
+    },
+    {
+      "key": "comcat_2009",
+      "sha256": "sha256:d0011b19654d4069505c5263bdbd23d0992301571b783f489577472ebd3a7f17"
+    },
+    {
+      "key": "comcat_2010",
+      "sha256": "sha256:7fe89d8fd1787175874e7a17206a6bd0e7984450017be1e261903d4205e19ad1"
+    },
+    {
+      "key": "comcat_2011",
+      "sha256": "sha256:d0011b19654d4069505c5263bdbd23d0992301571b783f489577472ebd3a7f17"
+    },
+    {
+      "key": "comcat_2012",
+      "sha256": "sha256:d0011b19654d4069505c5263bdbd23d0992301571b783f489577472ebd3a7f17"
+    },
+    {
+      "key": "comcat_2013",
+      "sha256": "sha256:bebeea8599d89a1909bf9496a6b3ce11897d603874d97c2b8e83972696f1ab35"
+    },
+    {
+      "key": "comcat_2014",
+      "sha256": "sha256:dc267ec567369b730493daab9797e9cddc38f53df09d4950eabf8c60279fccae"
+    },
+    {
+      "key": "comcat_2015",
+      "sha256": "sha256:e5b522bccaf7c8f1bb6415753ba7e06cfd0b52ff84c337508c580740d3d7021a"
+    },
+    {
+      "key": "comcat_2016",
+      "sha256": "sha256:0e4f2121d7001461277a369bc096edf4438ca1da0ddb70b5411ea74df761d07c"
+    },
+    {
+      "key": "comcat_2017",
+      "sha256": "sha256:607f4c3388db449deee8947a2a44d3d6ef21a2164159e435b293dff4ffc902f9"
+    },
+    {
+      "key": "comcat_2018",
+      "sha256": "sha256:f112df5e418da95ce7995c8a94da896d4d96e27c9f7f3c5baeb7367766f0703a"
+    },
+    {
+      "key": "comcat_2019",
+      "sha256": "sha256:31a816df676e6123d799d37a3de6cc877cb3473d04fe8596c6bda1a5aa7e9375"
+    },
+    {
+      "key": "comcat_2020",
+      "sha256": "sha256:6045cacad8de7d28f1df52329b8ffc2ebd7d5e9c6f4b6ec88d760648e5c17801"
+    },
+    {
+      "key": "comcat_2021",
+      "sha256": "sha256:6dc2aacbebb61106f7ad9b7e4aa0b38700ce9037bfbbe3027b59ac8451c0deba"
+    },
+    {
+      "key": "comcat_2022",
+      "sha256": "sha256:5a1c2b88c437202bf06c7ba312d10ab82c83821b80307cf935487158feb0c9bf"
+    },
+    {
+      "key": "comcat_2023",
+      "sha256": "sha256:5776d677172152aec0211341de788a6e76848b58dbcac0a8126408c6fe361d1c"
+    },
+    {
+      "key": "comcat_2024",
+      "sha256": "sha256:6a7c45dd691c275afba9cb1826740e62c349c99ba5ff0cbae2e7f04b18afab56"
+    },
+    {
+      "key": "comcat_2025",
+      "sha256": "sha256:fdcb7a15ea915e466ea0abd9e03984293c73a8e7d402aecb9db795307e01b58f"
+    }
+  ],
+  "county_boundaries": {
+    "path": "data/processed/settlements-infrastructure/kansas-county-history/v1/county_boundaries.geojson",
+    "sha256": "sha256:46adc6b8591ceb5d89a91059a1b1ea6402905027f8bca924c83fb88018a9de2f"
+  },
+  "checks": [
+    "every captured year is below the query limit",
+    "every event time falls in its query year",
+    "event ids are unique",
+    "every kept epicenter is inside exactly one current Kansas county",
+    "county totals equal the event table and the year table"
+  ]
+}

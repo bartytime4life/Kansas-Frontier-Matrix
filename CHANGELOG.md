@@ -127,6 +127,8 @@ The previous changelog recorded only the initial implementation milestones throu
 
 ### Changed
 
+- Revised the repository, wiki-source and operator guides for Dev Studio, feed recovery and private evidence inspection. The [December 8 documentation review](docs/reports/documentation-review-20261208.md) cross-references the standalone hosted investigation and report guides and identifies the native capture blocker at the inspected revision.
+
 - Studio Research performance (`tools/local_data/intake_studio`; [#6404](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6404)): server responses are reused until the underlying SQLite files, index, county layer or feed folders change; the county list is read once per layer version. The page keeps answers for five minutes and debounces source search. Overview reads run in parallel.
 
 - Local Qwen acceptance prompt is `kfm-local-acceptance-v7-feed-formats` ([#6355](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6355)): items still in review are reviewed again on later batches; accepted items are not reopened.

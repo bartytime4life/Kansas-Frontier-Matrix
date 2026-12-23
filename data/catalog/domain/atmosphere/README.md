@@ -289,7 +289,7 @@ Additional dataset-family child lanes should be added only after their identity,
 | [`collection.json`](./pm25_2026/collection.json) | `CONFIRMED` file; `PROPOSED` placeholder | Current PM2.5 catalog machine-file state | Not catalog-profile conformance, evidence closure, or release |
 | [`evidence_bundle.json`](../../../proofs/atmosphere/pm25_2026/evidence_bundle.json) | `CONFIRMED` file; `PROPOSED` placeholder | Current proof-lane machine-file state | Does not resolve EvidenceRefs or support claims |
 | [`validation_report.json`](../../../receipts/atmosphere/pm25_2026/validation_report.json) | `CONFIRMED` file; `PROPOSED` placeholder | Current receipt-lane machine-file state | Does not prove a validator ran or returned a governed outcome |
-| [`rel-atmosphere-pm25-2026-001.card.json`](../../../../release/rollback_cards/rel-atmosphere-pm25-2026-001.card.json) | `CONFIRMED` file; `PROPOSED` placeholder | Planned release/rollback identifier relationship | Not an accepted or executable rollback target |
+| [`rel-atmosphere-pm25-2026-001.card.json`](../../../../release/signatures/agriculture/removed-placeholders.md) | Removed on 2026-12-22 | Formerly named a planned release/rollback identifier | Does not provide executable rollback |
 | [`domain-atmosphere.yml`](../../../../.github/workflows/domain-atmosphere.yml) | `CONFIRMED` executable readiness workflow | Explicit validation, proof, and release holds under read-only repository permission | Does not validate Atmosphere truth or create a release |
 | [`release-dry-run.yml`](../../../../.github/workflows/release-dry-run.yml) | `CONFIRMED` executable readiness workflow | Explicit release and rollback readiness holds | A successful hold is not release readiness |
 | [`pm25_2026.pmtiles/README.md`](../../../published/layers/atmosphere/pm25_2026.pmtiles/README.md) | `CONFIRMED` carrier documentation; status `draft` | A proposed public-carrier directory is documented | No PMTiles archive, manifest, checksum, evidence closure, or release was verified |
@@ -365,7 +365,7 @@ Accountable Atmosphere, data, catalog, evidence, policy, sensitivity, schema, va
 - Proposed PM2.5 carrier: [`data/published/layers/atmosphere/pm25_2026.pmtiles/README.md`](../../../published/layers/atmosphere/pm25_2026.pmtiles/README.md)
 - Atmosphere readiness workflow: [`.github/workflows/domain-atmosphere.yml`](../../../../.github/workflows/domain-atmosphere.yml)
 - General release readiness workflow: [`.github/workflows/release-dry-run.yml`](../../../../.github/workflows/release-dry-run.yml)
-- Rollback-card placeholder: [`release/rollback_cards/rel-atmosphere-pm25-2026-001.card.json`](../../../../release/rollback_cards/rel-atmosphere-pm25-2026-001.card.json)
+- Rollback card: none. The placeholder was removed on 2026-12-22 ([list](../../../../release/signatures/agriculture/removed-placeholders.md)).
 
 ## Open verification register
 

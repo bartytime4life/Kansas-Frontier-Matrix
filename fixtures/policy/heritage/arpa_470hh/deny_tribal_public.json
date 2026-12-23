@@ -1,0 +1,8 @@
+{
+  "audience": "public",
+  "feature": {
+    "kind": "archeological_site",
+    "land_status": "tribal",
+    "precision": "county"
+  }
+}

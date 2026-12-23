@@ -9,6 +9,9 @@ created: 2026-05-15
 updated: 2026-05-29
 policy_label: public
 contract_version: "3.0.0"
+owning_root: docs/
+responsibility: "Describe the proposed identity model for archaeological records and its sensitivity constraints."
+truth_posture: "NEEDS VERIFICATION — this navigation repair leaves substantive claims and approval status unchanged."
 related:
   - docs/doctrine/ai-build-operating-contract.md
   - docs/doctrine/authority-ladder.md
@@ -17,18 +20,24 @@ related:
   - docs/doctrine/trust-membrane.md
   - docs/doctrine/time-aware.md
   - docs/standards/PROV.md
-  - docs/standards/CANONICALIZATION.md          # PROPOSED — see Open Questions
+  # PROPOSED — see Open Questions
+  - docs/standards/CANONICALIZATION.md
   - docs/architecture/contract-schema-policy-split.md
-  - docs/domains/archaeology/README.md          # PROPOSED — sibling lane README
+  # PROPOSED — sibling lane README
+  - docs/domains/archaeology/README.md
   - docs/domains/archaeology/MISSING_OR_PLANNED_FILES.md
   - docs/domains/archaeology/MAP_UI_CONTRACTS.md
   - docs/domains/archaeology/EXPANSION_PLAN.md
   - docs/domains/archaeology/EXPANSION_BACKLOG.md
   - docs/domains/archaeology/FILE_SYSTEM_PLAN.md
-  - schemas/contracts/v1/domains/archaeology/   # PROPOSED — schema home
-  - schemas/contracts/v1/evidence/evidence_ref.schema.json   # CONFIRMED-via-doctrine path (Build Manual)
-  - schemas/contracts/v1/receipts/              # PROPOSED — GENERATED_RECEIPT.json home per [CONTRACT] §47
-  - policy/domains/archaeology/                 # PROPOSED — policy lane
+  # PROPOSED — schema home
+  - schemas/contracts/v1/domains/archaeology/
+  # CONFIRMED-via-doctrine path (Build Manual)
+  - schemas/contracts/v1/evidence/evidence_ref.schema.json
+  # PROPOSED — GENERATED_RECEIPT.json home per [CONTRACT] §47
+  - schemas/contracts/v1/receipts/
+  # PROPOSED — policy lane
+  - policy/domains/archaeology/
 tags: [kfm, archaeology, identity, evidence, spec_hash, governance, doctrine-adjacent]
 notes:
   - "CONTRACT_VERSION = \"3.0.0\" — pinned per ai-build-operating-contract.md §0 / §34 / §37."

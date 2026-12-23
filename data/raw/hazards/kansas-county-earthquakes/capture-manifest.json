@@ -1,0 +1,540 @@
+{
+  "object_type": "SourceCaptureManifest",
+  "dataset_id": "kansas-county-earthquakes",
+  "captured_on": "2026-12-18",
+  "capture_command": "python pipelines/domains/hazards/kansas_county_earthquakes.py capture RAW_DIR",
+  "raw_bytes_committed": false,
+  "raw_bytes_note": "Raw downloads are not stored in git (about 1.2 MB). The capture command re-runs each query below and refuses any answer whose sha256 differs. ComCat revises events (magnitudes, review status, update times), so a later capture will usually differ: review it, re-pin with --repin, and release it as a new version.",
+  "sources": [
+    {
+      "key": "comcat_1973",
+      "filename": "comcat/kansas_1973.csv",
+      "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=1973-01-01&endtime=1974-01-01&minlatitude=36.9&maxlatitude=40.1&minlongitude=-102.1&maxlongitude=-94.5&orderby=time-asc&limit=20000",
+      "title": "USGS ComCat earthquakes around Kansas, 1973 (FDSN event query, CSV)",
+      "publisher": "U.S. Geological Survey, Earthquake Hazards Program",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 160,
+      "sha256": "sha256:d0011b19654d4069505c5263bdbd23d0992301571b783f489577472ebd3a7f17"
+    },
+    {
+      "key": "comcat_1974",
+      "filename": "comcat/kansas_1974.csv",
+      "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=1974-01-01&endtime=1975-01-01&minlatitude=36.9&maxlatitude=40.1&minlongitude=-102.1&maxlongitude=-94.5&orderby=time-asc&limit=20000",
+      "title": "USGS ComCat earthquakes around Kansas, 1974 (FDSN event query, CSV)",
+      "publisher": "U.S. Geological Survey, Earthquake Hazards Program",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 160,
+      "sha256": "sha256:d0011b19654d4069505c5263bdbd23d0992301571b783f489577472ebd3a7f17"
+    },
+    {
+      "key": "comcat_1975",
+      "filename": "comcat/kansas_1975.csv",
+      "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=1975-01-01&endtime=1976-01-01&minlatitude=36.9&maxlatitude=40.1&minlongitude=-102.1&maxlongitude=-94.5&orderby=time-asc&limit=20000",
+      "title": "USGS ComCat earthquakes around Kansas, 1975 (FDSN event query, CSV)",
+      "publisher": "U.S. Geological Survey, Earthquake Hazards Program",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 160,
+      "sha256": "sha256:d0011b19654d4069505c5263bdbd23d0992301571b783f489577472ebd3a7f17"
+    },
+    {
+      "key": "comcat_1976",
+      "filename": "comcat/kansas_1976.csv",
+      "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=1976-01-01&endtime=1977-01-01&minlatitude=36.9&maxlatitude=40.1&minlongitude=-102.1&maxlongitude=-94.5&orderby=time-asc&limit=20000",
+      "title": "USGS ComCat earthquakes around Kansas, 1976 (FDSN event query, CSV)",
+      "publisher": "U.S. Geological Survey, Earthquake Hazards Program",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 160,
+      "sha256": "sha256:d0011b19654d4069505c5263bdbd23d0992301571b783f489577472ebd3a7f17"
+    },
+    {
+      "key": "comcat_1977",
+      "filename": "comcat/kansas_1977.csv",
+      "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=1977-01-01&endtime=1978-01-01&minlatitude=36.9&maxlatitude=40.1&minlongitude=-102.1&maxlongitude=-94.5&orderby=time-asc&limit=20000",
+      "title": "USGS ComCat earthquakes around Kansas, 1977 (FDSN event query, CSV)",
+      "publisher": "U.S. Geological Survey, Earthquake Hazards Program",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 160,
+      "sha256": "sha256:d0011b19654d4069505c5263bdbd23d0992301571b783f489577472ebd3a7f17"
+    },
+    {
+      "key": "comcat_1978",
+      "filename": "comcat/kansas_1978.csv",
+      "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=1978-01-01&endtime=1979-01-01&minlatitude=36.9&maxlatitude=40.1&minlongitude=-102.1&maxlongitude=-94.5&orderby=time-asc&limit=20000",
+      "title": "USGS ComCat earthquakes around Kansas, 1978 (FDSN event query, CSV)",
+      "publisher": "U.S. Geological Survey, Earthquake Hazards Program",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 160,
+      "sha256": "sha256:d0011b19654d4069505c5263bdbd23d0992301571b783f489577472ebd3a7f17"
+    },
+    {
+      "key": "comcat_1979",
+      "filename": "comcat/kansas_1979.csv",
+      "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=1979-01-01&endtime=1980-01-01&minlatitude=36.9&maxlatitude=40.1&minlongitude=-102.1&maxlongitude=-94.5&orderby=time-asc&limit=20000",
+      "title": "USGS ComCat earthquakes around Kansas, 1979 (FDSN event query, CSV)",
+      "publisher": "U.S. Geological Survey, Earthquake Hazards Program",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 313,
+      "sha256": "sha256:0c9a12ea6681562dd365635203d788f07d99508b214f8f8f9f9dc0e64dada87e"
+    },
+    {
+      "key": "comcat_1980",
+      "filename": "comcat/kansas_1980.csv",
+      "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=1980-01-01&endtime=1981-01-01&minlatitude=36.9&maxlatitude=40.1&minlongitude=-102.1&maxlongitude=-94.5&orderby=time-asc&limit=20000",
+      "title": "USGS ComCat earthquakes around Kansas, 1980 (FDSN event query, CSV)",
+      "publisher": "U.S. Geological Survey, Earthquake Hazards Program",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 160,
+      "sha256": "sha256:d0011b19654d4069505c5263bdbd23d0992301571b783f489577472ebd3a7f17"
+    },
+    {
+      "key": "comcat_1981",
+      "filename": "comcat/kansas_1981.csv",
+      "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=1981-01-01&endtime=1982-01-01&minlatitude=36.9&maxlatitude=40.1&minlongitude=-102.1&maxlongitude=-94.5&orderby=time-asc&limit=20000",
+      "title": "USGS ComCat earthquakes around Kansas, 1981 (FDSN event query, CSV)",
+      "publisher": "U.S. Geological Survey, Earthquake Hazards Program",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 317,
+      "sha256": "sha256:95b6b4410706281b38b11f29e93836af0270bb6965a18a06a5ea6cb468242cf7"
+    },
+    {
+      "key": "comcat_1982",
+      "filename": "comcat/kansas_1982.csv",
+      "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=1982-01-01&endtime=1983-01-01&minlatitude=36.9&maxlatitude=40.1&minlongitude=-102.1&maxlongitude=-94.5&orderby=time-asc&limit=20000",
+      "title": "USGS ComCat earthquakes around Kansas, 1982 (FDSN event query, CSV)",
+      "publisher": "U.S. Geological Survey, Earthquake Hazards Program",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 160,
+      "sha256": "sha256:d0011b19654d4069505c5263bdbd23d0992301571b783f489577472ebd3a7f17"
+    },
+    {
+      "key": "comcat_1983",
+      "filename": "comcat/kansas_1983.csv",
+      "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=1983-01-01&endtime=1984-01-01&minlatitude=36.9&maxlatitude=40.1&minlongitude=-102.1&maxlongitude=-94.5&orderby=time-asc&limit=20000",
+      "title": "USGS ComCat earthquakes around Kansas, 1983 (FDSN event query, CSV)",
+      "publisher": "U.S. Geological Survey, Earthquake Hazards Program",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 160,
+      "sha256": "sha256:d0011b19654d4069505c5263bdbd23d0992301571b783f489577472ebd3a7f17"
+    },
+    {
+      "key": "comcat_1984",
+      "filename": "comcat/kansas_1984.csv",
+      "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=1984-01-01&endtime=1985-01-01&minlatitude=36.9&maxlatitude=40.1&minlongitude=-102.1&maxlongitude=-94.5&orderby=time-asc&limit=20000",
+      "title": "USGS ComCat earthquakes around Kansas, 1984 (FDSN event query, CSV)",
+      "publisher": "U.S. Geological Survey, Earthquake Hazards Program",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 160,
+      "sha256": "sha256:d0011b19654d4069505c5263bdbd23d0992301571b783f489577472ebd3a7f17"
+    },
+    {
+      "key": "comcat_1985",
+      "filename": "comcat/kansas_1985.csv",
+      "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=1985-01-01&endtime=1986-01-01&minlatitude=36.9&maxlatitude=40.1&minlongitude=-102.1&maxlongitude=-94.5&orderby=time-asc&limit=20000",
+      "title": "USGS ComCat earthquakes around Kansas, 1985 (FDSN event query, CSV)",
+      "publisher": "U.S. Geological Survey, Earthquake Hazards Program",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 160,
+      "sha256": "sha256:d0011b19654d4069505c5263bdbd23d0992301571b783f489577472ebd3a7f17"
+    },
+    {
+      "key": "comcat_1986",
+      "filename": "comcat/kansas_1986.csv",
+      "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=1986-01-01&endtime=1987-01-01&minlatitude=36.9&maxlatitude=40.1&minlongitude=-102.1&maxlongitude=-94.5&orderby=time-asc&limit=20000",
+      "title": "USGS ComCat earthquakes around Kansas, 1986 (FDSN event query, CSV)",
+      "publisher": "U.S. Geological Survey, Earthquake Hazards Program",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 627,
+      "sha256": "sha256:0fad68e845944d86dd4ea37515de647c0fb94b3441ad82a6ba8b329c64efe5e0"
+    },
+    {
+      "key": "comcat_1987",
+      "filename": "comcat/kansas_1987.csv",
+      "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=1987-01-01&endtime=1988-01-01&minlatitude=36.9&maxlatitude=40.1&minlongitude=-102.1&maxlongitude=-94.5&orderby=time-asc&limit=20000",
+      "title": "USGS ComCat earthquakes around Kansas, 1987 (FDSN event query, CSV)",
+      "publisher": "U.S. Geological Survey, Earthquake Hazards Program",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 160,
+      "sha256": "sha256:d0011b19654d4069505c5263bdbd23d0992301571b783f489577472ebd3a7f17"
+    },
+    {
+      "key": "comcat_1988",
+      "filename": "comcat/kansas_1988.csv",
+      "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=1988-01-01&endtime=1989-01-01&minlatitude=36.9&maxlatitude=40.1&minlongitude=-102.1&maxlongitude=-94.5&orderby=time-asc&limit=20000",
+      "title": "USGS ComCat earthquakes around Kansas, 1988 (FDSN event query, CSV)",
+      "publisher": "U.S. Geological Survey, Earthquake Hazards Program",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 628,
+      "sha256": "sha256:19c2679bce3b261e1e20cfd411fbd7b02c8e7f598dce9753223abbdd4dab2ee2"
+    },
+    {
+      "key": "comcat_1989",
+      "filename": "comcat/kansas_1989.csv",
+      "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=1989-01-01&endtime=1990-01-01&minlatitude=36.9&maxlatitude=40.1&minlongitude=-102.1&maxlongitude=-94.5&orderby=time-asc&limit=20000",
+      "title": "USGS ComCat earthquakes around Kansas, 1989 (FDSN event query, CSV)",
+      "publisher": "U.S. Geological Survey, Earthquake Hazards Program",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 916,
+      "sha256": "sha256:ee6d3df2423fe649c3b1a07e4e4d5effc0dc5183727270d24bf181033335770c"
+    },
+    {
+      "key": "comcat_1990",
+      "filename": "comcat/kansas_1990.csv",
+      "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=1990-01-01&endtime=1991-01-01&minlatitude=36.9&maxlatitude=40.1&minlongitude=-102.1&maxlongitude=-94.5&orderby=time-asc&limit=20000",
+      "title": "USGS ComCat earthquakes around Kansas, 1990 (FDSN event query, CSV)",
+      "publisher": "U.S. Geological Survey, Earthquake Hazards Program",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 160,
+      "sha256": "sha256:d0011b19654d4069505c5263bdbd23d0992301571b783f489577472ebd3a7f17"
+    },
+    {
+      "key": "comcat_1991",
+      "filename": "comcat/kansas_1991.csv",
+      "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=1991-01-01&endtime=1992-01-01&minlatitude=36.9&maxlatitude=40.1&minlongitude=-102.1&maxlongitude=-94.5&orderby=time-asc&limit=20000",
+      "title": "USGS ComCat earthquakes around Kansas, 1991 (FDSN event query, CSV)",
+      "publisher": "U.S. Geological Survey, Earthquake Hazards Program",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 310,
+      "sha256": "sha256:89b83f09e69a46ce36018ca891a2c88b003076776d39a3d3752dd9da64c04634"
+    },
+    {
+      "key": "comcat_1992",
+      "filename": "comcat/kansas_1992.csv",
+      "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=1992-01-01&endtime=1993-01-01&minlatitude=36.9&maxlatitude=40.1&minlongitude=-102.1&maxlongitude=-94.5&orderby=time-asc&limit=20000",
+      "title": "USGS ComCat earthquakes around Kansas, 1992 (FDSN event query, CSV)",
+      "publisher": "U.S. Geological Survey, Earthquake Hazards Program",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 473,
+      "sha256": "sha256:d96a78e67e1eef7537716e6582ec9a72522dd661f2cbfccba78be4b69f58298d"
+    },
+    {
+      "key": "comcat_1993",
+      "filename": "comcat/kansas_1993.csv",
+      "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=1993-01-01&endtime=1994-01-01&minlatitude=36.9&maxlatitude=40.1&minlongitude=-102.1&maxlongitude=-94.5&orderby=time-asc&limit=20000",
+      "title": "USGS ComCat earthquakes around Kansas, 1993 (FDSN event query, CSV)",
+      "publisher": "U.S. Geological Survey, Earthquake Hazards Program",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 160,
+      "sha256": "sha256:d0011b19654d4069505c5263bdbd23d0992301571b783f489577472ebd3a7f17"
+    },
+    {
+      "key": "comcat_1994",
+      "filename": "comcat/kansas_1994.csv",
+      "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=1994-01-01&endtime=1995-01-01&minlatitude=36.9&maxlatitude=40.1&minlongitude=-102.1&maxlongitude=-94.5&orderby=time-asc&limit=20000",
+      "title": "USGS ComCat earthquakes around Kansas, 1994 (FDSN event query, CSV)",
+      "publisher": "U.S. Geological Survey, Earthquake Hazards Program",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 160,
+      "sha256": "sha256:d0011b19654d4069505c5263bdbd23d0992301571b783f489577472ebd3a7f17"
+    },
+    {
+      "key": "comcat_1995",
+      "filename": "comcat/kansas_1995.csv",
+      "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=1995-01-01&endtime=1996-01-01&minlatitude=36.9&maxlatitude=40.1&minlongitude=-102.1&maxlongitude=-94.5&orderby=time-asc&limit=20000",
+      "title": "USGS ComCat earthquakes around Kansas, 1995 (FDSN event query, CSV)",
+      "publisher": "U.S. Geological Survey, Earthquake Hazards Program",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 314,
+      "sha256": "sha256:4d20d87cc48ae3a9e97411b15935054b447a38c8f4d1e22189dd0795e310fd5c"
+    },
+    {
+      "key": "comcat_1996",
+      "filename": "comcat/kansas_1996.csv",
+      "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=1996-01-01&endtime=1997-01-01&minlatitude=36.9&maxlatitude=40.1&minlongitude=-102.1&maxlongitude=-94.5&orderby=time-asc&limit=20000",
+      "title": "USGS ComCat earthquakes around Kansas, 1996 (FDSN event query, CSV)",
+      "publisher": "U.S. Geological Survey, Earthquake Hazards Program",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 320,
+      "sha256": "sha256:b9a687f770dc67c722f656bbe3f2107694af8fce72eac05ea1c01d70710f1fb0"
+    },
+    {
+      "key": "comcat_1997",
+      "filename": "comcat/kansas_1997.csv",
+      "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=1997-01-01&endtime=1998-01-01&minlatitude=36.9&maxlatitude=40.1&minlongitude=-102.1&maxlongitude=-94.5&orderby=time-asc&limit=20000",
+      "title": "USGS ComCat earthquakes around Kansas, 1997 (FDSN event query, CSV)",
+      "publisher": "U.S. Geological Survey, Earthquake Hazards Program",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 316,
+      "sha256": "sha256:628b96cfca385a7f7022da42a91e6020e6721fa230b613aaae8f704949d48417"
+    },
+    {
+      "key": "comcat_1998",
+      "filename": "comcat/kansas_1998.csv",
+      "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=1998-01-01&endtime=1999-01-01&minlatitude=36.9&maxlatitude=40.1&minlongitude=-102.1&maxlongitude=-94.5&orderby=time-asc&limit=20000",
+      "title": "USGS ComCat earthquakes around Kansas, 1998 (FDSN event query, CSV)",
+      "publisher": "U.S. Geological Survey, Earthquake Hazards Program",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 160,
+      "sha256": "sha256:d0011b19654d4069505c5263bdbd23d0992301571b783f489577472ebd3a7f17"
+    },
+    {
+      "key": "comcat_1999",
+      "filename": "comcat/kansas_1999.csv",
+      "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=1999-01-01&endtime=2000-01-01&minlatitude=36.9&maxlatitude=40.1&minlongitude=-102.1&maxlongitude=-94.5&orderby=time-asc&limit=20000",
+      "title": "USGS ComCat earthquakes around Kansas, 1999 (FDSN event query, CSV)",
+      "publisher": "U.S. Geological Survey, Earthquake Hazards Program",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 473,
+      "sha256": "sha256:fbb5e48da466929efcc8a6ed6fe22e303a17c56a319ca932aa4ba35466581850"
+    },
+    {
+      "key": "comcat_2000",
+      "filename": "comcat/kansas_2000.csv",
+      "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=2000-01-01&endtime=2001-01-01&minlatitude=36.9&maxlatitude=40.1&minlongitude=-102.1&maxlongitude=-94.5&orderby=time-asc&limit=20000",
+      "title": "USGS ComCat earthquakes around Kansas, 2000 (FDSN event query, CSV)",
+      "publisher": "U.S. Geological Survey, Earthquake Hazards Program",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 315,
+      "sha256": "sha256:34ac7a378c50ef89ee9353373830b2b56eb356e11e4f389111bb049e48827c28"
+    },
+    {
+      "key": "comcat_2001",
+      "filename": "comcat/kansas_2001.csv",
+      "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=2001-01-01&endtime=2002-01-01&minlatitude=36.9&maxlatitude=40.1&minlongitude=-102.1&maxlongitude=-94.5&orderby=time-asc&limit=20000",
+      "title": "USGS ComCat earthquakes around Kansas, 2001 (FDSN event query, CSV)",
+      "publisher": "U.S. Geological Survey, Earthquake Hazards Program",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 448,
+      "sha256": "sha256:6fd635e1aa4fe4e323d0d07ab305ebffe930cc94e8dffd28cad249413a2e32ff"
+    },
+    {
+      "key": "comcat_2002",
+      "filename": "comcat/kansas_2002.csv",
+      "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=2002-01-01&endtime=2003-01-01&minlatitude=36.9&maxlatitude=40.1&minlongitude=-102.1&maxlongitude=-94.5&orderby=time-asc&limit=20000",
+      "title": "USGS ComCat earthquakes around Kansas, 2002 (FDSN event query, CSV)",
+      "publisher": "U.S. Geological Survey, Earthquake Hazards Program",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 795,
+      "sha256": "sha256:336d625a203fb1b919e9109c8449e5d0a9b326aa8f2d3c5db814fb860c69199c"
+    },
+    {
+      "key": "comcat_2003",
+      "filename": "comcat/kansas_2003.csv",
+      "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=2003-01-01&endtime=2004-01-01&minlatitude=36.9&maxlatitude=40.1&minlongitude=-102.1&maxlongitude=-94.5&orderby=time-asc&limit=20000",
+      "title": "USGS ComCat earthquakes around Kansas, 2003 (FDSN event query, CSV)",
+      "publisher": "U.S. Geological Survey, Earthquake Hazards Program",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 484,
+      "sha256": "sha256:520216e733071b349f2395a4122c1d6709bf3237e00d7b76efeaeb1bb854d008"
+    },
+    {
+      "key": "comcat_2004",
+      "filename": "comcat/kansas_2004.csv",
+      "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=2004-01-01&endtime=2005-01-01&minlatitude=36.9&maxlatitude=40.1&minlongitude=-102.1&maxlongitude=-94.5&orderby=time-asc&limit=20000",
+      "title": "USGS ComCat earthquakes around Kansas, 2004 (FDSN event query, CSV)",
+      "publisher": "U.S. Geological Survey, Earthquake Hazards Program",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 160,
+      "sha256": "sha256:d0011b19654d4069505c5263bdbd23d0992301571b783f489577472ebd3a7f17"
+    },
+    {
+      "key": "comcat_2005",
+      "filename": "comcat/kansas_2005.csv",
+      "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=2005-01-01&endtime=2006-01-01&minlatitude=36.9&maxlatitude=40.1&minlongitude=-102.1&maxlongitude=-94.5&orderby=time-asc&limit=20000",
+      "title": "USGS ComCat earthquakes around Kansas, 2005 (FDSN event query, CSV)",
+      "publisher": "U.S. Geological Survey, Earthquake Hazards Program",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 160,
+      "sha256": "sha256:d0011b19654d4069505c5263bdbd23d0992301571b783f489577472ebd3a7f17"
+    },
+    {
+      "key": "comcat_2006",
+      "filename": "comcat/kansas_2006.csv",
+      "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=2006-01-01&endtime=2007-01-01&minlatitude=36.9&maxlatitude=40.1&minlongitude=-102.1&maxlongitude=-94.5&orderby=time-asc&limit=20000",
+      "title": "USGS ComCat earthquakes around Kansas, 2006 (FDSN event query, CSV)",
+      "publisher": "U.S. Geological Survey, Earthquake Hazards Program",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 160,
+      "sha256": "sha256:d0011b19654d4069505c5263bdbd23d0992301571b783f489577472ebd3a7f17"
+    },
+    {
+      "key": "comcat_2007",
+      "filename": "comcat/kansas_2007.csv",
+      "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=2007-01-01&endtime=2008-01-01&minlatitude=36.9&maxlatitude=40.1&minlongitude=-102.1&maxlongitude=-94.5&orderby=time-asc&limit=20000",
+      "title": "USGS ComCat earthquakes around Kansas, 2007 (FDSN event query, CSV)",
+      "publisher": "U.S. Geological Survey, Earthquake Hazards Program",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 325,
+      "sha256": "sha256:d8e808c699d0f16471780339d2d106538b29262ab13f0c38ff8ba35b1e1802ea"
+    },
+    {
+      "key": "comcat_2008",
+      "filename": "comcat/kansas_2008.csv",
+      "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=2008-01-01&endtime=2009-01-01&minlatitude=36.9&maxlatitude=40.1&minlongitude=-102.1&maxlongitude=-94.5&orderby=time-asc&limit=20000",
+      "title": "USGS ComCat earthquakes around Kansas, 2008 (FDSN event query, CSV)",
+      "publisher": "U.S. Geological Survey, Earthquake Hazards Program",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 322,
+      "sha256": "sha256:8d9ab218ea170d60e22074ecb55030133e2510532cad081b52970ca570f72f8c"
+    },
+    {
+      "key": "comcat_2009",
+      "filename": "comcat/kansas_2009.csv",
+      "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=2009-01-01&endtime=2010-01-01&minlatitude=36.9&maxlatitude=40.1&minlongitude=-102.1&maxlongitude=-94.5&orderby=time-asc&limit=20000",
+      "title": "USGS ComCat earthquakes around Kansas, 2009 (FDSN event query, CSV)",
+      "publisher": "U.S. Geological Survey, Earthquake Hazards Program",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 160,
+      "sha256": "sha256:d0011b19654d4069505c5263bdbd23d0992301571b783f489577472ebd3a7f17"
+    },
+    {
+      "key": "comcat_2010",
+      "filename": "comcat/kansas_2010.csv",
+      "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=2010-01-01&endtime=2011-01-01&minlatitude=36.9&maxlatitude=40.1&minlongitude=-102.1&maxlongitude=-94.5&orderby=time-asc&limit=20000",
+      "title": "USGS ComCat earthquakes around Kansas, 2010 (FDSN event query, CSV)",
+      "publisher": "U.S. Geological Survey, Earthquake Hazards Program",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 323,
+      "sha256": "sha256:7fe89d8fd1787175874e7a17206a6bd0e7984450017be1e261903d4205e19ad1"
+    },
+    {
+      "key": "comcat_2011",
+      "filename": "comcat/kansas_2011.csv",
+      "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=2011-01-01&endtime=2012-01-01&minlatitude=36.9&maxlatitude=40.1&minlongitude=-102.1&maxlongitude=-94.5&orderby=time-asc&limit=20000",
+      "title": "USGS ComCat earthquakes around Kansas, 2011 (FDSN event query, CSV)",
+      "publisher": "U.S. Geological Survey, Earthquake Hazards Program",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 160,
+      "sha256": "sha256:d0011b19654d4069505c5263bdbd23d0992301571b783f489577472ebd3a7f17"
+    },
+    {
+      "key": "comcat_2012",
+      "filename": "comcat/kansas_2012.csv",
+      "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=2012-01-01&endtime=2013-01-01&minlatitude=36.9&maxlatitude=40.1&minlongitude=-102.1&maxlongitude=-94.5&orderby=time-asc&limit=20000",
+      "title": "USGS ComCat earthquakes around Kansas, 2012 (FDSN event query, CSV)",
+      "publisher": "U.S. Geological Survey, Earthquake Hazards Program",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 160,
+      "sha256": "sha256:d0011b19654d4069505c5263bdbd23d0992301571b783f489577472ebd3a7f17"
+    },
+    {
+      "key": "comcat_2013",
+      "filename": "comcat/kansas_2013.csv",
+      "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=2013-01-01&endtime=2014-01-01&minlatitude=36.9&maxlatitude=40.1&minlongitude=-102.1&maxlongitude=-94.5&orderby=time-asc&limit=20000",
+      "title": "USGS ComCat earthquakes around Kansas, 2013 (FDSN event query, CSV)",
+      "publisher": "U.S. Geological Survey, Earthquake Hazards Program",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 1355,
+      "sha256": "sha256:bebeea8599d89a1909bf9496a6b3ce11897d603874d97c2b8e83972696f1ab35"
+    },
+    {
+      "key": "comcat_2014",
+      "filename": "comcat/kansas_2014.csv",
+      "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=2014-01-01&endtime=2015-01-01&minlatitude=36.9&maxlatitude=40.1&minlongitude=-102.1&maxlongitude=-94.5&orderby=time-asc&limit=20000",
+      "title": "USGS ComCat earthquakes around Kansas, 2014 (FDSN event query, CSV)",
+      "publisher": "U.S. Geological Survey, Earthquake Hazards Program",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 186117,
+      "sha256": "sha256:dc267ec567369b730493daab9797e9cddc38f53df09d4950eabf8c60279fccae"
+    },
+    {
+      "key": "comcat_2015",
+      "filename": "comcat/kansas_2015.csv",
+      "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=2015-01-01&endtime=2016-01-01&minlatitude=36.9&maxlatitude=40.1&minlongitude=-102.1&maxlongitude=-94.5&orderby=time-asc&limit=20000",
+      "title": "USGS ComCat earthquakes around Kansas, 2015 (FDSN event query, CSV)",
+      "publisher": "U.S. Geological Survey, Earthquake Hazards Program",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 446445,
+      "sha256": "sha256:e5b522bccaf7c8f1bb6415753ba7e06cfd0b52ff84c337508c580740d3d7021a"
+    },
+    {
+      "key": "comcat_2016",
+      "filename": "comcat/kansas_2016.csv",
+      "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=2016-01-01&endtime=2017-01-01&minlatitude=36.9&maxlatitude=40.1&minlongitude=-102.1&maxlongitude=-94.5&orderby=time-asc&limit=20000",
+      "title": "USGS ComCat earthquakes around Kansas, 2016 (FDSN event query, CSV)",
+      "publisher": "U.S. Geological Survey, Earthquake Hazards Program",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 133466,
+      "sha256": "sha256:0e4f2121d7001461277a369bc096edf4438ca1da0ddb70b5411ea74df761d07c"
+    },
+    {
+      "key": "comcat_2017",
+      "filename": "comcat/kansas_2017.csv",
+      "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=2017-01-01&endtime=2018-01-01&minlatitude=36.9&maxlatitude=40.1&minlongitude=-102.1&maxlongitude=-94.5&orderby=time-asc&limit=20000",
+      "title": "USGS ComCat earthquakes around Kansas, 2017 (FDSN event query, CSV)",
+      "publisher": "U.S. Geological Survey, Earthquake Hazards Program",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 117640,
+      "sha256": "sha256:607f4c3388db449deee8947a2a44d3d6ef21a2164159e435b293dff4ffc902f9"
+    },
+    {
+      "key": "comcat_2018",
+      "filename": "comcat/kansas_2018.csv",
+      "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=2018-01-01&endtime=2019-01-01&minlatitude=36.9&maxlatitude=40.1&minlongitude=-102.1&maxlongitude=-94.5&orderby=time-asc&limit=20000",
+      "title": "USGS ComCat earthquakes around Kansas, 2018 (FDSN event query, CSV)",
+      "publisher": "U.S. Geological Survey, Earthquake Hazards Program",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 68717,
+      "sha256": "sha256:f112df5e418da95ce7995c8a94da896d4d96e27c9f7f3c5baeb7367766f0703a"
+    },
+    {
+      "key": "comcat_2019",
+      "filename": "comcat/kansas_2019.csv",
+      "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=2019-01-01&endtime=2020-01-01&minlatitude=36.9&maxlatitude=40.1&minlongitude=-102.1&maxlongitude=-94.5&orderby=time-asc&limit=20000",
+      "title": "USGS ComCat earthquakes around Kansas, 2019 (FDSN event query, CSV)",
+      "publisher": "U.S. Geological Survey, Earthquake Hazards Program",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 33242,
+      "sha256": "sha256:31a816df676e6123d799d37a3de6cc877cb3473d04fe8596c6bda1a5aa7e9375"
+    },
+    {
+      "key": "comcat_2020",
+      "filename": "comcat/kansas_2020.csv",
+      "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=2020-01-01&endtime=2021-01-01&minlatitude=36.9&maxlatitude=40.1&minlongitude=-102.1&maxlongitude=-94.5&orderby=time-asc&limit=20000",
+      "title": "USGS ComCat earthquakes around Kansas, 2020 (FDSN event query, CSV)",
+      "publisher": "U.S. Geological Survey, Earthquake Hazards Program",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 29328,
+      "sha256": "sha256:6045cacad8de7d28f1df52329b8ffc2ebd7d5e9c6f4b6ec88d760648e5c17801"
+    },
+    {
+      "key": "comcat_2021",
+      "filename": "comcat/kansas_2021.csv",
+      "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=2021-01-01&endtime=2022-01-01&minlatitude=36.9&maxlatitude=40.1&minlongitude=-102.1&maxlongitude=-94.5&orderby=time-asc&limit=20000",
+      "title": "USGS ComCat earthquakes around Kansas, 2021 (FDSN event query, CSV)",
+      "publisher": "U.S. Geological Survey, Earthquake Hazards Program",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 36243,
+      "sha256": "sha256:6dc2aacbebb61106f7ad9b7e4aa0b38700ce9037bfbbe3027b59ac8451c0deba"
+    },
+    {
+      "key": "comcat_2022",
+      "filename": "comcat/kansas_2022.csv",
+      "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=2022-01-01&endtime=2023-01-01&minlatitude=36.9&maxlatitude=40.1&minlongitude=-102.1&maxlongitude=-94.5&orderby=time-asc&limit=20000",
+      "title": "USGS ComCat earthquakes around Kansas, 2022 (FDSN event query, CSV)",
+      "publisher": "U.S. Geological Survey, Earthquake Hazards Program",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 20594,
+      "sha256": "sha256:5a1c2b88c437202bf06c7ba312d10ab82c83821b80307cf935487158feb0c9bf"
+    },
+    {
+      "key": "comcat_2023",
+      "filename": "comcat/kansas_2023.csv",
+      "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=2023-01-01&endtime=2024-01-01&minlatitude=36.9&maxlatitude=40.1&minlongitude=-102.1&maxlongitude=-94.5&orderby=time-asc&limit=20000",
+      "title": "USGS ComCat earthquakes around Kansas, 2023 (FDSN event query, CSV)",
+      "publisher": "U.S. Geological Survey, Earthquake Hazards Program",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 9559,
+      "sha256": "sha256:5776d677172152aec0211341de788a6e76848b58dbcac0a8126408c6fe361d1c"
+    },
+    {
+      "key": "comcat_2024",
+      "filename": "comcat/kansas_2024.csv",
+      "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=2024-01-01&endtime=2025-01-01&minlatitude=36.9&maxlatitude=40.1&minlongitude=-102.1&maxlongitude=-94.5&orderby=time-asc&limit=20000",
+      "title": "USGS ComCat earthquakes around Kansas, 2024 (FDSN event query, CSV)",
+      "publisher": "U.S. Geological Survey, Earthquake Hazards Program",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 7797,
+      "sha256": "sha256:6a7c45dd691c275afba9cb1826740e62c349c99ba5ff0cbae2e7f04b18afab56"
+    },
+    {
+      "key": "comcat_2025",
+      "filename": "comcat/kansas_2025.csv",
+      "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=2025-01-01&endtime=2026-01-01&minlatitude=36.9&maxlatitude=40.1&minlongitude=-102.1&maxlongitude=-94.5&orderby=time-asc&limit=20000",
+      "title": "USGS ComCat earthquakes around Kansas, 2025 (FDSN event query, CSV)",
+      "publisher": "U.S. Geological Survey, Earthquake Hazards Program",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 15911,
+      "sha256": "sha256:fdcb7a15ea915e466ea0abd9e03984293c73a8e7d402aecb9db795307e01b58f"
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+import { runFixture } from "./helpers/trusted-fixture.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
@@ -7,7 +8,7 @@ async function compile(path, imports = {}) {
   const source = await readFile(new URL(`../app/${path}.ts`, import.meta.url), "utf8");
   const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
   const compiledModule = { exports: {} };
-  new Function("require", "module", "exports", code)((key) => imports[key], compiledModule, compiledModule.exports);
+  runFixture(code, { require: (key) => imports[key], module: compiledModule, exports: compiledModule.exports });
   return compiledModule.exports;
 }
 
@@ -39,17 +40,17 @@ test("catalog parsing preserves actual footprint, scan identity, and distinct ed
   assert.equal(parsed.sheets[0].year, 1889);
   assert.equal(parsed.sheets[0].imprintYear, 1891);
   assert.equal(parsed.sheets[0].scanId, 122705);
-  assert.deepEqual(parsed.sheets[0].footprint.geometry.coordinates, record.geometry.rings);
+  assert.deepEqual(structuredClone(parsed.sheets[0].footprint.geometry.coordinates), record.geometry.rings);
   assert.equal(parsed.sheets[0].viewerHref, "https://ngmdb.usgs.gov/topoview/viewer/#12/39.10000/-95.70000");
-  assert.deepEqual(topo.parseTopoCatalog({ features: [{ ...record, geometry: { rings: [[[999, 0], [1, 1], [2, 2], [999, 0]]] } }] }).sheets, []);
+  assert.deepEqual(structuredClone(topo.parseTopoCatalog({ features: [{ ...record, geometry: { rings: [[[999, 0], [1, 1], [2, 2], [999, 0]]] } }] }).sheets), []);
 });
 
 test("Oklahoma and unlabeled sheets cannot enter Kansas results even if the provider ignores its state filter", () => {
   const oklahoma = { ...record, attributes: { ...record.attributes, OBJECTID: 4629, map_name: "Enid", primary_state: "OK" } };
   const unlabeled = { ...record, attributes: { ...record.attributes, OBJECTID: 4630, primary_state: null } };
   const mixed = topo.parseTopoCatalog({ features: [oklahoma, record, unlabeled], exceededTransferLimit: false });
-  assert.deepEqual(mixed.sheets.map(sheet => [sheet.name, sheet.state]), [["Topeka", "KS"]]);
-  assert.deepEqual(topo.parseTopoCatalog({ features: [oklahoma], exceededTransferLimit: false }).sheets, []);
+  assert.deepEqual(structuredClone(mixed.sheets.map(sheet => [sheet.name, sheet.state])), [["Topeka", "KS"]]);
+  assert.deepEqual(structuredClone(topo.parseTopoCatalog({ features: [oklahoma], exceededTransferLimit: false }).sheets), []);
 });
 
 test("the route returns external context and fails closed when USGS is unavailable", async () => {

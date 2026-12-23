@@ -268,7 +268,7 @@ The current [CODEOWNERS file](../../../.github/CODEOWNERS) is a greenfield place
 | [`../../../pipelines/domains/agriculture/`](../../../pipelines/domains/agriculture/README.md) | Downstream executable-pipeline boundary that currently references this nested address. |
 | [`../../../pipeline_specs/agriculture/`](../../../pipeline_specs/agriculture/README.md) | Declarative Agriculture pipeline-spec boundary that currently references this nested address. |
 | [`../../../fixtures/domains/agriculture/hls_vi/`](../../../fixtures/domains/agriculture/hls_vi/README.md) | Documentation-only HLS-VI fixture lane; not connector authority. |
-| [`../../../data/registry/sources/agriculture/nasa_hls.yaml`](../../../data/registry/sources/agriculture/nasa_hls.yaml) | PROPOSED placeholder; not activation. |
+| `../../../data/registry/sources/agriculture/nasa_hls.yaml` (empty placeholder, removed 2026-12-22) | PROPOSED placeholder; not activation. |
 | [`../../../contracts/source/source_descriptor.md`](../../../contracts/source/source_descriptor.md) | SourceDescriptor meaning. |
 | [`../../../policy/source/`](../../../policy/source/README.md) | Source-admission policy boundary. |
 | [`../../../policy/rights/`](../../../policy/rights/README.md) and [`../../../policy/sensitivity/`](../../../policy/sensitivity/README.md) | Rights and sensitivity authority outside connector code. |

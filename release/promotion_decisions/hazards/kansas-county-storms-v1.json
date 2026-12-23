@@ -1,0 +1,16 @@
+{
+  "id": "promo:hazards:kansas-county-storms:v1",
+  "version": "v1",
+  "domain": "hazards",
+  "run_id": "data/processed/hazards/kansas-county-storms/build-receipt.json",
+  "decision": "APPROVE",
+  "evidence_ref": "release/manifests/hazards/kansas-county-storms-v1.json",
+  "evidence_bundle_uri": "data/raw/hazards/kansas-county-storms/capture-manifest.json",
+  "rollback_card_uri": "docs/domains/hazards/kansas-county-storms.md#rollback",
+  "policy_bundle": "none-evaluated: owner decision only; no policy engine evaluates releases yet",
+  "decided_at": "2026-12-18T05:51:16Z",
+  "review": {
+    "reviewer": "project-owner",
+    "ticket": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6544"
+  }
+}

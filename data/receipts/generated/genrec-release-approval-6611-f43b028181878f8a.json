@@ -1,0 +1,145 @@
+{
+  "receipt_id": "genrec-release-approval-6611-f43b028181878f8a",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    ".github/workflows/published-release.yml",
+    "contracts/release/promotion_decision.md",
+    "docs/adr/ADR-0052-verified-byte-release-into-data-published.md",
+    "fixtures/release/promotion_decision/README.md",
+    "fixtures/release/promotion_decision/invalid/README.md",
+    "fixtures/release/promotion_decision/invalid/release_extra.json",
+    "fixtures/release/promotion_decision/invalid/release_hash.json",
+    "fixtures/release/promotion_decision/invalid/release_missing_hash.json",
+    "fixtures/release/promotion_decision/invalid/release_time.json",
+    "fixtures/release/promotion_decision/valid/README.md",
+    "fixtures/release/promotion_decision/valid/release_abstain.json",
+    "fixtures/release/promotion_decision/valid/release_approve.json",
+    "fixtures/release/promotion_decision/valid/release_deny.json",
+    "schemas/contracts/v1/release/promotion_decision.schema.json",
+    "tests/validators/test_validate_published_release.py",
+    "tools/release/publish_release.py",
+    "tools/validators/release/validate_promotion_decision.py",
+    "tools/validators/release/validate_published_release.py"
+  ],
+  "artifact_hashes": {
+    ".github/workflows/published-release.yml": "sha256:0754df822ef8fc2a52e3490df7282d1544b75fa27f084ffaaa5c8da990cd1893",
+    "contracts/release/promotion_decision.md": "sha256:fe72f16ef1b62060d6f31e6698e2b8daf1eb976a6527c87b476c57a3b157f5d4",
+    "docs/adr/ADR-0052-verified-byte-release-into-data-published.md": "sha256:6d48f022c017fe2735e23669a6c3a9f87e9a30f7b5d1b7883c99a6143c8feee1",
+    "fixtures/release/promotion_decision/README.md": "sha256:489f3d0510fa247420d77a564c733b191392ec4bf4c3ffa40f493ce035cff30c",
+    "fixtures/release/promotion_decision/invalid/README.md": "sha256:1a90bbb1385bbc5a0f2d6fa03a0610f6105ca07d83d92fb3945b693a0af70957",
+    "fixtures/release/promotion_decision/invalid/release_extra.json": "sha256:816c7955ba532d0b18f1761799e9d60535da3a8c607d1bfd6db7064d6f5a77cf",
+    "fixtures/release/promotion_decision/invalid/release_hash.json": "sha256:910765f6e8ee6d3558199d0b130b31cc997c697a5b3cc0bd47f4215d19596e31",
+    "fixtures/release/promotion_decision/invalid/release_missing_hash.json": "sha256:1c9a5ff6d94e59143c530a65ba91445ccd6b9a0769509133fcc5a5ba7c39d980",
+    "fixtures/release/promotion_decision/invalid/release_time.json": "sha256:4269af7bc288ba79ca7412919fa76e82a235f58914f719c500796c60db0874b3",
+    "fixtures/release/promotion_decision/valid/README.md": "sha256:fdd24c48c31f68a788d50b2ddba6f17954865642cb0ae865546b99adb89b41e3",
+    "fixtures/release/promotion_decision/valid/release_abstain.json": "sha256:40ca8d4840a618ee4f83d13e35112bbb0a975c9f432d4ad70a628a46a0c53a9e",
+    "fixtures/release/promotion_decision/valid/release_approve.json": "sha256:15329250e13ba57ad321215906989dcf5c9e8d39a43debfc79b097d92531494e",
+    "fixtures/release/promotion_decision/valid/release_deny.json": "sha256:6c69dfb6c947f6216d82de15e7efa4ec13787fa845764194583ded579f87cf0c",
+    "schemas/contracts/v1/release/promotion_decision.schema.json": "sha256:27155255fc87476f0675f7d1efec9af416ef758353e4b0e383759b87f731bbc2",
+    "tests/validators/test_validate_published_release.py": "sha256:ad6751171d10cf2452575db4a6bbbaf75ee36b34a61084fe4d7e8355e2c037ef",
+    "tools/release/publish_release.py": "sha256:1cebfe7c474594828299e02949b803838c096669cdad7885af7557bbd559ef79",
+    "tools/validators/release/validate_promotion_decision.py": "sha256:2179bf6daddcd891768c5da8a4e6106be4ba7df0057d41e8f09fc5a4e60cc075",
+    "tools/validators/release/validate_published_release.py": "sha256:e8aef0f029e6ccb996bd1cdbcdc7942a9d11a455da6ecfe8900a2e6d967030f1"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "Codex",
+    "version": "GPT-6"
+  },
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "tools_enabled": [
+      "GitHub",
+      "local Python",
+      "Git"
+    ]
+  },
+  "inputs": {
+    "evidence_refs": [
+      "git:6e0d2d706c9281f58ad162717a066821fb4215d0",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6611",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6610#discussion_r5022411448"
+    ],
+    "attached_docs": [
+      "docs/adr/ADR-0052-verified-byte-release-into-data-published.md",
+      "CONTRIBUTING.md",
+      "docs/doctrine/directory-rules.md"
+    ]
+  },
+  "truth_labels": {
+    ".github/workflows/published-release.yml": "PROPOSED",
+    "contracts/release/promotion_decision.md": "PROPOSED",
+    "docs/adr/ADR-0052-verified-byte-release-into-data-published.md": "PROPOSED",
+    "fixtures/release/promotion_decision/README.md": "PROPOSED",
+    "fixtures/release/promotion_decision/invalid/README.md": "PROPOSED",
+    "fixtures/release/promotion_decision/invalid/release_extra.json": "PROPOSED",
+    "fixtures/release/promotion_decision/invalid/release_hash.json": "PROPOSED",
+    "fixtures/release/promotion_decision/invalid/release_missing_hash.json": "PROPOSED",
+    "fixtures/release/promotion_decision/invalid/release_time.json": "PROPOSED",
+    "fixtures/release/promotion_decision/valid/README.md": "PROPOSED",
+    "fixtures/release/promotion_decision/valid/release_abstain.json": "PROPOSED",
+    "fixtures/release/promotion_decision/valid/release_approve.json": "PROPOSED",
+    "fixtures/release/promotion_decision/valid/release_deny.json": "PROPOSED",
+    "schemas/contracts/v1/release/promotion_decision.schema.json": "PROPOSED",
+    "tests/validators/test_validate_published_release.py": "PROPOSED",
+    "tools/release/publish_release.py": "PROPOSED",
+    "tools/validators/release/validate_promotion_decision.py": "PROPOSED",
+    "tools/validators/release/validate_published_release.py": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "Published release tests",
+      "outcome": "PASS",
+      "reason": "39 tests passed on the isolated release snapshot."
+    },
+    {
+      "gate": "Promotion and candidate fixtures",
+      "outcome": "PASS",
+      "reason": "Nine decision fixtures and 21 candidate fixtures met their expected outcomes."
+    },
+    {
+      "gate": "Release replay",
+      "outcome": "PASS",
+      "reason": "17 repository manifests validated. All 13 synthetic cases matched expected results after repair."
+    },
+    {
+      "gate": "Full project CI",
+      "outcome": "SKIPPED",
+      "reason": "Pending at authoring time."
+    },
+    {
+      "gate": "Signed release authorization",
+      "outcome": "SKIPPED",
+      "reason": "HOLD. No publication requested or performed."
+    }
+  ],
+  "policy_decisions": [
+    "docs/adr/ADR-0052-verified-byte-release-into-data-published.md"
+  ],
+  "citations": [
+    {
+      "id": "ADR-0052",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/6e0d2d706c9281f58ad162717a066821fb4215d0/docs/adr/ADR-0052-verified-byte-release-into-data-published.md"
+    },
+    {
+      "id": "PR-6611",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6611"
+    }
+  ],
+  "human_review": {
+    "state": "pending",
+    "reviewer_ids": [],
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-12-22T22:27:32Z",
+  "emitter": "OpenAI Codex",
+  "links": {
+    "adr_link": "docs/adr/ADR-0052-verified-byte-release-into-data-published.md"
+  },
+  "notes": "The policy reference is the existing owner decision in ADR-0052. No runtime policy engine ran. Historical hashes were recorded retrospectively on 2026-12-22. This receipt covers the proposed changes and grants no approval or publication authority."
+}

@@ -28,7 +28,6 @@ related:
   - ../../../policy/domains/hazards/drawer.rego
   - ../../../pipeline_specs/hazards/
   - ../../../tools/validators/domains/hazards/
-  - ../../../release/manifests/hazards-r0002.yaml
   - ./hazards_decision_envelope.md
   - ./domain_validation_report.md
 tags: [kfm, contracts, hazards, DOM-HAZ, not-for-life-safety, alert-authority-deny, source-role, anti-collapse, freshness, expiry, evidence-bundle, release-manifest, rollback]

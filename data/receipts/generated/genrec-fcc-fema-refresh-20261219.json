@@ -1,0 +1,148 @@
+{
+  "receipt_id": "genrec-fcc-fema-refresh-20261219",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "docs/runbooks/sql-feeds.md",
+    "tests/local_data/test_sql_feed_fema.py",
+    "tests/local_data/test_sql_feed_texts.py",
+    "tests/local_data/test_sql_feeds.py",
+    "tools/local_data/sql_feed_fema.py",
+    "tools/local_data/sql_feed_hazards.py",
+    "tools/local_data/sql_feed_texts.py",
+    "tools/local_data/sql_feeds.py"
+  ],
+  "artifact_hashes": {
+    "docs/runbooks/sql-feeds.md": "sha256:968fb93c60c825681cca43937f91106e9bec099fb8485962218ff7df8f2d5662",
+    "tests/local_data/test_sql_feed_fema.py": "sha256:d3db03602dc978b23224996617e699a413fafa2a5715f2eb5c5f4092a3824e4f",
+    "tests/local_data/test_sql_feed_texts.py": "sha256:97758d3ad210d768a736a77864e94e54678638e927cc1f911d7c9a71d68072bc",
+    "tests/local_data/test_sql_feeds.py": "sha256:a7ea0d60502fe0ca3432f4b44fddeba12e40c96c424560b45ed6c97ae4948000",
+    "tools/local_data/sql_feed_fema.py": "sha256:9a534625350c92032c30991fce3f94abcf036fbdecc0cdabfb04a57da76dac46",
+    "tools/local_data/sql_feed_hazards.py": "sha256:5f261dc46e1041d4e0ef4f7dbee9b021100c8a302c3882860d0f67a74880f9b3",
+    "tools/local_data/sql_feed_texts.py": "sha256:6a63680e2639670a5383d1690d31b0ee64b78ebcecb474fd75a2adc720085b09",
+    "tools/local_data/sql_feeds.py": "sha256:8e6b50c1d7ecf9688baf77e5a37cb7bbe0a95069a6b2a15a4fabab017bbf25c0"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "Codex",
+    "version": "GPT-6"
+  },
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null,
+    "max_tokens": null,
+    "tools_enabled": [
+      "Git",
+      "Python",
+      "local test runner"
+    ]
+  },
+  "inputs": {
+    "evidence_refs": [
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/9b50921b9e3d468335f6de4543f4fe591eb13f5f/docs/runbooks/sql-feeds.md",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/9b50921b9e3d468335f6de4543f4fe591eb13f5f/tests/local_data/test_sql_feed_fema.py",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/9b50921b9e3d468335f6de4543f4fe591eb13f5f/tests/local_data/test_sql_feed_texts.py",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/9b50921b9e3d468335f6de4543f4fe591eb13f5f/tests/local_data/test_sql_feeds.py",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/9b50921b9e3d468335f6de4543f4fe591eb13f5f/tools/local_data/sql_feed_fema.py",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/9b50921b9e3d468335f6de4543f4fe591eb13f5f/tools/local_data/sql_feed_hazards.py",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/9b50921b9e3d468335f6de4543f4fe591eb13f5f/tools/local_data/sql_feed_texts.py",
+      "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/9b50921b9e3d468335f6de4543f4fe591eb13f5f/tools/local_data/sql_feeds.py"
+    ],
+    "attached_docs": [
+      "docs/doctrine/directory-rules.md",
+      "docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md",
+      "docs/doctrine/ai-build-operating-contract.md",
+      "CONTRIBUTING.md"
+    ],
+    "evidence_hashes": [
+      "sha256:44f7e94344cb42b630008eb0bc03a13fcb97dbdfba6f3e56579693a272571e6e",
+      "sha256:fb708355e17f0c4f459f2add9103f39246b6a231234a71ca0522a860c91df292",
+      "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+      "sha256:f8ccf92b31e5f0977876660269f0e02424878a79feac002a384c28f14193d113"
+    ]
+  },
+  "truth_labels": {
+    "docs/runbooks/sql-feeds.md": "PROPOSED",
+    "tests/local_data/test_sql_feed_fema.py": "PROPOSED",
+    "tests/local_data/test_sql_feed_texts.py": "PROPOSED",
+    "tests/local_data/test_sql_feeds.py": "PROPOSED",
+    "tools/local_data/sql_feed_fema.py": "PROPOSED",
+    "tools/local_data/sql_feed_hazards.py": "PROPOSED",
+    "tools/local_data/sql_feed_texts.py": "PROPOSED",
+    "tools/local_data/sql_feeds.py": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "feed-regressions",
+      "outcome": "PASS",
+      "reason": "Five negative cases failed against the unmodified implementation. The final focused suite passed all 41 tests, including lock contention and stale results."
+    },
+    {
+      "gate": "sql-feed-suite",
+      "outcome": "PASS",
+      "reason": "All 383 test_sql_feed*.py cases passed with the optional NWM reader installed."
+    },
+    {
+      "gate": "local-data-check",
+      "outcome": "PASS",
+      "reason": "Offline make local-data-check. 1448 passed, 50 skipped, 1 warning, 1068 subtests passed in 42.12s"
+    },
+    {
+      "gate": "installed-provider-recovery",
+      "outcome": "SKIPPED",
+      "reason": "No installed machine, live provider refresh, restore or scheduler validation. The candidate requires human review."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "input-1",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/9b50921b9e3d468335f6de4543f4fe591eb13f5f/docs/runbooks/sql-feeds.md"
+    },
+    {
+      "id": "input-2",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/9b50921b9e3d468335f6de4543f4fe591eb13f5f/tests/local_data/test_sql_feed_fema.py"
+    },
+    {
+      "id": "input-3",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/9b50921b9e3d468335f6de4543f4fe591eb13f5f/tests/local_data/test_sql_feed_texts.py"
+    },
+    {
+      "id": "input-4",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/9b50921b9e3d468335f6de4543f4fe591eb13f5f/tests/local_data/test_sql_feeds.py"
+    },
+    {
+      "id": "input-5",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/9b50921b9e3d468335f6de4543f4fe591eb13f5f/tools/local_data/sql_feed_fema.py"
+    },
+    {
+      "id": "input-6",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/9b50921b9e3d468335f6de4543f4fe591eb13f5f/tools/local_data/sql_feed_hazards.py"
+    },
+    {
+      "id": "input-7",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/9b50921b9e3d468335f6de4543f4fe591eb13f5f/tools/local_data/sql_feed_texts.py"
+    },
+    {
+      "id": "input-8",
+      "validated": true,
+      "evidence_ref": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/9b50921b9e3d468335f6de4543f4fe591eb13f5f/tools/local_data/sql_feeds.py"
+    }
+  ],
+  "human_review": {
+    "reviewer_ids": [],
+    "state": "pending",
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-12-19T17:40:10Z",
+  "emitter": "OpenAI Codex"
+}

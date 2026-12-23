@@ -1,3 +1,4 @@
+import { runFixture } from "./helpers/trusted-fixture.mjs";
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
@@ -12,7 +13,7 @@ test('actual refresh callback rejects invalid days before aborting an active rea
   const controller = { signal: { aborted: false }, abort() { aborts++; } };
   const owner = { current: '2024-09-02' }, generation = { current: 7 };
   const bindings = { useCallback: fn => fn, announce: () => {}, buildYearCurrentRef: { current: true }, temporalQueryRef: { current: { frame: 2026 } }, OFFICIAL_CONTEXT_PRESENT_FRAME: 2026, normalizeUsgsStationId: lib.normalizeUsgsStationId, validStreamflowArchiveDay: lib.validStreamflowArchiveDay, currentUtcDay: () => '2026-10-11', setStreamflowError: error => errors.push(error), streamflowRequestRef: { current: controller }, streamflowRequestGenerationRef: generation, streamflowArchiveDayRef: owner, browserJsonRequest: () => { requests++; throw new Error('must not request'); } };
-  const refresh = new Function(...Object.keys(bindings), callback + '\nreturn refreshStreamflow;')(...Object.values(bindings));
+  const refresh = runFixture(callback + '\nreturn refreshStreamflow;', bindings);
   for (const day of ['2026-11-11', '2024-02-30', '1799-12-31']) await refresh('24h', 'USGS-06864500', false, day);
   assert.equal(errors.length, 3); assert.ok(errors.every(error => /valid past UTC/.test(error)));
   assert.equal(requests, 0); assert.equal(aborts, 0); assert.equal(generation.current, 7); assert.equal(owner.current, '2024-09-02');

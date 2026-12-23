@@ -8,17 +8,30 @@ owners: [docs-steward, security-reviewer]            # PLACEHOLDER — confirm i
 created: 2026-05-13
 updated: 2026-05-13
 policy_label: public
+owning_root: docs/
+responsibility: "Describe audit invariants and their review requirements."
+truth_posture: "NEEDS VERIFICATION — navigation and historical citations only. Review and approval status remain unchanged."
 related:
-  - docs/doctrine/lifecycle-law.md                   # PROPOSED — verify presence
-  - docs/doctrine/trust-membrane.md                  # PROPOSED — verify presence
-  - docs/doctrine/truth-posture.md                   # PROPOSED — verify presence
-  - docs/doctrine/authority-ladder.md                # PROPOSED — verify presence
+  # PROPOSED — verify presence
+  - docs/doctrine/lifecycle-law.md
+  # PROPOSED — verify presence
+  - docs/doctrine/trust-membrane.md
+  # PROPOSED — verify presence
+  # Historical path only. See the May draft and DOC-DOC-001 below.
+  - docs/doctrine/truth-posture.md
+  # PROPOSED — verify presence
+  - docs/doctrine/authority-ladder.md
   - docs/doctrine/directory-rules.md
-  - docs/architecture/governed-api/README.md                # PROPOSED — verify presence
-  - docs/security/THREAT_MODEL.md                    # PROPOSED — sibling doc
-  - docs/security/INCIDENT_RESPONSE.md               # PROPOSED — sibling doc
-  - docs/registers/DRIFT_REGISTER.md                 # PROPOSED — verify presence
-  - docs/registers/VERIFICATION_BACKLOG.md           # PROPOSED — verify presence
+  # PROPOSED — verify presence
+  - docs/architecture/governed-api/README.md
+  # PROPOSED — sibling doc
+  - docs/security/THREAT_MODEL.md
+  # PROPOSED — sibling doc
+  - docs/security/INCIDENT_RESPONSE.md
+  # PROPOSED — verify presence
+  - docs/registers/DRIFT_REGISTER.md
+  # PROPOSED — verify presence
+  - docs/registers/VERIFICATION_BACKLOG.md
 tags: [kfm, security, audit, governance, invariants, doctrine]
 notes:
   - Doctrine-class document. Lists the invariants whose violation is auditable.
@@ -28,6 +41,8 @@ notes:
 <a id="top"></a>
 
 # Audit Invariants
+
+> **Citation note · 2026-12-15.** The May reference points to the [Truth Posture draft](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/2addd8c380e49ee722563f45efc5568190c3b044/docs/doctrine/truth-posture.md#L18). The [same path today](../doctrine/truth-posture.md) contains Trust Membrane text. [DOC-DOC-001](../doctrine/README.md#conflict-and-hold-register) keeps independent Truth Posture claims on HOLD.
 
 > The set of governance properties whose violation must be detectable, citable, and remediable. If an invariant in this document silently fails, an audit has failed.
 

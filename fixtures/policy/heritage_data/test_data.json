@@ -1,0 +1,17 @@
+{
+  "kfm": {
+    "heritage_data": {
+      "config": {
+        "consult_window_days": null,
+        "do_not_dig_buffer_m": 1000,
+        "landowner_self_view_enabled": false
+      },
+      "tdat_nations_by_county": {
+        "20999": [
+          "Example Nation A",
+          "Example Nation B"
+        ]
+      }
+    }
+  }
+}

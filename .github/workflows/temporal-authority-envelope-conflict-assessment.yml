@@ -40,6 +40,10 @@ env:
   PYTHONHASHSEED: "0"
   PYTHONUNBUFFERED: "1"
   TZ: UTC
+concurrency:
+  group: temporal-authority-envelope-conflict-assessment-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   assess:
     name: hold-unresolved-temporal-authority-conflict

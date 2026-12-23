@@ -1,3 +1,4 @@
+import { runFixture } from "./helpers/trusted-fixture.mjs";
 import assert from "node:assert/strict";
 import { webcrypto } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
@@ -9,10 +10,10 @@ import ts from "typescript";
 const compile = (file, imports = {}, signal = AbortSignal) => {
   const output = ts.transpileModule(readFileSync(file, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
   const mod = { exports: {} };
-  new Function("require", "module", "exports", "AbortSignal", output)(name => {
+  runFixture(output, { require: name => {
     if (!(name in imports)) throw new Error(`Unexpected intake fixture import: ${name}`);
     return imports[name];
-  }, mod, mod.exports, signal);
+  }, module: mod, exports: mod.exports, AbortSignal: signal });
   return mod.exports;
 };
 const bounded = compile("app/bounded-json.ts");

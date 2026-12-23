@@ -44,6 +44,102 @@ def add_session_cookie(context, origin, headers):
     "Opt in with KFM_INTAKE_BROWSER_TESTS=1 and provision Playwright/Chromium",
 )
 class BrowserTests(unittest.TestCase):
+    def fixture_page(self, browser, directory, assets, responses):
+        """Serve real UI assets with synthetic responses and no network traffic."""
+        root = Path(__file__).resolve().parents[2] / "tools/local_data" / directory
+        page = browser.new_page()
+        unexpected = []
+        self.addCleanup(self.assertEqual, unexpected, [])
+        page.on("pageerror", lambda error: unexpected.append(str(error)))
+
+        def respond(route):
+            url = urlsplit(route.request.url)
+            name = url.path[1:] or "index.html"
+            if url.hostname == "127.0.0.1":
+                if name == "index.html":
+                    # Test-only enforcement catches any return to string-based HTML rendering,
+                    # even if the sample's punctuation happened to be escaped correctly.
+                    return route.fulfill(path=root / name, headers={
+                        "Content-Security-Policy": "require-trusted-types-for 'script'"
+                    })
+                if name in assets:
+                    return route.fulfill(path=root / name)
+                if url.path in responses:
+                    status, body = responses[url.path]
+                    return route.fulfill(status=status, json=body)
+            unexpected.append(url.path)
+            route.abort()
+
+        page.route("**/*", respond)
+        return page
+
+    def test_standalone_desk_reconnect_requires_a_new_link_open(self):
+        from playwright.sync_api import expect, sync_playwright
+
+        with sync_playwright() as playwright:
+            executable = os.environ.get("KFM_INTAKE_TEST_CHROMIUM")
+            with playwright.chromium.launch(**({"executable_path": executable} if executable else {})) as browser:
+                page = self.fixture_page(
+                    browser, "intake_desk", {"desk.css", "desk.js", "reviews.js", "ai-review.js"},
+                    {"/api/status": (200, {"job": {"state": "idle"}, "analysisAllowed": False}),
+                     "/api/reviews": (200, {"packages": []})},
+                )
+                page.add_init_script("sessionStorage.setItem('kfm-intake-session', 'z'.repeat(43))")
+                page.goto("http://127.0.0.1/?view=desk#keep=yes&kfm-intake=" + "a" * 43)
+                expect(page.locator("#job")).to_contain_text("analysis is disabled")
+                self.assertEqual(page.url, "http://127.0.0.1/?view=desk#keep=yes")
+                self.assertTrue(page.evaluate("sessionStorage.length === 0 && localStorage.length === 0"))
+                page.reload()
+                expect(page.locator("#job")).to_contain_text("Open the private connection link")
+                self.assertTrue(page.evaluate("sessionStorage.length === 0 && localStorage.length === 0"))
+                for i, fragment in enumerate(("short", "a" * 43 + "&kfm-intake=" + "b" * 43)):
+                    url = f"http://127.0.0.1/?case={i}"
+                    page.goto(url + "#kfm-intake=" + fragment)
+                    expect(page.locator("#job")).to_contain_text("Open the private connection link")
+                    self.assertEqual(page.url, url)
+
+    def test_inbox_detail_suggestions_and_errors_keep_literal_text(self):
+        from playwright.sync_api import expect, sync_playwright
+
+        sample = 'A <b>field</b> & "notes"'
+        record = {
+            "id": "a" * 32, "name": "field.pdf", "version": 1, "mime": "application/pdf", "size": 32,
+            "review": {"title": sample, "description": sample, "domain": sample},
+            "analysis": {"text": sample, "warnings": [sample], "suggestions": [
+                {"domain": "hydrology", "surface": "Reference library", "evidence": [{"term": "water", "excerpt": sample}]}
+            ]},
+        }
+        with sync_playwright() as playwright:
+            executable = os.environ.get("KFM_INTAKE_TEST_CHROMIUM")
+            with playwright.chromium.launch(**({"executable_path": executable} if executable else {})) as browser:
+                record_path = "/api/files/" + record["id"]
+                responses = {
+                    "/api/session": (200, {"token": "synthetic", "capabilities": {"ocr": True, "pdf": True}}),
+                    "/api/files": (200, {"files": [record]}),
+                    record_path: (200, {"file": record}),
+                }
+                page = self.fixture_page(browser, "intake_studio/local-web", {"style.css", "app.js"}, responses)
+                page.goto("http://127.0.0.1/")
+                row = page.locator(".file-row")
+                expect(row.locator("strong")).to_have_text(sample)
+                row.click()
+                expect(row).to_have_attribute("aria-pressed", "true")
+                expect(page.locator("#detail h2")).to_have_text(sample)
+                for name in ("title", "description", "domain"):
+                    expect(page.locator(f'#review-form [name="{name}"]')).to_have_value(sample)
+                expect(page.locator(".text-output")).to_have_text(sample)
+                expect(page.locator("blockquote")).to_contain_text(sample)
+                expect(page.locator("#detail b, #file-list b")).to_have_count(0)
+                page.get_by_role("button", name="Use suggestion").click()
+                expect(page.locator("#route-domain")).to_have_text("hydrology")
+                expect(page.locator("#dirty-state")).to_have_text("Unsaved changes")
+                expect(page.locator("#send-to-kfm")).to_be_disabled()
+                page.once("dialog", lambda dialog: dialog.accept())
+                responses[record_path] = (409, {"error": sample})
+                row.click()
+                expect(page.locator("#detail .note.error")).to_have_text(sample)
+                expect(page.locator("#detail b")).to_have_count(0)
+
     def test_source_directory_filters_and_refresh(self):
         import sqlite3
 

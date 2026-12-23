@@ -6,7 +6,7 @@ version: v1
 status: draft
 owners: hydrology-lane-stewards <TODO: confirm owners>
 created: 2026-05-17
-updated: 2026-06-06
+updated: 2026-12-21
 policy_label: public
 related:
   - docs/doctrine/directory-rules.md
@@ -535,7 +535,7 @@ Items to track in `docs/registers/VERIFICATION_BACKLOG.md`. None are resolvable 
 | # | Item | Evidence that would settle it | Status |
 |---|---|---|---|
 | 1 | Actual schema home and path conventions for hydrology under `schemas/contracts/v1/domains/hydrology/`. | Mounted repo files, schema registry entries. | NEEDS VERIFICATION |
-| 2 | Live behavior, rate limits, and authentication for `api.waterdata.usgs.gov` and the phase-out of legacy `waterservices.usgs.gov` endpoints (per upstream USGS migration). | Source terms, current endpoint behavior, tested connector. | NEEDS VERIFICATION |
+| 2 | Live behavior, rate limits, and authentication for `api.waterdata.usgs.gov`. The legacy `waterservices.usgs.gov` endpoints close on 2027-02-22 (confirmed 2026-12-21). | Source terms, current endpoint behavior, tested connector. | NEEDS VERIFICATION |
 | 3 | NFHL `VERSION_ID` / `EFFECTIVE_DATE` capture and version-lock fixtures. | Mounted repo fixtures and tests. | NEEDS VERIFICATION |
 | 4 | NHDPlus HR permanent-ID stability and the COMID ↔ HUC12 crosswalk publication state. | Mounted repo + USGS Science Data Catalog references. | NEEDS VERIFICATION |
 | 5 | Geometry fingerprint canonicalization rule for hydro objects. | Mounted repo + ADR. | NEEDS VERIFICATION |

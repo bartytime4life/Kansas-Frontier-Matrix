@@ -118,7 +118,7 @@ Accepted [ADR-0029](../../../docs/adr/ADR-0029-adopt-directory-governance-standa
 | Domain identity | `flora` appears in both human and proposed machine lane registers | **CONFIRMED path; projected governance authority** |
 | Direct lane | 24 direct children and four nested `.gitkeep` files | **CONFIRMED complete inventory** |
 | Local Rego | 16 modules; no non-default executable rule body | **PROPOSED / scaffolded / inactive** |
-| Local YAML | `geoprivacy.yaml`, `rights.yaml`, and `sensitivity.yaml` self-label `PROPOSED` | **PLACEHOLDER profiles** |
+| Local YAML | `geoprivacy.yaml`, `rights.yaml`, and `sensitivity.yaml` were empty placeholders | **REMOVED 2026-12-22** |
 | Local native tests | `policy/domains/flora/tests/` contains only `.gitkeep` | **NOT ESTABLISHED** |
 | Package consumers | No exact package consumer was established for the reviewed package names | **NONE FOUND in reviewed repository search** |
 | General evaluator | `packages/policy-runtime/.../core.py` is a one-line greenfield placeholder | **UNBOUND / inactive** |
@@ -198,16 +198,16 @@ Directory Rules requires a full directory README to expose its direct children. 
 | [`flora_source_role.rego`](./flora_source_role.rego) | Rego | `default allow := false` only | Default-only scaffold |
 | [`flora_taxonomy_resolution.rego`](./flora_taxonomy_resolution.rego) | Rego | `default allow := false` only | Default-only scaffold |
 | [`geoprivacy.rego`](./geoprivacy.rego) | Rego | `default allow := false` only | Default-only scaffold |
-| [`geoprivacy.yaml`](./geoprivacy.yaml) | YAML | `status: PROPOSED`; placeholder note | Declaration scaffold, not a transform profile |
+| `geoprivacy.yaml` (empty placeholder, removed 2026-12-22) | YAML | `status: PROPOSED`; placeholder note | Declaration scaffold, not a transform profile |
 | [`joins.rego`](./joins.rego) | Rego | `default allow := false` only | Default-only scaffold |
 | [`promotion.rego`](./promotion.rego) | Rego | `default allow := false` only | Default-only scaffold |
 | [`promotion_gate.rego`](./promotion_gate.rego) | Rego | `default allow := false` only | Default-only scaffold |
 | [`redaction.rego`](./redaction.rego) | Rego | `default allow := false` only | Default-only scaffold |
 | [`release_gate.rego`](./release_gate.rego) | Rego | `default allow := false` only | Default-only scaffold |
 | [`rights.rego`](./rights.rego) | Rego | `default allow := false` only | Default-only scaffold |
-| [`rights.yaml`](./rights.yaml) | YAML | `status: PROPOSED`; placeholder note | Declaration scaffold, not rights clearance |
+| `rights.yaml` (empty placeholder, removed 2026-12-22) | YAML | `status: PROPOSED`; placeholder note | Declaration scaffold, not rights clearance |
 | [`sensitivity.rego`](./sensitivity.rego) | Rego | `default allow := false` only | Default-only scaffold |
-| [`sensitivity.yaml`](./sensitivity.yaml) | YAML | `status: PROPOSED`; placeholder note | Declaration scaffold, not classification authority |
+| `sensitivity.yaml` (empty placeholder, removed 2026-12-22) | YAML | `status: PROPOSED`; placeholder note | Declaration scaffold, not classification authority |
 | [`sensitivity/`](./sensitivity/) | Directory | `.gitkeep` only | Placeholder; not the separate canonical sensitivity lane |
 | [`source_role.rego`](./source_role.rego) | Rego | `default allow := false` only | Default-only scaffold |
 | [`taxonomy_tiebreak/`](./taxonomy_tiebreak/) | Directory | `.gitkeep` only | Placeholder; no tie-break algorithm or decision record |

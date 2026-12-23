@@ -1,0 +1,16 @@
+{
+  "id": "promo:hydrology:kansas-watersheds:v1",
+  "version": "v1",
+  "domain": "hydrology",
+  "run_id": "data/processed/hydrology/kansas-watersheds/build-receipt.json",
+  "decision": "APPROVE",
+  "evidence_ref": "release/manifests/hydrology/kansas-watersheds-v1.json",
+  "evidence_bundle_uri": "data/raw/hydrology/kansas-watersheds/capture-manifest.json",
+  "rollback_card_uri": "docs/domains/hydrology/kansas-watersheds.md#rollback",
+  "policy_bundle": "none-evaluated: owner decision only; no policy engine evaluates releases yet",
+  "decided_at": "2026-12-17T17:08:47Z",
+  "review": {
+    "reviewer": "project-owner",
+    "ticket": "https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6536"
+  }
+}

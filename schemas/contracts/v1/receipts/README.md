@@ -24,7 +24,6 @@ related:
   - ../README.md
   - ./generated_receipt.schema.json
   - ./redaction_receipt.schema.json
-  - ./source-activation-decision.json
   - ./redaction/README.md
   - ../governance/README.md
   - ../policy/README.md
@@ -72,7 +71,7 @@ notes:
 |---|---|---|
 | Does this README path exist? | Yes: `schemas/contracts/v1/receipts/README.md`. It was empty before this expansion. | **CONFIRMED** |
 | Are receipt schema files present in this folder? | Yes. Search surfaced `generated_receipt.schema.json` and `redaction_receipt.schema.json`. | **CONFIRMED path presence** |
-| Are placeholder files present? | Yes. Search surfaced `source-activation-decision.json`, which is not a `.schema.json` file. | **CONFIRMED path presence** |
+| Are placeholder files present? | No longer. `source-activation-decision.json` was an empty placeholder and was removed on 2026-12-22. | **CONFIRMED path presence** |
 | Are all receipt schemas mature/field-complete? | No. `generated_receipt.schema.json` has concrete required fields, while `redaction_receipt.schema.json` is an empty permissive scaffold. | **CONFIRMED mixed maturity** |
 | Is the `redaction/` child lane canonical? | Not proven. It is a README-only placement guardrail in the current session. | **NEEDS VERIFICATION / ADR-sensitive** |
 | Can this folder store emitted receipt instances? | No. This is schema documentation and schema shape only; emitted receipts belong under governed data roots such as `data/receipts/`. | **CONFIRMED boundary** |
@@ -116,7 +115,6 @@ schemas/
         │   ├── README.md                         # this file
         │   ├── generated_receipt.schema.json     # concrete PROPOSED schema
         │   ├── redaction_receipt.schema.json     # permissive PROPOSED scaffold
-        │   ├── source-activation-decision.json   # placeholder / naming drift
         │   └── redaction/
         │       └── README.md                     # child placement guardrail
         ├── evidence/
@@ -140,7 +138,7 @@ release/
 |---|---|---|---|
 | `generated_receipt.schema.json` | **PROPOSED** | Concrete schema | Requires receipt identity, contract version, artifact paths/hashes, model identity, prompt/contract hash, parameters, inputs, truth labels, validation gates, policy decisions, citations, human review, created time, and emitter. |
 | `redaction_receipt.schema.json` | **PROPOSED** | Empty scaffold | Empty `properties`, `additionalProperties: true`, `contract_doc: null`; source docs point to Fauna API/data lifecycle docs. |
-| `source-activation-decision.json` | **PROPOSED placeholder** | Non-schema placeholder | Placeholder JSON with `status`, `path`, `source_docs`, and `notes`; filename is hyphenated and lacks `.schema.json`. |
+| `source-activation-decision.json` | Removed 2026-12-22; it was an empty placeholder | — | — |
 | `redaction/README.md` | **README-only guardrail** | Placement note | Child-lane README; not a schema and not canonical authority. |
 
 ---
@@ -153,7 +151,7 @@ release/
 | Flat vs child receipt path | `redaction_receipt.schema.json` is flat while `redaction/README.md` exists as a child guardrail. | **Needs placement decision before movement** |
 | Receipt vs governance overlap | Governance schema family has receipt-adjacent surfaces. | **No parallel authority without profile/migration rule** |
 | Receipt vs policy overlap | Policy schema family has placeholder/decision surfaces. | **Keep policy decision and receipt record roles separate** |
-| Placeholder naming drift | `source-activation-decision.json` is not `.schema.json`. | **Needs normalization before promotion** |
+| Placeholder naming drift | Removed 2026-12-22; it was an empty placeholder | — |
 | Namespace drift | Receipt schemas use different `$id` conventions across current files. | **NEEDS VERIFICATION** |
 
 ---
@@ -260,7 +258,7 @@ Rollback for future receipt schema changes requires checking every downstream re
 | Question | Status | Owner |
 |---|---|---|
 | Should receipt schemas stay flat under `receipts/` or move into per-receipt child folders? | **NEEDS VERIFICATION / ADR-sensitive** | Receipt steward + Schema steward |
-| Should `source-activation-decision.json` become a `.schema.json`, move elsewhere, or remain a placeholder? | **NEEDS VERIFICATION / naming-sensitive** | Receipt steward + Source steward |
+| Should `source-activation-decision.json` become a `.schema.json`, move elsewhere, or remain a placeholder? | **Closed 2026-12-22:** it was an empty placeholder and was removed. | Receipt steward + Source steward |
 | Which contract owns `GeneratedReceipt` meaning? | **NEEDS VERIFICATION** | Contract steward + AI/build steward |
 | Which emitted receipt roots are authoritative for generated, redaction, source activation, and domain-specific receipts? | **NEEDS VERIFICATION** | Receipt steward + Data steward |
 | Which receipt projections are safe for public API/MapLibre/Focus Mode use? | **NEEDS VERIFICATION / release-gated** | Release steward + Policy steward |

@@ -1,0 +1,8 @@
+{
+  "audience": "public",
+  "feature": {
+    "id": "t3",
+    "kind": "lidar_anomaly",
+    "near_cemetery_m": 5000
+  }
+}

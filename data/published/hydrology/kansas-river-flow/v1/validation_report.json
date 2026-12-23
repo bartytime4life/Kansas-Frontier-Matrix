@@ -1,0 +1,51 @@
+{
+  "dataset_id": "kansas-river-flow",
+  "version": "v1",
+  "gauges_requested": 367,
+  "gauges_with_complete_years": 352,
+  "gauges_without_complete_years": [
+    "06875500",
+    "06888345",
+    "06889690",
+    "06890595",
+    "06892510",
+    "07138660",
+    "07143680",
+    "07144340",
+    "07179330",
+    "07184070",
+    "07184220",
+    "07184240",
+    "07186010",
+    "07186050",
+    "381807094382400"
+  ],
+  "gauge_years": 12164,
+  "water_years": [
+    1896,
+    2026
+  ],
+  "gauges_with_1991_2020_median": 121,
+  "counties_with_gauges": 92,
+  "longest_record": {
+    "site_no": "06876900",
+    "name": "SOLOMON R AT NILES, KS",
+    "county": "Ottawa",
+    "first_year": 1898,
+    "last_year": 2025,
+    "complete_years": 113
+  },
+  "normals_period": [
+    1991,
+    2020
+  ],
+  "normal_min_years": 20,
+  "notes": [
+    "A water year runs from October 1 of the year before through September 30; 2026 is October 2025 to September 2026.",
+    "Only complete water years are included (NWIS missingData=off); USGS computes the statistics from approved daily values.",
+    "Flow is the mean of the daily mean discharges, in cubic feet per second.",
+    "The 1991-2020 median is given only where at least 20 of those water years are complete.",
+    "Gauges and counties come from Kansas watersheds v1, which places each gauge by point-in-polygon.",
+    "Upstream dams, reservoirs, irrigation and groundwater pumping change flow at many gauges; a trend is not only climate."
+  ]
+}

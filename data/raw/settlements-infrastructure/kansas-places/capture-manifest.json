@@ -1,0 +1,46 @@
+{
+  "object_type": "SourceCaptureManifest",
+  "dataset_id": "kansas-places",
+  "captured_on": "2026-12-17",
+  "capture_command": "python pipelines/domains/settlements-infrastructure/kansas_places.py capture RAW_DIR",
+  "raw_bytes_committed": false,
+  "raw_bytes_note": "Raw downloads are not stored in git. Re-run the capture command; it refuses any file whose sha256 differs from the value below. GNIS republishes its national files, so a later capture of the two GNIS files may need a reviewed re-pin.",
+  "sources": [
+    {
+      "key": "ksah_2pop33",
+      "title": "Population of Cities in Kansas, 1900-2020 (Kansas Statistical Abstract)",
+      "publisher": "Institute for Policy & Social Research, University of Kansas; data from the U.S. Census Bureau",
+      "url": "https://ksdata.ku.edu/ksdata/ksah/population/2pop33.xls",
+      "license": "U.S. Census counts are public domain; table compilation by KU IPSR",
+      "bytes": 168960,
+      "sha256": "sha256:3f8b8f9ab7314729dc59284b16839de0ec02cd77cd7f3dd2da77b19bf92423b2"
+    },
+    {
+      "key": "census_gaz_place_2020",
+      "title": "2020 Census Gazetteer Files: Places, Kansas",
+      "publisher": "U.S. Census Bureau",
+      "url": "https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2020_Gazetteer/2020_gaz_place_20.txt",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 148931,
+      "sha256": "sha256:570fa13b1661aeec66df73c1985a0ee4299c5310420c1abed349793efeef9d26"
+    },
+    {
+      "key": "gnis_populated_places",
+      "title": "GNIS Populated Places, national file (edition of 2026-11-02)",
+      "publisher": "U.S. Geological Survey, Geographic Names Information System",
+      "url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/GeographicNames/Topical/PopulatedPlaces_National_Text.zip",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 7307224,
+      "sha256": "sha256:31c835c0512e4f1079f5ae6218aefa948743c61832dc5a21c656c9d2b71e9599"
+    },
+    {
+      "key": "gnis_historical_features",
+      "title": "GNIS Historical Features, national file (edition of 2026-11-02)",
+      "publisher": "U.S. Geological Survey, Geographic Names Information System",
+      "url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/GeographicNames/Topical/HistoricalFeatures_National_Text.zip",
+      "license": "Public domain (U.S. Government work)",
+      "bytes": 1115553,
+      "sha256": "sha256:5d76ec1da049efa8aea9b4cfa3561c75b7db674602257b539c7bc4b84fd3c0ff"
+    }
+  ]
+}

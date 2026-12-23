@@ -146,8 +146,8 @@ This snapshot is bounded to repository `bartytime4life/Kansas-Frontier-Matrix`, 
 | `connectors/ks-mesonet/README.md` | Blob `650c180144c477ececc92e689e9e105abd568a0f`. | A short-name compatibility README remains. |
 | `connectors/kansas/kansas-mesonet/README.md` | Not found by direct path probe. | The source-profile-named child README was not present at the pinned base. |
 | Target-local `pyproject.toml`, `src/README.md`, `tests/README.md` | Not found by direct path probes. | No target-local package or test scaffold was observed at those conventional paths. |
-| Soil registry placeholder | [`data/registry/sources/soil/ks-mesonet.yaml`](../../../data/registry/sources/soil/ks-mesonet.yaml), eight lines. | It is not a complete SourceDescriptor or activation decision. |
-| Agriculture registry placeholders | [`ks_mesonet.yaml`](../../../data/registry/sources/agriculture/ks_mesonet.yaml) and [`kansas-mesonet.yaml`](../../../data/registry/sources/agriculture/kansas-mesonet.yaml), seven/eight lines. | Multiple proposed identities exist; registry authority is unresolved. |
+| Soil registry placeholder | `data/registry/sources/soil/ks-mesonet.yaml` (empty placeholder, removed 2026-12-22), eight lines. | It is not a complete SourceDescriptor or activation decision. |
+| Agriculture registry placeholders | `ks_mesonet.yaml` (empty placeholder, removed 2026-12-22) and [`kansas-mesonet.yaml`](../../../data/registry/sources/agriculture/kansas-mesonet.yaml), seven/eight lines. | Multiple proposed identities exist; registry authority is unresolved. |
 | Station-health schema | `schemas/contracts/v1/sensors/station_health.schema.json` not found by direct probe. | No KFM machine contract was established at the referenced path. |
 | Soil normalizer README | Blob `020a4d7ae84e958e4b4415ed3d9289b10aa04b50`. | Normalization documentation exists. |
 | Referenced `pipeline_specs/soil/mesonet_normalizer.yaml` | Not found by direct probe. | The named declarative run spec was not established. |

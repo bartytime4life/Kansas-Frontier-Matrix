@@ -315,9 +315,9 @@ The current [CODEOWNERS](../../.github/CODEOWNERS) file is a greenfield placehol
 
 ### Product registry placeholders
 
-- [Agriculture HLS placeholder](../../data/registry/sources/agriculture/nasa_hls.yaml).
-- [Soil SMAP placeholder](../../data/registry/sources/soil/nasa-smap.yaml).
-- Agriculture SMAP [hyphenated](../../data/registry/sources/agriculture/nasa-smap.yaml) and [underscored](../../data/registry/sources/agriculture/nasa_smap.yaml) placeholders.
+- Agriculture HLS placeholder `data/registry/sources/agriculture/nasa_hls.yaml` (empty placeholder, removed 2026-12-22).
+- Soil SMAP placeholder `data/registry/sources/soil/nasa-smap.yaml` (empty placeholder, removed 2026-12-22).
+- Agriculture SMAP [hyphenated](../../data/registry/sources/agriculture/nasa-smap.yaml) and underscored `data/registry/sources/agriculture/nasa_smap.yaml` (empty placeholder, removed 2026-12-22) placeholders.
 
 These links are evidence pointers, not a claim that every referenced artifact is canonical, complete, compatible, or active.
 

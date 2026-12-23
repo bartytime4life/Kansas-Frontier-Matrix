@@ -1,0 +1,57 @@
+{
+  "object_type": "BuildRunReceipt",
+  "dataset_id": "kansas-places",
+  "version": "v1",
+  "built_on": "2026-12-17",
+  "generator": "pipelines/domains/settlements-infrastructure/kansas_places.py",
+  "generator_sha256": "sha256:6ba8145e3bd55db630f6b2e9b5c1cd3f9664ec483caf5f358d103755582a2d04",
+  "build_command": "python pipelines/domains/settlements-infrastructure/kansas_places.py build RAW_DIR",
+  "verify_command": "python pipelines/domains/settlements-infrastructure/kansas_places.py verify",
+  "environment": {
+    "python": "3.13.18",
+    "xlrd": "2.0.2"
+  },
+  "inputs": [
+    {
+      "key": "ksah_2pop33",
+      "sha256": "sha256:3f8b8f9ab7314729dc59284b16839de0ec02cd77cd7f3dd2da77b19bf92423b2"
+    },
+    {
+      "key": "census_gaz_place_2020",
+      "sha256": "sha256:570fa13b1661aeec66df73c1985a0ee4299c5310420c1abed349793efeef9d26"
+    },
+    {
+      "key": "gnis_populated_places",
+      "sha256": "sha256:31c835c0512e4f1079f5ae6218aefa948743c61832dc5a21c656c9d2b71e9599"
+    },
+    {
+      "key": "gnis_historical_features",
+      "sha256": "sha256:5d76ec1da049efa8aea9b4cfa3561c75b7db674602257b539c7bc4b84fd3c0ff"
+    },
+    {
+      "key": "kansas-county-history-v1 county_boundaries.geojson",
+      "sha256": "sha256:46adc6b8591ceb5d89a91059a1b1ea6402905027f8bca924c83fb88018a9de2f"
+    }
+  ],
+  "outputs": [
+    {
+      "path": "data/processed/settlements-infrastructure/kansas-places/v1/place_population.csv",
+      "sha256": "sha256:4cc68666b97560aff048dd878f568a3d7534f34e8363d443b63d37e3687de359"
+    },
+    {
+      "path": "data/processed/settlements-infrastructure/kansas-places/v1/places.csv",
+      "sha256": "sha256:b5afd8a8314d78ca3edd9e7368b78edf531ed91b57a6a120ba7a1ceabaa705dd"
+    },
+    {
+      "path": "data/processed/settlements-infrastructure/kansas-places/v1/places.lpf.geojson",
+      "sha256": "sha256:23acef5eac7bdd80491ba147b2e1538fbfca44c365e6e7507565529427e54aee"
+    },
+    {
+      "path": "data/processed/settlements-infrastructure/kansas-places/v1/validation_report.json",
+      "sha256": "sha256:09bfcb6a0f74bc334932192474785ec8336c5f2a32b0ca1b5e3caf14cce882d9"
+    }
+  ],
+  "deterministic": true,
+  "determinism_check": "Two clean builds from the same inputs produced identical sha256sums.txt on 2026-12-17.",
+  "verify_result": "PASS (0 problems)"
+}

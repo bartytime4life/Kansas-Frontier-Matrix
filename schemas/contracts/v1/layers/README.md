@@ -27,7 +27,6 @@ related:
   - ./layer_manifest.schema.json
   - ./layer_descriptor.schema.json
   - ./layer_catalog_item.schema.json
-  - ./layer_descriptor.fauna-profile.example.json
   - ../domains/agriculture/layer_manifest.schema.json
   - ../domains/archaeology/layer_manifest.schema.json
   - ../domains/atmosphere/layer_manifest.schema.json
@@ -85,7 +84,7 @@ notes:
 | Does this README path exist? | Yes: `schemas/contracts/v1/layers/README.md`. It was empty before this expansion. | **CONFIRMED** |
 | Does this folder contain layer schema files? | Yes. Search surfaced `layer_manifest.schema.json`, `layer_descriptor.schema.json`, and `layer_catalog_item.schema.json`. | **CONFIRMED path evidence** |
 | Are these schemas mature? | Not proven. Opened files are PROPOSED scaffolds with empty `properties` and `additionalProperties: true`. | **CONFIRMED scaffold / NEEDS VERIFICATION** |
-| Does this folder contain an example? | Yes. `layer_descriptor.fauna-profile.example.json` was opened as a PROPOSED placeholder example. | **CONFIRMED** |
+| Does this folder contain an example? | No longer. `layer_descriptor.fauna-profile.example.json` was an empty placeholder and was removed on 2026-12-22. | **CONFIRMED** |
 | Are domain layer profiles present elsewhere? | Yes. Search surfaced many `layer_manifest.schema.json` files under domain schema lanes. | **CONFIRMED path evidence / search-limited** |
 | Can this folder store map tiles, released layer payloads, catalog records, or public artifacts? | No. This is a schema family folder, not a data, release, publication, tile, or UI runtime root. | **CONFIRMED boundary** |
 
@@ -134,8 +133,7 @@ schemas/
         │   ├── README.md                                  # this file
         │   ├── layer_manifest.schema.json                 # PROPOSED scaffold
         │   ├── layer_descriptor.schema.json               # PROPOSED scaffold
-        │   ├── layer_catalog_item.schema.json             # PROPOSED scaffold
-        │   └── layer_descriptor.fauna-profile.example.json
+        │   └── layer_catalog_item.schema.json             # PROPOSED scaffold
         └── domains/
             ├── agriculture/layer_manifest.schema.json
             ├── archaeology/layer_manifest.schema.json
@@ -169,7 +167,7 @@ release/
 | `layer_manifest.schema.json` | JSON Schema | **PROPOSED scaffold** | Draft 2020-12 object; `$id` is `kfm://schemas/contracts/v1/layers/layer_manifest.schema.json`; empty `properties`; `additionalProperties: true`; source docs include Agriculture, Archaeology, Fauna, and Hydrology map/UI docs. |
 | `layer_descriptor.schema.json` | JSON Schema | **PROPOSED scaffold** | Draft 2020-12 object; `$id` is `kfm://schemas/contracts/v1/layers/layer_descriptor.schema.json`; empty `properties`; `additionalProperties: true`; source docs include Archaeology and Fauna map/UI docs. |
 | `layer_catalog_item.schema.json` | JSON Schema | **PROPOSED scaffold** | Draft 2020-12 object; `$id` is `kfm://schemas/contracts/v1/layers/layer_catalog_item.schema.json`; empty `properties`; `additionalProperties: true`; source docs include Archaeology map/UI docs. |
-| `layer_descriptor.fauna-profile.example.json` | Example JSON | **PROPOSED placeholder** | Placeholder profile example sourced from Fauna map/UI contract docs; not a validating schema and not release authority. |
+| `layer_descriptor.fauna-profile.example.json` | Removed 2026-12-22; it was an empty placeholder | — | — |
 
 ---
 

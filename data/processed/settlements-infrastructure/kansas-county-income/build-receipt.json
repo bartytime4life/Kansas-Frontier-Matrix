@@ -1,0 +1,159 @@
+{
+  "object_type": "BuildRunReceipt",
+  "dataset_id": "kansas-county-income",
+  "version": "v1",
+  "built_on": "2026-12-18",
+  "generator": "pipelines/domains/settlements-infrastructure/kansas_county_income.py",
+  "generator_sha256": "sha256:c83669d9fe2f6971b53c0dfc6a340a54d6df1da0e49d00e7f44d941df2ddc9d3",
+  "build_command": "python pipelines/domains/settlements-infrastructure/kansas_county_income.py build RAW_DIR",
+  "verify_command": "python pipelines/domains/settlements-infrastructure/kansas_county_income.py verify",
+  "environment": {
+    "python": "3.13.18",
+    "dependencies": "standard library only"
+  },
+  "inputs": [
+    {
+      "key": "saipe_1993",
+      "sha256": "sha256:df53aa72f0d0053f373d2d370e256eafe9d943cfcf9801d0e5aeb59b9fd81b7a"
+    },
+    {
+      "key": "saipe_1995",
+      "sha256": "sha256:a6e2616d97ee2114970c354ab8ca71a718868e65cb7792ebeaa0bb28e083e867"
+    },
+    {
+      "key": "saipe_1997",
+      "sha256": "sha256:952fd1ec95f6876d2db1b8269d2d75a7f0993c53e098a1cc20ded24874055ae4"
+    },
+    {
+      "key": "saipe_1998",
+      "sha256": "sha256:4f37aad96f8cd8d845348ce406270074268fc073f0f13ef593e471f16eafeeed"
+    },
+    {
+      "key": "saipe_1999",
+      "sha256": "sha256:53f0e885970d6a0383bf3f8701ad5394bceef16e0c6e4d1738750a58dc70a4b1"
+    },
+    {
+      "key": "saipe_2000",
+      "sha256": "sha256:a6d529a5623ac978ac50ed8b621e115791d3447a6bfe95948bfaea8eb958c352"
+    },
+    {
+      "key": "saipe_2001",
+      "sha256": "sha256:b550a815e8169db6fdff917fcf3a0ff3ead68823649565d8d785a5b99fc89f60"
+    },
+    {
+      "key": "saipe_2002",
+      "sha256": "sha256:e0b8632efd376a480c947f102513852ab5aab70b7d8031f0e7f4046d2bc801e9"
+    },
+    {
+      "key": "saipe_2003",
+      "sha256": "sha256:0a5ed09462342e846a026e19356cbe9b939b1837e8c1cf6a3db76d688aac5d24"
+    },
+    {
+      "key": "saipe_2004",
+      "sha256": "sha256:8bd7c8a2405056bbd001f3f3294e82023c2d963d2fc2a7b7a9b881ba61ebe98a"
+    },
+    {
+      "key": "saipe_2005",
+      "sha256": "sha256:4fdc53201c6e91527debdb1f6af238f7bed267d7dd5210728cd009d3f0f0b5fa"
+    },
+    {
+      "key": "saipe_2006",
+      "sha256": "sha256:64a847ee0aac5108bdc0d67d282cb714c3f9cc17f1b6c4fd7fd081a7c918de4f"
+    },
+    {
+      "key": "saipe_2007",
+      "sha256": "sha256:657e900743bca043e2c59cc777bc822715d20a0d7875c1cc947091c1572b402e"
+    },
+    {
+      "key": "saipe_2008",
+      "sha256": "sha256:6f9b41670e2377bda54fb7af3b23ecaed1f95b43627bc866cf8ca9eb418b673f"
+    },
+    {
+      "key": "saipe_2009",
+      "sha256": "sha256:8f6f9f4cb3281e6c8e753cc695e946e37aa647ae6d510c6db1bd8980e4f60f77"
+    },
+    {
+      "key": "saipe_2010",
+      "sha256": "sha256:4818d5672d7a154ee32617fac6ecad58410bce5dc6c32fd491d670a3201f6e36"
+    },
+    {
+      "key": "saipe_2011",
+      "sha256": "sha256:517c4acaf26cb0ecfe39d9840d492e3d61225b0379dd866c33cecd9cdcc33058"
+    },
+    {
+      "key": "saipe_2012",
+      "sha256": "sha256:56bb1a4fc659be9b137f811a50ede8d93f1e5a20cd883d3eb44f1d0eeb395a0a"
+    },
+    {
+      "key": "saipe_2013",
+      "sha256": "sha256:fea9088ab79922acf21b629bb0107deffb94e5ff052bffa8b2db7bd77660e79e"
+    },
+    {
+      "key": "saipe_2014",
+      "sha256": "sha256:484aab2464329955097a08e1afb9ce3261e5a288bbd064122aca5a0594ea1c98"
+    },
+    {
+      "key": "saipe_2015",
+      "sha256": "sha256:f73efc49f5b346440c7f2407caca5dbb0104b1130bee0f4b2412119f4873c090"
+    },
+    {
+      "key": "saipe_2016",
+      "sha256": "sha256:7547bccbb8fc583751be4b4855263c6a9efa79bb0049f14c3e8dda374a83d5e5"
+    },
+    {
+      "key": "saipe_2017",
+      "sha256": "sha256:50ae177a35ccb181120f0c3a91938ebacf2a6854c3b5b8718d1b5effd9b48bc5"
+    },
+    {
+      "key": "saipe_2018",
+      "sha256": "sha256:c6f91b689e3d3183b0bdc60eb7459dc4dc52ddaf581de587c9c629f70a952160"
+    },
+    {
+      "key": "saipe_2019",
+      "sha256": "sha256:088ce48d40ea7c0c200beb4f6b62bc2f1dd97b98d9431b1c600c17a524a84ed2"
+    },
+    {
+      "key": "saipe_2020",
+      "sha256": "sha256:348d43ab2085216bb8fdd039de43c5ee12c5e8c94a164f881980e4397afb7332"
+    },
+    {
+      "key": "saipe_2021",
+      "sha256": "sha256:248a9a48673235f7387d7fb6473fd08a4995c8d5478682200ad381f80299d6e9"
+    },
+    {
+      "key": "saipe_2022",
+      "sha256": "sha256:8930c70a5248d7f665c5dbab3b1710c2410ede4ddd05bd634d7f7ddebc4d3b93"
+    },
+    {
+      "key": "saipe_2023",
+      "sha256": "sha256:7d8e9e320dc0be5148d9f64ac17c7be8489db36193cac03f2fe5e50cd5f5a22a"
+    },
+    {
+      "key": "saipe_2024",
+      "sha256": "sha256:8dc1f7c4bc869e506133c43b25583d50f563208fda84805d5fc13baf558261ef"
+    },
+    {
+      "key": "kansas-county-history-v1 county_versions.csv",
+      "sha256": "sha256:4d34ca4740fed83244d780a7187a43e9111d3f2883050a37a0647a75409d9ae6"
+    }
+  ],
+  "outputs": [
+    {
+      "path": "data/processed/settlements-infrastructure/kansas-county-income/v1/county_income_years.csv",
+      "sha256": "sha256:f13f7edccd9573a3271b3f103548a10c1a9ddee4a0719c82c8df18c1fba6f745"
+    },
+    {
+      "path": "data/processed/settlements-infrastructure/kansas-county-income/v1/kansas_income_years.csv",
+      "sha256": "sha256:e85394a84a5e8cc4cce48fb1af64b681dcf48b985bbf107fbf5cc639814e4462"
+    },
+    {
+      "path": "data/processed/settlements-infrastructure/kansas-county-income/v1/sha256sums.txt",
+      "sha256": "sha256:1ba5a12a2ec285ccd80bb492871494cfa836da36f439a17d735bd415c6334540"
+    },
+    {
+      "path": "data/processed/settlements-infrastructure/kansas-county-income/v1/validation_report.json",
+      "sha256": "sha256:9c290a5d0b2a1b89342a7f90ad8057896e4ab080676552e6633ec82cb37e0cb9"
+    }
+  ],
+  "deterministic": "two builds from the same inputs gave identical checksums on 2026-12-18"
+}

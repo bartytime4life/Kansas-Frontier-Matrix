@@ -1,3 +1,4 @@
+import { runFixture } from "./helpers/trusted-fixture.mjs";
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import test from 'node:test';
@@ -14,7 +15,7 @@ function visit(node){
   ts.forEachChild(node,visit);
 }
 visit(ast);
-function evaluate(code,scope){const js=ts.transpileModule(`return ${code};`,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;return new Function(...Object.keys(scope),js)(...Object.values(scope));}
+function evaluate(code,scope){const js=ts.transpileModule(`return ${code};`,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;return runFixture(js, scope);}
 test('Quick start reveals the map and reopens retained help from either draft workspace',()=>{
   for(const primaryWorkspace of ['reports','stories','map'])for(const initial of [false,true]){
     const state={primary:primaryWorkspace,open:initial},draft={title:'Keep this draft'},snapshot={id:'keep-this-snapshot'};

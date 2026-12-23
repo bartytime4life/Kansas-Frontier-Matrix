@@ -99,11 +99,11 @@ This inventory covers the files named by the prior README plus their directly de
 |---|---|---|
 | [`../sources/source_descriptor.schema.json`](../sources/source_descriptor.schema.json) | `PROPOSED` plural-path compatibility schema | Keep as an alias to the rich singular schema; do not add divergent properties |
 | [`source-descriptor.schema.json`](source-descriptor.schema.json) | Permissive `PROPOSED` scaffold | Do not treat as equivalent to the rich schema; resolve by migration/disposition |
-| [`source_descriptor.json`](source_descriptor.json) | Proposal metadata record, not JSON Schema | Do not validate payloads against it |
-| [`source-descriptor.json`](source-descriptor.json) | Proposal metadata record, not JSON Schema | Do not validate payloads against it |
+| `source_descriptor.json` (empty placeholder, removed 2026-12-22) | Proposal metadata record, not JSON Schema | Do not validate payloads against it |
+| `source-descriptor.json` (empty placeholder, removed 2026-12-22) | Proposal metadata record, not JSON Schema | Do not validate payloads against it |
 | [`source-intake-record.json`](source-intake-record.json) | `DEPRECATED_COMPATIBILITY_POINTER` | Read-only pointer to `source_intake_record.schema.json`; writes prohibited by its record |
 | [`drift-summary.json`](drift-summary.json) | `DEPRECATED_COMPATIBILITY_POINTER` | Read-only pointer to `drift_summary.schema.json`; writes prohibited by its record |
-| [`source-activation-decision.json`](source-activation-decision.json) | `PROPOSED` metadata record | Not the substantive underscore schema; migration/disposition remains unresolved |
+| `source-activation-decision.json` (empty placeholder, removed 2026-12-22) | `PROPOSED` metadata record | Not the substantive underscore schema; migration/disposition remains unresolved |
 | [`run_receipt.schema.json`](run_receipt.schema.json) | Empty permissive `PROPOSED` scaffold | Does not establish a useful RunReceipt contract or validation boundary |
 
 File presence, a `$schema` key, or a `.schema.json` suffix does not establish maturity. Check required fields, `additionalProperties`, conditional constraints, declared status, paired contract, fixtures, validator, and tests before making a support claim.

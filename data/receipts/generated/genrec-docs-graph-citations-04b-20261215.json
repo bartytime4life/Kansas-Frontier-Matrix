@@ -1,0 +1,132 @@
+{
+  "receipt_id": "genrec-docs-graph-citations-04b-20261215",
+  "contract_version": "3.0.0",
+  "artifact_paths": [
+    "docs/sources/catalog/newspapers/README.md"
+  ],
+  "artifact_hashes": {
+    "docs/sources/catalog/newspapers/README.md": "sha256:cfe94b65ee4cb328460f4041501a570361c71db91826132d4c80eb63be1f92c4"
+  },
+  "model_identity": {
+    "provider": "OpenAI",
+    "model": "GPT-6 (Codex)",
+    "version": "Runtime revision not exposed"
+  },
+  "prompt_or_contract": "sha256:e8a36789af3f9d95bbcb2c6da3156904d38e5205bd5117a0094646fb72719790",
+  "parameters": {
+    "seed": null,
+    "temperature": null,
+    "top_p": null,
+    "max_tokens": null,
+    "tools_enabled": [
+      "GitHub connector",
+      "Git and Python in an isolated workspace"
+    ]
+  },
+  "inputs": {
+    "attached_docs": [
+      "Directory Rules.pdf"
+    ],
+    "evidence_refs": [
+      "github:repo:bartytime4life/Kansas-Frontier-Matrix@4a058f1fb9ac28181257e7caaa1ab9895ff1268e",
+      "repo:docs/sources/catalog/newspapers/README.md@4a058f1fb9ac28181257e7caaa1ab9895ff1268e",
+      "repo:docs/runbooks/documentation-maintenance.md@4a058f1fb9ac28181257e7caaa1ab9895ff1268e",
+      "repo:docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md@4a058f1fb9ac28181257e7caaa1ab9895ff1268e",
+      "repo:docs/doctrine/directory-rules.md@4a058f1fb9ac28181257e7caaa1ab9895ff1268e",
+      "repo:tools/validators/docs/document-graph/document_graph_parse.py@4a058f1fb9ac28181257e7caaa1ab9895ff1268e",
+      "repo:control_plane/document_registry.yaml@4a058f1fb9ac28181257e7caaa1ab9895ff1268e",
+      "repo:docs/doctrine/README.md@4a058f1fb9ac28181257e7caaa1ab9895ff1268e",
+      "repo:docs/doctrine/truth-posture.md@4a058f1fb9ac28181257e7caaa1ab9895ff1268e",
+      "repo:control_plane/source_authority_register.yaml@4a058f1fb9ac28181257e7caaa1ab9895ff1268e",
+      "repo:docs/adr/ADR-0017-source-descriptor-admission-process.md@4a058f1fb9ac28181257e7caaa1ab9895ff1268e",
+      "repo:docs/doctrine/truth-posture.md@2addd8c380e49ee722563f45efc5568190c3b044"
+    ]
+  },
+  "truth_labels": {
+    "docs/sources/catalog/newspapers/README.md": "PROPOSED"
+  },
+  "validation_gates": [
+    {
+      "gate": "three-document-preview",
+      "outcome": "PASS",
+      "reason": "Combined isolated export. 200 tests and 268 subtests passed. Local link check passed. Metadata and stale scans still warn. Original IDs, body lines, backlinks and headings retained."
+    },
+    {
+      "gate": "full-document-graph",
+      "outcome": "FAIL",
+      "reason": "Combined 03B, 04A and 04B preview still has 584 failures and 394 warnings. 1909 reachable and zero orphans. No candidate branch was tested."
+    },
+    {
+      "gate": "independent-review-and-publication",
+      "outcome": "SKIPPED",
+      "reason": "Awaiting review. No deployment or publication. HOLD and signed gates preserved."
+    }
+  ],
+  "policy_decisions": [],
+  "citations": [
+    {
+      "id": "ref-1",
+      "validated": true,
+      "evidence_ref": "repo:docs/sources/catalog/newspapers/README.md@4a058f1fb9ac28181257e7caaa1ab9895ff1268e"
+    },
+    {
+      "id": "ref-2",
+      "validated": true,
+      "evidence_ref": "repo:docs/runbooks/documentation-maintenance.md@4a058f1fb9ac28181257e7caaa1ab9895ff1268e"
+    },
+    {
+      "id": "ref-3",
+      "validated": true,
+      "evidence_ref": "repo:docs/adr/ADR-0029-adopt-directory-governance-standard-v2.md@4a058f1fb9ac28181257e7caaa1ab9895ff1268e"
+    },
+    {
+      "id": "ref-4",
+      "validated": true,
+      "evidence_ref": "repo:docs/doctrine/directory-rules.md@4a058f1fb9ac28181257e7caaa1ab9895ff1268e"
+    },
+    {
+      "id": "ref-5",
+      "validated": true,
+      "evidence_ref": "repo:tools/validators/docs/document-graph/document_graph_parse.py@4a058f1fb9ac28181257e7caaa1ab9895ff1268e"
+    },
+    {
+      "id": "ref-6",
+      "validated": true,
+      "evidence_ref": "repo:control_plane/document_registry.yaml@4a058f1fb9ac28181257e7caaa1ab9895ff1268e"
+    },
+    {
+      "id": "ref-7",
+      "validated": true,
+      "evidence_ref": "repo:docs/doctrine/README.md@4a058f1fb9ac28181257e7caaa1ab9895ff1268e"
+    },
+    {
+      "id": "ref-8",
+      "validated": true,
+      "evidence_ref": "repo:docs/doctrine/truth-posture.md@4a058f1fb9ac28181257e7caaa1ab9895ff1268e"
+    },
+    {
+      "id": "ref-9",
+      "validated": true,
+      "evidence_ref": "repo:control_plane/source_authority_register.yaml@4a058f1fb9ac28181257e7caaa1ab9895ff1268e"
+    },
+    {
+      "id": "ref-10",
+      "validated": true,
+      "evidence_ref": "repo:docs/adr/ADR-0017-source-descriptor-admission-process.md@4a058f1fb9ac28181257e7caaa1ab9895ff1268e"
+    },
+    {
+      "id": "ref-11",
+      "validated": true,
+      "evidence_ref": "repo:docs/doctrine/truth-posture.md@2addd8c380e49ee722563f45efc5568190c3b044"
+    }
+  ],
+  "human_review": {
+    "reviewer_ids": [],
+    "state": "pending",
+    "timestamp": null
+  },
+  "override_record": null,
+  "created_at": "2026-12-15T18:36:03Z",
+  "emitter": "Codex",
+  "notes": "04B proposal. The contract digest identifies authoring guidance only. Historical citations preserve provenance. No approval, identity migration, source activation or doctrine change. Recheck against the exact branch head after approval."
+}

@@ -37,7 +37,7 @@ notes:
 
 [![Status: draft](https://img.shields.io/badge/status-draft-blue)](#)
 [![Domain: people](https://img.shields.io/badge/domain-people-7a4cff)](./README.md)
-[![Contract: v3.0.0](https://img.shields.io/badge/CONTRACT__VERSION-3.0.0-6e44ff)](../../../ai-build-operating-contract.md)
+[![Contract: v3.0.0](https://img.shields.io/badge/CONTRACT__VERSION-3.0.0-6e44ff)](../../doctrine/ai-build-operating-contract.md)
 [![Default tier: T4](https://img.shields.io/badge/default%20tier-T4%20denied-8b0000)](#4-tier-defaults-and-the-publication-boundary)
 [![Posture: deny-by-default](https://img.shields.io/badge/posture-deny--by--default-c0392b)](#3-non-negotiable-invariants)
 [![Raw genotype: never public](https://img.shields.io/badge/raw%20genotype-never%20public-8b0000)](#3-non-negotiable-invariants)

@@ -343,7 +343,7 @@ Catalog closure is the final discoverability and accountability gate before publ
 
 - [`contracts/source/`](../../../../contracts/source/) — semantic meaning for source-class objects (NEEDS VERIFICATION; Directory Rules §6.3, CONFIRMED authority).
 - [`contracts/people-dna-land/`](../../../../contracts/people-dna-land/) — domain contracts including `DNASegment`, `DNAMatchEvidence`, `RelationshipHypothesis`, `DNAKitToken`, `ConsentGrant`, `RevocationReceipt` (CONFIRMED terms per Atlas People/DNA/Land glossary; file presence NEEDS VERIFICATION).
-- [`schemas/contracts/v1/source/source-descriptor.json`](../../../../schemas/contracts/v1/source/source-descriptor.json) — machine shape per ADR-0001 (NEEDS VERIFICATION).
+- [`schemas/contracts/v1/source/source_descriptor.schema.json`](../../../../schemas/contracts/v1/source/source_descriptor.schema.json) — machine shape per ADR-0001 (NEEDS VERIFICATION).
 - `schemas/contracts/v1/people-dna-land/dna-segment.schema.json` (not present) — PROPOSED; presence NEEDS VERIFICATION.
 - `schemas/contracts/v1/people-dna-land/relationship-hypothesis.schema.json` (not present) — PROPOSED downstream-derivative schema; presence NEEDS VERIFICATION.
 - [`schemas/contracts/v1/receipts/`](../../../../schemas/contracts/v1/receipts/) — receipt schemas (RawCaptureReceipt, TransformReceipt, RedactionReceipt, AggregationReceipt, ReleaseManifest, ModelRunReceipt, etc.) — PROPOSED per Atlas §24.2.1.

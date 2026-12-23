@@ -1,3 +1,4 @@
+import { runFixture } from "./helpers/trusted-fixture.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
@@ -32,7 +33,7 @@ const jsx=(type,props)=>({type,props});
 function evaluate(expression,bindings){
   assert.ok(expression,"actual source expression exists");
   const compiled=ts.transpileModule("const result=("+expression+");",{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText;
-  return new Function(...Object.keys(bindings),compiled+"return result;")(...Object.values(bindings));
+  return runFixture(compiled+"return result;", bindings);
 }
 const textOf=node=>typeof node==="string"||typeof node==="number"?String(node):!node||typeof node!=="object"?"":[node.props?.children].flat(Infinity).map(textOf).join("");
 const button=(tree,label)=>findNode(tree,node=>node.type==="button"&&textOf(node)===label);
@@ -85,7 +86,7 @@ test("keyboard center controls complete A/B measurement with labeled coordinates
     assert.match(textOf(findNode(tree,node=>node.props?.role==="status")),/mi.*km.*°/);
     assert.match(textOf(tree),/approximate, not survey or evidence/);
     h.center.lng=-96;button(tree,"Use map center for new point A").props.onClick();
-    assert.deepEqual(h.state.scienceProbePoints,[[-96,38]]);
+    assert.deepEqual(structuredClone(h.state.scienceProbePoints),[[-96,38]]);
     cleanup();assert.equal(h.listeners.size,0);
   }
 });
@@ -93,9 +94,9 @@ test("keyboard center controls complete A/B measurement with labeled coordinates
 test("pointer input retains append, third-point restart, and pause behavior alongside center input",()=>{
   const h=harness();h.begin(1);
   const cleanup=h.commitFocus();assert.equal(h.focusCalls.length,0,"pointer launch must not autofocus another control");
-  h.pointer([-98,38]);h.pointer([-97,38]);assert.deepEqual(h.state.scienceProbePoints,[[-98,38],[-97,38]]);
-  h.pointer([-96,39]);assert.deepEqual(h.state.scienceProbePoints,[[-96,39]]);assert.equal(h.state.playing,false);
-  h.bindings().finishScienceProbe();h.pointer([-95,40]);assert.deepEqual(h.state.scienceProbePoints,[[-96,39]]);
+  h.pointer([-98,38]);h.pointer([-97,38]);assert.deepEqual(structuredClone(h.state.scienceProbePoints),[[-98,38],[-97,38]]);
+  h.pointer([-96,39]);assert.deepEqual(structuredClone(h.state.scienceProbePoints),[[-96,39]]);assert.equal(h.state.playing,false);
+  h.bindings().finishScienceProbe();h.pointer([-95,40]);assert.deepEqual(structuredClone(h.state.scienceProbePoints),[[-96,39]]);
   cleanup();
 });
 
@@ -144,7 +145,7 @@ test("Done retains completed points, Edit resumes keyboard entry, and Clear remo
   assert.equal(h.state.scienceProbePoints.length,2);assert.ok(button(tree,"Edit"));assert.equal(button(tree,"Pan map with keyboard"),undefined);
   h.document.activeElement=h.origin;button(tree,"Edit").props.onClick({detail:0,currentTarget:h.origin});
   cleanup=h.commitFocus();assert.equal(h.document.activeElement,h.centerButton);
-  button(h.render(),"Clear").props.onClick();assert.equal(h.render(),false);assert.deepEqual(h.state.scienceProbePoints,[]);
+  button(h.render(),"Clear").props.onClick();assert.equal(h.render(),false);assert.deepEqual(structuredClone(h.state.scienceProbePoints),[]);
   cleanup();
 });
 

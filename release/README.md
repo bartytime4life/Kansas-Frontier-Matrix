@@ -180,7 +180,7 @@ No second release-decision root, receipt home, proof home, policy home, or publi
 | `PromotionDecision` | **CONFIRMED proposed bounded shape** | Nonempty fixtures and dedicated tests exist; a shape-valid decision is not an authenticated release decision. |
 | Promotion gates | **CONFIRMED bounded fixture proof** | `make publish-check` runs review and promotion-gate fixtures/tests, including bounded A–G semantics; it does not evaluate a live candidate or emit a transition. |
 | Pass 12 Rego release gate | **CONFIRMED executable / `PROPOSED_INACTIVE`** | Canonical policy source defaults deny and has native tests plus checksum-pinned OPA CI; no active repository-wide bundle or release approval is established. |
-| `RollbackCard` | **CONFIRMED proposed fixture-first candidate profile** | Closed schema, bounded validator, valid/invalid fixtures, and readiness checks exist; two root JSON cards remain documentation placeholders and no rollback is executed. |
+| `RollbackCard` | **CONFIRMED proposed fixture-first candidate profile** | Closed schema, bounded validator, valid/invalid fixtures, and readiness checks exist; no root JSON card exists and no rollback is executed. |
 | Release alias verification | **CONFIRMED fixture-only preflight / `PROPOSED_INACTIVE`** | Deterministic checks cover declared initial bind, advance, correction, and rollback cases; no live alias is resolved or mutated. |
 | Review records | **HOLD** | Parent guidance exists; accountable authenticated review records were not established from the inspected release lane. |
 | Candidate assembly | **BOUNDED_SYNTHETIC_DRY_RUN / HOLD** | `make release-dry-run` exercises five no-write denial paths and a shared synthetic identity-closure proof. It does not assemble a real candidate. |
@@ -632,7 +632,7 @@ It does not activate a policy bundle, resolve evidence, verify attestations, aut
 
 ### `rollback-drill`
 
-Current bounded behavior inspects proposed RollbackCard shape, fixtures, root placeholder cards, helper placeholders, and published-alias readiness.
+Current bounded behavior inspects proposed RollbackCard shape, fixtures, the empty root-card inventory, helper placeholders, and published-alias readiness.
 
 It does not select a live target, verify current public state, mutate aliases, invalidate API/CDN/tile/catalog/search/AI caches, restore bytes, issue notices, or emit rollback receipts.
 
