@@ -35,6 +35,10 @@ env:
   PYTHONHASHSEED: "0"
   TZ: UTC
 
+concurrency:
+  group: map-georeference-control-point-set-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   validate:
     name: validate-georeference-control-point-set
