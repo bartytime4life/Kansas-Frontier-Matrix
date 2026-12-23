@@ -10,3 +10,4 @@ county shape. `app/county-poster.ts` draws one SVG. The preview, the print and b
 - The population line breaks where a census has no count.
 - Fonts are whatever the device has, so `wrap` allows wide letters. Check long names such as Pottawatomie after changing sizes.
 - The PNG is drawn in the visitor's browser, below the 16.7 million pixel limit of Safari on phones. The SVG has no size limit.
+- The latest count's label is left out where it would touch the peak's (Haskell, Kearny, Lyon and Stanton, for example). The caption always gives it.

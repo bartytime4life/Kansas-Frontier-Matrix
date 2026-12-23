@@ -2486,8 +2486,10 @@ body { font-size: 14px; }
 }
 
 @media print {
-  body * { visibility: hidden !important; }
-  .primary-workspace-surface, .primary-workspace-surface * { visibility: visible !important; }
+  /* Only while a report or story workspace is open. This file loads on every page, and the rest must still print. */
+  .skip-link { display: none; }
+  body:has(.primary-workspace-surface) * { visibility: hidden !important; }
+  body .primary-workspace-surface, body .primary-workspace-surface * { visibility: visible !important; }
   .primary-workspace-surface { position: absolute; top: 0; overflow: visible; background: white; color: #172f2b; }
   .primary-workspace-header nav, .draft-state small, .snapshot-context, .report-evidence-column, .story-scene-list, .scene-editor, .story-player-controls { display: none !important; }
   .primary-workspace-header { display: block; min-height: 0; background: white; color: #172f2b; box-shadow: none; }

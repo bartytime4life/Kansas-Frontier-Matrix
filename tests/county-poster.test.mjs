@@ -55,6 +55,21 @@ test("the population line shows the counts and breaks where there is none", () =
   assert.equal(gap.match(/fill="none"/g).length, 2);
 });
 
+test("the peak and latest counts never print over each other", () => {
+  let single = 0;
+  for (const county of counties) for (const { id: size } of poster.SIZES) {
+    const labels = [...poster.posterSvg(county, "people", size, MADE).matchAll(/<text x="([^"]+)" y="([^"]+)"[^>]*font-size="([^"]+)" font-weight="700"[^>]*text-anchor="([^"]+)"[^>]*>([\d,]+ in \d{4})</g)].map(([, x, y, fontSize, anchor, words]) => {
+      const wide = words.length * fontSize * 0.6, left = anchor === "start" ? +x : anchor === "end" ? x - wide : x - wide / 2;
+      return { left, right: left + wide, y: +y, size: +fontSize };
+    });
+    assert.ok(labels.length === 1 || labels.length === 2, county.slug);
+    if (labels.length === 1) { single++; continue; }
+    const [a, b] = labels;
+    assert.ok(a.right < b.left || b.right < a.left || Math.abs(a.y - b.y) > a.size, `${county.slug} ${size}`);
+  }
+  assert.ok(single > 0 && single < counties.length, "some counties peak at the latest count, most do not");
+});
+
 test("the atlas drawing and its terms stay together", () => {
   for (const county of counties) {
     assert.ok(poster.posterSvg(county, "shape", "poster", MADE).includes(county.shape));
