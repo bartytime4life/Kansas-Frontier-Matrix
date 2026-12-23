@@ -635,6 +635,8 @@ for (const [width, height] of [[1440, 900], [390, 844], [568, 320]]) {
       await p.evaluate(`document.querySelector('main a').focus({preventScroll:true})`);
       await p.key('Home', 'Home', 36);
       await p.wait(`(${state}).top<=1`, 'native Home returns the reading area to its beginning');
+      // Chromium also drops PageDown while the Home animation is finishing.
+      await labsScrollSettled(p, 'main', 'River Flow');
       await p.key('PageDown', 'PageDown', 34);
       await p.wait(`(${state}).top>10`, 'native PageDown advances the actual reading area');
       states.push({ phase: 'page-down', ...await p.evaluate(state) });
