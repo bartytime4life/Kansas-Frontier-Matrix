@@ -11,7 +11,8 @@ this validator does real checks against the repository:
   match the recorded digest; released artifacts live under ``published_root``;
 * the ``sha256sums.txt`` proof lists exactly the released files, with matching
   digests;
-* every local reference resolves to a file (URLs are left unresolved);
+* local references resolve to files, including the named rollback section
+  and the shared procedure for archived decisions (URLs are left unresolved);
 * all candidate decisions satisfy the promotion schema, declare owner approval
   for this run and bind the candidate by hash or exact archived pins;
 * the candidate manifest has the same release id and version, approved rights,
@@ -27,6 +28,7 @@ import argparse
 import hashlib
 import importlib.util
 import json
+import posixpath
 import re
 import sys
 from pathlib import Path
@@ -50,13 +52,13 @@ ERROR_CODES = {
     "FILE_NOT_FOUND", "FILE_READ_ERROR", "FILE_TOO_LARGE", "INPUT_SYMLINK_DENIED",
     "JSON_INVALID", "JSON_DUPLICATE_KEY", "JSON_NONFINITE_NUMBER", "ROOT_NOT_OBJECT",
     "SCHEMA_UNAVAILABLE", "HASHING_UNAVAILABLE",
-    "CANDIDATE_SCHEMA_UNAVAILABLE", "CANDIDATE_HASHING_UNAVAILABLE",
+    "CANDIDATE_SCHEMA_UNAVAILABLE", "CANDIDATE_HASHING_UNAVAILABLE", "ROLLBACK_SECTION_UNREADABLE",
 }
 
 
-def _load_candidate_module():
-    path = ROOT / "tools/validators/release/validate_release_manifest.py"
-    spec = importlib.util.spec_from_file_location("_kfm_validate_release_manifest", path)
+def _load_module(name: str, relative: str):
+    path = ROOT / "tools/validators" / relative
+    spec = importlib.util.spec_from_file_location(name, path)
     if spec is None or spec.loader is None:
         raise ImportError(path)
     module = importlib.util.module_from_spec(spec)
@@ -65,7 +67,9 @@ def _load_candidate_module():
     return module
 
 
-_CANDIDATE = _load_candidate_module()
+_CANDIDATE = _load_module("_kfm_validate_release_manifest", "release/validate_release_manifest.py")
+_LINKS = _load_module("_kfm_release_links", "docs/link-check/check_links.py")
+SHARED_ROLLBACK = "docs/domains/settlements-infrastructure/kansas-county-history.md"
 Finding = _CANDIDATE.Finding
 ValidationResult = _CANDIDATE.ValidationResult
 
@@ -175,6 +179,75 @@ def _record_path(root: Path, ref: str, lane: str) -> Path | None:
     return path if _regular_file(path) else None
 
 
+def _rollback_section(path: Path, fragment: str) -> list[str]:
+    """Select one visible Markdown heading and its body, excluding examples."""
+    if not _regular_file(path) or path.stat().st_size > _LINKS.MAX_MARKDOWN_BYTES:
+        return []
+    found = False
+    level = 0
+    body = []
+    previous = ""
+    for _, line in _LINKS._visible_markdown_lines(path.read_text(encoding="utf-8")):
+        # A setext heading or HTML id can take the fragment from the ATX heading.
+        if any(m[2] == fragment for m in _LINKS.HTML_ANCHOR_RE.finditer(_LINKS._mask_code_spans(line))):
+            return []
+        if previous and _LINKS.SETEXT_RE.match(line):
+            if _LINKS._github_slug(previous) == fragment:
+                return []
+            if level and level >= (1 if line.lstrip().startswith("=") else 2):
+                level = 0
+                body.pop()  # The preceding line belongs to the new heading.
+            previous = ""
+            continue
+        heading = _LINKS.ATX_HEADING_RE.match(line)
+        previous = ""
+        if heading:
+            depth = len(heading.group(1))
+            if _LINKS._github_slug(heading.group(2)) == fragment:
+                if found:
+                    return []  # A duplicate can divert the original link.
+                found, level = True, depth
+            elif depth <= level:
+                level = 0
+        elif line.strip() and not line.startswith(("    ", "\t")):
+            previous = line
+            if level:
+                body.append(line)
+    return body
+
+
+def _rollback_problem(root: Path, ref: str, archived: bool) -> str | None:
+    """Check the approved reference before copying bytes and on every replay."""
+    if _is_url(ref):
+        return None  # No network or assertion of remote availability.
+    path = _local_path(root, ref)
+    if path is None or not _regular_file(path):
+        return "REFERENCE_UNRESOLVED"
+    name, separator, fragment = ref.partition("#")
+    if not separator or path.suffix.lower() not in _LINKS.MARKDOWN_SUFFIXES:
+        return None
+    try:
+        body = _rollback_section(path, fragment) if fragment else []
+        if not body:
+            return "ROLLBACK_SECTION_UNRESOLVED"
+        if archived:
+            # The first 17 releases share one four-step procedure. Require its
+            # link in the affected section, not in the page's navigation.
+            if name != SHARED_ROLLBACK:
+                target = posixpath.relpath(SHARED_ROLLBACK, posixpath.dirname(name)) + "#rollback"
+                # Match the complete inline link, excluding images and escaped examples.
+                link = re.compile(r"(?<![!\\])\[[^\[\]]+\]\(" + re.escape(target) + r"\)")
+                if not any(link.search(_LINKS._mask_code_spans(line)) for line in body):
+                    return "ROLLBACK_PROCEDURE_UNRESOLVED"
+                body = _rollback_section(root / SHARED_ROLLBACK, "rollback")
+            steps = [m[1] for line in body if (m := re.match(r"^([0-9]+)\.\s+\S", line))]
+            if steps != ["1", "2", "3", "4"]:
+                return "ROLLBACK_PROCEDURE_UNRESOLVED"
+    except (OSError, UnicodeError):
+        return "ROLLBACK_SECTION_UNREADABLE"
+    return None
+
+
 def approval_findings(
     candidate: Mapping[str, Any], candidate_ref: str, released_at: str, root: Path
 ) -> list[Finding]:
@@ -218,6 +291,11 @@ def approval_findings(
         return [Finding("RELEASE_TIME_INVALID", "/temporal/released_at")]
 
     findings = []
+    problem = _rollback_problem(
+        root, candidate["lineage"]["rollback_ref"], any(ref in LEGACY_DECISION_BINDINGS for ref in refs)
+    )
+    if problem:
+        findings.append(Finding(problem, "/lineage/rollback_ref"))
     seen_ids = set()
     for index, ref in enumerate(refs):
         loc = f"/promotion_decision_refs/{index}"

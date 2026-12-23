@@ -119,10 +119,12 @@ authentication and signing are not set up, so the manifest records those as not 
 
 v1 was released on 2026-12-22. A `RollbackCard` is only written when a real trigger happens
 (the schema requires the trigger and the time it was detected), so none is filed in advance. If
-v1 has to be pulled:
+v1 has to be pulled, use these steps for the affected dataset.
 
-1. File a `RollbackCard` in `release/rollback_cards/settlements-infrastructure/` with
-   disposition `WITHDRAWAL_CANDIDATE` and the reason (for example `RIGHTS_CHANGE`).
+1. File a `RollbackCard` under `release/rollback_cards/<domain>/` using the domain from the
+   affected dataset’s release manifest. County history uses `settlements-infrastructure`.
+   A groundwater withdrawal uses `hydrology`. Record the trigger, detection time, reason
+   (for example `RIGHTS_CHANGE`) and disposition `WITHDRAWAL_CANDIDATE`.
 2. Stop serving `v1` from any API or map layer and clear their caches.
 3. Keep the `v1` files and this card in git as the record of what was published.
 4. Fix the problem in a `v2` directory; never rewrite `v1` in place.
