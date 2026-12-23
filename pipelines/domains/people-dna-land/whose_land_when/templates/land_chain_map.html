@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Whose land, and when</title>
+<style>
+:root{--bg:#101923;--panel:#182532;--ink:#edf1f4;--soft:#a9b8c5;--line:#33475a;--gold:#e0b04c;--blue:#6fb1d6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+.bar{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 20px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:14px;color:var(--soft)}
+.chip{border:1px solid var(--gold);color:var(--gold);border-radius:4px;padding:3px 9px}
+main{max-width:1240px;margin:0 auto;padding:22px 20px 48px}
+h1{font:600 32px/1.15 Georgia,serif;margin:0 0 6px}h2{font:600 21px/1.3 Georgia,serif;margin:0 0 8px}
+.lede{color:var(--soft);margin:0 0 16px;max-width:75ch}
+.cols{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(300px,1fr);gap:28px;align-items:start}
+canvas{width:100%;aspect-ratio:1000/530;display:block;background:var(--panel);border-radius:6px;cursor:crosshair;touch-action:pan-y}
+label{display:block;margin:12px 0 4px}input[type=range]{width:100%;accent-color:var(--gold)}
+input[type=text]{font:inherit;padding:8px 10px;border-radius:5px;border:1px solid var(--line);background:var(--panel);color:var(--ink);width:100%}
+button{font:inherit;padding:8px 14px;border-radius:5px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;padding:0;margin:10px 0;list-style:none;font-size:14px;color:var(--soft)}.key i{display:inline-block;width:13px;height:13px;border-radius:2px;margin-right:6px;vertical-align:-2px}
+ol.chain{list-style:none;padding:0;margin:0}ol.chain li{padding:10px 0;border-top:1px solid var(--line)}
+.when{color:var(--soft);font-size:14px}.later{opacity:.55}a{color:var(--blue)}.small{font-size:14px;color:var(--soft)}
+@media(max-width:860px){.cols{grid-template-columns:1fr}main{padding:16px 14px 40px}h1{font-size:26px}.bar{padding:8px 14px}}
+</style>
+</head>
+<body>
+<div class="bar"><span class="chip" title="not_legal_boundary">Not a legal boundary</span><span id="slot"></span></div>
+<main>
+<h1>Whose land, and when</h1>
+<p class="lede" id="lede"></p>
+<div class="cols">
+<div>
+<canvas id="map" aria-label="Map of Kansas survey sections, colored by what the records say in the chosen year"></canvas>
+<label for="year">Year: <strong id="yearText"></strong></label><input type="range" id="year" min="1824" max="1900" value="1846">
+<ul class="key" id="key"></ul>
+<p><button type="button" id="zoomOut" hidden>Show all of Kansas</button></p>
+</div>
+<section aria-live="polite">
+<label for="find" style="margin-top:0">Find a section by number</label><input type="text" id="find" placeholder="T8S R14E section 10" autocomplete="off">
+<p class="small" id="findNote">Or select a place on the map. The first selection zooms in.</p>
+<div id="detail"></div>
+</section>
+</div>
+</main>
+<script>
+const DATA = /*MODULE_DATA*/null;
+const $ = id => document.getElementById(id), el = (t, x, a = {}) => { const e = document.createElement(t); if (x) e.textContent = x; for (const k in a) e.setAttribute(k, a[k]); return e; };
+const safeLink = u => /^https:\/\//.test(u || "") ? u : null;
+const day = iso => new Date(iso + "T00:00:00Z").toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" });
+const words = { ceded: "Ceded to the United States by the", ceded_in_trust: "Ceded in trust, to be sold, by the", reserved: "Kept as a reservation by the", assigned: "Set aside for the", recognized: "Acknowledged as territory of the", transferred: "Transferred to the", promised: "Promised to the", claim_released: "Claim given up by the", allotment_provided: "Division among families allowed for the", sale_authorized: "Opened for sale. Land of the", terms_changed: "Sale terms changed for land of the", named: "Named, effect on this tract not clear, for the" };
+const colors = ["#2b3b4a", "#e0b04c", "#56728a", "#79b88a"], names = ["No record yet by this year", "Set aside for or kept by a Nation", "Ceded or opened for sale", "Morrill Act patent issued"];
+const S = DATA.sections, L = DATA.links, k = Math.cos(38.5 * Math.PI / 180), Q = DATA.scale;
+const box = S.map(s => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (let i = 0; i < s[1].length; i += 2) { a = Math.min(a, s[1][i]); c = Math.max(c, s[1][i]); b = Math.min(b, s[1][i + 1]); d = Math.max(d, s[1][i + 1]); } return [a / Q, b / Q, c / Q, d / Q]; });
+const cv = $("map"), g = cv.getContext("2d"), whole = { lon: -98.32, lat: 38.5, span: 7.8 };
+let view = { ...whole }, year = 1846, picked = -1, queued = false;
+const P = (lon, lat) => { const s = cv.width / view.span; return [(lon - view.lon) * s + cv.width / 2, (view.lat - lat) * s / k + cv.height / 2]; };
+const U = (x, y) => { const s = cv.width / view.span; return [(x - cv.width / 2) / s + view.lon, view.lat - (y - cv.height / 2) * k / s]; };
+// The state in a year uses only links that cover at least half of the section.
+function state(s) {
+  const end = `${year}-12-31`; let ceded = false, open = false, patent = false;
+  for (const [i, share] of s[2]) { const l = L[i]; if (!l.valid_from || l.valid_from > end) continue; if (l.stage === "patent") patent = true; if (share !== null && share < .5) continue;
+    if (l.stage === "reservation" && (!l.valid_to || l.valid_to > end)) open = true; if (l.stage === "cession" && /^(ceded|ceded_in_trust|sale_authorized)$/.test(l.event)) ceded = true; }
+  return patent ? 3 : open ? 1 : ceded ? 2 : 0;
+}
+function draw() {
+  queued = false; const dpr = Math.min(devicePixelRatio || 1, 2), w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  g.clearRect(0, 0, w, h); const [x0, y1] = U(0, 0), [x1, y0] = U(w, h), near = view.span < 1.2, paths = colors.map(() => new Path2D());
+  S.forEach((s, i) => { const b = box[i]; if (b[2] < x0 || b[0] > x1 || b[3] < y0 || b[1] > y1) return; const p = paths[state(s)]; for (let j = 0; j < s[1].length; j += 2) { const q = P(s[1][j] / Q, s[1][j + 1] / Q); j ? p.lineTo(q[0], q[1]) : p.moveTo(q[0], q[1]); } p.closePath(); });
+  paths.forEach((p, i) => { g.fillStyle = colors[i]; g.fill(p); g.strokeStyle = near ? "#101923" : colors[i]; g.lineWidth = near ? dpr : .6; g.stroke(p); });
+  g.strokeStyle = "#8fa3b5"; g.lineWidth = 1.2 * dpr; for (const r of DATA.kansas) { g.beginPath(); r.forEach((q, i) => { const v = P(q[0], q[1]); i ? g.lineTo(v[0], v[1]) : g.moveTo(v[0], v[1]); }); g.stroke(); }
+  if (picked >= 0) { const s = S[picked]; g.beginPath(); for (let j = 0; j < s[1].length; j += 2) { const q = P(s[1][j] / Q, s[1][j + 1] / Q); j ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); } g.closePath(); g.strokeStyle = "#fff"; g.lineWidth = 3 * dpr; g.stroke(); }
+}
+const later = () => { if (!queued) { queued = true; requestAnimationFrame(draw); } };
+const read = id => { const m = /^KS06(\d{3})\d([NS])(\d{3})\d([EW])\dSN(\d{2})/.exec(id); return m ? { t: +m[1], td: m[2], r: +m[3], rd: m[4], s: +m[5] } : null; };
+const title = id => { const m = read(id); return m ? `Section ${m.s}, T${m.t}${m.td} R${m.r}${m.rd}` : id; };
+function detail() {
+  const d = $("detail"); d.replaceChildren(); if (picked < 0) return; const s = S[picked]; d.append(el("h2", title(s[0]))); const list = el("ol", "", { class: "chain" });
+  for (const [i, share] of s[2]) { const l = L[i], li = el("li"), it = DATA.instruments[l.instrument_id];
+    if (!l.valid_from || l.valid_from > `${year}-12-31`) li.className = "later";
+    li.append(el("div", l.valid_from ? day(l.valid_from) + (l.stage === "reservation" ? l.valid_to ? ` to ${day(l.valid_to)}` : ", no recorded end" : "") : "No date in the record", { class: "when" }));
+    li.append(el("div", l.nation ? `${words[l.event] || l.event} ${l.nation}.` : l.stage === "patent" ? `Patent issued${l.acres ? ` for ${l.acres} acres` : ""}, Morrill Act.` : `College land: ${l.university}${l.acres ? `, ${l.acres} acres` : ""}.`));
+    const bits = []; if (l.royce) bits.push(`Royce area ${l.royce}`); if (share !== null && share < .995) bits.push(`covers ${share < .01 ? "under 1" : Math.round(share * 100)}% of the section`); if (l.unclear_after) bits.push(`status after ${l.unclear_after.slice(0, 4)} is not clear`); if (l.basis) bits.push(l.basis);
+    const small = el("div", bits.join("; "), { class: "small" }); if (it && safeLink(it.text_url)) { if (bits.length) small.append(". "); small.append(el("a", it.title, { href: it.text_url, target: "_blank", rel: "noreferrer" })); } else if (it) small.append(`${bits.length ? ". " : ""}${it.title}`); li.append(small); list.append(li); }
+  d.append(list); const c = DATA.coverage; d.append(el("p", `Not loaded: allotments to individuals or families, and homestead, cash and railroad patents. ${c.reservation.note}.`, { class: "small" }));
+}
+function choose(i, zoom) { picked = i; if (zoom && i >= 0) { const b = box[i]; view = { lon: (b[0] + b[2]) / 2, lat: (b[1] + b[3]) / 2, span: .7 }; $("zoomOut").hidden = false; } detail(); later(); }
+cv.addEventListener("click", e => { const r = cv.getBoundingClientRect(), [x, y] = U((e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height); const i = box.findIndex(b => x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3]); if (i >= 0) choose(i, view.span > 1.2); });
+$("zoomOut").addEventListener("click", () => { view = { ...whole }; $("zoomOut").hidden = true; later(); });
+$("year").addEventListener("input", e => { year = +e.target.value; $("yearText").textContent = year; detail(); later(); });
+$("find").addEventListener("change", e => { const m = /T?\s*(\d+)\s*([NS])\s*,?\s*R?\s*(\d+)\s*([EW])\D*(\d+)/i.exec(e.target.value); const i = m ? S.findIndex(s => { const q = read(s[0]); return q && q.t === +m[1] && q.td === m[2].toUpperCase() && q.r === +m[3] && q.rd === m[4].toUpperCase() && q.s === +m[5]; }) : -1; $("findNote").textContent = i >= 0 ? "" : "No loaded section matches. Write it like T8S R14E section 10."; if (i >= 0) choose(i, true); });
+names.forEach((n, i) => { const li = el("li"), c = el("i"); c.style.background = colors[i]; li.append(c, n); $("key").append(li); });
+const slot = $("slot"), A = DATA.label_slot; for (const n of [...A.notices, ...A.labels]) { const src = safeLink(n.svg_url || n.img_url); if (src) slot.append(el("img", "", { src, alt: "", height: 24 })); slot.append(el("strong", n.name || ""), " " + (n.default_text || "") + " "); } if (A.message) slot.append(A.message);
+$("yearText").textContent = year; $("lede").textContent = `${S.length.toLocaleString("en-US")} square-mile survey sections and what federal records say happened to each. Internal draft: no Nation named here has reviewed it. A color shows what is recorded, not who lived on the land.`;
+addEventListener("resize", later); draw();
+</script>
+</body>
+</html>

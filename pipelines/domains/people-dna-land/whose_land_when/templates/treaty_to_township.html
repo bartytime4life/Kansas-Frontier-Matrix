@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>How a treaty became a township</title>
+<style>
+:root{--bg:#101923;--panel:#182532;--ink:#edf1f4;--soft:#a9b8c5;--line:#33475a;--gold:#e0b04c;--blue:#6fb1d6;--green:#79b88a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Georgia,"Times New Roman",serif}
+button,input,.chip,.meta,figcaption,.slot{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+.bar{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 20px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.chip{border:1px solid var(--gold);color:var(--gold);border-radius:4px;padding:3px 9px;font-size:14px}
+.slot{font-size:14px;color:var(--soft)}
+.slot img{height:24px;vertical-align:middle;margin-right:6px}
+main{max-width:1180px;margin:0 auto;padding:24px 20px 48px}
+h1{font-size:34px;line-height:1.15;margin:0 0 8px;font-weight:600;text-wrap:balance}
+h2{font-size:24px;line-height:1.25;margin:0 0 10px;font-weight:600;text-wrap:balance}
+.lede{color:var(--soft);max-width:62ch;margin:0 0 20px}
+.stage{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr);gap:28px;align-items:start}
+figure{margin:0}
+svg{width:100%;height:auto;display:block;background:var(--panel);border-radius:6px}
+figcaption{font-size:14px;color:var(--soft);padding-top:8px}
+.meta{font-size:14px;color:var(--soft);margin:0 0 6px}
+#text p{margin:0 0 12px}
+#text ul{margin:0 0 12px;padding-left:20px}
+a{color:var(--blue)}
+nav{display:flex;gap:10px;align-items:center;margin-top:18px}
+button{font-size:16px;padding:10px 18px;border-radius:5px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button.next{background:var(--gold);border-color:var(--gold);color:#1b1503}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+label{font-family:system-ui,sans-serif;font-size:15px;display:block;margin:14px 0}
+input[type=range]{width:100%;accent-color:var(--gold)}
+.state{fill:none;stroke:#5a7186}.area{fill:var(--gold);fill-opacity:.28;stroke:var(--gold)}
+.here{fill:none;stroke:var(--ink)}
+.sq{fill:transparent;stroke:#7d93a6}.sq.on{fill:var(--green);fill-opacity:.6}.sq.undated{fill:var(--blue);fill-opacity:.35}.sq.pick,.sq:focus-visible{stroke:var(--ink);outline:none;fill-opacity:.85}
+svg text{fill:var(--ink);font-family:system-ui,sans-serif;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+@media(max-width:820px){.stage{grid-template-columns:1fr;gap:18px}h1{font-size:27px}main{padding:18px 16px 40px}.bar{padding:8px 16px}}
+</style>
+</head>
+<body>
+<div class="bar"><span class="chip" title="not_legal_boundary">Not a legal boundary</span><span class="slot" id="slot"></span></div>
+<main>
+<h1>How a treaty became a township</h1>
+<p class="lede" id="lede"></p>
+<div class="stage">
+<figure><svg id="map" role="group" aria-labelledby="cap"></svg><figcaption id="cap"></figcaption></figure>
+<section><div id="text" aria-live="polite"></div>
+<nav aria-label="Steps"><button id="back" type="button">Back</button><button id="next" class="next" type="button">Next</button><span class="meta" id="count" style="margin:0"></span></nav></section>
+</div>
+</main>
+<script>
+const DATA = /*MODULE_DATA*/null;
+const $ = id => document.getElementById(id), NS = "http://www.w3.org/2000/svg";
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const el = (tag, text, attrs = {}) => { const e = document.createElement(tag); if (text) e.textContent = text; for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+const svg = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+const safeLink = url => /^https:\/\//.test(url || "") ? url : null;
+const day = iso => new Date(iso + "T00:00:00Z").toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" });
+
+// Flat drawing units: one degree of latitude is 100.
+const midLat = 38.5, kx = 100 * Math.cos(midLat * Math.PI / 180);
+const pt = ([lon, lat]) => [(lon + 102.1) * kx, (40.05 - lat) * 100];
+const path = rings => rings.map(r => "M" + r.map(p => pt(p).map(n => n.toFixed(3)).join(" ")).join("L") + "Z").join("");
+const box = (points, pad) => { const xs = points.map(p => p[0]), ys = points.map(p => p[1]); const x = Math.min(...xs), y = Math.min(...ys), w = Math.max(...xs) - x, h = Math.max(...ys) - y, m = Math.max(w, h) * pad; return [x - m, y - m, w + 2 * m, h + 2 * m]; };
+const stateBox = box(DATA.kansas.flat().map(pt), .03);
+const ratio = stateBox[2] / stateBox[3];
+const fit = b => { const w = Math.max(b[2], b[3] * ratio), h = w / ratio; return [b[0] + b[2] / 2 - w / 2, b[1] + b[3] / 2 - h / 2, w, h]; };
+const townBox = fit(box(DATA.outline.map(pt), .08));
+
+// Even points along a ring, starting at its north-west corner and running clockwise, so two outlines can be blended.
+function even(points, n) {
+  let ring = points.slice(0, -1);
+  const area = ring.reduce((s, p, i) => { const q = ring[(i + 1) % ring.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0);
+  if (area < 0) ring.reverse();
+  const b = box(ring, 0); let start = 0, best = Infinity;
+  ring.forEach((p, i) => { const d = (p[0] - b[0]) / (b[2] || 1) + (p[1] - b[1]) / (b[3] || 1); if (d < best) { best = d; start = i; } });
+  ring = ring.slice(start).concat(ring.slice(0, start)); ring.push(ring[0]);
+  const at = [0]; for (let i = 1; i < ring.length; i++) at.push(at[i - 1] + Math.hypot(ring[i][0] - ring[i - 1][0], ring[i][1] - ring[i - 1][1]));
+  const total = at.at(-1), out = []; let j = 1;
+  for (let i = 0; i < n; i++) { const d = total * i / n; while (at[j] < d) j++; const t = (d - at[j - 1]) / (at[j] - at[j - 1] || 1); out.push([ring[j - 1][0] + (ring[j][0] - ring[j - 1][0]) * t, ring[j - 1][1] + (ring[j][1] - ring[j - 1][1]) * t]); }
+  return out;
+}
+
+const map = $("map"), layers = {};
+for (const name of ["state", "area", "grid", "here"]) map.append(layers[name] = svg("g", {}));
+const stateLine = svg("path", { class: "state", d: path(DATA.kansas) }); layers.state.append(stateLine);
+const areaShape = svg("path", { class: "area" }); layers.area.append(areaShape);
+const here = svg("path", { class: "here", d: path([DATA.outline]) }); layers.here.append(here);
+let view = fit(stateBox), chosen = null;
+const squares = DATA.sections.map(s => {
+  const g = svg("g", {}), p = svg("path", { class: "sq", d: path(s.rings) }), c = pt(s.center), t = svg("text", { x: c[0], y: c[1] });
+  t.textContent = s.label; g.append(p, t); layers.grid.append(g);
+  const pick = () => { if (steps[now].kind === "patents") { chosen = chosen === s ? null : s; paint(); status(); setView(view); } };
+  p.addEventListener("click", pick);
+  p.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } });
+  return { s, p, t };
+});
+function setView(b) {
+  view = b; map.setAttribute("viewBox", b.map(n => n.toFixed(4)).join(" ")); const u = b[2] / 1000;
+  stateLine.setAttribute("stroke-width", 1.6 * u); areaShape.setAttribute("stroke-width", 2 * u); here.setAttribute("stroke-width", 2.5 * u);
+  for (const q of squares) { q.p.setAttribute("stroke-width", (chosen === q.s ? 4 : 1.2) * u); q.t.setAttribute("font-size", 20 * u); }
+}
+
+const effect = { ceded: "ceded to the United States", ceded_in_trust: "ceded in trust, to be sold", reserved: "kept as a reservation", assigned: "set aside for", recognized: "acknowledged as the territory of", transferred: "transferred to", promised: "promised to", claim_released: "claim given up", allotment_provided: "opened to division among families", sale_authorized: "opened for sale", terms_changed: "terms changed", named: "named; what it did to this tract is not clear" };
+const years = DATA.sections.flatMap(s => s.patents.filter(p => p.stage === "patent").map(p => +p.valid_from.slice(0, 4)));
+const first = years.length ? Math.min(...years) : null, last = years.length ? Math.max(...years) : null;
+let year = last;
+const main = step => step.areas.map(a => a.royce).sort((a, b) => size(b) - size(a))[0];
+const size = royce => { const b = box((DATA.areas[royce] || [[[0, 0]]]).flat().map(pt), 0); return b[2] * b[3]; };
+const steps = [{ kind: "before" }, ...DATA.steps.map(s => ({ kind: "treaty", ...s })), { kind: "survey" }, { kind: "patents" }, { kind: "missing" }, { kind: "questions" }];
+let now = 0, frame = 0;
+
+function words() {
+  const s = steps[now], box = $("text"); box.replaceChildren();
+  const add = (tag, text) => { const e = el(tag, text); box.append(e); return e; };
+  if (s.kind === "before") {
+    add("h2", "Before the first treaty on this list");
+    add("p", "The white outline is one survey township, about six miles on a side. It did not exist yet. People lived on, traveled through and cared for this land long before any paper named it.");
+    add("p", `The records here start in ${DATA.steps[0] ? DATA.steps[0].date.slice(0, 4) : "the 1800s"} because that is when the federal record starts, not when the history does.`);
+  } else if (s.kind === "treaty") {
+    const m = el("p", day(s.date), { class: "meta" }); box.append(m);
+    add("h2", s.title); add("p", s.summary);
+    const list = add("ul"); for (const a of s.areas) list.append(el("li", `Area ${a.royce}, ${a.nation}: ${a.effects.map(e => effect[e] || e).join("; ")}.${a.basis ? ` Note: ${a.basis}.` : ""}`));
+    add("p", `It touched ${s.sections} of this township's ${DATA.sections.length} sections.`);
+    if (safeLink(s.url)) { const p = add("p"); p.append(el("a", s.text_read ? "Read the text" : "Read about it (a later history, not the text itself)", { href: s.url, target: "_blank", rel: "noreferrer" }), s.stat ? ` (${s.stat})` : ""); }
+  } else if (s.kind === "survey") {
+    add("h2", "The outline becomes a grid");
+    add("p", "Surveyors measured the ceded land into townships about six miles square and cut each into 36 sections of about 640 acres. The grid follows compass lines. It ignores rivers, trails, villages and the shape of the land named in the treaty.");
+    add("p", "After this, land could be described and sold by number.");
+  } else if (s.kind === "patents") {
+    add("h2", "The sections change hands");
+    if (first === null) add("p", "No dated patent in the loaded records falls in this township. That is a gap in what is loaded, not proof that no land was sold.");
+    else {
+      const l = add("label"), out = el("strong", String(year)), r = el("input", "", { type: "range", min: first - 1, max: last, value: year });
+      l.append("Patents issued through ", out, r); r.addEventListener("input", () => { year = +r.value; out.textContent = year; paint(); status(); });
+      box.append(el("p", "", { id: "status" }));
+    }
+    const undated = DATA.sections.filter(q => q.patents.some(p => p.stage === "morrill" && !p.valid_from)).length;
+    if (undated) add("p", `Blue sections hold land on a college selection list with no patent date (${undated}).`);
+    if (first !== null || undated) add("p", "These patents went to colleges under the Morrill Act of 1862, or to people who bought the colleges' claims. Each state could sell such claims to fund a college, even for land in another state. Homestead, cash and railroad patents are not loaded yet.");
+    if (first !== null || undated) add("p", "Select a section to see its colleges.");
+    box.append(el("div", "", { id: "picked" }));
+  } else if (s.kind === "missing") {
+    add("h2", "What this page cannot show");
+    const list = add("ul");
+    for (const t of ["Who was living here at each date.", "Land that a Nation still holds today. The areas come from a list of land that was later ceded.", "Which family received which allotment.", "Homestead, cash and railroad patents.", "What the Nations' own histories say about these agreements, and how they were pressed to sign them."]) list.append(el("li", t));
+    add("p", DATA.caution);
+  } else {
+    add("h2", "Questions to talk about");
+    const list = add("ol");
+    for (const t of ["The treaty outline and the township grid describe the same ground. What does each one leave out?", "How many years passed between the first treaty here and the first patent? What might have happened in between?", "A college far away could be paid from land here. Who gained, who paid, and who was not asked?", "Which Nations are named here? Find what each one says today about this land, in its own words."]) list.append(el("li", t));
+  }
+  $("back").disabled = now === 0; $("next").disabled = now === steps.length - 1; $("count").textContent = `Step ${now + 1} of ${steps.length}`;
+}
+const paint = () => squares.forEach(q => {
+  const p = steps[now].kind === "patents" ? q.s.patents : [];
+  const live = steps[now].kind === "patents" && q.s.patents.length;
+  for (const [k, v] of [["tabindex", "0"], ["role", "button"], ["aria-label", `Section ${q.s.label}`], ["aria-pressed", String(chosen === q.s)]]) live ? q.p.setAttribute(k, v) : q.p.removeAttribute(k);
+  q.p.setAttribute("class", "sq" + (p.some(x => x.stage === "patent" && +x.valid_from.slice(0, 4) <= year) ? " on" : p.some(x => x.stage === "morrill" && !x.valid_from) ? " undated" : "") + (chosen === q.s ? " pick" : ""));
+});
+function status() {
+  if ($("status")) { const n = squares.filter(q => q.s.patents.some(p => p.stage === "patent" && +p.valid_from.slice(0, 4) <= year)).length; $("status").textContent = `${n} of ${squares.length} sections hold at least one of these patents.`; }
+  const picked = $("picked"); if (!picked) return; picked.replaceChildren(); if (!chosen) return;
+  picked.append(el("h2", `Section ${chosen.label}`));
+  const rows = chosen.patents.filter(p => p.stage === "morrill");
+  if (!rows.length) picked.append(el("p", "No Morrill Act record."));
+  const list = el("ul"); for (const p of rows) list.append(el("li", `${p.university}${p.acres ? `, ${p.acres} acres` : ""}, ${p.valid_from ? "patented " + day(p.valid_from) : "no patent date"}`)); picked.append(list);
+}
+function caption(s) {
+  $("cap").textContent = s.kind === "treaty" ? `Gold: area ${main(s)} in Royce's list, inside Kansas. White: the township.` : s.kind === "before" ? "Kansas today, for orientation, with the township outlined in white." : s.kind === "patents" ? "Green: at least one dated patent so far. Section numbers snake back and forth, as surveyors numbered them." : "The township and its sections.";
+}
+function draw() { paint(); words(); caption(steps[now]); status(); setView(view); }
+const blend = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+function go(to) {
+  const from = steps[now], step = steps[now = to]; chosen = null; cancelAnimationFrame(frame);
+  const near = !["before", "treaty"].includes(step.kind), target = near ? townBox : fit(stateBox), startView = view;
+  const lastTreaty = steps.slice(0, now + 1).filter(s => s.kind === "treaty").at(-1);
+  const morph = step.kind === "survey" && lastTreaty && from.kind === "treaty" && !calm;
+  if (step.kind === "treaty") areaShape.setAttribute("d", path(DATA.areas[main(step)] || []));
+  if (step.kind === "before") areaShape.setAttribute("d", "");
+  draw();
+  const finish = () => { setView(target); layers.grid.style.opacity = near ? 1 : 0; layers.grid.style.pointerEvents = near ? "" : "none"; if (near) areaShape.setAttribute("d", ""); here.style.display = ""; };
+  if (calm || (startView === target)) return finish();
+  let a, b; if (morph) { const biggest = DATA.areas[main(lastTreaty)].slice().sort((p, q) => { const s = r => { const k = box(r.map(pt), 0); return k[2] * k[3]; }; return s(q) - s(p); })[0]; a = even(biggest.map(pt), 240); b = even(DATA.outline.map(pt), 240); }
+  const t0 = performance.now(), length = morph ? 3200 : 700; if (!near) layers.grid.style.opacity = 0;
+  const tick = time => {
+    const raw = Math.min(1, Math.max(0, (time - t0) / length)), t = raw * raw * (3 - 2 * raw);
+    if (morph) {
+      const k = Math.min(1, raw / .75), e = k * k * (3 - 2 * k);
+      areaShape.setAttribute("d", "M" + a.map((p, i) => blend(p, b[i], e).map(n => n.toFixed(3)).join(" ")).join("L") + "Z");
+      setView(startView.map((v, i) => i < 2 ? v + (target[i] - v) * (1 - (1 - e) ) : v + (target[i] - v) * e)); layers.grid.style.opacity = Math.max(0, (raw - .7) / .3);
+    } else setView(blend(startView, target, t));
+    if (raw < 1) frame = requestAnimationFrame(tick); else finish();
+  };
+  frame = requestAnimationFrame(tick);
+}
+$("back").addEventListener("click", () => go(now - 1)); $("next").addEventListener("click", () => go(now + 1));
+addEventListener("keydown", e => { if (e.target.matches("input, select")) return; if (e.key === "ArrowRight" && now < steps.length - 1) go(now + 1); if (e.key === "ArrowLeft" && now > 0) go(now - 1); });
+
+const slot = $("slot"), L = DATA.label_slot;
+for (const n of [...L.notices, ...L.labels]) { const s = el("span"); const src = safeLink(n.svg_url || n.img_url); if (src) s.append(el("img", "", { src, alt: "" })); s.append(el("strong", n.name || ""), " " + (n.default_text || "") + " "); slot.append(s); }
+if (L.message) slot.append(L.message);
+$("lede").textContent = `One Kansas township${DATA.place ? " " + DATA.place : ""}, from the first treaty that named its land to the first deeds. Internal draft: no Nation named here has reviewed it.`;
+map.setAttribute("viewBox", "0 0 1 1"); layers.grid.style.opacity = 0; layers.grid.style.pointerEvents = "none"; draw(); setView(fit(stateBox));
+</script>
+</body>
+</html>
