@@ -1,0 +1,10 @@
+{
+  "object_type": "SourceContentDigests",
+  "dataset_id": "kansas-county-storms",
+  "checked_on": "2026-12-23",
+  "note": "OpenFEMA re-stamps metadata.rundate and each row's lastRefresh on every download, so a fresh download never matches the file sha256 pinned in capture-manifest.json (the file as captured on 2026-12-18). Capture and build compare these content digests instead: sha256 of the rows without lastRefresh, as compact sorted-key JSON. Checked 2026-12-23: a fresh download gives these digests and rebuilds fema_declarations.csv byte-for-byte. capture-manifest.json is a released evidence artifact and is left unchanged.",
+  "content_sha256": {
+    "openfema_ks_declarations_1": "sha256:6e99533872ee268551dc83df6b6e0354c2f61626816179e71b1ec18d0d1fd813",
+    "openfema_ks_declarations_2": "sha256:8142eb559e79996d0c9ef721b805c95749c70437d0b98493de8e312759952d75"
+  }
+}

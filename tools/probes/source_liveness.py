@@ -62,7 +62,7 @@ def load_pins(root: Path) -> list[dict[str, str]]:
 
 
 def match_entry(url: str, entries: list[dict[str, Any]]) -> dict[str, Any] | None:
-    """Longest url_prefix wins; otherwise the first entry with the same host."""
+    """Longest url_prefix wins; otherwise the first prefix-free entry with the same host."""
     best = None
     for entry in entries:
         prefix = entry.get("url_prefix")
@@ -73,9 +73,6 @@ def match_entry(url: str, entries: list[dict[str, Any]]) -> dict[str, Any] | Non
     host = urlsplit(url).hostname
     for entry in entries:
         if entry.get("host") == host and not entry.get("url_prefix"):
-            return entry
-    for entry in entries:
-        if entry.get("host") == host:
             return entry
     return None
 
@@ -166,7 +163,21 @@ def probe_url(url: str, timeout: int = 40) -> str:
         return type(exc).__name__
 
 
-def check_live(calendar: dict[str, Any], pins: list[dict[str, str]], probe: Callable[[str], str], workers: int = 6) -> dict[str, Any]:
+def _expected_gone(entry: dict[str, Any], today: date) -> bool:
+    """A missing file is expected only once its lifecycle says it should be."""
+    if entry.get("expected_gone") or entry.get("status") == "retired":
+        return True
+    if entry.get("status") == "sunsetting":
+        starts = entry.get("degradation_starts") or entry.get("sunset_date")
+        try:
+            return starts is not None and today >= _as_date(starts)
+        except ValueError:
+            return False
+    return False
+
+
+def check_live(calendar: dict[str, Any], pins: list[dict[str, str]], probe: Callable[[str], str], workers: int = 6, today: date | None = None) -> dict[str, Any]:
+    today = today or date.today()
     entries = calendar.get("sources") or []
     urls = sorted({pin["url"] for pin in pins})
     with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
@@ -181,7 +192,7 @@ def check_live(calendar: dict[str, Any], pins: list[dict[str, str]], probe: Call
             tally["ok"] += 1
             continue
         tally["gone"] += 1
-        expected = entry.get("expected_gone") or entry.get("status") in {"retired", "sunsetting"}
+        expected = _expected_gone(entry, today)
         message = f"{entry['id']}: {result} {url}"
         if expected:
             notes.append(message + " (expected)")
@@ -206,7 +217,7 @@ def main(argv: list[str] | None = None, probe: Callable[[str], str] = probe_url)
     report: dict[str, Any] = {"today": args.today.isoformat(), "pins": len(pins)}
     report["calendar"] = check_calendar(calendar, pins, args.root, args.today)
     if args.live:
-        report["live"] = check_live(calendar, pins, probe)
+        report["live"] = check_live(calendar, pins, probe, today=args.today)
 
     errors = report["calendar"]["errors"] + report.get("live", {}).get("errors", [])
     warnings = report["calendar"]["warnings"]

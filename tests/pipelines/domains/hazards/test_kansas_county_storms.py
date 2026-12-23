@@ -68,3 +68,33 @@ def test_manifest_lists_the_committed_files():
     for name in (*module.OUTPUT_FILES, "sha256sums.txt"):
         ref = f"data/processed/hazards/kansas-county-storms/v1/{name}"
         assert refs[ref] == "sha256:" + module.sha256_file(module.OUT_DIR / name)
+
+
+def test_openfema_content_digest_ignores_run_and_refresh_stamps(tmp_path):
+    import importlib.util
+    import json as _json
+    import sys as _sys
+    from pathlib import Path as _Path
+
+    path = _Path(__file__).resolve().parents[4] / "pipelines/domains/hazards/kansas_county_storms.py"
+    spec = importlib.util.spec_from_file_location("kansas_county_storms_digest", path)
+    module = importlib.util.module_from_spec(spec)
+    _sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+
+    def page(rundate, refresh, title="FLOOD"):
+        return {"metadata": {"rundate": rundate},
+                "DisasterDeclarationsSummaries": [{"id": "a", "declarationTitle": title, "lastRefresh": refresh}]}
+
+    first, second, changed = tmp_path / "a.json", tmp_path / "b.json", tmp_path / "c.json"
+    first.write_text(_json.dumps(page("2026-12-18T00:00:00Z", "2026-12-12T00:00:00Z")))
+    second.write_text(_json.dumps(page("2026-12-23T00:00:00Z", "2026-12-20T00:00:00Z")))
+    changed.write_text(_json.dumps(page("2026-12-23T00:00:00Z", "2026-12-20T00:00:00Z", title="FIRE")))
+    digest = module.openfema_content_digest(first)
+    assert digest == module.openfema_content_digest(second)
+    assert digest != module.openfema_content_digest(changed)
+
+    pin = {"sha256": "sha256:not-the-file", "content_sha256": digest}
+    assert module._pin_matches(second, pin)[0]
+    assert not module._pin_matches(changed, pin)[0]
+    assert not module._pin_matches(second, {"sha256": "sha256:not-the-file"})[0]

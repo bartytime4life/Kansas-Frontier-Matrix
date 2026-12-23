@@ -93,6 +93,10 @@ class CalendarRuleTests(unittest.TestCase):
         self.assertEqual(mod.match_entry("https://example.gov/v0/items", entries)["id"], "narrow")
         self.assertEqual(mod.match_entry("https://example.gov/v1/items", entries)["id"], "host-wide")
 
+    def test_prefix_entry_does_not_cover_other_paths_on_its_host(self):
+        entries = [_entry(id="narrow", url_prefix="https://example.gov/v0/")]
+        self.assertIsNone(mod.match_entry("https://example.gov/v1/items", entries))
+
     def test_bad_date_and_status_are_errors(self):
         report = self.run_check([_entry(status="maybe", checked_on="soon")])
         self.assertIn("demo: unknown status 'maybe'", report["errors"])
@@ -110,6 +114,14 @@ class LiveCheckTests(unittest.TestCase):
         self.assertEqual(report["errors"], ["demo: 404 https://example.gov/a.csv"])
         self.assertEqual(report["notes"], ["daily: 404 https://daily.example.gov/b.csv (expected)"])
         self.assertEqual(report["by_entry"]["demo"], {"ok": 0, "gone": 1})
+
+    def test_sunsetting_source_missing_before_its_date_is_an_error(self):
+        pins = [{"manifest": MANIFEST, "key": "a", "url": "https://example.gov/a.csv"}]
+        calendar = {"sources": [_entry(status="sunsetting", degradation_starts="2027-01-11", sunset_date="2027-02-22", replacement="v2")]}
+        early = mod.check_live(calendar, pins, probe=lambda url: "404", workers=1, today=date(2026, 12, 23))
+        self.assertEqual(early["errors"], ["demo: 404 https://example.gov/a.csv"])
+        late = mod.check_live(calendar, pins, probe=lambda url: "404", workers=1, today=date(2027, 1, 11))
+        self.assertEqual(late["errors"], [])
 
     def test_main_offline_writes_report_without_network(self):
         def no_network(url):

@@ -130,7 +130,7 @@ sources:
     used_by:
       - dataset: kansas-county-storms
         manifest: data/raw/hazards/kansas-county-storms/capture-manifest.json
-    action: No deprecation in the OpenFEMA changelog as of the check date. KFM does not use the flood-insurance (NFIP) endpoints, whose v2 versions were replaced by v3.
+    action: No deprecation in the OpenFEMA changelog as of the check date. Every answer carries its run time and refresh time, so the file bytes never match twice; the storms pipeline compares row content instead (data/raw/hazards/kansas-county-storms/openfema-content-digests.json). KFM does not use the flood-insurance (NFIP) endpoints, whose v2 versions were replaced by v3.
     action_status: none
     evidence:
       - https://www.fema.gov/about/openfema/changelog
