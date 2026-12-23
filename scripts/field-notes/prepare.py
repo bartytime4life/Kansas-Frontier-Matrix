@@ -42,14 +42,21 @@ def outline(pixels) -> list[dict]:
     return lines
 
 
-def prepare(page: dict) -> tuple[str, int]:
+def keep_lines(path: Path, lines: list[dict], expected: int) -> bool:
+    """Volunteers' work is keyed by line number, so outlines that are already published are never replaced."""
+    return len(lines) == expected and (not path.exists() or json.loads(path.read_text()) == lines)
+
+
+def prepare(page: dict) -> tuple[str, bool]:
     import cv2
     pixels = cut(page)
-    lines = outline(pixels)
+    lines, saved = outline(pixels), OUT / f"{page['id']}.json"
+    if not keep_lines(saved, lines, page["lines"]):
+        return page["id"], False
     shown = cv2.resize(pixels, None, fx=SHOWN / WIDTH, fy=SHOWN / WIDTH, interpolation=cv2.INTER_AREA)
     cv2.imwrite(str(OUT / f"{page['id']}.webp"), shown, [cv2.IMWRITE_WEBP_QUALITY, 34])
-    (OUT / f"{page['id']}.json").write_text(json.dumps(lines, separators=(",", ":")))
-    return page["id"], len(lines)
+    saved.write_text(json.dumps(lines, separators=(",", ":")))
+    return page["id"], True
 
 
 if __name__ == "__main__":
@@ -57,6 +64,7 @@ if __name__ == "__main__":
     pages = [page for page in json.loads(PAGES.read_text()) if not wanted or page["id"] in wanted]
     OUT.mkdir(parents=True, exist_ok=True)
     with ProcessPoolExecutor(4) as pool:
-        for page, (name, count) in zip(pages, pool.map(prepare, pages)):
-            # Volunteers' work is keyed by line number, so a changed outline would attach words to the wrong line.
-            print(name, count, "" if count == page["lines"] else f"LINES CHANGED from {page['lines']}")
+        refused = [name for name, written in pool.map(prepare, pages) if not written]
+    print(f"{len(pages) - len(refused)} pages written")
+    if refused:
+        sys.exit("Left as they were, because the lines came out different: " + ", ".join(refused) + ". Give the page a new id to outline it again.")

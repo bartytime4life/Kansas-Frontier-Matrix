@@ -118,3 +118,28 @@ test("the page reports no trained model and no error rate", async () => {
   assert.match(source, /No reader has been trained yet and there is no error rate to report/);
   assert.doesNotMatch(source, /\d+(\.\d+)?\s*%/);
 });
+
+test("an unfinished page marked sensitive can be sent in", async () => {
+  for (const lines of [{}, { 0: "a" }]) {
+    const raw = JSON.stringify({ writer: "", reader: "", pages: { [page.id]: { lines, skipped: [], sensitive: true } } });
+    const window = { localStorage: { getItem: () => raw, setItem() {} }, addEventListener() {}, removeEventListener() {} };
+    const h = await componentHarness("app/field-notes/field-notes-desk.tsx", { "next/link": { default: "a" }, "../field-notes": notes, "./field-notes.module.css": { default: {} } }, { window });
+    const render = () => h.render(h.exports.FieldNotesDesk, { pages }), save = () => all(render(), node => node.type === "button" && text(node) === "Save my file")[0];
+    assert.equal(save().props.disabled, true);
+    all(render(), node => node.props.type === "checkbox")[0].props.onChange({ target: { checked: true } });
+    assert.equal(save().props.disabled, false);
+  }
+});
+
+test("published line outlines are never replaced by different ones", { skip: !python }, () => {
+  const check = `
+import sys; sys.path.insert(0, "scripts/field-notes")
+import json, prepare
+path = prepare.OUT / "${page.id}.json"; lines = json.loads(path.read_text())
+assert prepare.keep_lines(path, lines, len(lines))
+assert not prepare.keep_lines(path, lines[::-1], len(lines))
+assert not prepare.keep_lines(path, lines[:-1], len(lines))
+assert not prepare.keep_lines(path.with_name("new.json"), lines[:-1], len(lines))
+`;
+  execFileSync(python, ["-B", "-c", check]);
+});

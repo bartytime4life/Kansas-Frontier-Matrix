@@ -85,6 +85,8 @@ export function FieldNotesDesk({ pages }: { pages: readonly FieldNotePage[] }) {
   const [open, setOpen] = useState<string | null>(null), [agreed, setAgreed] = useState(false);
   const page = pages.find(item => item.id === open), started = pages.filter(item => log.pages[item.id]);
   const finished = started.filter(item => isDone(item, log.pages[item.id])).length;
+  // A page marked sensitive is worth sending unfinished, so that it can be held.
+  const flagged = started.some(item => log.pages[item.id]?.sensitive && !isDone(item, log.pages[item.id]));
   const change = useCallback((id: string, work: PageWork) => writeLog({ ...log, pages: { ...log.pages, [id]: work } }), [log]);
   const surprise = () => { const next = suggestPage(pages, log, Math.random()); if (next) setOpen(next.id); };
   const download = () => {
@@ -105,10 +107,10 @@ export function FieldNotesDesk({ pages }: { pages: readonly FieldNotePage[] }) {
       </section>}
     <section className={styles.desk}>
       <h2>Send in your pages</h2>
-      <p>{finished === 0 ? "Finish a page and you can save it as a file here." : `You have ${finished} finished ${finished === 1 ? "page" : "pages"}. Save the file, then email it to the address on Privacy and contact.`} <Link href="/privacy">Privacy and contact</Link></p>
+      <p>{flagged ? "You marked a page that should be held. You don't have to finish it. Save the file, then email it to the address on Privacy and contact." : finished === 0 ? "Finish a page and you can save it as a file here." : `You have ${finished} finished ${finished === 1 ? "page" : "pages"}. Save the file, then email it to the address on Privacy and contact.`} <Link href="/privacy">Privacy and contact</Link></p>
       <label className={styles.type}><span>Name to credit (optional, will be public)</span><input value={log.writer} maxLength={80} autoComplete="off" onChange={event => writeLog({ ...log, writer: event.target.value })} /></label>
       <label className={styles.check}><input type="checkbox" checked={agreed} onChange={event => setAgreed(event.target.checked)} /><span> I typed this myself from the page, and anyone may use it freely (<a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>)</span></label>
-      <div className={styles.actions}><button type="button" className={styles.main} disabled={!finished || !agreed} onClick={download}>Save my file</button></div>
+      <div className={styles.actions}><button type="button" className={styles.main} disabled={!(finished || flagged) || !agreed} onClick={download}>Save my file</button></div>
     </section>
   </>;
 }
