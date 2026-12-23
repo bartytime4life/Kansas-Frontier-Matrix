@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 # Keep exactly one RECEIPT binding: mirror checks and ADR-0048 topology read it.
 # Resolve conflicts to the successor matching the merged bytes; never delete it.
 # Content parity does not approve overlays, activation, or publication.
-RECEIPT = ROOT / "data/receipts/generated/site-v268-js-fixtures-overlay-20261216.json"
+RECEIPT = ROOT / "data/receipts/generated/site-v268-archive-runner-reconciliation-20261223.json"
 # The selected full receipt includes the 2026-12-07 companion's bytes. Keep it
 # immutable; the successor companion binds the Vite and semver repairs' npm files.
 DEPENDENCY_OVERLAY_RECEIPTS = {

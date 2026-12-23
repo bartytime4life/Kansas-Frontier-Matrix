@@ -1210,7 +1210,8 @@ def test_historical_vite_security_companion_remains_immutable() -> None:
     assert str(companion.relative_to(ROOT)) not in TOOL.DEPENDENCY_OVERLAY_RECEIPTS.values()
     assert TOOL.sha(companion.read_bytes()) == "sha256:3b2846c4916a35a5e7be27c195c714704d07717a5a26738c82019b9202fd8993"
     overlay = json.loads(companion.read_text())
-    assert overlay["predecessor_sha256"] == TOOL.sha(TOOL.RECEIPT.read_bytes())
+    predecessor = TOOL.RECEIPT.with_name("site-v268-js-fixtures-overlay-20261216.json")
+    assert overlay["predecessor_sha256"] == TOOL.sha(predecessor.read_bytes())
     assert overlay["digests"] == {
         "package.json": "sha256:1b5befdb03860e0560afd3b0a05a77f741e061103c64440fa80bef5002f9be9b",
         "package-lock.json": "sha256:3f003141a3db1bcc40793e660ed4d09951bf2b0a8fd589a14a1b652d70956b07",
@@ -1239,11 +1240,12 @@ def test_semver_security_update_covers_every_locked_copy_within_its_major_line()
 
 
 def test_vite_semver_companion_preserves_the_full_receipt_and_review_holds() -> None:
-    assert TOOL.RECEIPT.name == "site-v268-js-fixtures-overlay-20261216.json"
-    companion = ROOT / TOOL.DEPENDENCY_OVERLAY_RECEIPTS[TOOL.RECEIPT.name]
+    assert TOOL.RECEIPT.name == "site-v268-archive-runner-reconciliation-20261223.json"
+    predecessor = TOOL.RECEIPT.with_name("site-v268-js-fixtures-overlay-20261216.json")
+    companion = ROOT / TOOL.DEPENDENCY_OVERLAY_RECEIPTS[predecessor.name]
     assert companion.name == "site-v268-vite-semver-security-overlay-20261217.json"
     overlay = json.loads(companion.read_text())
-    assert overlay["predecessor_sha256"] == TOOL.sha(TOOL.RECEIPT.read_bytes())
+    assert overlay["predecessor_sha256"] == TOOL.sha(predecessor.read_bytes())
     assert overlay["predecessor_sha256"] == "sha256:50bcf864cf3d936bc3a0b9564022fb57818dd60fb71b4726349cf8f845f6786d"
     assert set(overlay["digests"]) == {"package.json", "package-lock.json"}
     receipt, expected = TOOL.reviewed_receipt()
@@ -4049,4 +4051,39 @@ def test_javascript_fixture_successor_keeps_source_identity_and_separates_merged
         },
         "a53f875b27931ab54023c957d958b96727b1f3f2",
         merged_paths=merged,
+    )
+
+
+def test_daily_archive_runner_receipts_successor_preserves_parent_and_all_source_holds():
+    _assert_transport_successor(
+        "site-v268-daily-archive-runner-receipts-overlay-20261129.json",
+        "site-v268-daily-archive-read-contract-overlay-20261129.json",
+        "28cebf6870654255e2f3cd3f6281eaa45e31c654df9afc6488c20bb070979c56",
+        {
+            "docs/daily-archive.md",
+            "scripts/capture-daily-archive.mjs",
+            "tests/archive-access.test.mjs",
+            "tests/daily-archive-runner.test.mjs",
+            "tests/daily-archive.test.mjs",
+        },
+        "e5e9d7c431b7617147737b88afa750cc435c3b25",
+    )
+
+
+def test_archive_runner_reconciles_fixture_history_and_merged_npm_digests():
+    _assert_transport_successor(
+        "site-v268-archive-runner-reconciliation-20261223.json",
+        "site-v268-js-fixtures-overlay-20261216.json",
+        "50bcf864cf3d936bc3a0b9564022fb57818dd60fb71b4726349cf8f845f6786d",
+        {
+            "scripts/capture-daily-archive.mjs",
+            "tests/archive-access.test.mjs",
+            "tests/daily-archive.test.mjs",
+            "tests/daily-archive-runner.test.mjs",
+            "docs/daily-archive.md",
+            "package.json",
+            "package-lock.json",
+        },
+        "3dbe2805cc78979e84d7efc3bd64a5b82b269291",
+        merged_paths={"package.json", "package-lock.json"},
     )

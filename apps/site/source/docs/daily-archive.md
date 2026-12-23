@@ -57,6 +57,20 @@ every response was stored and verified but some sources have partial coverage;
 the systemd service accepts exit 2 while the log and map retain those gaps. Re-run is safe. A paused archive
 returns a paused result without provider calls. A missed day remains missing.
 
+A `complete` result requires a distinct capture ID for each requested source,
+a valid UTC capture day, and a matching terminal status in that day's readback.
+A malformed acknowledgement, a duplicate ID across sources, or missing or
+contradictory readback cannot count as success, even after HTTP 200. Runs that
+cross midnight verify each capture against its own day. Malformed status
+responses stop the run with a bounded diagnostic code; HTTP error response
+content is not copied into the summary.
+
+Each source receives one capture request per run. A rejected or interrupted
+reply does not trigger an automatic write replay. Inspect the archive before
+retrying an ambiguous result; a later run retains the existing server-side
+idempotency rules. These checks verify the archive's capture/status contract,
+not source admission, scientific coverage or human review.
+
 The Linux user timer runs daily at 23:15 UTC, with a retry at 23:45 UTC and
 `Persistent=true` for the next login/resume. The local Explorer must be running;
 local capture cannot operate while the machine is off. Hosted scheduling is
