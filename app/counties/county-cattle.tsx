@@ -45,13 +45,13 @@ export function CountyCattleSection({ fips, name }: { fips: string; name: string
 
     <details>
       <summary>Cattle on hand, the last {TABLE_YEARS} years</summary>
-      <table className={styles.table}>
+      <div className={styles.tableScroll} role="group" aria-label="Cattle table" tabIndex={0}><table className={styles.table}>
         <thead><tr><th scope="col">January 1</th>{CATTLE_ORDER.map(id => <th scope="col" key={id}>{CATTLE_LABELS[id]}</th>)}</tr></thead>
         <tbody>{table.map(year => <tr key={year}>
           <th scope="row">{year}</th>
           {CATTLE_ORDER.map(id => { const value = cattleValue(county, id, year); return <td key={id}>{value === null ? "–" : NUMBER.format(value)}</td>; })}
         </tr>)}</tbody>
-      </table>
+      </table></div>
     </details>
     <p className={styles.source}>All cattle and calves counts every animal: cows, heifers, steers, bulls and calves. Beef cows and milk cows are part of it, and so are cattle on feed, the animals being fattened in feedlots for slaughter, so the lines overlap and do not add up. A gap or a dash is a year NASS did not publish for {name}: it folds counties with too few reports, or that would disclose one operation, into a combined row for the district, so a gap is not a zero. NASS stopped publishing cattle on feed by county after {feedLast}, and publishes milk cows for only a few counties now.</p>
     <p className={styles.source}>Figures: <a href={KANSAS_CATTLE_SOURCE.nass.url}>{KANSAS_CATTLE_SOURCE.nass.title}</a>, {KANSAS_CATTLE_SOURCE.nass.publisher} (public domain).</p>

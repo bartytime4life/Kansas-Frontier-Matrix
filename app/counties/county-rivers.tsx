@@ -70,7 +70,7 @@ export function CountyRiversSection({ fips, name }: { fips: string; name: string
 
     <details>
       <summary>Every gauge in {name}</summary>
-      <table className={`${styles.table} ${styles.placesTable}`}>
+      <div className={styles.tableScroll} role="group" aria-label="River flow table" tabIndex={0}><table className={`${styles.table} ${styles.placesTable}`}>
         <thead><tr><th scope="col">Gauge</th><th scope="col">Complete years</th><th scope="col">Median, {n0}–{n1}</th><th scope="col">Highest year</th><th scope="col">Lowest year</th></tr></thead>
         <tbody>{gauges.map(gauge => {
           const ext = flowExtremes(gauge);
@@ -82,7 +82,7 @@ export function CountyRiversSection({ fips, name }: { fips: string; name: string
             <td>{ext ? `${ext.low.year} · ${cfsShort(ext.low.value)}` : ""}</td>
           </tr>;
         })}</tbody>
-      </table>
+      </table></div>
     </details>
     <p className={styles.source}>Each value is the average of a gauge&rsquo;s daily mean flows over one water year, October through September, computed by USGS from approved data. Years with any missing day are left out, not filled in. Flow measures the whole river upstream, often from other counties and states. Dams and reservoirs, irrigation and groundwater pumping change the flow at many gauges, so a long decline is not only weather: on the Arkansas River in western Kansas it follows the fall of the High Plains aquifer and diversions upstream. Water year {RIVER_FLOW_SOURCE.releaseYears[1]} is in the download but not drawn, because USGS had approved it for only some gauges.</p>
     <p className={styles.source}>Figures: <a href={RIVER_FLOW_SOURCE.usgs.url}>{RIVER_FLOW_SOURCE.usgs.title}</a>, {RIVER_FLOW_SOURCE.usgs.publisher} (public domain).</p>

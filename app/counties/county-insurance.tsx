@@ -41,7 +41,7 @@ export function CountyInsuranceSection({ fips, name }: { fips: string; name: str
 
     <details>
       <summary>Estimates and their ranges, the last {TABLE_YEARS} years</summary>
-      <table className={styles.table}>
+      <div className={styles.tableScroll} role="group" aria-label="Health insurance table" tabIndex={0}><table className={styles.table}>
         <thead><tr><th scope="col">Year</th><th scope="col">Under 65 uninsured</th><th scope="col">Likely range</th><th scope="col">People</th><th scope="col">Under 19</th><th scope="col">Low-income adults</th></tr></thead>
         <tbody>{table.map(y => { const i = y - INSURANCE_FIRST; return <tr key={y}>
           <th scope="row">{y}</th>
@@ -51,7 +51,7 @@ export function CountyInsuranceSection({ fips, name }: { fips: string; name: str
           <td>{pct(county.children.percent[i])}</td>
           <td>{pct(county.lowIncomeAdults.percent[i])}</td>
         </tr>; })}</tbody>
-      </table>
+      </table></div>
     </details>
     <p className={styles.source}>These are model estimates, not counts: the Census Bureau combines the American Community Survey with tax and program records and gives a 90% range for each figure. Small counties have wide ranges, so a difference of a point or two between counties may not be real. Insured means covered by any health insurance when surveyed; coverage from the Indian Health Service alone does not count. People 65 and older are not estimated, because nearly all have Medicare. Low-income adults are those 18 to 64 at or below 138% of the poverty line, the income limit for Medicaid in states that expanded it. The pandemic disrupted the 2020 survey these estimates are built on.</p>
     <p className={styles.source}>Estimates: <a href={KANSAS_INSURANCE_SOURCE.sahie.url}>{KANSAS_INSURANCE_SOURCE.sahie.title}</a>, {KANSAS_INSURANCE_SOURCE.sahie.publisher} (public domain).</p>

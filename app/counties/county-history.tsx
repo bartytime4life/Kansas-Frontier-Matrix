@@ -46,10 +46,10 @@ export function CountyHistorySection({ fips, name }: { fips: string; name: strin
     />
     <details>
       <summary>Population table</summary>
-      <table className={styles.table}>
+      <div className={styles.tableScroll} role="group" aria-label="Population by census table" tabIndex={0}><table className={styles.table}>
         <thead><tr><th scope="col">Census</th><th scope="col">People</th></tr></thead>
         <tbody>{history.population.map(([year, people]) => <tr key={year}><td>{year}</td><td>{people === null ? "Not counted" : number(people)}</td></tr>)}</tbody>
-      </table>
+      </table></div>
     </details>
 
     <h3>Questions this release answers</h3>

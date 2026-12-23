@@ -14,7 +14,7 @@ export function CountyTownsSection({ fips, name }: { fips: string; name: string 
   return <section aria-labelledby="county-towns">
     <h2 id="county-towns">Towns and places</h2>
     <p>{counted.length === 0 ? `The census table lists no counted places in ${name}.` : <>The census counted {cities} {cities === 1 ? "city" : "cities"}{cdps > 0 && <> and {cdps} census-designated {cdps === 1 ? "place" : "places"}</>} in {name} in 2020.{gone > 0 && <> {gone === 1 ? "One more place was" : `${gone} more places were`} counted earlier but not in 2020.</>}</>}{historical.length > 0 && <> USGS also lists {historical.length} historical {historical.length === 1 ? "town or post" : "towns and posts"} here.</>}</p>
-    {counted.length > 0 && <table className={`${styles.table} ${styles.placesTable}`}>
+    {counted.length > 0 && <div className={styles.tableScroll} role="group" aria-label="Towns table" tabIndex={0}><table className={`${styles.table} ${styles.placesTable}`}>
       <thead><tr><th scope="col">Place</th><th scope="col">Kind</th><th scope="col">Counted</th><th scope="col">Last count</th><th scope="col">Highest count</th></tr></thead>
       <tbody>{counted.map(place => <tr key={place.name}>
         <td>{place.name}</td>
@@ -23,7 +23,7 @@ export function CountyTownsSection({ fips, name }: { fips: string; name: string 
         <td>{place.latest ? `${number(place.latest[1])} (${place.latest[0]})` : ""}</td>
         <td>{place.peak ? `${number(place.peak[1])} (${place.peak[0]})` : ""}</td>
       </tr>)}</tbody>
-    </table>}
+    </table></div>}
     {historical.length > 0 && <>
       <h3>Historical towns and military posts</h3>
       <ul className={styles.places}>{historical.map(place => <li key={place.name}>{place.name} <em>{PLACE_KIND_LABELS[place.kind].toLowerCase()}</em></li>)}</ul>

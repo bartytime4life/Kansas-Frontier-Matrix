@@ -37,10 +37,10 @@ export function CountyEarthquakesSection({ fips, name }: { fips: string; name: s
     />}
     {quakes.years.length > 0 && <details>
       <summary>Earthquakes by year</summary>
-      <table className={styles.table}>
+      <div className={styles.tableScroll} role="group" aria-label="Earthquakes table" tabIndex={0}><table className={styles.table}>
         <thead><tr><th scope="col">Year</th><th scope="col">Earthquakes</th></tr></thead>
         <tbody>{quakes.years.map(([year, count]) => <tr key={year}><td>{year}</td><td>{number(count)}</td></tr>)}</tbody>
-      </table>
+      </table></div>
     </details>}
     <p className={styles.source}>Counts are by epicenter, the point where an earthquake started, not where it was felt. Before 2014 few small Kansas earthquakes were located; from 2014 the Kansas Geological Survey&rsquo;s seismic network recorded many more, during the rise in earthquakes linked to wastewater injection in south-central Kansas and northern Oklahoma. So counts from different eras are not comparable, and the catalog says nothing about earthquakes before 1973. Dates are in UTC. This is history, not a forecast: for current earthquakes, see the <a href="https://earthquake.usgs.gov/earthquakes/map/" target="_blank" rel="noopener noreferrer">USGS latest earthquakes map ↗</a>.</p>
     <p className={styles.source}>Earthquakes: <a href={source.catalog.url}>{source.catalog.title}</a>, {source.catalog.publisher} (public domain). Counties assigned by Kansas Frontier Matrix from the current county boundaries.</p>

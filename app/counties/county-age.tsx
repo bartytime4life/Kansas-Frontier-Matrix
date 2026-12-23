@@ -82,13 +82,13 @@ export function CountyAgeSection({ fips, name }: { fips: string; name: string })
 
     <details>
       <summary>Every age group, {AGE_FIRST} and {AGE_LAST}</summary>
-      <table className={styles.table}>
+      <div className={styles.tableScroll} role="group" aria-label="Ages table" tabIndex={0}><table className={styles.table}>
         <thead><tr><th scope="col">Age</th><th scope="col">Men, {AGE_FIRST}</th><th scope="col">Women, {AGE_FIRST}</th><th scope="col">Men, {AGE_LAST}</th><th scope="col">Women, {AGE_LAST}</th></tr></thead>
         <tbody>{AGE_GROUPS.map((label, i) => <tr key={label}>
           <th scope="row">{label}</th>
           <td>{NUMBER.format(before[i][0])}</td><td>{NUMBER.format(before[i][1])}</td><td>{NUMBER.format(groups[i][0])}</td><td>{NUMBER.format(groups[i][1])}</td>
         </tr>)}</tbody>
-      </table>
+      </table></div>
     </details>
     <p className={styles.source}>Every figure is the Census Bureau&rsquo;s July 1 estimate (intercensal to 2019, Vintage 2025 after), not a count. In a small county the oldest groups hold only a few dozen people, so a small change looks large. The Census Bureau publishes county median age from {MEDIAN_FIRST}; for earlier years none is shown, rather than one worked out from five-year groups. &ldquo;Under 20&rdquo; is used because the groups split at 15&ndash;19. The estimates report two sexes.</p>
     <p className={styles.source}>Figures: <a href={KANSAS_AGE_SOURCE.popest.url}>{KANSAS_AGE_SOURCE.popest.title}</a>, {KANSAS_AGE_SOURCE.popest.publisher} (public domain).</p>

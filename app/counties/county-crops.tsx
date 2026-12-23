@@ -53,13 +53,13 @@ export function CountyCropsSection({ fips, name }: { fips: string; name: string 
 
     <details>
       <summary>Acres harvested, the last {county.table.length} years</summary>
-      <table className={styles.table}>
+      <div className={styles.tableScroll} role="group" aria-label="Crops table" tabIndex={0}><table className={styles.table}>
         <thead><tr><th scope="col">Year</th>{CROP_ORDER.map(crop => <th scope="col" key={crop}>{CROP_LABELS[crop]}</th>)}</tr></thead>
         <tbody>{county.table.map(year => <tr key={year}>
           <th scope="row">{year}</th>
           {CROP_ORDER.map(crop => { const value = cropValue(county.crops[crop], crop, "harvested", year); return <td key={crop}>{value === null ? "–" : NUMBER.format(value)}</td>; })}
         </tr>)}</tbody>
-      </table>
+      </table></div>
     </details>
     <p className={styles.source}>A gap or a dash is a year NASS did not publish for {name}: it folds counties with too few reports, or that would disclose one farm, into a combined row for the district, so a gap is not a zero. NASS publishes fewer counties separately in recent years{missingLast.length > 0 ? `; for ${CROPS_LAST} it has no ${missingLast.map(crop => CROP_LABELS[crop].toLowerCase()).join(" or ")} figure here` : ""}, and it has no county winter wheat estimates for 2024. Yields compare each crop&rsquo;s first ten years on record with the last ten, as bushels harvested over acres harvested, in years with both. Corn and sorghum are the grain harvest; better seed, fertilizer and irrigation explain much of the rise, not weather alone.</p>
     <p className={styles.source}>Figures: <a href={KANSAS_CROPS_SOURCE.nass.url}>{KANSAS_CROPS_SOURCE.nass.title}</a>, {KANSAS_CROPS_SOURCE.nass.publisher} (public domain).</p>

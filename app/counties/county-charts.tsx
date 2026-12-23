@@ -123,7 +123,8 @@ export function CountyChart({ label, kind, series, rows, format = "count", max, 
         </g>)}
         {markerIndex >= 0 && <g className={styles.marker}>
           <line x1={centre(markerIndex) - (kind === "line" ? 0 : slot / 2)} x2={centre(markerIndex) - (kind === "line" ? 0 : slot / 2)} y1={pad.top - 4} y2={pad.top + plotH} />
-          <text x={centre(markerIndex) - (kind === "line" ? 0 : slot / 2) + 5} y={pad.top + 8} className={styles.axis}>{marker!.text}</text>
+          {/* A label in the right half reads leftward, so it stays inside a phone-width chart. */}
+          <text x={centre(markerIndex) - (kind === "line" ? 0 : slot / 2) + (markerIndex > rows.length / 2 ? -5 : 5)} y={pad.top + 8} textAnchor={markerIndex > rows.length / 2 ? "end" : "start"} className={styles.axis}>{marker!.text}</text>
         </g>}
         {active !== null && kind !== "line" && <rect x={centre(active) - slot / 2} y={pad.top} width={slot} height={plotH} className={styles.hoverBand} />}
         {kind === "bars" && rows.map((item, index) => {

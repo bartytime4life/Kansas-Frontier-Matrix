@@ -40,7 +40,7 @@ export function CountyJobsSection({ fips, name }: { fips: string; name: string }
     />
 
     <h3>Where people work, {JOBS_LAST}</h3>
-    <table className={`${styles.table} ${styles.sectorTable}`}>
+    <div className={styles.tableScroll} role="group" aria-label="Jobs by industry table" tabIndex={0}><table className={`${styles.table} ${styles.sectorTable}`}>
       <thead><tr><th scope="col">Sector</th><th scope="col">Employees, {JOBS_LAST}</th><th scope="col"><span className={styles.visuallyHidden}>Share</span></th><th scope="col">{JOBS_FIRST}</th><th scope="col">Establishments</th></tr></thead>
       <tbody>{sectors.map(item => {
         const before = county.first[item.naics];
@@ -52,7 +52,7 @@ export function CountyJobsSection({ fips, name }: { fips: string; name: string }
           <td>{NUMBER.format(item.est)}</td>
         </tr>;
       })}</tbody>
-    </table>
+    </table></div>
     <p className={styles.source}>Employees are people on a business&rsquo;s payroll in the week of March 12. County Business Patterns leaves out the self-employed, most government workers (public schools and state universities among them), private households, railroads and most farm workers, so a farming county&rsquo;s real work is larger than this. A sector missing from the list was not published that year (the Census Bureau leaves out sectors with too few businesses), not empty; &ldquo;withheld&rdquo; means the Census Bureau kept the number back to protect a business. Since 2007 it adds a little noise to every count. Industry codes were revised several times, so a few businesses changed sectors between {JOBS_FIRST} and {JOBS_LAST}. Payroll is not adjusted for inflation.</p>
     <p className={styles.source}>Figures: <a href={KANSAS_JOBS_SOURCE.cbp.url}>{KANSAS_JOBS_SOURCE.cbp.title}</a>, {KANSAS_JOBS_SOURCE.cbp.publisher} (public domain).</p>
     <p className={styles.source}>All counties and years: {KANSAS_JOBS_DOWNLOADS.dataset.map((file, i) => <span key={file.name}>{i ? ", " : ""}<a href={file.href} download>{file.name} ({fileSize(file.bytes)})</a></span>)}. <a href={KANSAS_JOBS_DOWNLOADS.checksums}>Checksums</a>. From {KANSAS_JOBS_SOURCE.dataset} ({KANSAS_JOBS_SOURCE.release}), with checksums checked when the page is built.</p>

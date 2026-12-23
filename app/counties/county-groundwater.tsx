@@ -60,14 +60,14 @@ export function CountyGroundwaterSection({ fips, name }: { fips: string; name: s
 
     {water.table.length > 0 && <details>
       <summary>Wells measured in both {r0}–{r1} and {l0}–{l1}</summary>
-      <table className={`${styles.table} ${styles.placesTable}`}>
+      <div className={styles.tableScroll} role="group" aria-label="Measured wells table" tabIndex={0}><table className={`${styles.table} ${styles.placesTable}`}>
         <thead><tr><th scope="col">Well</th><th scope="col">{r0}–{r1}</th><th scope="col">{l0}–{l1}</th><th scope="col">Change</th><th scope="col">Well depth</th></tr></thead>
         <tbody>{water.table.map(row => <tr key={row.site}>
           <td><a href={wellHref(row.site)} target="_blank" rel="noopener noreferrer" title={row.site}>{row.name} ↗</a></td>
           <td>{feet(row.ref)}</td><td>{feet(row.recent)}</td><td>{levelChangeText(row.change)}</td><td>{row.wellDepth === null ? "" : feet(row.wellDepth)}</td>
         </tr>)}</tbody>
         {water.lateWells > water.table.length && <caption className={styles.source}>The {water.table.length} largest changes of {water.lateWells}; the download has every well</caption>}
-      </table>
+      </table></div>
     </details>}
     <p className={styles.source}>Depths are feet from the land surface down to the water in the well, measured in winter (December to March), before irrigation pumping starts; when a well was read more than once in a winter, the median static reading is used. A well&rsquo;s reference level is its average over the winters of {r0}–{r1} it was measured, at least {source.referenceMinWinters} of them. Wells are named by township, range and section. Most western wells reach the High Plains (Ogallala) aquifer; many eastern wells are shallow wells beside rivers. A fall in feet is not a volume of water lost. Readings stop after winter {GROUNDWATER_LAST + 1}, when the state&rsquo;s yearly well network stopped reaching USGS; the Kansas Geological Survey publishes it now.</p>
     <p className={styles.source}>Figures: <a href={source.usgs.url}>{source.usgs.title}</a>, {source.usgs.publisher} (public domain), including readings by Kansas state agencies that USGS stores.</p>
