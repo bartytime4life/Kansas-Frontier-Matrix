@@ -1,0 +1,25 @@
+/* Weather twin. Shares its dark surface with ../history-timelines and ../harvest-since-1866. */
+.fields { display: flex; flex-wrap: wrap; gap: 10px 24px; }
+.answer { padding: 18px 20px; border-radius: 12px; border: 1px solid #4a5f75; background: #172330; color: #c8d4df; line-height: 1.55; }
+.answer p { margin: 0 0 6px; }
+.answer p:last-child { margin: 0; }
+.answer h2 { margin: 0 0 8px; font-size: clamp(1.7rem, 5vw, 2.5rem); line-height: 1.15; color: #e5c887; }
+.answer strong { color: #e6edf5; }
+.five { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 10px; padding: 0; margin: 0; list-style: none; }
+.five button { width: 100%; height: 100%; min-height: 44px; padding: 12px 14px; text-align: left; border-radius: 10px; border: 1px solid #2c3b4c; background: #131e2a; color: #c8d4df; font: inherit; font-size: 0.88rem; line-height: 1.45; cursor: pointer; }
+.five button[aria-pressed="true"] { border-color: #519ced; box-shadow: inset 0 0 0 1px #519ced; }
+.five strong { display: block; font-size: 1.3rem; color: #e6edf5; font-variant-numeric: tabular-nums; }
+.small { margin: 4px 0 -6px; font-size: 0.95rem; color: #e6edf5; }
+.chosen { color: #e5c887; }
+.twin { color: #519ced; }
+.line { fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linejoin: round; }
+.point { fill: currentColor; stroke: #101923; stroke-width: 1.5; }
+.bar { fill: currentColor; }
+.band { fill: #2b3a4a; }
+.dot { fill: #7f93a7; }
+.dotOn { fill: #519ced; stroke: #101923; stroke-width: 2; }
+.stem { stroke: #519ced; stroke-width: 1.5; }
+.keyChosen { background: #e5c887; }
+.keyTwin { background: #519ced; }
+.keyBand { background: #2b3a4a; }
+@media (max-width: 640px) { .five { grid-template-columns: 1fr; gap: 8px; } .five button { display: flex; align-items: baseline; gap: 14px; } }
