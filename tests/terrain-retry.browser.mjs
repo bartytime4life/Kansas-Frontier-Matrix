@@ -92,9 +92,17 @@ export async function hostedTerrainRetry(t, { browser, pageSession, origin }) {
     phase = 'failed'; fixtures.failMapzen(true);
     await p.evaluate(`void window.__terrainAcceptanceMap.refreshTiles('${sourceId}')`);
     await p.wait(`document.querySelector('.terrain-mode-source')?.textContent.includes('DEM unavailable') && window.__terrainRetryObservations.errors.some(e=>e.status===503)`, 'real refresh failure is retained before recovery');
-    const failed = await snapshot('failed');
+    // On a slow runner the app's own retry can put every failed tile back to loading just before this snapshot.
+    // Transport still fails, so those tiles error again; keep the first snapshot that holds one.
+    const isErrored = tile => tile.state === 'errored' && tile.actor, deadline = Date.now() + 10000;
+    let failed = await snapshot('failed');
+    while (!failed.tiles.some(isErrored) && Date.now() < deadline) {
+      await new Promise(resolve => setTimeout(resolve, 50));
+      report.phases.pop();
+      failed = await snapshot('failed');
+    }
     assert.equal(failed.sameSource, true);
-    assert.ok(failed.tiles.some(tile => tile.state === 'errored' && tile.actor), 'the failed tile retains its initialized worker actor');
+    assert.ok(failed.tiles.some(isErrored), 'the failed tile retains its initialized worker actor');
 
     // Restore only transport. The app's existing six-second automatic retry
     // invokes refreshTiles; do not replace the source, fake ready, or click Retry.
