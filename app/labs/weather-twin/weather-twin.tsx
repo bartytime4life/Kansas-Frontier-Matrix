@@ -48,7 +48,8 @@ function AllYears({ ranked, year, other, onPick }: { ranked: Match[]; year: numb
   const height = 210, left = 10, right = 10, top = 26, base = height - 26, best = ranked[0].score, worst = ranked.at(-1)!.score;
   const x = (at: number) => left + (at - FIRST_YEAR) / (LAST_YEAR - FIRST_YEAR) * (width - left - right), y = (score: number) => top + (score - best) / (worst - best) * (base - top - 8);
   const yearAt = (clientX: number) => { const wanted = FIRST_YEAR + (clientX - box.current!.getBoundingClientRect().left - left) / (width - left - right) * (LAST_YEAR - FIRST_YEAR); return ranked.reduce((near, item) => Math.abs(item.year - wanted) < Math.abs(near.year - wanted) ? item : near).year; };
-  const marked = over ?? other, dot = ranked.find(item => item.year === marked)!, near = x(marked);
+  // The hovered year may just have become the chosen year, which is not among the dots.
+  const dot = ranked.find(item => item.year === over) ?? ranked.find(item => item.year === other)!, marked = dot.year, near = x(marked);
   return <div ref={box} className={crops.plot}>
     <svg className={crops.svg} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`How much each year from ${FIRST_YEAR} to ${LAST_FULL_YEAR} was like ${year}. The closest was ${ranked[0].year} and the least alike was ${ranked.at(-1)!.year}.`}>
       <text x={left} y={12} className={crops.axis}>↑ More alike</text><line x1={left} x2={width - right} y1={base} y2={base} className={timeline.grid} />
