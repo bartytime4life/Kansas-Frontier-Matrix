@@ -1,0 +1,287 @@
+# Source sunset calendar for Kansas Frontier Matrix.
+#
+# One entry per upstream service or file family that a released dataset, a
+# capture command or a live-site feed depends on. It records when a source
+# will stop working or change, what replaces it, and what KFM must do.
+#
+# Check it with:
+#   python tools/probes/source_liveness.py            # offline: calendar rules and due dates
+#   python tools/probes/source_liveness.py --live     # also probes every pinned capture URL
+#
+# Released datasets are frozen: a source going away never changes a released
+# version. It only means the next capture must be a new version (v2) built
+# against the replacement, and that the raw bytes behind the old pin can no
+# longer be fetched again.
+#
+# status values:
+#   active            works as pinned; no announced change
+#   rolling_edition   the publisher replaces files on a schedule, so pins go stale
+#   superseded        a newer version exists; the old one has no announced end date yet
+#   sunsetting        an end date is announced (sunset_date)
+#   retired           already gone
+#   watch             not used by KFM today; listed because a planned source depends on it
+#
+# action_status values: none, open, done
+#
+# Every date is a calendar date (YYYY-MM-DD). checked_on is the last time a
+# person or Claude confirmed the entry against the publisher's own page.
+
+schema_version: 1
+updated: "2026-12-23"
+warn_days: 60
+
+sources:
+  - id: usgs-waterservices-legacy
+    title: USGS legacy Water Services (waterservices.usgs.gov, nwis/site and nwis/stat)
+    publisher: U.S. Geological Survey
+    host: waterservices.usgs.gov
+    status: sunsetting
+    degradation_starts: "2027-01-11"
+    sunset_date: "2027-02-22"
+    replacement: USGS Water Data OGC API v1 (api.waterdata.usgs.gov/ogcapi/v1) and the statistics API (api.waterdata.usgs.gov/statistics/v0)
+    used_by:
+      - dataset: kansas-river-flow
+        manifest: data/raw/hydrology/kansas-river-flow/capture-manifest.json
+      - dataset: kansas-watersheds
+        manifest: data/raw/hydrology/kansas-watersheds/capture-manifest.json
+    action: Capture code for a v2 against the new API is merged (PR 6593); released v1 stays as is. Do not re-capture v1 after the sunset. Live-site feeds already use the new API.
+    action_status: done
+    evidence:
+      - https://waterdata.usgs.gov/blog/api-waterservices-decom
+    checked_on: "2026-12-23"
+
+  - id: usgs-waterdata-ogcapi-v0
+    title: USGS Water Data OGC API v0
+    publisher: U.S. Geological Survey
+    host: api.waterdata.usgs.gov
+    url_prefix: https://api.waterdata.usgs.gov/ogcapi/v0/
+    status: superseded
+    replacement: USGS Water Data OGC API v1 (same collections, including monitoring-locations and field-measurements; check filter names, some v0 filters such as state_name are not on every v1 collection)
+    used_by:
+      - dataset: kansas-groundwater-levels
+        manifest: data/raw/hydrology/kansas-groundwater-levels/capture-manifest.json
+    action: Move the groundwater capture to v1 before the next re-capture. USGS says older versions are not kept indefinitely and announces end dates on its Water Data blog.
+    action_status: open
+    evidence:
+      - https://api.waterdata.usgs.gov/docs/ogcapi/versioning
+      - https://waterdata.usgs.gov/blog/api-v1-release/
+    checked_on: "2026-12-23"
+
+  - id: noaa-nclimdiv-current
+    title: NOAA nClimDiv county files (monitoring-content/data/us/climdiv/monthly/current)
+    publisher: NOAA National Centers for Environmental Information
+    host: www.ncei.noaa.gov
+    url_prefix: https://www.ncei.noaa.gov/monitoring-content/data/us/climdiv/monthly/current/
+    status: rolling_edition
+    pinned_edition: "20261207"
+    expected_change: "2027-01-08"  # approximate: NCEI posts each edition early in the month
+    replacement: The next monthly edition under the same folder, with a new date in each file name
+    used_by:
+      - dataset: kansas-county-climate
+        manifest: data/raw/atmosphere/kansas-county-climate/capture-manifest.json
+    action: NCEI keeps only the latest edition, so the pinned 20261207 files disappear when the January edition posts. Raw bytes are not in git. Re-pinning means a new version. Decide whether to archive a copy of the pinned edition before then.
+    action_status: open
+    evidence:
+      - https://www.ncei.noaa.gov/monitoring-content/data/us/climdiv/monthly/current/
+    checked_on: "2026-12-23"
+
+  - id: nass-quickstats-bulk
+    title: USDA NASS Quick Stats bulk files (qs.crops_YYYYMMDD, qs.animals_products_YYYYMMDD)
+    publisher: USDA National Agricultural Statistics Service
+    host: www.nass.usda.gov
+    url_prefix: https://www.nass.usda.gov/sites/default/files/datasets/
+    status: rolling_edition
+    pinned_edition: "20261218"
+    replacement: The newest daily bulk file in the same folder
+    used_by:
+      - dataset: kansas-county-crops
+        manifest: data/raw/agriculture/kansas-county-crops/capture-manifest.json
+      - dataset: kansas-county-cattle
+        manifest: data/raw/agriculture/kansas-county-cattle/capture-manifest.json
+    expected_gone: true
+    action: NASS writes a new file name daily and removes old ones. The 20261218 pins returned 404 on 2026-12-23, as expected. Released data are unaffected; any re-capture is a new version.
+    action_status: none
+    evidence:
+      - https://www.nass.usda.gov/datasets/
+    checked_on: "2026-12-23"
+
+  - id: noaa-storm-events-csv
+    title: NOAA Storm Events Database CSV files (pub/data/swdi/stormevents/csvfiles)
+    publisher: NOAA National Centers for Environmental Information
+    host: www.ncei.noaa.gov
+    url_prefix: https://www.ncei.noaa.gov/pub/data/swdi/stormevents/csvfiles/
+    status: rolling_edition
+    replacement: The same year's file with a newer creation date (the _cYYYYMMDD part of the name)
+    used_by:
+      - dataset: kansas-county-storms
+        manifest: data/raw/hazards/kansas-county-storms/capture-manifest.json
+    action: When NCEI revises a year, the old file name goes away. The live check flags it; re-capture is a new version.
+    action_status: none
+    evidence:
+      - https://www.ncei.noaa.gov/stormevents/
+    checked_on: "2026-12-23"
+
+  - id: openfema-disaster-declarations-v2
+    title: OpenFEMA Disaster Declarations Summaries v2
+    publisher: Federal Emergency Management Agency
+    host: www.fema.gov
+    url_prefix: https://www.fema.gov/api/open/v2/DisasterDeclarationsSummaries
+    status: active
+    used_by:
+      - dataset: kansas-county-storms
+        manifest: data/raw/hazards/kansas-county-storms/capture-manifest.json
+    action: No deprecation in the OpenFEMA changelog as of the check date. KFM does not use the flood-insurance (NFIP) endpoints, whose v2 versions were replaced by v3.
+    action_status: none
+    evidence:
+      - https://www.fema.gov/about/openfema/changelog
+    checked_on: "2026-12-23"
+
+  - id: usgs-comcat-fdsn
+    title: USGS ComCat earthquake catalog (FDSN event service)
+    publisher: U.S. Geological Survey
+    host: earthquake.usgs.gov
+    status: active
+    used_by:
+      - dataset: kansas-county-earthquakes
+        manifest: data/raw/hazards/kansas-county-earthquakes/capture-manifest.json
+    action: Query answers can change as events are reviewed; the capture records a digest of each answer.
+    action_status: none
+    evidence:
+      - https://earthquake.usgs.gov/fdsnws/event/1/
+    checked_on: "2026-12-23"
+
+  - id: census-www2-files
+    title: U.S. Census Bureau file server (population estimates, SAIPE, SAHIE, building permits, County Business Patterns, Gazetteer)
+    publisher: U.S. Census Bureau
+    host: www2.census.gov
+    status: active
+    used_by:
+      - dataset: kansas-county-population-estimates
+        manifest: data/raw/settlements-infrastructure/kansas-county-population-estimates/capture-manifest.json
+      - dataset: kansas-county-age
+        manifest: data/raw/settlements-infrastructure/kansas-county-age/capture-manifest.json
+      - dataset: kansas-county-income
+        manifest: data/raw/settlements-infrastructure/kansas-county-income/capture-manifest.json
+      - dataset: kansas-county-health-insurance
+        manifest: data/raw/settlements-infrastructure/kansas-county-health-insurance/capture-manifest.json
+      - dataset: kansas-county-housing-permits
+        manifest: data/raw/settlements-infrastructure/kansas-county-housing-permits/capture-manifest.json
+      - dataset: kansas-county-jobs
+        manifest: data/raw/settlements-infrastructure/kansas-county-jobs/capture-manifest.json
+      - dataset: kansas-places
+        manifest: data/raw/settlements-infrastructure/kansas-places/capture-manifest.json
+    action: New vintages arrive yearly under new file names; old vintages stay. Nothing due.
+    action_status: none
+    evidence:
+      - https://www2.census.gov/programs-surveys/
+    checked_on: "2026-12-23"
+
+  - id: ku-ksdata
+    title: University of Kansas Institute for Policy & Social Research, Kansas Statistical Abstract files
+    publisher: University of Kansas
+    host: ksdata.ku.edu
+    status: active
+    used_by:
+      - dataset: kansas-county-history
+        manifest: data/raw/settlements-infrastructure/kansas-county-history/capture-manifest.json
+      - dataset: kansas-county-farms
+        manifest: data/raw/agriculture/kansas-county-farms/capture-manifest.json
+      - dataset: kansas-places
+        manifest: data/raw/settlements-infrastructure/kansas-places/capture-manifest.json
+    action_status: none
+    checked_on: "2026-12-23"
+
+  - id: newberry-ahcb
+    title: Newberry Library Atlas of Historical County Boundaries downloads
+    publisher: Newberry Library
+    host: publications.newberry.org
+    status: active
+    used_by:
+      - dataset: kansas-county-history
+        manifest: data/raw/settlements-infrastructure/kansas-county-history/capture-manifest.json
+    action: Files are CC BY-NC-SA 2.5 (non-commercial); keep that visible wherever they are shown.
+    action_status: none
+    checked_on: "2026-12-23"
+
+  - id: usgs-tnm-staged-products
+    title: USGS National Map staged products (WBD hydrography, GNIS names)
+    publisher: U.S. Geological Survey
+    host: prd-tnm.s3.amazonaws.com
+    status: active
+    used_by:
+      - dataset: kansas-watersheds
+        manifest: data/raw/hydrology/kansas-watersheds/capture-manifest.json
+      - dataset: kansas-places
+        manifest: data/raw/settlements-infrastructure/kansas-places/capture-manifest.json
+    action_status: none
+    checked_on: "2026-12-23"
+
+  # Not used by any KFM dataset today. Listed so planned work starts from the
+  # replacement instead of the retired service. From the Dec 21 2026 research
+  # pass; re-check each against the publisher before building on it.
+  - id: wqp-legacy-profiles
+    title: Water Quality Portal legacy profiles
+    host: www.waterqualitydata.us
+    status: watch
+    replacement: WQX3 profiles (legacy profiles carry no USGS data after 2024-03-11)
+    action_status: none
+    checked_on: "2026-12-21"
+  - id: openfema-nfip-v2
+    title: OpenFEMA NFIP claims and policies v2
+    host: www.fema.gov
+    status: retired
+    replacement: OpenFEMA FimaNfipClaims and FimaNfipPolicies v3 (v2 answers 404)
+    action_status: none
+    checked_on: "2026-12-21"
+  - id: hifld-open
+    title: HIFLD Open infrastructure layers
+    status: retired
+    sunset_date: "2025-08-26"
+    replacement: The owning agency's own service for each layer
+    action_status: none
+    checked_on: "2026-12-21"
+  - id: fema-national-risk-index-portal
+    title: FEMA National Risk Index portal
+    status: retired
+    sunset_date: "2025-12-15"
+    replacement: FEMA Resilience Analysis and Planning Tool (RAPT)
+    action_status: none
+    checked_on: "2026-12-21"
+  - id: epa-ejscreen
+    title: EPA EJScreen
+    status: retired
+    replacement: None from EPA; treat any copy as an archived snapshot
+    action_status: none
+    checked_on: "2026-12-21"
+  - id: noaa-billion-dollar-disasters
+    title: NOAA Billion-Dollar Weather and Climate Disasters
+    status: retired
+    replacement: None; the series ends with 2024 and is a frozen historical record
+    action_status: none
+    checked_on: "2026-12-21"
+  - id: hathitrust-research-center
+    title: HathiTrust Research Center services
+    status: sunsetting
+    sunset_date: "2026-12-31"  # announced as the end of December 2026
+    replacement: HathiTrust full-text search and the public-domain volume pages
+    action_status: none
+    checked_on: "2026-12-21"
+  - id: lp-daac-data-pool
+    title: NASA LP DAAC Data Pool
+    status: retired
+    replacement: NASA Earthdata Cloud
+    action_status: none
+    checked_on: "2026-12-21"
+  - id: chronicling-america-legacy-api
+    title: Chronicling America legacy API
+    status: retired
+    replacement: loc.gov API (about 20 requests a minute)
+    action_status: none
+    checked_on: "2026-12-21"
+  - id: blm-glo-records-legacy
+    title: BLM General Land Office Records (pre-July-2026 site)
+    host: glorecords.blm.gov
+    status: retired
+    replacement: The rebuilt GLO Records site; old deep links do not carry over
+    action_status: none
+    checked_on: "2026-12-21"
