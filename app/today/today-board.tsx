@@ -14,6 +14,8 @@ import { FROST_API_PATH, validFrostDates, type FrostDates } from "../frost-dates
 import { GDD_API_PATH, validDegreeDays, type DegreeDaysReading } from "../growing-degree-days";
 import { RAIN_NORMAL_API_PATH, validRainNormal, type RainNormalReading } from "../rain-normal";
 import { heatIndexF, relativeHumidity, skyCover, SURFACE_OBS_API_PATH, toF, validSurfaceEnvelope, windChillF } from "../surface-obs";
+import { KeepButton } from "../my-places/keep-button";
+import { KeptCounties } from "../my-places/kept-counties";
 import explore from "../explore/explore.module.css";
 import styles from "./today.module.css";
 import { useFeed, type FeedState } from "./use-feed";
@@ -87,6 +89,7 @@ function Rivers({ data, county, now }: { data: FeedAnswer; county: TodayCounty; 
     <a href={`https://waterdata.usgs.gov/monitoring-location/USGS-${gauge.site}/`}>{gauge.name}</a>
     <strong>{gauge.value === null ? gauge.note : flowWords(gauge.value)}</strong>
     {gauge.observedAt && <span>{clockTime(gauge.observedAt, county.fips, now)}</span>}
+    <KeepButton kind="rivers" id={gauge.site} name={gauge.name} compact />
   </li>)}</ul>;
   return <>
     {list(readings.slice(0, GAUGES_SHOWN))}
@@ -195,6 +198,7 @@ export function TodayBoard({ counties, initial, year, map }: { counties: readonl
   return <>
     <article className={explore.article}>
       <h1>{county ? `Today in ${county.name}` : "Today in my county"}</h1>
+      <KeptCounties counties={counties} current={slug} onPick={pick} />
       <div className={styles.top}>
         <div>
           <label className={styles.pick}>County
@@ -203,7 +207,7 @@ export function TodayBoard({ counties, initial, year, map }: { counties: readonl
               {counties.map(entry => <option key={entry.slug} value={entry.slug}>{entry.name}</option>)}
             </select>
           </label>
-          {county ? <p>Bookmark this page to come back to {county.name}. <Link href={`/counties/${county.slug}`}>Its history and records →</Link></p>
+          {county ? <><p><KeepButton kind="counties" id={county.fips} name={county.name} /></p><p><Link href={`/counties/${county.slug}`}>Its history and records →</Link></p></>
             : <p>Choose a county from the list or the map to see its alerts, weather, rivers, drought, smoke, frost and rain.</p>}
         </div>
         <figure className={styles.map}>

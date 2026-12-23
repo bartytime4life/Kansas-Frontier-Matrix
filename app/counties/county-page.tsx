@@ -26,6 +26,7 @@ import { CountyPopulationSection } from "./county-population";
 import { CountyAgeSection } from "./county-age";
 import { CountyEarthquakesSection } from "./county-earthquakes";
 import { CountyClimateSection } from "./county-climate";
+import { KeepButton } from "../my-places/keep-button";
 import { CountyLocator } from "./county-locator";
 import { CountyHighlights, countyJumpLinks } from "./county-highlights";
 
@@ -61,6 +62,7 @@ export function CountyPage({ slug }: { slug: string }) {
           <p>The Census Bureau estimates that <strong>{number(population.value)}</strong> people lived in {county.name} on July 1, {population.year}. That is {relation} its estimate of {number(population.baseValue)} for July 1, {population.baseYear}{share && ` (${share})`}.</p>
           <p><a className={explore.cta} href={href}>Open the map on {county.name} →</a></p>
           <p><Link href={`/today?county=${county.slug}`}>Today in {county.name}: warnings, weather, rivers and drought →</Link></p>
+          <p><KeepButton kind="counties" id={county.fips} name={county.name} /></p>
           <CountyHighlights fips={county.fips} />
         </div>
         <figure>

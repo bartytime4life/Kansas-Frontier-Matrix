@@ -12241,7 +12241,7 @@ export default function Home() {
 
           <section className="panel-mode-placeholder places-trail-section" hidden={leftPanelMode !== "places"} aria-labelledby="places-panel-title">
             <div className="panel-mode-heading"><span className="panel-kicker">DEVICE-LOCAL WORKSPACES</span><h2 id="places-panel-title">Return to an investigation</h2></div>
-            <p>Places stores camera, time, layers, comparison, report setup, and selected evidence on this device only.</p>
+            <p>Places stores camera, time, layers, comparison, report setup, and selected evidence on this device only. To keep counties and rivers with their latest readings, use <Link href="/my-places" style={{ textDecoration: "underline" }}>My places</Link>.</p>
             <div className="panel-stat-grid"><article><span>SAVED PLACES</span><strong>{savedWorkspaces.length}</strong></article><article><span>ACTIVE PLACE</span><strong>{activePlaceId ? "YES" : "NONE"}</strong></article></div>
             <article className="place-capture-card">
                   <header><div><span>CURRENT MAP STATE</span><strong>{temporalScopeLabel} · Layers to save: {Object.values(visibility).filter(Boolean).length + visibleOfficialCount}</strong></div><small>{selected ? `Selected: ${selected.properties.title}` : "No selected feature"}</small></header>
