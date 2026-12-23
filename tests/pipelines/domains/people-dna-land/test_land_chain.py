@@ -186,3 +186,10 @@ def test_steps_list_each_treaty_once_with_the_sections_it_touched():
     found = links(event("1850-01-01", ["assigned"], "N"), event("1860-01-01", ["ceded"], "N"))
     steps = module.steps_for([{"section_id": "a", "chain": found}, {"section_id": "b", "chain": found[:1]}], items)
     assert [(s["date"], s["sections"], s["areas"][0]["effects"]) for s in steps] == [("1850-01-01", 2, ["assigned"]), ("1860-01-01", 1, ["ceded"])]
+
+
+def test_module_names_set_asides_that_have_no_recorded_end():
+    ended = links(event("1850-01-01", ["assigned"], "A"), event("1860-01-01", ["ceded"], "A"))
+    still_open = links(event("1838-01-01", ["assigned"], "B"))
+    records = [{"section_id": "a", "chain": ended + still_open}, {"section_id": "b", "chain": still_open}]
+    assert module.open_set_asides(records) == [{"year": "1838", "nation": "B"}]

@@ -146,7 +146,7 @@ function words() {
   } else if (s.kind === "missing") {
     add("h2", "What this page cannot show");
     const list = add("ul");
-    for (const t of ["Who was living here at each date.", "Land that a Nation still holds today. The areas come from a list of land that was later ceded.", "Which family received which allotment.", "Homestead, cash and railroad patents.", "What the Nations' own histories say about these agreements, and how they were pressed to sign them."]) list.append(el("li", t));
+    for (const t of ["Who was living here at each date.", ...DATA.open_set_asides.map(o => `When or how the land set aside for the ${o.nation} in ${o.year} stopped being set aside. No record of an end is loaded.`), "Land that a Nation still holds today. The areas come from a list of land that was later ceded.", "Which family received which allotment.", "Homestead, cash and railroad patents.", "What the Nations' own histories say about these agreements, and how they were pressed to sign them."]) list.append(el("li", t));
     add("p", DATA.caution);
   } else {
     add("h2", "Questions to talk about");

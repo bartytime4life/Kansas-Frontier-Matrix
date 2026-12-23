@@ -85,6 +85,13 @@ def steps_for(records: list[dict], instruments: list[dict]) -> list[dict]:
     return sorted(steps, key=lambda step: (step["date"], step["title"]))
 
 
+def open_set_asides(records: list[dict]) -> list[dict]:
+    """Land set aside for a Nation with no recorded end here, so the page can say that the end is missing."""
+    found = {(link["valid_from"][:4], link["nation"]) for r in records for link in r["chain"]
+             if link["stage"] == "reservation" and not link["valid_to"]}
+    return [{"year": year, "nation": nation} for year, nation in sorted(found)]
+
+
 def rings(geometry, tolerance: float, decimals: int) -> list[list[list[float]]]:
     simple = geometry.simplify(tolerance)
     parts = getattr(simple, "geoms", [simple])
@@ -129,6 +136,7 @@ def module_data(args: argparse.Namespace) -> dict:
     whole = unary_union([squares[r["section_id"]].buffer(0.0002) for r in records])
     return {**BANNER, "township": args.township, "place": args.place, "kansas": rings(kansas, 0.01, 3), "areas": areas,
             "outline": max(rings(whole, 0.0005, 5), key=len), "sections": sections, "steps": steps,
+            "open_set_asides": open_set_asides(records),
             "coverage": manifest["stage_coverage"],
             "label_slot": label_slot(json.loads(args.labels.read_text(encoding="utf-8")) if args.labels else None)}
 
