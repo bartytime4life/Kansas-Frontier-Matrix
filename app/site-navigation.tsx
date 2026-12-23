@@ -20,9 +20,13 @@ export function SkipLink() {
   const path = here(usePathname());
   const [target, setTarget] = useState("");
   useEffect(() => {
-    const main = document.querySelector<HTMLElement>("main");
-    if (main && !main.id) main.id = "main-content";
-    setTarget(main?.id ?? "");
+    // Wait one frame so the new page's main is in the document before looking for it.
+    const frame = requestAnimationFrame(() => {
+      const main = document.querySelector<HTMLElement>("main");
+      if (main && !main.id) main.id = "main-content";
+      setTarget(main?.id ?? "");
+    });
+    return () => cancelAnimationFrame(frame);
   }, [path]);
   if (OWN_SKIP.includes(path) || !target) return null;
   return <a className="skip-link" href={`#${target}`} onClick={event => {
