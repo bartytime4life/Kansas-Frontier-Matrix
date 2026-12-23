@@ -95,8 +95,39 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
+CONTENT_DIGESTS = CAPTURE_MANIFEST.parent / "openfema-content-digests.json"
+# OpenFEMA stamps every answer with its run time (metadata.rundate) and every row with
+# the dataset's last refresh time (lastRefresh), so the file bytes change on each
+# download even when no declaration changed. Those pins carry a content digest
+# that leaves both stamps out.
+OPENFEMA_VOLATILE_ROW_FIELDS = ("lastRefresh",)
+
+
+def openfema_content_digest(path: Path) -> str:
+    body = json.loads(path.read_text(encoding="utf-8"))
+    rows = [{k: v for k, v in row.items() if k not in OPENFEMA_VOLATILE_ROW_FIELDS}
+            for row in body["DisasterDeclarationsSummaries"]]
+    canonical = json.dumps(rows, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return "sha256:" + hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def _pin_matches(path: Path, pin: dict) -> tuple[bool, str]:
+    """Compare a downloaded file with its pin; OpenFEMA pins compare content only."""
+    if pin.get("content_sha256"):
+        actual = openfema_content_digest(path)
+        return actual == pin["content_sha256"], actual
+    actual = "sha256:" + sha256_file(path)
+    return actual == pin["sha256"], actual
+
+
 def _pins() -> list[dict]:
-    return json.loads(CAPTURE_MANIFEST.read_text(encoding="utf-8"))["sources"]
+    pins = json.loads(CAPTURE_MANIFEST.read_text(encoding="utf-8"))["sources"]
+    if CONTENT_DIGESTS.exists():
+        content = json.loads(CONTENT_DIGESTS.read_text(encoding="utf-8"))["content_sha256"]
+        for pin in pins:
+            if pin["key"] in content:
+                pin["content_sha256"] = content[pin["key"]]
+    return pins
 
 
 def capture(raw_dir: Path) -> None:
@@ -106,9 +137,10 @@ def capture(raw_dir: Path) -> None:
         if not target.exists():
             with urllib.request.urlopen(pin["url"], timeout=900) as response:  # noqa: S310 - pinned https URLs
                 target.write_bytes(response.read())
-        actual = "sha256:" + sha256_file(target)
-        if actual != pin["sha256"]:
-            raise SystemExit(f"{target.name}: {actual} does not match pinned {pin['sha256']}. "
+        matches, actual = _pin_matches(target, pin)
+        if not matches:
+            expected = pin.get("content_sha256") or pin["sha256"]
+            raise SystemExit(f"{target.name}: {actual} does not match pinned {expected}. "
                              "NCEI reissues Storm Events files under new names and OpenFEMA stamps each "
                              "response with its run time, so review the new file and re-pin.")
         print(f"ok {pin['filename']} {actual}")
@@ -118,7 +150,7 @@ def _check_raw(raw_dir: Path) -> list[dict]:
     pins = _pins()
     for pin in pins:
         path = raw_dir / pin["filename"]
-        if not path.exists() or "sha256:" + sha256_file(path) != pin["sha256"]:
+        if not path.exists() or not _pin_matches(path, pin)[0]:
             raise SystemExit(f"{path} is missing or differs from the pinned digest; run capture first")
     return pins
 
