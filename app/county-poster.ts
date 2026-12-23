@@ -89,17 +89,18 @@ function population({ people }: PosterCounty, box: Box, label: number) {
     return `<path d="${line}L${r(x(run.at(-1)![0]))} ${bottom}L${r(x(run[0][0]))} ${bottom}Z" fill="#e3c27a" fill-opacity=".55"/><path d="${line}" fill="none" stroke="${GOLD}" stroke-width="${r(label * 0.18)}" stroke-linejoin="round" stroke-linecap="round"/>`;
   }).join("");
   const dots = counted.map(([year, value]) => `<circle cx="${r(x(year))}" cy="${r(y(value))}" r="${r(label * 0.26)}" fill="${INK}"/>`).join("");
-  const note = ([year, value]: readonly [number, number]) => {
-    const at = x(year), anchor = at < box.x + label * 5 ? "start" as const : at > box.x + box.width - label * 5 ? "end" as const : "middle" as const;
-    const left = anchor === "start" ? box.x : anchor === "end" ? box.x + box.width - label * 7 : at - label * 3.5;
+  const place = ([year, value]: readonly [number, number]) => {
+    const at = x(year), words = `${whole.format(value)} in ${year}`, wide = words.length * label * 0.6;
+    const left = Math.min(Math.max(at - wide / 2, box.x), box.x + box.width - wide), right = left + wide;
     // Sit above every dot the words would cross, not only this one.
-    const highest = Math.min(...counted.filter(entry => x(entry[0]) > left - label && x(entry[0]) < left + label * 8).map(entry => y(entry[1])));
-    return text(anchor === "start" ? box.x : anchor === "end" ? box.x + box.width : at, highest - label * 0.75, `${whole.format(value)} in ${year}`, { size: label, weight: 700, anchor });
+    const highest = Math.min(...counted.filter(entry => x(entry[0]) > left - label && x(entry[0]) < right + label).map(entry => y(entry[1])));
+    const anchor = left === box.x ? "start" as const : right === box.x + box.width ? "end" as const : "middle" as const;
+    return { left, right, y: highest - label * 0.75, svg: text(anchor === "start" ? left : anchor === "end" ? right : at, highest - label * 0.75, words, { size: label, weight: 700, anchor }) };
   };
-  // The latest count is always in the caption, and gets its own label only where it cannot touch the peak's.
-  const both = end !== peak && (x(end[0]) - x(peak[0]) > label * 14 || y(end[1]) - y(peak[1]) > label * 3);
+  // The caption always gives the latest count, so its own label is left out where it would touch the peak's.
+  const most = place(peak), latest = place(end), touching = latest.left < most.right + label && most.left < latest.right + label && Math.abs(latest.y - most.y) < label * 1.3;
   const axis = people.filter(([year]) => year % 20 === 0).map(([year]) => text(x(year), bottom + label * 1.4, String(year), { size: label, fill: SOFT, anchor: year === first ? "start" : year === last ? "end" : "middle" })).join("");
-  return `${lines}<line x1="${box.x}" x2="${box.x + box.width}" y1="${bottom}" y2="${bottom}" stroke="${INK}" stroke-width="3"/>${dots}${note(peak)}${both ? note(end) : ""}${axis}`;
+  return `${lines}<line x1="${box.x}" x2="${box.x + box.width}" y1="${bottom}" y2="${bottom}" stroke="${INK}" stroke-width="3"/>${dots}${most.svg}${touching ? "" : latest.svg}${axis}`;
 }
 
 function outline({ shape, map, fips }: PosterCounty, large: Box, small: Box) {
