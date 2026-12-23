@@ -12,6 +12,7 @@ import { NextRequest, NextResponse } from "next/server";
 import type { Feature, FeatureCollection, Geometry, GeoJsonProperties } from "geojson";
 import { EVENT_BOUNDS, eventDay, advanceEventDay, intervalDays, parseSmokeKml, smokeOverlaps, smokeUrl } from "../../event-atlas";
 import { boundedFetch } from "../event-atlas/upstream";
+import { parseCountyAlerts } from "../../county-alerts";
 import { countyBaseline } from "../../county-baseline";
 import { FEMA_DECLARATION_LIMIT, parseFemaDeclarations } from "../../fema-declarations";
 import { VectorTile } from "@mapbox/vector-tile";
@@ -155,7 +156,8 @@ const latestStreamflow = async () => {
     const monitoringLocationId = asString(properties.monitoring_location_id);
     const observedAt = asString(properties.time);
     if (!monitoringLocationId || !observedAt) continue;
-    const value = asNumber(properties.value);
+    // USGS sends readings as text ("67.1"); a blank or missing one stays null, never zero.
+    const value = asNumeric(properties.value);
     const unit = asString(properties.unit_of_measure) ?? "unknown unit";
     const current = newest.get(monitoringLocationId);
     if (current && String(current.properties?.observedAt ?? "") >= observedAt) continue;
@@ -174,7 +176,7 @@ const latestStreamflow = async () => {
         parameterCode: asString(properties.parameter_code),
         statisticId: asString(properties.statistic_id),
         approvalStatus: asString(properties.approval_status),
-        qualifier: asString(properties.qualifier),
+        qualifier: Array.isArray(properties.qualifier) ? properties.qualifier.filter(item => typeof item === "string").join(", ") || null : asString(properties.qualifier),
         lastModified: asString(properties.last_modified),
         sourceOrganization: "U.S. Geological Survey",
         evidenceRole: "EXTERNAL_CONTEXT_ONLY",
@@ -330,7 +332,8 @@ const activeNwsAlerts = async () => {
   const capped = features.length > MAX_NWS_FEATURES;
   const data = { type: "FeatureCollection" as const, features: features.slice(0, MAX_NWS_FEATURES) };
   const partial = failedZoneCount > 0 || zoneUrls.length > MAX_NWS_ZONE_REQUESTS || capped;
-  return envelope(
+  // Every alert by the counties it names, so a county can be looked up even when its zone outline was not read.
+  return { ...envelope(
     "nws-alerts",
     data,
     NWS_ALERTS_URL,
@@ -339,7 +342,7 @@ const activeNwsAlerts = async () => {
     newestTimestamp,
     partial,
     capped || zoneUrls.length > MAX_NWS_ZONE_REQUESTS,
-  );
+  ), countyAlerts: parseCountyAlerts(alerts) };
 };
 
 const currentHmsSmoke = async (day: string | null = null, signal?: AbortSignal) => {
