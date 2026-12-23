@@ -7,9 +7,10 @@ import { CLASS_LABELS, COUNTED, gap, isCounted, leader, leaderColor, LEADERS, NO
 const whole = new Intl.NumberFormat("en-US"), LEADING = "leading";
 const percent = (value: number) => value > 0 && value < 0.1 ? "under 0.1%" : `${value.toFixed(1)}%`;
 
-export function WhereFromMap({ width, height, links }: { width: number; height: number; links: Record<string, string> }) {
+export type MapProps = { width: number; height: number; links: Record<string, string>; picked: string | null; setPicked: (name: string | null) => void };
+
+export function WhereFromMap({ width, height, links, picked, setPicked }: MapProps) {
   const [view, setView] = useState(LEADING);
-  const [picked, setPicked] = useState<string | null>(null);
   const [hover, setHover] = useState<Hover | null>(null);
   const leading = view === LEADING, chosen = COUNTED.find(county => county.name === picked), hovered = hover && WHERE_FROM.counties.find(county => county.name === hover.id);
   const ranked = leading ? [] : COUNTED.map(county => ({ county, value: share(county, view) })).sort((a, b) => b.value - a.value);
@@ -23,10 +24,10 @@ export function WhereFromMap({ width, height, links }: { width: number; height: 
   const status = leading ? <>Illinois was the most common starting point in <strong>{COUNTED.filter(county => leader(county) === "IL").length}</strong> of {COUNTED.length} counties.</>
     : <><strong>{originName(view)}</strong>: {whole.format(WHERE_FROM.total[view])} people in the {COUNTED.length} counties. The largest share was in {ranked[0].county.name}, {percent(ranked[0].value)}.</>;
 
-  return <div className={styles.stage}>
+  return <>
     <div className={styles.row}>
       <label className={styles.field}>Show<select aria-label="What to show" value={view} onChange={event => setView(event.target.value)}><option value={LEADING}>Most common origin in each county</option>{WHERE_FROM.origins.map(item => <option key={item.code} value={item.code}>{item.name}</option>)}</select></label>
-      <label className={styles.field}>County<select aria-label="County" value={picked ?? ""} onChange={event => setPicked(event.target.value || null)}><option value="">Choose, or click the map</option>{COUNTED.map(county => <option key={county.name}>{county.name}</option>)}</select></label>
+      <label className={styles.field}>County<select aria-label="County" value={chosen?.name ?? ""} onChange={event => setPicked(event.target.value || null)}><option value="">Choose, or click the map</option>{COUNTED.map(county => <option key={county.name}>{county.name}</option>)}</select></label>
     </div>
     <p className={styles.status} role="status">{status}</p>
     <div className={styles.wrap}>
@@ -50,5 +51,5 @@ export function WhereFromMap({ width, height, links }: { width: number; height: 
       <thead><tr><th scope="col">County</th><th scope="col">{leading ? "Most common origin" : originName(view)}</th><th scope="col" className={styles.number}>People in table</th></tr></thead>
       <tbody>{(leading ? COUNTED : ranked.map(row => row.county)).map(county => <tr key={county.name}><td>{county.name}</td><td>{text(county)}</td><td className={styles.number}>{whole.format(county.counted)}</td></tr>)}</tbody>
     </table></div></details>
-  </div>;
+  </>;
 }

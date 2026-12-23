@@ -1,0 +1,1854 @@
+county_1880,fips_today,birthplace,people,county_population
+Allen,20001,Born in Kansas,2752,11303
+Allen,20001,Illinois,1720,11303
+Allen,20001,Ohio,1208,11303
+Allen,20001,Indiana,1292,11303
+Allen,20001,Missouri,543,11303
+Allen,20001,Pennsylvania,637,11303
+Allen,20001,Iowa,198,11303
+Allen,20001,New York,549,11303
+Allen,20001,Kentucky,293,11303
+Allen,20001,German Empire,252,11303
+Allen,20001,England and Wales,118,11303
+Allen,20001,Tennessee,161,11303
+Allen,20001,Ireland,97,11303
+Allen,20001,Sweden and Norway,214,11303
+Allen,20001,British America,87,11303
+Allen,20001,Russia,11,11303
+Allen,20001,Scotland,29,11303
+Allen,20001,Switzerland,12,11303
+Allen,20001,France,12,11303
+Allen,20001,Anywhere else,1118,11303
+Anderson,20003,Born in Kansas,2710,9057
+Anderson,20003,Illinois,982,9057
+Anderson,20003,Ohio,1212,9057
+Anderson,20003,Indiana,790,9057
+Anderson,20003,Missouri,423,9057
+Anderson,20003,Pennsylvania,526,9057
+Anderson,20003,Iowa,268,9057
+Anderson,20003,New York,373,9057
+Anderson,20003,Kentucky,190,9057
+Anderson,20003,German Empire,207,9057
+Anderson,20003,England and Wales,117,9057
+Anderson,20003,Tennessee,139,9057
+Anderson,20003,Ireland,169,9057
+Anderson,20003,Sweden and Norway,8,9057
+Anderson,20003,British America,44,9057
+Anderson,20003,Scotland,30,9057
+Anderson,20003,Switzerland,3,9057
+Anderson,20003,France,8,9057
+Anderson,20003,Anywhere else,858,9057
+Arapahoe,,British America,1,3
+Arapahoe,,Anywhere else,2,3
+Atchison,20005,Born in Kansas,7580,26668
+Atchison,20005,Illinois,1350,26668
+Atchison,20005,Ohio,1502,26668
+Atchison,20005,Indiana,879,26668
+Atchison,20005,Missouri,2854,26668
+Atchison,20005,Pennsylvania,1838,26668
+Atchison,20005,Iowa,627,26668
+Atchison,20005,New York,1325,26668
+Atchison,20005,Kentucky,2341,26668
+Atchison,20005,German Empire,1096,26668
+Atchison,20005,England and Wales,464,26668
+Atchison,20005,Tennessee,270,26668
+Atchison,20005,Ireland,847,26668
+Atchison,20005,Sweden and Norway,83,26668
+Atchison,20005,British America,268,26668
+Atchison,20005,Russia,17,26668
+Atchison,20005,Scotland,92,26668
+Atchison,20005,Switzerland,94,26668
+Atchison,20005,France,68,26668
+Atchison,20005,Anywhere else,3073,26668
+Barbour,20007,Born in Kansas,523,2661
+Barbour,20007,Illinois,228,2661
+Barbour,20007,Ohio,217,2661
+Barbour,20007,Indiana,210,2661
+Barbour,20007,Missouri,386,2661
+Barbour,20007,Pennsylvania,67,2661
+Barbour,20007,Iowa,199,2661
+Barbour,20007,New York,109,2661
+Barbour,20007,Kentucky,161,2661
+Barbour,20007,German Empire,14,2661
+Barbour,20007,England and Wales,29,2661
+Barbour,20007,Tennessee,81,2661
+Barbour,20007,Ireland,10,2661
+Barbour,20007,Sweden and Norway,7,2661
+Barbour,20007,British America,34,2661
+Barbour,20007,Scotland,4,2661
+Barbour,20007,Switzerland,3,2661
+Barbour,20007,France,6,2661
+Barbour,20007,Anywhere else,373,2661
+Barton,20009,Born in Kansas,1384,10318
+Barton,20009,Illinois,1244,10318
+Barton,20009,Ohio,1024,10318
+Barton,20009,Indiana,580,10318
+Barton,20009,Missouri,408,10318
+Barton,20009,Pennsylvania,641,10318
+Barton,20009,Iowa,794,10318
+Barton,20009,New York,478,10318
+Barton,20009,Kentucky,184,10318
+Barton,20009,German Empire,1027,10318
+Barton,20009,England and Wales,146,10318
+Barton,20009,Tennessee,192,10318
+Barton,20009,Ireland,100,10318
+Barton,20009,Sweden and Norway,17,10318
+Barton,20009,British America,68,10318
+Barton,20009,Russia,262,10318
+Barton,20009,Scotland,16,10318
+Barton,20009,Switzerland,51,10318
+Barton,20009,France,17,10318
+Barton,20009,Anywhere else,1685,10318
+Bourbon,20011,Born in Kansas,6085,19591
+Bourbon,20011,Illinois,2476,19591
+Bourbon,20011,Ohio,1551,19591
+Bourbon,20011,Indiana,1485,19591
+Bourbon,20011,Missouri,1650,19591
+Bourbon,20011,Pennsylvania,750,19591
+Bourbon,20011,Iowa,419,19591
+Bourbon,20011,New York,608,19591
+Bourbon,20011,Kentucky,772,19591
+Bourbon,20011,German Empire,320,19591
+Bourbon,20011,England and Wales,175,19591
+Bourbon,20011,Tennessee,711,19591
+Bourbon,20011,Ireland,205,19591
+Bourbon,20011,Sweden and Norway,80,19591
+Bourbon,20011,British America,123,19591
+Bourbon,20011,Scotland,50,19591
+Bourbon,20011,Switzerland,6,19591
+Bourbon,20011,France,18,19591
+Bourbon,20011,Anywhere else,2107,19591
+Brown,20013,Born in Kansas,3806,12817
+Brown,20013,Illinois,1300,12817
+Brown,20013,Ohio,1308,12817
+Brown,20013,Indiana,503,12817
+Brown,20013,Missouri,854,12817
+Brown,20013,Pennsylvania,1024,12817
+Brown,20013,Iowa,420,12817
+Brown,20013,New York,458,12817
+Brown,20013,Kentucky,413,12817
+Brown,20013,German Empire,292,12817
+Brown,20013,England and Wales,274,12817
+Brown,20013,Tennessee,100,12817
+Brown,20013,Ireland,131,12817
+Brown,20013,Sweden and Norway,99,12817
+Brown,20013,British America,161,12817
+Brown,20013,Scotland,35,12817
+Brown,20013,Switzerland,98,12817
+Brown,20013,France,18,12817
+Brown,20013,Anywhere else,1523,12817
+Buffalo,,Born in Kansas,15,191
+Buffalo,,Illinois,27,191
+Buffalo,,Ohio,37,191
+Buffalo,,Indiana,3,191
+Buffalo,,Missouri,6,191
+Buffalo,,Pennsylvania,5,191
+Buffalo,,Iowa,5,191
+Buffalo,,New York,24,191
+Buffalo,,Kentucky,3,191
+Buffalo,,German Empire,5,191
+Buffalo,,England and Wales,13,191
+Buffalo,,Tennessee,1,191
+Buffalo,,British America,3,191
+Buffalo,,Switzerland,4,191
+Buffalo,,France,1,191
+Buffalo,,Anywhere else,39,191
+Butler,20015,Born in Kansas,3901,18586
+Butler,20015,Illinois,2685,18586
+Butler,20015,Ohio,1996,18586
+Butler,20015,Indiana,2085,18586
+Butler,20015,Missouri,1028,18586
+Butler,20015,Pennsylvania,909,18586
+Butler,20015,Iowa,1035,18586
+Butler,20015,New York,712,18586
+Butler,20015,Kentucky,745,18586
+Butler,20015,German Empire,331,18586
+Butler,20015,England and Wales,193,18586
+Butler,20015,Tennessee,386,18586
+Butler,20015,Ireland,197,18586
+Butler,20015,Sweden and Norway,44,18586
+Butler,20015,British America,161,18586
+Butler,20015,Russia,24,18586
+Butler,20015,Scotland,48,18586
+Butler,20015,Switzerland,20,18586
+Butler,20015,France,17,18586
+Butler,20015,Anywhere else,2069,18586
+Chase,20017,Born in Kansas,1542,6081
+Chase,20017,Illinois,417,6081
+Chase,20017,Ohio,749,6081
+Chase,20017,Indiana,488,6081
+Chase,20017,Missouri,237,6081
+Chase,20017,Pennsylvania,403,6081
+Chase,20017,Iowa,165,6081
+Chase,20017,New York,329,6081
+Chase,20017,Kentucky,149,6081
+Chase,20017,German Empire,141,6081
+Chase,20017,England and Wales,121,6081
+Chase,20017,Tennessee,116,6081
+Chase,20017,Ireland,98,6081
+Chase,20017,Sweden and Norway,37,6081
+Chase,20017,British America,65,6081
+Chase,20017,Russia,34,6081
+Chase,20017,Scotland,47,6081
+Chase,20017,Switzerland,16,6081
+Chase,20017,France,36,6081
+Chase,20017,Anywhere else,891,6081
+Chautauqua,20019,Born in Kansas,3030,11072
+Chautauqua,20019,Illinois,1603,11072
+Chautauqua,20019,Ohio,767,11072
+Chautauqua,20019,Indiana,1266,11072
+Chautauqua,20019,Missouri,1087,11072
+Chautauqua,20019,Pennsylvania,258,11072
+Chautauqua,20019,Iowa,570,11072
+Chautauqua,20019,New York,223,11072
+Chautauqua,20019,Kentucky,571,11072
+Chautauqua,20019,German Empire,45,11072
+Chautauqua,20019,England and Wales,85,11072
+Chautauqua,20019,Tennessee,274,11072
+Chautauqua,20019,Ireland,46,11072
+Chautauqua,20019,Sweden and Norway,19,11072
+Chautauqua,20019,British America,38,11072
+Chautauqua,20019,Russia,6,11072
+Chautauqua,20019,Scotland,16,11072
+Chautauqua,20019,Switzerland,12,11072
+Chautauqua,20019,France,6,11072
+Chautauqua,20019,Anywhere else,1150,11072
+Cherokee,20021,Born in Kansas,4507,21905
+Cherokee,20021,Illinois,3112,21905
+Cherokee,20021,Ohio,1613,21905
+Cherokee,20021,Indiana,2179,21905
+Cherokee,20021,Missouri,2589,21905
+Cherokee,20021,Pennsylvania,778,21905
+Cherokee,20021,Iowa,852,21905
+Cherokee,20021,New York,498,21905
+Cherokee,20021,Kentucky,841,21905
+Cherokee,20021,German Empire,276,21905
+Cherokee,20021,England and Wales,249,21905
+Cherokee,20021,Tennessee,1194,21905
+Cherokee,20021,Ireland,218,21905
+Cherokee,20021,Sweden and Norway,43,21905
+Cherokee,20021,British America,146,21905
+Cherokee,20021,Russia,2,21905
+Cherokee,20021,Scotland,67,21905
+Cherokee,20021,Switzerland,11,21905
+Cherokee,20021,France,15,21905
+Cherokee,20021,Anywhere else,2715,21905
+Cheyenne,20023,Born in Kansas,5,37
+Cheyenne,20023,Illinois,5,37
+Cheyenne,20023,Ohio,4,37
+Cheyenne,20023,Indiana,1,37
+Cheyenne,20023,Missouri,1,37
+Cheyenne,20023,Pennsylvania,6,37
+Cheyenne,20023,Iowa,4,37
+Cheyenne,20023,New York,2,37
+Cheyenne,20023,German Empire,4,37
+Cheyenne,20023,Anywhere else,5,37
+Clark,20025,Born in Kansas,20,163
+Clark,20025,Illinois,3,163
+Clark,20025,Ohio,23,163
+Clark,20025,Indiana,8,163
+Clark,20025,Missouri,9,163
+Clark,20025,Pennsylvania,6,163
+Clark,20025,Iowa,15,163
+Clark,20025,New York,15,163
+Clark,20025,Kentucky,3,163
+Clark,20025,German Empire,2,163
+Clark,20025,England and Wales,6,163
+Clark,20025,Tennessee,13,163
+Clark,20025,Ireland,1,163
+Clark,20025,Sweden and Norway,2,163
+Clark,20025,British America,2,163
+Clark,20025,Scotland,1,163
+Clark,20025,Switzerland,1,163
+Clark,20025,Anywhere else,33,163
+Clay,20027,Born in Kansas,2872,12320
+Clay,20027,Illinois,1294,12320
+Clay,20027,Ohio,898,12320
+Clay,20027,Indiana,649,12320
+Clay,20027,Missouri,340,12320
+Clay,20027,Pennsylvania,1036,12320
+Clay,20027,Iowa,600,12320
+Clay,20027,New York,676,12320
+Clay,20027,Kentucky,215,12320
+Clay,20027,German Empire,361,12320
+Clay,20027,England and Wales,697,12320
+Clay,20027,Tennessee,69,12320
+Clay,20027,Ireland,133,12320
+Clay,20027,Sweden and Norway,534,12320
+Clay,20027,British America,397,12320
+Clay,20027,Scotland,81,12320
+Clay,20027,Switzerland,125,12320
+Clay,20027,France,18,12320
+Clay,20027,Anywhere else,1325,12320
+Cloud,20029,Born in Kansas,3166,15343
+Cloud,20029,Illinois,2056,15343
+Cloud,20029,Ohio,1339,15343
+Cloud,20029,Indiana,1181,15343
+Cloud,20029,Missouri,556,15343
+Cloud,20029,Pennsylvania,592,15343
+Cloud,20029,Iowa,1426,15343
+Cloud,20029,New York,724,15343
+Cloud,20029,Kentucky,176,15343
+Cloud,20029,German Empire,197,15343
+Cloud,20029,England and Wales,219,15343
+Cloud,20029,Tennessee,68,15343
+Cloud,20029,Ireland,170,15343
+Cloud,20029,Sweden and Norway,240,15343
+Cloud,20029,British America,1005,15343
+Cloud,20029,Russia,2,15343
+Cloud,20029,Scotland,42,15343
+Cloud,20029,Switzerland,13,15343
+Cloud,20029,France,48,15343
+Cloud,20029,Anywhere else,2123,15343
+Coffey,20031,Born in Kansas,3261,11438
+Coffey,20031,Illinois,1113,11438
+Coffey,20031,Ohio,1438,11438
+Coffey,20031,Indiana,1384,11438
+Coffey,20031,Missouri,415,11438
+Coffey,20031,Pennsylvania,515,11438
+Coffey,20031,Iowa,337,11438
+Coffey,20031,New York,448,11438
+Coffey,20031,Kentucky,442,11438
+Coffey,20031,German Empire,200,11438
+Coffey,20031,England and Wales,191,11438
+Coffey,20031,Tennessee,145,11438
+Coffey,20031,Ireland,123,11438
+Coffey,20031,Sweden and Norway,17,11438
+Coffey,20031,British America,67,11438
+Coffey,20031,Scotland,19,11438
+Coffey,20031,Switzerland,55,11438
+Coffey,20031,France,27,11438
+Coffey,20031,"Great Britain, not specified",2,11438
+Coffey,20031,Anywhere else,1239,11438
+Comanche,20033,Born in Kansas,66,372
+Comanche,20033,Illinois,37,372
+Comanche,20033,Ohio,28,372
+Comanche,20033,Indiana,15,372
+Comanche,20033,Missouri,45,372
+Comanche,20033,Pennsylvania,16,372
+Comanche,20033,Iowa,19,372
+Comanche,20033,New York,14,372
+Comanche,20033,Kentucky,31,372
+Comanche,20033,England and Wales,11,372
+Comanche,20033,Tennessee,4,372
+Comanche,20033,Ireland,2,372
+Comanche,20033,Sweden and Norway,1,372
+Comanche,20033,British America,6,372
+Comanche,20033,Anywhere else,77,372
+Cowley,20035,Born in Kansas,4455,21538
+Cowley,20035,Illinois,3189,21538
+Cowley,20035,Ohio,2227,21538
+Cowley,20035,Indiana,2725,21538
+Cowley,20035,Missouri,1508,21538
+Cowley,20035,Pennsylvania,883,21538
+Cowley,20035,Iowa,1436,21538
+Cowley,20035,New York,742,21538
+Cowley,20035,Kentucky,1080,21538
+Cowley,20035,German Empire,210,21538
+Cowley,20035,England and Wales,184,21538
+Cowley,20035,Tennessee,393,21538
+Cowley,20035,Ireland,116,21538
+Cowley,20035,Sweden and Norway,36,21538
+Cowley,20035,British America,198,21538
+Cowley,20035,Russia,2,21538
+Cowley,20035,Scotland,49,21538
+Cowley,20035,Switzerland,11,21538
+Cowley,20035,France,17,21538
+Cowley,20035,Anywhere else,2077,21538
+Crawford,20037,Born in Kansas,4089,16851
+Crawford,20037,Illinois,3168,16851
+Crawford,20037,Ohio,1414,16851
+Crawford,20037,Indiana,1590,16851
+Crawford,20037,Missouri,1416,16851
+Crawford,20037,Pennsylvania,685,16851
+Crawford,20037,Iowa,594,16851
+Crawford,20037,New York,454,16851
+Crawford,20037,Kentucky,628,16851
+Crawford,20037,German Empire,287,16851
+Crawford,20037,England and Wales,202,16851
+Crawford,20037,Tennessee,282,16851
+Crawford,20037,Ireland,236,16851
+Crawford,20037,Sweden and Norway,71,16851
+Crawford,20037,British America,199,16851
+Crawford,20037,Scotland,92,16851
+Crawford,20037,Switzerland,25,16851
+Crawford,20037,France,57,16851
+Crawford,20037,Anywhere else,1362,16851
+Davis,20061,Born in Kansas,2099,6994
+Davis,20061,Illinois,365,6994
+Davis,20061,Ohio,425,6994
+Davis,20061,Indiana,354,6994
+Davis,20061,Missouri,200,6994
+Davis,20061,Pennsylvania,464,6994
+Davis,20061,Iowa,190,6994
+Davis,20061,New York,370,6994
+Davis,20061,Kentucky,201,6994
+Davis,20061,German Empire,431,6994
+Davis,20061,England and Wales,211,6994
+Davis,20061,Tennessee,75,6994
+Davis,20061,Ireland,238,6994
+Davis,20061,Sweden and Norway,210,6994
+Davis,20061,British America,44,6994
+Davis,20061,Russia,6,6994
+Davis,20061,Scotland,58,6994
+Davis,20061,Switzerland,42,6994
+Davis,20061,France,11,6994
+Davis,20061,Anywhere else,1000,6994
+Decatur,20039,Born in Kansas,774,4180
+Decatur,20039,Illinois,492,4180
+Decatur,20039,Ohio,448,4180
+Decatur,20039,Indiana,283,4180
+Decatur,20039,Missouri,218,4180
+Decatur,20039,Pennsylvania,246,4180
+Decatur,20039,Iowa,766,4180
+Decatur,20039,New York,257,4180
+Decatur,20039,Kentucky,185,4180
+Decatur,20039,German Empire,80,4180
+Decatur,20039,England and Wales,47,4180
+Decatur,20039,Tennessee,44,4180
+Decatur,20039,Ireland,12,4180
+Decatur,20039,Sweden and Norway,32,4180
+Decatur,20039,British America,71,4180
+Decatur,20039,Scotland,16,4180
+Decatur,20039,Switzerland,2,4180
+Decatur,20039,Anywhere else,207,4180
+Dickinson,20041,Born in Kansas,3286,15251
+Dickinson,20041,Illinois,1495,15251
+Dickinson,20041,Ohio,1785,15251
+Dickinson,20041,Indiana,847,15251
+Dickinson,20041,Missouri,321,15251
+Dickinson,20041,Pennsylvania,2054,15251
+Dickinson,20041,Iowa,398,15251
+Dickinson,20041,New York,699,15251
+Dickinson,20041,Kentucky,161,15251
+Dickinson,20041,German Empire,806,15251
+Dickinson,20041,England and Wales,341,15251
+Dickinson,20041,Tennessee,175,15251
+Dickinson,20041,Ireland,332,15251
+Dickinson,20041,Sweden and Norway,251,15251
+Dickinson,20041,British America,446,15251
+Dickinson,20041,Russia,52,15251
+Dickinson,20041,Scotland,121,15251
+Dickinson,20041,Switzerland,261,15251
+Dickinson,20041,France,16,15251
+Dickinson,20041,Anywhere else,1404,15251
+Doniphan,20043,Born in Kansas,5223,14257
+Doniphan,20043,Illinois,566,14257
+Doniphan,20043,Ohio,1087,14257
+Doniphan,20043,Indiana,489,14257
+Doniphan,20043,Missouri,1896,14257
+Doniphan,20043,Pennsylvania,614,14257
+Doniphan,20043,Iowa,314,14257
+Doniphan,20043,New York,328,14257
+Doniphan,20043,Kentucky,516,14257
+Doniphan,20043,German Empire,588,14257
+Doniphan,20043,England and Wales,154,14257
+Doniphan,20043,Tennessee,125,14257
+Doniphan,20043,Ireland,304,14257
+Doniphan,20043,Sweden and Norway,76,14257
+Doniphan,20043,British America,62,14257
+Doniphan,20043,Scotland,21,14257
+Doniphan,20043,Switzerland,87,14257
+Doniphan,20043,France,46,14257
+Doniphan,20043,Anywhere else,1761,14257
+Douglas,20045,Born in Kansas,7202,21700
+Douglas,20045,Illinois,1052,21700
+Douglas,20045,Ohio,1799,21700
+Douglas,20045,Indiana,1367,21700
+Douglas,20045,Missouri,1276,21700
+Douglas,20045,Pennsylvania,1359,21700
+Douglas,20045,Iowa,479,21700
+Douglas,20045,New York,998,21700
+Douglas,20045,Kentucky,799,21700
+Douglas,20045,German Empire,853,21700
+Douglas,20045,England and Wales,325,21700
+Douglas,20045,Tennessee,272,21700
+Douglas,20045,Ireland,314,21700
+Douglas,20045,Sweden and Norway,294,21700
+Douglas,20045,British America,198,21700
+Douglas,20045,Russia,38,21700
+Douglas,20045,Scotland,66,21700
+Douglas,20045,Switzerland,58,21700
+Douglas,20045,France,61,21700
+Douglas,20045,"Great Britain, not specified",2,21700
+Douglas,20045,Anywhere else,2888,21700
+Edwards,20047,Born in Kansas,186,2409
+Edwards,20047,Illinois,260,2409
+Edwards,20047,Ohio,212,2409
+Edwards,20047,Indiana,101,2409
+Edwards,20047,Missouri,50,2409
+Edwards,20047,Pennsylvania,427,2409
+Edwards,20047,Iowa,113,2409
+Edwards,20047,New York,230,2409
+Edwards,20047,Kentucky,64,2409
+Edwards,20047,German Empire,181,2409
+Edwards,20047,England and Wales,53,2409
+Edwards,20047,Tennessee,10,2409
+Edwards,20047,Ireland,42,2409
+Edwards,20047,Sweden and Norway,6,2409
+Edwards,20047,British America,34,2409
+Edwards,20047,Scotland,10,2409
+Edwards,20047,Switzerland,4,2409
+Edwards,20047,France,3,2409
+Edwards,20047,Anywhere else,423,2409
+Elk,20049,Born in Kansas,2777,10623
+Elk,20049,Illinois,1485,10623
+Elk,20049,Ohio,927,10623
+Elk,20049,Indiana,1174,10623
+Elk,20049,Missouri,914,10623
+Elk,20049,Pennsylvania,330,10623
+Elk,20049,Iowa,665,10623
+Elk,20049,New York,344,10623
+Elk,20049,Kentucky,439,10623
+Elk,20049,German Empire,109,10623
+Elk,20049,England and Wales,76,10623
+Elk,20049,Tennessee,135,10623
+Elk,20049,Ireland,99,10623
+Elk,20049,Sweden and Norway,28,10623
+Elk,20049,British America,100,10623
+Elk,20049,Scotland,44,10623
+Elk,20049,Switzerland,10,10623
+Elk,20049,France,5,10623
+Elk,20049,Anywhere else,962,10623
+Ellis,20051,Born in Kansas,859,6179
+Ellis,20051,Illinois,419,6179
+Ellis,20051,Ohio,529,6179
+Ellis,20051,Indiana,231,6179
+Ellis,20051,Missouri,169,6179
+Ellis,20051,Pennsylvania,695,6179
+Ellis,20051,Iowa,215,6179
+Ellis,20051,New York,331,6179
+Ellis,20051,Kentucky,120,6179
+Ellis,20051,German Empire,277,6179
+Ellis,20051,England and Wales,128,6179
+Ellis,20051,Tennessee,53,6179
+Ellis,20051,Ireland,96,6179
+Ellis,20051,Sweden and Norway,22,6179
+Ellis,20051,British America,63,6179
+Ellis,20051,Russia,1231,6179
+Ellis,20051,Scotland,39,6179
+Ellis,20051,Switzerland,9,6179
+Ellis,20051,France,5,6179
+Ellis,20051,Anywhere else,688,6179
+Ellsworth,20053,Born in Kansas,1190,8494
+Ellsworth,20053,Illinois,751,8494
+Ellsworth,20053,Ohio,940,8494
+Ellsworth,20053,Indiana,432,8494
+Ellsworth,20053,Missouri,400,8494
+Ellsworth,20053,Pennsylvania,1140,8494
+Ellsworth,20053,Iowa,578,8494
+Ellsworth,20053,New York,397,8494
+Ellsworth,20053,Kentucky,106,8494
+Ellsworth,20053,German Empire,476,8494
+Ellsworth,20053,England and Wales,131,8494
+Ellsworth,20053,Tennessee,44,8494
+Ellsworth,20053,Ireland,131,8494
+Ellsworth,20053,Sweden and Norway,62,8494
+Ellsworth,20053,British America,179,8494
+Ellsworth,20053,Russia,38,8494
+Ellsworth,20053,Scotland,50,8494
+Ellsworth,20053,Switzerland,9,8494
+Ellsworth,20053,France,8,8494
+Ellsworth,20053,Anywhere else,1432,8494
+Foote,,Born in Kansas,27,411
+Foote,,Illinois,51,411
+Foote,,Ohio,51,411
+Foote,,Indiana,23,411
+Foote,,Missouri,24,411
+Foote,,Pennsylvania,54,411
+Foote,,Iowa,29,411
+Foote,,New York,20,411
+Foote,,Kentucky,3,411
+Foote,,German Empire,20,411
+Foote,,England and Wales,7,411
+Foote,,Tennessee,8,411
+Foote,,Ireland,9,411
+Foote,,Sweden and Norway,2,411
+Foote,,British America,2,411
+Foote,,Scotland,4,411
+Foote,,Switzerland,1,411
+Foote,,Anywhere else,76,411
+Ford,20057,Born in Kansas,278,3122
+Ford,20057,Illinois,304,3122
+Ford,20057,Ohio,341,3122
+Ford,20057,Indiana,217,3122
+Ford,20057,Missouri,161,3122
+Ford,20057,Pennsylvania,257,3122
+Ford,20057,Iowa,120,3122
+Ford,20057,New York,219,3122
+Ford,20057,Kentucky,86,3122
+Ford,20057,German Empire,345,3122
+Ford,20057,England and Wales,34,3122
+Ford,20057,Tennessee,35,3122
+Ford,20057,Ireland,59,3122
+Ford,20057,Sweden and Norway,4,3122
+Ford,20057,British America,29,3122
+Ford,20057,Russia,1,3122
+Ford,20057,Scotland,17,3122
+Ford,20057,Switzerland,5,3122
+Ford,20057,France,13,3122
+Ford,20057,Anywhere else,597,3122
+Franklin,20059,Born in Kansas,4684,16797
+Franklin,20059,Illinois,1869,16797
+Franklin,20059,Ohio,2325,16797
+Franklin,20059,Indiana,1372,16797
+Franklin,20059,Missouri,868,16797
+Franklin,20059,Pennsylvania,1067,16797
+Franklin,20059,Iowa,519,16797
+Franklin,20059,New York,664,16797
+Franklin,20059,Kentucky,408,16797
+Franklin,20059,German Empire,209,16797
+Franklin,20059,England and Wales,228,16797
+Franklin,20059,Tennessee,212,16797
+Franklin,20059,Ireland,183,16797
+Franklin,20059,Sweden and Norway,190,16797
+Franklin,20059,British America,121,16797
+Franklin,20059,Russia,1,16797
+Franklin,20059,Scotland,57,16797
+Franklin,20059,Switzerland,11,16797
+Franklin,20059,France,41,16797
+Franklin,20059,Anywhere else,1768,16797
+Gove,20063,Born in Kansas,67,1196
+Gove,20063,Illinois,139,1196
+Gove,20063,Ohio,89,1196
+Gove,20063,Indiana,51,1196
+Gove,20063,Missouri,36,1196
+Gove,20063,Pennsylvania,179,1196
+Gove,20063,Iowa,160,1196
+Gove,20063,New York,102,1196
+Gove,20063,Kentucky,69,1196
+Gove,20063,German Empire,39,1196
+Gove,20063,England and Wales,12,1196
+Gove,20063,Tennessee,6,1196
+Gove,20063,Ireland,22,1196
+Gove,20063,Sweden and Norway,16,1196
+Gove,20063,British America,11,1196
+Gove,20063,Scotland,2,1196
+Gove,20063,Switzerland,3,1196
+Gove,20063,France,2,1196
+Gove,20063,Anywhere else,191,1196
+Graham,20065,Born in Kansas,348,4258
+Graham,20065,Illinois,431,4258
+Graham,20065,Ohio,320,4258
+Graham,20065,Indiana,307,4258
+Graham,20065,Missouri,259,4258
+Graham,20065,Pennsylvania,217,4258
+Graham,20065,Iowa,818,4258
+Graham,20065,New York,206,4258
+Graham,20065,Kentucky,459,4258
+Graham,20065,German Empire,58,4258
+Graham,20065,England and Wales,76,4258
+Graham,20065,Tennessee,43,4258
+Graham,20065,Ireland,57,4258
+Graham,20065,Sweden and Norway,6,4258
+Graham,20065,British America,65,4258
+Graham,20065,Scotland,26,4258
+Graham,20065,Switzerland,6,4258
+Graham,20065,France,8,4258
+Graham,20065,Anywhere else,548,4258
+Grant,20067,Ohio,2,9
+Grant,20067,Missouri,6,9
+Grant,20067,New York,1,9
+Greeley,20071,Illinois,2,3
+Greeley,20071,Ohio,1,3
+Greenwood,20073,Born in Kansas,2779,10548
+Greenwood,20073,Illinois,1398,10548
+Greenwood,20073,Ohio,1139,10548
+Greenwood,20073,Indiana,1096,10548
+Greenwood,20073,Missouri,623,10548
+Greenwood,20073,Pennsylvania,355,10548
+Greenwood,20073,Iowa,451,10548
+Greenwood,20073,New York,390,10548
+Greenwood,20073,Kentucky,314,10548
+Greenwood,20073,German Empire,108,10548
+Greenwood,20073,England and Wales,156,10548
+Greenwood,20073,Tennessee,167,10548
+Greenwood,20073,Ireland,143,10548
+Greenwood,20073,Sweden and Norway,134,10548
+Greenwood,20073,British America,146,10548
+Greenwood,20073,Scotland,28,10548
+Greenwood,20073,Switzerland,43,10548
+Greenwood,20073,France,22,10548
+Greenwood,20073,Anywhere else,1056,10548
+Hamilton,20075,Born in Kansas,10,168
+Hamilton,20075,Illinois,10,168
+Hamilton,20075,Ohio,21,168
+Hamilton,20075,Indiana,12,168
+Hamilton,20075,Missouri,17,168
+Hamilton,20075,Pennsylvania,13,168
+Hamilton,20075,Iowa,16,168
+Hamilton,20075,New York,24,168
+Hamilton,20075,Kentucky,5,168
+Hamilton,20075,German Empire,1,168
+Hamilton,20075,England and Wales,6,168
+Hamilton,20075,Tennessee,1,168
+Hamilton,20075,Ireland,2,168
+Hamilton,20075,Scotland,1,168
+Hamilton,20075,Anywhere else,29,168
+Harper,20077,Born in Kansas,413,4133
+Harper,20077,Illinois,725,4133
+Harper,20077,Ohio,429,4133
+Harper,20077,Indiana,505,4133
+Harper,20077,Missouri,342,4133
+Harper,20077,Pennsylvania,242,4133
+Harper,20077,Iowa,352,4133
+Harper,20077,New York,201,4133
+Harper,20077,Kentucky,162,4133
+Harper,20077,German Empire,72,4133
+Harper,20077,England and Wales,38,4133
+Harper,20077,Tennessee,58,4133
+Harper,20077,Ireland,19,4133
+Harper,20077,Sweden and Norway,5,4133
+Harper,20077,British America,49,4133
+Harper,20077,Scotland,5,4133
+Harper,20077,Switzerland,4,4133
+Harper,20077,France,11,4133
+Harper,20077,Anywhere else,501,4133
+Harvey,20079,Born in Kansas,1906,11451
+Harvey,20079,Illinois,1537,11451
+Harvey,20079,Ohio,1310,11451
+Harvey,20079,Indiana,1031,11451
+Harvey,20079,Missouri,254,11451
+Harvey,20079,Pennsylvania,900,11451
+Harvey,20079,Iowa,523,11451
+Harvey,20079,New York,564,11451
+Harvey,20079,Kentucky,401,11451
+Harvey,20079,German Empire,478,11451
+Harvey,20079,England and Wales,219,11451
+Harvey,20079,Tennessee,68,11451
+Harvey,20079,Ireland,126,11451
+Harvey,20079,Sweden and Norway,26,11451
+Harvey,20079,British America,165,11451
+Harvey,20079,Russia,703,11451
+Harvey,20079,Scotland,50,11451
+Harvey,20079,Switzerland,17,11451
+Harvey,20079,France,25,11451
+Harvey,20079,Anywhere else,1148,11451
+Hodgeman,20083,Born in Kansas,128,1704
+Hodgeman,20083,Illinois,211,1704
+Hodgeman,20083,Ohio,116,1704
+Hodgeman,20083,Indiana,144,1704
+Hodgeman,20083,Missouri,79,1704
+Hodgeman,20083,Pennsylvania,201,1704
+Hodgeman,20083,Iowa,100,1704
+Hodgeman,20083,New York,156,1704
+Hodgeman,20083,Kentucky,86,1704
+Hodgeman,20083,German Empire,99,1704
+Hodgeman,20083,England and Wales,23,1704
+Hodgeman,20083,Tennessee,37,1704
+Hodgeman,20083,Ireland,26,1704
+Hodgeman,20083,Sweden and Norway,8,1704
+Hodgeman,20083,British America,14,1704
+Hodgeman,20083,Scotland,26,1704
+Hodgeman,20083,Switzerland,9,1704
+Hodgeman,20083,France,1,1704
+Hodgeman,20083,Anywhere else,240,1704
+Jackson,20085,Born in Kansas,3546,10718
+Jackson,20085,Illinois,793,10718
+Jackson,20085,Ohio,1186,10718
+Jackson,20085,Indiana,727,10718
+Jackson,20085,Missouri,782,10718
+Jackson,20085,Pennsylvania,613,10718
+Jackson,20085,Iowa,439,10718
+Jackson,20085,New York,277,10718
+Jackson,20085,Kentucky,393,10718
+Jackson,20085,German Empire,282,10718
+Jackson,20085,England and Wales,139,10718
+Jackson,20085,Tennessee,106,10718
+Jackson,20085,Ireland,236,10718
+Jackson,20085,Sweden and Norway,14,10718
+Jackson,20085,British America,130,10718
+Jackson,20085,Scotland,26,10718
+Jackson,20085,Switzerland,36,10718
+Jackson,20085,France,3,10718
+Jackson,20085,Anywhere else,990,10718
+Jefferson,20087,Born in Kansas,5894,15563
+Jefferson,20087,Illinois,823,15563
+Jefferson,20087,Ohio,1417,15563
+Jefferson,20087,Indiana,1177,15563
+Jefferson,20087,Missouri,1495,15563
+Jefferson,20087,Pennsylvania,909,15563
+Jefferson,20087,Iowa,582,15563
+Jefferson,20087,New York,359,15563
+Jefferson,20087,Kentucky,796,15563
+Jefferson,20087,German Empire,237,15563
+Jefferson,20087,England and Wales,154,15563
+Jefferson,20087,Tennessee,209,15563
+Jefferson,20087,Ireland,237,15563
+Jefferson,20087,Sweden and Norway,13,15563
+Jefferson,20087,British America,67,15563
+Jefferson,20087,Scotland,36,15563
+Jefferson,20087,Switzerland,34,15563
+Jefferson,20087,France,18,15563
+Jefferson,20087,Anywhere else,1106,15563
+Jewell,20089,Born in Kansas,3144,17475
+Jewell,20089,Illinois,1951,17475
+Jewell,20089,Ohio,1747,17475
+Jewell,20089,Indiana,1495,17475
+Jewell,20089,Missouri,731,17475
+Jewell,20089,Pennsylvania,1190,17475
+Jewell,20089,Iowa,3070,17475
+Jewell,20089,New York,862,17475
+Jewell,20089,Kentucky,212,17475
+Jewell,20089,German Empire,148,17475
+Jewell,20089,England and Wales,143,17475
+Jewell,20089,Tennessee,130,17475
+Jewell,20089,Ireland,144,17475
+Jewell,20089,Sweden and Norway,202,17475
+Jewell,20089,British America,230,17475
+Jewell,20089,Scotland,33,17475
+Jewell,20089,Switzerland,5,17475
+Jewell,20089,France,12,17475
+Jewell,20089,"Great Britain, not specified",1,17475
+Jewell,20089,Anywhere else,2025,17475
+Johnson,20091,Born in Kansas,5392,16853
+Johnson,20091,Illinois,1329,16853
+Johnson,20091,Ohio,2037,16853
+Johnson,20091,Indiana,861,16853
+Johnson,20091,Missouri,1658,16853
+Johnson,20091,Pennsylvania,736,16853
+Johnson,20091,Iowa,474,16853
+Johnson,20091,New York,444,16853
+Johnson,20091,Kentucky,745,16853
+Johnson,20091,German Empire,362,16853
+Johnson,20091,England and Wales,167,16853
+Johnson,20091,Tennessee,480,16853
+Johnson,20091,Ireland,308,16853
+Johnson,20091,Sweden and Norway,65,16853
+Johnson,20091,British America,91,16853
+Johnson,20091,Russia,1,16853
+Johnson,20091,Scotland,41,16853
+Johnson,20091,Switzerland,30,16853
+Johnson,20091,France,29,16853
+Johnson,20091,Anywhere else,1603,16853
+Kansas,,Illinois,4,9
+Kansas,,Missouri,2,9
+Kansas,,France,1,9
+Kansas,,Anywhere else,2,9
+Kearney,20093,Born in Kansas,11,159
+Kearney,20093,Illinois,11,159
+Kearney,20093,Ohio,10,159
+Kearney,20093,Indiana,18,159
+Kearney,20093,Missouri,8,159
+Kearney,20093,Pennsylvania,13,159
+Kearney,20093,Iowa,9,159
+Kearney,20093,New York,9,159
+Kearney,20093,Kentucky,1,159
+Kearney,20093,German Empire,11,159
+Kearney,20093,England and Wales,5,159
+Kearney,20093,Tennessee,1,159
+Kearney,20093,Ireland,7,159
+Kearney,20093,British America,11,159
+Kearney,20093,Russia,1,159
+Kearney,20093,Scotland,1,159
+Kearney,20093,Switzerland,1,159
+Kearney,20093,Anywhere else,31,159
+Kingman,20095,Born in Kansas,405,3713
+Kingman,20095,Illinois,592,3713
+Kingman,20095,Ohio,441,3713
+Kingman,20095,Indiana,676,3713
+Kingman,20095,Missouri,243,3713
+Kingman,20095,Pennsylvania,226,3713
+Kingman,20095,Iowa,230,3713
+Kingman,20095,New York,156,3713
+Kingman,20095,Kentucky,98,3713
+Kingman,20095,German Empire,87,3713
+Kingman,20095,England and Wales,57,3713
+Kingman,20095,Tennessee,95,3713
+Kingman,20095,Ireland,19,3713
+Kingman,20095,Sweden and Norway,7,3713
+Kingman,20095,British America,20,3713
+Kingman,20095,Scotland,10,3713
+Kingman,20095,Switzerland,6,3713
+Kingman,20095,France,5,3713
+Kingman,20095,Anywhere else,340,3713
+Labette,20099,Born in Kansas,4796,22735
+Labette,20099,Illinois,3352,22735
+Labette,20099,Ohio,2004,22735
+Labette,20099,Indiana,2710,22735
+Labette,20099,Missouri,1379,22735
+Labette,20099,Pennsylvania,796,22735
+Labette,20099,Iowa,937,22735
+Labette,20099,New York,781,22735
+Labette,20099,Kentucky,976,22735
+Labette,20099,German Empire,306,22735
+Labette,20099,England and Wales,192,22735
+Labette,20099,Tennessee,479,22735
+Labette,20099,Ireland,250,22735
+Labette,20099,Sweden and Norway,53,22735
+Labette,20099,British America,168,22735
+Labette,20099,Russia,1,22735
+Labette,20099,Scotland,56,22735
+Labette,20099,Switzerland,13,22735
+Labette,20099,France,31,22735
+Labette,20099,"Great Britain, not specified",3,22735
+Labette,20099,Anywhere else,3452,22735
+Lane,20101,Born in Kansas,32,601
+Lane,20101,Illinois,70,601
+Lane,20101,Ohio,75,601
+Lane,20101,Indiana,72,601
+Lane,20101,Missouri,62,601
+Lane,20101,Pennsylvania,46,601
+Lane,20101,Iowa,96,601
+Lane,20101,New York,56,601
+Lane,20101,Kentucky,8,601
+Lane,20101,German Empire,14,601
+Lane,20101,England and Wales,11,601
+Lane,20101,Tennessee,3,601
+Lane,20101,Ireland,7,601
+Lane,20101,Sweden and Norway,3,601
+Lane,20101,British America,5,601
+Lane,20101,Scotland,1,601
+Lane,20101,Anywhere else,40,601
+Leavenworth,20103,Born in Kansas,11999,32355
+Leavenworth,20103,Illinois,1038,32355
+Leavenworth,20103,Ohio,1545,32355
+Leavenworth,20103,Indiana,1041,32355
+Leavenworth,20103,Missouri,3609,32355
+Leavenworth,20103,Pennsylvania,1229,32355
+Leavenworth,20103,Iowa,489,32355
+Leavenworth,20103,New York,1192,32355
+Leavenworth,20103,Kentucky,1380,32355
+Leavenworth,20103,German Empire,2044,32355
+Leavenworth,20103,England and Wales,579,32355
+Leavenworth,20103,Tennessee,367,32355
+Leavenworth,20103,Ireland,1658,32355
+Leavenworth,20103,Sweden and Norway,71,32355
+Leavenworth,20103,British America,257,32355
+Leavenworth,20103,Russia,60,32355
+Leavenworth,20103,Scotland,130,32355
+Leavenworth,20103,Switzerland,114,32355
+Leavenworth,20103,France,139,32355
+Leavenworth,20103,Anywhere else,3414,32355
+Lincoln,20105,Born in Kansas,1474,8582
+Lincoln,20105,Illinois,762,8582
+Lincoln,20105,Ohio,768,8582
+Lincoln,20105,Indiana,952,8582
+Lincoln,20105,Missouri,368,8582
+Lincoln,20105,Pennsylvania,999,8582
+Lincoln,20105,Iowa,783,8582
+Lincoln,20105,New York,395,8582
+Lincoln,20105,Kentucky,119,8582
+Lincoln,20105,German Empire,294,8582
+Lincoln,20105,England and Wales,103,8582
+Lincoln,20105,Tennessee,52,8582
+Lincoln,20105,Ireland,170,8582
+Lincoln,20105,Sweden and Norway,61,8582
+Lincoln,20105,British America,74,8582
+Lincoln,20105,Scotland,21,8582
+Lincoln,20105,Switzerland,33,8582
+Lincoln,20105,France,7,8582
+Lincoln,20105,Anywhere else,1147,8582
+Linn,20107,Born in Kansas,5236,15298
+Linn,20107,Illinois,2052,15298
+Linn,20107,Ohio,1321,15298
+Linn,20107,Indiana,1302,15298
+Linn,20107,Missouri,1355,15298
+Linn,20107,Pennsylvania,546,15298
+Linn,20107,Iowa,464,15298
+Linn,20107,New York,419,15298
+Linn,20107,Kentucky,559,15298
+Linn,20107,German Empire,114,15298
+Linn,20107,England and Wales,121,15298
+Linn,20107,Tennessee,222,15298
+Linn,20107,Ireland,95,15298
+Linn,20107,Sweden and Norway,11,15298
+Linn,20107,British America,59,15298
+Linn,20107,Scotland,16,15298
+Linn,20107,Switzerland,5,15298
+Linn,20107,France,6,15298
+Linn,20107,Anywhere else,1395,15298
+Lyon,20111,Born in Kansas,4340,17326
+Lyon,20111,Illinois,1769,17326
+Lyon,20111,Ohio,1741,17326
+Lyon,20111,Indiana,1561,17326
+Lyon,20111,Missouri,481,17326
+Lyon,20111,Pennsylvania,1148,17326
+Lyon,20111,Iowa,534,17326
+Lyon,20111,New York,809,17326
+Lyon,20111,Kentucky,374,17326
+Lyon,20111,German Empire,382,17326
+Lyon,20111,England and Wales,707,17326
+Lyon,20111,Tennessee,443,17326
+Lyon,20111,Ireland,225,17326
+Lyon,20111,Sweden and Norway,139,17326
+Lyon,20111,British America,213,17326
+Lyon,20111,Scotland,70,17326
+Lyon,20111,Switzerland,70,17326
+Lyon,20111,France,46,17326
+Lyon,20111,Anywhere else,2274,17326
+Marion,20115,Born in Kansas,2289,12453
+Marion,20115,Illinois,1178,12453
+Marion,20115,Ohio,1102,12453
+Marion,20115,Indiana,637,12453
+Marion,20115,Missouri,226,12453
+Marion,20115,Pennsylvania,669,12453
+Marion,20115,Iowa,402,12453
+Marion,20115,New York,526,12453
+Marion,20115,Kentucky,464,12453
+Marion,20115,German Empire,400,12453
+Marion,20115,England and Wales,186,12453
+Marion,20115,Tennessee,63,12453
+Marion,20115,Ireland,132,12453
+Marion,20115,Sweden and Norway,45,12453
+Marion,20115,British America,279,12453
+Marion,20115,Russia,2224,12453
+Marion,20115,Scotland,38,12453
+Marion,20115,Switzerland,21,12453
+Marion,20115,France,39,12453
+Marion,20115,Anywhere else,1533,12453
+Marshall,20117,Born in Kansas,4210,16136
+Marshall,20117,Illinois,1587,16136
+Marshall,20117,Ohio,1157,16136
+Marshall,20117,Indiana,681,16136
+Marshall,20117,Missouri,500,16136
+Marshall,20117,Pennsylvania,750,16136
+Marshall,20117,Iowa,732,16136
+Marshall,20117,New York,1132,16136
+Marshall,20117,Kentucky,498,16136
+Marshall,20117,German Empire,1038,16136
+Marshall,20117,England and Wales,375,16136
+Marshall,20117,Tennessee,130,16136
+Marshall,20117,Ireland,435,16136
+Marshall,20117,Sweden and Norway,327,16136
+Marshall,20117,British America,435,16136
+Marshall,20117,Russia,2,16136
+Marshall,20117,Scotland,111,16136
+Marshall,20117,Switzerland,49,16136
+Marshall,20117,France,45,16136
+Marshall,20117,Anywhere else,1942,16136
+McPherson,20113,Born in Kansas,3224,17143
+McPherson,20113,Illinois,1801,17143
+McPherson,20113,Ohio,1425,17143
+McPherson,20113,Indiana,936,17143
+McPherson,20113,Missouri,603,17143
+McPherson,20113,Pennsylvania,845,17143
+McPherson,20113,Iowa,1223,17143
+McPherson,20113,New York,567,17143
+McPherson,20113,Kentucky,310,17143
+McPherson,20113,German Empire,368,17143
+McPherson,20113,England and Wales,125,17143
+McPherson,20113,Tennessee,172,17143
+McPherson,20113,Ireland,84,17143
+McPherson,20113,Sweden and Norway,2115,17143
+McPherson,20113,British America,171,17143
+McPherson,20113,Russia,1183,17143
+McPherson,20113,Scotland,41,17143
+McPherson,20113,Switzerland,29,17143
+McPherson,20113,France,9,17143
+McPherson,20113,Anywhere else,1912,17143
+Meade,20119,Born in Kansas,18,296
+Meade,20119,Illinois,19,296
+Meade,20119,Ohio,54,296
+Meade,20119,Indiana,21,296
+Meade,20119,Missouri,8,296
+Meade,20119,Pennsylvania,25,296
+Meade,20119,Iowa,30,296
+Meade,20119,New York,18,296
+Meade,20119,Kentucky,18,296
+Meade,20119,German Empire,11,296
+Meade,20119,England and Wales,6,296
+Meade,20119,Ireland,4,296
+Meade,20119,Sweden and Norway,5,296
+Meade,20119,British America,7,296
+Meade,20119,Switzerland,5,296
+Meade,20119,Anywhere else,47,296
+Miami,20121,Born in Kansas,5548,17802
+Miami,20121,Illinois,1861,17802
+Miami,20121,Ohio,1686,17802
+Miami,20121,Indiana,1333,17802
+Miami,20121,Missouri,1546,17802
+Miami,20121,Pennsylvania,865,17802
+Miami,20121,Iowa,561,17802
+Miami,20121,New York,511,17802
+Miami,20121,Kentucky,631,17802
+Miami,20121,German Empire,431,17802
+Miami,20121,England and Wales,163,17802
+Miami,20121,Tennessee,385,17802
+Miami,20121,Ireland,261,17802
+Miami,20121,Sweden and Norway,49,17802
+Miami,20121,British America,187,17802
+Miami,20121,Russia,2,17802
+Miami,20121,Scotland,33,17802
+Miami,20121,Switzerland,34,17802
+Miami,20121,France,15,17802
+Miami,20121,Anywhere else,1700,17802
+Mitchell,20123,Born in Kansas,2655,14911
+Mitchell,20123,Illinois,1579,14911
+Mitchell,20123,Ohio,1330,14911
+Mitchell,20123,Indiana,1069,14911
+Mitchell,20123,Missouri,743,14911
+Mitchell,20123,Pennsylvania,1009,14911
+Mitchell,20123,Iowa,2113,14911
+Mitchell,20123,New York,824,14911
+Mitchell,20123,Kentucky,284,14911
+Mitchell,20123,German Empire,458,14911
+Mitchell,20123,England and Wales,168,14911
+Mitchell,20123,Tennessee,112,14911
+Mitchell,20123,Ireland,99,14911
+Mitchell,20123,Sweden and Norway,71,14911
+Mitchell,20123,British America,271,14911
+Mitchell,20123,Russia,4,14911
+Mitchell,20123,Scotland,40,14911
+Mitchell,20123,Switzerland,23,14911
+Mitchell,20123,France,19,14911
+Mitchell,20123,Anywhere else,2040,14911
+Montgomery,20125,Born in Kansas,4089,18213
+Montgomery,20125,Illinois,2545,18213
+Montgomery,20125,Ohio,1824,18213
+Montgomery,20125,Indiana,2557,18213
+Montgomery,20125,Missouri,960,18213
+Montgomery,20125,Pennsylvania,658,18213
+Montgomery,20125,Iowa,758,18213
+Montgomery,20125,New York,570,18213
+Montgomery,20125,Kentucky,887,18213
+Montgomery,20125,German Empire,260,18213
+Montgomery,20125,England and Wales,162,18213
+Montgomery,20125,Tennessee,350,18213
+Montgomery,20125,Ireland,193,18213
+Montgomery,20125,Sweden and Norway,23,18213
+Montgomery,20125,British America,161,18213
+Montgomery,20125,Scotland,41,18213
+Montgomery,20125,Switzerland,21,18213
+Montgomery,20125,France,11,18213
+Montgomery,20125,"Great Britain, not specified",1,18213
+Montgomery,20125,Anywhere else,2142,18213
+Morris,20127,Born in Kansas,2082,9265
+Morris,20127,Illinois,1012,9265
+Morris,20127,Ohio,1103,9265
+Morris,20127,Indiana,594,9265
+Morris,20127,Missouri,396,9265
+Morris,20127,Pennsylvania,409,9265
+Morris,20127,Iowa,431,9265
+Morris,20127,New York,432,9265
+Morris,20127,Kentucky,374,9265
+Morris,20127,German Empire,210,9265
+Morris,20127,England and Wales,224,9265
+Morris,20127,Tennessee,248,9265
+Morris,20127,Ireland,81,9265
+Morris,20127,Sweden and Norway,195,9265
+Morris,20127,British America,71,9265
+Morris,20127,Russia,142,9265
+Morris,20127,Scotland,51,9265
+Morris,20127,Switzerland,7,9265
+Morris,20127,France,16,9265
+Morris,20127,Anywhere else,1187,9265
+Nemaha,20131,Born in Kansas,3548,12462
+Nemaha,20131,Illinois,1211,12462
+Nemaha,20131,Ohio,1081,12462
+Nemaha,20131,Indiana,670,12462
+Nemaha,20131,Missouri,579,12462
+Nemaha,20131,Pennsylvania,929,12462
+Nemaha,20131,Iowa,532,12462
+Nemaha,20131,New York,788,12462
+Nemaha,20131,Kentucky,160,12462
+Nemaha,20131,German Empire,570,12462
+Nemaha,20131,England and Wales,285,12462
+Nemaha,20131,Tennessee,63,12462
+Nemaha,20131,Ireland,284,12462
+Nemaha,20131,Sweden and Norway,37,12462
+Nemaha,20131,British America,171,12462
+Nemaha,20131,Scotland,68,12462
+Nemaha,20131,Switzerland,165,12462
+Nemaha,20131,France,40,12462
+Nemaha,20131,Anywhere else,1281,12462
+Neosho,20133,Born in Kansas,3706,15121
+Neosho,20133,Illinois,2402,15121
+Neosho,20133,Ohio,1545,15121
+Neosho,20133,Indiana,1933,15121
+Neosho,20133,Missouri,863,15121
+Neosho,20133,Pennsylvania,558,15121
+Neosho,20133,Iowa,423,15121
+Neosho,20133,New York,405,15121
+Neosho,20133,Kentucky,789,15121
+Neosho,20133,German Empire,179,15121
+Neosho,20133,England and Wales,100,15121
+Neosho,20133,Tennessee,196,15121
+Neosho,20133,Ireland,269,15121
+Neosho,20133,Sweden and Norway,126,15121
+Neosho,20133,British America,171,15121
+Neosho,20133,Scotland,44,15121
+Neosho,20133,Switzerland,7,15121
+Neosho,20133,France,25,15121
+Neosho,20133,Anywhere else,1380,15121
+Ness,20135,Born in Kansas,322,3722
+Ness,20135,Illinois,353,3722
+Ness,20135,Ohio,383,3722
+Ness,20135,Indiana,305,3722
+Ness,20135,Missouri,260,3722
+Ness,20135,Pennsylvania,395,3722
+Ness,20135,Iowa,563,3722
+Ness,20135,New York,238,3722
+Ness,20135,Kentucky,91,3722
+Ness,20135,German Empire,71,3722
+Ness,20135,England and Wales,52,3722
+Ness,20135,Tennessee,21,3722
+Ness,20135,Ireland,35,3722
+Ness,20135,Sweden and Norway,34,3722
+Ness,20135,British America,50,3722
+Ness,20135,Scotland,9,3722
+Ness,20135,Switzerland,30,3722
+Ness,20135,France,3,3722
+Ness,20135,Anywhere else,507,3722
+Norton,20137,Born in Kansas,744,6998
+Norton,20137,Illinois,791,6998
+Norton,20137,Ohio,656,6998
+Norton,20137,Indiana,712,6998
+Norton,20137,Missouri,386,6998
+Norton,20137,Pennsylvania,369,6998
+Norton,20137,Iowa,1266,6998
+Norton,20137,New York,485,6998
+Norton,20137,Kentucky,79,6998
+Norton,20137,German Empire,113,6998
+Norton,20137,England and Wales,70,6998
+Norton,20137,Tennessee,32,6998
+Norton,20137,Ireland,74,6998
+Norton,20137,Sweden and Norway,56,6998
+Norton,20137,British America,110,6998
+Norton,20137,Scotland,20,6998
+Norton,20137,Switzerland,3,6998
+Norton,20137,France,7,6998
+Norton,20137,Anywhere else,1025,6998
+Osage,20139,Born in Kansas,5032,19642
+Osage,20139,Illinois,1801,19642
+Osage,20139,Ohio,1864,19642
+Osage,20139,Indiana,1616,19642
+Osage,20139,Missouri,729,19642
+Osage,20139,Pennsylvania,1612,19642
+Osage,20139,Iowa,674,19642
+Osage,20139,New York,769,19642
+Osage,20139,Kentucky,404,19642
+Osage,20139,German Empire,269,19642
+Osage,20139,England and Wales,1239,19642
+Osage,20139,Tennessee,221,19642
+Osage,20139,Ireland,291,19642
+Osage,20139,Sweden and Norway,542,19642
+Osage,20139,British America,174,19642
+Osage,20139,Russia,7,19642
+Osage,20139,Scotland,287,19642
+Osage,20139,Switzerland,25,19642
+Osage,20139,France,116,19642
+Osage,20139,Anywhere else,1970,19642
+Osborne,20141,Born in Kansas,1969,12517
+Osborne,20141,Illinois,987,12517
+Osborne,20141,Ohio,1065,12517
+Osborne,20141,Indiana,856,12517
+Osborne,20141,Missouri,759,12517
+Osborne,20141,Pennsylvania,1245,12517
+Osborne,20141,Iowa,2032,12517
+Osborne,20141,New York,714,12517
+Osborne,20141,Kentucky,187,12517
+Osborne,20141,German Empire,371,12517
+Osborne,20141,England and Wales,162,12517
+Osborne,20141,Tennessee,68,12517
+Osborne,20141,Ireland,78,12517
+Osborne,20141,Sweden and Norway,32,12517
+Osborne,20141,British America,226,12517
+Osborne,20141,Scotland,34,12517
+Osborne,20141,Switzerland,61,12517
+Osborne,20141,France,15,12517
+Osborne,20141,Anywhere else,1656,12517
+Ottawa,20143,Born in Kansas,1915,10307
+Ottawa,20143,Illinois,1112,10307
+Ottawa,20143,Ohio,1188,10307
+Ottawa,20143,Indiana,711,10307
+Ottawa,20143,Missouri,270,10307
+Ottawa,20143,Pennsylvania,1047,10307
+Ottawa,20143,Iowa,727,10307
+Ottawa,20143,New York,625,10307
+Ottawa,20143,Kentucky,162,10307
+Ottawa,20143,German Empire,165,10307
+Ottawa,20143,England and Wales,298,10307
+Ottawa,20143,Tennessee,56,10307
+Ottawa,20143,Ireland,110,10307
+Ottawa,20143,Sweden and Norway,59,10307
+Ottawa,20143,British America,226,10307
+Ottawa,20143,Scotland,54,10307
+Ottawa,20143,Switzerland,25,10307
+Ottawa,20143,France,17,10307
+Ottawa,20143,Anywhere else,1540,10307
+Pawnee,20145,Born in Kansas,584,5396
+Pawnee,20145,Illinois,904,5396
+Pawnee,20145,Ohio,719,5396
+Pawnee,20145,Indiana,363,5396
+Pawnee,20145,Missouri,136,5396
+Pawnee,20145,Pennsylvania,663,5396
+Pawnee,20145,Iowa,269,5396
+Pawnee,20145,New York,456,5396
+Pawnee,20145,Kentucky,191,5396
+Pawnee,20145,German Empire,160,5396
+Pawnee,20145,England and Wales,86,5396
+Pawnee,20145,Tennessee,53,5396
+Pawnee,20145,Ireland,58,5396
+Pawnee,20145,Sweden and Norway,43,5396
+Pawnee,20145,British America,60,5396
+Pawnee,20145,Russia,2,5396
+Pawnee,20145,Scotland,13,5396
+Pawnee,20145,Switzerland,11,5396
+Pawnee,20145,France,6,5396
+Pawnee,20145,Anywhere else,619,5396
+Phillips,20147,Born in Kansas,1756,12014
+Phillips,20147,Illinois,1286,12014
+Phillips,20147,Ohio,1218,12014
+Phillips,20147,Indiana,741,12014
+Phillips,20147,Missouri,766,12014
+Phillips,20147,Pennsylvania,661,12014
+Phillips,20147,Iowa,2136,12014
+Phillips,20147,New York,643,12014
+Phillips,20147,Kentucky,173,12014
+Phillips,20147,German Empire,204,12014
+Phillips,20147,England and Wales,179,12014
+Phillips,20147,Tennessee,81,12014
+Phillips,20147,Ireland,74,12014
+Phillips,20147,Sweden and Norway,38,12014
+Phillips,20147,British America,167,12014
+Phillips,20147,Russia,1,12014
+Phillips,20147,Scotland,38,12014
+Phillips,20147,Switzerland,21,12014
+Phillips,20147,France,3,12014
+Phillips,20147,Anywhere else,1828,12014
+Pottawatomie,20149,Born in Kansas,4920,16350
+Pottawatomie,20149,Illinois,1216,16350
+Pottawatomie,20149,Ohio,1267,16350
+Pottawatomie,20149,Indiana,1112,16350
+Pottawatomie,20149,Missouri,744,16350
+Pottawatomie,20149,Pennsylvania,993,16350
+Pottawatomie,20149,Iowa,599,16350
+Pottawatomie,20149,New York,789,16350
+Pottawatomie,20149,Kentucky,293,16350
+Pottawatomie,20149,German Empire,744,16350
+Pottawatomie,20149,England and Wales,231,16350
+Pottawatomie,20149,Tennessee,149,16350
+Pottawatomie,20149,Ireland,615,16350
+Pottawatomie,20149,Sweden and Norway,429,16350
+Pottawatomie,20149,British America,262,16350
+Pottawatomie,20149,Russia,71,16350
+Pottawatomie,20149,Scotland,69,16350
+Pottawatomie,20149,Switzerland,85,16350
+Pottawatomie,20149,France,66,16350
+Pottawatomie,20149,Anywhere else,1696,16350
+Pratt,20151,Born in Kansas,182,1890
+Pratt,20151,Illinois,222,1890
+Pratt,20151,Ohio,203,1890
+Pratt,20151,Indiana,255,1890
+Pratt,20151,Missouri,144,1890
+Pratt,20151,Pennsylvania,185,1890
+Pratt,20151,Iowa,211,1890
+Pratt,20151,New York,98,1890
+Pratt,20151,Kentucky,47,1890
+Pratt,20151,German Empire,25,1890
+Pratt,20151,England and Wales,32,1890
+Pratt,20151,Tennessee,39,1890
+Pratt,20151,Ireland,15,1890
+Pratt,20151,Sweden and Norway,3,1890
+Pratt,20151,British America,42,1890
+Pratt,20151,Russia,1,1890
+Pratt,20151,Scotland,7,1890
+Pratt,20151,Switzerland,14,1890
+Pratt,20151,France,1,1890
+Pratt,20151,Anywhere else,164,1890
+Rawlins,20153,Born in Kansas,140,1623
+Rawlins,20153,Illinois,157,1623
+Rawlins,20153,Ohio,133,1623
+Rawlins,20153,Indiana,96,1623
+Rawlins,20153,Missouri,92,1623
+Rawlins,20153,Pennsylvania,89,1623
+Rawlins,20153,Iowa,275,1623
+Rawlins,20153,New York,66,1623
+Rawlins,20153,Kentucky,13,1623
+Rawlins,20153,German Empire,57,1623
+Rawlins,20153,England and Wales,10,1623
+Rawlins,20153,Tennessee,11,1623
+Rawlins,20153,Ireland,16,1623
+Rawlins,20153,Sweden and Norway,25,1623
+Rawlins,20153,British America,21,1623
+Rawlins,20153,Scotland,10,1623
+Rawlins,20153,Switzerland,1,1623
+Rawlins,20153,France,1,1623
+Rawlins,20153,Anywhere else,410,1623
+Reno,20155,Born in Kansas,2107,12826
+Reno,20155,Illinois,1976,12826
+Reno,20155,Ohio,1488,12826
+Reno,20155,Indiana,1282,12826
+Reno,20155,Missouri,530,12826
+Reno,20155,Pennsylvania,792,12826
+Reno,20155,Iowa,602,12826
+Reno,20155,New York,688,12826
+Reno,20155,Kentucky,319,12826
+Reno,20155,German Empire,286,12826
+Reno,20155,England and Wales,304,12826
+Reno,20155,Tennessee,246,12826
+Reno,20155,Ireland,151,12826
+Reno,20155,Sweden and Norway,50,12826
+Reno,20155,British America,153,12826
+Reno,20155,Russia,352,12826
+Reno,20155,Scotland,59,12826
+Reno,20155,Switzerland,21,12826
+Reno,20155,France,29,12826
+Reno,20155,Anywhere else,1391,12826
+Republic,20157,Born in Kansas,3113,14913
+Republic,20157,Illinois,1612,14913
+Republic,20157,Ohio,1292,14913
+Republic,20157,Indiana,954,14913
+Republic,20157,Missouri,511,14913
+Republic,20157,Pennsylvania,700,14913
+Republic,20157,Iowa,1975,14913
+Republic,20157,New York,715,14913
+Republic,20157,Kentucky,211,14913
+Republic,20157,German Empire,166,14913
+Republic,20157,England and Wales,237,14913
+Republic,20157,Tennessee,51,14913
+Republic,20157,Ireland,175,14913
+Republic,20157,Sweden and Norway,726,14913
+Republic,20157,British America,181,14913
+Republic,20157,Scotland,79,14913
+Republic,20157,Switzerland,20,14913
+Republic,20157,France,5,14913
+Republic,20157,Anywhere else,2190,14913
+Rice,20159,Born in Kansas,1294,9292
+Rice,20159,Illinois,1219,9292
+Rice,20159,Ohio,1395,9292
+Rice,20159,Indiana,935,9292
+Rice,20159,Missouri,463,9292
+Rice,20159,Pennsylvania,752,9292
+Rice,20159,Iowa,760,9292
+Rice,20159,New York,400,9292
+Rice,20159,Kentucky,336,9292
+Rice,20159,German Empire,255,9292
+Rice,20159,England and Wales,142,9292
+Rice,20159,Tennessee,45,9292
+Rice,20159,Ireland,98,9292
+Rice,20159,Sweden and Norway,40,9292
+Rice,20159,British America,115,9292
+Rice,20159,Russia,7,9292
+Rice,20159,Scotland,30,9292
+Rice,20159,Switzerland,15,9292
+Rice,20159,France,21,9292
+Rice,20159,Anywhere else,970,9292
+Riley,20161,Born in Kansas,3292,10430
+Riley,20161,Illinois,592,10430
+Riley,20161,Ohio,679,10430
+Riley,20161,Indiana,577,10430
+Riley,20161,Missouri,250,10430
+Riley,20161,Pennsylvania,593,10430
+Riley,20161,Iowa,345,10430
+Riley,20161,New York,475,10430
+Riley,20161,Kentucky,144,10430
+Riley,20161,German Empire,503,10430
+Riley,20161,England and Wales,234,10430
+Riley,20161,Tennessee,95,10430
+Riley,20161,Ireland,95,10430
+Riley,20161,Sweden and Norway,896,10430
+Riley,20161,British America,145,10430
+Riley,20161,Russia,1,10430
+Riley,20161,Scotland,25,10430
+Riley,20161,Switzerland,56,10430
+Riley,20161,France,5,10430
+Riley,20161,Anywhere else,1428,10430
+Rooks,20163,Born in Kansas,947,8112
+Rooks,20163,Illinois,950,8112
+Rooks,20163,Ohio,828,8112
+Rooks,20163,Indiana,506,8112
+Rooks,20163,Missouri,458,8112
+Rooks,20163,Pennsylvania,663,8112
+Rooks,20163,Iowa,1606,8112
+Rooks,20163,New York,404,8112
+Rooks,20163,Kentucky,132,8112
+Rooks,20163,German Empire,90,8112
+Rooks,20163,England and Wales,57,8112
+Rooks,20163,Tennessee,77,8112
+Rooks,20163,Ireland,59,8112
+Rooks,20163,Sweden and Norway,27,8112
+Rooks,20163,British America,145,8112
+Rooks,20163,Scotland,37,8112
+Rooks,20163,Switzerland,9,8112
+Rooks,20163,France,3,8112
+Rooks,20163,Anywhere else,1114,8112
+Rush,20165,Born in Kansas,772,5490
+Rush,20165,Illinois,488,5490
+Rush,20165,Ohio,517,5490
+Rush,20165,Indiana,394,5490
+Rush,20165,Missouri,284,5490
+Rush,20165,Pennsylvania,387,5490
+Rush,20165,Iowa,469,5490
+Rush,20165,New York,190,5490
+Rush,20165,Kentucky,92,5490
+Rush,20165,German Empire,206,5490
+Rush,20165,England and Wales,68,5490
+Rush,20165,Tennessee,75,5490
+Rush,20165,Ireland,41,5490
+Rush,20165,Sweden and Norway,21,5490
+Rush,20165,British America,25,5490
+Rush,20165,Russia,824,5490
+Rush,20165,Scotland,21,5490
+Rush,20165,Switzerland,10,5490
+Rush,20165,Anywhere else,606,5490
+Russell,20167,Born in Kansas,947,7351
+Russell,20167,Illinois,852,7351
+Russell,20167,Ohio,647,7351
+Russell,20167,Indiana,456,7351
+Russell,20167,Missouri,214,7351
+Russell,20167,Pennsylvania,1050,7351
+Russell,20167,Iowa,359,7351
+Russell,20167,New York,572,7351
+Russell,20167,Kentucky,93,7351
+Russell,20167,German Empire,263,7351
+Russell,20167,England and Wales,222,7351
+Russell,20167,Tennessee,46,7351
+Russell,20167,Ireland,70,7351
+Russell,20167,Sweden and Norway,20,7351
+Russell,20167,British America,60,7351
+Russell,20167,Russia,350,7351
+Russell,20167,Scotland,53,7351
+Russell,20167,Switzerland,41,7351
+Russell,20167,France,6,7351
+Russell,20167,Anywhere else,1030,7351
+Saline,20169,Born in Kansas,2992,13808
+Saline,20169,Illinois,1267,13808
+Saline,20169,Ohio,1300,13808
+Saline,20169,Indiana,537,13808
+Saline,20169,Missouri,262,13808
+Saline,20169,Pennsylvania,1301,13808
+Saline,20169,Iowa,318,13808
+Saline,20169,New York,670,13808
+Saline,20169,Kentucky,313,13808
+Saline,20169,German Empire,498,13808
+Saline,20169,England and Wales,256,13808
+Saline,20169,Tennessee,96,13808
+Saline,20169,Ireland,312,13808
+Saline,20169,Sweden and Norway,1636,13808
+Saline,20169,British America,302,13808
+Saline,20169,Russia,56,13808
+Saline,20169,Scotland,83,13808
+Saline,20169,Switzerland,39,13808
+Saline,20169,France,45,13808
+Saline,20169,Anywhere else,1525,13808
+Scott,20171,Born in Kansas,4,43
+Scott,20171,Illinois,5,43
+Scott,20171,Ohio,5,43
+Scott,20171,Indiana,3,43
+Scott,20171,Missouri,4,43
+Scott,20171,Pennsylvania,3,43
+Scott,20171,Iowa,8,43
+Scott,20171,New York,1,43
+Scott,20171,Kentucky,5,43
+Scott,20171,Tennessee,1,43
+Scott,20171,Anywhere else,4,43
+Sedgwick,20173,Born in Kansas,3180,18753
+Sedgwick,20173,Illinois,3580,18753
+Sedgwick,20173,Ohio,2146,18753
+Sedgwick,20173,Indiana,1590,18753
+Sedgwick,20173,Missouri,852,18753
+Sedgwick,20173,Pennsylvania,1038,18753
+Sedgwick,20173,Iowa,736,18753
+Sedgwick,20173,New York,937,18753
+Sedgwick,20173,Kentucky,650,18753
+Sedgwick,20173,German Empire,637,18753
+Sedgwick,20173,England and Wales,239,18753
+Sedgwick,20173,Tennessee,165,18753
+Sedgwick,20173,Ireland,210,18753
+Sedgwick,20173,Sweden and Norway,68,18753
+Sedgwick,20173,British America,201,18753
+Sedgwick,20173,Russia,7,18753
+Sedgwick,20173,Scotland,72,18753
+Sedgwick,20173,Switzerland,39,18753
+Sedgwick,20173,France,31,18753
+Sedgwick,20173,Anywhere else,2375,18753
+Sequoyah,,Born in Kansas,44,568
+Sequoyah,,Illinois,65,568
+Sequoyah,,Ohio,74,568
+Sequoyah,,Indiana,35,568
+Sequoyah,,Missouri,36,568
+Sequoyah,,Pennsylvania,86,568
+Sequoyah,,Iowa,36,568
+Sequoyah,,New York,38,568
+Sequoyah,,Kentucky,31,568
+Sequoyah,,German Empire,11,568
+Sequoyah,,England and Wales,5,568
+Sequoyah,,Tennessee,5,568
+Sequoyah,,Ireland,19,568
+Sequoyah,,British America,4,568
+Sequoyah,,Switzerland,8,568
+Sequoyah,,Anywhere else,71,568
+Seward,20175,Pennsylvania,1,5
+Seward,20175,New York,1,5
+Seward,20175,Kentucky,1,5
+Seward,20175,British America,1,5
+Seward,20175,France,1,5
+Shawnee,20177,Born in Kansas,6437,29093
+Shawnee,20177,Illinois,1760,29093
+Shawnee,20177,Ohio,3004,29093
+Shawnee,20177,Indiana,2127,29093
+Shawnee,20177,Missouri,1072,29093
+Shawnee,20177,Pennsylvania,1888,29093
+Shawnee,20177,Iowa,572,29093
+Shawnee,20177,New York,1497,29093
+Shawnee,20177,Kentucky,1455,29093
+Shawnee,20177,German Empire,653,29093
+Shawnee,20177,England and Wales,631,29093
+Shawnee,20177,Tennessee,1970,29093
+Shawnee,20177,Ireland,479,29093
+Shawnee,20177,Sweden and Norway,332,29093
+Shawnee,20177,British America,308,29093
+Shawnee,20177,Russia,171,29093
+Shawnee,20177,Scotland,115,29093
+Shawnee,20177,Switzerland,28,29093
+Shawnee,20177,France,103,29093
+Shawnee,20177,"Great Britain, not specified",1,29093
+Shawnee,20177,Anywhere else,4490,29093
+Sheridan,20179,Born in Kansas,107,1567
+Sheridan,20179,Illinois,146,1567
+Sheridan,20179,Ohio,167,1567
+Sheridan,20179,Indiana,114,1567
+Sheridan,20179,Missouri,106,1567
+Sheridan,20179,Pennsylvania,103,1567
+Sheridan,20179,Iowa,288,1567
+Sheridan,20179,New York,118,1567
+Sheridan,20179,Kentucky,25,1567
+Sheridan,20179,German Empire,23,1567
+Sheridan,20179,England and Wales,19,1567
+Sheridan,20179,Tennessee,5,1567
+Sheridan,20179,Ireland,17,1567
+Sheridan,20179,Sweden and Norway,23,1567
+Sheridan,20179,British America,32,1567
+Sheridan,20179,Scotland,5,1567
+Sheridan,20179,Anywhere else,269,1567
+Sherman,20181,Illinois,3,13
+Sherman,20181,Missouri,1,13
+Sherman,20181,Iowa,2,13
+Sherman,20181,New York,1,13
+Sherman,20181,Kentucky,1,13
+Sherman,20181,German Empire,2,13
+Sherman,20181,Anywhere else,3,13
+Smith,20183,Born in Kansas,2176,13883
+Smith,20183,Illinois,1470,13883
+Smith,20183,Ohio,1424,13883
+Smith,20183,Indiana,1145,13883
+Smith,20183,Missouri,849,13883
+Smith,20183,Pennsylvania,697,13883
+Smith,20183,Iowa,2509,13883
+Smith,20183,New York,704,13883
+Smith,20183,Kentucky,301,13883
+Smith,20183,German Empire,217,13883
+Smith,20183,England and Wales,209,13883
+Smith,20183,Tennessee,76,13883
+Smith,20183,Ireland,74,13883
+Smith,20183,Sweden and Norway,32,13883
+Smith,20183,British America,177,13883
+Smith,20183,Russia,2,13883
+Smith,20183,Scotland,31,13883
+Smith,20183,Switzerland,55,13883
+Smith,20183,France,2,13883
+Smith,20183,Anywhere else,1733,13883
+Stafford,20185,Born in Kansas,649,4755
+Stafford,20185,Illinois,579,4755
+Stafford,20185,Ohio,594,4755
+Stafford,20185,Indiana,459,4755
+Stafford,20185,Missouri,366,4755
+Stafford,20185,Pennsylvania,317,4755
+Stafford,20185,Iowa,411,4755
+Stafford,20185,New York,211,4755
+Stafford,20185,Kentucky,110,4755
+Stafford,20185,German Empire,216,4755
+Stafford,20185,England and Wales,96,4755
+Stafford,20185,Tennessee,47,4755
+Stafford,20185,Ireland,29,4755
+Stafford,20185,Sweden and Norway,7,4755
+Stafford,20185,British America,40,4755
+Stafford,20185,Scotland,32,4755
+Stafford,20185,Switzerland,4,4755
+Stafford,20185,France,6,4755
+Stafford,20185,Anywhere else,582,4755
+Stanton,20187,Illinois,1,5
+Stanton,20187,Indiana,1,5
+Stanton,20187,Pennsylvania,1,5
+Stanton,20187,Anywhere else,2,5
+Stevens,20189,Ohio,2,12
+Stevens,20189,Indiana,2,12
+Stevens,20189,New York,1,12
+Stevens,20189,Kentucky,1,12
+Stevens,20189,Ireland,2,12
+Stevens,20189,Anywhere else,4,12
+Sumner,20191,Born in Kansas,3379,20812
+Sumner,20191,Illinois,3797,20812
+Sumner,20191,Ohio,2277,20812
+Sumner,20191,Indiana,2082,20812
+Sumner,20191,Missouri,1464,20812
+Sumner,20191,Pennsylvania,985,20812
+Sumner,20191,Iowa,1286,20812
+Sumner,20191,New York,777,20812
+Sumner,20191,Kentucky,959,20812
+Sumner,20191,German Empire,239,20812
+Sumner,20191,England and Wales,239,20812
+Sumner,20191,Tennessee,291,20812
+Sumner,20191,Ireland,187,20812
+Sumner,20191,Sweden and Norway,34,20812
+Sumner,20191,British America,250,20812
+Sumner,20191,Scotland,63,20812
+Sumner,20191,Switzerland,39,20812
+Sumner,20191,France,26,20812
+Sumner,20191,Anywhere else,2438,20812
+Thomas,20193,Born in Kansas,14,161
+Thomas,20193,Illinois,21,161
+Thomas,20193,Ohio,12,161
+Thomas,20193,Indiana,5,161
+Thomas,20193,Missouri,16,161
+Thomas,20193,Pennsylvania,19,161
+Thomas,20193,Iowa,18,161
+Thomas,20193,New York,7,161
+Thomas,20193,Kentucky,1,161
+Thomas,20193,German Empire,10,161
+Thomas,20193,Tennessee,3,161
+Thomas,20193,Ireland,7,161
+Thomas,20193,Sweden and Norway,4,161
+Thomas,20193,British America,1,161
+Thomas,20193,Scotland,3,161
+Thomas,20193,Anywhere else,20,161
+Trego,20195,Born in Kansas,164,2535
+Trego,20195,Illinois,512,2535
+Trego,20195,Ohio,235,2535
+Trego,20195,Indiana,175,2535
+Trego,20195,Missouri,64,2535
+Trego,20195,Pennsylvania,209,2535
+Trego,20195,Iowa,141,2535
+Trego,20195,New York,220,2535
+Trego,20195,Kentucky,43,2535
+Trego,20195,German Empire,77,2535
+Trego,20195,England and Wales,64,2535
+Trego,20195,Tennessee,15,2535
+Trego,20195,Ireland,50,2535
+Trego,20195,Sweden and Norway,43,2535
+Trego,20195,British America,50,2535
+Trego,20195,Russia,1,2535
+Trego,20195,Scotland,21,2535
+Trego,20195,Switzerland,1,2535
+Trego,20195,France,6,2535
+Trego,20195,Anywhere else,444,2535
+Wabaunsee,20197,Born in Kansas,2463,8756
+Wabaunsee,20197,Illinois,619,8756
+Wabaunsee,20197,Ohio,712,8756
+Wabaunsee,20197,Indiana,614,8756
+Wabaunsee,20197,Missouri,284,8756
+Wabaunsee,20197,Pennsylvania,523,8756
+Wabaunsee,20197,Iowa,288,8756
+Wabaunsee,20197,New York,442,8756
+Wabaunsee,20197,Kentucky,162,8756
+Wabaunsee,20197,German Empire,675,8756
+Wabaunsee,20197,England and Wales,149,8756
+Wabaunsee,20197,Tennessee,277,8756
+Wabaunsee,20197,Ireland,126,8756
+Wabaunsee,20197,Sweden and Norway,117,8756
+Wabaunsee,20197,British America,98,8756
+Wabaunsee,20197,Russia,13,8756
+Wabaunsee,20197,Scotland,51,8756
+Wabaunsee,20197,Switzerland,27,8756
+Wabaunsee,20197,France,29,8756
+Wabaunsee,20197,Anywhere else,1087,8756
+Wallace,20199,Born in Kansas,60,686
+Wallace,20199,Illinois,67,686
+Wallace,20199,Ohio,25,686
+Wallace,20199,Indiana,16,686
+Wallace,20199,Missouri,33,686
+Wallace,20199,Pennsylvania,72,686
+Wallace,20199,Iowa,35,686
+Wallace,20199,New York,86,686
+Wallace,20199,Kentucky,18,686
+Wallace,20199,German Empire,18,686
+Wallace,20199,England and Wales,10,686
+Wallace,20199,Tennessee,6,686
+Wallace,20199,Ireland,30,686
+Wallace,20199,Sweden and Norway,19,686
+Wallace,20199,British America,22,686
+Wallace,20199,Russia,11,686
+Wallace,20199,Scotland,7,686
+Wallace,20199,Anywhere else,151,686
+Washington,20201,Born in Kansas,3625,14910
+Washington,20201,Illinois,1630,14910
+Washington,20201,Ohio,1397,14910
+Washington,20201,Indiana,838,14910
+Washington,20201,Missouri,506,14910
+Washington,20201,Pennsylvania,718,14910
+Washington,20201,Iowa,1231,14910
+Washington,20201,New York,717,14910
+Washington,20201,Kentucky,153,14910
+Washington,20201,German Empire,990,14910
+Washington,20201,England and Wales,206,14910
+Washington,20201,Tennessee,36,14910
+Washington,20201,Ireland,216,14910
+Washington,20201,Sweden and Norway,245,14910
+Washington,20201,British America,376,14910
+Washington,20201,Russia,1,14910
+Washington,20201,Scotland,56,14910
+Washington,20201,Switzerland,47,14910
+Washington,20201,France,24,14910
+Washington,20201,Anywhere else,1898,14910
+Wichita,20203,Born in Kansas,5,14
+Wichita,20203,Illinois,2,14
+Wichita,20203,Indiana,1,14
+Wichita,20203,Missouri,1,14
+Wichita,20203,Iowa,1,14
+Wichita,20203,New York,1,14
+Wichita,20203,Kentucky,1,14
+Wichita,20203,British America,1,14
+Wichita,20203,Anywhere else,1,14
+Wilson,20205,Born in Kansas,3796,13775
+Wilson,20205,Illinois,1951,13775
+Wilson,20205,Ohio,1320,13775
+Wilson,20205,Indiana,1911,13775
+Wilson,20205,Missouri,971,13775
+Wilson,20205,Pennsylvania,429,13775
+Wilson,20205,Iowa,621,13775
+Wilson,20205,New York,302,13775
+Wilson,20205,Kentucky,504,13775
+Wilson,20205,German Empire,117,13775
+Wilson,20205,England and Wales,123,13775
+Wilson,20205,Tennessee,219,13775
+Wilson,20205,Ireland,85,13775
+Wilson,20205,Sweden and Norway,127,13775
+Wilson,20205,British America,69,13775
+Wilson,20205,Russia,1,13775
+Wilson,20205,Scotland,37,13775
+Wilson,20205,Switzerland,12,13775
+Wilson,20205,France,11,13775
+Wilson,20205,Anywhere else,1169,13775
+Woodson,20207,Born in Kansas,1737,6535
+Woodson,20207,Illinois,953,6535
+Woodson,20207,Ohio,620,6535
+Woodson,20207,Indiana,725,6535
+Woodson,20207,Missouri,268,6535
+Woodson,20207,Pennsylvania,350,6535
+Woodson,20207,Iowa,197,6535
+Woodson,20207,New York,235,6535
+Woodson,20207,Kentucky,190,6535
+Woodson,20207,German Empire,248,6535
+Woodson,20207,England and Wales,60,6535
+Woodson,20207,Tennessee,78,6535
+Woodson,20207,Ireland,46,6535
+Woodson,20207,Sweden and Norway,9,6535
+Woodson,20207,British America,104,6535
+Woodson,20207,Russia,97,6535
+Woodson,20207,Scotland,26,6535
+Woodson,20207,Switzerland,18,6535
+Woodson,20207,France,1,6535
+Woodson,20207,Anywhere else,573,6535
+Wyandotte,20209,Born in Kansas,4555,19143
+Wyandotte,20209,Illinois,734,19143
+Wyandotte,20209,Ohio,1090,19143
+Wyandotte,20209,Indiana,473,19143
+Wyandotte,20209,Missouri,3012,19143
+Wyandotte,20209,Pennsylvania,743,19143
+Wyandotte,20209,Iowa,305,19143
+Wyandotte,20209,New York,692,19143
+Wyandotte,20209,Kentucky,1189,19143
+Wyandotte,20209,German Empire,752,19143
+Wyandotte,20209,England and Wales,400,19143
+Wyandotte,20209,Tennessee,520,19143
+Wyandotte,20209,Ireland,738,19143
+Wyandotte,20209,Sweden and Norway,272,19143
+Wyandotte,20209,British America,217,19143
+Wyandotte,20209,Russia,6,19143
+Wyandotte,20209,Scotland,74,19143
+Wyandotte,20209,Switzerland,54,19143
+Wyandotte,20209,France,49,19143
+Wyandotte,20209,"Great Britain, not specified",1,19143
+Wyandotte,20209,Anywhere else,3267,19143

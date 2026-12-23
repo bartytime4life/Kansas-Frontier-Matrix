@@ -1,7 +1,7 @@
-# Paper towns, and where Kansans came from in 1875
+# Paper towns, and where Kansans came from in 1875 and 1880
 
 Two lab pages built from old printed books. Neither is a released dataset. Inputs and source checksums are described in
-`data/lab-sources/paper-towns-1912/README.md` and `data/lab-sources/where-from-1875/README.md`.
+the README files in `data/lab-sources/paper-towns-1912/`, `where-from-1875/` and `where-born-1880/`.
 
 ## Where Kansans came from, 1875 (`/labs/where-from-1875`)
 
@@ -11,6 +11,14 @@ Two lab pages built from old printed books. Neither is a released dataset. Input
 - Later state censuses have the same question, but only as handwritten pages. FamilySearch's index may not be bulk downloaded
   without written permission.
 - Everything is a county total. Do not add names or household rows.
+
+## Where Kansans were born, 1880 (same page, second map)
+
+- **Birthplace is not last residence.** Do not subtract one year from the other or call the difference a flow.
+- The book lists ten states and ten foreign places. "Most common" always means most common of those listed.
+- `prepare-where-born-1880.mjs` stops unless every column equals the printed state total and every county equals the 1880
+  population in `data/county-history-v1/`. Errors that cancel out inside one column would still pass.
+- Counties under 200 people are left grey. Arapahoe, Buffalo, Foote, Kansas and Sequoyah no longer exist.
 
 ## Paper towns (`/labs/paper-towns`)
 
