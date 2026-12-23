@@ -193,3 +193,23 @@ def test_module_names_set_asides_that_have_no_recorded_end():
     still_open = links(event("1838-01-01", ["assigned"], "B"))
     records = [{"section_id": "a", "chain": ended + still_open}, {"section_id": "b", "chain": still_open}]
     assert module.open_set_asides(records) == [{"year": "1838", "nation": "B"}]
+
+
+def test_a_cession_ends_every_joint_reservation_not_only_the_last_two():
+    found = links(event("1832-10-01", ["assigned"], "A"), event("1832-10-02", ["assigned"], "B"),
+                  event("1832-10-03", ["assigned"], "C"), event("1854-01-01", ["ceded"], "A, B and C"))
+    assert [link["valid_to"] for link in found] == ["1854-01-01"] * 3 + [None]
+
+
+def test_an_outline_outside_every_county_is_reported():
+    assert crosswalk.outline_disagrees(["Allen"], []) and crosswalk.outline_disagrees(["Allen"], ["Riley"])
+    assert not crosswalk.outline_disagrees(["Allen"], ["Allen", "Riley"]) and not crosswalk.outline_disagrees([], [])
+
+
+def test_the_map_keeps_every_piece_and_hole_of_a_section():
+    geometry = pytest.importorskip("shapely.geometry")
+    land_map = importlib.import_module("land_chain_map")
+    holed = geometry.box(0, 0, 1, 1).difference(geometry.box(0.4, 0.4, 0.6, 0.6))
+    packed = land_map.pack_rings([holed, geometry.box(2, 0, 3, 1)])
+    assert len(packed) == 3
+    assert sorted(max(ring[::2]) for ring in packed) == [6000, 10000, 30000]

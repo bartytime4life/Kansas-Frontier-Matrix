@@ -46,20 +46,36 @@ def pack_chains(records: list[dict]) -> tuple[list[dict], list[list]]:
     return links, packed
 
 
+def pack_rings(parts: list) -> list[list[int]]:
+    """Every ring of every piece of a section, joined as ``land_chain.load_sections`` joins them.
+
+    Outer rings and holes run in opposite directions, so the page fills a section and leaves its holes empty.
+    """
+    from shapely.geometry.polygon import orient
+    from shapely.ops import unary_union
+
+    whole = parts[0] if len(parts) == 1 else unary_union(parts)
+    found = []
+    for piece in getattr(whole, "geoms", [whole]):
+        if piece.geom_type != "Polygon":
+            continue
+        piece = orient(piece.simplify(0.0004))
+        for ring in (piece.exterior, *piece.interiors):
+            found.append([round(n * SCALE) for x, y in list(ring.coords)[:-1] for n in (x, y)])
+    return found
+
+
 def map_data(args: argparse.Namespace) -> dict:
     from shapely.geometry import shape
     from shapely.ops import unary_union
 
     manifest = require_internal(json.loads((args.chain / "manifest.json").read_text(encoding="utf-8")), "the chain manifest")
     records = read_lines(args.chain / "sections.ndjson.gz")
-    outlines: dict[str, list[int]] = {}
+    pieces: dict[str, list] = {}
     for row in read_lines(args.sections):
         values = {key.lower(): value for key, value in (row.get("properties") or row.get("values") or row).items()}
         raw = row.get("geometry") or values["geometry_geojson"]
-        polygon = shape(json.loads(raw) if isinstance(raw, str) else raw)
-        part = max(getattr(polygon, "geoms", [polygon]), key=lambda item: item.area).simplify(0.0004)
-        outlines.setdefault(section_key(values["frstdivid"]),
-                            [round(n * SCALE) for x, y in list(part.exterior.coords)[:-1] for n in (x, y)])
+        pieces.setdefault(section_key(values["frstdivid"]), []).append(shape(json.loads(raw) if isinstance(raw, str) else raw))
     links, packed = pack_chains(records)
     counties = json.loads(args.counties.read_text(encoding="utf-8"))["features"]
     last = max(feature["properties"]["end_date"] for feature in counties)
@@ -67,7 +83,7 @@ def map_data(args: argparse.Namespace) -> dict:
     instruments = {item["id"]: {k: item[k] for k in ("title", "date", "summary", "text_url", "text_read", "stat")}
                    for item in load_instruments(args.instruments)}
     return {**BANNER, "scale": SCALE, "kansas": rings(kansas, 0.01, 3), "links": links, "instruments": instruments,
-            "sections": [[r["section_id"], outlines[r["section_id"]], chain] for r, chain in zip(records, packed)],
+            "sections": [[r["section_id"], pack_rings(pieces[r["section_id"]]), chain] for r, chain in zip(records, packed)],
             "coverage": manifest["stage_coverage"], "counts": manifest["counts"],
             "label_slot": label_slot(json.loads(args.labels.read_text(encoding="utf-8")) if args.labels else None)}
 

@@ -84,7 +84,8 @@ def area_links(area: dict) -> list[dict]:
                 if effect in UNCLEAR and open_link:
                     open_link.setdefault("unclear_after", event["date"])
                 links.append({"stage": "cession", "event": effect, "valid_from": event["date"], "valid_to": None, **common})
-    for link in links:
+    # Latest first, so an end recorded for the last of several joint assignments reaches every earlier one.
+    for link in reversed(links):
         pair = link.pop("_pair", None)
         if pair and link["valid_to"] and not pair["valid_to"]:
             pair.update(valid_to=link["valid_to"], valid_to_basis=link["valid_to_basis"])

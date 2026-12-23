@@ -53,7 +53,9 @@ const day = iso => new Date(iso + "T00:00:00Z").toLocaleDateString("en-US", { da
 const words = { ceded: "Ceded to the United States by the", ceded_in_trust: "Ceded in trust, to be sold, by the", reserved: "Kept as a reservation by the", assigned: "Set aside for the", recognized: "Acknowledged as territory of the", transferred: "Transferred to the", promised: "Promised to the", claim_released: "Claim given up by the", allotment_provided: "Division among families allowed for the", sale_authorized: "Opened for sale. Land of the", terms_changed: "Sale terms changed for land of the", named: "Named, effect on this tract not clear, for the" };
 const colors = ["#2b3b4a", "#e0b04c", "#56728a", "#79b88a"], names = ["No record yet by this year", "Set aside for or kept by a Nation", "Ceded or opened for sale", "Morrill Act patent issued"];
 const S = DATA.sections, L = DATA.links, k = Math.cos(38.5 * Math.PI / 180), Q = DATA.scale;
-const box = S.map(s => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (let i = 0; i < s[1].length; i += 2) { a = Math.min(a, s[1][i]); c = Math.max(c, s[1][i]); b = Math.min(b, s[1][i + 1]); d = Math.max(d, s[1][i + 1]); } return [a / Q, b / Q, c / Q, d / Q]; });
+const trace = (p, s) => { for (const r of s[1]) { for (let j = 0; j < r.length; j += 2) { const q = P(r[j] / Q, r[j + 1] / Q); j ? p.lineTo(q[0], q[1]) : p.moveTo(q[0], q[1]); } p.closePath(); } };
+const holds = (s, x, y) => { let inside = false; for (const r of s[1]) for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1] > y !== r[j + 1] > y && x < (r[j] - r[i]) * (y - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i]) inside = !inside; return inside; };
+const box = S.map(s => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const r of s[1]) for (let i = 0; i < r.length; i += 2) { a = Math.min(a, r[i]); c = Math.max(c, r[i]); b = Math.min(b, r[i + 1]); d = Math.max(d, r[i + 1]); } return [a / Q, b / Q, c / Q, d / Q]; });
 const cv = $("map"), g = cv.getContext("2d"), whole = { lon: -98.32, lat: 38.5, span: 7.8 };
 let view = { ...whole }, year = 1846, picked = -1, queued = false;
 const P = (lon, lat) => { const s = cv.width / view.span; return [(lon - view.lon) * s + cv.width / 2, (view.lat - lat) * s / k + cv.height / 2]; };
@@ -68,10 +70,10 @@ function state(s) {
 function draw() {
   queued = false; const dpr = Math.min(devicePixelRatio || 1, 2), w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   g.clearRect(0, 0, w, h); const [x0, y1] = U(0, 0), [x1, y0] = U(w, h), near = view.span < 1.2, paths = colors.map(() => new Path2D());
-  S.forEach((s, i) => { const b = box[i]; if (b[2] < x0 || b[0] > x1 || b[3] < y0 || b[1] > y1) return; const p = paths[state(s)]; for (let j = 0; j < s[1].length; j += 2) { const q = P(s[1][j] / Q, s[1][j + 1] / Q); j ? p.lineTo(q[0], q[1]) : p.moveTo(q[0], q[1]); } p.closePath(); });
+  S.forEach((s, i) => { const b = box[i]; if (b[2] < x0 || b[0] > x1 || b[3] < y0 || b[1] > y1) return; trace(paths[state(s)], s); });
   paths.forEach((p, i) => { g.fillStyle = colors[i]; g.fill(p); g.strokeStyle = near ? "#101923" : colors[i]; g.lineWidth = near ? dpr : .6; g.stroke(p); });
   g.strokeStyle = "#8fa3b5"; g.lineWidth = 1.2 * dpr; for (const r of DATA.kansas) { g.beginPath(); r.forEach((q, i) => { const v = P(q[0], q[1]); i ? g.lineTo(v[0], v[1]) : g.moveTo(v[0], v[1]); }); g.stroke(); }
-  if (picked >= 0) { const s = S[picked]; g.beginPath(); for (let j = 0; j < s[1].length; j += 2) { const q = P(s[1][j] / Q, s[1][j + 1] / Q); j ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); } g.closePath(); g.strokeStyle = "#fff"; g.lineWidth = 3 * dpr; g.stroke(); }
+  if (picked >= 0) { const s = S[picked]; g.beginPath(); trace(g, s); g.strokeStyle = "#fff"; g.lineWidth = 3 * dpr; g.stroke(); }
 }
 const later = () => { if (!queued) { queued = true; requestAnimationFrame(draw); } };
 const read = id => { const m = /^KS06(\d{3})\d([NS])(\d{3})\d([EW])\dSN(\d{2})/.exec(id); return m ? { t: +m[1], td: m[2], r: +m[3], rd: m[4], s: +m[5] } : null; };
@@ -87,7 +89,7 @@ function detail() {
   d.append(list); const c = DATA.coverage; d.append(el("p", `Not loaded: allotments to individuals or families, and homestead, cash and railroad patents. ${c.reservation.note}.`, { class: "small" }));
 }
 function choose(i, zoom) { picked = i; if (zoom && i >= 0) { const b = box[i]; view = { lon: (b[0] + b[2]) / 2, lat: (b[1] + b[3]) / 2, span: .7 }; $("zoomOut").hidden = false; } detail(); later(); }
-cv.addEventListener("click", e => { const r = cv.getBoundingClientRect(), [x, y] = U((e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height); const i = box.findIndex(b => x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3]); if (i >= 0) choose(i, view.span > 1.2); });
+cv.addEventListener("click", e => { const r = cv.getBoundingClientRect(), [x, y] = U((e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height); const i = box.findIndex((b, n) => x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3] && holds(S[n], x * Q, y * Q)); if (i >= 0) choose(i, view.span > 1.2); });
 $("zoomOut").addEventListener("click", () => { view = { ...whole }; $("zoomOut").hidden = true; later(); });
 $("year").addEventListener("input", e => { year = +e.target.value; $("yearText").textContent = year; detail(); later(); });
 $("find").addEventListener("change", e => { const m = /T?\s*(\d+)\s*([NS])\s*,?\s*R?\s*(\d+)\s*([EW])\D*(\d+)/i.exec(e.target.value); const i = m ? S.findIndex(s => { const q = read(s[0]); return q && q.t === +m[1] && q.td === m[2].toUpperCase() && q.r === +m[3] && q.rd === m[4].toUpperCase() && q.s === +m[5]; }) : -1; $("findNote").textContent = i >= 0 ? "" : "No loaded section matches. Write it like T8S R14E section 10."; if (i >= 0) choose(i, true); });

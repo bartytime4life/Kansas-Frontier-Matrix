@@ -140,6 +140,11 @@ def build(rows: list[dict], instruments: list[dict], state: str = "KS") -> dict:
             "issue_counts": dict(sorted(Counter(item["code"] for item in issues).items()))}
 
 
+def outline_disagrees(listed: list[str], touched: list[str]) -> bool:
+    """True when the source lists counties and the outline touches none of them, or touches no county at all."""
+    return bool(listed) and not set(listed) & set(touched)
+
+
 def outline_issues(areas: list[dict], outlines: Path, counties: Path) -> list[dict]:
     """Areas whose outline touches none of the counties the source lists for them.
 
@@ -164,9 +169,9 @@ def outline_issues(areas: list[dict], outlines: Path, counties: Path) -> list[di
         listed = [name for name in area["counties_as_listed"] if name in today]
         touched = sorted(name for name, county in today.items()
                          if county.intersection(drawn[area["royce"]]).area > 0.01 * min(county.area, drawn[area["royce"]].area))
-        if listed and touched and not set(listed) & set(touched):
+        if outline_disagrees(listed, touched):
             issues.append({"royce": area["royce"], "date": None, "code": "OUTLINE_COUNTY_MISMATCH",
-                           "detail": f"the outline lies in {', '.join(touched)}; the source lists {', '.join(listed)}"})
+                           "detail": f"the outline lies in {', '.join(touched) or 'no Kansas county of today'}; the source lists {', '.join(listed)}"})
     return issues
 
 
