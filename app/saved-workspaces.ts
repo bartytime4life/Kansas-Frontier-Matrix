@@ -36,7 +36,7 @@ export const validSavedWorkspaceRecord = (value: unknown): value is Record<strin
 };
 
 export const parseSavedWorkspaceList = (raw: string | null, maxItems: number, maxBytes = 2_000_000): SavedWorkspaceParseResult => {
-  if (!raw) return { records: Object.freeze([]), rejected: false };
+  if (raw === null) return { records: Object.freeze([]), rejected: false };
   if (raw.length > maxBytes || !Number.isInteger(maxItems) || maxItems < 1 || maxItems > 100) return { records: Object.freeze([]), rejected: true };
   try {
     const value: unknown = JSON.parse(raw);
@@ -56,4 +56,23 @@ export function writeSavedWorkspaceList(storage: Pick<Storage, "setItem">, key: 
     storage.setItem(key, serialized);
     return true;
   } catch { return false; }
+}
+
+export type SavedWorkspaceUpdate =
+  | { status: "saved" }
+  | { status: "changed"; records: readonly Record<string, unknown>[] }
+  | { status: "unreadable" | "unavailable" };
+
+/** Refuse stale edits and preserve rejected bytes instead of silently repairing storage. */
+export function updateSavedWorkspaceList(
+  storage: Pick<Storage, "getItem" | "setItem">, key: string,
+  previous: readonly unknown[], next: readonly unknown[], maxItems: number,
+): SavedWorkspaceUpdate {
+  try {
+    const current = parseSavedWorkspaceList(storage.getItem(key), maxItems);
+    if (current.rejected) return { status: "unreadable" };
+    if (JSON.stringify(current.records) !== JSON.stringify(previous)) return { status: "changed", records: current.records };
+    if (next.length > maxItems || !writeSavedWorkspaceList(storage, key, next)) return { status: "unavailable" };
+    return { status: "saved" };
+  } catch { return { status: "unavailable" }; }
 }
