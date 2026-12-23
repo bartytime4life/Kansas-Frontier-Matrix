@@ -9,10 +9,10 @@ import {
 import explore from "../explore/explore.module.css";
 import styles from "./guess.module.css";
 
-// The log lives in localStorage. Where the browser blocks storage, it lasts until the page is closed.
+// The log lives in localStorage. Where the browser blocks storage or it is full, it lasts until the page is closed.
 let blocked: string | null = null;
 const listeners = new Set<() => void>();
-const readLog = () => { try { return window.localStorage.getItem(STORAGE_KEY) ?? blocked; } catch { return blocked; } };
+const readLog = () => { if (blocked !== null) return blocked; try { return window.localStorage.getItem(STORAGE_KEY); } catch { return null; } };
 const noLog = () => null;
 function writeLog(raw: string) {
   try { window.localStorage.setItem(STORAGE_KEY, raw); blocked = null; } catch { blocked = raw; }

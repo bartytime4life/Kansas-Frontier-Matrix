@@ -100,6 +100,12 @@ test("the game still plays when the browser blocks storage", async () => {
   assert.match(text(page.render()), /It was .* County/);
 });
 
+test("the game still plays when storage is full but holds an earlier log", async () => {
+  const page = await open({ getItem: () => '{"9":["20001"]}', setItem() { throw new Error("quota"); } });
+  for (const fips of order.slice(1, 7)) page.guess(fips);
+  assert.match(text(page.render()), /It was .* County/);
+});
+
 test("the page is in the sitemap, linked from the county pages, and never served from an old day", async () => {
   assert.match(await readFile("app/crawler-discovery.ts", "utf8"), /"\/kansas-guess"/);
   for (const file of ["app/counties/page.tsx", "app/counties/county-page.tsx"]) assert.match(await readFile(file, "utf8"), /href="\/kansas-guess"/);
