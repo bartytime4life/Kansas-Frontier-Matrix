@@ -30,9 +30,9 @@
 .alerts strong { color: #e6edf5; }
 .alerts span { color: #c8d4df; font-size: 0.92rem; }
 .gauges { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.gauges a, .gauges strong, .gauges span { display: block; }
+.gauges a, .gauges strong, .gauges li > span:not([class]) { display: block; }
 .gauges strong { color: #e6edf5; font-variant-numeric: tabular-nums; }
-.gauges span { font-size: 0.86rem; color: #a9bac9; }
+.gauges li > span:not([class]) { font-size: 0.86rem; color: #a9bac9; }
 .bands { display: flex; height: 14px; overflow: hidden; margin: 10px 0; border-radius: 7px; }
 .bands i { display: block; height: 100%; }
 .key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; padding: 0; list-style: none; font-size: 0.86rem; color: #c8d4df; }
