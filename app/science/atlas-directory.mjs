@@ -16,6 +16,7 @@ const supportingMetadata = {
   'weather-runs': {topic:'Weather & climate',question:'Compare confirmed consecutive hot, freezing or wet observation days for a selected weather window.',source:'NOAA GHCN-Daily'},
   'corn-gdd': {topic:'Weather & climate',question:'Inspect accumulated corn growing degree days and the paired-temperature coverage of an applied growing window.',source:'NOAA GHCN-Daily'},
   'harvest-history': {topic:'Water & land',question:'How do reported harvested acres and yield account for a difference in grain production between two Kansas harvest years?',source:'USDA NASS · State Agriculture Overview'},
+  'harvest-since-1866': {topic:'Water & land',question:'How did Kansas shift between corn, wheat, sorghum and soybeans since 1866?',source:'USDA NASS · Quick Stats'},
   'soil-station-pairs': {topic:'Water & land',question:'Compare paired daily soil moisture or temperature at the same measured depth and preserve the matched-date support.',source:'NOAA USCRN'},
 };
 const supportingEntries = Object.values(RECORD_SUPPORTING_TOOLS).flat().flatMap(tool=>{

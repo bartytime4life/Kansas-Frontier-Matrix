@@ -42,6 +42,7 @@ export const RECORD_SUPPORTING_TOOLS=Object.freeze({
  'ice-age-prairie':Object.freeze([{id:'pollen-core',href:POLLEN_CORE_ROUTE,label:'Cheyenne Bottoms pollen core',detail:'100 measured levels · retained NOAA/NAPD counts',keywords:'pollen composition sediment depth chronology radiocarbon grass trees shrubs artemisia'}]),
  'climate-stripes':Object.freeze(weatherStudyPreviews.map(supportingPreview)),
  'harvest':Object.freeze([
+  Object.freeze({id:'harvest-since-1866',href:'/labs/harvest-since-1866',label:'Kansas crops since 1866',detail:'Wheat, corn, sorghum, soybeans · 1866–2025',keywords:'wheat corn sorghum milo soybeans harvest acres planted yield bushels history dust bowl drought 1866 timeline crops agriculture'}),
   Object.freeze({id:'harvest-history',href:HARVEST_ROUTE,label:'Kansas harvest ledger',detail:harvestCoverage(harvestHistory),keywords:'wheat corn sorghum soybeans harvest acreage production yield agriculture crops',scope:'Retained statewide annual crop estimates; the plate shows reported winter wheat production only.',preview:Object.freeze({kind:'bars',label:'Winter wheat production',unit:'bushels',values:harvestSeries(harvestHistory,'wheat','production').map(r=>({label:String(r.year),value:r.value}))})}),
   ...soilPairPreviews.map(supportingPreview),
  ]),
