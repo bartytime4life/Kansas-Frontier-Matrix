@@ -217,6 +217,15 @@ Ref to rollback target/instructions for the promoted unit.
 
 A material promotion without rollback support is unsafe unless an explicit, reviewed waiver exists elsewhere. The current schema requires the field; this contract treats rollback readiness as a core invariant.
 
+For repository dataset releases, a local Markdown fragment must identify one visible,
+nonempty section under a `#`-style heading. The writer and replay validator check this
+before accepting the approval. The 17 archived v1 releases also depend on the four
+numbered steps in [county history](../../docs/domains/settlements-infrastructure/kansas-county-history.md#rollback).
+Each of the other 16 sections must link directly to that procedure. File any actual
+card under the affected dataset’s domain only after a real trigger. These structural
+checks cannot establish that a rollback occurred or that a reviewer authorized it.
+External links remain unverified.
+
 ### `policy_bundle`
 
 Identity of the policy bundle used during evaluation.

@@ -47,7 +47,7 @@ class PublishedReleaseTests(unittest.TestCase):
             "data/processed/demo/demo-places/v1/validation_report.json": b'{"outcome":"PASS"}\n',
             "data/raw/demo/demo-places/capture-manifest.json": b'{"files":[]}\n',
             "data/receipts/demo/demo-places/build-receipt.json": b'{"run":"r1"}\n',
-            "docs/demo.md": b"# Demo\n\n## Rollback\n",
+            "docs/demo.md": b"# Demo\n\n## Rollback\nWithdraw the affected dataset.\n",
         }
         for ref, data in files.items():
             path = self.root / ref
@@ -278,6 +278,75 @@ class PublishedReleaseTests(unittest.TestCase):
         self.assertFalse((self.root / "data/published").exists())
         self.assertEqual(list((self.root / "release").rglob("*.published.json")), [])
 
+    def test_rollback_must_resolve_before_any_write(self):
+        doc = self.root / "docs/demo.md"
+        for content in (
+            "## Renamed\nWithdraw.\n",
+            "## Rollback\n\n## Other\nWithdraw.\n",
+            "## Rollback\nWithdraw.\n## Rollback\nWithdraw again.\n",
+            "<!--\n## Rollback\nWithdraw.\n-->\n",
+            "```md\n## Rollback\nWithdraw.\n```\n",
+            "## Rollback\n~~~\nWithdraw.\n~~~\n",
+            "Rollback\n--------\n## Rollback\nWithdraw.\n",
+            '<a id="rollback"></a>\n## Rollback\nWithdraw.\n',
+            "## Rollback\n\nOther\n-----\nWithdraw.\n",
+        ):
+            with self.subTest(content=content):
+                doc.write_text(content, encoding="utf-8")
+                self._refuse_before_write("ROLLBACK_SECTION_UNRESOLVED")
+        doc.write_bytes(b"## Rollback\n\xff")
+        self._refuse_before_write("ROLLBACK_SECTION_UNREADABLE")
+        doc.unlink()
+        self._refuse_before_write("REFERENCE_UNRESOLVED")
+
+    def test_replay_catches_rollback_drift_without_a_manifest_change(self):
+        manifest = self._release()
+        doc = self.root / "docs/demo.md"
+        doc.write_text("## Other\nWithdraw.\n", encoding="utf-8")
+        self.assertEqual(self._codes(manifest), ["ROLLBACK_SECTION_UNRESOLVED"])
+        doc.write_text("## Rollback\nWithdraw.\n", encoding="utf-8")
+        self.assertEqual(self._codes(manifest), [])
+
+    def test_rollback_checks_preserve_whole_file_and_external_references(self):
+        for ref in ("docs/demo.md", "https://example.org/guide.md#rollback"):
+            with self.subTest(ref=ref):
+                self.assertIsNone(VALIDATOR._rollback_problem(self.root, ref, archived=False))
+
+    def _shared_procedure(self):
+        shared = self.root / VALIDATOR.SHARED_ROLLBACK
+        shared.parent.mkdir(parents=True, exist_ok=True)
+        shared.write_text("## Rollback\n1. File.\n2. Stop.\n3. Keep.\n4. Correct.\n", encoding="utf-8")
+        link = "[Procedure](domains/settlements-infrastructure/kansas-county-history.md#rollback)"
+        (self.root / "docs/demo.md").write_text("## Rollback\n" + link, encoding="utf-8")
+        return shared, link
+
+    def test_archived_procedure_link_must_be_visible_in_the_approved_section(self):
+        _, link = self._shared_procedure()
+        ref = "docs/demo.md#rollback"
+        self.assertIsNone(VALIDATOR._rollback_problem(self.root, ref, archived=True))
+        for body in (
+            "Withdraw.\n## Other\n" + link,
+            "Withdraw.\n`" + link + "`",
+            "Withdraw.\n!" + link,
+            "Withdraw.\n<!-- " + link + " -->",
+            link.removesuffix(")"),
+            "\\" + link,
+            link.replace("#rollback", "#promotion"),
+            link.replace("county-history", "county-income"),
+        ):
+            with self.subTest(body=body):
+                (self.root / "docs/demo.md").write_text("## Rollback\n" + body, encoding="utf-8")
+                self.assertEqual(VALIDATOR._rollback_problem(self.root, ref, archived=True),
+                                 "ROLLBACK_PROCEDURE_UNRESOLVED")
+
+    def test_archive_rechecks_shared_steps_on_both_paths(self):
+        shared, _ = self._shared_procedure()
+        for content in ("## Renamed\nWithdraw.\n", "## Rollback\n1. File.\n2. Stop.\n4. Correct.\n"):
+            shared.write_text(content, encoding="utf-8")
+            for ref in ("docs/demo.md#rollback", VALIDATOR.SHARED_ROLLBACK + "#rollback"):
+                with self.subTest(ref=ref, content=content):
+                    self.assertIsNotNone(VALIDATOR._rollback_problem(self.root, ref, archived=True))
+
     def test_complete_candidate_decision_lineage_round_trip(self):
         self.assertTrue(VALIDATOR._CANDIDATE.validate_candidate(self.candidate).ok)
         self.assertEqual(self.decision, json.loads((DECISIONS / "valid/release_approve.json").read_bytes()))
@@ -413,6 +482,7 @@ class PublishedReleaseTests(unittest.TestCase):
 
     def test_synthetic_legacy_exact_match_only(self):
         # Model one frozen record in memory. Production pins and original files are untouched.
+        shared, _ = self._shared_procedure()
         archived = dict(self.decision, id=self._archived_ids()[0])
         archived.pop("candidate_spec_hash")
         self._write_json(DECISION_REF, archived)
@@ -421,8 +491,15 @@ class PublishedReleaseTests(unittest.TestCase):
         pin = (_digest(original), self.candidate["spec_hash"])
         with mock.patch.dict(VALIDATOR.LEGACY_DECISION_BINDINGS, {DECISION_REF: pin}), \
                 mock.patch.object(TOOL, "_load_validator", return_value=VALIDATOR):
+            procedure = shared.read_bytes()
+            shared.unlink()
+            self._refuse_before_write("ROLLBACK_PROCEDURE_UNRESOLVED")
+            shared.write_bytes(procedure)
             manifest = self._release()
             self.assertEqual(self._codes(manifest), [])
+            shared.unlink()
+            self.assertIn("ROLLBACK_PROCEDURE_UNRESOLVED", self._codes(manifest))
+            shared.write_bytes(procedure)
             path.write_bytes(original + b" ")
             self.assertIn("PROMOTION_NOT_BOUND_TO_CANDIDATE", self._codes(manifest))
             self._write_json(DECISION_REF, dict(archived, candidate_spec_hash=pin[1]))
