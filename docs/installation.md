@@ -2,28 +2,25 @@
 doc_id: kfm://doc/installation
 title: Install and configure KFM locally
 type: guide
-version: v1.1.1
+version: v1.2.0
 status: repository-grounded; local-development-only
 owners: ["@bartytime4life"]
 created: 2026-09-27
-updated: 2026-12-14
+updated: 2026-12-23
 policy_label: public-documentation
 current_path: docs/installation.md
 owning_root: docs/
 responsibility: current local dependency installation and configuration paths
-truth_posture: CONFIRMED command definitions inspected at main@d4d84171653a2f2582b48ece511dc010857fde15; recorded runtime results retain their exact application revision; deployment and provider acceptance require separate evidence
+truth_posture: CONFIRMED command definitions inspected at main@d4d84171653a2f2582b48ece511dc010857fde15; quick start, update and uninstall steps run from a clean copy of main@4bf2e4e9 on 2026-12-23; recorded runtime results retain their exact application revision; deployment and provider acceptance require separate evidence
 related:
   - ../README.md
   - ../apps/site/README.md
   - ../tools/ci/README.md
   - ../scripts/dev/BOOTSTRAP.md
+  - help/README.md
+  - help/uninstall.md
+  - help/troubleshooting.md
 [/KFM_META_BLOCK_V2] -->
-
-> **Water pilot setup — 2026-09-30:** use supported Python and the hash-locked
-> `water-pilot` installer profile. The setup doctor, runnable read API, external
-> candidate store and separate Site npm boundary are documented in
-> [the water runbook](runbooks/water-pilot.md). No service or timer is installed
-> merely by installing the packages.
 
 <!-- kfm-showcase:start -->
 <p align="center">
@@ -36,25 +33,107 @@ related:
 <!-- kfm-showcase:start -->
 <p>
   <a href="#install-and-configure-kfm-locally"><img src="https://img.shields.io/badge/guide-installation-1f3a66?style=flat-square" alt="guide page" /></a>
-  <a href="#install-and-configure-kfm-locally"><img src="https://img.shields.io/badge/read-~5%20min-6b6b6b?style=flat-square" alt="About 5 minutes to read" /></a>
+  <a href="#install-and-configure-kfm-locally"><img src="https://img.shields.io/badge/read-~9%20min-6b6b6b?style=flat-square" alt="About 9 minutes to read" /></a>
   <a href="../README.md"><img src="https://img.shields.io/badge/%E2%86%A9-project%20home-0b1f3a?style=flat-square" alt="Back to the project home" /></a>
   <a href="../README.md#take-the-tour"><img src="https://img.shields.io/badge/tour-10%20workspaces-2f6f4e?style=flat-square" alt="Take the Explorer tour" /></a>
 </p>
 <!-- kfm-showcase:end -->
 
+<!-- wiki:start -->
+**You do not need to install anything to use KFM.** Open [kansasfrontiermatrix.com](https://kansasfrontiermatrix.com), or
+download a table from the [data catalog](gallery/data-catalog.md). This page is for people who want to check the data with
+its own tools, run the site copy, keep private files, or change the code.
+
+<!-- gallery:start picture paths -->
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="gallery/pictures/paths-dark.svg"><img src="gallery/pictures/paths.svg" width="100%" alt="Five ways to use KFM. Just look: Open the website. It works on a phone and needs no account. Needs: Nothing to install. Time: seconds. Use the data: Download a table, or clone the repository and open the CSV files. Needs: A browser, or Git. Time: about a minute. Run the checks: Install the Python tools and prove the released files are intact. Needs: Python 3.11 or newer. Time: about 5 minutes. Run the site copy: Build the preserved website and open it on your own computer. Needs: Linux and Node.js 22. Time: about 5 minutes. Keep private files: Start the Studio to read and hold photos and PDFs locally. Needs: Linux and Python 3. Time: about 10 minutes."></picture>
+
+<!-- gallery:end -->
+
+[Check the data](#quick-start-check-the-data) · [Run the site copy](#quick-start-run-the-site-copy) · [Start the Studio](#start-the-private-studio-on-linux) · [Update](#update) · [Uninstall](#uninstall) · [Full details](#evaluate-one-component-before-installing-everything) · [Troubleshooting](help/troubleshooting.md)
+
+## Quick start: check the data
+
+You need Git and Python 3.11 or newer. Copy the whole block into a terminal:
+
+```bash
+git clone https://github.com/bartytime4life/Kansas-Frontier-Matrix.git
+cd Kansas-Frontier-Matrix
+python3 -m venv .venv
+. .venv/bin/activate
+python tools/ci/install_python_ci.py project-test
+python tools/validators/release/validate_published_release.py --all
+```
+
+Every line at the end should say `"outcome":"PASS"`. That means the 17 released datasets on your computer are exact
+copies of what was released.
+
+| Step | Time in our test | Space |
+|---|---|---|
+| Copy the repository | 31 seconds | 940 MB, more than half of it history |
+| Install the Python tools | 5 seconds | 33 MB |
+| Check every release | about a second | |
+
+**Short on space?** Add `--depth 1` to the first command. The copy is then about 490 MB and everything above still works.
+Only `make validate`, the full check of the project's rules, needs the history.
+
+The next time you open a terminal, go back to the folder and run `. .venv/bin/activate` before anything else.
+
+## Quick start: run the site copy
+
+This runs an older, preserved copy of the website on your own computer. It is for testing. The newest pages are on the
+[public website](https://kansasfrontiermatrix.com). You need Linux and Node.js 22.13 or newer in the 22 series.
+
+```bash
+cd apps/site/source
+npm run install:ci
+npm run build
+../serve-local.sh
+```
+
+Open <http://127.0.0.1:4173>. The first start takes up to 40 seconds. Press Ctrl+C to stop it.
+
+In our test the install took 27 seconds, the build 18, and both together used 1.5 GB. Map layers still come from outside
+services, so the map needs the internet. [More about the site copy](#explorer-site-mirror).
+
+## Update
+
+Save or commit your own changes first. Then, from the repository folder:
+
+```bash
+git pull --ff-only
+. .venv/bin/activate
+python tools/ci/install_python_ci.py project-test
+```
+
+If you use the site copy, build it again from `apps/site/source` with `npm run install:ci` and `npm run build`.
+
+If `git pull` stops, you have changes of your own that it will not overwrite. `git status` lists them. To go back to how
+things were before an update, run `git switch --detach` with the ID of the earlier change, and `git switch main` to return.
+
+## Uninstall
+
+```bash
+python3 scripts/dev/uninstall.py
+```
+
+This lists what the installers added and removes nothing. Add `--yes` to remove it. Your private files stay unless you ask
+for them to go. [Uninstall KFM](help/uninstall.md) covers every option.
+
+<!-- wiki:end -->
+
+---
+
+The rest of this page has the full detail for each part.
+
 This guide covers the current repository checkout. Choose the component you need; the root Python tools, root JavaScript workspace, and Explorer Site have separate dependency installs. Run commands from the repository root unless a step changes directory.
-
-<!-- kfm-showcase:start -->
-<p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="brand/readme/kfm-install-paths-dark.svg" /><img src="brand/readme/kfm-install-paths.svg" alt="Four installable components — local data store, validators and fixture API, shared JavaScript and MapLibre, and the Explorer Site — each with its tools and first command." width="100%" /></picture>
-</p>
-
-<sub>Illustration, not a data product — this page's text is authoritative. See <a href="brand/readme/README.md">README artwork</a>.</sub>
-<!-- kfm-showcase:end -->
 
 **Setting up a second PC?** [Build a workstation like Dev](runbooks/local-pc-data-store.md#build-a-workstation-like-dev) covers a disposable capture, storage, Studio, Qwen, scheduled SQL, backups and website verification.
 
 ## Start the private Studio on Linux
+
+**Trying it for the first time?** [Connect the Studio to a data store](help/suite.md#connect-the-studio-to-a-data-store)
+has the short version. The rest of this section is about replacing an installation you already use.
 
 Use a qualified checkout and an existing owner-local configuration. Inspect the revision and compile the capture module before starting a replacement:
 
@@ -89,6 +168,14 @@ contains dated recovery examples; inspect the actual service configuration
 instead of treating historical machine paths as defaults for your installation.
 
 ## Prerequisites
+
+<!-- kfm-showcase:start -->
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="brand/readme/kfm-install-paths-dark.svg" /><img src="brand/readme/kfm-install-paths.svg" alt="Four installable components — local data store, validators and fixture API, shared JavaScript and MapLibre, and the Explorer Site — each with its tools and first command." width="100%" /></picture>
+</p>
+
+<sub>Illustration, not a data product — this page's text is authoritative. See <a href="brand/readme/README.md">README artwork</a>.</sub>
+<!-- kfm-showcase:end -->
 
 | Component | Required tools | Dependency source |
 | --- | --- | --- |
@@ -218,6 +305,12 @@ and the [current review](reports/documentation-currentness-review-20261111.md)
 separate source checks, native browser acceptance, installed state and deployment.
 
 ## Local data and configuration
+
+> **Water pilot setup — 2026-09-30:** use supported Python and the hash-locked
+> `water-pilot` installer profile. The setup doctor, runnable read API, external
+> candidate store and separate Site npm boundary are documented in
+> [the water runbook](runbooks/water-pilot.md). No service or timer is installed
+> merely by installing the packages.
 
 The [curated baseline runbook](runbooks/github-data-baseline.md) documents the
 historical source-data snapshot. Its GitHub data archives have been retired;

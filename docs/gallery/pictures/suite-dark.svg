@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 892" width="960" height="892" role="img" aria-labelledby="t d" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">
+<title id="t">How the parts of KFM fit together</title>
+<desc id="d">Diagram of the KFM suite. Public sources feed the pipelines and the website’s live map layers. Pipelines produce the released datasets. Released datasets feed the website, the charts and the guides. On your own computer, optional tools keep a local data store and a private Studio; the governed API answers only from snapshots a person approved.</desc>
+<rect x=".5" y=".5" width="959" height="891" rx="14" fill="#161B22" stroke="#262D37"/>
+<text x="30" y="50" font-size="26" fill="#E6EDF3" font-weight="700">How the parts fit together</text>
+<text x="30" y="78" font-size="16" fill="#A3ADB8">Solid lines run today. The dashed line needs a person to approve first.</text>
+<rect x="30" y="134" width="216" height="432" rx="12" fill="#1C232C" stroke="#262D37"/>
+<text x="48" y="166" font-size="17.5" fill="#E6EDF3" font-weight="700">Public sources</text>
+<text x="48" y="200" font-size="15" fill="#E6EDF3" font-weight="600">U.S. Census Bureau</text>
+<text x="48" y="220" font-size="14" fill="#A3ADB8">people, homes and jobs</text>
+<text x="48" y="260" font-size="15" fill="#E6EDF3" font-weight="600">USGS</text>
+<text x="48" y="280" font-size="14" fill="#A3ADB8">rivers, wells, earthquakes</text>
+<text x="48" y="320" font-size="15" fill="#E6EDF3" font-weight="600">NOAA</text>
+<text x="48" y="340" font-size="14" fill="#A3ADB8">climate and storms</text>
+<text x="48" y="380" font-size="15" fill="#E6EDF3" font-weight="600">USDA</text>
+<text x="48" y="400" font-size="14" fill="#A3ADB8">crops, cattle and farms</text>
+<text x="48" y="440" font-size="15" fill="#E6EDF3" font-weight="600">FEMA</text>
+<text x="48" y="460" font-size="14" fill="#A3ADB8">disaster declarations</text>
+<text x="48" y="500" font-size="15" fill="#E6EDF3" font-weight="600">KU and Newberry Library</text>
+<text x="48" y="520" font-size="14" fill="#A3ADB8">history tables, county lines</text>
+<rect x="302" y="134" width="360" height="432" rx="12" fill="#161B22" stroke="#4A535E"/>
+<text x="320" y="166" font-size="17.5" fill="#E6EDF3" font-weight="700">This repository</text>
+<text x="462" y="166" font-size="14.5" fill="#A3ADB8">code, data and guides</text>
+<rect x="318" y="184" width="328" height="78" rx="12" fill="#1C232C" stroke="#262D37"/>
+<text x="334" y="210" font-size="16" fill="#E6EDF3" font-weight="700">Pipelines</text>
+<text x="630" y="210" font-size="13.5" fill="#4B8AD2" font-weight="600" text-anchor="end">pipelines/</text>
+<text x="334" y="231" font-size="14" fill="#A3ADB8">Download each source, check it and shape</text>
+<text x="334" y="249.5" font-size="14" fill="#A3ADB8">it into tables.</text>
+<rect x="318" y="278" width="328" height="78" rx="12" fill="#1C232C" stroke="#262D37"/>
+<text x="334" y="304" font-size="16" fill="#E6EDF3" font-weight="700">Released datasets</text>
+<text x="630" y="304" font-size="13.5" fill="#4B8AD2" font-weight="600" text-anchor="end">data/published/</text>
+<text x="334" y="325" font-size="14" fill="#A3ADB8">17 datasets with checksums and release</text>
+<text x="334" y="343.5" font-size="14" fill="#A3ADB8">records.</text>
+<rect x="318" y="372" width="328" height="78" rx="12" fill="#1C232C" stroke="#262D37"/>
+<text x="334" y="398" font-size="16" fill="#E6EDF3" font-weight="700">Guides, charts and wiki</text>
+<text x="630" y="398" font-size="13.5" fill="#4B8AD2" font-weight="600" text-anchor="end">docs/</text>
+<text x="334" y="419" font-size="14" fill="#A3ADB8">How it works, how to install it and what the</text>
+<text x="334" y="437.5" font-size="14" fill="#A3ADB8">data shows.</text>
+<rect x="318" y="466" width="328" height="78" rx="12" fill="#1C232C" stroke="#262D37"/>
+<text x="334" y="492" font-size="16" fill="#E6EDF3" font-weight="700">Site copy</text>
+<text x="630" y="492" font-size="13.5" fill="#4B8AD2" font-weight="600" text-anchor="end">apps/site/source/</text>
+<text x="334" y="513" font-size="14" fill="#A3ADB8">An older copy of the website for your</text>
+<text x="334" y="531.5" font-size="14" fill="#A3ADB8">computer.</text>
+<rect x="718" y="134" width="212" height="432" rx="12" fill="#1C232C" stroke="#262D37"/>
+<text x="736" y="166" font-size="17.5" fill="#E6EDF3" font-weight="700">Public website</text>
+<text x="736" y="188" font-size="14" fill="#4B8AD2" font-weight="600">kansasfrontiermatrix.com</text>
+<text x="736" y="225.6" font-size="15" fill="#E6EDF3" font-weight="600">Explorer map</text>
+<text x="736" y="245.6" font-size="14" fill="#A3ADB8">layers from official services</text>
+<text x="736" y="285.6" font-size="15" fill="#E6EDF3" font-weight="600">105 county pages</text>
+<text x="736" y="305.6" font-size="14" fill="#A3ADB8">drawn from the datasets</text>
+<text x="736" y="345.6" font-size="15" fill="#E6EDF3" font-weight="600">Stories, games and labs</text>
+<text x="736" y="365.6" font-size="14" fill="#A3ADB8">free to use</text>
+<text x="736" y="405.6" font-size="15" fill="#E6EDF3" font-weight="600">Sources and terms</text>
+<text x="736" y="425.6" font-size="14" fill="#A3ADB8">beside each number</text>
+<text x="736" y="473.6" font-size="14" fill="#A3ADB8">Kept on its own branch</text>
+<text x="736" y="493.2" font-size="14" fill="#A3ADB8">and published by hand.</text>
+<rect x="30" y="634" width="900" height="200" rx="12" fill="#161B22" stroke="#4A535E"/>
+<text x="48" y="666" font-size="17.5" fill="#E6EDF3" font-weight="700">On your own computer</text>
+<text x="250" y="666" font-size="14.5" fill="#A3ADB8">optional and private; these stay on this computer</text>
+<rect x="46" y="682" width="270.7" height="136" rx="12" fill="#1C232C" stroke="#262D37"/>
+<text x="64" y="712" font-size="17" fill="#E6EDF3" font-weight="700">Local data store</text>
+<text x="64" y="735" font-size="14.5" fill="#A3ADB8">Keeps your downloads and</text>
+<text x="64" y="755.3" font-size="14.5" fill="#A3ADB8">private files outside Git, in ten</text>
+<text x="64" y="775.6" font-size="14.5" fill="#A3ADB8">labelled folders.</text>
+<text x="64" y="802" font-size="13" fill="#4B8AD2" font-weight="600">tools/local_data/</text>
+<rect x="344.7" y="682" width="270.7" height="136" rx="12" fill="#1C232C" stroke="#262D37"/>
+<text x="362.7" y="712" font-size="17" fill="#E6EDF3" font-weight="700">Private Studio</text>
+<text x="362.7" y="735" font-size="14.5" fill="#A3ADB8">Reads photos and PDFs on this</text>
+<text x="362.7" y="755.3" font-size="14.5" fill="#A3ADB8">computer and holds them for your</text>
+<text x="362.7" y="775.6" font-size="14.5" fill="#A3ADB8">review.</text>
+<text x="362.7" y="802" font-size="13" fill="#4B8AD2" font-weight="600">tools/local_data/intake_studio/</text>
+<rect x="643.3" y="682" width="270.7" height="136" rx="12" fill="#1C232C" stroke="#262D37"/>
+<text x="661.3" y="712" font-size="17" fill="#E6EDF3" font-weight="700">Governed API</text>
+<text x="661.3" y="735" font-size="14.5" fill="#A3ADB8">Answers with evidence, or says it</text>
+<text x="661.3" y="755.3" font-size="14.5" fill="#A3ADB8">cannot, from approved snapshots</text>
+<text x="661.3" y="775.6" font-size="14.5" fill="#A3ADB8">only.</text>
+<text x="661.3" y="802" font-size="13" fill="#4B8AD2" font-weight="600">apps/governed-api/</text>
+<path d="M246 223l64 0" fill="none" stroke="#4B8AD2" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M318 223L307 228.5L307 217.5Z" fill="#4B8AD2"/>
+<path d="M482 262l0 8" fill="none" stroke="#4B8AD2" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M482 278L476.5 267L487.5 267Z" fill="#4B8AD2"/>
+<path d="M482 356l0 8" fill="none" stroke="#4B8AD2" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M482 372L476.5 361L487.5 361Z" fill="#4B8AD2"/>
+<path d="M646 317l64 0" fill="none" stroke="#4B8AD2" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M718 317L707 322.5L707 311.5Z" fill="#4B8AD2"/>
+<path d="M138 134l0 -22l686 0l0 14" fill="none" stroke="#4B8AD2" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M824 134L818.5 123L829.5 123Z" fill="#4B8AD2"/>
+<text x="480" y="107" font-size="14" fill="#A3ADB8" text-anchor="middle">live map layers</text>
+<path d="M138 566l0 60" fill="none" stroke="#4B8AD2" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M138 634L132.5 623L143.5 623Z" fill="#4B8AD2"/>
+<text x="152" y="605" font-size="14" fill="#A3ADB8">downloads you choose</text>
+<path d="M344.7 750l-20 0" fill="none" stroke="#4B8AD2" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M316.7 750L327.7 744.5L327.7 755.5Z" fill="#4B8AD2"/>
+<path d="M181.3 818l0 42l597.4 0l0 -34" fill="none" stroke="#B8652A" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="7 5"/>
+<path d="M778.7 818L784.2 829L773.2 829Z" fill="#B8652A"/>
+<text x="480" y="865" font-size="14" fill="#A3ADB8" text-anchor="middle" stroke="#161B22" stroke-width="4" stroke-linejoin="round" paint-order="stroke">approved snapshots</text>
+</svg>

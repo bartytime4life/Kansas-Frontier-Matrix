@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 384" width="960" height="384" role="img" aria-labelledby="t d" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">
+<title id="t">What uninstalling removes and keeps</title>
+<desc id="d">Removed: Installed files inside the repository folder. All can be rebuilt. Python tools (.venv), Node packages (node_modules), Website builds (dist), Test and build caches, The commit check, if added. Kept until you ask: Your own files and settings. Each has its own option. Private Studio files, accounts, Studio settings and logs, The local data store, Data saved by the site copy, Background services. Never touched: The uninstaller has no option for these. Tracked files and your edits, Git history and branches, Python, Node.js and Git, Shared download caches, Your .env settings files.</desc>
+<rect x=".5" y=".5" width="959" height="383" rx="14" fill="#161B22" stroke="#262D37"/>
+<text x="30" y="50" font-size="26" fill="#E6EDF3" font-weight="700">What uninstalling removes, and what it keeps</text>
+<text x="30" y="78" font-size="16" fill="#A3ADB8">The first run only lists what it would remove. Nothing is deleted until you add --yes.</text>
+<rect x="30" y="104" width="288" height="252" rx="12" fill="#1C232C" stroke="#4A535E"/>
+<text x="50" y="138" font-size="19" fill="#E6EDF3" font-weight="700">Removed</text>
+<text x="50" y="163" font-size="15" fill="#A3ADB8">Installed files inside the repository</text>
+<text x="50" y="184" font-size="15" fill="#A3ADB8">folder. All can be rebuilt.</text>
+<circle cx="55" cy="215" r="3.5" fill="#B8652A"/>
+<text x="68" y="220" font-size="15.5" fill="#E6EDF3">Python tools (.venv)</text>
+<circle cx="55" cy="243" r="3.5" fill="#B8652A"/>
+<text x="68" y="248" font-size="15.5" fill="#E6EDF3">Node packages (node_modules)</text>
+<circle cx="55" cy="271" r="3.5" fill="#B8652A"/>
+<text x="68" y="276" font-size="15.5" fill="#E6EDF3">Website builds (dist)</text>
+<circle cx="55" cy="299" r="3.5" fill="#B8652A"/>
+<text x="68" y="304" font-size="15.5" fill="#E6EDF3">Test and build caches</text>
+<circle cx="55" cy="327" r="3.5" fill="#B8652A"/>
+<text x="68" y="332" font-size="15.5" fill="#E6EDF3">The commit check, if added</text>
+<rect x="336" y="104" width="288" height="252" rx="12" fill="#1C232C" stroke="#4A535E" stroke-dasharray="6 5"/>
+<text x="356" y="138" font-size="19" fill="#E6EDF3" font-weight="700">Kept until you ask</text>
+<text x="356" y="163" font-size="15" fill="#A3ADB8">Your own files and settings. Each</text>
+<text x="356" y="184" font-size="15" fill="#A3ADB8">has its own option.</text>
+<circle cx="361" cy="215" r="3.5" fill="#4B8AD2"/>
+<text x="374" y="220" font-size="15.5" fill="#E6EDF3">Private Studio files, accounts</text>
+<circle cx="361" cy="243" r="3.5" fill="#4B8AD2"/>
+<text x="374" y="248" font-size="15.5" fill="#E6EDF3">Studio settings and logs</text>
+<circle cx="361" cy="271" r="3.5" fill="#4B8AD2"/>
+<text x="374" y="276" font-size="15.5" fill="#E6EDF3">The local data store</text>
+<circle cx="361" cy="299" r="3.5" fill="#4B8AD2"/>
+<text x="374" y="304" font-size="15.5" fill="#E6EDF3">Data saved by the site copy</text>
+<circle cx="361" cy="327" r="3.5" fill="#4B8AD2"/>
+<text x="374" y="332" font-size="15.5" fill="#E6EDF3">Background services</text>
+<rect x="642" y="104" width="288" height="252" rx="12" fill="#1C232C" stroke="#4A535E"/>
+<text x="662" y="138" font-size="19" fill="#E6EDF3" font-weight="700">Never touched</text>
+<text x="662" y="163" font-size="15" fill="#A3ADB8">The uninstaller has no option for</text>
+<text x="662" y="184" font-size="15" fill="#A3ADB8">these.</text>
+<circle cx="667" cy="215" r="3.5" fill="#5AB389"/>
+<text x="680" y="220" font-size="15.5" fill="#E6EDF3">Tracked files and your edits</text>
+<circle cx="667" cy="243" r="3.5" fill="#5AB389"/>
+<text x="680" y="248" font-size="15.5" fill="#E6EDF3">Git history and branches</text>
+<circle cx="667" cy="271" r="3.5" fill="#5AB389"/>
+<text x="680" y="276" font-size="15.5" fill="#E6EDF3">Python, Node.js and Git</text>
+<circle cx="667" cy="299" r="3.5" fill="#5AB389"/>
+<text x="680" y="304" font-size="15.5" fill="#E6EDF3">Shared download caches</text>
+<circle cx="667" cy="327" r="3.5" fill="#5AB389"/>
+<text x="680" y="332" font-size="15.5" fill="#E6EDF3">Your .env settings files</text>
+</svg>

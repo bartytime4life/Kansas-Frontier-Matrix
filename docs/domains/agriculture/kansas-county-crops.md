@@ -3,10 +3,10 @@ doc_id: kfm://doc/agriculture/kansas-county-crops
 title: Kansas county crops v1 — dataset card
 type: dataset-card
 version: v1.0
-status: promoted by the project owner on 2026-12-18; shown on the public county pages and the time explorer once the live-site change is deployed
+status: released on 2026-12-22; promoted by the project owner on 2026-12-18; shown on the public county pages and the time explorer
 owners: ["project-owner"]
 created: 2026-12-18
-updated: 2026-12-18
+updated: 2026-12-23
 policy_label: public
 current_path: docs/domains/agriculture/kansas-county-crops.md
 owning_root: docs/
@@ -26,7 +26,7 @@ this one is the **history**: how many acres of each big Kansas field crop each c
 harvested, how much it produced and how much each acre yielded, year by year, from the USDA National
 Agricultural Statistics Service (NASS) county estimates.
 
-**Status:** promoted. The project owner approved the release on 2026-12-18. The county pages and the time explorer on the public site draw it from a checksummed copy of these files (see [Promotion](#promotion)).
+**Status:** released on December 22, 2026, in [`data/published/`](../../../data/published/agriculture/kansas-county-crops/v1/) with a [release record](../../../release/manifests/agriculture/kansas-county-crops-v1.published.json). The project owner approved the release on 2026-12-18. The county pages and the time explorer on the public site draw it from a checksummed copy of these files (see [Promotion](#promotion)).
 
 ## What is in it
 
@@ -111,6 +111,13 @@ The project owner approved promotion on 2026-12-18. The decision is recorded in
 
 The manifest now has rights `APPROVED` and points to that decision. Like the earlier releases, it still says
 `CANDIDATE` with audience `INTERNAL`, because the release-manifest contract is fixture-only.
+
+That changed on 2026-12-22 under [ADR-0052](../../adr/ADR-0052-verified-byte-release-into-data-published.md). The candidate
+record stays as it is. v1 is now released in `data/published/agriculture/kansas-county-crops/v1/` and recorded
+in `release/manifests/agriculture/kansas-county-crops-v1.published.json` with audience `PUBLIC` and state
+`RELEASED`. The released files are identical to the promoted ones, and
+`tools/validators/release/validate_published_release.py` checks that. Policy evaluation, review authentication and
+signing are not set up, and the record says so.
 
 ## Rollback
 

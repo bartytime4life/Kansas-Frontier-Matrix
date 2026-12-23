@@ -3,10 +3,10 @@ doc_id: kfm://doc/settlements-infrastructure/kansas-county-age
 title: Kansas county age profiles v1 — dataset card
 type: dataset-card
 version: v1.0
-status: CANDIDATE (INTERNAL) with owner approval recorded on 2026-12-19
+status: released on 2026-12-22; promoted by the project owner on 2026-12-19; shown on the public county pages
 owners: ["project-owner"]
 created: 2026-12-19
-updated: 2026-12-19
+updated: 2026-12-23
 policy_label: public
 current_path: docs/domains/settlements-infrastructure/kansas-county-age.md
 owning_root: docs/
@@ -25,7 +25,10 @@ The age-and-sex companion to [county population estimates v1](kansas-county-popu
 U.S. Census Bureau's Population Estimates Program. Nothing is interpolated: every count is one the Census Bureau
 published, and the age groups add up to the population estimates release in every county and year.
 
-**HOLD.** The owner approved promotion on 2026-12-19. The [release manifest](../../../release/manifests/settlements-infrastructure/kansas-county-age-v1.json) still limits this candidate to internal use. The [owner decision](#promotion) does not establish permission to publish or confirm deployment.
+**Status:** released on December 22, 2026, in [`data/published/`](../../../data/published/settlements-infrastructure/kansas-county-age/v1/) with a [release record](../../../release/manifests/settlements-infrastructure/kansas-county-age-v1.published.json). The project owner approved
+promotion on 2026-12-19. The county pages on the public site draw it from a checksummed copy of these files. The
+[candidate record](../../../release/manifests/settlements-infrastructure/kansas-county-age-v1.json) from December 19
+limited it to internal use; the December 22 release replaced that (see [Promotion](#promotion)).
 
 ## What is in it
 
@@ -93,6 +96,13 @@ Census Bureau, Population Estimates Program.
 
 The manifest records rights as `APPROVED` and references the owner decision. It remains in
 `FIXTURE_ONLY` mode. Policy evaluation and signature verification remain incomplete. Promotion, release, publication and public use remain unauthorized under this manifest.
+
+That changed on 2026-12-22 under [ADR-0052](../../adr/ADR-0052-verified-byte-release-into-data-published.md). The candidate
+record stays as it is. v1 is now released in `data/published/settlements-infrastructure/kansas-county-age/v1/` and recorded
+in `release/manifests/settlements-infrastructure/kansas-county-age-v1.published.json` with audience `PUBLIC` and state
+`RELEASED`. The released files are identical to the promoted ones, and
+`tools/validators/release/validate_published_release.py` checks that. Policy evaluation, review authentication and
+signing are not set up, and the record says so.
 
 ## Rollback
 

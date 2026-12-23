@@ -2,11 +2,11 @@
 doc_id: kfm://doc/tools-docs-readme
 title: tools/docs README
 type: README
-version: v0.2
+version: v0.3
 status: draft
 owner: TODO-docs-steward-plus-tooling-qa-owner
 created: 2026-07-07
-updated: 2026-08-24
+updated: 2026-12-23
 policy_label: public
 owning_root: tools/
 responsibility: repo-wide documentation operators, render and normalization helpers, and routing to canonical documentation validators
@@ -14,6 +14,7 @@ truth_posture: cite-or-abstain; implementation claims require current repo evide
 related:
   - ../README.md
   - ../validators/docs/README.md
+  - ./gallery/README.md
   - ./wiki/README.md
   - ../../docs/README.md
   - ../../docs/doctrine/directory-rules.md
@@ -79,7 +80,7 @@ This lane may help produce or check documentation, but it must not blur the auth
 | Surface | Status | Notes |
 |---|---|---|
 | `tools/docs/README.md` | **CONFIRMED** | This README defines the lane boundary. |
-| [`wiki/`](wiki/README.md) | **CONFIRMED tracked operator surface / PROPOSED use** | The dry-run-first synchronization helper exists; its child README keeps remote execution review-gated and unverified. |
+| [`wiki/`](wiki/README.md) | **CONFIRMED tracked operator surface / PROPOSED use** | `build_wiki_pages.py` makes the wiki copies of the help pages and the gallery and never contacts the wiki. The dry-run-first synchronization helper exists; its child README keeps remote execution review-gated and unverified. |
 | Documentation validators | **CONFIRMED separate canonical lane** | Implemented documentation checks are indexed under [`tools/validators/docs/`](../validators/docs/README.md), not duplicated here. |
 | Additional render, normalization, or index helpers | **NOT CLAIMED** | No additional helper name or implementation status is established by this README. |
 | Doctrine authority | **DENY here** | Doctrine lives in `docs/doctrine/` and accepted ADRs, not tool code. |
@@ -254,7 +255,8 @@ The verified direct-child implementation surface is intentionally small:
 ```text
 tools/docs/
 ├── README.md                 # this non-authoritative routing boundary
-└── wiki/                     # dry-run-first native-wiki synchronization operator
+├── gallery/                  # draws docs/gallery/ from the released datasets
+└── wiki/                     # makes wiki copies of the guides; dry-run-first wiki sync operator
 ```
 
 Current documentation validator responsibilities are routed as follows:

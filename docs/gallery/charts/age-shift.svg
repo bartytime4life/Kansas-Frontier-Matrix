@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 640" width="900" height="640" role="img" aria-labelledby="t d" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">
+<title id="t">Kansas is getting older</title>
+<desc id="d">Two lines of population by five-year age group. In 1990 the largest group under 40 was 30 to 34; by 2025 that generation was 65 to 69. People 65 and over rose from 13.8% to 18.9% of Kansans.</desc>
+<rect x=".5" y=".5" width="899" height="639" rx="14" fill="#FAF7F0" stroke="#E8E1D3"/>
+<text x="32" y="53.3" font-size="26" fill="#0E1F3A" font-weight="700">Kansas is getting older</text>
+<text x="32" y="82.5" font-size="16" fill="#51606F">People in each five-year age group. Those 65 and over went from 13.8% of Kansans to 18.9%.</text>
+<text x="32" y="618" font-size="13" fill="#51606F">Source: U.S. Census Bureau estimates by age and sex, KFM dataset kansas-county-age v1.</text>
+<text x="868" y="618" font-size="13" fill="#51606F" font-weight="600" text-anchor="end">kansasfrontiermatrix.com</text>
+<path d="M84 559L868 559" stroke="#B8AE9C" stroke-width="1"/>
+<text x="72" y="564" font-size="13" fill="#51606F" text-anchor="end">0</text>
+<path d="M84 476.4L868 476.4" stroke="#E8E1D3" stroke-width="1"/>
+<text x="72" y="481.4" font-size="13" fill="#51606F" text-anchor="end">50K</text>
+<path d="M84 393.8L868 393.8" stroke="#E8E1D3" stroke-width="1"/>
+<text x="72" y="398.8" font-size="13" fill="#51606F" text-anchor="end">100K</text>
+<path d="M84 311.3L868 311.3" stroke="#E8E1D3" stroke-width="1"/>
+<text x="72" y="316.3" font-size="13" fill="#51606F" text-anchor="end">150K</text>
+<path d="M84 228.7L868 228.7" stroke="#E8E1D3" stroke-width="1"/>
+<text x="72" y="233.7" font-size="13" fill="#51606F" text-anchor="end">200K</text>
+<path d="M84 146.1L868 146.1" stroke="#E8E1D3" stroke-width="1"/>
+<text x="72" y="151.1" font-size="13" fill="#51606F" text-anchor="end">250K</text>
+<text x="84" y="581" font-size="13" fill="#51606F" text-anchor="middle">0–4</text>
+<text x="176.2" y="581" font-size="13" fill="#51606F" text-anchor="middle">10–14</text>
+<text x="268.5" y="581" font-size="13" fill="#51606F" text-anchor="middle">20–24</text>
+<text x="360.7" y="581" font-size="13" fill="#51606F" text-anchor="middle">30–34</text>
+<text x="452.9" y="581" font-size="13" fill="#51606F" text-anchor="middle">40–44</text>
+<text x="545.2" y="581" font-size="13" fill="#51606F" text-anchor="middle">50–54</text>
+<text x="637.4" y="581" font-size="13" fill="#51606F" text-anchor="middle">60–64</text>
+<text x="729.6" y="581" font-size="13" fill="#51606F" text-anchor="middle">70–74</text>
+<text x="868" y="581" font-size="13" fill="#51606F" text-anchor="end">85+</text>
+<path d="M84 273.1l46.1 -20.4l46.1 -21l46.2 -27.2l46.1 -11.7l46.1 53.8l46.1 4.9l46.1 -8.2l46.1 -0.3l46.2 34.5l46.1 19.6l46.1 -0.4l46.1 -30.1l46.1 5.6l46.1 42.7l46.2 62.6l46.1 71.3l46.1 5.7L868 559L84 559Z" fill="#2B66AE" opacity="0.12"/>
+<path d="M84 245.3l46.1 -7.4l46.1 23.7l46.2 13.6l46.1 -15.9l46.1 -30.4l46.1 -20.2l46.1 25.9l46.1 46.5l46.2 66.2l46.1 34.4l46.1 6.9l46.1 -3.3l46.1 6.6l46.1 28.8l46.2 26.2l46.1 32.6l46.1 9.8" fill="none" stroke="#A5501C" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M84 273.1l46.1 -20.4l46.1 -21l46.2 -27.2l46.1 -11.7l46.1 53.8l46.1 4.9l46.1 -8.2l46.1 -0.3l46.2 34.5l46.1 19.6l46.1 -0.4l46.1 -30.1l46.1 5.6l46.1 42.7l46.2 62.6l46.1 71.3l46.1 5.7" fill="none" stroke="#2B66AE" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="360.7" cy="208.7" r="5.5" fill="#A5501C" stroke="#FAF7F0" stroke-width="2"/>
+<text x="360.7" y="193.7" font-size="15" fill="#0E1F3A" font-weight="700" text-anchor="middle" stroke="#FAF7F0" stroke-width="4" stroke-linejoin="round" paint-order="stroke">30 to 34 in 1990</text>
+<circle cx="683.5" cy="272.2" r="5.5" fill="#2B66AE" stroke="#FAF7F0" stroke-width="2"/>
+<text x="683.5" y="257.2" font-size="15" fill="#0E1F3A" font-weight="700" text-anchor="middle" stroke="#FAF7F0" stroke-width="4" stroke-linejoin="round" paint-order="stroke">the same generation, 35 years on</text>
+<rect x="84" y="113.1" width="14" height="14" rx="3" fill="#A5501C"/>
+<text x="104" y="125.1" font-size="14" fill="#0E1F3A">1990</text>
+<rect x="157.9" y="113.1" width="14" height="14" rx="3" fill="#2B66AE"/>
+<text x="177.9" y="125.1" font-size="14" fill="#0E1F3A">2025</text>
+</svg>

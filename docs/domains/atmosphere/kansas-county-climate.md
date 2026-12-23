@@ -3,10 +3,10 @@ doc_id: kfm://doc/atmosphere/kansas-county-climate
 title: Kansas county climate history v1 — dataset card
 type: dataset-card
 version: v1.0
-status: promoted by the project owner on 2026-12-18; shown on the public county pages once the live-site change is deployed
+status: released on 2026-12-22; promoted by the project owner on 2026-12-18; shown on the public county pages
 owners: ["project-owner"]
 created: 2026-12-18
-updated: 2026-12-18
+updated: 2026-12-23
 policy_label: public
 current_path: docs/domains/atmosphere/kansas-county-climate.md
 owning_root: docs/
@@ -24,7 +24,7 @@ The first atmosphere release. It answers, for every Kansas county and every year
 **how warm was it, how much rain fell, and how dry was the ground**, using NOAA's county climate
 database (nClimDiv).
 
-**Status:** promoted. The project owner approved the release on 2026-12-18. The county pages, the county atlas and the Kansas through time explorer on the public site use a checksummed copy of these files (see [Promotion](#promotion)).
+**Status:** released on December 22, 2026, in [`data/published/`](../../../data/published/atmosphere/kansas-county-climate/v1/) with a [release record](../../../release/manifests/atmosphere/kansas-county-climate-v1.published.json). The project owner approved the release on 2026-12-18. The county pages, the county atlas and the Kansas through time explorer on the public site use a checksummed copy of these files (see [Promotion](#promotion)).
 
 ## What is in it
 
@@ -132,6 +132,13 @@ public domain, cited as above.
 The manifest now has rights `APPROVED` and points to that decision. Like
 [county history v1](../settlements-infrastructure/kansas-county-history.md#promotion), it still says
 `CANDIDATE` with audience `INTERNAL`, because the release-manifest contract is fixture-only.
+
+That changed on 2026-12-22 under [ADR-0052](../../adr/ADR-0052-verified-byte-release-into-data-published.md). The candidate
+record stays as it is. v1 is now released in `data/published/atmosphere/kansas-county-climate/v1/` and recorded
+in `release/manifests/atmosphere/kansas-county-climate-v1.published.json` with audience `PUBLIC` and state
+`RELEASED`. The released files are identical to the promoted ones, and
+`tools/validators/release/validate_published_release.py` checks that. Policy evaluation, review authentication and
+signing are not set up, and the record says so.
 
 ## Rollback
 

@@ -3,10 +3,10 @@ doc_id: kfm://doc/hydrology/kansas-watersheds
 title: Kansas watersheds v1 — dataset card
 type: dataset-card
 version: v1.0
-status: promoted by the project owner on 2026-12-17; shown on the public county pages once the live-site change is deployed
+status: released on 2026-12-22; promoted by the project owner on 2026-12-17; shown on the public county pages
 owners: ["project-owner"]
 created: 2026-12-17
-updated: 2026-12-21
+updated: 2026-12-23
 policy_label: public
 current_path: docs/domains/hydrology/kansas-watersheds.md
 owning_root: docs/
@@ -27,7 +27,7 @@ The first hydrology release, and Phase 4's first delivery (see the
 Kansas: **which small watershed is this in**, and **which USGS stream gauges measure the water here, and
 for how long have they measured it**.
 
-**Status:** promoted. The project owner approved the release on 2026-12-17. The county pages on the
+**Status:** released on December 22, 2026, in [`data/published/`](../../../data/published/hydrology/kansas-watersheds/v1/) with a [release record](../../../release/manifests/hydrology/kansas-watersheds-v1.published.json). The project owner approved the release on 2026-12-17. The county pages on the
 public site list each county's watersheds and stream gauges from a checksummed copy of these files (see
 [Promotion](#promotion)).
 
@@ -144,6 +144,13 @@ the public domain, so no license limits reuse; cite USGS and NRCS as listed abov
 The manifest now has rights `APPROVED` and points to that decision. Like
 [county history v1](../settlements-infrastructure/kansas-county-history.md#promotion), it still says
 `CANDIDATE` with audience `INTERNAL`, because the release-manifest contract is fixture-only.
+
+That changed on 2026-12-22 under [ADR-0052](../../adr/ADR-0052-verified-byte-release-into-data-published.md). The candidate
+record stays as it is. v1 is now released in `data/published/hydrology/kansas-watersheds/v1/` and recorded
+in `release/manifests/hydrology/kansas-watersheds-v1.published.json` with audience `PUBLIC` and state
+`RELEASED`. The released files are identical to the promoted ones, and
+`tools/validators/release/validate_published_release.py` checks that. Policy evaluation, review authentication and
+signing are not set up, and the record says so.
 
 ## Rollback
 

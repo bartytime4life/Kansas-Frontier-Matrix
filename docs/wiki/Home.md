@@ -1,110 +1,92 @@
 <!--
 KFM_WIKI_SOURCE
 page_id: Home
-title: Kansas Frontier Matrix — place, time, evidence
-status: source-grounded documentation candidate; independent review pending
-updated: 2026-12-14
+title: Kansas Frontier Matrix
+status: public guide
+updated: 2026-12-23
 authority: orientation-only; repository evidence and adopted authority outrank this page
 source_path: docs/wiki/Home.md
-previous_evidence_checkpoint: main@d4d84171653a2f2582b48ece511dc010857fde15; historical-hosted@bbcec824fe57e6be0409ba1e35d737fa99581560
-reviewed_sources: main@fcc5df777150e40430b7570833297a6c00fb1141; hosted@ccdf1e3d112420cf6eb82c16354a44bd289e0e09
+reviewed_sources: main@4bf2e4e9198281b106e3b55e0bd1a83ee6f0f1fb
+pictures: written between the gallery comments by tools/docs/gallery/build_gallery.py
 publication_effect: none until reviewed source is separately synchronized
 -->
 
+<!-- gallery:start picture hero -->
+
+<img src="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/gallery/pictures/hero.svg" width="100%" alt="Kansas Frontier Matrix. Kansas on one map, with the source behind every number. Beside the name is a map of Kansas made of 2,057 watersheds, each joined to the one it drains into: blue for water bound for the Missouri River, brown for the Arkansas River.">
+
+<!-- gallery:end -->
+
 # Kansas Frontier Matrix
 
-## Find the December workflows
+Public records about Kansas, on one map and in plain charts, with the source beside every number. This wiki shows what the
+data says, how KFM works, and how to install it, use it and remove it.
 
-Use the [private Studio guide](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/fcc5df777150e40430b7570833297a6c00fb1141/docs/runbooks/local-intake-studio.md) for local originals, Working Data, research and acceptance evidence. For the public-facing application source, start with [the satellite library](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/ccdf1e3d112420cf6eb82c16354a44bd289e0e09/docs/satellite-library.md) or [the applied investigation report guide](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/ccdf1e3d112420cf6eb82c16354a44bd289e0e09/docs/kansas-record-applied-reports-20261207.md). See [Project Status](Project-Status.md) for the source revisions and open verification.
+**[Open the website](https://kansasfrontiermatrix.com)** · [See the charts](kansas-in-charts.md) · [Get the data](data-catalog.md) · [Tour the website](website-tour.md) · [Use it for a project](work-with-kfm.md)
 
-## Choose a way in
+<!-- gallery:start picture wall -->
 
-| You are here to… | Start here |
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/gallery/pictures/wall-dark.svg"><img src="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/gallery/pictures/wall.svg" width="100%" alt="17 released datasets at a glance. A wall of small charts, one for each released dataset: climate, population, towns, county history, age, river flow, earthquakes, storms, groundwater, household income, health insurance, jobs, homes permitted, farm size, watersheds, crops and cattle."></picture>
+
+<!-- gallery:end -->
+
+Every tile is drawn from a dataset KFM has released. [See them full size](kansas-in-charts.md).
+
+## Find your way
+
+| I want to… | Page |
 |---|---|
-| Experience the map | [Visual Tour](visual-tour.md): terrain, water, aquifers, history and forecast wind |
-| Understand what has been demonstrated | [Project Status](Project-Status.md): exact source, performed tests and remaining checks |
-| Build or contribute | [Getting Started](Getting-Started.md) → [Development and Validation](Development-and-Validation.md) |
-| Evaluate the work | [Builder profile](builder-profile.md) → [Engineering case studies](engineering-case-studies.md) |
-| Inspect the trust model | [Governance and Evidence](Governance-and-Evidence.md) → [Data Lifecycle](Data-Lifecycle.md) |
-| Design a scientific investigation | [Scientific Methods](scientific-methods.md): uncertainty, validation, causal questions, and four proposed Kansas studies |
+| Look something up about Kansas | [Tour the website](website-tour.md) |
+| See the best charts | [Kansas in charts](kansas-in-charts.md) |
+| Download a table | [Data catalog](data-catalog.md) |
+| Print a poster of my county | [County posters](https://kansasfrontiermatrix.com/county-poster) on the website |
+| Know where a number comes from | [How KFM works](how-it-works.md) |
+| Put KFM in my report, class or website | [The KFM suite](kfm-suite.md#link-kfm-to-your-own-work) |
+| Get help with my own question | [Use KFM for a project](work-with-kfm.md) |
+| Run it on my own computer | [Install and update](install-and-update.md) |
+| Remove it | [Uninstall](uninstall.md) |
+| Fix a problem | [Troubleshooting](troubleshooting.md) |
+| Get a quick answer | [Questions and answers](faq.md) |
 
-## Scientific questions behind the map
+## How one number gets here
 
-The new [Scientific Methods](scientific-methods.md) reading path develops seven
-analytical directions with primary references and explicit failure tests. Begin
-with a defined quantity and support, compare against a baseline, and test on
-held-out evidence. These are proposed studies, not newly implemented engines
-or claims that the Science Pack has been scientifically qualified.
+<!-- gallery:start picture one-number -->
 
-<a id="the-current-experience"></a>
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/gallery/pictures/one-number-dark.svg"><img src="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/gallery/pictures/one-number.svg" width="100%" alt="How one number gets here. Five steps for one number, 2,977,220 people in Kansas in 2025. 1. An agency publishes: The U.S. Census Bureau posts its yearly county estimates. 2. KFM records it: The file’s fingerprint is saved, so a changed file is caught. 3. KFM checks it: 105 counties, 1980 to 2025: 4,830 rows, none missing. 4. KFM releases it: Released December 22, 2026, with a record of the exact bytes. 5. A page shows it: 2,977,220 people in 2025, with the source beside the number."></picture>
 
-<details>
-<summary>Prior public tours and repository observations · October–November 2026</summary>
+<!-- gallery:end -->
 
-## New on the public site — November 23, 2026
+You can check any of these steps yourself in a few seconds. [How KFM works](how-it-works.md) shows how.
 
-The public site gained six things this month, each read back against its source in the
-[hosting runbook](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/docs/runbooks/godaddy-node-hosting.md#public-readback-2026-11-23-third):
+## One more look
 
-- **[A page for every county](https://kansasfrontiermatrix.com/counties).** Population, income, age, homes and bridges for
-  each of the 105 Kansas counties, every figure with its source.
-- **[Kansas records](https://kansasfrontiermatrix.com/records).** The extremes in the datasets behind the map.
-- **Counted circles on the map.** Bridges, National Register places, trail sites and walk-in
-  hunting tracts draw as numbered circles that split as you zoom, and the status bar counts what
-  is in view.
-- **[Frontier trails](https://kansasfrontiermatrix.com/explore/frontier-trails)** and the other plain-language map guides.
-- **A repaired drought history.** The Kansas week-by-week Drought Monitor chart reads again after
-  its provider changed how it is asked.
-- **Clearer failures.** When a provider is down, the page now shows the reason instead of a bare
-  error code.
+<!-- gallery:start chart drought-years -->
 
-The [root README](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/README.md#new-on-the-public-site--november-2026) shows each one, and the
-[changelog](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/CHANGELOG.md) lists every change. This source update does not synchronize the
-native wiki.
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/gallery/charts/drought-years-dark.svg"><img src="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/gallery/charts/drought-years.svg" width="100%" alt="9 of the 10 driest years came in the 1930s and 1950s. Column chart of the yearly average Palmer drought index for Kansas. The driest year was 1956 (-4.9) and the wettest 1993 (+4.9)."></picture>
 
-## Repository update — November 11, 2026
+Ranked by the Palmer drought index, 1956 was the driest year since 1895. Of the ten driest years, five fell in the 1930s and four in the 1950s.
+[Get the data: climate by county](data-catalog.md#kansas-county-climate).
 
-Main `d4d84171653a2f2582b48ece511dc010857fde15` includes merged Explorer
-recovery, replay-inspection and Flight/Zod corrections. The
-[repository review](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/docs/reports/documentation-currentness-review-20261111.md)
-separates current source and recorded validation from the historical public
-website and media qualification below. Use the
-[Explorer guide index](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/apps/site/source/docs/README.md)
-for current usage. This source update does not synchronize the native wiki or
-establish a new deployed version.
+<!-- gallery:end -->
 
+<!-- gallery:start chart groundwater-change -->
 
-**A living atlas of Kansas. An inspectable path from place to source.**
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/gallery/charts/groundwater-change-dark.svg"><img src="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/gallery/charts/groundwater-change.svg" width="100%" alt="Under western Kansas, the water table has dropped. Dot map of 597 wells coloured by change in depth to water since the 1960s. The largest drops, up to 207 feet in Stanton County, are in the southwest. 205 wells rose."></picture>
 
-[Open the Explorer](https://kansasfrontiermatrix.com/) · [Take the moving tour](visual-tour.md) · [Run the program](Getting-Started.md) · [Inspect the test record](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/a27c45354b461cd2fd5978efe7a7aacfc5f064ac/docs/reports/documentation-showcase-qualification-20261027.md)
+At 597 wells measured both in the 1960s and since 2005, 106 are down 50 feet or more and 37 are down 100 or more. The largest drop is 207 feet, in Stanton County.
+[Get the data: groundwater levels](data-catalog.md#kansas-groundwater-levels).
 
-<picture><source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/974d3b340e619effc91d8da98cf9e67d95119df9/docs/brand/readme/kfm-tour-terrain.jpg" /><img src="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/974d3b340e619effc91d8da98cf9e67d95119df9/docs/brand/readme/kfm-tour-terrain.webp" alt="Recorded Explorer map tour: Flint Hills elevation relief. Attributed October 20 display; seven-second finite playback." width="100%" /></picture>
+<!-- gallery:end -->
 
-*Recorded Flint Hills renderer tour, October 20. Mixed-source DEM at 1.0× display;
-not a survey or real-time speed recording. [Still](https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/974d3b340e619effc91d8da98cf9e67d95119df9/docs/brand/readme/kfm-tour-terrain.jpg) · [Media lineage](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/974d3b340e619effc91d8da98cf9e67d95119df9/docs/brand/readme/README.md#recorded-map-tours--october-27-2026).*
+## Look inside
 
-## Historical public experience — October 27, 2026
+| For | Start with | Then |
+|---|---|---|
+| People checking the work | [Governance and evidence](Governance-and-Evidence.md) | [Data lifecycle](Data-Lifecycle.md), [Security and sensitivity](Security-and-Sensitivity.md) |
+| Developers | [Getting started](Getting-Started.md) | [Architecture](Architecture.md), [Development and validation](Development-and-Validation.md), [Contributing](Contributing.md) |
+| Researchers | [Scientific methods](scientific-methods.md) | [Domains](Domains.md), [Glossary](Glossary.md) |
+| People judging the build | [Builder profile](builder-profile.md) | [Engineering case studies](engineering-case-studies.md), [Visual tour](visual-tour.md) |
+| Everyone | [Project status](Project-Status.md) | What works today, what does not, and the dated record |
 
-The public welcome was inspected October 27: a real-map starting screen, nineteen
-categories, place search and source-aware category details. The water dialog exposed
-the Kansas River valley and Tuttle Creek tours with their source limits. This is a
-bounded Chrome observation; it does not certify every provider, device or interaction.
-
-The public Node application is a separate source tree from this monorepo and the
-preserved Sites mirror. This edition built and tested hosted source
-[`bbcec824`](https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/bbcec824fe57e6be0409ba1e35d737fa99581560): **1,934 passed, 19 skipped, zero failed**;
-TypeScript passed separately. [Read exactly what that covers](Project-Status.md).
-
-</details>
-
-## Explore, then inspect
-
-A compelling display should make the next question easier: Which source? Which time?
-What does this view support? KFM keeps external context, source observations, model
-guidance, AI discussion and governed releases distinct. Maps and language are carriers.
-They cannot perform source admission, policy review or publication by themselves.
-
-[Architecture](Architecture.md) · [Domains](Domains.md) · [Repository Map](Repository-Map.md) · [Security and Sensitivity](Security-and-Sensitivity.md)
-
-This is a reviewable orientation source. The native wiki is updated separately after
-source review; older technical pages retain their stated historical checkpoints.
+A map or a chart can show you where to look. It cannot approve a source, review a claim or release data by itself, and
+neither can this wiki. Where a page here and the [repository](https://github.com/bartytime4life/Kansas-Frontier-Matrix) disagree, the repository is right.

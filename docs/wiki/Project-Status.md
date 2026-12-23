@@ -2,16 +2,75 @@
 KFM_WIKI_SOURCE
 page_id: Project-Status
 title: Project Status
-status: source-grounded documentation candidate; independent review pending
-updated: 2026-12-14
+status: public guide, with the dated record kept below
+updated: 2026-12-23
 authority: orientation-only; repository evidence and adopted authority outrank this page
 source_path: docs/wiki/Project-Status.md
-previous_evidence_checkpoint: main@d4d84171653a2f2582b48ece511dc010857fde15; historical-hosted@bbcec824fe57e6be0409ba1e35d737fa99581560
-reviewed_sources: main@fcc5df777150e40430b7570833297a6c00fb1141; hosted@ccdf1e3d112420cf6eb82c16354a44bd289e0e09
+reviewed_sources: main@4bf2e4e9198281b106e3b55e0bd1a83ee6f0f1fb; hosted@16f178286b2db5adcf21ef7c11b639ce771c60ac; public site@16f178286b2db5adcf21ef7c11b639ce771c60ac
+pictures: written between the gallery comments by tools/docs/gallery/build_gallery.py
 publication_effect: none until reviewed source is separately synchronized
 -->
 
 # Project Status
+
+What works today, what does not, and how each was checked. Last checked December 23, 2026.
+
+<!-- gallery:start picture numbers -->
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/gallery/pictures/numbers-dark.svg"><img src="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/main/docs/gallery/pictures/numbers.svg" width="100%" alt="KFM in numbers: 17 released datasets, free to download; 365,769 rows of data, in 37 files, 27 MB in all; 105 Kansas counties, every one covered; 429 source files, each one fingerprinted on arrival; 1854 earliest record, when Kansas became a territory; 88 released files, data, checks and source records."></picture>
+
+<!-- gallery:end -->
+
+## What works today
+
+| Works | How it was checked |
+|---|---|
+| **The public website.** A page for each of the 105 counties, the map, charts, records and stories | Opened on December 23, after that day's update. It ran the version merged as [#6650](https://github.com/bartytime4life/Kansas-Frontier-Matrix/pull/6650), and every page these guides link to opened. |
+| **17 released datasets**, released December 22 | Every file matched its fingerprint in the release record, and all 17 datasets passed their own checks for missing rows, wrong totals and odd values. |
+| **Rebuilding from the source** | One dataset, household income, was downloaded again from the Census Bureau and came out identical. The other 16 were not rebuilt in this check. |
+| **Install, update and uninstall** | Run from a clean copy on Linux. |
+| **The site copy and the private Studio** | Installed, started and stopped on Linux. |
+
+You can repeat the dataset checks in a few seconds: [check it yourself](how-it-works.md#check-it-yourself).
+
+## What does not work yet
+
+| Not yet | What it means for you |
+|---|---|
+| The governed API has no approved data to answer from | It runs, but it says it cannot answer. Use the [data files](data-catalog.md) instead. |
+| Releases are not signed, and nobody outside the project reviews them | The release records say so. Fingerprints prove a file is unchanged, not who approved it. |
+| Mac and Windows are not tested for the site copy or the Studio | The data and the website work anywhere. |
+| New years of data are added by hand | Each chart and table says which years it covers. |
+| The public website is updated by hand | New pages can be in the source for a while before you see them. The [list of all pages](https://kansasfrontiermatrix.com/all-pages) shows what is out. |
+
+The [delivery plan](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/docs/project-reality-and-delivery-plan.md) lists every promise the project
+has made and where each one stands. Open ones have a
+[tracking issue](https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues?q=is%3Aissue+label%3Apromise).
+
+## What these checks do not prove
+
+They do not certify security, accessibility or speed on every device. They do not prove that an agency's numbers are right,
+only that KFM kept them as published. A passing test, a map, a chat answer or this page cannot approve or release data.
+
+## Status language
+
+**CONFIRMED** means verified for the named scope. **PROPOSED** means unadopted or
+unverified design. **NEEDS VERIFICATION** identifies a remaining check. **UNKNOWN**
+means evidence is insufficient. A green test, map display, generated answer or wiki
+page cannot perform review, approval, deployment or governed publication.
+
+[Development and Validation](Development-and-Validation.md) · [Governance and Evidence](Governance-and-Evidence.md)
+
+---
+
+## The dated record
+
+Each part below describes the version it names, on the date it names. The tables above and the
+[changelog](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/CHANGELOG.md) are newer. Where a note says "HOLD", that was the release status when it
+was written, before the datasets were released on December 22, 2026.
+
+<details>
+<summary>October to December 2026</summary>
 
 ## What can I rely on?
 
@@ -26,7 +85,7 @@ publication_effect: none until reviewed source is separately synchronized
 
 To claim a delivered fix, capture the served build identity, date, browser and viewport, steps and observed result. Repeat the affected task on desktop and phone. Record failure or missing evidence even when a source test passed.
 
-**December 17, 2026: the gap between the docs and what ships.** [What works, what is promised, and the plan to close the gap](../project-reality-and-delivery-plan.md) lists each promise the documentation makes. Each one has a [tracking issue labelled `promise`](https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues?q=is%3Aissue+label%3Apromise).
+**December 17, 2026: the gap between the docs and what ships.** [What works, what is promised, and the plan to close the gap](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/docs/project-reality-and-delivery-plan.md) lists each promise the documentation makes. Each one has a [tracking issue labelled `promise`](https://github.com/bartytime4life/Kansas-Frontier-Matrix/issues?q=is%3Aissue+label%3Apromise).
 
 ## December 8 source checkpoint
 
@@ -124,11 +183,60 @@ Earlier pages in this wiki retain explicitly dated historical checkpoints. In
 particular, October 9 owner-private Sites metadata does not describe today's separate
 public Node website. Current source selection is explained in [Getting Started](Getting-Started.md).
 
-## Status language
+## Public tours and repository notes · October and November 2026
 
-**CONFIRMED** means verified for the named scope. **PROPOSED** means unadopted or
-unverified design. **NEEDS VERIFICATION** identifies a remaining check. **UNKNOWN**
-means evidence is insufficient. A green test, map display, generated answer or wiki
-page cannot perform review, approval, deployment or governed publication.
+### New on the public site — November 23, 2026
 
-[Development and Validation](Development-and-Validation.md) · [Governance and Evidence](Governance-and-Evidence.md)
+The public site gained six things this month, each read back against its source in the
+[hosting runbook](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/docs/runbooks/godaddy-node-hosting.md#public-readback-2026-11-23-third):
+
+- **[A page for every county](https://kansasfrontiermatrix.com/counties).** Population, income, age, homes and bridges for
+  each of the 105 Kansas counties, every figure with its source.
+- **[Kansas records](https://kansasfrontiermatrix.com/records).** The extremes in the datasets behind the map.
+- **Counted circles on the map.** Bridges, National Register places, trail sites and walk-in
+  hunting tracts draw as numbered circles that split as you zoom, and the status bar counts what
+  is in view.
+- **[Frontier trails](https://kansasfrontiermatrix.com/explore/frontier-trails)** and the other plain-language map guides.
+- **A repaired drought history.** The Kansas week-by-week Drought Monitor chart reads again after
+  its provider changed how it is asked.
+- **Clearer failures.** When a provider is down, the page now shows the reason instead of a bare
+  error code.
+
+The [earlier project home](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/docs/reports/project-home-autumn-2026.md#new-on-the-public-site--november-2026) shows each one, and the
+[changelog](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/CHANGELOG.md) lists every change. This source update does not synchronize the
+native wiki.
+
+### Repository update — November 11, 2026
+
+Main `d4d84171653a2f2582b48ece511dc010857fde15` includes merged Explorer
+recovery, replay-inspection and Flight/Zod corrections. The
+[repository review](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/docs/reports/documentation-currentness-review-20261111.md)
+separates current source and recorded validation from the historical public
+website and media qualification below. Use the
+[Explorer guide index](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/main/apps/site/source/docs/README.md)
+for current usage. This source update does not synchronize the native wiki or
+establish a new deployed version.
+
+
+**A living atlas of Kansas. An inspectable path from place to source.**
+
+[Open the Explorer](https://kansasfrontiermatrix.com/) · [Take the moving tour](visual-tour.md) · [Run the program](Getting-Started.md) · [Inspect the test record](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/a27c45354b461cd2fd5978efe7a7aacfc5f064ac/docs/reports/documentation-showcase-qualification-20261027.md)
+
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/974d3b340e619effc91d8da98cf9e67d95119df9/docs/brand/readme/kfm-tour-terrain.jpg" /><img src="https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/974d3b340e619effc91d8da98cf9e67d95119df9/docs/brand/readme/kfm-tour-terrain.webp" alt="Recorded Explorer map tour: Flint Hills elevation relief. Attributed October 20 display; seven-second finite playback." width="100%" /></picture>
+
+*Recorded Flint Hills renderer tour, October 20. Mixed-source DEM at 1.0× display;
+not a survey or real-time speed recording. [Still](https://raw.githubusercontent.com/bartytime4life/Kansas-Frontier-Matrix/974d3b340e619effc91d8da98cf9e67d95119df9/docs/brand/readme/kfm-tour-terrain.jpg) · [Media lineage](https://github.com/bartytime4life/Kansas-Frontier-Matrix/blob/974d3b340e619effc91d8da98cf9e67d95119df9/docs/brand/readme/README.md#recorded-map-tours--october-27-2026).*
+
+### Historical public experience — October 27, 2026
+
+The public welcome was inspected October 27: a real-map starting screen, nineteen
+categories, place search and source-aware category details. The water dialog exposed
+the Kansas River valley and Tuttle Creek tours with their source limits. This is a
+bounded Chrome observation; it does not certify every provider, device or interaction.
+
+The public Node application is a separate source tree from this monorepo and the
+preserved Sites mirror. This edition built and tested hosted source
+[`bbcec824`](https://github.com/bartytime4life/Kansas-Frontier-Matrix/tree/bbcec824fe57e6be0409ba1e35d737fa99581560): **1,934 passed, 19 skipped, zero failed**;
+TypeScript passed separately. [Read exactly what that covers](Project-Status.md).
+
+</details>

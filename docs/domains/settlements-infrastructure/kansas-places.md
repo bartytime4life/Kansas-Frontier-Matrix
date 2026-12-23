@@ -3,10 +3,10 @@ doc_id: kfm://doc/settlements-infrastructure/kansas-places
 title: Kansas places v1 — dataset card
 type: dataset-card
 version: v1.0
-status: promoted by the project owner on 2026-12-17; shown on the public county pages once the live-site change is deployed
+status: released on 2026-12-22; promoted by the project owner on 2026-12-17; shown on the public county pages
 owners: ["project-owner"]
 created: 2026-12-17
-updated: 2026-12-17
+updated: 2026-12-23
 policy_label: public
 current_path: docs/domains/settlements-infrastructure/kansas-places.md
 owning_root: docs/
@@ -27,7 +27,7 @@ gazetteer of Kansas towns, built with the same capture, build and verify pattern
 where are they, which county are they in, and how many people lived there each decade from 1900
 to 2020**. It also lists towns and military posts that USGS records as historical.
 
-**Status:** promoted. The project owner approved the release on 2026-12-17. The county pages on
+**Status:** released on December 22, 2026, in [`data/published/`](../../../data/published/settlements-infrastructure/kansas-places/v1/) with a [release record](../../../release/manifests/settlements-infrastructure/kansas-places-v1.published.json). The project owner approved the release on 2026-12-17. The county pages on
 the public site list each county's towns from a checksummed copy of these files (see
 [Promotion](#promotion)).
 
@@ -130,6 +130,13 @@ The manifest now has rights `APPROVED` and points to that decision. Like
 `INTERNAL`, because the release-manifest contract is fixture-only and cannot record a public
 release yet. Until that gap is closed, the owner's recorded decision is the authority for showing
 the data on the public site.
+
+That changed on 2026-12-22 under [ADR-0052](../../adr/ADR-0052-verified-byte-release-into-data-published.md). The candidate
+record stays as it is. v1 is now released in `data/published/settlements-infrastructure/kansas-places/v1/` and recorded
+in `release/manifests/settlements-infrastructure/kansas-places-v1.published.json` with audience `PUBLIC` and state
+`RELEASED`. The released files are identical to the promoted ones, and
+`tools/validators/release/validate_published_release.py` checks that. Policy evaluation, review authentication and
+signing are not set up, and the record says so.
 
 ## Rollback
 

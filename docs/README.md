@@ -3,13 +3,13 @@ doc_id: kfm://doc/docs-root-readme
 title: docs/ — Human-Readable Governance and Explanation Root
 type: readme/root-readme
 authority: documentation-boundary
-version: v1.3
+version: v1.4
 status: active
 owners:
   - "@bartytime4life"
 created: 2026-08-08
 created_note: "2026-08-08 identifies the same-path root-README modernization revision recorded under Evidence review and triggers below, not the file's original repository-backed creation provenance, which predates this modernization and is outside this shallow-clone repository's available Git history."
-updated: 2026-12-14
+updated: 2026-12-23
 policy_label: repository-facing
 owning_root: docs/
 responsibility: "Define the docs/ responsibility boundary, navigation contract, exposure posture, validation expectations, and relationships to KFM authority roots."
@@ -26,6 +26,22 @@ related:
 [/KFM_META_BLOCK_V2] -->
 
 # `docs/` — Human-Readable Governance and Explanation Root
+
+## Start here
+
+| I want to… | Go to |
+| --- | --- |
+| See what the data says | [Kansas in charts](gallery/README.md): 19 charts from the 17 released datasets |
+| Find and download a table | [Data catalog](gallery/data-catalog.md) |
+| Understand how KFM works and check a number | [How KFM works](help/how-it-works.md) |
+| Install, update or remove it | [Installation](installation.md) · [Uninstall](help/uninstall.md) |
+| See how the parts connect | [How the parts fit together](help/suite.md) |
+| Fix a problem or get a quick answer | [Troubleshooting](help/troubleshooting.md) · [Questions and answers](help/faq.md) |
+| Use KFM in a project or a business | [Use KFM for a project](help/work-with-kfm.md) |
+
+[All help pages](help/README.md) · [A tour of the website](help/website.md) · [Wiki](https://github.com/bartytime4life/Kansas-Frontier-Matrix/wiki)
+
+The rest of this page is for people who maintain KFM or review a change.
 
 **Start with a question.** [Explore a place](wiki/Home.md) · [Operate a private workspace](runbooks/README.md) · [Review a change](../CONTRIBUTING.md) · [Check the evidence](wiki/Project-Status.md)
 
@@ -91,7 +107,7 @@ Use these records to reproduce earlier decisions. Match a fresh checkout and ser
 
 | Want to | Go to |
 |---|---|
-| See what changed this month, with pictures | [Root README: New on the public site](../README.md#new-on-the-public-site--november-2026) |
+| See what changed this month, with pictures | [Earlier project home: New on the public site](reports/project-home-autumn-2026.md#new-on-the-public-site--november-2026) |
 | Check that a change is really live | [Hosting runbook readbacks](runbooks/godaddy-node-hosting.md#public-readback-2026-11-23-third) |
 | Read every change in order | [Changelog](../CHANGELOG.md) |
 | Know what is still broken or undecided | [Project status](wiki/Project-Status.md#public-site--november-23-2026) |
@@ -116,7 +132,7 @@ every domain, release procedure, external URL or deployed application.
   <a href="../README.md#take-the-tour"><img src="brand/readme/kfm-hero.svg" alt="Kansas Frontier Matrix — Place. Time. Evidence. An illustrated Kansas outline with rivers and a time sweep." width="100%" /></a>
 </p>
 
-> **New to KFM?** Start with the illustrated [project home](../README.md): an [illustrated feature tour](../README.md#take-the-tour), [two centuries of time depth](../README.md#travel-through-time), [where the data comes from](../README.md#where-the-data-comes-from), and an honest [build status](../README.md#build-status-at-a-glance). The pages below are the deeper library behind it.
+> **New to KFM?** Start with the illustrated [project home](../README.md): an [illustrated feature tour](../README.md#take-the-tour), [two centuries of time depth](reports/project-home-autumn-2026.md#travel-through-time), [where the data comes from](../README.md#where-the-data-comes-from), and an honest [build status](reports/project-home-autumn-2026.md#build-status-at-a-glance). The pages below are the deeper library behind it.
 
 <table>
   <tr>

@@ -3,10 +3,11 @@ KFM_WIKI_SOURCE
 page_id: Domains
 title: Domains
 status: source-grounded orientation; independent review pending
-updated: 2026-10-29
+updated: 2026-12-23
 authority: orientation-only; repository evidence and adopted authority outrank this page
 source_path: docs/wiki/Domains.md
 evidence_checkpoint: main@9666e026682c514c0086155a8754cbe58abed0eb
+pictures: written between the gallery comments by tools/docs/gallery/build_gallery.py
 publication_effect: native wiki documentation only; no application deployment or data release
 -->
 
@@ -29,6 +30,36 @@ publication_effect: native wiki documentation only; no application deployment or
 | Weather and hazards | Observations, forecasts, incident records and official notices | A forecast, detected event and warning have different meanings |
 | Roads and settlement | Mapped infrastructure, historical records and administrative context | A contemporary map does not reconstruct every historical state |
 | Habitat and heritage | Ecological or historical records with access and sensitivity constraints | Available information is not automatically safe at exact precision |
+
+### What has been released · December 22, 2026
+
+Seventeen datasets, in five of the subjects KFM covers: people and places, farms, water, weather, and hazards.
+
+<!-- gallery:start dataset-table -->
+
+| Dataset | Years | Rows | Commercial use |
+|---|---|---:|---|
+| [Climate by county](data-catalog.md#kansas-county-climate) | 1895 to 2025 | 15,015 | Yes, name the source |
+| [Storms and disaster declarations](data-catalog.md#kansas-county-storms) | 1950 to 2025 | 6,997 | Yes, name the source |
+| [Earthquakes](data-catalog.md#kansas-county-earthquakes) | 1981 to 2025 | 4,877 | Yes, name the source |
+| [Watersheds and stream gauges](data-catalog.md#kansas-watersheds) | as of December 17, 2026 | 2,424 | Yes, name the source |
+| [River flow](data-catalog.md#kansas-river-flow) | 1896 to 2026 | 12,516 | Yes, name the source |
+| [Groundwater levels](data-catalog.md#kansas-groundwater-levels) | 1900 to 2026 | 126,475 | Yes, name the source |
+| [Population by year](data-catalog.md#kansas-county-population-estimates) | 1980 to 2025 | 5,401 | Yes, name the source |
+| [County boundaries and census counts](data-catalog.md#kansas-county-history) | 1854 to 2020 | 2,111 | Counts yes, boundary files no |
+| [Age and sex](data-catalog.md#kansas-county-age) | 1990 to 2025 | 72,468 | Yes, name the source |
+| [Towns and places](data-catalog.md#kansas-places) | 1900 to 2020 | 8,114 | Yes, name the source |
+| [Household income and poverty](data-catalog.md#kansas-county-income) | 1993 to 2024 | 3,180 | Yes, name the source |
+| [Health insurance](data-catalog.md#kansas-county-health-insurance) | 2008 to 2024 | 16,218 | Yes, name the source |
+| [Jobs by industry](data-catalog.md#kansas-county-jobs) | 1998 to 2023 | 49,027 | Yes, name the source |
+| [Homes permitted](data-catalog.md#kansas-county-housing-permits) | 1990 to 2025 | 3,668 | Yes, name the source |
+| [Farms](data-catalog.md#kansas-county-farms) | 2002 to 2022 | 105 | Yes, name the source |
+| [Crops](data-catalog.md#kansas-county-crops) | 1926 to 2025 | 31,734 | Yes, name the source |
+| [Cattle](data-catalog.md#kansas-county-cattle) | 1975 to 2026 | 5,439 | Yes, name the source |
+
+<!-- gallery:end -->
+
+[See them as charts](kansas-in-charts.md) or [download the files](data-catalog.md).
 
 ### Proposed scientific investigations · October 29, 2026
 

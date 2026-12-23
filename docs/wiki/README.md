@@ -2,11 +2,11 @@
 doc_id: kfm://doc/wiki-source/readme
 title: docs/wiki — GitHub Wiki Source Set
 type: readme
-version: v0.3.0
+version: v0.4.0
 status: proposed; review-required; not-native-wiki-published
 owners: ["@bartytime4life"]
 created: 2026-08-07
-updated: 2026-11-11
+updated: 2026-12-23
 policy_label: public-documentation
 current_path: docs/wiki/README.md
 owning_root: docs/
@@ -20,6 +20,8 @@ related:
   - ../../CONTRIBUTING.md
   - Wiki-Maintenance.md
   - ../../tools/docs/wiki/README.md
+  - ../help/README.md
+  - ../gallery/README.md
   - ../../data/receipts/generated/README.md
 notes:
   - "The native GitHub Wiki is a separate Git repository and is not a KFM authority root."
@@ -95,6 +97,16 @@ Wiki pages use KFM's core truth labels:
 | `UNKNOWN` | Available evidence is insufficient |
 | `NEEDS VERIFICATION` | A concrete check remains before the claim can be relied upon |
 
+## December 23 help pages and charts
+
+The packet now has 30 publishable pages plus this source-only README. Ten are new. They are copies of the guides in
+[`docs/help/`](../help/README.md), [`docs/gallery/`](../gallery/README.md) and [`docs/installation.md`](../installation.md),
+written by [`build_wiki_pages.py`](../../tools/docs/wiki/build_wiki_pages.py). Edit the guide, then run the tool. The test
+`tests/docs/test_wiki_pages.py` fails if a copy is out of date.
+
+Home, the sidebar, the footer, Getting Started and Project Status were written again around them. The older notes from
+Home and Getting Started are kept at the end of Getting Started and Project Status, under their own dates.
+
 ## November 11 repository documentation review
 
 Home, Getting Started, Project Status, Development and Validation, Map/UI/AI and
@@ -140,6 +152,23 @@ Package manifests, application source, runtime settings, data and Site access ar
 unchanged by this documentation edition.
 
 ## Page inventory
+
+### See it, use it, run it
+
+These ten are made from the guide in the last column. Change the guide, not the copy.
+
+| Source page | Purpose | Made from |
+|---|---|---|
+| [`kansas-in-charts.md`](kansas-in-charts.md) | All 19 charts, drawn from the released data | [`docs/gallery/README.md`](../gallery/README.md) |
+| [`data-catalog.md`](data-catalog.md) | Every released file, its terms and its limits | [`docs/gallery/data-catalog.md`](../gallery/data-catalog.md) |
+| [`website-tour.md`](website-tour.md) | What is on the public website, with pictures | [`docs/help/website.md`](../help/website.md) |
+| [`how-it-works.md`](how-it-works.md) | How a number gets from an agency to a page | [`docs/help/how-it-works.md`](../help/how-it-works.md) |
+| [`kfm-suite.md`](kfm-suite.md) | How the parts connect, and how to use them in other work | [`docs/help/suite.md`](../help/suite.md) |
+| [`install-and-update.md`](install-and-update.md) | The short install guide | [`docs/installation.md`](../installation.md), the part marked for the wiki |
+| [`uninstall.md`](uninstall.md) | How to remove any part | [`docs/help/uninstall.md`](../help/uninstall.md) |
+| [`troubleshooting.md`](troubleshooting.md) | Real error messages and what to do | [`docs/help/troubleshooting.md`](../help/troubleshooting.md) |
+| [`faq.md`](faq.md) | Short answers | [`docs/help/faq.md`](../help/faq.md) |
+| [`work-with-kfm.md`](work-with-kfm.md) | What KFM can do for a project, and what may be reused | [`docs/help/work-with-kfm.md`](../help/work-with-kfm.md) |
 
 ### Portfolio
 
@@ -196,7 +225,7 @@ unchanged by this documentation edition.
 ## Editing contract
 
 1. **Inspect authority.** Read the canonical source for every material claim and pin current implementation claims to a known repository revision.
-2. **Edit the source packet.** Start in `docs/wiki/` on a focused feature branch; do not use the native wiki as the normal authoring surface.
+2. **Edit the source packet.** Start in `docs/wiki/` on a focused feature branch, or in the guide a copied page is made from; do not use the native wiki as the normal authoring surface.
 3. **Preserve truth posture.** Label unverified implementation or publication claims `PROPOSED`, `UNKNOWN`, or `NEEDS VERIFICATION`.
 4. **Preserve navigation.** Use relative links inside `docs/wiki/`; use stable links from projected wiki pages back to the main repository.
 5. **Check public safety.** Do not expose secrets, private records, restricted evidence, protected locations, or harmful precision.

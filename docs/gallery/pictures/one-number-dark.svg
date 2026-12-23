@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 552" width="960" height="552" role="img" aria-labelledby="t d" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">
+<title id="t">How one number gets here</title>
+<desc id="d">Five steps for one number, 2,977,220 people in Kansas in 2025. 1. An agency publishes: The U.S. Census Bureau posts its yearly county estimates. 2. KFM records it: The file’s fingerprint is saved, so a changed file is caught. 3. KFM checks it: 105 counties, 1980 to 2025: 4,830 rows, none missing. 4. KFM releases it: Released December 22, 2026, with a record of the exact bytes. 5. A page shows it: 2,977,220 people in 2025, with the source beside the number.</desc>
+<rect x=".5" y=".5" width="959" height="551" rx="14" fill="#161B22" stroke="#262D37"/>
+<text x="30" y="50" font-size="26" fill="#E6EDF3" font-weight="700">How one number gets here: 2,977,220 Kansans</text>
+<text x="30" y="78" font-size="16" fill="#A3ADB8">Every released dataset goes through the same steps. These file names and fingerprints are real.</text>
+<path d="M52 134L52 478" stroke="#4B8AD2" stroke-width="2"/>
+<rect x="84" y="104" width="846" height="72" rx="12" fill="#1C232C" stroke="#262D37"/>
+<circle cx="52" cy="140" r="16" fill="#4B8AD2" stroke="#161B22" stroke-width="2"/>
+<text x="52" y="145.5" font-size="16" fill="#0B1626" font-weight="700" text-anchor="middle">1</text>
+<text x="104" y="134" font-size="17.5" fill="#E6EDF3" font-weight="700">An agency publishes</text>
+<text x="104" y="158" font-size="15.5" fill="#A3ADB8">The U.S. Census Bureau posts its yearly county estimates.</text>
+<text x="910" y="134" font-size="15" fill="#4B8AD2" font-weight="600" text-anchor="end">co-est2025-alldata.csv</text>
+<text x="910" y="158" font-size="14.5" fill="#A3ADB8" text-anchor="end">2.1 MB</text>
+<rect x="84" y="190" width="846" height="72" rx="12" fill="#1C232C" stroke="#262D37"/>
+<circle cx="52" cy="226" r="16" fill="#4B8AD2" stroke="#161B22" stroke-width="2"/>
+<text x="52" y="231.5" font-size="16" fill="#0B1626" font-weight="700" text-anchor="middle">2</text>
+<text x="104" y="220" font-size="17.5" fill="#E6EDF3" font-weight="700">KFM records it</text>
+<text x="104" y="244" font-size="15.5" fill="#A3ADB8">The file’s fingerprint is saved, so a changed file is caught.</text>
+<text x="910" y="220" font-size="15" fill="#4B8AD2" font-weight="600" text-anchor="end">capture-manifest.json</text>
+<text x="910" y="244" font-size="14.5" fill="#A3ADB8" text-anchor="end">fingerprint 4f5a499d851e</text>
+<rect x="84" y="276" width="846" height="72" rx="12" fill="#1C232C" stroke="#262D37"/>
+<circle cx="52" cy="312" r="16" fill="#4B8AD2" stroke="#161B22" stroke-width="2"/>
+<text x="52" y="317.5" font-size="16" fill="#0B1626" font-weight="700" text-anchor="middle">3</text>
+<text x="104" y="306" font-size="17.5" fill="#E6EDF3" font-weight="700">KFM checks it</text>
+<text x="104" y="330" font-size="15.5" fill="#A3ADB8">105 counties, 1980 to 2025: 4,830 rows, none missing.</text>
+<text x="910" y="306" font-size="15" fill="#4B8AD2" font-weight="600" text-anchor="end">validation_report.json</text>
+<text x="910" y="330" font-size="14.5" fill="#A3ADB8" text-anchor="end">result of every check</text>
+<rect x="84" y="362" width="846" height="72" rx="12" fill="#1C232C" stroke="#262D37"/>
+<circle cx="52" cy="398" r="16" fill="#4B8AD2" stroke="#161B22" stroke-width="2"/>
+<text x="52" y="403.5" font-size="16" fill="#0B1626" font-weight="700" text-anchor="middle">4</text>
+<text x="104" y="392" font-size="17.5" fill="#E6EDF3" font-weight="700">KFM releases it</text>
+<text x="104" y="416" font-size="15.5" fill="#A3ADB8">Released December 22, 2026, with a record of the exact bytes.</text>
+<text x="910" y="392" font-size="15" fill="#4B8AD2" font-weight="600" text-anchor="end">county_population_years.csv</text>
+<text x="910" y="416" font-size="14.5" fill="#A3ADB8" text-anchor="end">fingerprint 16d31fef040b</text>
+<rect x="84" y="448" width="846" height="72" rx="12" fill="#1C232C" stroke="#262D37"/>
+<circle cx="52" cy="484" r="16" fill="#4B8AD2" stroke="#161B22" stroke-width="2"/>
+<text x="52" y="489.5" font-size="16" fill="#0B1626" font-weight="700" text-anchor="middle">5</text>
+<text x="104" y="478" font-size="17.5" fill="#E6EDF3" font-weight="700">A page shows it</text>
+<text x="104" y="502" font-size="15.5" fill="#A3ADB8">2,977,220 people in 2025, with the source beside the number.</text>
+<text x="910" y="478" font-size="15" fill="#4B8AD2" font-weight="600" text-anchor="end">charts and county pages</text>
+<text x="910" y="502" font-size="14.5" fill="#A3ADB8" text-anchor="end">same bytes, same number</text>
+</svg>
